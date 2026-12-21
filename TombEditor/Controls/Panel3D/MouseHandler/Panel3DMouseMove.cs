@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -158,7 +159,7 @@ namespace TombEditor.Controls.Panel3D
                         {
                             case EditorToolType.Drag:
                             {
-                                EditorActions.EditSectorGeometry(_editor.SelectedRoom,
+                                SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
@@ -300,7 +301,7 @@ namespace TombEditor.Controls.Panel3D
                                             (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                             ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                        EditorActions.EditSectorGeometry(_editor.SelectedRoom,
+                                        SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
                                             new RectangleInt2(pos, pos),
                                             ArrowType.EntireFace,
                                             belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,

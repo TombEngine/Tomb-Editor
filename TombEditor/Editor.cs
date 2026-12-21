@@ -1521,7 +1521,7 @@ namespace TombEditor
 
             // Make border wall grids, as in dxtre3d
             if (configuration.Editor_GridNewRoom)
-                EditorActions.GridWallsSquares(level.Rooms[0], level.Rooms[0].LocalArea, false, false);
+                EditorActions.GridWallsOfNewRoom(level.Rooms[0], level.Rooms[0].LocalArea);
         }
 
         public void Dispose()

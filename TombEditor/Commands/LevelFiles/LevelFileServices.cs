@@ -119,7 +119,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
 
         // Make border wall grids, as in dxtre3d
         if (current.Configuration.Editor_GridNewRoom)
-            EditorActions.GridWallsSquares(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea, false, false);
+            EditorActions.GridWallsOfNewRoom(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea);
     }
 
     /// <summary>

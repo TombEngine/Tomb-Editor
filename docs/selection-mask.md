@@ -25,7 +25,9 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 
 **A. Per-sector edits** (each sector handled on its own; a mask = "iterate the cells")
 - Keyboard/menu geometry: GeometryLegacyCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
-  SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs:65-314 -> EditorActions:
+  SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs -> the edits of
+  TombEditor.Core/SectorEditing (SectorRegionRaise, SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid),
+  which were these methods of EditorActions when this was written:
   EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit 691/704, SetDiagonal* 2788/2864/2940,
   RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093, ToggleForceFloorSolid 3149,
   SharpRandom 3416, AverageSectors 3431, GridWalls 3452/3531, FlattenRoomArea 3858 (height = room min/max, not

@@ -3,6 +3,7 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Selection;
 using TombLib;
@@ -29,10 +30,7 @@ namespace TombEditor.Controls.Panel3D
                     if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        if (belongsToFloor)
-                            EditorActions.FlipFloorSplit(_editor.SelectedRoom, zone);
-                        else
-                            EditorActions.FlipCeilingSplit(_editor.SelectedRoom, zone);
+                        SectorServices.For(_editor).FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
                         return;
                     }
                     else if (ModifierKeys == Keys.Shift && zone.Contains(pos))

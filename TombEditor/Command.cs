@@ -15,6 +15,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.ColorEditing;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -548,10 +549,15 @@ namespace TombEditor
                 {
                     if (args.Editor.SelectedObject == null && args.Editor.SelectedSectors.Valid)
                     {
-                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, null, false, true, false);
-                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, false);
-                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, true);
-                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, null, true, true, true, true);
+                        Room room = args.Editor.SelectedRoom;
+                        SectorRegion region = args.Editor.SelectedSectors.Region;
+
+                        args.Editor.UndoManager.PushGeometryChanged(room);
+                        SurfaceHeightEdits.Flatten(room, region, null, false, true);
+                        SectorShapeEdits.SetSurface(room, region, false);
+                        SectorShapeEdits.SetSurface(room, region, true);
+                        SurfaceHeightEdits.Flatten(room, region, null, true, true);
+                        EditorActions.SmartBuildGeometry(room, region.Bounds);
                     }
                     else if (args.Editor.SelectedObject != null && args.Editor.SelectedObject is ICopyable)
                         EditorActions.DeleteObject(args.Editor.SelectedObject);
