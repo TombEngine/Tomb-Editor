@@ -137,3 +137,10 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Floor and ceiling portal planes keep their height
+- CF-PP (NOTES-CF-PP.md, "Check on Windows"): compiler fix, no golden changed on Linux. Run the `WindowsGolden` tests
+  of `TombLib.Tests`; they must be unchanged (no corpus level has a portal the fix changes), do not regenerate them.
+  Run `FloorCeilingPortalPlaneTests`. By hand: a floor portal with a two-click step inside the opening (matching
+  ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
+  two heights: the room beyond is drawn whole, no flicker or cut-off.
