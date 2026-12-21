@@ -3,20 +3,17 @@ using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombEditor.SectorEditing;
 
-/// <summary>Which stored corners shape the halves of a split floor or ceiling, for the edits that move those corners.</summary>
+/// <summary>The corners of the halves of a split floor or ceiling, for the edits that move them.</summary>
 public static class SplitHalves
 {
     /// <summary>
-    /// Gets the stored corners whose heights shape a half: the step half reads the apex only (its heights at the diagonal corners are the apex, or its own
-    /// while it is detached, see <see cref="TombLib.LevelData.SectorStructs.SectorSurface.StepHalfDetached"/>), the main half every corner but the apex. An
-    /// edit that moves none of them leaves the half where it is.
+    /// Gets the three corners of a half: its own corner at the right angle and the two diagonal corners. The halves share the diagonal corners as places, not as heights: the main
+    /// half reads the stored corners there, the step half the apex or, while it is detached, its own heights (see
+    /// <see cref="TombLib.LevelData.SectorStructs.SectorSurface.GetHeight(SectorEdge, SurfaceHalf)"/>).
     /// </summary>
     /// <param name="split">The split of the surface; not <see cref="DiagonalSplit.None"/>.</param>
     /// <param name="half">The half.</param>
     /// <returns>The corners.</returns>
-    public static SectorCorners ReadCorners(DiagonalSplit split, SurfaceHalf half)
-    {
-        SectorCorners apex = split.GetApex().ToCorners();
-        return half == SurfaceHalf.Step ? apex : SectorCorners.All & ~apex;
-    }
+    public static SectorCorners Corners(DiagonalSplit split, SurfaceHalf half)
+        => SectorCorners.All & ~split.GetOwnCorner(half == SurfaceHalf.Main ? SurfaceHalf.Step : SurfaceHalf.Main).ToCorners();
 }

@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -62,6 +63,7 @@ public partial class Panel2DGrid
                 }
             }
 
+            DrawDetachedHalves(dc, room);
             DrawGridLines(dc, totalArea, gridDimensions);
             DrawSelection(dc, editor, room, resources);
         }
@@ -69,6 +71,42 @@ public partial class Panel2DGrid
         {
             logger.Error(exc, "An exception occurred while drawing the 2D grid.");
         }
+    }
+
+    // The step halves that are detached, which the sector colours do not tell apart from a flat step: a light tint over the triangle of a floor's step half and an outline of a
+    // ceiling's, in the colour of the step half outline of the 3D view.
+    private void DrawDetachedHalves(DrawingContext dc, Room room)
+    {
+        var floors = new StreamGeometry();
+        var ceilings = new StreamGeometry();
+
+        using (StreamGeometryContext floorContext = floors.Open())
+        using (StreamGeometryContext ceilingContext = ceilings.Open())
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    (SectorEdge? floor, SectorEdge? ceiling) = HalfMarkers.DetachedStepCorners(room.Sectors[x, z]);
+
+                    if (floor is null && ceiling is null)
+                        continue;
+
+                    Rect tile = ToVisualCoord(new RectangleInt2(x, z, x, z));
+
+                    if (floor is { } floorCorner)
+                        AddPolygon(floorContext, HalfTriangle(tile, floorCorner), isStroked: false);
+
+                    if (ceiling is { } ceilingCorner)
+                        AddPolygon(ceilingContext, HalfTriangle(tile, ceilingCorner), isStroked: true);
+                }
+            }
+        }
+
+        floors.Freeze();
+        ceilings.Freeze();
+        dc.DrawGeometry(DetachedFloorHalfBrush, null, floors);
+        dc.DrawGeometry(null, DetachedCeilingHalfPen, ceilings);
     }
 
     private static void DrawGridLines(DrawingContext dc, Rect totalArea, VectorInt2 gridDimensions)

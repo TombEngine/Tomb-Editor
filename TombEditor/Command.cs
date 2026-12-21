@@ -1405,6 +1405,26 @@ namespace TombEditor
                 SectorCommandWrappers.For(args.Editor).FlipSplit(args, SectorLayer.Ceiling);
             });
 
+            AddCommand("DetachFloorHalves", "Detach diagonal floor halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
+            {
+                SectorCommandWrappers.For(args.Editor).DetachHalves(args, SectorLayer.Floor);
+            });
+
+            AddCommand("DetachCeilingHalves", "Detach diagonal ceiling halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
+            {
+                SectorCommandWrappers.For(args.Editor).DetachHalves(args, SectorLayer.Ceiling);
+            });
+
+            AddCommand("JoinFloorHalves", "Join diagonal floor halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
+            {
+                SectorCommandWrappers.For(args.Editor).JoinHalves(args, SectorLayer.Floor);
+            });
+
+            AddCommand("JoinCeilingHalves", "Join diagonal ceiling halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
+            {
+                SectorCommandWrappers.For(args.Editor).JoinHalves(args, SectorLayer.Ceiling);
+            });
+
             AddCommand("GridWallsIn3", "Grid walls in 3", CommandType.Geometry, delegate (CommandArgs args)
             {
                 SectorCommandWrappers.For(args.Editor).GridWalls(args, false, false);

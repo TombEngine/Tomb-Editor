@@ -1,4 +1,4 @@
-commands: 342
+commands: 346
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -53,6 +53,8 @@ DeleteAllObjects | Edit | Delete objects in selected rooms | -
 DeleteAllTriggers | Edit | Delete triggers in selected rooms | -
 DeleteMissingObjects | Edit | Delete missing objects | -
 DeleteRooms | Rooms | Delete rooms | Ctrl+Shift+Alt+D[68]
+DetachCeilingHalves | Geometry | Detach diagonal ceiling halves in selected area | -
+DetachFloorHalves | Geometry | Detach diagonal floor halves in selected area | -
 DisableGeometryPicking | View | Disable geometry picking | -
 DisableHiddenRoomPicking | View | Disable hidden room picking | -
 DrawAllRooms | View | Draw all rooms | -
@@ -114,6 +116,8 @@ InPlaceSearchItems | General | Item in-place search | Shift+F2[113]
 InPlaceSearchRooms | General | Room in-place search | Shift+F1[112]
 InPlaceSearchTextures | General | Texture in-place search | Shift+F4[115]
 IncreaseStepHeight | General | Increase step height | Oem6[221]
+JoinCeilingHalves | Geometry | Join diagonal ceiling halves in selected area | -
+JoinFloorHalves | Geometry | Join diagonal floor halves in selected area | -
 LocateItem | Objects | Locate item | -
 LockRoom | Rooms | Lock room position | -
 LowerED1Click | Geometry | Lower selected floor split (1 click) | D[68]
@@ -492,6 +496,10 @@ Transform > Smooth floor [SmoothFloor]
 Transform > Smooth ceiling [SmoothCeiling]
 Transform > Average floor [AverageFloor]
 Transform > Average ceiling [AverageCeiling]
+Transform > Detach diagonal floor halves in selected area [DetachFloorHalves]
+Transform > Detach diagonal ceiling halves in selected area [DetachCeilingHalves]
+Transform > Join diagonal floor halves in selected area [JoinFloorHalves]
+Transform > Join diagonal ceiling halves in selected area [JoinCeilingHalves]
 Transform > Flatten floor [FlattenFloor]
 Transform > Flatten ceiling [FlattenCeiling]
 Transform > Reset all geometry [ResetGeometry]
@@ -578,7 +586,7 @@ default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting |
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
-Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger
+Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves
 Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserViewModel.cs: AddImportedGeometry
 Features/DockableViews/ItemBrowser/ItemBrowserViewModel.cs: AddItem, LocateItem
 Features/DockableViews/PalettePanel/PaletteViewModel.cs: EditObjectColor, ResetPalette, SamplePaletteFromTextures

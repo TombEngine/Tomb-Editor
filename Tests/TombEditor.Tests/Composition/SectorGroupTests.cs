@@ -41,6 +41,7 @@ public class SectorGroupTests
             [SectorCommandIds.GridWalls, "{" + Hall + ", " + Area + "}"],
             [SectorCommandIds.Flatten, "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}"],
             [SectorCommandIds.Reset, "{" + Hall + ", " + Area + "}"],
+            [SectorCommandIds.DetachHalves, "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}"],
             [SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"wall\"}"],
             [SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"box\"}"],
             [SectorCommandIds.SetDiagonal, "{" + Hall + ", " + Area + ", \"target\": \"floorStep\"}"],
@@ -71,6 +72,8 @@ public class SectorGroupTests
             ["GridWallsIn5Squares", SectorCommandIds.GridWalls, "\"fiveDivisions\": true, \"squares\": true"],
             ["FlattenFloor", SectorCommandIds.Flatten, "\"surface\": \"floor\""],
             ["ResetGeometry", SectorCommandIds.Reset, string.Empty],
+            ["DetachFloorHalves", SectorCommandIds.DetachHalves, "\"surface\": \"floor\""],
+            ["DetachCeilingHalves", SectorCommandIds.DetachHalves, "\"surface\": \"ceiling\""],
             ["SetWall", SectorCommandIds.SetKind, "\"kind\": \"wall\""],
             ["SetFloor", SectorCommandIds.SetKind, "\"kind\": \"floor\""],
             ["SetCeiling", SectorCommandIds.SetKind, "\"kind\": \"ceiling\""],
@@ -117,7 +120,7 @@ public class SectorGroupTests
             CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors)];
 
             Assert.AreEqual(2, groups.Length);
-            Assert.AreEqual(66, expected.Count(static command => command.Type == CommandType.Geometry));
+            Assert.AreEqual(70, expected.Count(static command => command.Type == CommandType.Geometry));
             Assert.AreEqual(17, expected.Count(static command => command.Type == CommandType.Sectors));
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
 
@@ -218,6 +221,114 @@ public class SectorGroupTests
 
         int[] expected = [.. before.Select((height, corner) => (SectorEdge)corner == SectorEdge.XnZp ? height : height + 256)];
         CollectionAssert.AreEqual(expected, after, "The sloped half moves its three corners and the level half stays.");
+    }
+
+    [TestMethod]
+    public void ARaiseByAnArrowThatNamesNoCornerOfTheMovingHalfIsRefused_WithNoStep()
+    {
+        (string Json, string Case)[] cases =
+        [
+            // A surface with no split has no step half, so the keys for the diagonal step move nothing of it by an edge.
+            ("{" + Hall + ", \"area\": {\"x0\": 5, \"z0\": 3, \"x1\": 5, \"z1\": 3}, \"amount\": 256, \"part\": \"qa\", \"oppositeDiagonal\": true, \"arrow\": \"edgeN\"}", "step half of a plain floor"),
+
+            // The step at (3, 2) has its main half at xnZp; the corner xpZn is the apex of the step half only.
+            ("{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 3, \"z1\": 2}, \"amount\": 256, \"part\": \"qa\", \"arrow\": \"cornerSE\", \"halves\": [{\"x\": 3, \"z\": 2, \"corner\": \"xnZp\"}]}", "main half by the apex of the step half")
+        ];
+
+        foreach ((string json, string what) in cases)
+        {
+            List<CoreRun> runs = RunCoresInTurn([(SectorCommandIds.Raise, json)], static _ => { });
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, runs[0].Result.Outcome, what + ": " + runs[0].Result.Message);
+            StringAssert.Contains(runs[0].Result.Message ?? string.Empty, "choose another arrow", what);
+            Assert.IsFalse(runs[0].Changed, what);
+            Assert.AreEqual(0, runs[0].Steps, what);
+        }
+    }
+
+    [TestMethod]
+    public void DetachingHalvesSkipsTheSurfacesWithNoSplitUnderAPortal_AndRefusesAnAreaWithNothingToDetach()
+    {
+        // The ceiling portal of the hall covers x 3 to 5 at z 6 and 7; the column x 2 beside it has a plain ceiling.
+        const string Mixed = "\"area\": {\"x0\": 2, \"z0\": 6, \"x1\": 5, \"z1\": 7}";
+        const string UnderThePortal = "\"area\": {\"x0\": 3, \"z0\": 6, \"x1\": 5, \"z1\": 7}";
+        bool portalSectorsKept = false;
+
+        List<CoreRun> runs = RunCoresInTurn(
+            [
+                (SectorCommandIds.DetachHalves, "{" + Hall + ", " + UnderThePortal + ", \"surface\": \"ceiling\"}"),
+                (SectorCommandIds.DetachHalves, "{" + Hall + ", " + Mixed + ", \"surface\": \"ceiling\"}")
+            ],
+            level =>
+            {
+                Room hall = level.Rooms[FixtureLevel.HallSlot];
+                portalSectorsKept = Enumerable.Range(3, 3).SelectMany(x => new[] { hall.Sectors[x, 6], hall.Sectors[x, 7] }).All(static sector => sector.Ceiling.DiagonalSplit == DiagonalSplit.None);
+            });
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, runs[0].Result.Outcome, runs[0].Result.Message);
+        Assert.IsFalse(runs[0].Changed, "An area under the portal only has nothing to detach.");
+        Assert.AreEqual(0, runs[0].Steps);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[1].Result.Outcome, runs[1].Result.Message);
+        Assert.AreEqual(1, runs[1].Steps);
+        CollectionAssert.AreEqual(new[] { 6, 7 }, runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.Select(static half => half.Z).ToArray(), "The answer names the two plain sectors.");
+        Assert.IsTrue(runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.All(static half => half.X == 2), "Only the column beside the portal changed.");
+        Assert.IsTrue(portalSectorsKept, "The ceilings under the portal keep no split.");
+    }
+
+    [TestMethod]
+    public void JoiningDetachedHalvesMakesEveryStepHalfFlatAgain_InOneUndoStepAndNamingTheSameHalves()
+    {
+        string json = "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}";
+        bool anyDetached = true;
+
+        List<CoreRun> runs = RunCoresInTurn(
+            [(SectorCommandIds.DetachHalves, json), (SectorCommandIds.JoinHalves, json), (SectorCommandIds.JoinHalves, json)],
+            level =>
+            {
+                Room hall = level.Rooms[FixtureLevel.HallSlot];
+                anyDetached = Enumerable.Range(2, 4).SelectMany(x => Enumerable.Range(2, 3).Select(z => hall.Sectors[x, z])).Any(static sector => sector.Floor.StepHalfDetached);
+            });
+
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[0].Result.Outcome, runs[0].Result.Message);
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[1].Result.Outcome, runs[1].Result.Message);
+        Assert.AreEqual(1, runs[0].Steps);
+        Assert.AreEqual(1, runs[1].Steps);
+        Assert.IsTrue(runs[1].Changed);
+        CollectionAssert.AreEqual(runs[0].Result.ReadValue<SectorEditResult>()?.Halves?.ToArray(), runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.ToArray(), "The join names the halves that the detach made.");
+        Assert.IsFalse(anyDetached, "Every step half is flat at its apex again.");
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, runs[2].Result.Outcome, "A second join has nothing to join.");
+        Assert.IsFalse(runs[2].Changed);
+        Assert.AreEqual(0, runs[2].Steps);
+    }
+
+    private sealed record CoreRun(CommandRunResult Result, int Steps, bool Changed);
+
+    // Runs cores one after another on the fixture as an agent, with the sectors selected, and answers each run with the undo steps that it recorded and whether it changed the level.
+    // The inspection reads the level after the last run.
+    private static List<CoreRun> RunCoresInTurn((string Id, string Json)[] cores, Action<Level> inspect)
+    {
+        var runs = new List<CoreRun>(cores.Length);
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        {
+            foreach ((string id, string json) in cores)
+            {
+                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                CommandRunResult result = HostRuns.Run(editor, id, json, asAgent: true);
+
+                runs.Add(new CoreRun(result, editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore, before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+            }
+
+            inspect(editor.Level);
+        });
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(cores.Length, runs.Count);
+        return runs;
     }
 
     // The lines of the level dump for the sectors of the hall between the two columns of the cells.

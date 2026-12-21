@@ -65,6 +65,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`geometry.smooth`](#geometrysmooth) | Action | runs | Smooth surface |
 | [`geometry.average`](#geometryaverage) | Action | runs | Average heights |
 | [`geometry.flip-split`](#geometryflip-split) | Action | runs | Flip split |
+| [`geometry.detach-halves`](#geometrydetach-halves) | Action | runs | Detach diagonal halves |
+| [`geometry.join-halves`](#geometryjoin-halves) | Action | runs | Join diagonal halves |
 | [`geometry.grid-walls`](#geometrygrid-walls) | Action | runs | Grid walls |
 | [`geometry.flatten`](#geometryflatten) | Action | runs | Flatten surface |
 | [`geometry.reset`](#geometryreset) | Action | runs | Reset geometry |
@@ -2278,10 +2280,10 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `sectors.set-flag`
 
@@ -2321,10 +2323,10 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `sectors.set-diagonal`
 
@@ -2364,10 +2366,10 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `sectors.toggle-force-floor-solid`
 
@@ -2406,10 +2408,10 @@ Toggles the forced solid floor of the sectors of an area.
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `seams.list`
 
@@ -2467,7 +2469,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 **Raise or lower sectors**. Action, recommended: Auto runs it without asking.
 
-Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge or a corner of the area, or moves only one diagonal half of split sectors (halves). With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.
+Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge, a corner or a diagonal of each sector (arrow), or moves only one diagonal half of split sectors (halves). On a split floor or ceiling the raise moves the main half and oppositeDiagonal the step half (a named half moves itself, and oppositeDiagonal the other one), and the arrow picks the corners of that half, so the two halves can be shaped apart. With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused, and so is an edge, corner or diagonal arrow without smooth that names no corner of the half that moves on any sector. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.
 
 **Arguments**
 
@@ -2482,17 +2484,17 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `amount` | integer | yes |  | The height to add, in units; negative lowers; zero is refused. |
 | `part` | one of: qa, ws, floor2, ceiling2, floor3, ceiling3, floor4, ceiling4, floor5, ceiling5, floor6, ceiling6, floor7, ceiling7, floor8, ceiling8, floor9, ceiling9 | no | `"qa"` | The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits. |
 | `smooth` | boolean | no | `false` | Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells. |
-| `oppositeDiagonal` | boolean | no | `false` | Whether to raise the opposite corner of a diagonal step. |
-| `arrow` | one of: entireFace, edgeN, edgeE, edgeS, edgeW, cornerNW, cornerNE, cornerSE, cornerSW | no | `"entireFace"` | The edge or the corner of the area to change, or entireFace for all of it. With smooth and cells that do not fill the area, the arrow is not used: every cell moves whole. |
+| `oppositeDiagonal` | boolean | no | `false` | Whether to move the other diagonal half: the step half of a split floor or ceiling held whole (the keys for the diagonal step), or the half across the diagonal from a half named in halves. A surface with no diagonal split has no step half and does not move. |
+| `arrow` | one of: entireFace, edgeN, edgeE, edgeS, edgeW, cornerNW, cornerNE, cornerSE, cornerSW, diagonalNWSE, diagonalNESW | no | `"entireFace"` | The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, and a half never moves past the other half at a diagonal corner. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole. |
 | `cells` | array of object or null | no |  | The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area. |
 | `cells[].x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | no |  | The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws, arrow entireFace and smooth false: the edge and corner arrows and smoothing move corners that both halves share. A half moves by the rules of a diagonal step (the level half of a floor step stays at or below its sloped half, of a ceiling step at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole. |
+| `halves` | array of object or null | no |  | The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step (the step half of a floor stays at or below its main half, of a ceiling at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole. |
 | `halves[].x` | integer | yes |  | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | yes |  | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | yes |  | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | yes |  | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 **Answer**
 
@@ -2509,10 +2511,10 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.randomize`
 
@@ -2556,10 +2558,10 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.realign`
 
@@ -2600,10 +2602,10 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.convert-to-quads`
 
@@ -2644,10 +2646,10 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.smooth`
 
@@ -2688,10 +2690,10 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.average`
 
@@ -2732,10 +2734,10 @@ Gives every sector of an area the average height of its corners, using the step 
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.flip-split`
 
@@ -2775,10 +2777,97 @@ Flips the direction in which a surface of the sectors of an area is split into t
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+
+### `geometry.detach-halves`
+
+**Detach diagonal halves**. Action, recommended: Auto runs it without asking.
+
+Detaches the two diagonal halves of the floor or ceiling of the sectors of an area of a room, so each half can be raised alone. The shape does not change: a split surface keeps its split and its step half gets its own heights at the diagonal, and a surface with no split is split along the diagonal it is drawn with, its step half being the corner asked for (stepCorner) or else the lower triangle of a floor or the higher triangle of a ceiling. Walls, and surfaces with no split that have a portal, are left as they are. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `room` | integer | yes |  | The slot of the room in the level. |
+| `area` | object | yes |  | The sectors to change, in the coordinates of the room; with cells, the bounds of the cells. |
+| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `surface` | one of: floor, ceiling | yes |  | The surface whose halves are detached: floor or ceiling. |
+| `stepCorner` | one of: xnZp, xpZp, xpZn, xnZn, count, null | no |  | For a sector whose surface has no diagonal split: the corner of the triangle that becomes the step half, at its right angle (xnZp, xpZp, xpZn or xnZn). The surface is cut along the diagonal it is drawn with, so only the two corners off that diagonal name a triangle; any other corner, or none, takes the triangle whose corner is the lower on a floor and the higher on a ceiling. Not used for a surface that has a split. |
+| `cells` | array of object or null | no |  | The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area. |
+| `cells[].x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
+| `area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
+| `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
+| `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
+| `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
+| `halves[].x` | integer | The X of the sector in the room, in sectors. |
+| `halves[].z` | integer | The Z of the sector in the room, in sectors. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
+
+### `geometry.join-halves`
+
+**Join diagonal halves**. Action, recommended: Auto runs it without asking.
+
+Joins the detached diagonal halves of the floor or ceiling of the sectors of an area of a room again: the step half becomes the flat step at the height of its apex corner, as a split had before it was detached. The answer lists the step half of each sector that changed; a run that changes nothing is refused. All of it is one undo step.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `room` | integer | yes |  | The slot of the room in the level. |
+| `area` | object | yes |  | The sectors to change, in the coordinates of the room; with cells, the bounds of the cells. |
+| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `surface` | one of: floor, ceiling | yes |  | The surface whose halves are joined: floor or ceiling. |
+| `cells` | array of object or null | no |  | The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area. |
+| `cells[].x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `cells[].x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `cells[].z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
+| `area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
+| `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
+| `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
+| `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
+| `halves[].x` | integer | The X of the sector in the room, in sectors. |
+| `halves[].z` | integer | The Z of the sector in the room, in sectors. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.grid-walls`
 
@@ -2819,10 +2908,10 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.flatten`
 
@@ -2862,10 +2951,10 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.reset`
 
@@ -2904,10 +2993,10 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ### `geometry.add-portal`
 
@@ -2942,10 +3031,10 @@ Adds a portal over an area of a room. The destination room is needed when more t
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves. |
+| `halves` | array of object or null | The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command. |
 | `halves[].x` | integer | The X of the sector in the room, in sectors. |
 | `halves[].z` | integer | The Z of the sector in the room, in sectors. |
-| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half. |
+| `halves[].corner` | one of: xnZp, xpZp, xpZn, xnZn, count | The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half. |
 
 ## Objects
 

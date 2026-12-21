@@ -620,8 +620,11 @@ public sealed class LevelRenderer : IDisposable
                     var corner = split.GetOwnCorner(half);
                     uint cornerFlags = (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
 
+                    SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
+
+                    // A diagonal step and a diagonal wall show the same picture; the shader reads the tile of a face to find its half, so both keep their tiles.
                     foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])
-                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), SplitArrowPictures.Get(arrow, split, half, isWall), (fit << 1) | cornerFlags);
+                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), picture, (fit << 1) | cornerFlags);
                 }
             }
         }

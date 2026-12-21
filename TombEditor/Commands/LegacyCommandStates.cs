@@ -40,7 +40,8 @@ public sealed class LegacyCommandStates
         "SmoothFloor", "SmoothCeiling", "SharpRandomCeilingDown", "SharpRandomCeilingUp", "SharpRandomFloorDown",
         "SharpRandomFloorUp", "RealignFloorToStepHeight", "RealignCeilingToStepHeight", "ConvertFloorToQuads",
         "ConvertCeilingToQuads", "AverageCeiling", "AverageFloor", "GridWallsIn3", "GridWallsIn5",
-        "GridWallsIn3Squares", "GridWallsIn5Squares"
+        "GridWallsIn3Squares", "GridWallsIn5Squares", "DetachFloorHalves", "DetachCeilingHalves", "JoinFloorHalves",
+        "JoinCeilingHalves"
     ];
 
     private static readonly string[] s_textureCommands = ["RemapTexture", "RemoveTextures", "UnloadTextures", "ReloadTextures", "ConvertTexturesToPNG"];

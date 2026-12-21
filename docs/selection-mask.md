@@ -142,7 +142,7 @@ widening) or `TryGetRectangle` (rectangle-only). Per group:
   `Room.RaiseSectorStepWise` (Room.cs:1962-1991), the same flag the opposite-diagonal keys set today
   (SectorCommandWrappers.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
   half. Whole cells behave exactly as today, so Q/A stays predictable.
-- Edge/corner arrows: sector-corner concepts -> widened (today's diagonal rules, EditorActions 343-366).
+- Edge/corner arrows: a selected half keeps its half; the arrow names the corners of that half (its two cardinal edges, its diagonal edge and its three corners; diagonal-halves.md section 8).
 - Floor/ceiling texturing (TexturizeAll, fill, pencil): **half-aware** - only that triangle's face (today both, 2370-2385).
 - Flags, kind (wall/floor), diagonal, flip split, rotate, grid walls, force solid, ghost blocks, triggers/portals:
   per-sector data -> **widened** (later: "make wall" on a half could create the diagonal wall; not phase 1).

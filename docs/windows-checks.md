@@ -188,3 +188,38 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   tilt; TombEngine, both halves collide where drawn, Lara's deflection off a twisted step, enemies near a detached half
   (pathfinding reads it as the flat step at its apex); a floor portal through tilted open halves of stacked diagonal
   walls keeps both rooms visible.
+
+## Editing the diagonal halves (UX)
+- Goldens (NOTES-P3P-5.md, "Check on Windows"): `CommandCatalog.txt`, the hotkey fixtures `default.*.expected.txt`,
+  the KeyBindings `defaults.*.txt` and `AgentCommands.txt` were edited on Linux for the four new commands
+  `DetachFloorHalves`, `DetachCeilingHalves`, `JoinFloorHalves`, `JoinCeilingHalves` and the new agent commands
+  `geometry.detach-halves` and `geometry.join-halves`. The characterization goldens `Commands/DetachFloorHalves.txt`,
+  `Commands/DetachCeilingHalves.txt`, `Commands/JoinFloorHalves.txt` and `Commands/JoinCeilingHalves.txt` do not exist
+  yet: write them with `TE_UPDATE_GOLDENS=1` on a QWERTY machine and review them (the detach goldens list the step
+  heights of every sector of the fixture area; the join goldens show the refusal toast, as the fixture has no detached
+  halves). Then run `Characterization/*`, `KeyBindings/*`, `HotkeyMigrationTests`, `TombEditorAgentRulesTests`,
+  `TombEditorAgentReferenceTests`, `SectorGroupTests`, `FirstLevelWalkthroughTests` and `UndoRoundTripTests`; no other
+  golden should change. No shader changed. `SectorGroupTests` now counts 70 Geometry commands, lists the two new cores
+  in its table, runs `geometry.detach-halves` with the other cores and against `DetachFloorHalves` and
+  `DetachCeilingHalves`, and has three new tests: a detach over an area that is partly under the ceiling portal of the
+  hall (only the plain sectors change, one undo step; under the portal alone it is refused), a detach then join (one
+  undo step each, every step half flat again, a second join refused) and a raise refused because its arrow names no
+  corner of the half that moves. The sentence on that refusal in the `geometry.raise` description was added by hand to
+  `TombEditor.json` and `docs/agents/tombeditor-commands.md`: regenerate the reference with Tools/AgentReference and
+  check that it matches.
+- By hand, on the four splits of a floor and of a ceiling and on a diagonal wall:
+  - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
+    a whole sector keeps the four edges and four corners; the arrow tiles match the contact sheet;
+  - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
+    step half detaches on its first per-corner edit; the halves never cross; cyan boxes (raise keys) and blue boxes
+    (keys for the other half) mark the points that move, and a blue outline shows each step half;
+  - a corner arrow at the corner of the other half shows the hint "nothing to move" and changes nothing (no undo step);
+  - Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split show the same hint; with the whole face
+    they still do nothing but record an empty undo step, as before (`RaiseYH1Click`);
+  - Transform menu and the 3D context menu: Detach / Join diagonal floor (ceiling) halves; detach keeps the look exactly
+    (textures included) on a sloped plain sector and on a split sector; with a corner arrow the step half of a plain
+    sector is the triangle at that corner; join flattens the step half at its apex; each is one Ctrl+Z;
+  - the 2D map tints the detached floor step halves and outlines the detached ceiling step halves;
+  - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
+    detached step half behind;
+  - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.

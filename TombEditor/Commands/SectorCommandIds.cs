@@ -38,6 +38,12 @@ public static class SectorCommandIds
     /// <summary>Resets the geometry of a room or of an area of it (<see cref="ResetGeometryArguments"/>).</summary>
     public const string Reset = "geometry.reset";
 
+    /// <summary>Gives the step halves of a surface of an area heights of their own, keeping the shape (<see cref="DetachHalvesArguments"/>).</summary>
+    public const string DetachHalves = "geometry.detach-halves";
+
+    /// <summary>Makes the detached step halves of a surface of an area flat at their apex again (<see cref="JoinHalvesArguments"/>).</summary>
+    public const string JoinHalves = "geometry.join-halves";
+
     /// <summary>Adds a portal over an area of a room (<see cref="AddPortalArguments"/>).</summary>
     public const string AddPortal = "geometry.add-portal";
 

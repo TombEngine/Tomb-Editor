@@ -5,27 +5,28 @@ using TombLib.Rendering;
 namespace TombEditor.Tests.Rendering;
 
 /// <summary>
-/// The arrow that each half of a split sector shows, on a step split at its north-west corner (the sloped half lies there, the flat half at the south-east) and on a diagonal wall
-/// with the same split (only its flat half is open). A cross marks a half the keys leave alone, no picture a half that moves whole. An edge arrow never moves the open corner of a
-/// diagonal wall: the split keeps it.
+/// The arrow that each half of a split sector shows, on a split at its north-west corner: the main half has the north-west corner, the step half the south-east one, and both have
+/// the diagonal corners north-east and south-west. A cross marks a half that the arrow leaves alone, no picture a half that moves whole, and the diagonal edge of a half shows the
+/// arrow from its own corner across the diagonal.
 /// </summary>
 [TestClass]
 public sealed class SplitArrowPicturesTests
 {
     [TestMethod]
-    [DataRow(ArrowType.EntireFace, SectorTexture.None, SectorTexture.None, SectorTexture.None)]
-    [DataRow(ArrowType.EdgeN, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    [DataRow(ArrowType.EdgeE, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    [DataRow(ArrowType.EdgeS, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    [DataRow(ArrowType.EdgeW, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    [DataRow(ArrowType.CornerNW, SectorTexture.cross, SectorTexture.arrow_nw, SectorTexture.cross)]
-    [DataRow(ArrowType.CornerNE, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    [DataRow(ArrowType.CornerSE, SectorTexture.cross, SectorTexture.cross, SectorTexture.None)]
-    [DataRow(ArrowType.CornerSW, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
-    public void EachHalfShowsWhatTheArrowMovesInIt(ArrowType arrow, SectorTexture stepFlat, SectorTexture stepSloped, SectorTexture wallFlat)
+    [DataRow(ArrowType.EntireFace, SectorTexture.None, SectorTexture.None)]
+    [DataRow(ArrowType.EdgeN, SectorTexture.arrow_up, SectorTexture.arrow_ne)]
+    [DataRow(ArrowType.EdgeE, SectorTexture.arrow_ne, SectorTexture.arrow_right)]
+    [DataRow(ArrowType.EdgeS, SectorTexture.arrow_sw, SectorTexture.arrow_down)]
+    [DataRow(ArrowType.EdgeW, SectorTexture.arrow_left, SectorTexture.arrow_sw)]
+    [DataRow(ArrowType.CornerNW, SectorTexture.arrow_nw, SectorTexture.cross)]
+    [DataRow(ArrowType.CornerNE, SectorTexture.arrow_ne, SectorTexture.arrow_ne)]
+    [DataRow(ArrowType.CornerSE, SectorTexture.cross, SectorTexture.arrow_se)]
+    [DataRow(ArrowType.CornerSW, SectorTexture.arrow_sw, SectorTexture.arrow_sw)]
+    [DataRow(ArrowType.DiagonalNWSE, SectorTexture.arrow_nw, SectorTexture.arrow_se)]
+    [DataRow(ArrowType.DiagonalNESW, SectorTexture.arrow_se, SectorTexture.arrow_nw)]
+    public void EachHalfShowsWhatTheArrowMovesInIt(ArrowType arrow, SectorTexture main, SectorTexture step)
     {
-        Assert.AreEqual(stepFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Step, isWall: false));
-        Assert.AreEqual(stepSloped, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Main, isWall: false));
-        Assert.AreEqual(wallFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Step, isWall: true));
+        Assert.AreEqual(main, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Main));
+        Assert.AreEqual(step, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Step));
     }
 }

@@ -5,11 +5,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.SectorEditing;
 using TombEditor.Services;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Utils;
@@ -102,6 +105,9 @@ public sealed class SectorServices : ISectorServices
 
         if (arguments.Halves is { } halves)
             region = WithHalves(region, halves, arguments, room);
+
+        if (!arguments.Smooth && !SectorArrowEdit.NamesAnyCorner(room, region, arguments.Arrow, arguments.Part, arguments.OppositeDiagonal))
+            throw new CommandRefusedException(NothingToMoveMessage(arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
 
         EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
 
@@ -209,6 +215,35 @@ public sealed class SectorServices : ISectorServices
         EditorActions.FlattenRoomArea(room, region, null, true, true, true, true);
 
         return Result(arguments.Room, region, arguments.Cells);
+    }
+
+    /// <inheritdoc />
+    public SectorEditResult DetachHalves(DetachHalvesArguments arguments)
+    {
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        SectorVerticalPart surface = ToPart(arguments.Surface);
+
+        if (arguments.StepCorner is { } corner && corner is < SectorEdge.XnZp or > SectorEdge.XnZn)
+            throw new CommandInvalidArgumentsException("The step corner must be xnZp, xpZp, xpZn or xnZn.");
+
+        IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
+            sector => DiagonalHalves.CanDetach(sector, surface), sector => DiagonalHalves.Detach(sector, surface, arguments.StepCorner),
+            $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} whose halves can be detached: they are detached already, or the sectors are walls, or a surface with no split has a portal.");
+
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
+    }
+
+    /// <inheritdoc />
+    public SectorEditResult JoinHalves(JoinHalvesArguments arguments)
+    {
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        SectorVerticalPart surface = ToPart(arguments.Surface);
+
+        IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
+            sector => DiagonalHalves.CanJoin(sector, surface), sector => DiagonalHalves.Join(sector, surface),
+            $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} with detached halves to join.");
+
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
     }
 
     /// <inheritdoc />
@@ -408,6 +443,52 @@ public sealed class SectorServices : ISectorServices
         };
     }
 
+    // Detaches or joins the halves of the sectors of a region as one geometry undo step, and answers the step half of each sector that changed. A run that would change nothing is
+    // refused before anything is recorded: the sectors are read as they are, portals included, so the check and the edit agree.
+    private IReadOnlyList<SectorHalfArgument> EditHalves(Room room, SectorRegion region, SectorVerticalPart surface, Func<Sector, bool> canEdit, Func<Sector, bool> edit, string refusal)
+    {
+        List<VectorInt2> sectors = [.. region.SectorsWidened().Where(position => canEdit(room.Sectors[position.X, position.Y]))];
+
+        if (sectors.Count == 0)
+            throw new CommandRefusedException(refusal, PopupType.Info);
+
+        _editor.Current.UndoManager.PushGeometryChanged(room);
+
+        var changed = new List<SectorHalfArgument>(sectors.Count);
+
+        foreach (VectorInt2 position in sectors)
+        {
+            Sector sector = room.Sectors[position.X, position.Y];
+
+            if (!edit(sector))
+                continue;
+
+            DiagonalSplit split = surface == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+            changed.Add(new SectorHalfArgument(position.X, position.Y, split.GetApex()));
+        }
+
+        EditorActions.SmartBuildGeometry(room, region.Bounds);
+        return changed;
+    }
+
+    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move. The keys for the diagonal
+    // step are the oppositeDiagonal argument of the core.
+    private static string NothingToMoveMessage(SectorVerticalPart part, bool oppositeDiagonal)
+    {
+        bool floor = part == SectorVerticalPart.QA;
+
+        if (oppositeDiagonal)
+        {
+            return floor
+                ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
+                : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
+        }
+
+        return floor
+            ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."
+            : "The arrow names only corners of the step halves of the ceiling here. Move them with the keys of the ceiling diagonal step, or choose another arrow.";
+    }
+
     // Holds the sectors that the halves argument of a raise names as those halves, after checking that each is a half the sector has and that the raise can move a half alone.
     private static SectorRegion WithHalves(SectorRegion region, IReadOnlyList<SectorHalfArgument> halves, RaiseArguments arguments, Room room)
     {
@@ -420,11 +501,8 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
             throw new CommandInvalidArgumentsException($"Only the floor (qa) and the ceiling (ws) have diagonal halves; the part {EnumNames.Of(arguments.Part)} has none.");
 
-        if (arguments.Arrow != ArrowType.EntireFace || arguments.Smooth)
-        {
-            throw new CommandInvalidArgumentsException(
-                "A half moves only with the arrow entireFace and without smooth: the edge and corner arrows and smoothing move corners that both halves of a sector share.");
-        }
+        if (arguments.Smooth)
+            throw new CommandInvalidArgumentsException("A half moves only without smooth: smoothing moves corners that both halves of a sector share.");
 
         string surface = arguments.Part == SectorVerticalPart.QA ? "floor" : "ceiling";
         var seen = new HashSet<VectorInt2>();
