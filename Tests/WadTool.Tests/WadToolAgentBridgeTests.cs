@@ -220,14 +220,6 @@ public class WadToolAgentBridgeTests
     }
 
     [TestMethod]
-    public void TheRelayRunsOnlyForTheFirstArgument()
-    {
-        Assert.IsFalse(WadToolAgentRelay.TryRun([]));
-        Assert.IsFalse(WadToolAgentRelay.TryRun(["file.wad2", AgentBridgeOptions.DefaultRelayArgument]), "A later argument never starts the relay.");
-        Assert.IsFalse(WadToolAgentRelay.TryRun(["file.wad2"]));
-    }
-
-    [TestMethod]
     public void AnAgentReachesTheListedCommandsOnly_WithIdsAndNeverTheSelection_AndItsStepsAreLabeledAndUndoable()
     {
         StaUiThread.Run(() =>

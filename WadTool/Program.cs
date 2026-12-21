@@ -21,7 +21,6 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using Velopack;
-using WadTool.Agent;
 using WadTool.Composition;
 using WadTool.Features.Dialogs;
 using WadTool.Settings;
@@ -41,7 +40,7 @@ internal static class Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
-        if (WadToolAgentRelay.TryRun(args))
+        if (AgentBridgeRelay.TryRun(args, AgentTools.WadTool, SuiteUserData.AgentSettingsFile))
             return;
 
         var initialEvents = new List<LogEventInfo>();

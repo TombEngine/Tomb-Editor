@@ -26,6 +26,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -52,7 +53,7 @@ public static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         // An agent starts TombEditor.exe --mcp-relay to reach the running editor. The relay creates no window and must come before anything that looks at the other instances.
-        if (TombEditorAgentRelay.TryRun(args))
+        if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
             return;
 
         s_instanceMutex = new Mutex(true, InstanceMutexName);

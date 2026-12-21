@@ -39,6 +39,28 @@ public static class AgentBridgeRelay
     }
 
     /// <summary>
+    /// Runs the relay of a tool when the first argument of the command line is <see cref="AgentBridgeOptions.DefaultRelayArgument"/> (ignoring case), and sets the exit code of the
+    /// process.
+    /// </summary>
+    /// <param name="args">The command line arguments.</param>
+    /// <param name="tool">The tool whose running instances the relay connects to.</param>
+    /// <param name="agentSettingsFile">The agent settings file of the suite, beside which the list of the running instances is kept.</param>
+    /// <returns><see langword="true"/> when the relay ran, so the entry point ends.</returns>
+    /// <remarks>
+    /// Only the first argument counts, unlike <see cref="IsRequested"/>: a file name or a later switch that happens to be the relay argument opens the program as usual. The entry point of
+    /// Tomb Editor, WadTool and SoundTool calls it before it touches the settings, the container or any check of the other instances.
+    /// </remarks>
+    public static bool TryRun(IReadOnlyList<string> args, AgentTool tool, string agentSettingsFile)
+    {
+        if (args.Count == 0 || !string.Equals(args[0], AgentBridgeOptions.DefaultRelayArgument, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        Environment.ExitCode = Run(tool, agentSettingsFile);
+
+        return true;
+    }
+
+    /// <summary>
     /// Runs the relay of a tool until the agent closes its input.
     /// </summary>
     /// <param name="tool">The tool whose running instances the relay connects to.</param>
