@@ -13,7 +13,7 @@ using TombLib.Wad;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The commands of the Level build group (<c>level.compile</c>, <c>level.compile-log</c> and <c>level.check</c>) on the fixture level: a compile that cannot start answers the reason of
+/// The Level build group: the claim of the build commands of the File menu, and its commands (<c>level.compile</c>, <c>level.compile-log</c> and <c>level.check</c>) on the fixture level: a compile that cannot start answers the reason of
 /// Build level of the menu as data and writes nothing, its log is kept for the log query of the same editor, and the level checks answer their findings with room and sector, filtered and
 /// paged. The checks themselves are tested in <c>TombLib.Tests</c>.
 /// </summary>
@@ -30,14 +30,14 @@ public class LevelBuildCommandTests
     ];
 
     [TestMethod]
-    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsTheBuildCommandsOfTheFileMenu()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<LevelBuildCommandContributor>().Single().ClaimedIds.Count);
+            LegacyClaim.Verify<LevelBuildCommandContributor>(rig, ["BuildLevel", "BuildAndPlay", "BuildAndPlayPreview"]);
         });
     }
 

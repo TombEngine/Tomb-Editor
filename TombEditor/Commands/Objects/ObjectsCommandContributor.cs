@@ -17,8 +17,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus <c>Delete</c>
-/// and <c>SelectAll</c> of the type Edit, each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
+/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus the object
+/// commands of the type Edit (<c>Delete</c>, <c>SelectAll</c>, the deletes of every object, trigger or light of the selected rooms, the delete of the missing objects and the search and replace of
+/// objects), each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,6 +30,8 @@ namespace TombEditor.Commands.Objects;
 /// <para>
 /// <c>Delete</c> and <c>SelectAll</c> are typed Edit but belong with the objects (they are in the Objects group): <c>Delete</c> deletes the selected object and, in the 2D map, the selected rooms;
 /// <c>SelectAll</c> selects rooms or sectors. They are claimed with their bodies unchanged, so only the place that declares them moves; <c>objects.delete</c> is the core of the object branch of <c>Delete</c>.
+/// The deletes of every object, trigger or light of the selected rooms and of the missing objects ask before they delete, so they have no core; the search and replace opens its window, and an
+/// agent replaces objects with <c>objects.replace</c>.
 /// </para>
 /// <para>
 /// The commands that have a legacy id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
@@ -43,7 +46,9 @@ public sealed class ObjectsCommandContributor(
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
     : CommandGroupContributor(
-        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding([.. LevelSetupCommandContributor.LegacyCommandIds]),
+        CommandGroupClaim.OfTypes(CommandType.Objects)
+            .Including("Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects")
+            .Excluding([.. LevelSetupCommandContributor.LegacyCommandIds]),
         editor,
         states,
         text,

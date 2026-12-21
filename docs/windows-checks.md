@@ -673,3 +673,32 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - The reference level has one loader, the service: start WadTool with `-r <project>.prj2` and toggle the sound of
   the animation editor with no reference loaded (it asks for a project): each loads the project, the label follows,
   and the next start loads it again.
+
+## Objects entries, Lighting, File and Edit commands out of Command.cs
+- GF-04, GF-05, GF-06 and the follow-up of GF-03 (NOTES-GF-04-06.md, "Check on Windows"): the entries of the types
+  Objects, Lighting, File and Edit moved from Command.cs to `ObjectLegacyCommands.AddTo`, `LightLegacyCommands.AddTo`,
+  `LevelFileLegacyCommands.AddTo` and `EditLegacyCommands.AddTo`. Lights claims the Add light commands, LevelFiles the
+  File commands but the three builds, LevelBuild the builds, a new Clipboard group Cut, Copy and Paste, Objects the
+  object commands of the Edit menu, Volumes the two event set editors, and Navigation Search and Widen half selection.
+  Ids, titles, keys, menu entries and the table order are unchanged.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests` (its last section names
+  `Commands/CopyPaste/ClipboardLegacyCommands.cs: Copy`, edited by hand on Linux; that line is the only change),
+  `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` (new host cases: `AddPointLight`, `AddShadow`,
+  `AddSunLight`, `AddSpotLight`, `AddEffectLight`, `AddFogBulb`, `NewLevel` and `WidenHalfSelection`),
+  `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests` and
+  `KeyBindings/*`.
+- Run `ClipboardCommandTests`, `ObjectsCommandTests`, `LightsCommandTests`, `LevelFileCommandTests`,
+  `LevelBuildCommandTests`, `NavigationCommandTests`, `LevelDataCommandTests`, `TexturingCommandTests`,
+  `CommandGroupSeamTests`, `LegacyCommandContributorTests` and `TombEditorAgentRulesTests`.
+- Keyboard layout dialog: the Objects, Lighting, File and Edit commands are listed in the same order, with the same
+  titles and keys.
+- By hand, the File menu and its keys: New level (Ctrl+Shift+N, with the question about unsaved changes), Open
+  (Ctrl+O), Save (Ctrl+S), Save as (Ctrl+Shift+S), Import TRLE level, Convert level to TombEngine, Build level
+  (Shift+F5), Build and play (F5); the toolbar's three build buttons, Build and play in preview mode included.
+- By hand, the Edit menu and its keys: Cut (Ctrl+X), Copy (Ctrl+C) and Paste (Ctrl+V) of an object, of sectors and, in
+  the 2D map, of rooms (a cut of sectors flattens them in one Ctrl+Z); Delete (Delete), Select all (Ctrl+A), Search
+  (Ctrl+F, the window comes to the front when already open), Search and replace objects (Ctrl+Shift+F), Widen half
+  selection, Edit volume event sets, Edit global event sets, Delete missing objects, Delete objects, triggers and lights
+  in selected rooms (each asks first); the toolbar's Copy and Paste buttons.
+- By hand: each Add light command (point, shadow, sun, spot, effect, fog bulb) from the command palette starts the
+  placement of its light; Ctrl+T or the object context menu's Transform opens the transform window.

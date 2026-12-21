@@ -3,6 +3,7 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
+using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Composition;
 using TombLib.Services;
@@ -12,8 +13,9 @@ namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
 /// The Level files command group: the Actions <c>level.new</c>, <c>level.open</c> and <c>level.save</c> (<see cref="ILevelFileServices"/>), which reach the level file without a dialog and
-/// answer the level after the command as <c>level.summary</c> gives it. The group claims no legacy command: New, Open, Save and Save as of the menu ask their questions and stay with
-/// <see cref="LegacyCommandContributor"/>, and after their dialogs they run the same steps as these cores (<see cref="LevelFileServices"/>).
+/// answer the level after the command as <c>level.summary</c> gives it, and, under their legacy ids (Interactive wrappers), the legacy commands of the type <see cref="CommandType.File"/>
+/// (<see cref="LevelFileLegacyCommands"/>) but the three that build the level, which the Level build group claims. New, Open, Save and Save as of the menu ask their questions, and after
+/// their dialogs they run the same steps as these cores (<see cref="LevelFileServices"/>).
 /// </summary>
 /// <remarks>
 /// None of the three is an undo step: a new or opened level ends the undo history of the old one, and a save changes no level data.
@@ -31,7 +33,7 @@ public sealed class LevelFilesCommandContributor(
     ILevelInfoServices levelInfo,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.File).Excluding([.. LevelBuildCommandContributor.LegacyCommandIds]), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "level-files";

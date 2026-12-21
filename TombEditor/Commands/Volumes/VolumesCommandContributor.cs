@@ -11,7 +11,8 @@ namespace TombEditor.Commands.Volumes;
 
 /// <summary>
 /// The Volumes command group: the Actions <c>volumes.add</c>, <c>volumes.edit</c>, <c>eventSets.add</c>, <c>eventSets.edit</c> and <c>eventSets.remove</c> (<see cref="IVolumeServices"/>).
-/// The group claims no legacy command: the volume commands of the menu open the event set editor, so they stay with <see cref="LegacyCommandContributor"/>.
+/// Under their legacy ids (Interactive wrappers) the group declares the two commands of the Edit menu that open the event set editor, for the event sets of the volumes and for the global
+/// event sets (<c>EditVolumeEventSets</c> and <c>EditGlobalEventSets</c>, typed <see cref="CommandType.Edit"/>).
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -24,7 +25,7 @@ public sealed class VolumesCommandContributor(
     IVolumeServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.None.Including("EditVolumeEventSets", "EditGlobalEventSets"), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "volumes";

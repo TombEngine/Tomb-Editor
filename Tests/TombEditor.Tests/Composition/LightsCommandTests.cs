@@ -13,7 +13,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Lights command group: the table of the cores, the effect and the undo of each core, the refusals of the settings that a type or a game version does not have, the ambient light of a gray-only
+/// The Lights command group: the claim of the Add light commands and of the ambient light command, the table of the cores, the effect and the undo of each core, the refusals of the settings that a type or a game version does not have, the ambient light of a gray-only
 /// game version, the relight outside the Lighting mode, and the strict-dialog check that no core shows anything.
 /// </summary>
 [TestClass]
@@ -33,14 +33,14 @@ public class LightsCommandTests
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
 
     [TestMethod]
-    public void TheCoresAreActionsWithTheirEnglishTexts_AndTheGroupClaimsTheAmbientLightCommandOnly()
+    public void TheCoresAreActionsWithTheirEnglishTexts_AndTheGroupClaimsTheAddLightCommandsAndTheAmbientLightCommand()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            CollectionAssert.AreEqual(new[] { "EditAmbientLight" }, rig.Services.GetServices<ICommandGroup>().OfType<LightsCommandContributor>().Single().ClaimedIds.ToArray());
+            LegacyClaim.Verify<LightsCommandContributor>(rig, ["AddPointLight", "AddShadow", "AddSunLight", "AddSpotLight", "AddEffectLight", "AddFogBulb", "EditAmbientLight"]);
         });
     }
 

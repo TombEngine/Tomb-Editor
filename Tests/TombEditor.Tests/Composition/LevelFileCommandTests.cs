@@ -12,7 +12,7 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The commands that reach the level file without a dialog (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>): the work of the user is never dropped unless the agent says so, a file
+/// The Level files group: the claim of the File commands of the menu but the builds, and the commands that reach the level file without a dialog (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>): the work of the user is never dropped unless the agent says so, a file
 /// is written only where the agent says and replaced only when it says so, and each answer reads the level back with the path of its file.
 /// </summary>
 [TestClass]
@@ -43,14 +43,14 @@ public class LevelFileCommandTests
     }
 
     [TestMethod]
-    public void TheCoresOfTheGroupAreActionsWithTheirEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresOfTheGroupAreActionsWithTheirEnglishTexts_AndTheGroupClaimsTheFileCommandsButTheBuilds()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<LevelFilesCommandContributor>().Single().ClaimedIds.Count);
+            LegacyClaim.Verify<LevelFilesCommandContributor>(rig, ["NewLevel", "OpenLevel", "SaveLevel", "SaveLevelAs", "ImportPrj", "ConvertLevelToTombEngine"]);
         });
     }
 
