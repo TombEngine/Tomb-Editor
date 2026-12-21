@@ -319,78 +319,9 @@ namespace TombEditor
 
                     EditSector:
                     {
-                        if (arrow == ArrowType.EntireFace)
-                        {
-                            if (vertical == SectorVerticalPart.QA || vertical == SectorVerticalPart.WS)
-                                targetRoom.RaiseSectorStepWise(targetPos.X, targetPos.Y, vertical, oppositeDiagonalCorner, increment, autoSwitchDiagonals);
-                            else
-                                targetRoom.RaiseSector(targetPos.X, targetPos.Y, vertical, increment, false);
-                        }
-                        else
-                        {
-                            var currentSplit = vertical.IsOnFloor() ? targetSector.Floor.DiagonalSplit : targetSector.Ceiling.DiagonalSplit;
-                            var incrementInvalid = vertical.IsOnFloor() ? increment < 0 : increment > 0;
-                            SectorEdge[] corners = new SectorEdge[2] { SectorEdge.XnZp, SectorEdge.XnZp };
-                            DiagonalSplit[] splits = new DiagonalSplit[2] { DiagonalSplit.None, DiagonalSplit.None };
+                        if (!SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, oppositeDiagonalCorner, autoSwitchDiagonals))
+                            continue;
 
-                            switch (arrow)
-                            {
-                                case ArrowType.EdgeN:
-                                case ArrowType.CornerNW:
-                                    corners[0] = SectorEdge.XnZp;
-                                    corners[1] = SectorEdge.XpZp;
-                                    splits[0] = DiagonalSplit.XpZn;
-                                    splits[1] = arrow == ArrowType.CornerNW ? DiagonalSplit.XnZp : DiagonalSplit.XnZn;
-                                    break;
-                                case ArrowType.EdgeE:
-                                case ArrowType.CornerNE:
-                                    corners[0] = SectorEdge.XpZp;
-                                    corners[1] = SectorEdge.XpZn;
-                                    splits[0] = DiagonalSplit.XnZn;
-                                    splits[1] = arrow == ArrowType.CornerNE ? DiagonalSplit.XpZp : DiagonalSplit.XnZp;
-                                    break;
-                                case ArrowType.EdgeS:
-                                case ArrowType.CornerSE:
-                                    corners[0] = SectorEdge.XpZn;
-                                    corners[1] = SectorEdge.XnZn;
-                                    splits[0] = DiagonalSplit.XnZp;
-                                    splits[1] = arrow == ArrowType.CornerSE ? DiagonalSplit.XpZn : DiagonalSplit.XpZp;
-                                    break;
-                                case ArrowType.EdgeW:
-                                case ArrowType.CornerSW:
-                                    corners[0] = SectorEdge.XnZn;
-                                    corners[1] = SectorEdge.XnZp;
-                                    splits[0] = DiagonalSplit.XpZp;
-                                    splits[1] = arrow == ArrowType.CornerSW ? DiagonalSplit.XnZn : DiagonalSplit.XpZn;
-                                    break;
-                            }
-
-                            if (arrow <= ArrowType.EdgeW)
-                            {
-                                if (targetSector.Type != SectorType.Wall && currentSplit != DiagonalSplit.None && vertical <= SectorVerticalPart.WS)
-                                    continue;
-
-                                for (int i = 0; i < 2; i++)
-                                    if (currentSplit != splits[i])
-                                        targetRoom.ChangeSectorHeight(targetPos.X, targetPos.Y, vertical, corners[i], increment);
-                            }
-                            else
-                            {
-                                if (targetSector.Type != SectorType.Wall && currentSplit != DiagonalSplit.None && vertical <= SectorVerticalPart.WS)
-                                {
-                                    if (currentSplit == splits[1])
-                                    {
-                                        if (targetSector.GetHeight(vertical, corners[0]) == targetSector.GetHeight(vertical, corners[1]) && incrementInvalid)
-                                            continue;
-                                    }
-                                    else if (autoSwitchDiagonals && currentSplit == splits[0] && targetSector.GetHeight(vertical, corners[0]) == targetSector.GetHeight(vertical, corners[1]) && !incrementInvalid)
-                                        targetSector.Transform(new RectTransformation { QuadrantRotation = 2 }, vertical.IsOnFloor());
-                                    else
-                                        continue;
-                                }
-                                targetRoom.ChangeSectorHeight(targetPos.X, targetPos.Y, vertical, corners[0], increment);
-                            }
-                        }
                         targetSector.FixHeights(vertical);
                     }
 

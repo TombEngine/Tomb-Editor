@@ -9,7 +9,10 @@ rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures
 (a storage buffer at binding 3 of the shared Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when
 `SelectionMasked` is set), the smooth edit of a shape (the ring of `SectorRegionRing`), the shape tools through
 `SectorRegionCorners`, and the status bar heights and count. A selection that splits into more than 256 rectangles is refused
-by the keys with a toast. Halves are not built.
+by the keys with a toast. The arrows on split sectors of section 5 are built with the mapping of 5.3a: `SectorArrowEdit`
+(TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering) holds the
+per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture, and RoomGeometry.hlsl fits it into the half
+(`LevelRenderer.SplitArrowFit` switches to the corner square of 5.3 for comparison in tests only). Halves are not built.
 Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
 area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
 

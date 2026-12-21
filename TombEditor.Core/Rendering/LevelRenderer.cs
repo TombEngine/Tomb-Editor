@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -76,19 +77,25 @@ public sealed class LevelRenderer : IDisposable
     private BufferHandle  _selectionMask;
     private SectorRegion? _selectionMaskRegion;
 
-    // One horizontal face, three wall bands per compass direction and per diagonal split.
-    [InlineArray(28)]
+    // One horizontal face, three wall bands per compass direction and per diagonal split, then the halves of split floors and ceilings.
+    private const int SplitHalfArrowStart = 28;
+    private const int ArrowTileCount = SplitHalfArrowStart + 2 * 4 * 2 * 2;
+
+    [InlineArray(ArrowTileCount)]
     private struct ArrowTable
     {
         private ArrowTile _first;
     }
 
-    private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Overlay);
+    // Flags: bit 0 draws the picture as an overlay; bits 1-2 fit it into a half of a split sector (1 the whole half, 2 the square in its corner); bits 3-4 are that half's corner at
+    // the right angle (bit 3 east, bit 4 south).
+    private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Flags);
 
     private ArrowTable _arrows;
     private ArrowType? _cachedArrow;
+    private SplitArrowFit _splitArrowFit;
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 768)]
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
     private struct ViewParams
     {
         public SceneView Scene;
@@ -534,6 +541,34 @@ public sealed class LevelRenderer : IDisposable
             bytes);
     }
 
+    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half. Only tests change it, to compare the two.</summary>
+    internal SplitArrowFit SplitArrowFit
+    {
+        get => _splitArrowFit;
+        set
+        {
+            _splitArrowFit = value;
+            _cachedArrow = null;
+        }
+    }
+
+    // The tile of a face: a horizontal face of a split surface has one per half, a sector of another shape shares the one of the whole face.
+    private static int ArrowIndex(Sector sector, SectorFace face)
+    {
+        var direction = face.GetDirection();
+
+        if (direction != Direction.None)
+            return ArrowIndex(direction, face.GetFaceType(), sector.Floor.DiagonalSplit);
+
+        bool ceiling = face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
+        var split = ceiling ? sector.Ceiling.DiagonalSplit : sector.Floor.DiagonalSplit;
+
+        if (split == DiagonalSplit.None)
+            return 0;
+
+        return SplitHalfArrowIndex(ceiling, split, SplitHalves.Of(split, face), sector.Type == SectorType.Wall);
+    }
+
     private static int ArrowIndex(Direction direction, SectorFaceType type, DiagonalSplit split)
     {
         if (direction == Direction.None)
@@ -543,27 +578,49 @@ public sealed class LevelRenderer : IDisposable
         return 1 + group * 3 + (int)type;
     }
 
+    private static int SplitHalfArrowIndex(bool ceiling, DiagonalSplit split, SplitHalf half, bool isWall)
+        => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (int)half) * 2 + (isWall ? 1 : 0);
+
     private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
     {
-        SetTile(Direction.None, default, default);
+        SetTile(ArrowIndex(Direction.None, default, default), SectorTextureDefault.GetSelectionTexture(arrow, Direction.None, default, default), 0u);
 
         for (var type = SectorFaceType.Floor; type <= SectorFaceType.Wall; type++)
         {
             for (var direction = Direction.PositiveZ; direction <= Direction.NegativeX; direction++)
-                SetTile(direction, type, default);
+                SetTile(ArrowIndex(direction, type, default), SectorTextureDefault.GetSelectionTexture(arrow, direction, type, default), 0u);
 
             for (var split = DiagonalSplit.None; split <= DiagonalSplit.XnZn; split++)
-                SetTile(Direction.Diagonal, type, split);
+                SetTile(ArrowIndex(Direction.Diagonal, type, split), SectorTextureDefault.GetSelectionTexture(arrow, Direction.Diagonal, type, split), 0u);
+        }
+
+        uint fit = _splitArrowFit == SplitArrowFit.CornerSquare ? 2u : 1u;
+
+        foreach (bool ceiling in (ReadOnlySpan<bool>)[false, true])
+        {
+            for (var split = DiagonalSplit.XnZp; split <= DiagonalSplit.XnZn; split++)
+            {
+                for (var half = SplitHalf.Flat; half <= SplitHalf.Sloped; half++)
+                {
+                    var corner = SplitHalves.OffCorner(split, half);
+                    uint cornerFlags = (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
+
+                    foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])
+                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), SplitArrowPictures.Get(arrow, split, half, isWall), (fit << 1) | cornerFlags);
+                }
+            }
         }
 
         _cachedArrow = arrow;
 
-        void SetTile(Direction direction, SectorFaceType type, DiagonalSplit split)
+        void SetTile(int index, SectorTexture texture, uint fitFlags)
         {
-            var texture = SectorTextureDefault.GetSelectionTexture(arrow, direction, type, split);
             var (layer, start) = atlas.GetSectorOverlayUv(texture, Vector2.Zero);
             var (_, end) = atlas.GetSectorOverlayUv(texture, Vector2.One);
-            _arrows[ArrowIndex(direction, type, split)] = new ArrowTile(Pack(start), Pack(end), (uint)layer, texture == SectorTexture.None ? 0u : 1u);
+
+            // The plain selection colour needs no fitting.
+            uint flags = texture == SectorTexture.None ? 0u : 1u | fitFlags;
+            _arrows[index] = new ArrowTile(Pack(start), Pack(end), (uint)layer, flags);
         }
 
         static uint Pack(Vector2 uv) => PackUNorm16(uv.X) | ((uint)PackUNorm16(uv.Y) << 16);
@@ -783,10 +840,7 @@ public sealed class LevelRenderer : IDisposable
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
-                var direction = faceId.Face.GetDirection();
-                var type = direction == Direction.None ? default : faceId.Face.GetFaceType();
-                var split = room.Sectors[faceId.Position.X, faceId.Position.Y].Floor.DiagonalSplit;
-                alphaByte = ((uint)ArrowIndex(direction, type, split) << 2) | (res.Dimmed ? 2u : 0u);
+                alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
