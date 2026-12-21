@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using TombLib.Rendering.Graphics.Backends.Dx11;
 using TombLib.Rendering.Graphics.Backends.OpenGL;
@@ -51,14 +52,26 @@ public class RenderSurfaceTests
 
                     b.Draw(Vector4.One, Draw);
 
+                    int beforeResize = device.SwapchainCreationCount;
+
                     if (i % 2 == 0)
-                        a.Resize(160 + i + 1, 120);
+                    {
+                        int width = 160 + i + 1;
+                        Assert.IsTrue(MoveWindow(first.Handle, -10000, -10000, width, 120, false));
+                        a.Resize(width, 120);
+                    }
 
                     a.Draw(Vector4.One, Draw);
+
+                    if (i % 2 == 0)
+                        Assert.IsTrue(device.SwapchainCreationCount > beforeResize);
+
+                    int creations = device.SwapchainCreationCount;
                     b.Resize(0, 0);
                     b.Draw(Vector4.Zero, _ => Assert.Fail("A minimized viewport must skip drawing."));
                     b.Resize(160, 120);
                     b.Draw(Vector4.One, Draw);
+                    Assert.AreEqual(creations, device.SwapchainCreationCount);
                 }
             }
 
@@ -432,6 +445,9 @@ public class RenderSurfaceTests
             device.Destroy(texture);
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool MoveWindow(nint window, int x, int y, int width, int height, bool repaint);
 
     private static HwndSource CreateWindow() => new(new HwndSourceParameters("Graphics surface test")
     {

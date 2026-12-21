@@ -87,5 +87,6 @@ internal sealed class VkSwapchainRes
     public bool           ImageAcquired;
     public Semaphore      ImageAvailable;
     public bool           NeedsRebuild;
+    public bool           ResizePending;
     public int            RequestedWidth, RequestedHeight;
 }

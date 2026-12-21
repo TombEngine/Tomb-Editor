@@ -12,6 +12,9 @@ namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 // off-screen multisampled colour target, plus the framebuffers.
 public unsafe sealed partial class VkDevice
 {
+    /// <summary>Number of native swapchains created across all viewports on this device.</summary>
+    public int SwapchainCreationCount { get; private set; }
+
     public SwapchainHandle CreateSwapchain(in SwapchainDesc desc)
     {
         var surface = CreateSurface(desc);
@@ -35,7 +38,10 @@ public unsafe sealed partial class VkDevice
             if (!supported)
                 throw new InvalidOperationException("Selected queue family cannot present to the window surface.");
 
-            CreateSwapchainResources(swapchain, default);
+            if (TryGetExtent(swapchain, out var capabilities, out var extent))
+                CreateSwapchainResources(swapchain, default, capabilities, extent);
+            else
+                swapchain.NeedsRebuild = true;
         }
         catch
         {
@@ -48,7 +54,30 @@ public unsafe sealed partial class VkDevice
         return new SwapchainHandle(id);
     }
 
-    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain)
+    private bool TryGetExtent(VkSwapchainRes swapchain, out SurfaceCapabilitiesKHR capabilities, out Extent2D extent)
+    {
+        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceCapabilities(PhysicalDevice, swapchain.Surface, out capabilities),
+            "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+
+        extent = capabilities.CurrentExtent;
+
+        if (swapchain.RequestedWidth <= 0 || swapchain.RequestedHeight <= 0 ||
+            capabilities.MaxImageExtent.Width == 0 || capabilities.MaxImageExtent.Height == 0)
+        {
+            return false;
+        }
+
+        if (extent.Width == uint.MaxValue)
+        {
+            extent = new Extent2D(
+                Math.Clamp((uint)swapchain.RequestedWidth, capabilities.MinImageExtent.Width, capabilities.MaxImageExtent.Width),
+                Math.Clamp((uint)swapchain.RequestedHeight, capabilities.MinImageExtent.Height, capabilities.MaxImageExtent.Height));
+        }
+
+        return extent.Width != 0 && extent.Height != 0;
+    }
+
+    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain, in SurfaceCapabilitiesKHR surfaceCaps, Extent2D extent)
     {
         // ---- Surface format: prefer the requested ColorFormat, else fall
         // back to the surface's first supported format. ----
@@ -68,26 +97,10 @@ public unsafe sealed partial class VkDevice
             if (formats[i].Format == preferredFormat) { chosenFormat = formats[i]; break; }
         swapchain.SwapchainFormat = chosenFormat.Format;
 
-        // ---- Surface capabilities: extent, image count, transform. ----
-        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceCapabilities(PhysicalDevice, swapchain.Surface, out var surfaceCaps),
-            "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
-
-        if (swapchain.RequestedWidth <= 0 || swapchain.RequestedHeight <= 0 ||
-            surfaceCaps.CurrentExtent.Width == 0 || surfaceCaps.CurrentExtent.Height == 0 ||
-            surfaceCaps.MaxImageExtent.Width == 0 || surfaceCaps.MaxImageExtent.Height == 0)
-        {
-            swapchain.NeedsRebuild = true;
-            return;
-        }
-
         uint desiredImageCount = surfaceCaps.MinImageCount + 1;
+
         if (surfaceCaps.MaxImageCount > 0 && desiredImageCount > surfaceCaps.MaxImageCount)
             desiredImageCount = surfaceCaps.MaxImageCount;
-        var extent = surfaceCaps.CurrentExtent.Width != uint.MaxValue
-                     ? surfaceCaps.CurrentExtent
-                     : new Extent2D(
-                         (uint)Math.Clamp(swapchain.RequestedWidth,  (int)surfaceCaps.MinImageExtent.Width,  (int)surfaceCaps.MaxImageExtent.Width),
-                         (uint)Math.Clamp(swapchain.RequestedHeight, (int)surfaceCaps.MinImageExtent.Height, (int)surfaceCaps.MaxImageExtent.Height));
         swapchain.Width  = (int)extent.Width;
         swapchain.Height = (int)extent.Height;
 
@@ -168,6 +181,7 @@ public unsafe sealed partial class VkDevice
                 $"Full negotiation log at: {System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TombEditorVk.log")}");
         }
         swapchain.SwapchainHandle = created;
+        SwapchainCreationCount++;
         DebugLog($"  swapchain OK: handle=0x{swapchain.SwapchainHandle.Handle:X}");
 
         // ---- Swapchain colour images + views. ----
@@ -310,11 +324,21 @@ public unsafe sealed partial class VkDevice
 
         swapchain.RequestedWidth = width;
         swapchain.RequestedHeight = height;
-        swapchain.NeedsRebuild = true;
+        swapchain.ResizePending = true;
     }
 
     private VkSwapchainRes RebuildSwapchain(SwapchainHandle handle, VkSwapchainRes previous)
     {
+        if (!TryGetExtent(previous, out var capabilities, out var extent))
+            return previous;
+
+        // A layout change may leave the native extent unchanged. Driver requests still require a rebuild.
+        if (!previous.NeedsRebuild && previous.Width == extent.Width && previous.Height == extent.Height)
+        {
+            previous.ResizePending = false;
+            return previous;
+        }
+
         var next = new VkSwapchainRes
         {
             Surface = previous.Surface,
@@ -331,7 +355,7 @@ public unsafe sealed partial class VkDevice
 
         try
         {
-            CreateSwapchainResources(next, previous.SwapchainHandle);
+            CreateSwapchainResources(next, previous.SwapchainHandle, capabilities, extent);
         }
         catch
         {
@@ -339,9 +363,6 @@ public unsafe sealed partial class VkDevice
             DestroySwapchainInternal(next);
             throw;
         }
-
-        if (next.NeedsRebuild)
-            return previous;
 
         previous.Surface = default;
         DestroySwapchainViews(previous);
@@ -360,11 +381,11 @@ public unsafe sealed partial class VkDevice
         // Limit retries when the native window keeps changing size during acquisition.
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (swapchain.NeedsRebuild)
+            if (swapchain.NeedsRebuild || swapchain.ResizePending)
             {
                 swapchain = RebuildSwapchain(handle, swapchain);
 
-                if (swapchain.NeedsRebuild)
+                if (swapchain.NeedsRebuild || swapchain.ResizePending)
                     return null;
             }
 
