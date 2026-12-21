@@ -30,9 +30,11 @@
     <None Include="..\TombIDE.Fixtures\Expected\V1\*.trproj" Link="Fixtures\Expected\V1\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The repository root is found by its solution file, in one place for every test project that reads the working tree. -->
+  <!-- The repository root is found by its solution file, in one place for every test project that reads the working tree. The rule about static state is shared with the
+       architecture tests of Tomb Editor. -->
   <ItemGroup>
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\StaticStateScan.cs" Link="Shared\StaticStateScan.cs" />
   </ItemGroup>
 
 </Project>
