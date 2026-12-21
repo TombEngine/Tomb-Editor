@@ -38,7 +38,7 @@
     <Compile Include="..\Shared\JsonSchemaCheck.cs" Link="Shared\JsonSchemaCheck.cs" />
   </ItemGroup>
 
-  <!-- The check that the committed command reference of the tool is current. -->
+  <!-- The checks of the command reference of the tool: the committed file is current, and the schemas of the arguments. -->
   <ItemGroup>
     <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
   </ItemGroup>

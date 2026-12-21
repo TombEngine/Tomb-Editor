@@ -21,6 +21,10 @@ public class SoundToolAgentReferenceTests
         => AgentReferenceFiles.AssertCurrent(SoundToolAgentReference.Create());
 
     [TestMethod]
+    public void EveryArgumentThatMayBeNullCanBeLeftOut()
+        => AgentReferenceFiles.AssertEveryArgumentThatMayBeNullCanBeLeftOut(SoundToolAgentReference.Create());
+
+    [TestMethod]
     public void TheReferenceDescribesTheCommandsAsTheProgramDoes()
     {
         StaUiThread.Run(() =>

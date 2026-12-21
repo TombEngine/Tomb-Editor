@@ -806,3 +806,25 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   WadTool.Tests `WadToolWindowBindingTests`, `WadToolCommandTests`, `WadToolAgentSwitchTests`.
 - By hand: start WadTool and SoundTool in Debug and in Release; the main window opens within a few seconds; open
   Options > AI agents in each, turn the agent on and off, close and start again.
+
+## Windows run 2 fixes
+(NOTES-WIN2-B.md, "Check on Windows"; items 1 to 6, 8, 9 and 11 to 15 of `docs/windows-report.md`.) The fixes of those
+items are the ones of the two sections "Fixes of the first Windows run" and "The tool failures of the first Windows
+run" above; run their checks if run 2 did not. Two changes are new:
+- The check that every agent argument that may be null can be left out now runs for every tool:
+  `EveryArgumentThatMayBeNullCanBeLeftOut` of `TombEditorAgentReferenceTests`, `WadToolAgentReferenceTests`,
+  `SoundToolAgentReferenceTests` and `ProjectAgentReferenceTests` (they pass on Linux too).
+- `TombEngineCompiledOutputGoldenTests.TheCompiledSectionsAreWhatTheGoldenSays` (16 rows): the dump sums up the Lua
+  property script by the text of its lines, and adds `ends=CRLF` when the script has CR in it. No golden changed; on
+  Windows the rows must pass without the variable, and no row may show `ends=CRLF`.
+
+The tests of the report that failed and must pass now: TombEditor.Tests `TombEditorAgentRulesTests`,
+`TexturingCommandTests.ApplyTexturesTheFloorsThatTheRuleTakes_AndOneUndoTakesTheRunBack`, the
+`TheCore...EnglishText(s)_AndTheGroupClaimsNoLegacyCommand` tests of `SeamQueryTests`, `PathfindingQueryTests`,
+`TextViewQueryTests`, `BlueprintCommandTests`, `LightingAssistantQueryTests` and `PlayabilityQueryTests`,
+`TombEditorAgentEndToEndTests`, `FirstLevelWalkthroughTests`, `LevelDataCommandTests`, `Undo/TriggerAddUndoTests`;
+DarkUI.WPF.Tests `TokenConsumersTests`; TombIDE.Core.Tests `AgentRelayStartupTests` and
+`ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens` (all rows, virus scanner on); TombIDE.Tests
+`NewProjectViewTests`; TombIDE.ScriptingStudio.Tests `MenuAccessKeyTests`, `StepOrderTests`, `FlushGuardTests`,
+`CoreCommandsTests`, `StatusBarTests`; TombLib.Data.Tests `PngWriterGoldenTests` and `TombLibDataReferenceTests`;
+TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
