@@ -18,8 +18,12 @@ order Command.cs did; every entry of the type is claimed by a group. The Objects
 passes in. The Lighting family (GF-04, `LightLegacyCommands`, claimed by Lights), the File family (GF-05,
 `LevelFileLegacyCommands`, claimed by LevelFiles but the three builds, which LevelBuild claims) and the Edit family
 (GF-06, `EditLegacyCommands` in `Commands/Objects`, split among a new Clipboard group, Objects, Volumes and Navigation)
-have moved the same way. Command.cs keeps the General, View, Windows, Settings, Geometry, Sectors and Textures entries.
-No `EditorActions` method has moved under this design yet.
+have moved the same way. The View, Windows and Settings families have moved (GF-07, GF-08): `ViewLegacyCommands`
+(`Commands/View`), `WindowLegacyCommands` and `SettingsLegacyCommands` (`Commands/Shell`) declare their entries through
+the same `LegacyCommandTable`, claimed by the View and Shell groups, which have no cores; Command.cs passes in the bodies
+of `EditLevelSettings` and `EditOptions`, which open windows of feature slices. With the Objects, Lighting, File, Edit,
+View, Windows and Settings families out, Command.cs went from 1,286 lines to 656 and keeps the General, Geometry,
+Sectors and Textures entries. No `EditorActions` method has moved under this design yet.
 
 Related: [editor-state.md](editor-state.md) (the slices of `Editor`, letters A to N, used in the tables below),
 [agents.md](agents.md) (the rules every agent command follows), [tomblib-architecture.md](tomblib-architecture.md),
@@ -56,15 +60,17 @@ argument throws `CommandInvalidArgumentsException`, a state that cannot take the
 allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
 `I<Area>Services`.
 
-Twelve groups claim legacy entries, 244 of the 346 in the catalog golden: Geometry and Sectors (every entry of their type; Sectors also
+Fourteen groups claim legacy entries, 301 of the 346 in the catalog golden: Geometry and Sectors (every entry of their type; Sectors also
 `ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight` and `ToggleClassicPortalMirror`),
 Lights (every entry of the type Lighting, plus `EditAmbientLight`), Objects (every entry of its type but `AddWad`,
 `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete`, `SelectAll`, `DeleteMissingObjects`, `DeleteAllObjects`,
 `DeleteAllTriggers`, `DeleteAllLights` and `SearchAndReplaceObjects` of the type Edit), LevelSetup (those four wad
 entries, by name), Texturing (every entry of its type but the three portal opacity toggles), LevelFiles (every entry of
 the type File but `BuildLevel`, `BuildAndPlay` and `BuildAndPlayPreview`), LevelBuild (those three, by name), Clipboard
-(`Cut`, `Copy` and `Paste`; it has no cores), Volumes (`EditVolumeEventSets` and `EditGlobalEventSets`) and Navigation
-(`Search` and `WidenHalfSelection`). The other groups (Triggers, Cameras, FlipMaps, ...) pass `CommandGroupClaim.None`
+(`Cut`, `Copy` and `Paste`; it has no cores), Volumes (`EditVolumeEventSets` and `EditGlobalEventSets`), Navigation
+(`Search` and `WidenHalfSelection`), View (every entry of its type; it has no cores) and Shell (every entry of the types
+Windows and Settings; it has no cores). The 45 entries left to the legacy contributor are the 42 of the type General
+and the three portal opacity toggles. The other groups (Triggers, Cameras, FlipMaps, ...) pass `CommandGroupClaim.None`
 and declare cores only.
 
 **Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors),
@@ -110,10 +116,10 @@ at run time; "Lines" is the lines of those calls in Command.cs, a blank line eac
 | Objects (moved, GF-03) | 56 | 349, moved | Objects, all but 4; the 4 wad entries by LevelSetup (see 1) | `ObjectLegacyCommands.AddTo` (`Commands/Objects`), one line each: 43 methods of the class, which holds the bodies of the 30 entries that call a core, of the 11 that call EditorActions in more than one call (dialogs, selection, clipboard) and the inline `SelectBookmarkedObject` and `AddImportedGeometry`; 12 entries whose whole body is one call of EditorActions make that call (8 of the Objects group, the 4 wad entries of LevelSetup); the body of `EditObjectTransform` is a method of `CommandHandler` that the table passes in (it opens a window of `Features/Dialogs/Transform`) | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
 | Textures | 28 | 231 | no (Texturing has cores only) | inline: the blend modes, double-sided and invisible, rotate and mirror of the selected texture, `ConvertTexturesToPNG` (43 lines), the remap, search and animation range dialogs | `SetSelectionTileSize`, `AddTexture`, `RemoveTextures`, `UnloadTextures`, `TexturizeAll` (4), `ClearAllTexturesInLevel`, `SetPortalOpacity` (3) | - |
 | Lighting (moved, GF-04) | 6 | 30, moved | Lights, all (and `EditAmbientLight`, of the type Rooms) | `LightLegacyCommands.AddTo` (`Commands/Lights`), one line each, its one call of EditorActions | `PlaceLight` (6) | - |
-| View | 26 | 177 | no | inline: 23 toggle a `Rendering3D_*` option and call `ConfigurationChange`; `ResetCamera`, `RelocateCamera` (an editor action), `PreviewCamera` (29 lines) | - | - |
-| Windows | 17 / 26 | 36 | no | inline: `ToggleToolWindow`, the pop-outs (`PopOutEditorDocument`), the layout loop, the flyby timeline and statistics toggles (`Window_Layout`) | - | - |
-| Settings | 5 | 59 | no | inline: the level settings, options and keyboard layout dialogs (the last through the service locator), starting WadTool or SoundTool | - | - |
-| **All** | **333 / 342** | **2,038** | **240 entries** | | | |
+| View (moved, GF-07) | 26 | 177, moved | View, all | `ViewLegacyCommands.AddTo` (`Commands/View`), one line each: 23 toggle a viewport setting (`ISettings`) and call `ConfigurationChange` through one `Toggle` helper; `ResetCamera` (the camera request of the editor), `RelocateCamera` (an editor action), `PreviewCamera` (a method of the block) | - | - |
+| Windows (moved, GF-08) | 17 / 26 | 36, moved | Shell, all | `WindowLegacyCommands.AddTo` (`Commands/Shell`), one line each: `ToggleToolWindow` and `SwitchLayout` (the shell requests of the editor, `IShellCommands`), the pop-outs (`PopOutEditorDocument`, moved with them), the layout loop, the flyby timeline and statistics toggles (`ChangeLayout` over the current layout) | - | - |
+| Settings (moved, GF-08) | 5 | 59, moved | Shell, all | `SettingsLegacyCommands.AddTo` (`Commands/Shell`), one line each: starting WadTool or SoundTool (one `StartTool` helper), the keyboard layout dialog (still through the service locator: the legacy table has no container); `EditLevelSettings` and `EditOptions` take their bodies from Command.cs, which opens the windows of their feature slices | - | - |
+| **All** | **333 / 342** | **2,038** | **301 entries** | | | |
 
 ## 3. EditorActions.cs by area
 
@@ -184,8 +190,8 @@ Command.cs:
 | Textures | Texturing (lane CMD-TEX) |
 | Lighting | Lights (done, GF-04) |
 | File | LevelFiles; `BuildLevel`, `BuildAndPlay`, `BuildAndPlayPreview`: LevelBuild (done, GF-05) |
-| View | a new View group over the configuration service |
-| Windows, Settings | a new Shell group over `IShellCommands` and the dialog services |
+| View | the View group (done, GF-07); its bodies reach the settings service (`ISettings`) and the camera requests through the editor |
+| Windows, Settings | the Shell group (done, GF-08); its bodies reach `IShellCommands` through the editor and open the dialogs through `DialogHost` |
 | General | a new Modes group (mode, tool, highlight split, step height, fly mode, palette, in-place searches, `CancelAnyAction`); `Undo`, `Redo` with the undo contributor; the command palette entry with the palette |
 
 A family lane adds no agent command: a claimed id keeps its Interactive descriptor, and a core is added by an agent
