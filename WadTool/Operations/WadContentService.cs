@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Linq;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
+using TombLib.Workbench.AgentBridge;
 using WadTool.History;
 
 namespace WadTool.Operations;
@@ -17,7 +19,8 @@ namespace WadTool.Operations;
 /// <remarks>
 /// <para>
 /// Every change is one recorded step of <see cref="WadHistory"/> and tells the tool object about it. A change checks its arguments before the step begins and throws
-/// <see cref="ArgumentException"/> for a bad argument and <see cref="InvalidOperationException"/> for a state that does not allow it; nothing has changed then. A change that would change
+/// <see cref="ArgumentException"/> for a bad argument (<see cref="AgentFilePaths"/> throws <see cref="CommandInvalidArgumentsException"/> for a bad path) and
+/// <see cref="InvalidOperationException"/> for a state that does not allow it; nothing has changed then. A change that would change
 /// nothing records no step and returns <see langword="false"/> or its unchanged result.
 /// </para>
 /// <para>
@@ -261,7 +264,7 @@ public sealed class WadContentService
     {
         var wadObject = RequireObject(WadArea.Destination, id);
         var texture = RequireTexture(wadObject, index, fingerprint);
-        string fullPath = WadFiles.RequireExistingFile(path, "image");
+        string fullPath = AgentFilePaths.RequireExistingFile(path, "image");
         ImageC image;
 
         try
@@ -312,12 +315,12 @@ public sealed class WadContentService
     public string ExportTexture(WadArea area, IWadObjectId id, int index, string? fingerprint, string? path, bool overwrite)
     {
         var texture = RequireTexture(RequireObject(area, id), index, fingerprint);
-        string fullPath = WadFiles.RequireWritablePath(path, "image");
+        string fullPath = AgentFilePaths.RequireWritablePath(path, "image");
 
         if (!ImageC.SaveFileFileExtensions.Matches(Path.GetExtension(fullPath)))
             throw new ArgumentException("An image is written as .png, .bmp, .jpg or .gif; the path \"" + fullPath + "\" has another extension.");
 
-        WadFiles.RequireFreeOrOverwrite(fullPath, overwrite);
+        AgentFilePaths.RequireFreeOrOverwrite(fullPath, overwrite);
 
         try
         {

@@ -1,10 +1,12 @@
 #nullable enable
 
+using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 
 namespace WadTool.Operations;
 
@@ -46,11 +48,11 @@ public sealed class WadFileService
     /// <param name="area">Where to open it.</param>
     /// <param name="discardUnsavedChanges">Whether the unsaved changes of the destination may be dropped.</param>
     /// <returns>The warnings of the load; empty when there are none.</returns>
-    /// <exception cref="ArgumentException">The path is not a full path to a file that exists.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is not a full path to a file that exists.</exception>
     /// <exception cref="InvalidOperationException">The destination has unsaved changes that may not be dropped, or the file could not be read.</exception>
     public IReadOnlyList<string> Open(string? path, WadArea area, bool discardUnsavedChanges)
     {
-        string fullPath = WadFiles.RequireExistingFile(path, "file");
+        string fullPath = AgentFilePaths.RequireExistingFile(path, "file");
 
         if (area == WadArea.Destination)
             RequireCanReplaceDestination(discardUnsavedChanges);
@@ -82,7 +84,8 @@ public sealed class WadFileService
     /// <param name="path">The file, or <see langword="null"/> for the file of the wad with the wad2 extension.</param>
     /// <param name="overwrite">Whether an existing file other than the file of the wad may be replaced.</param>
     /// <returns>The file that was written.</returns>
-    /// <exception cref="ArgumentException">No path was given for a wad without a file, or the path is not a full .wad2 path in a folder that exists, or the file exists and may not be replaced.</exception>
+    /// <exception cref="ArgumentException">No path was given for a wad without a file.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is not a full .wad2 path in a folder that exists, or the file exists and may not be replaced.</exception>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file could not be written or read back.</exception>
     public string Save(string? path, bool overwrite)
     {
@@ -96,13 +99,10 @@ public sealed class WadFileService
         }
         else
         {
-            target = WadFiles.RequireWritablePath(path, "wad2 file");
+            target = AgentFilePaths.RequireWritablePath(path, "wad2 file", WadFiles.Wad2Extension);
 
-            if (!WadFiles.IsWad2(target))
-                throw new ArgumentException("WadTool saves .wad2 files; the path \"" + target + "\" has another extension.");
-
-            if (!string.Equals(target, ownFile, StringComparison.OrdinalIgnoreCase))
-                WadFiles.RequireFreeOrOverwrite(target, overwrite);
+            if (!AgentFilePaths.AreSameFile(target, ownFile))
+                AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
 
         bool hadFile = ownFile is not null;
@@ -117,7 +117,7 @@ public sealed class WadFileService
 
         _tool.ToggleUnsavedChanges(false);
 
-        if (!string.Equals(target, ownFile, StringComparison.OrdinalIgnoreCase))
+        if (!AgentFilePaths.AreSameFile(target, ownFile))
             _tool.Settings.AddRecentFile(target);
 
         return target;

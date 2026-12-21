@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Linq;
 using TombLib.GeometryIO;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.AgentBridge;
 
 namespace WadTool.Operations;
 
@@ -42,10 +44,11 @@ internal static class WadMeshFiles
     /// <summary>Checks that a 3D file can be imported.</summary>
     /// <param name="path">The file.</param>
     /// <returns>The full path.</returns>
-    /// <exception cref="ArgumentException">The file is missing, is of a format that the importer does not read, or has a path that the importer cannot read.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is not a full path to a file that exists.</exception>
+    /// <exception cref="ArgumentException">The file is of a format that the importer does not read, or has a path that the importer cannot read.</exception>
     public static string RequireImportable(string? path)
     {
-        string fullPath = WadFiles.RequireExistingFile(path, "3D file");
+        string fullPath = AgentFilePaths.RequireExistingFile(path, "3D file");
 
         RequireFormat(fullPath, BaseGeometryImporter.FileExtensions, "import");
         RequireAnsiPath(fullPath);
@@ -57,14 +60,15 @@ internal static class WadMeshFiles
     /// <param name="path">The file.</param>
     /// <param name="overwrite">Whether an existing file may be replaced.</param>
     /// <returns>The full path.</returns>
-    /// <exception cref="ArgumentException">The path is not a full path, its folder is missing, its format cannot be written, or the file exists without <paramref name="overwrite"/>.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is not a full path, its folder is missing, or the file exists without <paramref name="overwrite"/>.</exception>
+    /// <exception cref="ArgumentException">The format of the file cannot be written, or the exporters cannot handle its path.</exception>
     public static string RequireExportable(string? path, bool overwrite)
     {
-        string fullPath = WadFiles.RequireWritablePath(path, "3D file");
+        string fullPath = AgentFilePaths.RequireWritablePath(path, "3D file");
 
         RequireFormat(fullPath, BaseGeometryExporter.FileExtensions, "export");
         RequireAnsiPath(fullPath);
-        WadFiles.RequireFreeOrOverwrite(fullPath, overwrite);
+        AgentFilePaths.RequireFreeOrOverwrite(fullPath, overwrite);
 
         return fullPath;
     }

@@ -1,7 +1,9 @@
 #nullable enable
 
+using Nickelony.Toolkit.Commands;
 using System;
 using TombLib.Wad.AnimationFiles;
+using TombLib.Workbench.AgentBridge;
 
 namespace WadTool.Operations;
 
@@ -16,11 +18,12 @@ internal static class WadAnimationFiles
     /// <param name="lastUsedPreset">The name of the animation preset that the user used last.</param>
     /// <param name="index">The index that the imported animation will have in its moveable, which the next animations of a TRW file are relative to.</param>
     /// <returns>The animations of the file.</returns>
-    /// <exception cref="ArgumentException">The path, its format or the preset is not valid.</exception>
+    /// <exception cref="CommandInvalidArgumentsException">The path is not a full path to a file that exists.</exception>
+    /// <exception cref="ArgumentException">The format of the file or the preset is not valid.</exception>
     /// <exception cref="InvalidOperationException">The file could not be read, or it has no animation.</exception>
     public static AnimationFileContents Read(string? path, string? preset, string? lastUsedPreset, int index)
     {
-        string fullPath = WadFiles.RequireExistingFile(path, "animation file");
+        string fullPath = AgentFilePaths.RequireExistingFile(path, "animation file");
         var format = AnimationFile.GetFormat(fullPath);
 
         // The model files go through the 3D importer, which has the same limits as for meshes.
