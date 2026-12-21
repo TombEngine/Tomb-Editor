@@ -13,26 +13,6 @@ namespace WadTool
 {
     public interface IEditorEvent { }
 
-    public enum SoundPreviewType
-    {
-        Land,
-        LandWithMaterial,
-        Water,
-        Quicksand,
-        Underwater
-    }
-
-    public enum MeshEditingMode
-    {
-        None,
-        FaceAttributes,
-        VertexRemap,
-        VertexColorsAndNormals,
-        VertexEffects,
-        VertexWeights,
-        Sphere
-    }
-
     public class WadToolClass
     {
         // The hub event, which the animated textures follow
