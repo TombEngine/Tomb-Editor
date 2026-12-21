@@ -13,7 +13,7 @@ namespace TombEditor.Features.Toolbar;
 
 /// <summary>
 /// The editor's main button toolbar. Buttons are generated at runtime from
-/// <c>Configuration.UI_ToolbarButtons</c> via <see cref="ToolbarButtonRegistry"/> and rebuilt when the
+/// <see cref="Settings.UiStateSettings.ToolbarButtons"/> via <see cref="ToolbarButtonRegistry"/> and rebuilt when the
 /// Customize dialog changes that list, so customization actually affects the layout (the previous
 /// equivalent is <c>MainView.UpdateToolStripLayout</c>).
 /// </summary>

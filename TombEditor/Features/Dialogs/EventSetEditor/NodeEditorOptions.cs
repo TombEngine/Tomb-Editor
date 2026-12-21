@@ -1,10 +1,12 @@
 #nullable enable
 
 using System;
+using TombEditor.Settings;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
-    /// <summary>Node editor layout settings taken from the editor configuration.</summary>
+    /// <summary>Node editor layout settings taken from the settings of the editor.</summary>
     /// <param name="GridSize">Number of grid cells along each canvas axis.</param>
     /// <param name="GridStep">Size of one grid cell in pixels.</param>
     /// <param name="DefaultNodeWidth">Width of newly created nodes.</param>
@@ -14,11 +16,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     {
         public double CanvasExtent => GridSize * GridStep;
 
-        public static NodeEditorOptions FromConfiguration(Configuration configuration) => new(
-            Math.Max(configuration.NodeEditor_Size, 16),
-            Math.Max(configuration.NodeEditor_GridStep, 1),
-            configuration.NodeEditor_DefaultNodeWidth,
-            configuration.NodeEditor_LinksAsRopes,
-            configuration.NodeEditor_ShowGrips);
+        public static NodeEditorOptions FromSettings(ISettings settings) => new(
+            Math.Max(settings.Get(NodeEditorSettings.Size), 16),
+            Math.Max(settings.Get(NodeEditorSettings.GridStep), 1),
+            settings.Get(NodeEditorSettings.DefaultNodeWidth),
+            settings.Get(NodeEditorSettings.LinksAsRopes),
+            settings.Get(NodeEditorSettings.ShowGrips));
     }
 }

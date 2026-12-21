@@ -35,8 +35,8 @@ namespace TombEditor.Features.Dialogs.Options
     }
 
     /// <summary>
-    /// A single configurable option. <see cref="ConfigName"/> is the <see cref="Configuration"/>
-    /// property (or <c>UI_ColorScheme</c> field) name the value is read from / written to by reflection.
+    /// A single configurable option. <see cref="ConfigName"/> names the setting the value is read from / written to: the name the setting had in the old
+    /// configuration file, or the name of a field of the color scheme for a color of the view.
     /// </summary>
     public partial class OptionItem : ObservableObject
     {
