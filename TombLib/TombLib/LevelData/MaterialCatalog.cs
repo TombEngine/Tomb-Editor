@@ -116,20 +116,6 @@ namespace TombLib.LevelData
             return CreateFallbackDefinition(type);
         }
 
-        public static bool TryGetDefinition(int type, out MaterialTypeDefinition definition)
-        {
-            EnsureLoaded();
-
-            if (_definitions.TryGetValue(type, out var foundDefinition))
-            {
-                definition = foundDefinition.Clone();
-                return true;
-            }
-
-            definition = null;
-            return false;
-        }
-
         public static void ParseMaterialType(MaterialData refData, string value)
         {
             EnsureLoaded();
@@ -157,16 +143,6 @@ namespace TombLib.LevelData
 
             var definition = _definitions.Values.FirstOrDefault(candidate => candidate.Name.Equals(value, StringComparison.OrdinalIgnoreCase));
             refData.Type = definition?.Id ?? 0;
-        }
-
-        public static string GetMaterialTypeName(int type)
-        {
-            EnsureLoaded();
-
-            if (_definitions.TryGetValue(type, out var definition) && !string.IsNullOrWhiteSpace(definition.Name))
-                return definition.Name;
-
-            return $"Material {type}";
         }
 
         public static bool IsReflectiveType(int type)

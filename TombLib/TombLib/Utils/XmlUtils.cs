@@ -13,21 +13,6 @@ namespace TombLib.Utils
 			IndentChars = "\t"
 		};
 
-		public static bool IsXmlDocument(string filePath, out XmlDocument document)
-		{
-			document = new XmlDocument();
-
-			try
-			{
-				document.Load(filePath);
-				return true;
-			}
-			catch
-			{
-				return false;
-			}
-		}
-
 		#region Normal Read
 
 		public static object ReadXmlFile(string filePath, Type type)

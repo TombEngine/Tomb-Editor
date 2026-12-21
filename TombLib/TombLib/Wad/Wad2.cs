@@ -148,19 +148,6 @@ namespace TombLib.Wad
             }
         }
 
-        public List<WadMoveable> GetAllMoveablesReferencingSound(int id)
-        {
-            var moveables = new List<WadMoveable>();
-            foreach (var moveable in Moveables)
-                foreach (var animation in moveable.Value.Animations)
-                    foreach (var command in animation.AnimCommands)
-                        if (command.Type == WadAnimCommandType.PlaySound)
-                            if ((command.Parameter2) == id)
-                                if (!moveables.Contains(moveable.Value))
-                                    moveables.Add(moveable.Value);
-            return moveables;
-        }
-
         public IWadObject TryGet(IWadObjectId wadObjectId)
         {
             if (wadObjectId is WadMoveableId)

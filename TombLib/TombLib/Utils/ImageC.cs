@@ -1,6 +1,5 @@
 #nullable enable
 
-using Assimp;
 using bzPSD;
 using ColorThiefDotNet;
 using SixLabors.ImageSharp.Formats.Bmp;
@@ -22,7 +21,6 @@ using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 using TombLib.LevelData;
 
 namespace TombLib.Utils
@@ -611,11 +609,6 @@ namespace TombLib.Utils
             ImageC result = CreateNew(width, height);
             Array.Copy(data, result._data, data.Length);
             return result;
-        }
-
-        public void WriteToStreamRaw(Stream stream)
-        {
-            stream.Write(_data, 0, Width * Height * PixelSize);
         }
 
         public void SaveToFile(string fileName)
@@ -1272,14 +1265,6 @@ namespace TombLib.Utils
             return new MemoryStream(_data, yStart * Width * PixelSize, Height * Width * PixelSize);
         }
 
-        public ulong HashImageData(System.Security.Cryptography.HashAlgorithm hashAlgorithm)
-        {
-            ulong metaHash = unchecked((ulong)Width * 4551534108298448059ul + (ulong)Height * 7310107420406914801ul); // two random primes
-            byte[] dataHashArr = hashAlgorithm.ComputeHash(_data);
-            ulong dataHash = BitConverter.ToUInt64(dataHashArr, 0);
-            return dataHash ^ metaHash;
-        }
-
         public void RawCopyTo(byte[] destination, int offset)
         {
             Array.Copy(_data, 0, destination, offset, _data.GetLength(0));
@@ -1377,87 +1362,6 @@ namespace TombLib.Utils
                 }
             }
 
-            return result;
-        }
-
-        public static ImageC GaussianBlur(ImageC source, float radius = 1.0f)
-        {
-            int size = (int)Math.Ceiling(radius * 3.0);
-            float[] kernel = new float[size * 2 + 1];
-            float sigma = radius;
-            float norm = 0;
-
-            for (int i = -size; i <= size; i++)
-            {
-                float val = (float)Math.Exp(-(i * i) / (2 * sigma * sigma));
-                kernel[i + size] = val;
-                norm += val;
-            }
-            for (int i = 0; i < kernel.Length; i++)
-                kernel[i] /= norm;
-
-            ImageC temp = CreateNew(source.Width, source.Height);
-            ImageC result = CreateNew(source.Width, source.Height);
-
-            for (int y = 0; y < source.Height; y++)
-            {
-                for (int x = 0; x < source.Width; x++)
-                {
-                    float r = 0, g = 0, b = 0, a = 0;
-                    for (int k = -size; k <= size; k++)
-                    {
-                        int ix = MathC.Clamp(x + k, 0, source.Width - 1);
-                        ColorC c = source.GetPixel(ix, y);
-                        float weight = kernel[k + size];
-                        r += c.R * weight;
-                        g += c.G * weight;
-                        b += c.B * weight;
-                        a += c.A * weight;
-                    }
-                    temp.SetPixel(x, y, (byte)r, (byte)g, (byte)b, (byte)a);
-                }
-            }
-
-            for (int y = 0; y < source.Height; y++)
-            {
-                for (int x = 0; x < source.Width; x++)
-                {
-                    float r = 0, g = 0, b = 0, a = 0;
-                    for (int k = -size; k <= size; k++)
-                    {
-                        int iy = MathC.Clamp(y + k, 0, source.Height - 1);
-                        ColorC c = temp.GetPixel(x, iy);
-                        float weight = kernel[k + size];
-                        r += c.R * weight;
-                        g += c.G * weight;
-                        b += c.B * weight;
-                        a += c.A * weight;
-                    }
-                    result.SetPixel(x, y, (byte)r, (byte)g, (byte)b, (byte)a);
-                }
-            }
-
-            return result;
-        }
-
-        public static ImageC NormalizeContrast(ImageC source)
-        {
-            byte min = 255, max = 0;
-            for (int i = 0; i < source.Width * source.Height; i++)
-            {
-                byte v = source.Get(i).R;
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-
-            float scale = 255.0f / Math.Max(1, max - min);
-            ImageC result = CreateNew(source.Width, source.Height);
-            for (int i = 0; i < source.Width * source.Height; i++)
-            {
-                ColorC c = source.Get(i);
-                byte newVal = (byte)MathC.Clamp((int)((c.R - min) * scale), 0, 255);
-                result.Set(i, new ColorC(newVal, newVal, newVal, c.A));
-            }
             return result;
         }
 

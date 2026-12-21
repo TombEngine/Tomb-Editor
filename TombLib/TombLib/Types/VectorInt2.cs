@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Drawing;
 using System.Numerics;
 
 namespace TombLib
@@ -47,7 +46,6 @@ namespace TombLib
         public static VectorInt2 FromCeiling(Vector2 value) => new VectorInt2(
             (int)Math.Min(Math.Max(Math.Ceiling(value.X), int.MinValue), int.MaxValue),
             (int)Math.Min(Math.Max(Math.Ceiling(value.Y), int.MinValue), int.MaxValue));
-        public static VectorInt2 FromPoint(Point value) => new VectorInt2(value.X, value.Y);
 
         public override string ToString() => "<" + X + ", " + Y + ">";
         public override bool Equals(object obj)

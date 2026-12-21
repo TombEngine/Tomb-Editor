@@ -1,9 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace TombLib.Utils
 {
@@ -23,12 +19,6 @@ namespace TombLib.Utils
         public static DataVersion GetNext()
         {
             long time = Interlocked.Increment(ref CurrentTimeStamp);
-            return new DataVersion { _time = unchecked((ulong)time) };
-        }
-        // This is thread safe
-        public static  DataVersion GetCurrent()
-        {
-            long time = Interlocked.Read(ref CurrentTimeStamp);
             return new DataVersion { _time = unchecked((ulong)time) };
         }
 

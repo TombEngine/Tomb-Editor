@@ -283,18 +283,6 @@ public static class SectorFaceExtensions
 	public static bool IsNonDiagonalWall(this SectorFace face)
 		=> face.IsWall() && face.GetDirection() is not Direction.Diagonal;
 
-	public static bool IsPositiveX(this SectorFace face)
-		=> face.GetDirection() is Direction.PositiveX;
-
-	public static bool IsNegativeX(this SectorFace face)
-		=> face.GetDirection() is Direction.NegativeX;
-
-	public static bool IsPositiveZ(this SectorFace face)
-		=> face.GetDirection() is Direction.PositiveZ;
-
-	public static bool IsNegativeZ(this SectorFace face)
-		=> face.GetDirection() is Direction.NegativeZ;
-
 	public static bool IsDiagonal(this SectorFace face)
 		=> face.GetDirection() is Direction.Diagonal;
 

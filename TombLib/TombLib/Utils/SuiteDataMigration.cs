@@ -285,15 +285,6 @@ public sealed class SuiteDataMigration
     }
 
     /// <summary>
-    /// Tells whether the settings of an old install were copied for a tool and for the shared folder: their markers are in the user data.
-    /// </summary>
-    /// <param name="root">The root of the user data (<see cref="SuiteUserData.Root"/>).</param>
-    /// <param name="tool">The folder name of the tool.</param>
-    /// <returns><see langword="true"/> when both folders were migrated.</returns>
-    public static bool HasMigrated(string root, string tool)
-        => IsMigrated(Path.Combine(root, SuiteUserData.SharedFolderName)) && IsMigrated(Path.Combine(root, tool));
-
-    /// <summary>
     /// Lists the folders of the user data whose migration is not done: the shared folder, the folder of each tool and the settings files of the old
     /// TombIDE. Tomb Editor offers to remove an old install only when the list is empty, because the removal deletes what has not been copied.
     /// </summary>
