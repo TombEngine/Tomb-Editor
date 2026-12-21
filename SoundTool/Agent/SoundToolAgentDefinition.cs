@@ -17,14 +17,28 @@ public static class SoundToolAgentDefinition
     public const string Instructions =
         "This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. "
         + "Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. "
-        + "file.clearRecent and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. "
+        + "Files take full paths: catalog.new and catalog.open replace the catalog (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), catalog.save writes "
+        + "it to its XML file and catalog.saveAs to another one. reference.open loads the Tomb Editor project whose sound folders hold the samples. sfx.build writes the MAIN.SFX file of TR2 or TR3 "
+        + "from the included sounds, and sfx.extract unpacks one that was built from the open catalog into its samples. Files are written at once and are not undone. "
+        + "file.clearRecent, reference.open and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. "
         + "Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: clearing the list of recent files, and unloading the reference project. Every
-    /// other command that the rule lets through is recommended.
+    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: replacing the catalog (which ends its history), writing a file other than the file
+    /// of the catalog, clearing the list of recent files, and loading or unloading the reference project. Every other command that the rule lets through is recommended, saving the
+    /// catalog to its own file included: it writes what the undo history of the user holds, and writes nothing else.
     /// </summary>
-    public static IReadOnlyList<string> OffByDefault { get; } = [SoundToolCommandIds.FileClearRecent, SoundToolCommandIds.ReferenceUnload];
+    public static IReadOnlyList<string> OffByDefault { get; } =
+    [
+        SoundToolCommandIds.FileClearRecent,
+        SoundToolCommandIds.CatalogNew,
+        SoundToolCommandIds.CatalogOpen,
+        SoundToolCommandIds.CatalogSaveAs,
+        SoundToolCommandIds.ReferenceOpen,
+        SoundToolCommandIds.ReferenceUnload,
+        SoundToolCommandIds.SfxBuild,
+        SoundToolCommandIds.SfxExtract
+    ];
 
     /// <summary>
     /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program, in the order of the catalog.

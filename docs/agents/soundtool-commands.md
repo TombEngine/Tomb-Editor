@@ -10,14 +10,19 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. file.clearRecent and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. Files take full paths: catalog.new and catalog.open replace the catalog (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), catalog.save writes it to its XML file and catalog.saveAs to another one. reference.open loads the Tomb Editor project whose sound folders hold the samples. sfx.build writes the MAIN.SFX file of TR2 or TR3 from the included sounds, and sfx.extract unpacks one that was built from the open catalog into its samples. Files are written at once and are not undone. file.clearRecent, reference.open and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
 | Command | Kind | In Auto | Title |
 |---|---|---|---|
 | [`file.clearRecent`](#fileclearrecent) | Action | asks | Clear recent file list |
+| [`catalog.new`](#catalognew) | Action | asks | Create a new sound catalog |
+| [`catalog.open`](#catalogopen) | Action | asks | Open a sound catalog file |
+| [`catalog.save`](#catalogsave) | Action | runs | Save the sound catalog to its file |
+| [`catalog.saveAs`](#catalogsaveas) | Action | asks | Save the sound catalog to a file |
 | [`reference.unload`](#referenceunload) | Action | asks | Unload reference project |
+| [`reference.open`](#referenceopen) | Action | asks | Open a reference project file |
 | [`catalog.list`](#cataloglist) | Query | runs | List the sounds of the catalog |
 | [`sound.create`](#soundcreate) | Action | runs | Create sound info |
 | [`sound.select`](#soundselect) | Action | runs | Select sound info |
@@ -33,6 +38,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`sound.includeAll`](#soundincludeall) | Action | runs | Include all sounds for MAIN.SFX |
 | [`sound.excludeAll`](#soundexcludeall) | Action | runs | Exclude all sounds from MAIN.SFX |
 | [`sample.delete`](#sampledelete) | Action | runs | Delete samples |
+| [`sfx.build`](#sfxbuild) | Action | asks | Build a MAIN.SFX file |
+| [`sfx.extract`](#sfxextract) | Action | asks | Unpack a MAIN.SFX file into samples |
 
 ## File
 
@@ -50,6 +57,106 @@ None.
 
 No data: the command answers whether it ran.
 
+### `catalog.new`
+
+**Create a new sound catalog**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Starts a new empty catalog without a file, as New does, without asking. Refused while the catalog has unsaved changes, unless discardUnsavedChanges says to drop them. Ends the undo history. Answers the catalog as catalog.list does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the catalog. Without it the command is refused while the catalog has unsaved changes. Ask the user first: save the catalog with catalog.save or catalog.saveAs, or give this only after the user agreed to lose the changes. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `file` | string or null | The path of the XML catalog that is open, or null for a new or imported catalog that has no XML file yet. |
+| `hasUnsavedChanges` | boolean | Whether the catalog changed since it was opened or saved. |
+| `sounds` | array of object | The sounds of the catalog, in the order of their ids. |
+| `sounds[].id` | integer | The id of the sound: the number that the level and the scripts play it by. |
+| `sounds[].name` | string | The name of the sound. |
+| `sounds[].sampleCount` | integer | The number of samples of the sound; sound.get lists them. |
+| `sounds[].included` | boolean | Whether the sound is included in a MAIN.SFX file built for TR2 or TR3. |
+| `fingerprint` | string | The fingerprint of the sounds as this answer read them: sixteen hexadecimal digits that change whenever a sound is added, removed, renumbered or changed in any property or sample. |
+
+### `catalog.open`
+
+**Open a sound catalog file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Opens a catalog by its full path, as Open does, without asking: an XML catalog becomes the file of the catalog, a legacy TXT catalog or a compiled SFX file is imported as a catalog without a file. Refused while the catalog has unsaved changes, unless discardUnsavedChanges says to drop them. Ends the undo history. Answers the catalog as catalog.list does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the catalog to open: an XML sound catalog (.xml), which becomes the file that catalog.save writes, or a legacy catalog (.txt) or compiled TRLE sound file (.sfx), which are imported as a catalog without a file until catalog.saveAs. |
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the catalog that the file replaces. Without it the command is refused while the catalog has unsaved changes. Ask the user first: save the catalog, or give this only after the user agreed to lose the changes. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `file` | string or null | The path of the XML catalog that is open, or null for a new or imported catalog that has no XML file yet. |
+| `hasUnsavedChanges` | boolean | Whether the catalog changed since it was opened or saved. |
+| `sounds` | array of object | The sounds of the catalog, in the order of their ids. |
+| `sounds[].id` | integer | The id of the sound: the number that the level and the scripts play it by. |
+| `sounds[].name` | string | The name of the sound. |
+| `sounds[].sampleCount` | integer | The number of samples of the sound; sound.get lists them. |
+| `sounds[].included` | boolean | Whether the sound is included in a MAIN.SFX file built for TR2 or TR3. |
+| `fingerprint` | string | The fingerprint of the sounds as this answer read them: sixteen hexadecimal digits that change whenever a sound is added, removed, renumbered or changed in any property or sample. |
+
+### `catalog.save`
+
+**Save the sound catalog to its file**. Action, recommended: Auto runs it without asking.
+
+Saves the catalog to its XML file, as Save does. Refused when the catalog has no XML file yet (a new or imported catalog): save it with catalog.saveAs and a path. Answers the catalog as catalog.list does.
+
+**Arguments**
+
+None.
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `file` | string or null | The path of the XML catalog that is open, or null for a new or imported catalog that has no XML file yet. |
+| `hasUnsavedChanges` | boolean | Whether the catalog changed since it was opened or saved. |
+| `sounds` | array of object | The sounds of the catalog, in the order of their ids. |
+| `sounds[].id` | integer | The id of the sound: the number that the level and the scripts play it by. |
+| `sounds[].name` | string | The name of the sound. |
+| `sounds[].sampleCount` | integer | The number of samples of the sound; sound.get lists them. |
+| `sounds[].included` | boolean | Whether the sound is included in a MAIN.SFX file built for TR2 or TR3. |
+| `fingerprint` | string | The fingerprint of the sounds as this answer read them: sixteen hexadecimal digits that change whenever a sound is added, removed, renumbered or changed in any property or sample. |
+
+### `catalog.saveAs`
+
+**Save the sound catalog to a file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Saves the catalog to an XML file at a full path, which becomes the file of the catalog, as Save As does. An existing file other than the file of the catalog is replaced only with overwrite. Answers the catalog as catalog.list does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the XML sound catalog (.xml) to write, in a folder that exists. The catalog takes it as its file, so catalog.save writes it afterwards. |
+| `overwrite` | boolean | no | `false` | Whether to replace an existing file that is not the file of the catalog. Without it such a file refuses the command. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `file` | string or null | The path of the XML catalog that is open, or null for a new or imported catalog that has no XML file yet. |
+| `hasUnsavedChanges` | boolean | Whether the catalog changed since it was opened or saved. |
+| `sounds` | array of object | The sounds of the catalog, in the order of their ids. |
+| `sounds[].id` | integer | The id of the sound: the number that the level and the scripts play it by. |
+| `sounds[].name` | string | The name of the sound. |
+| `sounds[].sampleCount` | integer | The number of samples of the sound; sound.get lists them. |
+| `sounds[].included` | boolean | Whether the sound is included in a MAIN.SFX file built for TR2 or TR3. |
+| `fingerprint` | string | The fingerprint of the sounds as this answer read them: sixteen hexadecimal digits that change whenever a sound is added, removed, renumbered or changed in any property or sample. |
+
 ## Reference project
 
 ### `reference.unload`
@@ -65,6 +172,25 @@ None.
 **Answer**
 
 No data: the command answers whether it ran.
+
+### `reference.open`
+
+**Open a reference project file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Loads a Tomb Editor project (.prj2) by its full path as the reference project, as Load reference project does, without asking. Its sound folders are where the preview of sound.play finds the samples. It replaces the reference project, SoundTool loads it at its next start, and the catalog does not change. Answers the folders where the samples are found.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the Tomb Editor project (.prj2) whose sound folders the preview of a sound and the check of the samples use. It replaces the reference project, and SoundTool loads it again at its next start. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `path` | string | The full path of the reference project that is loaded. |
+| `sampleFolders` | array of string | The full paths of the folders, with their subfolders, where the reference project finds the samples of the sounds, in the order they are searched; a sample is the file of that name in the first folder that has it. |
 
 ## Catalog
 
@@ -409,3 +535,52 @@ None.
 **Answer**
 
 No data: the command answers whether it ran.
+
+## MAIN.SFX
+
+### `sfx.build`
+
+**Build a MAIN.SFX file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Builds the MAIN.SFX file of TR2 or TR3 from the included sounds of the catalog, as Build MAIN.SFX does, with the sample folder and the file as full paths: every sample of every included sound, in the order of the ids, converted to the format of the game. A sample that is not found is written as a silent sample, and the answer lists it. An existing file is replaced only with overwrite. The catalog does not change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `gameVersion` | string | yes |  | The game version that reads the file, which sets the format of the samples: TR2 or TR3. |
+| `sampleFolder` | string | yes |  | The full path of the folder, with its subfolders, where the samples of the sounds are found. |
+| `path` | string | yes |  | The full path of the MAIN.SFX file (.sfx) to write, in a folder that exists. |
+| `overwrite` | boolean | no | `false` | Whether to replace an existing file. Without it an existing file refuses the command. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `path` | string | The full path of the MAIN.SFX file that was written. |
+| `gameVersion` | string | The game version of the file: TR2 or TR3. |
+| `sounds` | integer | The number of sounds of the catalog that are included in MAIN.SFX (sound.setIncluded); the other sounds are not in the file. |
+| `samples` | integer | The number of samples in the file: every sample of every included sound, in the order of the ids of the sounds. |
+| `missingSamples` | array of string | The file names of the samples that were not found in the sample folder; the file holds a silent sample for each. Empty when every sample was found. |
+
+### `sfx.extract`
+
+**Unpack a MAIN.SFX file into samples**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Unpacks a MAIN.SFX file into one .wav file for each sample of the included sounds of the catalog, as Unpack MAIN.SFX does, with the file and the folder as full paths. The file must have been built from the open catalog, which names its samples. Refused when the folder has one of the sample files already, unless overwrite. The catalog does not change.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the MAIN.SFX file (.sfx) to unpack. It names no sample, so it must have been built from the open catalog: the included sounds and their samples, in the order of the ids, give the name of each sample. |
+| `folder` | string | yes |  | The full path of the folder, which must exist, that gets one .wav file for each sample of the included sounds. |
+| `overwrite` | boolean | no | `false` | Whether to replace sample files that the folder has already. Without it the command is refused when one of them exists, and nothing is written. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `folder` | string | The full path of the folder that got the samples. |
+| `sounds` | integer | The number of included sounds whose samples were read from the file. |
+| `samples` | integer | The number of sample files that were written; a sample that the build did not find comes back as a silent sample. |
