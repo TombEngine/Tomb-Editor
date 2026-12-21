@@ -143,6 +143,32 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    public void FittingSinglePreviewUsesOnlyDrawableFacesWithoutPackingTextures()
+    {
+        using var device = CreateDevice();
+        using var renderer = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
+        var mesh = CreateRedVertexMesh();
+        mesh.VertexPositions.Add(new Vector3(700.0f));
+        mesh.Polys.Add(new WadPolygon { Shape = WadPolygonShape.Triangle, Index0 = 3, Index1 = 1, Index2 = 99 });
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var moveable = new WadMoveable(new WadMoveableId(1));
+        moveable.Bones.Add(new WadBone { Mesh = mesh });
+
+        Assert.IsNotNull(renderer.CreateCamera(item, 50.0f));
+        Assert.IsTrue(renderer.TryGetBounds(moveable, out var before));
+        Assert.AreEqual(new Vector3(1.0f, 1.0f, 0.5f), before.Maximum);
+        Assert.IsFalse(renderer.HasPackedTextures);
+
+        using var surface = new OffscreenSurface(device, 65, 65);
+        surface.Draw(Vector4.Zero, commands => renderer.Render(commands, moveable, Matrix4x4.Identity));
+        Assert.IsTrue(renderer.HasPackedTextures);
+        Assert.IsTrue(renderer.TryGetBounds(moveable, out var after));
+        Assert.AreEqual(before.Minimum, after.Minimum);
+        Assert.AreEqual(before.Maximum, after.Maximum);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void SinglePreviewRebuildsAnObjectEditedWhileAnotherObjectWasVisible()
     {
         using var device = CreateDevice();

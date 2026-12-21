@@ -967,13 +967,80 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public bool TryGetBounds(IWadObject obj, out BoundingBox box)
     {
-        if (GetOrBuild(obj) is { } po)
+        // A selection may change several times before WPF draws the next frame.
+        // Thumbnail batches still prepare GPU resources before recording any draws.
+        var cached = SingleObjectPreview ? GetCached(obj) : GetOrBuild(obj);
+
+        if (cached is not null)
         {
-            box = po.Bounds;
+            box = cached.Bounds;
             return true;
         }
+
+        if (SingleObjectPreview)
+            return TryMeasureBounds(obj, out box);
+
         box = default;
         return false;
+    }
+
+    private static bool TryMeasureBounds(IWadObject obj, out BoundingBox box)
+    {
+        var minimum = new Vector3(float.MaxValue);
+        var maximum = new Vector3(float.MinValue);
+
+        void Include(Vector3 position)
+        {
+            minimum = Vector3.Min(minimum, position);
+            maximum = Vector3.Max(maximum, position);
+        }
+
+        void IncludeMesh(WadMesh mesh, Matrix4x4 transform)
+        {
+            var positions = mesh.VertexPositions;
+
+            foreach (ref readonly var face in CollectionsMarshal.AsSpan(mesh.Polys))
+            {
+                if (!face.HasValidIndices(positions.Count))
+                    continue;
+
+                Include(Vector3.Transform(positions[face.Index0], transform));
+                Include(Vector3.Transform(positions[face.Index1], transform));
+                Include(Vector3.Transform(positions[face.Index2], transform));
+
+                if (!face.IsTriangle)
+                    Include(Vector3.Transform(positions[face.Index3], transform));
+            }
+        }
+
+        switch (obj)
+        {
+            case WadStatic { Mesh: { } mesh }:
+                IncludeMesh(mesh, Matrix4x4.Identity);
+                break;
+            case WadMoveable moveable:
+                foreach (var part in WadMoveablePose.BuildDefaultPose(moveable, moveable, showSkin: true))
+                    IncludeMesh(part.Mesh, part.Transform);
+
+                break;
+            case ImportedGeometry { DirectXModel: { } model }:
+                foreach (var imported in model.Meshes)
+                {
+                    foreach (int index in imported.Indices)
+                        Include(imported.Vertices[index].Position);
+                }
+
+                break;
+        }
+
+        if (minimum.X > maximum.X)
+        {
+            box = default;
+            return false;
+        }
+
+        box = new BoundingBox(minimum, maximum);
+        return true;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -1253,16 +1320,23 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     // ============================================================ Build path
 
+    private PerObject? GetCached(IWadObject obj)
+    {
+        if (!_cache.TryGetValue(obj, out var existing))
+            return null;
+
+        if (obj is not ImportedGeometry imported || ReferenceEquals(imported.DirectXModel, existing.ImportedModel))
+            return existing;
+
+        _cache.Remove(obj);
+        _device.Destroy(existing.Vb);
+        return null;
+    }
+
     private PerObject? GetOrBuild(IWadObject obj)
     {
-        if (_cache.TryGetValue(obj, out var existing))
-        {
-            if (obj is not ImportedGeometry imported || ReferenceEquals(imported.DirectXModel, existing.ImportedModel))
-                return existing;
-
-            _cache.Remove(obj);
-            _device.Destroy(existing.Vb);
-        }
+        if (GetCached(obj) is { } existing)
+            return existing;
 
         ReleasePreviousPreview();
 
