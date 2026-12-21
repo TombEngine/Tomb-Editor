@@ -2267,13 +2267,13 @@ Sets the sectors of an area to a floor, a ceiling or a wall.
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2306,13 +2306,13 @@ Toggles a flag (box, death, monkeyswing, climbing on a side, not walkable, beetl
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2345,13 +2345,13 @@ Sets or rotates the diagonal step of the floor or the ceiling, or the diagonal w
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2383,13 +2383,13 @@ Toggles the forced solid floor of the sectors of an area.
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2478,13 +2478,13 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2521,13 +2521,13 @@ Moves the corners of the sectors of an area up or down by random steps of the st
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2561,13 +2561,13 @@ Moves the corners of a surface of an area to the nearest step height (256 units,
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2601,13 +2601,13 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2617,7 +2617,7 @@ Converts a surface of an area to quads, using the step height (256 units, one cl
 
 **Smooth surface**. Action, recommended: Auto runs it without asking.
 
-Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). The sectors of the adjoining rooms that touch the area can change too.
+Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells.
 
 **Arguments**
 
@@ -2641,13 +2641,13 @@ Smooths a surface of an area, using the step height (256 units, one click, when 
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2681,13 +2681,13 @@ Gives every sector of an area the average height of its corners, using the step 
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2720,13 +2720,13 @@ Flips the direction in which a surface of the sectors of an area is split into t
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2760,13 +2760,13 @@ Divides the walls of an area into a grid of three or five divisions, optionally 
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2799,13 +2799,13 @@ Flattens the floor or the ceiling of an area, or of the room without its border 
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2837,13 +2837,13 @@ Resets the floor and the ceiling of an area, or of the room without its border s
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
@@ -2871,13 +2871,13 @@ Adds a portal over an area of a room. The destination room is needed when more t
 
 | Field | Type | Description |
 |---|---|---|
-| `room` | integer |  |
-| `area` | object |  |
+| `room` | integer | The slot of the room in the level. |
+| `area` | object | The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it. |
 | `area.x0` | integer | The lowest X of the rectangle, in sectors. |
 | `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `area.x1` | integer | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | The highest Z of the rectangle, in sectors. |
-| `cells` | array of object or null | The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area. |
+| `cells` | array of object or null | The cells as they were given, when they are not every sector of the area; null for every sector of the area. |
 | `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |

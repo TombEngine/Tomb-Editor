@@ -107,11 +107,11 @@ public enum SectorFlag
 /// <summary>What a command of the sector group answers: the room and the sectors that it was addressed to.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The rectangle that was addressed, or the bounds of the cells. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
-/// <param name="Cells">The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; <see langword="null"/> for every sector of the area.</param>
+/// <param name="Cells">The cells as they were given, when they are not every sector of the area; <see langword="null"/> for every sector of the area.</param>
 public sealed record SectorEditResult(
-    int Room,
-    SectorRect Area,
-    [property: Description("The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
+    [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.raise</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

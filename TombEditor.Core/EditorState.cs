@@ -102,13 +102,22 @@ namespace TombEditor
         public ArrowType Arrow { get; set; }
 
         /// <summary>
-        /// Gets or sets the selected sectors. Setting it puts <see cref="Start"/> and <see cref="End"/> on the lowest and the highest corner of its bounds.
+        /// Gets or sets the selected sectors. Setting it puts <see cref="Start"/> and <see cref="End"/> on the lowest and the highest corner of its bounds; setting an empty region
+        /// puts them on the corners of <see cref="None"/>.
         /// </summary>
         public SectorRegion Region
         {
             readonly get => _mask ?? new SectorRegion(RectangleBetweenCorners);
             set
             {
+                if (value.IsEmpty)
+                {
+                    _start = None._start;
+                    _end = None._end;
+                    _mask = null;
+                    return;
+                }
+
                 _start = value.Bounds.Start;
                 _end = value.Bounds.End;
                 _mask = value.IsWholeRectangle ? null : value;

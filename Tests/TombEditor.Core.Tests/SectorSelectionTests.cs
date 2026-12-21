@@ -54,6 +54,16 @@ public sealed class SectorSelectionTests
     }
 
     [TestMethod]
+    public void AnEmptyRegionSelectsNothing()
+    {
+        var selection = new SectorSelection { Region = s_ring.Except(s_ring.Bounds) };
+
+        Assert.AreEqual(SectorSelection.None, selection);
+        Assert.IsTrue(selection.Empty);
+        Assert.AreEqual(SectorSelection.None.Bounds, selection.Bounds);
+    }
+
+    [TestMethod]
     public void SettingACornerMakesTheSelectionTheRectangleBetweenTheCornersAgain()
     {
         SectorSelection selection = Ring();

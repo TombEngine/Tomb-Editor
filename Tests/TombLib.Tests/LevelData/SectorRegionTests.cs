@@ -134,6 +134,20 @@ public sealed class SectorRegionTests
     }
 
     [TestMethod]
+    public void AShapeMovedToNegativeCoordinatesSplitsIntoRectanglesAndBuildsTheSameRegionAgain()
+    {
+        // Moved left and down so that every sector has a negative X and runs start below zero.
+        SectorRegion moved = new SectorRegion(new RectangleInt2(0, 0, 3, 3)).Except(new RectangleInt2(1, 1, 2, 2)).Translate(new VectorInt2(-6, -5));
+        IReadOnlyList<RectangleInt2> rectangles = moved.ToRectangles();
+
+        CollectionAssert.AreEqual(
+            new[] { new RectangleInt2(-6, -5, -3, -5), new RectangleInt2(-6, -4, -6, -3), new RectangleInt2(-3, -4, -3, -3), new RectangleInt2(-6, -2, -3, -2) },
+            rectangles.ToArray());
+        Assert.AreEqual(moved, SectorRegion.FromRectangles(rectangles));
+        CollectionAssert.AreEqual(moved.SectorsWidened().ToList(), rectangles.SelectMany(SectorsOf).OrderBy(static sector => sector.Y).ThenBy(static sector => sector.X).ToList());
+    }
+
+    [TestMethod]
     public void RowsWithTheSameRunsMergeIntoOneRectangle()
     {
         // A ring of 4 by 4 with a hole of 2 by 2: a full top row, two rows of two runs, a full bottom row.

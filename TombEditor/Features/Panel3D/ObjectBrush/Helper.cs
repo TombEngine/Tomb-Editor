@@ -109,7 +109,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
         #region Bounding Box and Placement Safety
 
-        public static BoundingBox? GetItemBoundingBox(Level level, IWadObject wadObject)
+        public static BoundingBox? GetItemBoundingBox(Level level, IWadObject? wadObject)
         {
             if (wadObject is WadStatic wadStatic)
             {
@@ -574,8 +574,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
         // Main object erase operation, in two parts: the objects are picked first, so that the caller records the undo while they are
         // still part of their rooms, and deletes them afterwards (ObjectsDeletionUndoInstance.Delete).
-
-#nullable enable
         public static List<PositionBasedObjectInstance> CollectObjectsToErase(Editor editor, Room room,
             float centerWorldX, float centerWorldZ, SectorRegion? sectorConstraint = null)
         {
@@ -610,10 +608,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return picked;
         }
 
-#nullable restore
-
         private static List<PositionBasedObjectInstance> CollectObjectsInBrushArea(Room room, float centerWorldX, float centerWorldZ, float radius,
-            ObjectBrushShape shape, IReadOnlyList<IWadObject> chosenItems, SectorRegion? sectorConstraint)
+            ObjectBrushShape shape, IReadOnlyList<IWadObject>? chosenItems, SectorRegion? sectorConstraint)
         {
             var result = new List<PositionBasedObjectInstance>();
 
@@ -622,7 +618,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 if (!(obj is ItemInstance || obj is ImportedGeometryInstance))
                     continue;
 
-                if (chosenItems != null && !MatchesChosen(obj, chosenItems))
+                if (chosenItems is not null && !MatchesChosen(obj, chosenItems))
                     continue;
 
                 if (sectorConstraint.HasValue)
@@ -676,7 +672,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // Ctrl deselects, Shift limits to current ChosenItems only.
 
         public static void SelectObjectsWithBrush(Editor editor, Room room, float centerWorldX, float centerWorldZ,
-            SectorRegion? sectorConstraint, HashSet<ObjectInstance> processedObjects = null, bool deselect = false)
+            SectorRegion? sectorConstraint, HashSet<ObjectInstance>? processedObjects = null, bool deselect = false)
         {
             var shape     = editor.Configuration.ObjectBrush_Shape;
             float radius  = editor.Configuration.ObjectBrush_Radius;
@@ -698,7 +694,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                         continue;
 
                     // Skip objects already processed during this stroke.
-                    if (processedObjects != null && processedObjects.Contains(obj))
+                    if (processedObjects is not null && processedObjects.Contains(obj))
                         continue;
 
                     if (filter && !MatchesChosen(obj, editor.ChosenItems))
@@ -725,7 +721,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 return;
 
             // Mark all newly found objects as processed for this stroke.
-            if (processedObjects != null)
+            if (processedObjects is not null)
             {
                 foreach (var obj in objectsInArea)
                     processedObjects.Add(obj);

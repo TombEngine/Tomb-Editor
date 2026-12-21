@@ -59,8 +59,9 @@ No command was added; no new command ids. The sector commands below gained an op
   `GridWallsArguments`, `FlattenArguments`, `ResetGeometryArguments`, `SetSectorKindArguments`,
   `SetSectorFlagArguments`, `SetDiagonalArguments`, `SectorAreaArguments`; the area must be the bounds of the cells
   (invalid arguments otherwise; cells without an area, an empty list, more than 256 rectangles, or a rectangle outside
-  the room are invalid too). `SectorEditResult` answers `Cells` (the normalized disjoint rectangles, or null for a
-  whole rectangle) and its `Area` is the bounds. Commands whose schema changed: `geometry.raise`, `geometry.randomize`,
+  the room are invalid too). `SectorEditResult` answers `Cells` (the cells as they were given, so the answer is never
+  longer than the arguments; null when they make a whole rectangle) and its `Area` is the bounds. `Room`, `Area` and
+  `Cells` of the answer are all described for the model. Commands whose schema changed: `geometry.raise`, `geometry.randomize`,
   `geometry.realign`, `geometry.convert-to-quads`, `geometry.smooth`, `geometry.average`, `geometry.flip-split`,
   `geometry.grid-walls`, `geometry.flatten`, `geometry.reset`, `sectors.set-kind`, `sectors.set-flag`,
   `sectors.set-diagonal`, `sectors.toggle-force-floor-solid` (arguments and answer) and `geometry.add-portal`
@@ -69,27 +70,40 @@ No command was added; no new command ids. The sector commands below gained an op
 - `Tests/TombEditor.Tests/Composition/Goldens/AgentCommands.txt`: produced, not typed. I added a temporary
   `--golden <path>` switch to `Tools/AgentReference/Program.cs` (reverted, not committed) that writes the golden format
   of `TombEditorAgentRulesTests` from the same catalog, checked that every other line matched the committed golden
-  byte for byte, and copied the 29 changed lines (14 argument schemas, 15 answer schemas). `docs/agents/tombeditor-commands.md`
+  byte for byte, and copied the 29 changed lines (14 argument schemas, 15 answer schemas). The review fixes changed
+  the 15 answer schemas again, produced the same way. `docs/agents/tombeditor-commands.md`
   regenerated with `dotnet run --project Tools/AgentReference -p:Platform=x64`.
 - Nullable: `#nullable enable` added to the touched legacy files `Panel3DMouseMove.cs`, `ObjectBrush/Actions.cs`,
-  `ObjectBrush/Helper.cs`, `SectorsClipboardData.cs`; the warnings it showed are fixed (`_gizmo?.`, a nullable picking
+  `ObjectBrush/Helper.cs`, `SectorsClipboardData.cs`. The older inner `#nullable enable` / `#nullable restore` pairs
+  of the two brush files are removed, so the directive covers each whole file (`restore` had switched the analysis off
+  again for the rest of the file). The warnings it showed are fixed (in the brush helper: `chosenItems`,
+  `processedObjects` and the object of `GetItemBoundingBox` are nullable parameters) (`_gizmo?.`, a nullable picking
   local, `CreateObjectInstance` returns nullable and the brush throws `ArgumentException` for an object it cannot place
   where it threw a `NullReferenceException`, `[NotNullWhen(true)]` on `TryPlaceObject`, a null texture file name is
   written as an empty string instead of throwing, the dead null check in `GetSectors` removed). The solution builds
   with 0 errors and the same set of warnings (file and code) as the base commit.
 - `docs/selection-mask.md`: status line.
+- `SectorRegion.ToRectangles` keeps the open run in an `int?`, so a region at negative coordinates (after `Translate`)
+  splits into rectangles without losing sectors. `default(SectorRegion)` is the single sector at (0, 0), not `Empty`
+  (documented). Setting `SectorSelection.Region` to an empty region gives the corners of `SectorSelection.None`.
+- The Alt drag of the Drag tool smooths only a rectangle; a shape is dragged without smoothing instead of reaching the
+  `ArgumentException` of `EditSectorGeometry` (no gesture makes a shape yet).
+- The description of `geometry.smooth` (English texts, `TombEditor.json`) and the remarks of `ISectorServices` say that
+  smoothing moves the corners shared with the sectors around, so with cells the sectors between the cells can change.
 
 ## Tests
 
 Run on Linux (after the full build):
 
-- `TombLib.Tests`: new `LevelData/SectorRegionTests.cs` (9 tests: rectangle round trip, checkerboard Count/Contains/order,
+- `TombLib.Tests`: new `LevelData/SectorRegionTests.cs` (10 tests: rectangle round trip, checkerboard Count/Contains/order,
   bounds shrink, filling holes gives the rectangle, equality and hash by content, `ToRectangles` disjoint and rebuilds
-  the region, run merging, crop as Intersect + Translate, empty region). All pass. Whole project: 824 passed, 99
+  the region, a shape at negative coordinates splits and rebuilds, run merging, crop as Intersect + Translate, empty
+  region). All pass. `RepositoryHygieneTests` pass. Whole project: 824 passed, 99
   failed, no failure outside the baseline.
-- `TombEditor.Core.Tests`: new `SectorSelectionTests.cs` (7 tests: drag rectangle, shape keeps sectors and corners,
-  whole-rectangle region equals the corner selection, setting a corner drops the shape, equality includes the shape,
-  `ClampToRoom` on shapes). All pass; whole project 39 passed, 45 skipped (Vulkan), 0 failed.
+- `TombEditor.Core.Tests`: new `SectorSelectionTests.cs` (8 tests: drag rectangle, shape keeps sectors and corners,
+  whole-rectangle region equals the corner selection, an empty region selects nothing, setting a corner drops the
+  shape, equality includes the shape, `ClampToRoom` on shapes). All pass; whole project 40 passed, 45 skipped
+  (Vulkan), 0 failed.
 - `TombEditor.Tests`: no new failures outside the baseline except the new WPF-bound test below (it fails to load
   WindowsBase on Linux like its siblings and is added to `Tools/CloudSession/linux-test-baseline.txt`).
 
@@ -127,7 +141,7 @@ status bar text, the trigger list. The refusal toasts are unreachable from the U
 - Gestures that make a shape (2D Ctrl-click/drag, 3D Ctrl+Shift), the exact-modifier fixes, and rendering a mask (2D
   fill/outline, 3D per-room mask in the shader): phase 2. Rendering reads `Bounds` until then.
 - The smooth drag on a mask (the ring of unselected neighbours): phase 2; until then a smooth edit of a non-rectangle
-  throws in `EditSectorGeometry` and is refused by the core.
+  throws in `EditSectorGeometry`, the core refuses it and the Drag tool drags a shape without smoothing.
 - A selection whose region splits into more than 256 rectangles would make the legacy wrappers pass more than
   `SectorRect.MaxCells` cells, which the core rejects as invalid arguments (an error box, not a toast). Unreachable
   now; phase 2 should decide the limit for the keys (a toast in the wrappers, or a higher limit for the wrappers).

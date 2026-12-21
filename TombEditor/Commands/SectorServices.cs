@@ -99,7 +99,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -115,7 +115,7 @@ public sealed class SectorServices : ISectorServices
         else
             EditorActions.SmoothRandom(room, region, strength, ToPart(arguments.Surface), random, stepHeight);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -125,7 +125,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.RealignToStepHeight(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -135,7 +135,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.ConvertAreaToQuads(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -145,7 +145,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.SmoothArea(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -155,7 +155,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.AverageSectors(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -168,7 +168,7 @@ public sealed class SectorServices : ISectorServices
         else
             EditorActions.FlipCeilingSplit(room, region);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -181,7 +181,7 @@ public sealed class SectorServices : ISectorServices
         else
             EditorActions.GridWalls(room, region, arguments.FiveDivisions);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -191,7 +191,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.FlattenRoomArea(room, region, null, ToPart(arguments.Surface) == SectorVerticalPart.WS, false, true);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -202,7 +202,7 @@ public sealed class SectorServices : ISectorServices
         EditorActions.FlattenRoomArea(room, region, null, false, true, false);
         EditorActions.FlattenRoomArea(room, region, null, true, true, true, true);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -263,7 +263,7 @@ public sealed class SectorServices : ISectorServices
                 throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.");
         }
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -282,7 +282,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.ToggleSectorFlag(room, region, flag);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -308,7 +308,7 @@ public sealed class SectorServices : ISectorServices
                 throw new CommandInvalidArgumentsException($"The diagonal target {arguments.Target} is not known.");
         }
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
@@ -318,7 +318,7 @@ public sealed class SectorServices : ISectorServices
 
         EditorActions.ToggleForceFloorSolid(room, region);
 
-        return Result(arguments.Room, region);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
@@ -402,8 +402,9 @@ public sealed class SectorServices : ISectorServices
         };
     }
 
-    private static SectorEditResult Result(int room, SectorRegion region)
-        => new(room, SectorRect.From(region.Bounds), SectorRect.CellsOf(region));
+    // The cells are answered as they were given, so the answer is no longer than the arguments; a shape split into rectangles can need many more of them.
+    private static SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
+        => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells);
 
     private static int GetStepHeight(int? requested)
     {

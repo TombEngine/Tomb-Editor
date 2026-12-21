@@ -71,7 +71,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
         }
 
-#nullable enable
         // One undo entry per step of the stroke, recorded before the objects are removed: the objects come back at their indexes with the
         // triggers that pointed at them. The entries are undone in reverse order, because the indexes of a step hold only after the steps
         // that followed it are undone, so each step goes to the front of the list.
@@ -92,7 +91,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             s_strokeRemovedTriggers += erasure.PointingTriggerCount;
             s_strokeErasedObjects += erasure.ObjectCount;
         }
-#nullable restore
 
         public static Vector3 BeginBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos)
         {

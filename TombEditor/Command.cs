@@ -1160,7 +1160,7 @@ namespace TombEditor
                 if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
                     return;
 
-                // Lara goes where the selection started, or to its first sector when that one is not selected.
+                // Lara goes to the start corner of the selection when it is selected (for a shape, the lowest corner of its bounds), else to its first sector.
                 SectorSelection selection = args.Editor.SelectedSectors;
                 VectorInt2 target = selection.Region.Contains(selection.Start) ? selection.Start : selection.Region.SectorsWidened().First();
 

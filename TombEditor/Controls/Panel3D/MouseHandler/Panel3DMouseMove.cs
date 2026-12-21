@@ -157,14 +157,19 @@ namespace TombEditor.Controls.Panel3D
                         switch (_editor.Tool.Tool)
                         {
                             case EditorToolType.Drag:
+                            {
+                                // Smoothing into the sectors around needs a rectangle (EditSectorGeometry throws for a shape), so a shape is dragged without it.
+                                bool smooth = ModifierKeys.HasFlag(Keys.Alt) && _editor.SelectedSectors.Region.IsWholeRectangle;
+
                                 EditorActions.EditSectorGeometry(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
                                     Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
-                                    ModifierKeys.HasFlag(Keys.Alt),
+                                    smooth,
                                     _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true);
                                 break;
+                            }
                             case EditorToolType.Terrain:
                                 _toolHandler.DiscardEditedGeometry();
                                 EditorActions.ApplyHeightmap(_editor.SelectedRoom,

@@ -13,7 +13,8 @@ namespace TombLib.LevelData;
 /// <remarks>
 /// A region is always kept in one form: its <see cref="Bounds"/> are the tight box around its sectors, and a region that fills its bounds is stored as a plain rectangle. So two regions with the
 /// same sectors are equal, and <see cref="IsWholeRectangle"/> is <see langword="true"/> exactly when the sectors form a rectangle. A rectangle converts to a region implicitly; there is no conversion
-/// back, so code that needs a rectangle asks <see cref="TryGetRectangle"/> or reads <see cref="Bounds"/> on purpose.
+/// back, so code that needs a rectangle asks <see cref="TryGetRectangle"/> or reads <see cref="Bounds"/> on purpose. The <see langword="default"/> value is the single sector at (0, 0), not
+/// <see cref="Empty"/>.
 /// </remarks>
 public readonly struct SectorRegion : IEquatable<SectorRegion>
 {
@@ -375,20 +376,21 @@ public readonly struct SectorRegion : IEquatable<SectorRegion>
     private List<(int Start, int End)> RunsOfRow(int z)
     {
         var runs = new List<(int Start, int End)>();
-        int start = -1;
+        int? start = null;
 
+        // A sentinel step past the bounds closes the last run. Coordinates can be negative, so the open run is not marked by a coordinate value.
         for (int x = Bounds.X0; x <= Bounds.X1 + 1; x++)
         {
             bool selected = x <= Bounds.X1 && Contains(x, z);
 
-            if (selected && start < 0)
+            if (selected && start is null)
             {
                 start = x;
             }
-            else if (!selected && start >= 0)
+            else if (!selected && start is int runStart)
             {
-                runs.Add((start, x - 1));
-                start = -1;
+                runs.Add((runStart, x - 1));
+                start = null;
             }
         }
 
