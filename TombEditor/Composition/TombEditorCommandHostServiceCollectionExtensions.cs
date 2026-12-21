@@ -34,7 +34,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// </para>
     /// <para>
     /// The commands of the host (<see cref="LegacyCommandContributor"/>) are what the menu, the toolbar, the view models and the context menus run. <see cref="TombEditorUndoContributor"/> gives the host
-    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor (the legacy <c>Undo</c> and <c>Redo</c> play the same history), and makes every command run of the host one undo step. The
+    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor, declares the legacy <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
     /// reporter (<see cref="CommandFailureReporter"/>) tells the user about a command that failed.
     /// </para>
     /// </remarks>
@@ -44,7 +44,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
         services.AddCommandContributor<LegacyCommandContributor>();
-        services.AddCommandContributor<TombEditorUndoContributor>();
+        services.AddCommandGroup<TombEditorUndoContributor>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
         return services;
