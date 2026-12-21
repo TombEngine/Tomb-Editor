@@ -78,7 +78,7 @@ public class TexturePackingGoldenTests
     public void TheClassicTexturePackingIsWhatTheGoldenSays(string caseName)
     {
         PackingCase packingCase = s_classicCases.Single(candidate => candidate.Name == caseName);
-        (string portable, _) = DescribeClassic(packingCase);
+        (string portable, _) = Invariant.InInvariantCulture(() => DescribeClassic(packingCase));
 
         Golden.Verify(s_goldenFolder, caseName + ".packing", portable);
     }
@@ -87,7 +87,7 @@ public class TexturePackingGoldenTests
     public void TheClassicAnimatedUvPagesAreWhatThePlatformGoldenSays()
     {
         PackingCase packingCase = s_classicCases.Single(candidate => candidate.UvRotate);
-        (_, string pages) = DescribeClassic(packingCase);
+        (_, string pages) = Invariant.InInvariantCulture(() => DescribeClassic(packingCase));
 
         Golden.VerifyForPlatform(s_goldenFolder, packingCase.Name + ".packing.pages", pages);
     }
@@ -98,7 +98,7 @@ public class TexturePackingGoldenTests
     {
         PackingCase packingCase = s_tombEngineCases.Single(candidate => candidate.Name == caseName);
 
-        Golden.Verify(s_goldenFolder, caseName + ".packing", DescribeTombEngine(packingCase));
+        Golden.Verify(s_goldenFolder, caseName + ".packing", Invariant.InInvariantCulture(() => DescribeTombEngine(packingCase)));
     }
 
     [TestMethod]

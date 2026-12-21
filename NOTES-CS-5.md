@@ -59,6 +59,15 @@ No agent commands: the item is compiler code only.
 5. **Move the shared sprite allocator next to the texture packing** (`git mv` of `Util/SpriteAllocator.cs` to
    `TexturePacking/`, namespace and usings only).
 6. **Docs and notes**: section 8 status line, `docs/tomblib.md` (where the shared packing lives), this file.
+7. **Review fixes**:
+   - The classic goldens hold a warning that the texture manager builds by concatenating `Vector2` values, whose list
+     separator follows the current culture, so the goldens failed on a non-English locale (checked: `de_DE` gave
+     `<0. 200>`). The test now builds every texture manager description under the invariant culture through the new shared
+     helper `Invariant.InInvariantCulture` (`Tests/Shared/Characterization/Invariant.cs`), the same switch
+     `LevelTextDump.Create` makes. The goldens are byte-identical.
+   - `ClassicSpritePackingRules`: the page size is a constant (256); the optional constructor parameter nothing passed is
+     gone.
+   - `TexturePacking/SpriteAllocator.cs`: the UTF-8 BOM carried over from `Util/` is dropped.
 
 Every sharing commit left the texture packing goldens, the classic and TombEngine compiled output goldens (G4/G5, with the
 ImportedGeometry level), the TombEngine collision goldens and the pathfinding goldens unchanged (checked after each
@@ -129,6 +138,8 @@ warning count as the base commit (963), none new in touched files.
 - Full solution build: 0 errors, 963 warnings (the base commit has 963).
 - `Tools/CloudSession/run-tests-linux.sh TombLib.Tests` with the texture packing, compiled output, collision, pathfinding
   and architecture tests, after every commit: all pass (the `WindowsGolden` tests end inconclusive off Windows, as before).
+- After the review fixes: `TexturePackingGoldenTests` with `LANG=LC_ALL=de_DE.UTF-8`: 17 of 17 pass; the
+  `LevelData.Compilers`, `Architecture` and `RepositoryHygiene` tests of TombLib.Tests: 135 passed, 0 failed, 29 skipped.
 - `newfail.sh` over TombLib.Tests, TombEditor.Core.Tests, TombIDE.Core.Tests, WadTool.Tests: see the end of this file.
 
 ## To check on Windows
@@ -137,7 +148,7 @@ warning count as the base commit (963), none new in touched files.
   and no transcendental math (the TombEngine Sobel filter uses square roots, which are exact), so they should pass as they
   are. `TheClassicAnimatedUvPagesAreWhatThePlatformGoldenSays` ends inconclusive until its Windows golden is written: run it
   once with `TE_UPDATE_GOLDENS=1` and commit `Tr4UvRotate.packing.pages.Windows.txt` (it holds the GDI+ bicubic resampling
-  of the animated UV pages).
+  of the animated UV pages). The goldens no longer depend on the locale of the machine.
 - `CompiledOutputGoldenTests` (`WindowsGolden` category) as in NOTES-TL-14-15: when the Windows goldens are written, they
   can be written from this branch, since no sharing step changed a byte on Linux.
 - Compile a real level with animated textures (frames and UVRotate), sprites and a texture padding of 0 and of 8 for TR4 and
