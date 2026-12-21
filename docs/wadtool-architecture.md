@@ -385,7 +385,7 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 
 | Slice | Scope | After |
 |---|---|---|
-| WT-GOD-0 | Guards: the shared scans to `Tests/Shared` (own commit), the WadTool ratchets of 4.6, scope validation and `DisposeAtExit` in `Program`; delete the dead members and the test-only `WadActions` methods, moving their characterization onto the live path (`WadToolShell`, `WadObjectOperations`) | none |
+| WT-GOD-0 (done) | Guards: the shared scans to `Tests/Shared` (own commit), the WadTool ratchets of 4.6, scope validation and `DisposeAtExit` in `Program`; delete the dead members and the test-only `WadActions` methods, moving their characterization onto the live path (`WadToolShell`, `WadObjectOperations`) | none |
 | WT-GOD-1 | Sessions: `WadTool.Core` (net10.0, no WPF) with `WadSession`, `IWadWorkspace`, `WadSessionChangedMessage`, the messenger; `SessionSlot<T>` in `TombLib.Workbench` with Tomb Editor's slot on it (own commit); the tool object's wad setters forward to `Open`; `WadHistory` per wad session (its clearing on replace goes); the Linux tests of 4.4 for wad sessions | 0 |
 | WT-GOD-2 | Fan-out, beside 1: configuration and settings by constructor (119 uses); the notification service and the reporting of cores (41 uses), messages shown only by the window that posted them | 0 |
 | WT-GOD-3 | Wad state: document state and `WadChangedMessage`, tree selection, main selection in the workspace, `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
@@ -401,9 +401,12 @@ has left the hub.
 
 ### 4.6 Ratchets
 
-In `Tests/WadTool.Tests/Architecture`, with the equal-to-ceiling rule of `GodFileRatchetTests`. They read files and
-start no WPF, so they run on Linux through `Tools/CloudSession/run-tests-linux.sh`, as the operation characterization
-of that project does; they stay there when `WadTool.Core.Tests` exists, because they measure the WPF project:
+Built: in `Tests/WadTool.Tests/Architecture`, with the equal-to-ceiling rule of `GodFileRatchetTests`. The scans, the
+reading of a project's sources and the check against a ceiling are shared in `Tests/Shared` (`GodFileScan`,
+`AmbientAccessScan`, `ProjectSources`); each application keeps its measures and rules beside its ceilings. They read
+files and start no WPF, so they run on Linux through `Tools/CloudSession/run-tests-linux.sh`, as the operation
+characterization of that project does; they stay there when `WadTool.Core.Tests` exists, because they measure the WPF
+project. The counts below are those of the design, before the dead members were deleted:
 
 - `WadToolGodFileRatchetTests`: `WadTool/WadToolClass.cs` lines (419) and nested event types (23);
   `WadTool/WadActions.cs` lines (1,170) and methods (25); `MeshEditorWindowViewModel.cs` lines (1,552); the lines of

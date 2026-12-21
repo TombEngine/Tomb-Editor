@@ -397,3 +397,15 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Smoke Tomb Editor: compile a classic and a TombEngine level, open the enemy pathfinding preview, and load a level
   with JPEG and GIF textures. Start WadTool, SoundTool and TombIDE once.
 - Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
+
+## WadTool guards: ratchets, container checks, dead members (WT-GOD-0)
+- NOTES-WT-GOD-0.md, "Check on Windows". Start WadTool in Debug: the container is now built with `ValidateScopes` and
+  `ValidateOnBuild`, so a registration that cannot be built throws at start. The main window opens; open Options >
+  AI agents; close the window: the process ends (the container ends with `DisposeAtExit`, the agent bridge included).
+  Start it with the agent bridge on (AI agents switch) and close it: the instance leaves the list of running instances.
+- Run `WadToolCompositionTests.TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt` (Windows
+  only, in the Linux baseline) and the WadTool.Tests that load WPF: `WadToolStartupGraphTests`,
+  `WadToolCompositionTests`, `OptionsThemePickerTests` and `OptionsLocalizationTests` (the last two no longer dispose
+  the tool object). The ratchets, the characterization and the scan tests ran on Linux.
+- By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
+  an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
