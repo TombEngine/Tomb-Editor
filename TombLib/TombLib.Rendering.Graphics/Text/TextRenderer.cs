@@ -112,6 +112,7 @@ public sealed class TextRenderer : IDisposable
             return;
 
         _atlas.Configure(font);
+        _atlas.RestoreResolutionIfSmall(labels);
         bool repacked = false;
 
         while (_atlas.Available)

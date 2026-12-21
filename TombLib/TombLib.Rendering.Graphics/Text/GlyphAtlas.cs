@@ -43,6 +43,7 @@ public sealed class GlyphAtlas : IDisposable
     private const float DefaultSize = 16.0f;
     private OverlayFont _style;
     private float _rasterSize;
+    private int _restoreThreshold;
     internal bool Overflowed { get; private set; }
     internal float Scale { get; private set; } = 1.0f;
 
@@ -101,13 +102,41 @@ public sealed class GlyphAtlas : IDisposable
             return;
 
         _style = style;
-        ResetFont(MathF.Min(style.PixelSize, Size / 8.0f));
+        RestoreResolution();
+    }
+
+    internal void RestoreResolutionIfSmall(IReadOnlyList<TextLabel> labels)
+    {
+        if (_restoreThreshold == 0)
+            return;
+
+        int remaining = _restoreThreshold;
+
+        for (int i = 0; i < labels.Count; i++)
+        {
+            remaining -= labels[i].Text?.Length ?? 0;
+
+            if (remaining < 0)
+                return;
+        }
+
+        RestoreResolution();
+    }
+
+    private void RestoreResolution()
+    {
+        _restoreThreshold = 0;
+        ResetFont(MathF.Min(_style.PixelSize, Size / 8.0f));
     }
 
     internal bool Repack(bool reduceSize)
     {
         if (reduceSize && _rasterSize <= 4.0f)
             return false;
+
+        // Leave headroom for wider glyphs and avoid repacking a crowded frame repeatedly.
+        if (reduceSize && _restoreThreshold == 0)
+            _restoreThreshold = _glyphs.Count / 2;
 
         ResetFont(reduceSize ? _rasterSize * 0.5f : _rasterSize);
         return Available;

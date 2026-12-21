@@ -92,20 +92,18 @@ public class TextRendererTests
             CollectionAssert.AreEqual(original, Draw(regular));
 
             var largeFont = new OverlayFont(null, 128.0f, true);
-            var alphabet = string.Concat(Enumerable.Range(33, 180).Select(value => (char)value));
+            var single = TextLabel.Screen("M", Vector2.Zero, Vector4.One, false, Vector2.Zero);
+            labels = [single];
+            var originalGlyph = Draw(largeFont);
+
+            var alphabet = string.Concat(Enumerable.Range(33, 700).Select(value => (char)value));
             labels = [TextLabel.Screen("M" + alphabet, Vector2.Zero, Vector4.One, false, Vector2.Zero)];
             var crowded = Draw(largeFont);
             Assert.IsTrue(crowded.Any(value => value != 0));
             CollectionAssert.AreEqual(crowded, Draw(largeFont));
 
-            labels = [TextLabel.Screen("M", Vector2.Zero, Vector4.One, false, Vector2.Zero)];
-            var firstGlyph = Draw(largeFont);
-
-            for (int row = 0; row < surface.Height; row++)
-            {
-                int offset = row * surface.Width * 4;
-                Assert.IsTrue(crowded.AsSpan(offset, 48 * 4).SequenceEqual(firstGlyph.AsSpan(offset, 48 * 4)));
-            }
+            labels = [single];
+            CollectionAssert.AreEqual(originalGlyph, Draw(largeFont));
         }
 
         AssertNoValidationErrors(device);
