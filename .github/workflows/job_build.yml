@@ -121,6 +121,14 @@ jobs:
           --logger "trx;LogFileName=TombLib.Tests.trx"
           --results-directory TestResults
 
+      # The level and wad data library; .github/workflows/tomblib-data-tests.yml runs the same tests on Linux.
+      - name: Test TombLib.Data
+        run: >
+          dotnet test "Tests/TombLib.Data.Tests/TombLib.Data.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Data.Tests.trx"
+          --results-directory TestResults
+
       - name: Test TombEditor
         run: >
           dotnet test "Tests/TombEditor.Tests/TombEditor.Tests.csproj"
