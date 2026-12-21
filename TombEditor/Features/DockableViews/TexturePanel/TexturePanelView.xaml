@@ -55,7 +55,7 @@
 		</spaced:SpacedGrid>
 
 		<Grid Grid.Row="1">
-			<local:MainTextureMapView x:Name="MapView" />
+			<local:MainTextureMapView x:Name="MapView" ToolTip="{Binding EmptyStateMessage}" />
 			<controls:EmptyState
 				IsHitTestVisible="False"
 				Message="{Binding EmptyStateMessage}"

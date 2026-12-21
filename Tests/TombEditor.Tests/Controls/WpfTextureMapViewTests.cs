@@ -1,9 +1,14 @@
+using DarkUI.WPF.CustomControls;
+using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TestSupport;
 using TombEditor.Controls;
+using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Tests.Surfaces;
+using TombLib.LevelData;
 
 namespace TombEditor.Tests.Controls;
 
@@ -33,6 +38,46 @@ public class WpfTextureMapViewTests
                 Assert.IsTrue(ink.All(i => i % width > 0 && i % width < width - 1));
                 Assert.IsTrue(ink.All(i => i / width > 0 && i / width < height - 1));
             }
+        });
+    }
+
+    [TestMethod]
+    public void MissingTextureOverlayKeepsTheReplacementMessageInsideTheMap()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var view = (TexturePanelView)rig.Window.FindName("texturePanelView");
+            var model = (TexturePanelViewModel)view.DataContext;
+            var map = (MainTextureMapView)view.FindName("MapView");
+            var host = (Grid)map.Parent;
+            var overlay = host.Children.OfType<EmptyState>().Single();
+            var path = Path.Combine(Path.GetTempPath(), new string('M', 100), "default.png");
+            var texture = new LevelTexture(rig.Editor.Level.Settings, path);
+            var available = rig.Editor.Level.Settings.Textures.First(item => item.IsAvailable);
+            rig.Editor.Level.Settings.Textures.Add(texture);
+            rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+
+            foreach (int width in new[] { 284, 160, 480 })
+            {
+                var size = new Size(width, 180);
+                host.Measure(size);
+                host.Arrange(new Rect(size));
+                host.UpdateLayout();
+                Assert.AreEqual(Visibility.Visible, overlay.Visibility);
+                Assert.IsFalse(overlay.IsHitTestVisible);
+                StringAssert.Contains(overlay.Message, "default");
+                StringAssert.Contains(map.ToolTip as string, path);
+                var text = (TextBlock)overlay.Template.FindName("MessageText", overlay);
+                var bounds = text.TransformToAncestor(host).TransformBounds(new Rect(text.RenderSize));
+                Assert.IsTrue(new Rect(size).Contains(bounds), $"bounds={bounds}, host={size}");
+            }
+
+            model.SelectedTexture = available;
+            host.UpdateLayout();
+            Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
+            Assert.IsNull(map.ToolTip);
+            Assert.AreSame(available, map.VisibleTexture);
         });
     }
 

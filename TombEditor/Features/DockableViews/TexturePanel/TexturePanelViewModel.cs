@@ -95,10 +95,10 @@ public partial class TexturePanelViewModel : ObservableObject
         private set => SetProperty(ref _isTextureAvailable, value);
     }
 
-    private string _emptyStateMessage = string.Empty;
+    private string? _emptyStateMessage;
 
     /// <summary>Gets the message shown in the empty state when no texture can be displayed.</summary>
-    public string EmptyStateMessage
+    public string? EmptyStateMessage
     {
         get => _emptyStateMessage;
         private set => SetProperty(ref _emptyStateMessage, value);
@@ -347,7 +347,7 @@ public partial class TexturePanelViewModel : ObservableObject
     {
         var texture = SelectedTexture;
         IsTextureAvailable = texture?.IsAvailable == true;
-        EmptyStateMessage = WpfTextureMapView.BuildMissingTextureMessage(texture, _editor.Level?.Settings);
+        EmptyStateMessage = IsTextureAvailable ? null : WpfTextureMapView.BuildMissingTextureMessage(texture, _editor.Level?.Settings);
     }
 
     private void UpdateButtonStates()

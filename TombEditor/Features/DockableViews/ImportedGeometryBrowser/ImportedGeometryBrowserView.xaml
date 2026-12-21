@@ -41,6 +41,7 @@
             <Border
                 Background="Transparent"
                 Cursor="Hand"
+                ToolTip="{Binding Preview.Message}"
                 Visibility="{Binding Preview.IsAvailable, Converter={StaticResource InverseBoolToVisibility}}">
                 <Border.InputBindings>
                     <MouseBinding Command="{Binding Preview.ReloadCommand}" MouseAction="LeftClick" />
