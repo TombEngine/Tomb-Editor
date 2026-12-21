@@ -1247,10 +1247,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             {
                 Push(poly.Index0, layer, uv0);
                 Push(poly.Index1, layer, uv1);
-                Push(poly.Index2, layer, uv2);
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index2, layer, uv2);
                 Push(poly.Index3, layer, uv3);
+                Push(poly.Index3, layer, uv3);
+                Push(poly.Index1, layer, uv1);
+                Push(poly.Index2, layer, uv2);
             }
         }
 

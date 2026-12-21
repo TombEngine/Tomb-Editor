@@ -37,7 +37,7 @@ public sealed class WadMeshPickerTests
             Polys = [new WadPolygon { Shape = WadPolygonShape.Quad, Index1 = 1, Index2 = 2, Index3 = 3 }]
         };
 
-        foreach (var point in new[] { new Vector3(1.5f, 0.5f, 0), new Vector3(0.5f, 1.5f, 0) })
+        foreach (var point in new[] { new Vector3(0.5f, 0.5f, 0), new Vector3(1.5f, 1.5f, 0) })
         {
             var back = new Ray(point, Vector3.UnitZ);
             var front = new Ray(point + Vector3.UnitZ * 5.0f, -Vector3.UnitZ);

@@ -46,10 +46,11 @@ internal sealed class SkinPicker
 
         foreach (var face in skin.Polys)
         {
-            TestTriangle(face.Index0, face.Index1, face.Index2, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
+            int end = face.IsTriangle ? face.Index2 : face.Index3;
+            TestTriangle(face.Index0, face.Index1, end, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
 
             if (!face.IsTriangle)
-                TestTriangle(face.Index0, face.Index2, face.Index3, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
+                TestTriangle(face.Index3, face.Index1, face.Index2, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
         }
 
         return selected;

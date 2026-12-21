@@ -598,8 +598,12 @@ internal sealed class ObjectRenderer : IDisposable
             else
             {
                 Vector2 uv3 = mapper.Map(ta.TexCoord3);
-                Push(poly.Index0, uv0, bm, layer); Push(poly.Index1, uv1, bm, layer); Push(poly.Index2, uv2, bm, layer);
-                Push(poly.Index0, uv0, bm, layer); Push(poly.Index2, uv2, bm, layer); Push(poly.Index3, uv3, bm, layer);
+                Push(poly.Index0, uv0, bm, layer);
+                Push(poly.Index1, uv1, bm, layer);
+                Push(poly.Index3, uv3, bm, layer);
+                Push(poly.Index3, uv3, bm, layer);
+                Push(poly.Index1, uv1, bm, layer);
+                Push(poly.Index2, uv2, bm, layer);
             }
         }
 

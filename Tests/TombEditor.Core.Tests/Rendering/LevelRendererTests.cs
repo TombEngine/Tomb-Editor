@@ -110,8 +110,14 @@ public sealed class LevelRendererTests
         var (level, camera, projection) = CreateRedFloor();
         var room = level.Rooms[0];
         var mesh = CreateMesh();
-        mesh.VertexPositions = [new(-400, 0, -400), new(400, 0, -400), new(0, 0, 400)];
-        mesh.VertexColors = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
+        mesh.VertexPositions = [new(-400, 0, -400), new(400, 0, -400), new(400, 0, 400), new(-400, 0, 400)];
+        mesh.VertexColors = [Vector3.UnitX, Vector3.UnitY, Vector3.UnitX, Vector3.UnitY];
+        var quad = mesh.Polys[0];
+        quad.Shape = WadPolygonShape.Quad;
+        quad.Index3 = 3;
+        quad.Texture.TexCoord2 = Vector2.One;
+        quad.Texture.TexCoord3 = Vector2.UnitY;
+        mesh.Polys[0] = quad;
         mesh.LightingType = WadMeshLightingType.VertexColors;
         var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };

@@ -410,10 +410,10 @@ public class PanelRenderingMesh : RenderingPanel
                 face = Pack(new Vector3(1.0f, 1.0f - strength, 1.0f - strength));
             }
 
-            DrawTriangle(poly.Index0, poly.Index1, poly.Index2);
+            DrawTriangle(poly.Index0, poly.Index1, poly.IsTriangle ? poly.Index2 : poly.Index3);
 
             if (!poly.IsTriangle)
-                DrawTriangle(poly.Index2, poly.Index3, poly.Index0);
+                DrawTriangle(poly.Index3, poly.Index1, poly.Index2);
 
             uint ColorAt(int index)
             {

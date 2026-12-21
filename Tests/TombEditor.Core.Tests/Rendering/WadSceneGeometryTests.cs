@@ -17,7 +17,10 @@ public sealed class WadSceneGeometryTests
         var mesh = CreateQuad();
         var transform = Matrix4x4.CreateScale(2.0f, 3.0f, 4.0f) * Matrix4x4.CreateTranslation(10.0f, 20.0f, 30.0f);
 
-        foreach (var point in new[] { new Vector3(0.25f, 0.75f, 0.0f), new Vector3(0.75f, 0.25f, 0.0f) })
+        // Raise the last corner of the second triangle above the shared edge.
+        mesh.VertexPositions[2] = Vector3.One;
+
+        foreach (var point in new[] { new Vector3(0.25f, 0.25f, 0.0f), new Vector3(0.75f, 0.75f, 0.5f) })
         {
             var origin = Vector3.Transform(point, transform) - Vector3.UnitZ * 8.0f;
             var ray = new Ray(origin, Vector3.UnitZ);

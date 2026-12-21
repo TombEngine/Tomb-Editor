@@ -53,17 +53,17 @@ public sealed class WadMeshPicker
         for (int i = 0; i < mesh.Polys.Count; i++)
         {
             var face = mesh.Polys[i];
-            var first = positions[face.Index0];
-            var third = positions[face.Index2];
+            var second = positions[face.Index1];
+            var end = positions[face.IsTriangle ? face.Index2 : face.Index3];
             bool bothSides = includeBackfaces || face.Texture.DoubleSided;
 
-            if (Collision.RayIntersectsTriangle(ray, first, positions[face.Index1], third, bothSides, out float distance) && distance < nearest)
+            if (Collision.RayIntersectsTriangle(ray, positions[face.Index0], second, end, bothSides, out float distance) && distance < nearest)
             {
                 nearest = distance;
                 candidate = i;
             }
 
-            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, third, positions[face.Index3], first, bothSides, out distance) && distance < nearest)
+            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, end, second, positions[face.Index2], bothSides, out distance) && distance < nearest)
             {
                 nearest = distance;
                 candidate = i;

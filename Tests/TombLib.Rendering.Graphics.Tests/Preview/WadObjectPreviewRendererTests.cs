@@ -164,6 +164,12 @@ public sealed class WadObjectPreviewRendererTests
         var firstEdit = Draw(true);
         Assert.IsFalse(red.AsSpan().SequenceEqual(firstEdit));
 
+        // The middle of the WAD diagonal interpolates blue and red with no green.
+        int center = (32 * 65 + 32) * 4;
+        Assert.AreEqual(0, (int)firstEdit[center + 1]);
+        Assert.AreEqual(128, (int)firstEdit[center], 1);
+        Assert.AreEqual(128, (int)firstEdit[center + 2], 1);
+
         mesh.VertexColors.Reverse();
         var secondEdit = Draw(true);
         Assert.IsFalse(firstEdit.AsSpan().SequenceEqual(secondEdit));
