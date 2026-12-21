@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -117,10 +119,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (position.X >= 0 && position.Z >= 0 &&
                 position.X < room.NumXSectors * Level.SectorSizeUnit && position.Z < room.NumZSectors * Level.SectorSizeUnit)
                 foreach (var obj in room.Objects)
-                    if (obj is LightInstance)
+                    if (obj is LightInstance light)
                     {
-                        var light = obj as LightInstance;
-
                         // Disable this light for imported geometry, if IsUsedForImportedGeometry flag is not set,
                         // or for static meshes, if IsStaticallyUsed is not set
 
@@ -627,11 +627,16 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         Array.Reverse(indices);
                                     }
 
+                                    // Each face needs its material's texture for the blend mode and material lookups below.
+                                    Texture materialTexture = submesh.Value.Material.Texture
+                                        ?? throw new InvalidOperationException("Imported geometry '" + geometry.Model.Info.Name +
+                                            "' has a material without a texture.");
+
                                     // TODO Move texture area into the mesh
                                     TextureArea texture = new TextureArea();
                                     texture.DoubleSided = submesh.Key.DoubleSided;
                                     texture.BlendMode = submesh.Key.AdditiveBlending ? BlendMode.Additive : BlendMode.Normal;
-                                    texture.Texture = submesh.Value.Material.Texture;
+                                    texture.Texture = materialTexture;
                                     texture.TexCoord0 = mesh.Vertices[submesh.Value.Indices[j + 0]].UV;
                                     texture.TexCoord1 = mesh.Vertices[submesh.Value.Indices[j + 1]].UV;
                                     texture.TexCoord2 = mesh.Vertices[submesh.Value.Indices[j + 2]].UV;
@@ -644,12 +649,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                                     var realBlendMode = texture.BlendMode;
                                     if (texture.BlendMode == BlendMode.Normal)
-                                        realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+                                        realBlendMode = materialTexture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
 
                                     if (realBlendMode == BlendMode.AlphaBlend && geometry.UseAlphaTestInsteadOfAlphaBlend)
                                         realBlendMode = BlendMode.AlphaTest;
 
-									var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
+									var materialIndex = _materialNames.IndexOf(materialTexture.Image.FileName);
                                     if (materialIndex == -1)
                                         materialIndex = 0;
 
@@ -1157,10 +1162,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (portal.Normal == normal)
                 return;
 
-            bool known = _portalRemapping.TryGetValue(portal, out PortalInstance instance);
+            _portalRemapping.TryGetValue(portal, out PortalInstance? instance);
             portal.Normal = normal;
 
-            if (known)
+            if (instance is not null)
                 _portalRemapping.TryAdd(portal, instance);
         }
 

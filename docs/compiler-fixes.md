@@ -153,12 +153,16 @@ engines it affects and what changes in an existing level when it is compiled aga
   four corners not in one plane) gets the plane of each triangle the room connection opens. The test for "one plane"
   passed the corners to `SectorSurface.IsQuad2` in the wrong order, so it asked whether the two corners on positive X
   add up to the two on negative X. A twisted sector whose corners do (for example 2, 0, 2 and 0 clicks around it) was
-  taken for one plane and got only the plane of the triangle at its corner on negative X and Z; the other triangle
-  lay on no portal. Where that plane rises above the other triangle, the engines skip the portal for a camera between
+  taken for one plane and got only one plane, through three of its corners (see below); at least one triangle lay
+  on no portal. Where that plane rises above a triangle, the engines skip the portal for a camera between
   the two and clip the room beyond to the wrong rectangle. A sector that is one plane but slopes along X was taken
   for twisted; its two triangle planes are the same plane, so it compiled right.
 - Fix: the portal code asks `SectorSurface.IsQuad`.
 - What changes in existing levels: only floor and ceiling portals with a twisted sector whose corners on positive X add
-  up to those on negative X. Such a sector gets a second portal, in the plane of its other triangle; in TombEngine the
-  joined quad can sit lower (floor) or higher (ceiling) if that triangle reaches further. Every other portal compiles
-  to the same bytes. In the golden corpus one sector of `Portals` changes, in the classic versions.
+  up to those on negative X. Such a sector used to get one portal, in the plane through its corners at negative X and
+  Z, positive X and negative Z, and negative X and positive Z (the plane of its triangle at negative X and Z when the
+  sector is split from positive X, negative Z to negative X, positive Z; of neither triangle when it is split the other
+  way). With a full connection it now gets one portal per triangle; in TombEngine the joined quad can sit lower (floor)
+  or higher (ceiling) if a triangle reaches further. With a connection that opens one triangle, the portal is moved,
+  not added: it leaves the old plane, which may be the closed triangle's, for the open triangle's plane. Every other
+  portal compiles to the same bytes. In the golden corpus one sector of `Portals` changes, in the classic versions.

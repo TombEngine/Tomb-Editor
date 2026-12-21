@@ -80,6 +80,19 @@ At the final code commit (the commits after it are documentation only):
 - `dotnet test Tests/TombLib.Data.Tests -c Debug -p:Platform=x64`: 85 passed.
 - Full solution build: 0 errors, no warnings in the touched files.
 - After the refactor commit the `Compilers` tests (205) passed with every golden byte-identical.
+- After the review fix that turned on `#nullable enable` in the TombEngine `Rooms.cs`: the `Compilers` tests of
+  `TombLib.Tests` 232 passed, 0 failed, 33 skipped (WindowsGolden); the full solution build has 0 errors and no
+  warnings in that file.
+
+## Review fixes
+
+- The TombEngine `Rooms.cs` now has `#nullable enable`. Its five warnings are fixed: `SetNormal` re-adds the remapping
+  key only when the editor portal is found; the light loop uses a type pattern; and imported geometry takes its
+  material's texture once, throwing an `InvalidOperationException` that names the geometry when the material has no
+  texture. Such a material (an untextured mesh imported with "process untextured geometry") already failed the
+  compile with a `NullReferenceException` on the same lookups, so only the message changes.
+- `docs/compiler-fixes.md`, twisted sector entry: says that a one-triangle connection moves the portal to the open
+  triangle's plane instead of adding one, and which plane the old code wrote for each split direction.
 
 ## Not verified
 
@@ -119,7 +132,6 @@ At the final code commit (the commits after it are documentation only):
 
 ## Found in passing
 
-- The TombEngine `Rooms.cs` is still without `#nullable enable`; turning it on there is a separate change.
 - A classic portal vertex outside the range of a `short` saturated through the old float path and now wraps through
   `int`. The two differ only for a vertex more than 32767 units from its room's origin, which the goldens never reach;
   such a vertex is wrong either way.
