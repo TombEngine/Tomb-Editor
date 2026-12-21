@@ -14,6 +14,7 @@
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />
+    <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
     <Compile Include="..\Shared\XamlLocalizationKeys.cs" Link="Shared\XamlLocalizationKeys.cs" />
   </ItemGroup>
 
