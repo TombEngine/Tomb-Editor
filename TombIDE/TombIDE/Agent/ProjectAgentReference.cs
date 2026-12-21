@@ -51,7 +51,7 @@ public static class ProjectAgentReference
 			DescribeOnlyService.For<IRecentProjectSummaryReader>(),
 			new NewProjectOptions(string.Empty)));
 
-		_ = host.Register(new LevelCommands(shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>()));
+		_ = host.Register(new LevelCommands(shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), DescribeOnlyService.For<ILevelList>(), DescribeOnlyService.For<ILevelRenamer>()));
 		_ = host.Register(new PluginCommands(shell, DescribeOnlyService.For<IPluginService>()));
 
 		_ = host.Register(new PlayCommands(

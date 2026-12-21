@@ -22,12 +22,13 @@ public static class ProjectAgentDefinition
 {
 	/// <summary>The text that tells an agent what the commands of the shell cannot say themselves.</summary>
 	public const string Instructions =
-		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no "
-		+ "project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. "
-		+ "Levels are named by their name or the name of their folder (levels.list). Build the levels with levels.build and the script with project.buildScript, start the game with "
-		+ "game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other "
-		+ "bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask "
-		+ "the user, who can refuse it.";
+		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; "
+		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
+		+ "settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
+		+ "Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game "
+		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited "
+		+ "through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user "
+		+ "chose, an edit may first ask the user, who can refuse it.";
 
 	/// <summary>Gets the ids of every command that an agent can reach, in the order of the AI agents page.</summary>
 	public static IReadOnlyList<string> CommandIds { get; } =
@@ -46,6 +47,9 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.CreateLevel,
 		AgentCommandIds.ImportLevel,
 		AgentCommandIds.AddLevelScript,
+		AgentCommandIds.RenameLevel,
+		AgentCommandIds.MoveLevel,
+		AgentCommandIds.DeleteLevel,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,
@@ -55,7 +59,7 @@ public static class ProjectAgentDefinition
 	];
 
 	/// <summary>
-	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels, script entries, plugins, the builds, which save
+	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels and their order, script entries, plugins, the builds, which save
 	/// pending work first) or start and stop the game.
 	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } =
@@ -65,6 +69,9 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.CreateLevel,
 		AgentCommandIds.ImportLevel,
 		AgentCommandIds.AddLevelScript,
+		AgentCommandIds.RenameLevel,
+		AgentCommandIds.MoveLevel,
+		AgentCommandIds.DeleteLevel,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
 		AgentCommandIds.BuildLevels,

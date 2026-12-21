@@ -19,15 +19,15 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.Agent;
 
 /// <summary>
-/// The commands of an agent for the levels of a project: list them, create a level from the template of the engine, import a level from a <c>.prj2</c> file, and read and add the script entry of a
-/// level.
+/// The commands of an agent for the levels of a project: list them, create a level from the template of the engine, import a level from a <c>.prj2</c> file, rename, move and delete a level,
+/// and read and add the script entry of a level.
 /// </summary>
 /// <remarks>
-/// They do what the New Level and Import Level pages do, through the same services, and refuse what the Level Manager refuses (a change while the levels are built). A new level is in the
-/// list of the Level Manager before the command answers, as after the pages. The level files and the project file are written at once and have no undo step; the script entry is one change of
+/// They do what the New Level and Import Level pages and the Level Manager do, through the same services, and refuse what the Level Manager refuses (a change while the levels are built). A
+/// changed level is in the list of the Level Manager before the command answers, as after the pages. The level files and the project file are written at once and have no undo step; the script entry is one change of
 /// the Scripting Studio, which the studio can undo in an open document.
 /// </remarks>
-internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator, ILevelImporter importer) : ICommandContributor
+internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator, ILevelImporter importer, ILevelList levels, ILevelRenamer renamer) : ICommandContributor
 {
 	/// <summary>The description of the argument that names a level, the same for every command.</summary>
 	public const string LevelArgument = "The level: its name as levels.list lists it (the case does not count), or the full path of its folder.";
@@ -59,6 +59,24 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.WithTitle("Import Level")
 			.WithCategory(Category)
 			.WithDescription("Imports a level from a .prj2 file as the Import Level page does: copied into a new folder of the levels folder, or listed where it is (mode). The game settings of the copied files are set to those of the project. With addToScript, the script entry and the string of the level are added too.");
+
+		yield return CommandDescriptor
+			.Create<RenameLevelArguments, LevelRenameAnswer>(AgentCommandIds.RenameLevel, CommandKind.Action, RenameAsync)
+			.WithTitle("Rename Level")
+			.WithCategory(Category)
+			.WithDescription("Renames a level as the Rename Level dialog does: its name in the project and in its level file, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.");
+
+		yield return CommandDescriptor
+			.Create<MoveLevelArguments, LevelListResult>(AgentCommandIds.MoveLevel, CommandKind.Action, MoveAsync)
+			.WithTitle("Move Level")
+			.WithCategory(Category)
+			.WithDescription("Moves a level to another position of the list of the project, as a drag in the Level Manager does, and writes the project file. Answers the list in its new order.");
+
+		yield return CommandDescriptor
+			.Create<LevelArguments, LevelDeleteResult>(AgentCommandIds.DeleteLevel, CommandKind.Action, DeleteAsync)
+			.WithTitle("Delete Level")
+			.WithCategory(Category)
+			.WithDescription("Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay; remove them in the script.");
 
 		yield return CommandDescriptor
 			.Create<LevelArguments, LevelScriptResult>(AgentCommandIds.GetLevelScript, CommandKind.Query, GetScriptAsync)
@@ -250,6 +268,146 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		LevelScriptResult script = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 
 		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, AgentProjects.Fingerprint(project));
+	}
+
+	private async Task<LevelRenameAnswer> RenameAsync(RenameLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
+
+		AgentProjects.RequireIdle(session);
+
+		Project project = session.Session.Project;
+		ProjectLevel level = FindLevel(project, arguments.Level);
+
+		if (LevelNames.ValidateName(arguments.NewName) is null)
+			throw new CommandInvalidArgumentsException($"Nothing is left of the name '{arguments.NewName}' once the characters that a path or a script cannot have are removed.");
+
+		// The options of the Rename Level dialog for the name: what it offers is what can be asked for, and what it switches on is what happens by default.
+		LevelScriptResult before = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
+		LevelRenameChoices choices = LevelRenamePlanner.ForText(project, level, new LevelScriptStatus(before.ScriptEntryDefined, before.StringDefined), arguments.NewName);
+
+		if (arguments.RenameFolder is true && level.IsExternal)
+			throw new CommandInvalidArgumentsException($"The folder of the external level '{level.Name}' cannot be renamed. Run the command again with renameFolder false.");
+
+		if (arguments.RenameScriptEntries is true && !choices.CanRenameScript && (choices.ShowScriptError || choices.ShowLanguageError))
+			throw new CommandInvalidArgumentsException($"The scripts lack an entry of '{level.Name}' that the engine keeps for a level (entry: {before.ScriptEntryDefined}, string: {before.StringDefined}), so they cannot be renamed with it. Run the command again with renameScriptEntries false.");
+
+		bool renameFolder = (arguments.RenameFolder ?? choices.ShouldRenameFolder) && choices.CanRenameFolder;
+		bool renameScript = (arguments.RenameScriptEntries ?? choices.ShouldRenameScript) && choices.CanRenameScript;
+		LevelRenameResult result;
+
+		try
+		{
+			result = await renamer.RenameAsync(() => session.Session.Project, level, new LevelRenameRequest(arguments.NewName, renameFolder, renameScript), cancellationToken).ConfigureAwait(true);
+		}
+		catch (LevelOperationException exception)
+		{
+			throw Refuse("The level was not renamed", exception);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectFileException)
+		{
+			throw new CommandUnavailableException($"The level was not renamed: {exception.Message}", exception);
+		}
+
+		string? problem = null;
+
+		if (result.ChangesMade)
+		{
+			s_logger.Info("An agent renamed the level {0} of {1} to {2}.", result.OldName, session.Name, result.NewName);
+
+			if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
+				await page.List.ReloadFromAsync(result.Project, result.Level.Directory).ConfigureAwait(true);
+
+			// The level keeps its new name when the studio fails, as after the dialog; the answer says so instead of a message box.
+			if (result.ScriptRenameNeeded)
+			{
+				try
+				{
+					await session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName, cancellationToken).ConfigureAwait(true);
+				}
+				catch (Exception exception) when (exception is not OperationCanceledException)
+				{
+					s_logger.Warn(exception, "The Scripting Studio could not rename the entries of {0} for an agent.", result.OldName);
+
+					problem = "The script entries were not renamed: " + exception.Message;
+				}
+			}
+		}
+
+		LevelScriptResult script = await ReadScriptAsync(session, result.Level.Name, cancellationToken).ConfigureAwait(true);
+		bool folderRenamed = !FolderPaths.IsSame(level.Directory, result.Level.Directory);
+
+		return new LevelRenameAnswer(DescribeIn(result.Project, result.Level), result.OldName, folderRenamed, result.ScriptRenameNeeded && problem is null, problem, script, AgentProjects.Fingerprint(result.Project));
+	}
+
+	private async Task<LevelListResult> MoveAsync(MoveLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
+
+		AgentProjects.RequireIdle(session);
+
+		Project project = session.Session.Project;
+		ProjectLevel level = FindLevel(project, arguments.Level);
+		int count = project.ListLevels().Count;
+
+		// The list clamps a position outside of it; an agent that names one has counted wrong, so it is told.
+		if (arguments.Index < 0 || arguments.Index >= count)
+			throw new CommandInvalidArgumentsException($"The index is from 0 to {count - 1}, not {arguments.Index}: the project has {count} levels.");
+
+		Project moved;
+
+		try
+		{
+			moved = await levels.MoveAsync(() => session.Session.Project, level, arguments.Index, cancellationToken).ConfigureAwait(true);
+		}
+		catch (LevelOperationException exception)
+		{
+			throw Refuse("The level was not moved", exception);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectFileException)
+		{
+			throw new CommandUnavailableException($"The level was not moved: {exception.Message}", exception);
+		}
+
+		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
+			await page.List.ReloadFromAsync(moved, level.Directory).ConfigureAwait(true);
+
+		LevelInfo[] list = await Task.Run(() => moved.ListLevels().Select(Describe).ToArray(), cancellationToken).ConfigureAwait(true);
+
+		return new LevelListResult(moved.FilePath, moved.LevelsDirectory, AgentProjects.Fingerprint(moved), list);
+	}
+
+	private async Task<LevelDeleteResult> DeleteAsync(LevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
+
+		AgentProjects.RequireIdle(session);
+
+		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
+
+		// As Delete Level of the Level Manager: only the folder of an internal level that is there goes to the recycle bin.
+		bool recycle = !level.IsExternal && Directory.Exists(level.Directory);
+		LevelRemovalResult removed;
+
+		try
+		{
+			removed = await levels.RemoveAsync(() => session.Session.Project, level, recycle, cancellationToken).ConfigureAwait(true);
+		}
+		catch (LevelOperationException exception)
+		{
+			throw Refuse("The level was not deleted", exception);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectFileException)
+		{
+			throw new CommandUnavailableException($"The level was not deleted: {exception.Message}", exception);
+		}
+
+		s_logger.Info("An agent deleted the level {0} of {1} (folder recycled: {2}).", level.Name, session.Name, removed.FolderRecycled);
+
+		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
+			await page.List.ReloadFromAsync(removed.Project, null).ConfigureAwait(true);
+
+		return new LevelDeleteResult(level.Name, level.Directory, removed.FolderRecycled, AgentProjects.Fingerprint(removed.Project));
 	}
 
 	private async Task<LevelScriptResult> GetScriptAsync(LevelArguments arguments, CommandContext context, CancellationToken cancellationToken)

@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list). Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -30,6 +30,9 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`levels.create`](#levelscreate) | Action | asks | Create Level |
 | [`levels.import`](#levelsimport) | Action | asks | Import Level |
 | [`levels.addScript`](#levelsaddscript) | Action | asks | Add Level Script |
+| [`levels.rename`](#levelsrename) | Action | asks | Rename Level |
+| [`levels.move`](#levelsmove) | Action | asks | Move Level |
+| [`levels.delete`](#levelsdelete) | Action | asks | Delete Level |
 | [`plugins.install`](#pluginsinstall) | Action | asks | Install Plugin |
 | [`plugins.uninstall`](#pluginsuninstall) | Action | asks | Uninstall Plugin |
 | [`levels.build`](#levelsbuild) | Action | asks | Build Levels |
@@ -455,6 +458,104 @@ Adds the script entry and the string of a level of the project, as Generate scri
 | `scriptEntryDefined` | boolean | Whether the scripts have the entry of the level. |
 | `stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
 | `canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
+
+### `levels.rename`
+
+**Rename Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Renames a level as the Rename Level dialog does: its name in the project and in its level file, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `newName` | string | yes |  | The new name of the level. The characters that a path or a script cannot have are removed; no other level of the project may have the name (the case does not count). |
+| `renameFolder` | boolean or null | no |  | True to rename the folder of the level after the name, false to keep it. Empty for what the Rename Level dialog switches on: the folder is renamed when the level is inside the levels folder. True for an external level is refused. |
+| `renameScriptEntries` | boolean or null | no |  | True to rename the script entry and the string of the level with it (the Scripting Studio changes them as one change), false to keep them. Empty for what the dialog switches on: they are renamed when the scripts have every entry that the engine keeps for a level (levels.getScript tells). True when an entry is missing is refused. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | object | The level after the rename, as levels.list lists it. |
+| `level.index` | integer | The position of the level in the list of the project, from 0; the game plays them in this order where the scripts say so. |
+| `level.name` | string | The name of the level, which names it in the other commands. |
+| `level.folder` | string | The full path of the folder of the level. |
+| `level.mainFile` | string or null | The full path of the .prj2 file that the level opens and builds (the chosen one, or else the one written last), or nothing when there is none. |
+| `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
+| `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
+| `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
+| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
+| `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
+| `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
+| `oldName` | string | The name of the level before the rename. |
+| `folderRenamed` | boolean | Whether the folder of the level was renamed. |
+| `scriptEntriesRenamed` | boolean | Whether the Scripting Studio renamed the script entry and the string of the level. |
+| `scriptProblem` | string or null | Why the script entries were not renamed when that was asked for, or nothing; the level keeps its new name. |
+| `script` | object | What the scripts hold about the level under its new name after the command. |
+| `script.level` | string | The name of the level. |
+| `script.target` | string | How the engine registers a level in its scripts: ClassicScript (a section of Script.txt and a string of the language file), LuaFile (a Lua file of the level) or GameflowFile (an entry of gameflow.json5). |
+| `script.scriptEntryDefined` | boolean | Whether the scripts have the entry of the level. |
+| `script.stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
+| `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
+| `fingerprint` | string | The fingerprint of the project file after the change. |
+
+### `levels.move`
+
+**Move Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Moves a level to another position of the list of the project, as a drag in the Level Manager does, and writes the project file. Answers the list in its new order.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `index` | integer | yes |  | The position that the level gets in the list of the project, from 0 (the first) to the number of levels less one (the last); the levels between move by one. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `projectFile` | string | The full path of the .trproj file of the project. |
+| `levelsFolder` | string | The full path of the levels folder. |
+| `fingerprint` | string | The fingerprint of the project file; it changes when a level is added, removed, renamed or moved. |
+| `levels` | array of object | The levels, in the order of the list of the project. |
+| `levels[].index` | integer | The position of the level in the list of the project, from 0; the game plays them in this order where the scripts say so. |
+| `levels[].name` | string | The name of the level, which names it in the other commands. |
+| `levels[].folder` | string | The full path of the folder of the level. |
+| `levels[].mainFile` | string or null | The full path of the .prj2 file that the level opens and builds (the chosen one, or else the one written last), or nothing when there is none. |
+| `levels[].startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
+| `levels[].files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
+| `levels[].health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
+| `levels[].isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
+| `levels[].isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
+| `levels[].lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
+
+### `levels.delete`
+
+**Delete Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay; remove them in the script.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | string | The name of the level that left the list. |
+| `folder` | string | The full path of the folder of the level. |
+| `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched. |
+| `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ## Plugins
 
