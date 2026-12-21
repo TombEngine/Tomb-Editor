@@ -1,5 +1,6 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Tests.Infrastructure;
@@ -135,5 +136,29 @@ public class MovementRulesTests
         Assert.AreEqual(MoveKind.Wall, report.Sides[0].Kind, "+Z is the border wall.");
         Assert.AreEqual(MoveKind.Climb, report.Sides[1].Kind, "+X is a ledge of two clicks.");
         Assert.AreEqual(MoveKind.Walk, report.Sides[3].Kind, "-X is level.");
+    }
+
+    [TestMethod]
+    public void TheSectorReportGivesADetachedStepHalfInWorldHeights_AndOnlyThen()
+    {
+        const int Click = Level.FullClickHeight;
+
+        // A diagonal step on the floor at sector 2: the main half at 0 with the apex (the corner of the higher X and lower Z) at 0, and the step half at -1
+        // click at its diagonal corner of the lower X and -4 at the one of the higher X, steep enough to slide on although the main half is level.
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .FloorCorners(2, Row, 0, 0, 0, 0, DiagonalSplit.XnZp)
+            .StepHalf(2, Row, floor: true, -Click, -4 * Click)
+            .FloorCorners(3, Row, 0, 0, 0, 0, DiagonalSplit.XnZp));
+
+        SectorReport detached = SectorReport.Read(rules, new RoomCell(corridor, 2, Row));
+        SectorReport joined = SectorReport.Read(rules, new RoomCell(corridor, 3, Row));
+
+        Assert.AreEqual(new StepHalfHeights(corridor.Position.Y - Click, corridor.Position.Y - 4 * Click), detached.FloorStepHalf);
+        Assert.AreEqual(corridor.Position.Y - 4 * Click, detached.FloorLowest, "The lowest corner of the floor is a corner of the step half.");
+        Assert.IsTrue(detached.Slope, "The step half tilts by four clicks.");
+        Assert.IsNull(detached.CeilingStepHalf);
+
+        Assert.IsNull(joined.FloorStepHalf, "A step half that is not detached is flat at its apex and is not reported.");
+        Assert.IsFalse(joined.Slope);
     }
 }

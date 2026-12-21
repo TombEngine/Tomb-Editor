@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Utils;
@@ -135,7 +137,7 @@ public sealed record RaiseArguments(
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
     [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells.")] bool Smooth = false,
     [property: Description("Whether to move the other diagonal half: the step half of a split floor or ceiling held whole (the keys for the diagonal step), or the half across the diagonal from a half named in halves. A surface with no diagonal split has no step half and does not move.")] bool OppositeDiagonal = false,
-    [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, and a half never moves past the other half at a diagonal corner. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
+    [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, which sectors.get answers as stepHalf, and a half never moves past the other half at a diagonal corner. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
     [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
     [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step (the step half of a floor stays at or below its main half, of a ceiling at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
 
@@ -315,13 +317,17 @@ public sealed record GetSectorsArguments(
 /// <param name="XnZp">The corner of the lower X and the higher Z.</param>
 /// <param name="Split">The diagonal step of the surface: which corner the diagonal cuts off, or none.</param>
 /// <param name="Diagonal">The diagonal along which the surface is cut into its two triangles.</param>
+/// <param name="StepHalf">The heights of a detached step half at its two diagonal corners, or <see langword="null"/> (then left out of the answer) while the step half is flat at its apex.</param>
 public sealed record SurfaceHeights(
     [property: Description("The height of the corner of the lower X and the lower Z, in units (256 per click), relative to the y of the room.")] int XnZn,
     [property: Description("The height of the corner of the higher X and the lower Z, in units.")] int XpZn,
     [property: Description("The height of the corner of the higher X and the higher Z, in units.")] int XpZp,
     [property: Description("The height of the corner of the lower X and the higher Z, in units.")] int XnZp,
     [property: Description("The diagonal step of the surface: which corner the diagonal cuts off (xnZp, xpZp, xpZn or xnZn), or none. On a wall sector a split makes it a diagonal wall, whose floor and ceiling are the triangle that is left.")] DiagonalSplit Split,
-    [property: Description("The diagonal along which the surface is cut into its two triangles: xnZnToXpZp or xpZnToXnZp. A diagonal step decides it; on a flat or a plain sloped surface it is the direction that geometry.flip-split flips.")] SurfaceDiagonal Diagonal);
+    [property: Description("The diagonal along which the surface is cut into its two triangles: xnZnToXpZp or xpZnToXnZp. A diagonal step decides it; on a flat or a plain sloped surface it is the direction that geometry.flip-split flips.")] SurfaceDiagonal Diagonal,
+    [property: Description("Only for a split surface whose step half is detached: the heights of the step half at its diagonal corner of the lower x and of the higher x, in units relative to the y of the room. The four corners above are the main half (the triangle at the split corner) and the apex, the corner opposite the split, which the step half has alone; the step half is the triangle of the apex and these two heights. Left out while the step half is not detached: it is then flat at the height of the apex. geometry.detach-halves detaches it, a raise with an edge, corner or diagonal arrow and oppositeDiagonal moves its corners, and geometry.join-halves makes it flat again.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    StepHalfHeights? StepHalf = null);
 
 /// <summary>The heights of the four corners of an extra split of a sector, in units.</summary>
 /// <param name="XnZn">The corner of the lower X and the lower Z.</param>

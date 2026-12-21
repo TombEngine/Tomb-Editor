@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.LevelData.Analysis.Spatial;
 
@@ -57,6 +58,6 @@ public readonly record struct RoomCell(Room Room, int X, int Z)
         if (sector.Type == SectorType.Floor)
             return false;
 
-        return sector.IsFullWall || SurfaceShape.IsOnSideOf(SurfaceShape.CornerOf(sector.Floor.DiagonalSplit), u, v);
+        return sector.IsFullWall || SurfaceShape.IsOnSideOf(sector.Floor.DiagonalSplit.GetMainCorner(), u, v);
     }
 }

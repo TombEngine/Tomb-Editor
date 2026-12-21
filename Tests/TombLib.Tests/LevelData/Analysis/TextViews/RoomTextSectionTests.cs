@@ -135,4 +135,26 @@ public class RoomTextSectionTests
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => RoomTextSection.Render(hall, SectionAxis.X, 6));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => RoomTextSection.Render(hall, SectionAxis.Z, 1, from: 2, to: 6));
     }
+
+    [TestMethod]
+    public void ACutThroughDetachedStepHalvesReadsTheirOwnHeights_AndNotesThemSectorBySector()
+    {
+        Room room = TextViewFixture.BuildDetachedHalves();
+
+        RoomSectionView section = RoomTextSection.Render(room, SectionAxis.X, 1);
+
+        // The step halves fall below their apex at 0, so the section reaches a click lower than for flat step halves.
+        Assert.AreEqual(-2, section.Bottom);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "x 1, z 1: floor step half: -1/0", "x 1, z 1: ceiling step half: 13/12",
+                "x 2, z 1: floor step half: -1/0", "x 2, z 1: ceiling step half: 13/12",
+                "x 3, z 1: floor step half: -1/0", "x 3, z 1: ceiling step half: 13/12",
+                "x 4, z 1: floor step half: -1/0", "x 4, z 1: ceiling step half: 13/12"
+            },
+            section.Section.Notes?.ToArray());
+        Assert.IsNull(RoomTextSection.Render(room, SectionAxis.X, 2).Section.Notes?.FirstOrDefault(static note => note.StartsWith("x 1,", StringComparison.Ordinal)),
+            "The diagonal step that is not detached has no note.");
+    }
 }

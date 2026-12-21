@@ -252,6 +252,53 @@ public class RoomTextMapTests
     }
 
     [TestMethod]
+    public void ADetachedStepHalfIsNotedUnderItsGrid_WithItsHeightsAtTheDiagonalCorners_AndCountsInTheRangeOfItsCell()
+    {
+        RoomMapView map = RoomTextMap.Render(TextViewFixture.BuildDetachedHalves());
+        TextLayer floor = Layer(map, "floor");
+        TextLayer ceiling = Layer(map, "ceiling");
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "z\\x     0    1    2    3    4    5",
+                "  3     #    #    #    #    #    #",
+                "  2     #  0~2  0~1    0    0    #",
+                "  1     # -1~2 -1~2 -1~2 -1~2    #",
+                "  0     #    #    #    #    #    #"
+            },
+            floor.Rows.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "x 2, z 2: step half: 0/1", "x 1, z 1: step half: -1/0", "x 2, z 1: step half: -1/0", "x 3, z 1: step half: -1/0", "x 4, z 1: step half: -1/0" },
+            floor.Notes?.ToArray(),
+            "The step half that is not detached (x 1, z 2) has no note.");
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "z\\x      0     1     2     3     4     5",
+                "  3      #     #     #     #     #     #",
+                "  2      #    12    12    12    12     #",
+                "  1      # 10~13 10~13 10~13 10~13     #",
+                "  0      #     #     #     #     #     #"
+            },
+            ceiling.Rows.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "x 1, z 1: step half: 13/12", "x 2, z 1: step half: 13/12", "x 3, z 1: step half: 13/12", "x 4, z 1: step half: 13/12" },
+            ceiling.Notes?.ToArray());
+    }
+
+    [TestMethod]
+    public void AGridWithNoDetachedStepHalf_HasNoNotes()
+    {
+        (_, Room hall) = TextViewFixture.Build();
+
+        RoomMapView map = RoomTextMap.Render(hall);
+
+        Assert.IsTrue(map.Layers.All(static layer => layer.Notes is null), "The hall has a diagonal step and a diagonal wall, none detached.");
+    }
+
+    [TestMethod]
     public void AWindowOutsideTheRoomIsRefused()
     {
         (_, Room hall) = TextViewFixture.Build();

@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData.Analysis.TextViews;
@@ -40,5 +41,45 @@ internal static class TextViewFixture
         hall.Add(new StaticInstance { Position = new Vector3(4700.0f, 512.0f, 4700.0f) });
 
         return (builder.Build(), hall.Room);
+    }
+
+    /// <summary>
+    /// Builds a room whose floors and ceilings have detached diagonal step halves: in the row z 1, one sector for each split (x 1 to 4: XnZp, XpZp,
+    /// XpZn, XnZn) whose floor is at 2 clicks with the apex at 0 and the step half at -1 and 0 clicks at its diagonal corners of the lower and the higher
+    /// x, and whose ceiling is at 10 clicks with the apex at 12 and the step half at 13 and 12. In the row z 2, a diagonal step that is not detached
+    /// (x 1, split XnZp, at 2 clicks with the apex at 0) and a diagonal wall (x 2, split XpZn) whose floor step half is at 0 and 1 click.
+    /// </summary>
+    /// <returns>The room.</returns>
+    public static Room BuildDetachedHalves()
+    {
+        const int Click = Level.FullClickHeight;
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Halves", 6, 4);
+        DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+
+        for (int index = 0; index < splits.Length; index++)
+        {
+            DiagonalSplit split = splits[index];
+            int x = 1 + index;
+
+            room.FloorCorners(x, 1,
+                    Corner(split, SectorEdge.XnZp, 2, 0), Corner(split, SectorEdge.XpZp, 2, 0), Corner(split, SectorEdge.XpZn, 2, 0), Corner(split, SectorEdge.XnZn, 2, 0), split)
+                .StepHalf(x, 1, floor: true, -Click, 0)
+                .CeilingCorners(x, 1,
+                    Corner(split, SectorEdge.XnZp, 10, 12), Corner(split, SectorEdge.XpZp, 10, 12), Corner(split, SectorEdge.XpZn, 10, 12), Corner(split, SectorEdge.XnZn, 10, 12), split)
+                .StepHalf(x, 1, floor: false, 13 * Click, 12 * Click);
+        }
+
+        room.FloorCorners(1, 2, xnZp: 2 * Click, xpZp: 2 * Click, xpZn: 0, xnZn: 2 * Click, split: DiagonalSplit.XnZp)
+            .DiagonalWall(2, 2, DiagonalSplit.XpZn)
+            .FloorCorners(2, 2, 0, 0, 0, 0, DiagonalSplit.XpZn)
+            .StepHalf(2, 2, floor: true, 0, Click);
+
+        builder.Build();
+        return room.Room;
+
+        // The height of a corner in clicks: the apex of the split at its own height, every other corner at the height of the main half.
+        static int Corner(DiagonalSplit split, SectorEdge corner, int main, int apex)
+            => (corner == split.GetApex() ? apex : main) * Click;
     }
 }

@@ -123,6 +123,31 @@ public sealed class RoomBuilder
     }
 
     /// <summary>
+    /// Detaches the step half of the diagonal split of a floor or a ceiling of one sector and gives it heights of its own at the two diagonal corners. The
+    /// split and the apex are the ones the surface has, so set them first (<see cref="FloorCorners"/>, <see cref="CeilingCorners"/>).
+    /// </summary>
+    /// <param name="x">The sector on X.</param>
+    /// <param name="z">The sector on Z.</param>
+    /// <param name="floor"><see langword="true"/> for the floor, <see langword="false"/> for the ceiling.</param>
+    /// <param name="atLowXEnd">The height of the step half at the diagonal corner of the lower X.</param>
+    /// <param name="atHighXEnd">The height of the step half at the diagonal corner of the higher X.</param>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public RoomBuilder StepHalf(int x, int z, bool floor, int atLowXEnd, int atHighXEnd)
+    {
+        Sector sector = SectorAt(x, z);
+
+        if ((floor ? sector.Floor : sector.Ceiling).DiagonalSplit == DiagonalSplit.None)
+            throw new InvalidOperationException($"The {(floor ? "floor" : "ceiling")} of the sector ({x}, {z}) has no diagonal split, so it has no step half.");
+
+        if (floor)
+            sector.Floor.SetStepDiagonal(atLowXEnd, atHighXEnd);
+        else
+            sector.Ceiling.SetStepDiagonal(atLowXEnd, atHighXEnd);
+
+        return this;
+    }
+
+    /// <summary>
     /// Makes every sector of an area a full wall, the way the editor does: border walls stay as they are, and the diagonal splits of the floor and the
     /// ceiling are removed, so a sector that had one does not become a diagonal wall.
     /// </summary>

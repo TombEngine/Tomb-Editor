@@ -25,11 +25,13 @@ public enum Stance
 /// <param name="Sector">The sector that was asked about.</param>
 /// <param name="Place">The place Lara is in at that sector: the sector itself, or the floor or water below it that she falls to through floor portals.</param>
 /// <param name="FloorCenter">The world height of the floor in the middle of the place.</param>
-/// <param name="FloorLowest">The world height of the lowest corner of the floor.</param>
-/// <param name="FloorHighest">The world height of the highest corner of the floor.</param>
+/// <param name="FloorLowest">The world height of the lowest corner of the floor, the corners of a detached step half included.</param>
+/// <param name="FloorHighest">The world height of the highest corner of the floor, the corners of a detached step half included.</param>
+/// <param name="FloorStepHalf">The world heights of a detached step half of the floor at its two diagonal corners, or <see langword="null"/>.</param>
 /// <param name="CeilingCenter">The world height of the ceiling in the middle, through open ceiling portals.</param>
-/// <param name="CeilingLowest">The world height of the lowest corner of that ceiling.</param>
-/// <param name="CeilingHighest">The world height of the highest corner of that ceiling.</param>
+/// <param name="CeilingLowest">The world height of the lowest corner of that ceiling, the corners of a detached step half included.</param>
+/// <param name="CeilingHighest">The world height of the highest corner of that ceiling, the corners of a detached step half included.</param>
+/// <param name="CeilingStepHalf">The world heights of a detached step half of that ceiling at its two diagonal corners, or <see langword="null"/>.</param>
 /// <param name="Clearance">The least room between floor and ceiling over the middle and the corners, in world units.</param>
 /// <param name="Stance">Whether Lara stands, crawls or swims there, or cannot fit.</param>
 /// <param name="Slope">Whether the floor is steep enough for Lara to slide.</param>
@@ -42,9 +44,11 @@ public sealed record SectorReport(
     float FloorCenter,
     float FloorLowest,
     float FloorHighest,
+    StepHalfHeights? FloorStepHalf,
     float CeilingCenter,
     float CeilingLowest,
     float CeilingHighest,
+    StepHalfHeights? CeilingStepHalf,
     float Clearance,
     Stance Stance,
     bool Slope,
@@ -76,16 +80,20 @@ public sealed record SectorReport(
 
         int floorBase = place.Room.Position.Y;
         int ceilingBase = top.Room.Position.Y;
+        SurfaceShape floor = place.Floor;
+        SurfaceShape ceiling = top.Ceiling;
 
         return new SectorReport(
             sector,
             place,
             place.FloorAt(0.5f, 0.5f),
-            floorBase + place.Floor.Min,
-            floorBase + place.Floor.Max,
+            floorBase + floor.Min,
+            floorBase + floor.Max,
+            floor.StepHalf?.Offset(floorBase),
             top.CeilingAt(0.5f, 0.5f),
-            ceilingBase + top.Ceiling.Min,
-            ceilingBase + top.Ceiling.Max,
+            ceilingBase + ceiling.Min,
+            ceilingBase + ceiling.Max,
+            ceiling.StepHalf?.Offset(ceilingBase),
             clearance,
             stance,
             MovementRules.IsSlope(place),

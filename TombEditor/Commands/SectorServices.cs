@@ -9,6 +9,7 @@ using TombEditor.SectorEditing;
 using TombEditor.Services;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
@@ -503,7 +504,7 @@ public sealed class SectorServices : ISectorServices
     {
         SurfaceDiagonal diagonal = surface.SplitDirectionIsXEqualsZWithDiagonalSplit ? SurfaceDiagonal.XnZnToXpZp : SurfaceDiagonal.XpZnToXnZp;
 
-        return new SurfaceHeights(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit, diagonal);
+        return new SurfaceHeights(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit, diagonal, StepHalfHeights.Of(surface));
     }
 
     private static SplitHeights Heights(SectorSplit split)
