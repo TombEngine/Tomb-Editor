@@ -33,7 +33,7 @@ engines it affects and what changes in an existing level when it is compiled aga
   flat. On a diagonal wall the main half is the hidden wall triangle, so tilting the wall's floor subdivision tilted
   the collision of the visible floor in front of the wall, and Lara slid on a floor that looks flat.
 - Fix, TombEngine: each triangle has its own plane, so the step half's plane is now built from its own three drawn
-  corners (`RoomSectorShape` keeps a step per diagonal corner). The main half is unchanged. The engine tells a step
+  corners (`RoomSectorShape` with the TombEngine rules keeps a step per diagonal corner). The main half is unchanged. The engine tells a step
   from a slope by the heights of the two planes at the middle of the sector (`IsSurfaceDiagonalStep`). They still
   differ for every step whose step half does not cross the main half, and on every diagonal wall.
 - Fix, classic engines: the two triangles share the four corner values and each has its own height offset, so at the

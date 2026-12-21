@@ -2,7 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
-using TombLib.LevelData.Compilers.TombEngine;
+using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Tests.Infrastructure;
@@ -171,7 +171,7 @@ public class DiagonalStepCollisionTests
     private static Func<Vector3, Vector2, float> TombEngineCollision(Room room, bool isCeiling)
     {
         Sector sector = room.Sectors[X, Z];
-        var shape = new LevelCompilerTombEngine.RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall);
+        var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
         var center = new Vector2(X + 0.5f, Z + 0.5f) * Level.SectorSizeUnit;
 
         return (vertex, inside) =>
@@ -190,8 +190,8 @@ public class DiagonalStepCollisionTests
     {
         Sector sector = room.Sectors[X, Z];
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new LevelCompilerClassicTR.RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall);
-        var ceilingShape = new LevelCompilerClassicTR.RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall);
+        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
         var shape = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();

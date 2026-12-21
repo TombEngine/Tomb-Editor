@@ -702,6 +702,13 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 3. **Floor data and collision** (`FloorData.cs` and `TombEngine/FloorData.cs`): share how a sector is read (its shape,
    its splits and portals) and the plane math. The encoders stay per engine: the classic floor data words and the
    TombEngine collision planes and materials are different formats.
+   Status: done (CS-3). `Collision/RoomSectorShape` reads the floor and ceiling of a sector for both compilers (and the
+   TRX triangulation), with `SectorShapeRules` naming the two differences: the height unit (clicks or world units) and
+   the step half of a diagonal step (a step per diagonal corner for TombEngine; one step for both corners, the walkable
+   half of a diagonal wall and the approximated sloped step for the classic encoding). TombEngine's plane math is on the
+   shared shape; the classic encoder writes corner values and offsets, not planes, so it has no plane math to share.
+   A golden of the TombEngine collision planes with exact float bits came first; the floor data words were already
+   written in full. The trigger words and the full-wall portals stay per engine (formats and object tables differ).
 4. **Rooms** (`Rooms.cs` and `TombEngine/Rooms.cs`, about 58% alike): the vertex merge (`GetOrAddVertex` over
    `Geometry/VertexMerger`) and the portal shading (`MatchDoorShades` with `FindConnectedRooms`). The open PR #1210
    (portal shade interpolation) changes both copies, so it lands, or is ported, before this step.

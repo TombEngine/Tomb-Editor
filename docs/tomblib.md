@@ -61,7 +61,9 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `LevelData/Compilers/Pathfinding/`, with no renderer, image or drawing types. The compilers may use the analysis code.
 - **The classic and the TombEngine compiler** share only what is truly the same, one piece at a time, with the compiled
   output goldens byte for byte unchanged; each real difference is a named point of a small rules object (as
-  `PathfindingRules` is for the pathfinding).
+  `PathfindingRules` is for the pathfinding). How both read the floor and ceiling of a sector (`RoomSectorShape`, with
+  `SectorShapeRules`) is in `LevelData/Compilers/Collision/`, with no renderer, drawing or logging code; the floor data
+  words and the collision planes each engine writes from it stay in its compiler.
 - **`Utils/`** takes only pure files that name no other TombLib type.
 - **No new members** on `Room`, `Level` or `LevelSettings` that reference compiler or renderer types. A method of a data
   type that needs a higher library becomes an extension method in that library, in the namespace of its folder (for

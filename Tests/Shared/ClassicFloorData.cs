@@ -28,11 +28,14 @@ internal static class ClassicFloorData
             ?? throw new InvalidOperationException("The room table of the compiler was not found; the test has to follow the change."));
         var build = typeof(LevelCompilerClassicTR).GetMethod("BuildFloorDataForSector", flags)
             ?? throw new InvalidOperationException("BuildFloorDataForSector was not found; the test has to follow the change.");
-        var shapeType = typeof(LevelCompilerClassicTR).GetNestedType("RoomSectorShape", flags)
+        var shapeType = typeof(LevelCompilerClassicTR).Assembly.GetType("TombLib.LevelData.Compilers.Collision.RoomSectorShape")
             ?? throw new InvalidOperationException("RoomSectorShape was not found; the test has to follow the change.");
+        var rules = typeof(LevelCompilerClassicTR).Assembly.GetType("TombLib.LevelData.Compilers.Collision.SectorShapeRules")
+            ?.GetProperty("Classic", BindingFlags.Static | BindingFlags.Public)?.GetValue(null)
+            ?? throw new InvalidOperationException("The classic shape rules were not found; the test has to follow the change.");
         var sector = room.Sectors[position.X, position.Y];
-        var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false);
-        var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false);
+        var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false, rules);
+        var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false, rules);
         var floorData = new List<ushort>();
 
         foreach (var existing in level.ExistingRooms)

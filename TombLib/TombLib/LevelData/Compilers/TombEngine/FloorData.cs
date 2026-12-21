@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
+using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
 using TombLib.Wad.Catalog;
@@ -37,7 +37,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         var compiledSector = GetSector(tempRoom, x, z);
                         compiledSector.TriggerIndex = -1;
 
-                        if ((sector.Type == SectorType.Wall && sector.Floor.DiagonalSplit == DiagonalSplit.None) || sector.Type == SectorType.BorderWall)
+                        if (sector.IsFullWall)
                         {
                             // Sector is a complete wall
 
@@ -109,16 +109,13 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         {
                             // Sector is not a complete wall
 
-                            Room.RoomConnectionType floorPortalType = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType;
-                            Room.RoomConnectionType ceilingPortalType = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType;
-                            var floorShape = new RoomSectorShape(sector, true, floorPortalType, sector.IsAnyWall);
-                            var ceilingShape = new RoomSectorShape(sector, false, ceilingPortalType, sector.IsAnyWall);
+                            var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), SectorShapeRules.TombEngine);
 
                             // Floor collision
-                            BuildFloorDataCollision(floorShape, floorPortalType, false, room, new VectorInt2(x, z));
+                            BuildFloorDataCollision(floorShape, false, room, new VectorInt2(x, z));
 
                             // Ceiling collision
-                            BuildFloorDataCollision(ceilingShape, ceilingPortalType, true, room, new VectorInt2(x, z));
+                            BuildFloorDataCollision(ceilingShape, true, room, new VectorInt2(x, z));
 
                             // Triggers
                             var triggers = BuildTriggers(room, sector, new VectorInt2(x, z));
@@ -375,178 +372,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             return (ushort)index;
         }
 
-#nullable enable
-        /// <summary>
-        /// The collision shape of a floor or ceiling of a sector. The heights are those of the first triangle at its three corners and of the second
-        /// triangle at its own corner; at the two corners on the diagonal the second triangle is higher by <see cref="DiagonalStepAtXn"/> and
-        /// <see cref="DiagonalStepAtXp"/>. For a diagonal step, each triangle is the triangle the editor draws: the main half with its own corner heights,
-        /// the step half flat at the height of its apex.
-        /// </summary>
-        internal struct RoomSectorShape
-        {
-            public readonly bool SplitDirectionIsXEqualsZ;
-            public readonly bool SplitPortalFirst;
-            public readonly bool SplitPortalSecond;
-            public readonly bool SplitWallFirst;
-            public readonly bool SplitWallSecond;
-            public readonly int HeightXnZn;
-            public readonly int HeightXnZp;
-            public readonly int HeightXpZn;
-            public readonly int HeightXpZp;
-
-            /// <summary>Gets how much higher the second triangle is than the first at the corner of the diagonal on negative X.</summary>
-            public readonly int DiagonalStepAtXn;
-
-            /// <summary>Gets how much higher the second triangle is than the first at the corner of the diagonal on positive X.</summary>
-            public readonly int DiagonalStepAtXp;
-
-            public RoomSectorShape(Sector sector, bool floor, Room.RoomConnectionType portalType, bool wall)
-            {
-                var surface = floor ? sector.Floor : sector.Ceiling;
-
-                HeightXnZn = surface.XnZn;
-                HeightXpZn = surface.XpZn;
-                HeightXnZp = surface.XnZp;
-                HeightXpZp = surface.XpZp;
-                SplitDirectionIsXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
-
-                if (sector.HasGhostBlock && sector.GhostBlock.Valid)
-                {
-                    HeightXnZn += floor ? sector.GhostBlock.Floor.XnZn : sector.GhostBlock.Ceiling.XnZn;
-                    HeightXpZn += floor ? sector.GhostBlock.Floor.XpZn : sector.GhostBlock.Ceiling.XpZn;
-                    HeightXnZp += floor ? sector.GhostBlock.Floor.XnZp : sector.GhostBlock.Ceiling.XnZp;
-                    HeightXpZp += floor ? sector.GhostBlock.Floor.XpZp : sector.GhostBlock.Ceiling.XpZp;
-                }
-
-                switch (portalType)
-                {
-                    case Room.RoomConnectionType.NoPortal:
-                        SplitPortalFirst = false;
-                        SplitPortalSecond = false;
-                        break;
-                    case Room.RoomConnectionType.FullPortal:
-                        SplitPortalFirst = true;
-                        SplitPortalSecond = true;
-                        break;
-                    case Room.RoomConnectionType.TriangularPortalXnZn:
-                        SplitPortalFirst = true;
-                        SplitPortalSecond = false;
-                        SplitDirectionIsXEqualsZ = false;
-                        break;
-                    case Room.RoomConnectionType.TriangularPortalXnZp:
-                        SplitPortalFirst = true;
-                        SplitPortalSecond = false;
-                        SplitDirectionIsXEqualsZ = true;
-                        break;
-                    case Room.RoomConnectionType.TriangularPortalXpZp:
-                        SplitPortalFirst = false;
-                        SplitPortalSecond = true;
-                        SplitDirectionIsXEqualsZ = false;
-                        break;
-                    case Room.RoomConnectionType.TriangularPortalXpZn:
-                        SplitPortalFirst = false;
-                        SplitPortalSecond = true;
-                        SplitDirectionIsXEqualsZ = true;
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException();
-                }
-
-                // The step half of a diagonal step (the floor in front of a diagonal wall) is flat at the height of its apex, the corner
-                // opposite the split corner, as the editor draws it. It is the second triangle when the split corner is on negative X.
-                switch (surface.DiagonalSplit)
-                {
-                    case DiagonalSplit.None:
-                        DiagonalStepAtXn = 0;
-                        DiagonalStepAtXp = 0;
-                        SplitWallFirst = wall;
-                        SplitWallSecond = wall;
-                        break;
-                    case DiagonalSplit.XnZn:
-                        DiagonalStepAtXn = surface.XpZp - surface.XnZp;
-                        DiagonalStepAtXp = surface.XpZp - surface.XpZn;
-                        SplitWallFirst = wall;
-                        SplitWallSecond = false;
-                        break;
-                    case DiagonalSplit.XnZp:
-                        DiagonalStepAtXn = surface.XpZn - surface.XnZn;
-                        DiagonalStepAtXp = surface.XpZn - surface.XpZp;
-
-                        SplitWallFirst = wall;
-                        SplitWallSecond = false;
-                        break;
-                    case DiagonalSplit.XpZn:
-                        DiagonalStepAtXn = surface.XnZn - surface.XnZp;
-                        DiagonalStepAtXp = surface.XpZp - surface.XnZp;
-                        HeightXnZn -= DiagonalStepAtXn;
-                        HeightXpZp -= DiagonalStepAtXp;
-
-                        SplitWallFirst = false;
-                        SplitWallSecond = wall;
-                        break;
-                    case DiagonalSplit.XpZp:
-                        DiagonalStepAtXn = surface.XnZp - surface.XnZn;
-                        DiagonalStepAtXp = surface.XpZn - surface.XnZn;
-                        HeightXnZp -= DiagonalStepAtXn;
-                        HeightXpZn -= DiagonalStepAtXp;
-
-                        SplitWallFirst = false;
-                        SplitWallSecond = wall;
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException();
-                }
-            }
-
-            public int Max => Math.Max(Math.Max(HeightXnZn, HeightXnZp), Math.Max(HeightXpZn, HeightXpZp));
-            public int Min => Math.Min(Math.Min(HeightXnZn, HeightXnZp), Math.Min(HeightXpZn, HeightXpZp));
-            public bool IsFlat => HeightXnZp == HeightXnZn && HeightXpZn == HeightXnZn && HeightXpZp == HeightXnZn &&
-                DiagonalStepAtXn == 0 && DiagonalStepAtXp == 0 && SplitPortalSecond == SplitPortalFirst && SplitWallFirst == SplitWallSecond;
-            public bool IsSplit => HeightXnZn - HeightXnZp != HeightXpZn - HeightXpZp || HeightXnZn - HeightXpZn != HeightXnZp - HeightXpZp ||
-                DiagonalStepAtXn != 0 || DiagonalStepAtXp != 0 || SplitPortalSecond != SplitPortalFirst || SplitWallFirst != SplitWallSecond;
-
-            /// <summary>
-            /// Gets the collision plane of one triangle of a split surface, in the form the engine reads: the tilt on X, the tilt on Z and the height at
-            /// the middle of the sector, in engine coordinates (Y points down).
-            /// </summary>
-            /// <param name="positiveZ">Whether to get the triangle on the positive Z side of the diagonal (the first plane of the sector) instead of the
-            /// one on the negative Z side (the second plane).</param>
-            /// <param name="roomHeight">The height of the room, in world units.</param>
-            public readonly Vector3 GetSplitPlane(bool positiveZ, int roomHeight)
-            {
-                if (SplitDirectionIsXEqualsZ)
-                {
-                    if (positiveZ)
-                    {
-                        return GetPlane(
-                            new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZp, Level.HalfSectorSizeUnit),
-                            new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZp, Level.HalfSectorSizeUnit),
-                            new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZn, -Level.HalfSectorSizeUnit));
-                    }
-
-                    return GetPlane(
-                        new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZn, -Level.HalfSectorSizeUnit),
-                        new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZn - DiagonalStepAtXn, -Level.HalfSectorSizeUnit),
-                        new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZp - DiagonalStepAtXp, Level.HalfSectorSizeUnit));
-                }
-
-                if (positiveZ)
-                {
-                    return GetPlane(
-                        new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZp, Level.HalfSectorSizeUnit),
-                        new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZn - DiagonalStepAtXp, -Level.HalfSectorSizeUnit),
-                        new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZp - DiagonalStepAtXn, Level.HalfSectorSizeUnit));
-                }
-
-                return GetPlane(
-                    new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZn, -Level.HalfSectorSizeUnit),
-                    new Vector3(-Level.HalfSectorSizeUnit, -roomHeight - HeightXnZp, Level.HalfSectorSizeUnit),
-                    new Vector3(Level.HalfSectorSizeUnit, -roomHeight - HeightXpZn, -Level.HalfSectorSizeUnit));
-            }
-        }
-#nullable restore
-
-        private void BuildFloorDataCollision(RoomSectorShape shape, Room.RoomConnectionType portalType, bool isCeiling, Room reportRoom, VectorInt2 reportPos)
+        private void BuildFloorDataCollision(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos)
         {
             TombEngineRoom newRoom = _tempRooms[reportRoom];
             TombEngineRoomSector newSector = newRoom.Sectors[newRoom.NumZSectors * reportPos.X + reportPos.Y];
@@ -554,7 +380,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             var newCollision = isCeiling ? newSector.CeilingCollision : newSector.FloorCollision;
             var portal = isCeiling ? sector.CeilingPortal : sector.FloorPortal;
 
-            if (portalType == Room.RoomConnectionType.NoPortal)
+            if (!shape.HasPortal)
                 portal = null;
 
             if (shape.IsSplit)
@@ -635,19 +461,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     newCollision.Portals[1] = newCollision.Portals[0];
                 }
 
-                newCollision.Planes[0] = GetPlane(
-                        new Vector3(-Level.HalfSectorSizeUnit, -reportRoom.Position.Y - shape.HeightXnZp, Level.HalfSectorSizeUnit),
-                        new Vector3(Level.HalfSectorSizeUnit, -reportRoom.Position.Y - shape.HeightXpZp, Level.HalfSectorSizeUnit),
-                        new Vector3(Level.HalfSectorSizeUnit, -reportRoom.Position.Y - shape.HeightXpZn, -Level.HalfSectorSizeUnit)
-                    );
+                newCollision.Planes[0] = shape.GetPlane(reportRoom.Position.Y);
                 newCollision.Planes[1] = newCollision.Planes[0];
             }
-        }
-
-        private static Vector3 GetPlane(Vector3 p1, Vector3 p2, Vector3 p3)
-        {
-            var plane = Plane.CreateFromVertices(p1, p2, p3);
-            return new Vector3(-plane.Normal.X, -plane.Normal.Z, Vector3.Dot(plane.Normal, p1)) / plane.Normal.Y;
         }
     }
 }
