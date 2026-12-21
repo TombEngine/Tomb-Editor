@@ -8,8 +8,10 @@ so they are rough, and an overloaded name counts once for all its overloads.
 
 Status: the guard is built. `Tests/TombEditor.Core.Tests/Architecture/GodFileRatchetTests.cs` (Linux) stores ceilings
 for the lines of both files, the `AddCommand` entries of Command.cs and the methods of `EditorActions`; a measure that
-grows fails, and a measure that drops fails until its ceiling is lowered to it in the same change. No command and no
-method has moved under this design yet.
+grows fails, and a measure that drops fails until its ceiling is lowered to it in the same change. The Rooms family has
+moved (GF-02): `CommandHandler` passes a `LegacyCommandTable` (`Commands/LegacyCommandTable.cs`, an `Add(name,
+friendlyName, type, body)` over its `AddCommand`) to `RoomLegacyCommands.AddTo`, which declares the 47 entries in the
+order Command.cs did; every entry of the type is claimed by a group.
 
 Related: [editor-state.md](editor-state.md) (the slices of `Editor`, letters A to N, used in the tables below),
 [agents.md](agents.md) (the rules every agent command follows), [tomblib-architecture.md](tomblib-architecture.md),
@@ -46,8 +48,9 @@ argument throws `CommandInvalidArgumentsException`, a state that cannot take the
 allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
 `I<Area>Services`.
 
-Four groups claim legacy entries: Geometry and Sectors (every entry of their type), Rooms (every entry of its type but
-`ExportRooms`, `ImportRooms`, `EditAmbientLight`, `ApplyRoomProperties` and `ToggleClassicPortalMirror`) and Objects
+Four groups claim legacy entries: Geometry and Sectors (every entry of their type; Sectors also
+`ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight`, which Lights claims, and
+`ToggleClassicPortalMirror`) and Objects
 (every entry of its type but `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete` and `SelectAll` of
 the type Edit): 179 of the 342 entries. The other 25 groups (Texturing, Lights, LevelFiles, LevelBuild, Volumes,
 Triggers, ...) pass `CommandGroupClaim.None` and declare cores only.
@@ -63,7 +66,7 @@ be that instance; it is in production and in every test of the editor.
 
 **Legacy bodies.** A claimed legacy command keeps a body that reads the selection, calls the core, and turns a
 `CommandRefusedException` into the toast that the old command showed (`CommandRefusedException.ReportOn`):
-`SectorCommandWrappers` and `RoomCommandWrappers` (in `Commands/`) and `ObjectLegacyCommands` (`Commands/Objects`).
+`SectorCommandWrappers` and `RoomLegacyCommands` (in `Commands/`) and `ObjectLegacyCommands` (`Commands/Objects`).
 The legacy table has no container, so these build the service over the editor they are given
 (`SectorCommandWrappers.For(editor)`, `ObjectServices.For(editor)`). The entry in Command.cs is then one call, five
 lines with its braces and the blank line after it. `ObjectLegacyCommands` is the pattern to follow: the body lives in
@@ -87,7 +90,7 @@ at run time; "Lines" is the lines of those calls in Command.cs, a blank line eac
 | General | 42 | 238 | no | inline: the mode switches (`Editor.Mode`), `SwitchTool1` to `SwitchTool14`, undo and redo (`UndoManager`), the step height (`Configuration`), `HighlightSplit1` to `9`, the palette, fly mode, the in-place searches, `CancelAnyAction`, the command palette | `SwitchToolOrdered` (14) | - |
 | File | 9 | 48 | no (LevelFiles and LevelBuild have cores only) | inline, one call each; `NewLevel` calls `LevelFileServices` | `OpenLevel`, `SaveLevel` (2), `OpenLevelPrj`, `ConvertLevelToTombEngine`, `BuildLevel`, `BuildLevelAndPlay` (2), `ContinueOnFileDrop` | - |
 | Edit | 14 | 213 | `Delete` and `SelectAll` by Objects; 12 no | inline: Cut, Copy and Paste by mode (Cut runs Copy through `GetCommand("Copy")`), the delete-all loops, the event set editors, the searches, `WidenHalfSelection` | `TryCopyObject`, `TryCopySectors`, `TryPasteSectors`, `DeleteObject` (2), `DeleteObjectWithoutUpdate` (4), `DeleteRooms` (2), `FindMissingObjects`, `FlattenRoomArea`, `SetSurfaceWithoutUpdate`, `AddTrigger`, `EditEventSets` (2), `ReplaceObject` | - |
-| Rooms | 47 | 242 | Rooms, all but 5 (see 1) | 34 one-line calls of `RoomCommandWrappers`; 11 call EditorActions (the commands that ask the user mid-way); `EditAmbientLight` and `ApplyRoomProperties` open their dialog inline | `DeleteRooms`, `TransformRooms` (4), `CropRoom`, `MergeRoomsHorizontally`, `SelectRoomsByTags`, `ExportRooms`, `ImportRooms`, `ToggleClassicPortalMirror` | `MakeNewRoom`, `RenameRoom`, `DeleteRooms`, `DuplicateRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers`, `SplitRoom`, `MergeRoomsHorizontally`, `CreateAdjoiningRoomOrRefuse`, `MoveRooms`, `TransformRooms`, `Select*Rooms`, `SelectRoomsByTags`; the wrappers call `CheckForLockedRooms`, `CheckForRoomAndSectorSelection` |
+| Rooms | 47 | 242, moved | Rooms, all but 2: `EditAmbientLight` by Lights, `ToggleClassicPortalMirror` by Sectors | `RoomLegacyCommands.AddTo`, one line each: 34 calls of the wrappers (`For(editor)`); 11 call EditorActions (the commands that ask the user mid-way; `DeleteRooms` through `RoomLegacyCommands.DeleteSelected`); `EditAmbientLight` and `ApplyRoomProperties` take their bodies from Command.cs, which opens the windows of their feature slices | `DeleteRooms`, `TransformRooms` (4), `CropRoom`, `MergeRoomsHorizontally`, `SelectRoomsByTags`, `ExportRooms`, `ImportRooms`, `ToggleClassicPortalMirror` | `MakeNewRoom`, `RenameRoom`, `DeleteRooms`, `DuplicateRoom`, `CropRoomToArea`, `CropRemovesPortalsOrTriggers`, `SplitRoom`, `MergeRoomsHorizontally`, `CreateAdjoiningRoomOrRefuse`, `MoveRooms`, `TransformRooms`, `Select*Rooms`, `SelectRoomsByTags`; the wrappers call `CheckForLockedRooms`, `CheckForRoomAndSectorSelection` |
 | Geometry | 66 | 330 | Geometry, all | one-line calls of `SectorCommandWrappers` | - | `EditSectorGeometry`, `SmoothArea`, `SmoothRandom`, `SharpRandom`, `AverageSectors`, `FlattenRoomArea`, `RealignToStepHeight`, `ConvertAreaToQuads`, `FlipFloorSplit`, `FlipCeilingSplit`, `GridWalls`, `GridWallsSquares`, `CreatePortal`; the wrappers call `CheckForRoomAndSectorSelection`, `ChoosePortalDestination`, `MoveObjectRelative` |
 | Sectors | 17 | 85 | Sectors, all | one-line calls of `SectorCommandWrappers` | - | `SetFloor`, `SetCeiling`, `SetWall`, `SetDiagonalFloorSplit`, `SetDiagonalCeilingSplit`, `SetDiagonalWall`, `ToggleSectorFlag`, `ToggleForceFloorSolid` |
 | Objects | 56 | 349 | Objects, all but 4 (see 1) | 30 call `ObjectLegacyCommands`; 23 call EditorActions (dialogs, selection, clipboard, the wads); `SelectBookmarkedObject`, `AddImportedGeometry` and `EditObjectTransform` are inline | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
@@ -197,7 +200,7 @@ item, under the rules of agents.md, when an agent needs it.
 3. *Prompts* (dialogs and message boxes, 36 methods): they stay in TombEditor behind one interface per area
    (`IRoomPrompts`, `IResourcePrompts`, ...) registered in `AddTombEditorDialogServices`, with the dialog
    implementation; the service never shows a dialog, the legacy body asks the prompt and passes the answer as an
-   argument, as `RoomCommandWrappers` does already ("the dialog decides what the core takes as an argument"). A test
+   argument, as `RoomLegacyCommands` does already ("the dialog decides what the core takes as an argument"). A test
    gives the answer.
 
 No forwarding: a lane moves the methods of its area and all their callers in one change and deletes them from
@@ -380,7 +383,7 @@ the lines of all of them.
 | `RequireFreeRoomSlots` | 4316 | 10 | 0 / 2 / 0 | - | - | - |
 | `HasFreeRoomSlots` | 4327 | 7 | 0 / 2 / 0 | J | - | - |
 | `DuplicateRoom` x2 | 4338 | 48 | 1 / 1 / 3 | BDHIJ | owner | RoomServices |
-| `CheckForLockedRooms` | 4405 | 25 | 3 / 0 / 0 | GH | dialog | RoomCommandWrappers |
+| `CheckForLockedRooms` | 4405 | 25 | 3 / 0 / 0 | GH | dialog | RoomLegacyCommands |
 | `UnlockRooms` | 4431 | 15 | 0 / 1 / 2 | IJ | - | - |
 | `ConfirmOutsidePortalRemoval` (private) | 5245 | 7 | 0 / 1 / 0 | - | dialog | - |
 | `TransformRooms` x2 | 5253 | 48 | 9 / 2 / 0 | BDHIJ | owner | RoomServices |
@@ -501,7 +504,7 @@ the lines of all of them.
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
 | `PasteObject` | 1273 | 37 | 2 / 0 / 0 | GJ | clipboard | - |
-| `CheckForRoomAndSectorSelection` | 4388 | 9 | 7 / 1 / 0 | ABG | owner | RoomCommandWrappers, SectorCommandWrappers |
+| `CheckForRoomAndSectorSelection` | 4388 | 9 | 7 / 1 / 0 | ABG | owner | RoomLegacyCommands, SectorCommandWrappers |
 | `VersionCheck` | 4398 | 6 | 2 / 6 / 0 | G | - | - |
 | `TryCopyObject` | 5323 | 34 | 2 / 0 / 0 | BG | owner, clipboard | - |
 | `TryCopySectors` | 5358 | 7 | 1 / 0 / 0 | B | owner, clipboard | - |
