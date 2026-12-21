@@ -7,10 +7,12 @@ Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection
 `TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`), the notifications (G,
 `TombEditor.Core/Notifications`, app-wide), the mode and tool (D, `TombEditor.Core/Modes`, app-wide), the view state and
 camera requests (E, `TombEditor.Core/Viewport`, app-wide), the shell requests (F, `TombEditor.Core/Shell`, app-wide),
-the undo history (I, a service of the level session, its message in `TombEditor.Core/Undo`) and the level document (J,
-`TombEditor.Core/Documents`: the opener of levels, the document of a session and the watcher of its
-files) are built, all forwarded by `TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the change
-notices of J and the other slices are design.
+the undo history (I, a service of the level session, its message in `TombEditor.Core/Undo`), the level document (J part
+1, `TombEditor.Core/Documents`: the opener of levels, the document of a session and the watcher of its files), the
+statistics (L, a service of the level session, `TombEditor.Core/Statistics`) and the autosave (L, app-wide,
+`TombEditor/LevelAutoSave.cs`, its message and its backups in `TombEditor.Core/AutoSave`) are built, all forwarded by
+`TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the change notices of J and the other slices
+are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
@@ -63,7 +65,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204; moved: `EditorUndoManager` is a service of the level session (`AddTombEditorUndo`), made by the scope with the session, the selection, the mode service, the settings, the notifications, the messenger, the level document (`ILevelDocument`), the change notices of the editor (`IEditorChanges` through `EditorChangesSlot`, which the editor binds when it takes the session) and the requests to the main window; it sends `UndoStackChangedMessage` (Core), which the bridge raises as `UndoStackChangedEvent`; `UpdateLevelSettingsWithUndo`, `BeginResourceChange` and `EnsureNoResourceChangePending` moved into it and the blocks are `UndoBlocks` (Core); Editor forwards | 125/26 |
 | J. Level document, change notices | `Level` 92-133, `HasUnsavedChanges` 497, `UpdateLevelSettings` 1091, `Loaded*Change`, `Room*Change`, `ObjectChange` 509-770, level settings watcher, `IncrementReference`/`ShouldRelight` 1768-1773; moved: `ILevelOpener` (app-wide: every replace of the level; it ends the action, opens the session, sends `LevelOpenedMessage`, which the bridge raises as the legacy events of a new level in their order, then marks the level saved), `ILevelDocument` (session: the unsaved flag, `UpdateLevelSettings`, which sends what changed for the bridge to raise as the notices, the step height), `LevelFileWatcher` (session, TombEditor: the watcher of the level files, which follows the setting and announces a reload), Editor forwards; `ShouldRelight` forwards to the mode service; the change notices and the unsaved reaction to them stay in the internal handler, which marks the document | Level 425/83, ObjectChange 72/21, RoomSectorPropertiesChange 38/8 |
 | K. Lighting | `UpdateRoomLighting`, `UpdateRoomsLighting`, `RelightRooms` 640-700 | via IEditorChanges |
-| L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700 | |
+| L. Background work | statistics 1449-1600 (a Task reading `SelectedRoom` off the UI thread), autosave 1619-1700; moved: `ILevelStatistics` (`LevelStatisticsService`, a service of the level session: a request takes the rooms, the selected room, the game version and the last compile on the UI thread, the count runs on the pool, `LevelStatisticsChangedMessage` is sent back on the UI thread; it counts when its session starts and when the selected rooms change, and Editor's internal handler asks it to count after the legacy change notices of J), the object counts are `ObjectCounts` (TombLib.Data, `LevelData/Analysis/Statistics`), `Editor.Stats` forwards and the bridge raises `StatisticsChangedEvent`; `LevelAutoSave` is app-wide (registered by `AddTombEditorAutoSave`, attached to the editor by the program: it follows its two settings through `ISettings.Subscribe`, and hears the unsaved-change notices on the legacy hub and reads the unsaved flag until J sends its message of the flag), its backups are `AutoSaveBackups` (Core) and `AutoSaveCompletedMessage` is bridged to `AutosaveEvent` | Stats 1/1 (the statistics bar) |
 | M. Event hub | `EditorEventRaised` 72, `RaiseEvent` 75-78; 64 nested event classes + SectorColoringManager.cs:16, FocusViewEvent.cs:11 | 82/40 (about 41 subscriber files); RaiseEvent from outside 14/7 |
 | N. Singleton | `Editor.Instance` 1746, set in the ctor | 96/65 (incl. Tools/ViewRender 6, EditorAccessor 3) |
 
@@ -321,11 +323,20 @@ Rules:
    the level and sends the replaced settings last; the objects that the apply changed are announced right after the
    apply instead of during it. The watcher of the level files is a service of the session and ends with it. The undo
    history takes the document, the change notices through `EditorChangesSlot` (the editor binds itself), and pauses
-   the 3D view through `IShellCommands` after the legacy event. The change notices (the `*Change` raisers and the
-   marker interfaces), the lighting, the statistics and the autosave are left.
+   the 3D view through `IShellCommands` after the legacy event. Done for L (section 1, row L): the statistics are a
+   service of the level session that counts from a snapshot taken on the UI thread, so a count of an old level is
+   dropped with its session and what a compile made ends with its level, as the reset of the `Level` setter did; the
+   autosave is app-wide, as it saves the level that is current when it fires. Both still hear the change notices of J
+   on the legacy hub (the statistics through Editor's internal handler, which keeps their place before the views and
+   after the repair of the room selection, before the mark of the document; the autosave as a subscriber attached
+   right after the editor is made, also before the views, for the unsaved-change notices only: it follows its
+   settings through `ISettings.Subscribe`) and the autosave reads the unsaved flag through `ILevelContext`, which
+   forwards to the document; they move to the messages of J (`UnsavedChangesChangedMessage` and the change messages)
+   when J sends them. The change notices (the `*Change` raisers and the marker interfaces) and the lighting are left.
 
 Risks:
-- Threading: statistics reads `SelectedRoom` off the UI thread (~1500); immutable snapshots make it safe; setters stay
+- Threading: statistics read `SelectedRoom` off the UI thread (~1500); done: a request takes the rooms and the selected
+  room on the UI thread and the count reads only that snapshot and the rooms' own objects and geometry; setters stay
   UI-only.
 - Order and re-entrancy: with the bus the internal handler no longer runs first; move dependent reactions into
   services first. With the atomic selection state, handlers of the legacy room event see the sectors already cleared

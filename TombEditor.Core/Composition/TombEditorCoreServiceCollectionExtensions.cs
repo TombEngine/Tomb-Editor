@@ -12,6 +12,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
+using TombEditor.Statistics;
 using TombEditor.Viewport;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
@@ -127,6 +128,22 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddSingleton<ILevelOpener, LevelOpener>();
         services.TryAddScoped<ILevelDocument, LevelDocument>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the statistics of a level (<see cref="ILevelStatistics"/>, one per level session): they count the level of the session, and what the last compile made
+    /// belongs to that level, so a new level starts uncounted and uncompiled.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, and the
+    /// settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorStatistics(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
 
         return services;
     }

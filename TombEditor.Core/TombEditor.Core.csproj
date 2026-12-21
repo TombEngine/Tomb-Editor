@@ -9,6 +9,7 @@
     <InternalsVisibleTo Include="TombEditor" />
     <InternalsVisibleTo Include="TombEditor.Core.Tests" />
     <InternalsVisibleTo Include="TombEditor.Tests" />
+    <ProjectReference Include="..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />

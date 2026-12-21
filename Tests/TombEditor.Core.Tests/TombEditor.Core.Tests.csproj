@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
+    <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
   </ItemGroup>

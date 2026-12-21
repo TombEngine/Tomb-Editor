@@ -741,3 +741,27 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   watched again at once); open another level and change a file of the old one (nothing happens). Undo a geometry
   change and a room structure change: the 3D view pauses and draws again. Move a room up with the step height option
   on and off in a TR4 and a TombEngine level.
+
+## Statistics and autosave off the editor (P35-L)
+- NOTES-P35-L.md, "Check on Windows": run `EditorForwardingTests` (4 new methods, written on Linux and never run:
+  `ShowingTheStatisticsBarCountsTheLevel_...`, `AChangeOfAnObjectThroughTheEditorCountsTheLevelAgain_...`,
+  `ACompileIsKeptWithTheStatistics_...`, `AnAutosaveReachesTheLegacySubscribers`). Run `Characterization/*`,
+  `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests` without regenerating: no golden
+  may change. Run `Composition/*` (the Debug container builds `LevelAutoSave` and the scoped `ILevelStatistics` with
+  `ValidateOnBuild`), `Surfaces/CommandStateRelayTests`, `Theming/StatusBarViewThemeTests` and `BatchBuild/*`.
+- By hand, statistics: with the statistics bar shown, open a level: the counts of the level appear; select other rooms
+  (the room counts and the vertices and faces follow); add, delete and move objects, lights (switch one off: it leaves
+  the light count; an effect light is not dynamic), cameras and flyby cameras; add and delete rooms; edit the geometry
+  and the textures of the selected room (vertices and faces follow) and of another room; change the game version;
+  build the level: "Last level output" shows the boxes, overlaps and texinfos; open another level: it shows "compile
+  level" again. Hide the bar, edit, show it again: the counts are up to date. Drag an object around quickly in a large
+  level: the editor stays smooth and the counts settle on the final state.
+- By hand, autosave: switch it on with a short interval in the options; edit a saved level: a backup
+  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosave OK: <time>";
+  with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
+  the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
+  "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
+  backups. Open another level and edit it: its backups are written beside its own file. With an interval of about
+  30 seconds, edit, then keep toggling a view option (for example a layout or a toolbar) for the whole interval: the
+  backup still comes on time (only the two autosave settings restart the wait). Change the interval in the options
+  while a level has unsaved changes: the next backup comes one new interval after the change.
