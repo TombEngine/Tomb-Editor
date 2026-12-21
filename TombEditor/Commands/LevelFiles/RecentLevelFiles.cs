@@ -1,39 +1,53 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
+using TombEditor.Settings;
+using TombLib.Workbench.Settings;
+
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The recent level files of the user, kept in the user settings of the program (<c>RecentProjects</c>), at most <see cref="MaxCount"/> of them, the newest first.
+/// The recent level files of the user, kept in the settings (<see cref="UiStateSettings.RecentLevelFiles"/>), at most <see cref="MaxCount"/> of them, the newest first.
 /// </summary>
 public sealed class RecentLevelFiles : IRecentLevelFiles
 {
     /// <summary>The number of files that the list keeps.</summary>
     public const int MaxCount = 10;
 
-    /// <summary>Gets the list of the user settings, for the callers that run without the container.</summary>
-    public static RecentLevelFiles User { get; } = new();
+    private readonly ISettings _settings;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RecentLevelFiles"/> class.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    public RecentLevelFiles(ISettings settings)
+        => _settings = settings;
+
+    /// <summary>Gets the files, the newest first.</summary>
+    public IReadOnlyList<string> Files
+        => _settings.Get(UiStateSettings.RecentLevelFiles);
 
     /// <inheritdoc />
     public void Add(string path)
     {
-        var settings = Properties.Settings.Default;
-
-        settings.RecentProjects ??= [];
-        settings.RecentProjects.RemoveAll(file => file == path);
-        settings.RecentProjects.Insert(0, path);
-
-        if (settings.RecentProjects.Count > MaxCount)
-            settings.RecentProjects.RemoveRange(MaxCount, settings.RecentProjects.Count - MaxCount);
-
-        settings.Save();
+        Write(_settings, [path, .. Files.Where(file => file != path).Take(MaxCount - 1)]);
     }
 
     /// <inheritdoc />
     public void Remove(string path)
     {
-        var settings = Properties.Settings.Default;
+        IReadOnlyList<string> files = Files;
 
-        settings.RecentProjects?.RemoveAll(file => file == path);
-        settings.Save();
+        if (files.Contains(path))
+            Write(_settings, [.. files.Where(file => file != path)]);
     }
+
+    /// <summary>Empties the list.</summary>
+    public void Clear()
+        => Write(_settings, []);
+
+    // The change is in force at once; the file is written behind it. An empty list leaves the file.
+    private static void Write(ISettings settings, IReadOnlyList<string> files)
+        => _ = files.Count == 0 ? settings.ResetAsync(UiStateSettings.RecentLevelFiles) : settings.SetAsync(UiStateSettings.RecentLevelFiles, files);
 }

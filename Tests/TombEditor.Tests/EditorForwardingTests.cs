@@ -354,13 +354,7 @@ public sealed class EditorForwardingTests
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
 
-            var configuration = new Configuration();
-
-            configuration.Window_Layout.ShowStats = false;
-            configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-            configuration.AutoSave_Enable = false;
-
-            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, TestSettings.Quiet(), Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
+            Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
             Editor.EditorEventRaised += Events.Add;
         }
 

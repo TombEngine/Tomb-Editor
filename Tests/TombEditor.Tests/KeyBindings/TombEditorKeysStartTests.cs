@@ -83,7 +83,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 // A refused file: the defaults apply, and the user is told why and that changes are not saved.
@@ -168,7 +168,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 var services = new ServiceCollection();

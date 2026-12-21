@@ -153,7 +153,7 @@ public class KeyboardDialogLauncherTests
 
         try
         {
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var messages = messageMock ?? new Mock<IMessageService>();
             var localization = new Mock<ILocalizationService>();
 

@@ -230,7 +230,7 @@ public class WpfLightingRegressionTests
     }
 
     private static Editor CreateEditor() =>
-        new(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+        new(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
     private static LightInstance AddLight(Editor editor)
     {

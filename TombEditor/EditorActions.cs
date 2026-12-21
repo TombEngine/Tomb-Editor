@@ -4961,7 +4961,7 @@ namespace TombEditor
 
                 if (exc is FileNotFoundException)
                 {
-                    RecentLevelFiles.User.Remove(fileName);
+                    new RecentLevelFiles(_editor.Settings).Remove(fileName);
                     _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }

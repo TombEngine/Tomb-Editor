@@ -1,4 +1,6 @@
 using System.IO;
+using Microsoft.Extensions.DependencyInjection;
+using TombEditor.Composition;
 using TombEditor.Settings;
 using TombEditor.Tests.Settings.Infrastructure;
 using TombLib.Workbench.Settings;
@@ -47,5 +49,38 @@ public sealed class TombEditorSettingsHostTests
             new[] { "editor.undoDepth", "viewport.showPortals", "batch: editor.undoDepth, viewport.showPortals", "viewport.showHorizon", "batch: viewport.showHorizon" },
             heard,
             "A write of a value that is already in force changes nothing and announces nothing.");
+    }
+
+    [TestMethod]
+    public async Task TheRegistration_GivesTheSettingsOfTheHost()
+    {
+        using var folder = new SettingsFolder();
+        var services = new ServiceCollection();
+        services.AddTombEditorSettings(folder.Files);
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        var host = provider.GetRequiredService<TombEditorSettingsHost>();
+
+        Assert.AreSame(host.Settings, provider.GetRequiredService<ISettings>());
+        Assert.AreSame(host.Registry, provider.GetRequiredService<ISettingsRegistry>());
+        Assert.AreEqual(folder.Files, host.Files);
+
+        await host.Settings.SetAsync(GeneralSettings.UndoDepth, 33);
+        Assert.IsTrue((await host.FlushAsync()).Succeeded);
+        Assert.IsTrue(File.ReadAllText(folder.Files.SettingsFile).Contains("33", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task AHostThatTheProgramStarted_IsNotReplaced()
+    {
+        using var folder = new SettingsFolder();
+        using TombEditorSettingsHost started = await folder.StartAsync();
+        var services = new ServiceCollection();
+        services.AddSingleton(started);
+        services.AddTombEditorSettings();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.AreSame(started.Settings, provider.GetRequiredService<ISettings>());
     }
 }

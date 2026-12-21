@@ -100,7 +100,6 @@ internal static partial class CommandRunner
             string before = LevelTextDump.Create(editor.Level);
             string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
             string stateBefore = DescribeEditor(editor);
-            Dictionary<string, string> configurationBefore = SnapshotConfiguration(editor.Configuration);
             Dictionary<string, string> settingsBefore = SnapshotSettings(editor.Settings);
             Exception? exception = null;
 
@@ -143,7 +142,7 @@ internal static partial class CommandRunner
                 RefusedWindows = refused,
                 Messages = messages,
                 Events = events,
-                ConfigurationChanges = [.. DescribeChanges(configurationBefore, SnapshotConfiguration(editor.Configuration)).Union(DescribeChanges(settingsBefore, SnapshotSettings(editor.Settings))).Order(StringComparer.Ordinal)]
+                ConfigurationChanges = DescribeChanges(settingsBefore, SnapshotSettings(editor.Settings))
             };
 
             return consume(execution);
@@ -263,14 +262,6 @@ internal static partial class CommandRunner
         return method is null ? "unknown" : method.DeclaringType?.Name + "." + method.Name;
     }
 
-    private static Dictionary<string, string> SnapshotConfiguration(Configuration configuration)
-    {
-        var snapshot = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        Collect(snapshot, configuration, string.Empty, 0);
-        return snapshot;
-    }
-
     // The settings by the names that the goldens give them: the names of the properties of the old configuration, and of the properties of its layout and its tools.
     private static Dictionary<string, string> SnapshotSettings(ISettings settings)
     {
@@ -301,23 +292,6 @@ internal static partial class CommandRunner
 
     private static bool IsScalar(object value)
         => value is bool or string or Enum or int or float or double or short or byte or uint or long;
-
-    private static void Collect(Dictionary<string, string> snapshot, object instance, string prefix, int depth)
-    {
-        foreach (PropertyInfo property in instance.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length != 0)
-                continue;
-
-            object? value = property.GetValue(instance);
-            Type type = property.PropertyType;
-
-            if (value is bool or string or Enum or int or float or double or short or byte or uint or long)
-                snapshot[prefix + property.Name] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-            else if (value is not null && depth < 2 && type.Namespace == "TombEditor" && type != typeof(HotkeySets))
-                Collect(snapshot, value, prefix + property.Name + ".", depth + 1);
-        }
-    }
 
     private static List<string> DescribeChanges(Dictionary<string, string> before, Dictionary<string, string> after)
         => after.Where(pair => !before.TryGetValue(pair.Key, out string? old) || old != pair.Value)

@@ -17,7 +17,7 @@ public sealed class LegacyConfigurationImporterTests
         byte[] before = SHA256.HashData(File.ReadAllBytes(folder.Files.LegacyConfigurationFile));
 
         using TombEditorSettingsHost host = await folder.StartAsync();
-        IReadOnlyList<SettingValue> expected = new ConfigurationForwarder(typeof(LegacyConfigurationShape)).Capture(SettingsFolder.Deserialize(folder.Files.LegacyConfigurationFile));
+        IReadOnlyList<SettingValue> expected = new ConfigurationShapeReader(typeof(LegacyConfigurationShape)).Capture(SettingsFolder.Deserialize(folder.Files.LegacyConfigurationFile));
 
         Assert.IsTrue(host.Import is { Done: true, FileFound: true, AlreadyDone: false });
         Assert.AreEqual(expected.Count, host.Import.Imported, "Each setting of the fixture differs from its default, so each one is written.");
@@ -157,15 +157,10 @@ public sealed class LegacyConfigurationImporterTests
         }
 
         using TombEditorSettingsHost restarted = await folder.StartAsync();
-        var forwarder = new ConfigurationForwarder(typeof(LegacyConfigurationShape));
-        var configuration = new LegacyConfigurationShape();
-        forwarder.Apply(restarted.Settings, configuration);
+        var reader = new ConfigurationShapeReader(typeof(LegacyConfigurationShape));
 
-        IReadOnlyList<SettingValue> expected = forwarder.Capture(SettingsFolder.Deserialize(folder.Files.LegacyConfigurationFile));
-        IReadOnlyList<SettingValue> actual = forwarder.Capture(configuration);
-
-        for (int index = 0; index < expected.Count; index++)
-            Assert.IsTrue(SettingValueComparer.AreEqual(expected[index].Value, actual[index].Value), expected[index].Descriptor.Id);
+        foreach ((SettingDescriptor descriptor, object? expected) in reader.Capture(SettingsFolder.Deserialize(folder.Files.LegacyConfigurationFile)))
+            Assert.IsTrue(SettingValueComparer.AreEqual(expected, restarted.Settings.GetValue(descriptor)), descriptor.Id);
     }
 
     [TestMethod]

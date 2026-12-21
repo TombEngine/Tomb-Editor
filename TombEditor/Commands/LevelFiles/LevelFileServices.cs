@@ -50,9 +50,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
     /// </summary>
     /// <param name="editor">The editor.</param>
-    /// <returns>The service, over the recent files of the user settings.</returns>
+    /// <returns>The service, over the recent files of the settings of the editor.</returns>
     public static LevelFileServices For(Editor editor)
-        => new(new EditorAccessor(() => editor), RecentLevelFiles.User);
+        => new(new EditorAccessor(() => editor), new RecentLevelFiles(editor.Settings));
 
     /// <summary>
     /// Tells why a level that was read from a file cannot be opened in this version of the editor.

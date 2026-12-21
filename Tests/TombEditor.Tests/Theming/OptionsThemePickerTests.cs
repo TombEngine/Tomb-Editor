@@ -286,7 +286,7 @@ public class OptionsThemePickerTests
 
             themes.ApplyStored();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), settings, Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

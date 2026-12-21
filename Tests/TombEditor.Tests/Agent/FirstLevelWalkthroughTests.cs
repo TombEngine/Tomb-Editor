@@ -7,6 +7,7 @@ using TombEditor.Agent;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Lights;
+using TombEditor.Settings;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -111,7 +112,7 @@ public class FirstLevelWalkthroughTests
             StaUiThread.Run(() =>
             {
                 // The history keeps every step of the walkthrough, so each edit shows as a step of its own.
-                using var editor = UndoTestSupport.CreateEditor(new Configuration { Editor_UndoDepth = 100 });
+                using var editor = UndoTestSupport.CreateEditor(TestSettings.With(GeneralSettings.UndoDepth, 100));
                 using var rig = GroupHostRig.Create(editor);
 
                 // The gate of the runner marks its runs as the agent bridge does, so the steps are steps of an agent.

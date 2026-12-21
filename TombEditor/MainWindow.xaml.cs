@@ -6,6 +6,7 @@ using AvalonDock.Serializer.Xml;
 using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
+using TombEditor.Commands.LevelFiles;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
@@ -804,7 +805,7 @@ public partial class MainWindow : Window
             return;
 
         var currentPath = _editor.Level?.Settings.LevelFilePath;
-        openRecentMenu.IsEnabled = Properties.Settings.Default.RecentProjects?.Cast<string>().Any(fileName => fileName != currentPath && File.Exists(fileName)) == true;
+        openRecentMenu.IsEnabled = _editor.Settings.Get(UiStateSettings.RecentLevelFiles).Any(fileName => fileName != currentPath && File.Exists(fileName));
     }
 
     private void OpenRecentMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -814,36 +815,29 @@ public partial class MainWindow : Window
 
         menu.Items.Clear();
 
-        var recent = Properties.Settings.Default.RecentProjects;
+        var recent = new RecentLevelFiles(_editor.Settings);
         var currentPath = _editor.Level?.Settings.LevelFilePath;
         bool addedAny = false;
 
-        if (recent is not null)
+        foreach (var fileName in recent.Files)
         {
-            foreach (var fileName in recent)
-            {
-                if (fileName == currentPath)
-                    continue;
-                if (!File.Exists(fileName))
-                    continue;
+            if (fileName == currentPath)
+                continue;
+            if (!File.Exists(fileName))
+                continue;
 
-                // MenuItem headers treat "_" as an access-key marker, which would render
-                // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
-                var item = new MenuItem { Header = fileName.Replace("_", "__") };
-                item.Click += (_, _) => EditorActions.OpenLevel(this.GetWin32Window(), fileName);
-                menu.Items.Add(item);
-                addedAny = true;
-            }
+            // MenuItem headers treat "_" as an access-key marker, which would render
+            // "Maya1d2_21" as "Maya1d221"; double them so paths display literally.
+            var item = new MenuItem { Header = fileName.Replace("_", "__") };
+            item.Click += (_, _) => EditorActions.OpenLevel(this.GetWin32Window(), fileName);
+            menu.Items.Add(item);
+            addedAny = true;
         }
 
         menu.Items.Add(new Separator());
 
         var clearItem = new MenuItem { Header = "Clear recent file list" };
-        clearItem.Click += (_, _) =>
-        {
-            Properties.Settings.Default.RecentProjects?.Clear();
-            Properties.Settings.Default.Save();
-        };
+        clearItem.Click += (_, _) => recent.Clear();
         menu.Items.Add(clearItem);
     }
 

@@ -32,7 +32,7 @@ public class EditorViewsThemeTests
             // The toolbox resolves its localization from the service locator; the scope puts the previous provider back, so no later test finds this one.
             using var services = new DialogServiceScope();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

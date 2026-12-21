@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using TombEditor.Features.Toolbar;
 using TestSupport;
+using TombEditor.Settings;
 using TombLib.Input;
 using TombLib.Utils;
 
@@ -147,7 +148,7 @@ public static class CommandCatalog
             entries.Add($"{token} | {(spec.Command.Length == 0 ? "-" : spec.Command)} | {spec.Kind} | {(bindings.Count == 0 ? "-" : string.Join(", ", bindings))}");
         }
 
-        string[] defaults = new Configuration().UI_ToolbarButtons;
+        IReadOnlyList<string> defaults = UiStateSettings.ToolbarButtons.Default;
 
         foreach (string token in defaults.Where(item => item != ToolbarButtonRegistry.SeparatorToken && !ToolbarButtonRegistry.TryGet(item, out _)))
             throw new InvalidOperationException($"The default toolbar names the token {token}, which has no spec.");

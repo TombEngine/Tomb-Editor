@@ -94,7 +94,7 @@ public class EditorLevelBuilderTests
         list.Files.AddRange([good, Path.Combine(_folder, "missing.prj2"), "notes.txt"]);
 
         var output = new StringWriter { NewLine = "\n" };
-        using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+        using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
         BatchExitCode code = new BatchRunner(new EditorLevelBuilder(editor), new BatchReport(output)).Run(list);
 
@@ -142,7 +142,7 @@ public class EditorLevelBuilderTests
 
     private BatchLevelResult Build(string file, out List<string> messages)
     {
-        using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+        using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
         var collected = new List<string>();
         var builder = new EditorLevelBuilder(editor);
 

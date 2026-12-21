@@ -10,9 +10,9 @@ using TombLib.Utils;
 namespace TombEditor.Tests.Settings.Infrastructure;
 
 /// <summary>
-/// The properties of the configuration of Tomb Editor (<c>TombEditor/Configuration.cs</c>), which is in a WPF project, with the same names, types and defaults, so the
-/// tests on Linux read the old XML files through <see cref="XmlSerializer"/> exactly as the earlier versions did. <c>UI_Hotkeys</c>, which the key bindings import
-/// on their own, is left out; <see cref="LegacyConfigurationShapeTests"/> checks that the two classes declare the same properties.
+/// The properties of the XML configuration of the earlier versions of Tomb Editor, with the same names, types and defaults, so the tests read the old XML files
+/// through <see cref="XmlSerializer"/> exactly as those versions did and hold the defaults of the settings against the defaults of the old file. <c>UI_Hotkeys</c>,
+/// which the key bindings import on their own, is left out.
 /// </summary>
 [XmlRoot("Configuration")]
 public class LegacyConfigurationShape : ConfigurationBase

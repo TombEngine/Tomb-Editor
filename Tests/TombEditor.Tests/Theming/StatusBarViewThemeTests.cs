@@ -25,7 +25,7 @@ public class StatusBarViewThemeTests
         {
             DarkUiTestApplication.Install(Application.Current);
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

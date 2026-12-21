@@ -144,7 +144,7 @@ public partial class LegacyCommandContributorTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var timer = timerField.GetValue(editor) as DispatcherTimer ?? throw new InvalidOperationException("The autosave timer is not a DispatcherTimer.");
 
                 timer.IsEnabled = true;

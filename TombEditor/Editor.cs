@@ -68,7 +68,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -292,9 +292,6 @@ namespace TombEditor
             public bool UpdateToolbarLayout { get; internal set; } = false;
         }
         private bool _lastHighQualityLightPreview;
-
-        // The one configuration of the run: a change is applied to its properties and announced by ConfigurationChange.
-        public Configuration Configuration { get; }
 
         /// <summary>Gets the settings of the program, for the callers that reach them through the editor; new code takes <see cref="ISettings"/> by injection.</summary>
         public ISettings Settings { get; }
@@ -1015,7 +1012,7 @@ namespace TombEditor
 
         private void Editor_EditorEventRaised(IEditorEvent obj)
         {
-            // Apply the configuration to the timers and the watchers of the editor
+            // Apply the settings to the timers and the watchers of the editor
             if (obj is ConfigurationChangedEvent)
             {
                 _autoSave.ApplySettings();
@@ -1328,16 +1325,16 @@ namespace TombEditor
         private readonly IMessenger _messenger;
         private readonly INotificationService _notifications;
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ISettings settings, Level level)
-            : this(synchronizationContext, configuration, settings, level, CreateOwnServices())
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
+            : this(synchronizationContext, settings, level, CreateOwnServices())
         { }
 
-        private Editor(SynchronizationContext synchronizationContext, Configuration configuration, ISettings settings, Level level, IServiceProvider ownServices)
-            : this(synchronizationContext, configuration, settings, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>(),
+        private Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, IServiceProvider ownServices)
+            : this(synchronizationContext, settings, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>(),
                 ownServices.GetRequiredService<INotificationService>())
         { }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ISettings settings, Level level, ILevelSessionHost sessions, IMessenger messenger,
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, ILevelSessionHost sessions, IMessenger messenger,
             INotificationService notifications)
         {
 
@@ -1349,7 +1346,6 @@ namespace TombEditor
             _messenger = messenger;
             _notifications = notifications;
             RegisterServiceMessages();
-            Configuration = configuration;
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
             SectorColoringManager = new SectorColoringManager(this);
@@ -1375,9 +1371,9 @@ namespace TombEditor
             _messenger.UnregisterAll(this);
         }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ISettings settings, ILevelSessionHost sessions, IMessenger messenger,
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, ILevelSessionHost sessions, IMessenger messenger,
             INotificationService notifications)
-            : this(synchronizationContext, configuration, settings, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)), sessions, messenger, notifications)
+            : this(synchronizationContext, settings, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)), sessions, messenger, notifications)
         { }
 
         // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no

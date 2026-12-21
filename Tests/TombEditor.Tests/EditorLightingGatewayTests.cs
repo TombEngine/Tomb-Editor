@@ -786,7 +786,7 @@ public class EditorLightingGatewayTests
 
     private static Editor CreateEditor()
     {
-        return new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
+        return new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
     }
 
     private sealed class ImmediateSynchronizationContext : SynchronizationContext

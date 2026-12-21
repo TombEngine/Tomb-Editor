@@ -33,4 +33,20 @@ internal static class TestSettings
 
         return settings;
     }
+
+    /// <summary>
+    /// Makes settings at their defaults but one.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="descriptor">The setting.</param>
+    /// <param name="value">Its value.</param>
+    /// <returns>The settings.</returns>
+    public static ISettings With<T>(SettingDescriptor<T> descriptor, T value)
+    {
+        ISettings settings = Create();
+
+        settings.SetAsync(descriptor, value).Wait();
+
+        return settings;
+    }
 }
