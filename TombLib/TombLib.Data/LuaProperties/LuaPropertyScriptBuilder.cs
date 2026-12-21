@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Collections.Generic;
 using System.Text;
 using TombLib.Utils;
@@ -124,7 +126,7 @@ namespace TombLib.LuaProperties
 
         /// <summary>
         /// Generates a complete Lua script block for all Level 1 and Level 2 properties.
-        /// The output is a series of API calls separated by newlines.
+        /// The output is a series of API calls, each line ended by a line feed on every platform.
         /// </summary>
         /// <param name="globalMoveableProperties">Level 1 moveable properties: slot name -> container.</param>
         /// <param name="globalStaticProperties">Level 1 static properties: slot ID -> container.</param>
@@ -141,10 +143,10 @@ namespace TombLib.LuaProperties
             int propertyCount = 0;
             var sb = new StringBuilder();
 
-            sb.AppendLine("-- Auto-generated property assignment script");
-            sb.AppendLine();
-            sb.AppendLine("-- Level 1: Global object type properties");
-            sb.AppendLine();
+            AppendLine(sb, "-- Auto-generated property assignment script");
+            AppendLine(sb);
+            AppendLine(sb, "-- Level 1: Global object type properties");
+            AppendLine(sb);
 
             // Level 1: Global Moveable properties
             if (globalMoveableProperties != null)
@@ -153,7 +155,7 @@ namespace TombLib.LuaProperties
                 {
                     foreach (var prop in kvp.Value.GetAll())
                     {
-                        sb.AppendLine(BuildGlobalMoveableProperty(kvp.Key, prop.Key, prop.Value));
+                        AppendLine(sb, BuildGlobalMoveableProperty(kvp.Key, prop.Key, prop.Value));
                         propertyCount++;
                     }
                 }
@@ -166,15 +168,15 @@ namespace TombLib.LuaProperties
                 {
                     foreach (var prop in kvp.Value.GetAll())
                     {
-                        sb.AppendLine(BuildGlobalStaticProperty(kvp.Key, prop.Key, prop.Value));
+                        AppendLine(sb, BuildGlobalStaticProperty(kvp.Key, prop.Key, prop.Value));
                         propertyCount++;
                     }
                 }
             }
 
-            sb.AppendLine();
-            sb.AppendLine("-- Level 2: Instance properties");
-            sb.AppendLine();
+            AppendLine(sb);
+            AppendLine(sb, "-- Level 2: Instance properties");
+            AppendLine(sb);
 
             // Level 2: Instance Moveable properties
             if (instanceMoveableProperties != null)
@@ -186,7 +188,7 @@ namespace TombLib.LuaProperties
 
                     foreach (var prop in kvp.Value.GetAll())
                     {
-                        sb.AppendLine(BuildInstanceMoveableProperty(kvp.Key, prop.Key, prop.Value));
+                        AppendLine(sb, BuildInstanceMoveableProperty(kvp.Key, prop.Key, prop.Value));
                         propertyCount++;
                     }
                 }
@@ -202,15 +204,15 @@ namespace TombLib.LuaProperties
 
                     foreach (var prop in kvp.Value.GetAll())
                     {
-                        sb.AppendLine(BuildInstanceStaticProperty(kvp.Key, prop.Key, prop.Value));
+                        AppendLine(sb, BuildInstanceStaticProperty(kvp.Key, prop.Key, prop.Value));
                         propertyCount++;
                     }
                 }
             }
 
-            sb.AppendLine();
-            sb.AppendLine("-- Level 3: Materials");
-            sb.AppendLine();
+            AppendLine(sb);
+            AppendLine(sb, "-- Level 3: Materials");
+            AppendLine(sb);
 
             if (materialProperties != null)
             {
@@ -221,7 +223,7 @@ namespace TombLib.LuaProperties
 
                     foreach (var prop in kvp.Value.GetAll())
                     {
-                        sb.AppendLine(BuildMaterialProperty(kvp.Key, prop.Key, prop.Value));
+                        AppendLine(sb, BuildMaterialProperty(kvp.Key, prop.Key, prop.Value));
                         propertyCount++;
                     }
                 }
@@ -229,5 +231,9 @@ namespace TombLib.LuaProperties
 
             return new KeyValuePair<int, string>(propertyCount, sb.ToString());
         }
+
+        // The compiled level holds the script, so its lines end the same way wherever the level is compiled.
+        private static void AppendLine(StringBuilder script, string line = "")
+            => script.Append(line).Append('\n');
     }
 }
