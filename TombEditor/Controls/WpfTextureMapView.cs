@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Windows.Input;
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.WPF;
@@ -31,16 +32,16 @@ public class WpfTextureMapView : TextureMapBase
         set => base.VisibleTexture = value;
     }
 
-    protected override float TileSelectionSize => _editor.Configuration.TextureMap_TileSelectionSize;
-    protected override bool ResetAttributesOnNewSelection => _editor.Configuration.TextureMap_ResetAttributesOnNewSelection;
-    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Configuration.TextureMap_MouseWheelMovesTheTextureInsteadOfZooming;
-    protected override float NavigationSpeedKeyMove => _editor.Configuration.TextureMap_NavigationSpeedKeyMove;
-    protected override float NavigationSpeedKeyZoom => _editor.Configuration.TextureMap_NavigationSpeedKeyZoom;
-    protected override float NavigationSpeedMouseZoom => _editor.Configuration.TextureMap_NavigationSpeedMouseZoom;
-    protected override float NavigationSpeedMouseWheelZoom => _editor.Configuration.TextureMap_NavigationSpeedMouseWheelZoom;
-    protected override float NavigationMaxZoom => _editor.Configuration.TextureMap_NavigationMaxZoom;
-    protected override float NavigationMinZoom => _editor.Configuration.TextureMap_NavigationMinZoom;
-    protected override bool DrawSelectionDirectionIndicators => _editor.Configuration.TextureMap_DrawSelectionDirectionIndicators;
+    protected override float TileSelectionSize => _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
+    protected override bool ResetAttributesOnNewSelection => _editor.Settings.Get(TextureMapSettings.ResetAttributesOnNewSelection);
+    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Settings.Get(TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming);
+    protected override float NavigationSpeedKeyMove => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyMove);
+    protected override float NavigationSpeedKeyZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyZoom);
+    protected override float NavigationSpeedMouseZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseZoom);
+    protected override float NavigationSpeedMouseWheelZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseWheelZoom);
+    protected override float NavigationMaxZoom => _editor.Settings.Get(TextureMapSettings.NavigationMaxZoom);
+    protected override float NavigationMinZoom => _editor.Settings.Get(TextureMapSettings.NavigationMinZoom);
+    protected override bool DrawSelectionDirectionIndicators => _editor.Settings.Get(TextureMapSettings.DrawSelectionDirectionIndicators);
 
     private void OnEditorEventRaised(IEditorEvent obj)
     {

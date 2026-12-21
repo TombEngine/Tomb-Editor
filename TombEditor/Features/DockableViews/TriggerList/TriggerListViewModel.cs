@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -72,7 +73,7 @@ public partial class TriggerListViewModel : ObservableObject
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Configuration.UI_AutoSwitchSectorColoringInfo)
+        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
         _editor.SectorColoringManager.SetPriority(type);

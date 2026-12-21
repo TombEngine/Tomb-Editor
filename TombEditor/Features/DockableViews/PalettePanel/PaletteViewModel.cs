@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -59,7 +60,7 @@ public partial class PaletteViewModel : ObservableObject
 
     private void UpdateControlState()
     {
-        bool useTexture = _editor.Configuration.Palette_TextureSamplingMode;
+        bool useTexture = _editor.Settings.Get(UiStateSettings.PaletteTextureSamplingMode);
 
         IsTextureSamplingMode = useTexture;
         CanResetPalette = !useTexture;

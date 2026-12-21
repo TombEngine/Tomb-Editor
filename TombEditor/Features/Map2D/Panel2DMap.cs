@@ -8,8 +8,10 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -35,8 +37,8 @@ namespace TombEditor.Features.Map2D
             get { return _viewScale; }
             set
             {
-                value = Math.Min(value, _editor.Configuration.Map2D_NavigationMaxZoom);
-                value = Math.Max(value, _editor.Configuration.Map2D_NavigationMinZoom);
+                value = Math.Min(value, _editor.Settings.Get(Map2DSettings.NavigationMaxZoom));
+                value = Math.Max(value, _editor.Settings.Get(Map2DSettings.NavigationMinZoom));
                 _viewScale = value;
             }
         }
@@ -91,6 +93,7 @@ namespace TombEditor.Features.Map2D
         private Brush _roomsNormalBelowBrush;
         private Brush _roomsSelectedBrush;
         private Brush _roomsMovedBrush;
+        private Vector4 _backgroundColor;
         private Color _roomsSelectedColor;
 
         private static readonly Brush _roomsLockedBrush = CreateHatchBrush(Color.FromArgb(50, 20, 20, 20));
@@ -215,24 +218,26 @@ namespace TombEditor.Features.Map2D
 
             // Show message when displaying 2D map for the first time.
             if (obj is Editor.ModeChangedEvent)
-                if (_editor.Mode == EditorMode.Map2D && (_editor.Configuration.Map2D_ShowTimes < 3)) // Show up to 3 times to increase likelyhood of the user noticing.
+                if (_editor.Mode == EditorMode.Map2D && (_editor.Settings.Get(UiStateSettings.Map2DHintShownCount) < 3)) // Show up to 3 times to increase likelyhood of the user noticing.
                 {
                     _editor.SendMessage("Double click or Alt + click on the map to add or remove depth probe.\n" +
                         "Click and drag on the emptiness to start selection by area or use the middle mouse button.\n" +
                         "Selection can be changed using Ctrl or Shift. To copy rooms, press Ctrl while moving.", PopupType.Info);
 
-                    _editor.Configuration.Map2D_ShowTimes++;
+                    _ = _editor.Settings.SetAsync(UiStateSettings.Map2DHintShownCount, _editor.Settings.Get(UiStateSettings.Map2DHintShownCount) + 1);
                     _editor.ConfigurationChange();
                 }
         }
 
         private void UpdateBrushes()
         {
-            _roomsNormalBrush = _editor.Configuration.UI_ColorScheme.ColorFloor.ToWPFBrush(0.7f);
-            _roomsNormalBelowBrush = _editor.Configuration.UI_ColorScheme.Color2DRoomsBelow.ToWPFBrush(0.7f);
-            _roomsNormalAboveBrush = _editor.Configuration.UI_ColorScheme.Color2DRoomsAbove.ToWPFBrush(0.47f);
-            _roomsSelectedBrush = _editor.Configuration.UI_ColorScheme.ColorSelection.ToWPFBrush(0.7f);
-            _roomsMovedBrush = _editor.Configuration.UI_ColorScheme.Color2DRoomsMoved.ToWPFBrush(0.28f);
+            ColorScheme colors = ViewColorScheme.Read(_editor.Settings);
+            _roomsNormalBrush = colors.ColorFloor.ToWPFBrush(0.7f);
+            _roomsNormalBelowBrush = colors.Color2DRoomsBelow.ToWPFBrush(0.7f);
+            _roomsNormalAboveBrush = colors.Color2DRoomsAbove.ToWPFBrush(0.47f);
+            _roomsSelectedBrush = colors.ColorSelection.ToWPFBrush(0.7f);
+            _roomsMovedBrush = colors.Color2DRoomsMoved.ToWPFBrush(0.28f);
+            _backgroundColor = colors.Color2DBackground;
             _roomsSelectedColor = ((SolidColorBrush)_roomsSelectedBrush).Color;
 
             _depthBar?.UpdateBrushes();

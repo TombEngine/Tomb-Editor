@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF;
@@ -222,7 +223,7 @@ namespace TombEditor.Features.Map2D
                     if (IsControlDown)
                     { // Zoom
                         double relativeDeltaY = (position.Y - _lastMousePosition.Y) / ActualHeight;
-                        ViewScale *= (float)Math.Exp(_editor.Configuration.Map2D_NavigationSpeedMouseZoom * relativeDeltaY);
+                        ViewScale *= (float)Math.Exp(_editor.Settings.Get(Map2DSettings.NavigationSpeedMouseZoom) * relativeDeltaY);
                         InvalidateVisual();
                     }
                     else
@@ -302,7 +303,7 @@ namespace TombEditor.Features.Map2D
             base.OnMouseWheel(e);
 
             Vector2 fixedPointInWorld = FromVisualCoord(e.GetPosition(this));
-            ViewScale *= (float)Math.Exp(e.Delta * _editor.Configuration.Map2D_NavigationSpeedMouseWheelZoom);
+            ViewScale *= (float)Math.Exp(e.Delta * _editor.Settings.Get(Map2DSettings.NavigationSpeedMouseWheelZoom));
             MoveToFixedPoint(e.GetPosition(this), fixedPointInWorld);
             e.Handled = true;
         }

@@ -2,6 +2,7 @@
 
 using System.Windows.Controls;
 using TombEditor.Controls;
+using TombEditor.Settings;
 using TombLib.Rendering;
 using TombLib.Wad;
 
@@ -33,7 +34,7 @@ public partial class ItemBrowserView : UserControl
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
         else if (editorEvent is Editor.ChosenItemsChangedEvent && Editor.Instance.GetFirstWadObject() is not null)
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
@@ -41,7 +42,7 @@ public partial class ItemBrowserView : UserControl
     public void InitializeRendering()
     {
         _panelItem.InitializePreview();
-        _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
     }
 
     public void FocusSearch() => ItemsCombo.OpenAndFocusSearch();

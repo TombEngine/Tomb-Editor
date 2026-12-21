@@ -76,7 +76,7 @@ public partial class TexturePanelViewModel : ObservableObject
                 return;
             if (_suppressEditorSync)
                 return;
-            _editor.Configuration.TextureMap_TileSelectionSize = TileSelectionSize.Wrap(value);
+            _ = _editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Wrap(value));
             _editor.ConfigurationChange();
         }
     }
@@ -160,8 +160,8 @@ public partial class TexturePanelViewModel : ObservableObject
         _editor.EditorEventRaised += OnEditorEventRaised;
 
         // Start from the configured tile size instead of the field default.
-        if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
-            _selectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+        if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
+            _selectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
 
         AddTextureCommand = HostedCommands.GetCommand("AddTexture", _editor);
 
@@ -249,12 +249,12 @@ public partial class TexturePanelViewModel : ObservableObject
 
         if (obj is Editor.ConfigurationChangedEvent cfg)
         {
-            if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
+            if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
             {
                 _suppressEditorSync = true;
                 try
                 {
-                    SelectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+                    SelectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
                 }
                 finally { _suppressEditorSync = false; }
             }

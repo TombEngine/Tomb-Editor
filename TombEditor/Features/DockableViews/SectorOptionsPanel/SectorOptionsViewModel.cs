@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -129,13 +130,13 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     private void SetButtonColors()
     {
-        FloorColor = _editor.Configuration.UI_ColorScheme.ColorFloor;
-        BoxColor = _editor.Configuration.UI_ColorScheme.ColorBox;
-        NotWalkableColor = _editor.Configuration.UI_ColorScheme.ColorNotWalkable;
-        MonkeyswingColor = _editor.Configuration.UI_ColorScheme.ColorMonkey;
-        DeathColor = _editor.Configuration.UI_ColorScheme.ColorDeath;
-        PortalColor = _editor.Configuration.UI_ColorScheme.ColorPortal;
-        WallColor = _editor.Configuration.UI_ColorScheme.ColorWall;
+        FloorColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Floor);
+        BoxColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Box);
+        NotWalkableColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.NotWalkable);
+        MonkeyswingColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Monkey);
+        DeathColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Death);
+        PortalColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Portal);
+        WallColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Wall);
 
         FloorIconSource = GetContrastAwareIcon(FloorColor, FloorIcon, FloorIconNegative);
         CeilingIconSource = GetContrastAwareIcon(FloorColor, CeilingIcon, CeilingIconNegative);
@@ -175,7 +176,7 @@ public partial class SectorOptionsViewModel : ObservableObject
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Configuration.UI_AutoSwitchSectorColoringInfo)
+        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
         _editor.SectorColoringManager.SetPriority(type);

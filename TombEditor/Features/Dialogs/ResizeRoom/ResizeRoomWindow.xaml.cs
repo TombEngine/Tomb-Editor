@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Windows;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
@@ -36,7 +37,7 @@ public partial class ResizeRoomWindow : DialogView
         if (e.NewValue is ResizeRoomWindowViewModel newVm)
         {
             gridControl.Room = newVm.Room;
-            gridControl.ColorScheme = newVm.Editor.Configuration.UI_ColorScheme;
+            gridControl.ColorScheme = ViewColorScheme.Read(newVm.Editor.Settings);
             SyncFromViewModel(newVm);
             gridControl.InvalidateVisual();
 

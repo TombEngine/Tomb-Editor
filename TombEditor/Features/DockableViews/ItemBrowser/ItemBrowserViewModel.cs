@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -120,7 +121,7 @@ public partial class ItemBrowserViewModel : ObservableObject
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         bool hideInternalObjectsChanged = obj is Editor.ConfigurationChangedEvent &&
-                                          _editor.Configuration.RenderingItem_HideInternalObjects != _hideInternalObjects;
+                                          _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects) != _hideInternalObjects;
 
         if (obj is Editor.LoadedWadsChangedEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.InitEvent
             || hideInternalObjectsChanged)
@@ -148,7 +149,7 @@ public partial class ItemBrowserViewModel : ObservableObject
         }
 
         if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
-            ShowFromWad = _editor.Configuration.RenderingItem_ShowMultipleWadsPrompt;
+            ShowFromWad = _editor.Settings.Get(ItemPreviewSettings.ShowMultipleWadsPrompt);
     }
 
     private void RebuildList()
@@ -164,7 +165,7 @@ public partial class ItemBrowserViewModel : ObservableObject
 
             var previousObject = SelectedItem?.WadObject ?? _editor.GetFirstWadObject();
             var gameVersion = settings.GameVersion;
-            var hideInternal = _editor.Configuration.RenderingItem_HideInternalObjects;
+            var hideInternal = _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects);
             _hideInternalObjects = hideInternal;
 
             Items.Clear();
