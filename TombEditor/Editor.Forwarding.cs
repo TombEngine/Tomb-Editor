@@ -18,8 +18,8 @@ namespace TombEditor;
 
 // The state and the notices that moved out of the editor into services: the ones of the level session, and the notifications and the mode and tool of the program. The members
 // here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
-// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change
-// comes back as an echo.
+// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
+// other way, so no change comes back as an echo.
 public partial class Editor
 {
     private ISelectionService? _selection;
