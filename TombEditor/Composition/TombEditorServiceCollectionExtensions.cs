@@ -122,6 +122,9 @@ public static class TombEditorServiceCollectionExtensions
         services.AddTombEditorNotifications();
         services.AddLevelSessionServices();
 
+        // The settings of the editor, app-wide; the program registers the host that it started before it built the container, so this adds only what is missing.
+        services.AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve);
+
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);

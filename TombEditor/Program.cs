@@ -82,26 +82,28 @@ public static class Program
 
         var exitCode = BatchExitCode.Success;
         var initialEvents = new List<LogEventInfo>();
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-        configuration.EnsureDefaults();
-        configuration.MigrateLegacyColorTheme();
-        configuration.MigrateLegacyBrightness();
+        // The settings live in their own files beside the old XML configuration, whose folder GetDefaultPath makes (and fills from an old install). The first start
+        // imports the XML once and leaves it as it is; the editor reads the settings through the configuration that the bridge fills.
+        string legacyConfigurationFile = new Configuration().GetDefaultPath();
+        using var settingsHost = StartSettings(legacyConfigurationFile, initialEvents);
+        using var settingsBridge = new ConfigurationSettingsBridge(settingsHost);
+        var configuration = settingsBridge.Configuration;
 
-        // The keys of the XML configuration move to the file of the key bindings once, before anything rewrites the XML (the theme store and the first save do). From here on that file is the
-        // only store of the keys: nothing reads or writes UI_Hotkeys any more, and the element stays in the XML only so that an older version finds its keys.
+        // The keys of the XML configuration move to the file of the key bindings once. From here on that file is the only store of the keys: nothing reads or writes
+        // UI_Hotkeys any more, and the XML stays as it is, so that an older version finds its keys.
         if (!doBatchCompile)
-            HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
+            HotkeyMigrationStartup.RunWhenMissing(legacyConfigurationFile, TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
 
         // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
-        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        // The choice lives in the configuration: a switch of the picker sets the id and saves the settings.
         var themeStore = ThemeSelectionStore.FromDelegates(
             () => configuration.UI_ColorTheme,
             (id, _) =>
             {
                 configuration.UI_ColorTheme = id;
-                configuration.SaveTry();
+                settingsBridge.Save();
 
                 return ValueTask.CompletedTask;
             });
@@ -113,13 +115,13 @@ public static class Program
             NickelonyThemeBridge.EnsureRegistered);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddSingleton(settingsHost);
         services.AddTombEditor();
         ServiceLocator.Configure(services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServiceScopes }));
 
         if (configuration.Editor_AllowMultipleInstances || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
             using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
-            configuration.SaveTry();
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
             ConfigureExceptionHandling(application, log, messages, batchReport);
@@ -129,6 +131,7 @@ public static class Program
 
             using var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
                 ServiceLocator.ResolveService<INotificationService>());
+            settingsBridge.Attach(editor);
 
             if (batchFile is not null && batchReport is not null)
             {
@@ -139,6 +142,7 @@ public static class Program
             else
             {
                 RunEditor(application, editor, startFile, log, messages);
+                settingsBridge.Save();
             }
         }
         else if (startFile is not null)
@@ -155,6 +159,21 @@ public static class Program
 
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
+    }
+
+    // The settings are read before the logging is set up, so what the import of the old configuration reports goes to the list of the early events.
+    private static TombEditorSettingsHost StartSettings(string legacyConfigurationFile, List<LogEventInfo> initialEvents)
+    {
+        var files = TombEditorSettingsFiles.InFolder(Path.GetDirectoryName(legacyConfigurationFile) ?? SuiteUserData.GetToolFolder(SuiteUserData.TombEditor));
+        var host = TombEditorSettingsHost.Start(files, LegacyThemeChoice.Resolve, post: ConfigurationSettingsBridge.PostToApplication);
+
+        foreach (string problem in host.Import.Problems)
+            initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), "The import of the old configuration: " + problem));
+
+        if (host.Import is { FileFound: true, AlreadyDone: false })
+            initialEvents.Add(new LogEventInfo(LogLevel.Info, nameof(TombEditorSettingsHost), $"The old configuration \"{files.LegacyConfigurationFile}\" was imported: {host.Import.Imported} settings."));
+
+        return host;
     }
 
     private static string? GetStartFile(string[] args)

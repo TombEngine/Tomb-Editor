@@ -137,3 +137,18 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Tomb Editor settings on the workbench settings (slice H part 1)
+- NOTES-P35-H1.md, "Check on Windows". The settings live in `TombEditorSettings.json` and `TombEditorState.json`
+  beside the old `TombEditorConfiguration.xml`, which is imported once (`LegacyImport.txt` records it) and never written.
+- Import of a real user's `TombEditorConfiguration.xml`: copy one from an old install (changed layout, colours, window
+  places, a non-default theme) into `%AppData%\TombEditor\TombEditor\`, delete the two JSON files and
+  `LegacyImport.txt`, start: Options shows the old values, windows open where they were, layout, toolboxes and theme
+  are kept, the XML file's hash is unchanged, the start log lists any skipped value; a second start imports nothing.
+- Start-up with no old file and no settings: defaults, no error, `LegacyImport.txt` written.
+- Options dialog unchanged: change options on each page, OK, they apply at once; after closing, the JSON holds them
+  and a restart shows them.
+- Watcher reload: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the editor
+  runs; it applies within a second or two. The theme picker saves `theme.colorTheme`; recent files reach
+  `state.recentLevelFiles` at exit.
+- Run `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests`, `ColorThemeMigrationTests` and `KeyBindings/*`.

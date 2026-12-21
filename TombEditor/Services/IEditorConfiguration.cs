@@ -3,7 +3,8 @@
 namespace TombEditor.Services;
 
 /// <summary>
-/// The configuration of the editor. It is the XML configuration until the settings move to their own store.
+/// The configuration of the editor: an object that <c>ConfigurationSettingsBridge</c> fills from the settings (<see cref="TombLib.Workbench.Settings.ISettings"/>) and
+/// saves back into them.
 /// </summary>
 public interface IEditorConfiguration
 {

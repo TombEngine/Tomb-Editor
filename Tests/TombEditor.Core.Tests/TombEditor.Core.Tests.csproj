@@ -9,6 +9,9 @@
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Settings/Fixtures/*.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
   </ItemGroup>
 </Project>
