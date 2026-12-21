@@ -67,3 +67,64 @@ The four apps were started together on fresh user data folders, their windows re
 run used its own API: the runs loaded the `net10.0-windows` build; with `TOMBEDITOR_VK_VALIDATION` unset,
 `SelectionMaskTests` passes on DX11 and OpenGL and is skipped on Vulkan; an unknown name in `TOMBEDITOR_RHI` fails.
 
+
+## 4. The tests that failed in run 3
+
+Release build, primary monitor at 100 percent. 77 of 80 passed: ScriptingStudio `DockPanelMenuIconTests` 4 of 4, the
+WadTool.Tests set 17 of 18, the TombEditor.Tests set 56 of 58. The new `ConversionResultReporterTests`,
+`AnimationToolWindowDiscardTests` and `SectorTriggerPlacesTests` passed. `ToolBarSeparatorTests` passed at 100 percent;
+at 125 percent it was not run (the owner has to change the scale). Still failing:
+
+4.1. TombEditor.Tests `FirstLevelWalkthroughTests.TheWalkthroughBuildsChecksAndCompilesTheLevel_AndEveryCallAnswersAnd`
+`LeavesTheUndoStepsAsTheDocumentShows`: "Assert.AreEqual failed. Expected:<21>. Actual:<22>. level.compile (line 379)
+made no undo step." A later point than in run 3. Also in the full run. Cause (from reading): a stale expectation in the
+test. The document says that the compile makes one step when it fills in missing settings, but the test's list of
+commands without an undo step still names the compile.
+
+4.2. TombEditor.Tests `PortalWindowViewModelTests.OkIsOneStepNamedAfterTheWindow_ThatRestoresTheEffectAndTheReflections_`
+`AndRedoesThem`: "Assert.IsFalse failed.", line 31, `string.IsNullOrEmpty(viewModel.Title)`. Fails in the small run and
+passes in the full run, so it depends on the tests before it. Guess: the texts of the localization are not loaded yet.
+
+4.3. WadTool.Tests `MeshListSearchBoxTests.TheMeshListSearchIsASearchBoxThatSubmitsTheSearchAndKeepsEscapeForTheDialog`:
+"Assert.AreEqual failed. Expected:<SearchText>. Actual:<Tree.SearchText>." Also in the full run. Cause (from reading):
+the test expects the old binding path of the text.
+
+## 5. Every test project
+
+Release, Vulkan, `TOMBEDITOR_VK_VALIDATION=1`, three processes side by side; ScriptingStudio in three parts by class.
+
+| Project | Passed | Failed | Skipped | Total |
+| --- | --- | --- | --- | --- |
+| DarkUI.WPF.Tests | 608 | 0 | 0 | 608 |
+| SoundTool.Tests | 140 | 0 | 0 | 140 |
+| TombEditor.Core.Tests | 425 | 0 | 0 | 425 |
+| TombEditor.Tests | 2070 | 2 | 0 | 2072 |
+| TombIDE.Core.Tests | 2716 | 0 | 1 | 2717 |
+| TombIDE.ScriptingStudio.Tests | 1211 | 3 | 2 | 1216 |
+| TombIDE.Tests | 330 | 0 | 0 | 330 |
+| TombLib.Data.Tests | 106 | 0 | 0 | 106 |
+| TombLib.Rendering.Graphics.Tests | 60 | 0 | 4 | 64 |
+| TombLib.Scripting.Tests | 1385 | 0 | 1 | 1386 |
+| TombLib.Scripting.Wpf.Tests | 443 | 0 | 2 | 445 |
+| TombLib.Tests | 1218 | 0 | 0 | 1218 |
+| TombLib.Theming.Wpf.Tests | 200 | 0 | 0 | 200 |
+| TombLib.Workbench.Tests | 463 | 0 | 0 | 463 |
+| WadTool.Core.Tests | 32 | 0 | 0 | 32 |
+| WadTool.Tests | 386 | 2 | 0 | 388 |
+
+Seven failures: 4.1, 4.3, and these. No golden differs and none was written; the working tree was clean after the run.
+
+5.1. TombEditor.Tests `WpfTextureMapViewTests.MissingTextureOverlayKeepsTheReplacementMessageInsideTheMap`:
+"Assert.AreEqual failed. Expected:<Collapsed>. Actual:<Visible>.", line 77: after another texture is chosen, the message
+about the missing one is still visible. Fails alone too, twice of two. Guess: `ResetVisibleTexture` calls only
+`InvalidateVisual`, and the `UpdateLayout` of the test does not get as far as `UpdateEmptyState`. In the app the message
+may then go one layout pass later; not seen by hand.
+
+5.2. WadTool.Tests `WadToolAgentSwitchTests.TheWindowThatServesStopsAsSoonAsTheFileSaysOff_WithoutAnyCallOfAnAgent`:
+"Assert.IsFalse failed. The watcher of the file stopped the bridge." Passed alone, twice of two (21 of 21). Guess: the
+file watcher was late with three test processes running.
+
+5.3. TombIDE.ScriptingStudio.Tests `LayoutTests`, three tests: `TheLayoutsOfTheUserSurviveARestartAndTheBuiltInOnesAre`
+`SeededAgain`, `EveryPaneOfTheLayoutsIsOfferedWithATitleAndAnEmptyState`, `ASavedPanelText_DoesNotKeepTheTitlesOf`
+`AnotherLanguage`: "Assert.IsTrue failed. The WPF test did not complete." The class passed alone, twice of two (15 of
+15). Guess: a timeout under load.
