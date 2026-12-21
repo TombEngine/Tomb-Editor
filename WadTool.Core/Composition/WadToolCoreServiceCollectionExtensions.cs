@@ -1,0 +1,43 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombLib.Workbench.DependencyInjection;
+using WadTool.Sessions;
+
+namespace WadTool.Composition;
+
+/// <summary>
+/// Registers the parts of WadTool that need no user interface: the messenger, and the workspace with the session of each open wad.
+/// </summary>
+/// <remarks>
+/// Every registration uses TryAdd, so a caller (a test) can register its own first. The state of a wad is scoped: it is resolved from <see cref="WadSession.Services"/>, never from the
+/// root, so build the provider with scope validation in debug builds and tests.
+/// </remarks>
+public static class WadToolCoreServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the messenger of WadTool: one strong-reference messenger for the whole run, through which the services announce what changed. Nobody uses the static default of the
+    /// toolkit. A recipient registers in its constructor and unregisters when it ends, because a strong messenger keeps it alive until then.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddWadToolMessenger(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IMessenger>(static _ => new StrongReferenceMessenger());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the workspace (one for the program) and the session of an open wad (one per wad), which the services of the session take for their wad.
+    /// </summary>
+    /// <param name="services">The service collection, with the messenger of <see cref="AddWadToolMessenger"/>.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddWadSessionServices(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IWadWorkspace, WadWorkspace>();
+        services.AddSessionSlot<WadSession>();
+
+        return services;
+    }
+}
