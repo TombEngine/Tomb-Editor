@@ -86,6 +86,24 @@ public sealed class WadDocumentStateTests
     }
 
     [TestMethod]
+    public void AWadNeedsASave_WhenItHasUnsavedChangesOrNoFile()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        var untitled = WadDocumentState.Of(workspace.Open(WadArea.Destination, new Wad2 { FileName = string.Empty }));
+        var loaded = WadDocumentState.Of(workspace.Open(WadArea.Source, new Wad2 { FileName = "loaded.wad2" }));
+
+        Assert.IsTrue(untitled.NeedsSave, "A wad without a file needs a save even without changes.");
+        Assert.IsFalse(loaded.NeedsSave);
+
+        loaded.MarkUnsaved();
+        Assert.IsTrue(loaded.NeedsSave);
+
+        loaded.MarkSaved();
+        Assert.IsFalse(loaded.NeedsSave);
+    }
+
+    [TestMethod]
     public void TheStateOfAWadExistsOnlyInTheSessionOfAWad()
     {
         using ServiceProvider services = CoreServices.Create();

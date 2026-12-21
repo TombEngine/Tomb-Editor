@@ -214,7 +214,7 @@ public sealed class WadFileService
         if (discardUnsavedChanges || _workspace.Destination is not { Wad.WadIsEmpty: false } destination)
             return;
 
-        if (WadDocumentState.Of(destination).HasUnsavedChanges || string.IsNullOrEmpty(destination.Wad.FileName))
+        if (WadDocumentState.Of(destination).NeedsSave)
             throw new InvalidOperationException("The destination wad has unsaved changes. Save it with wad.save first, or run the command again with discardUnsavedChanges after the user agreed to lose them.");
     }
 }

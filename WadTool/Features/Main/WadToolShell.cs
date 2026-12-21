@@ -125,7 +125,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Gets a value indicating whether the destination has changes that can be saved, or no file yet.</summary>
     public bool CanSave
-        => _workspace.Destination is { } destination && (WadDocumentState.Of(destination).HasUnsavedChanges || string.IsNullOrEmpty(destination.Wad.FileName));
+        => _workspace.Destination is { } destination && WadDocumentState.Of(destination).NeedsSave;
 
     /// <summary>Gets a value indicating whether the destination can be saved under another file name.</summary>
     public bool CanSaveAs
@@ -638,7 +638,7 @@ public sealed class WadToolShell : IDisposable
     {
         if (_workspace.Destination is not { } destination)
             _saveAsLatched = false;
-        else if (string.IsNullOrEmpty(destination.Wad.FileName) || WadDocumentState.Of(destination).HasUnsavedChanges)
+        else if (WadDocumentState.Of(destination).NeedsSave)
             _saveAsLatched = true;
     }
 }

@@ -43,6 +43,10 @@ public sealed class WadDocumentState
     public string? FileName
         => string.IsNullOrEmpty(Session.Wad.FileName) ? null : Session.Wad.FileName;
 
+    /// <summary>Gets a value indicating whether saving the wad would keep work that its file does not hold: it has unsaved changes, or no file yet.</summary>
+    public bool NeedsSave
+        => HasUnsavedChanges || FileName is null;
+
     /// <summary>Gets the document state of a wad session.</summary>
     /// <param name="session">The session.</param>
     /// <returns>The state, which the session makes at the first call.</returns>

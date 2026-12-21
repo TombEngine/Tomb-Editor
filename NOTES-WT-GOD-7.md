@@ -140,10 +140,9 @@ Appended to `docs/windows-checks.md` ("WadTool without the tool object (WT-GOD-7
 ## Duplicates and choices
 
 - `TestWads` is one piece for both test hosts rather than the same members on each.
-- The rule "unsaved changes or no file yet" is written three times: `WadToolShell.CanSave`, the shell's Save As latch,
-  and `WadFileService.RequireCanReplaceDestination` (which adds "not empty"). Each read `IWadDocument` or the document
-  state before; a property of `WadDocumentState` could hold it. Left as it is: it is outside the deletion and the
-  latch differs on purpose (it stays set while a destination exists).
+- The rule "unsaved changes or no file yet" is one property, `WadDocumentState.NeedsSave`, read by
+  `WadToolShell.CanSave`, the shell's Save As latch (which stays set while a destination exists) and
+  `WadFileService.RequireCanReplaceDestination` (which adds "not empty").
 - Tomb Editor's animated texture context is a separate piece on purpose: it works on the level's textures and
   sets, through the editor's services; the window and the painter are already shared in TombLib.WPF.
 - TombIDE has no counterpart of these facades or of the animated texture editor; nothing was taken from it.
