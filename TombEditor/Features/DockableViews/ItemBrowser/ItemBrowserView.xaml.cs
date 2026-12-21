@@ -55,9 +55,6 @@ public partial class ItemBrowserView : UserControl
 
     private void OnSelectedItemChanged(object? sender, IWadObject? wadObject)
     {
-        if (wadObject is null)
-            return;
-
         // For WadMoveable we delegate to WadObjectRenderHelper so Lara skin/joints are stitched
         // together correctly.
         if (wadObject is WadMoveable moveable && Editor.Instance.Level?.Settings is { } settings)

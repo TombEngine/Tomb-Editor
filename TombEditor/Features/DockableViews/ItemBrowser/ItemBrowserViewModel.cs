@@ -159,6 +159,7 @@ public partial class ItemBrowserViewModel : ObservableObject
             if (_editor.Level?.Settings is not { } settings)
             {
                 Items.Clear();
+                SelectedItem = null;
                 return;
             }
 

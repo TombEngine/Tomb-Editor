@@ -125,7 +125,10 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
             Geometries.Clear();
 
             if (_editor.Level?.Settings is not { } settings)
+            {
+                SelectedGeometry = null;
                 return;
+            }
 
             var gameVersion = settings.GameVersion;
             foreach (var geo in settings.ImportedGeometries
