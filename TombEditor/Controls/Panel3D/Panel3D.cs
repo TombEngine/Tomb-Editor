@@ -468,6 +468,12 @@ namespace TombEditor.Controls.Panel3D
             OnMouseMoved(e.Button, e.Location);
         }
 
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            ClearGizmoHover(_gizmo);
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);

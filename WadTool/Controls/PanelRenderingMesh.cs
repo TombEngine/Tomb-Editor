@@ -560,6 +560,12 @@ public class PanelRenderingMesh : RenderingPanel
             Invalidate();
     }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);

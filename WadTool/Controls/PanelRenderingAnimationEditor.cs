@@ -276,6 +276,12 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     /// <summary>Raised while the pointer moves with the left button held (e.g. a gizmo drag).</summary>
     public event EventHandler? PointerDragged;
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);

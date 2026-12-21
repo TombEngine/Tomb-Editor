@@ -269,6 +269,13 @@ public class PanelRenderingStaticEditor : RenderingPanel
         return $"Position: {StaticPosition}\nRotation: {StaticRotation.X * (180 / Math.PI)}\nScale: {StaticScale}";
     }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+        ClearGizmoHover(_gizmoLight);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);

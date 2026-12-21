@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.Services;
 using TombLib.WPF.Input;
@@ -56,6 +57,13 @@ public partial class RenderingPanel
 
     protected virtual void OnMouseEnter(EventArgs e) { }
     protected virtual void OnMouseLeave(EventArgs e) { }
+
+    protected void ClearGizmoHover(BaseGizmo? gizmo)
+    {
+        // A captured drag can continue outside the viewport.
+        if (gizmo?.GizmoUpdateHoverEffect(null) == true)
+            Invalidate();
+    }
     protected virtual void OnMouseMove(PointerEventArgs e) { }
     protected virtual void OnMouseWheel(PointerEventArgs e) { }
     protected virtual void OnMouseDown(PointerEventArgs e) => MouseDown?.Invoke(this, e);

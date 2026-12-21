@@ -189,6 +189,12 @@ public class PanelRenderingSkeleton : RenderingPanel
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
     }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);

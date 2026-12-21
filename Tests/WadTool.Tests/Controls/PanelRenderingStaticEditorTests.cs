@@ -67,6 +67,8 @@ public sealed class PanelRenderingStaticEditorTests
                 panel.Invalidate();
                 SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+                // Leaving the viewport clears hover without releasing the captured handle.
+                SendMessage(panel.Handle, 0x02A3, 0, 0);
                 first.Position = Vector3.Zero;
                 panel.StaticPosition = Vector3.Zero;
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 20));
