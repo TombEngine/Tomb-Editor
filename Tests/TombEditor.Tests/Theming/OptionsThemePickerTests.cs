@@ -21,22 +21,12 @@ namespace TombEditor.Tests.Theming;
 
 /// <summary>
 /// The theme picker in the options window: the "User interface" tab opens with it, selecting a theme previews it and stores
-/// nothing, Apply and OK store the id in the settings, Cancel and closing show the stored theme again. The view color scheme has a tab of its own, and the
-/// brightness and button highlight rows are gone.
+/// nothing, Apply and OK store the id in the settings, Cancel and closing show the stored theme again. The view color scheme has a tab of its own.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class OptionsThemePickerTests
 {
-    // The view colors in the order of the tab: the 27 colors of the scheme after the preset.
-    private static readonly string[] s_viewColors =
-    [
-        "ColorSelection", "Color3DBackground", "Color2DBackground", "ColorFlipRoom", "ColorPortal", "ColorPortalEffect", "ColorPortalFace", "ColorFloor",
-        "ColorBorderWall", "ColorWall", "ColorWallLower", "ColorWallUpper", "ColorTrigger", "ColorMonkey", "ColorClimb", "ColorBox", "ColorDeath",
-        "ColorNotWalkable", "ColorBeetle", "ColorTriggerTriggerer", "ColorForceSolidFloor", "ColorIllegalSlope", "ColorSeamCrack", "ColorSlideDirection", "Color2DRoomsAbove",
-        "Color2DRoomsBelow", "Color2DRoomsMoved"
-    ];
-
     [TestCleanup]
     public void RestoreDark()
         => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
@@ -69,20 +59,9 @@ public class OptionsThemePickerTests
             Assert.AreEqual("View colors", tab.Header);
             Assert.AreEqual("Color scheme", group.Header);
             Assert.AreEqual(OptionKind.ColorSchemePreset, group.Items[0].Kind);
-            CollectionAssert.AreEqual(s_viewColors, group.Items.Skip(1).Select(static item => item.ConfigName).ToArray());
+            // The colors of the view in the order of the scheme, after the preset.
+            CollectionAssert.AreEqual(ThemeSettings.ViewColors.Select(static color => (SettingDescriptor)color.Descriptor).ToArray(), group.Items.Skip(1).Select(static item => item.Setting).ToArray());
             Assert.IsTrue(group.Items.Skip(1).All(static item => item.Kind == OptionKind.Color));
-        });
-    }
-
-    [TestMethod]
-    public void NoTabHasTheBrightnessOrTheButtonHighlight()
-    {
-        Run((_, _, window) =>
-        {
-            var names = window.Tabs.SelectMany(static tab => tab.AllItems).Select(static item => item.ConfigName).ToList();
-
-            CollectionAssert.DoesNotContain(names, "UI_FormColor_Brightness");
-            CollectionAssert.DoesNotContain(names, "UI_FormColor_ButtonHighlight");
         });
     }
 
@@ -220,7 +199,7 @@ public class OptionsThemePickerTests
             (_, _, window) =>
             {
                 int userInterface = window.Tabs.IndexOf(window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker)));
-                OptionItem selection = window.Tabs[userInterface + 1].AllItems.Single(item => item.ConfigName == "ColorSelection");
+                OptionItem selection = window.Tabs[userInterface + 1].AllItems.Single(item => item.Setting == ThemeSettings.Selection);
 
                 window.ThemePicker.SelectedItem = window.ThemePicker.Items.Single(item => item.Id == "darkui.black");
                 selection.Value = Color.FromRgb(1, 2, 3);

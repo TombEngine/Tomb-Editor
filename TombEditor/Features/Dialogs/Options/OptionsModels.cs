@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Dialogs.Options
 {
@@ -24,23 +25,27 @@ namespace TombEditor.Features.Dialogs.Options
         ComboWithBool,
         BoolRow,
 
-        /// <summary>The theme picker of the application; it has no configuration property, the picker stores its own choice.</summary>
+        /// <summary>The theme picker of the application; it has no setting of its own, the picker stores its own choice.</summary>
         ThemePicker,
 
-        /// <summary>The page of the file types of the suite; it has no configuration property, its model keeps its own state.</summary>
+        /// <summary>The page of the file types of the suite; it has no setting, its model keeps its own state.</summary>
         FileTypes,
 
-        /// <summary>The AI agents of Tomb Editor, which live in the agent settings of the suite and not in a configuration property.</summary>
+        /// <summary>The AI agents of Tomb Editor, which live in the agent settings of the suite and not in a setting of the editor.</summary>
         Agents
     }
 
     /// <summary>
-    /// A single configurable option. <see cref="ConfigName"/> names the setting the value is read from / written to: the name the setting had in the old
-    /// configuration file, or the name of a field of the color scheme for a color of the view.
+    /// A single configurable option.
     /// </summary>
     public partial class OptionItem : ObservableObject
     {
-        public string ConfigName { get; init; } = string.Empty;
+        /// <summary>
+        /// Gets the setting the value is read from and written to, or <see langword="null"/> for a row whose model keeps its own state (the theme picker, the
+        /// preset of the view colors, the file types, the agents) or that only holds the options of its <see cref="Children"/>.
+        /// </summary>
+        public SettingDescriptor? Setting { get; init; }
+
         public OptionKind Kind { get; init; }
         public string Label { get; init; } = string.Empty;
         public string? Suffix { get; init; }
