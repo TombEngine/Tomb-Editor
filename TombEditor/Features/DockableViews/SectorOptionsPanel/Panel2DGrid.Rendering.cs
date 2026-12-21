@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Media;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -84,10 +85,10 @@ public partial class Panel2DGrid
             Vector4 color = editor.Configuration.UI_ColorScheme.ColorSelection;
             SectorRegion region = editor.SelectedSectors.Region;
 
-            if (region.IsWholeRectangle)
+            if (region.IsWholeRectangle && !region.HasHalves)
                 dc.DrawRectangleInside(resources.GetPen(color, 2.0), ToVisualCoord(region.Bounds));
             else
-                DrawRegion(dc, region, color, resources);
+                DrawRegion(dc, region, room, color, resources);
         }
 
         if (editor.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
@@ -97,20 +98,33 @@ public partial class Panel2DGrid
         }
     }
 
-    // A selection of another shape: a light fill over its sectors, so the holes read at once, and the outline along its border, inside the selected sectors as for a rectangle.
-    private void DrawRegion(DrawingContext dc, SectorRegion region, Vector4 color, SectorTileRenderer.Resources resources)
+    // A selection of another shape or with halves: a light fill over its sectors, so the holes read at once, and the outline along its border, inside the selected sectors as for a
+    // rectangle. A half is filled and outlined as its triangle; the floor and the ceiling halves look the same.
+    private void DrawRegion(DrawingContext dc, SectorRegion region, Room room, Vector4 color, SectorTileRenderer.Resources resources)
     {
         const double OutlineThickness = 2.0;
         double thickness = Math.Min(OutlineThickness, GetGridStep() / 2.0);
         var fill = new StreamGeometry();
         var outline = new StreamGeometry();
+        var halves = new StreamGeometry();
 
         using (StreamGeometryContext fillContext = fill.Open())
         using (StreamGeometryContext outlineContext = outline.Open())
+        using (StreamGeometryContext halvesContext = halves.Open())
         {
-            foreach (VectorInt2 sector in region.SectorsWidened())
+            foreach (SectorCell cell in region.Resolve(room).Cells)
             {
+                VectorInt2 sector = cell.Position;
                 Rect tile = ToVisualCoord(new RectangleInt2(sector, sector));
+
+                if (cell.Part.IsHalf)
+                {
+                    Point[] triangle = HalfTriangle(tile, cell.Part.Corner);
+                    AddPolygon(fillContext, triangle, isStroked: false);
+                    AddPolygon(halvesContext, triangle, isStroked: true);
+                    continue;
+                }
+
                 AddRectangle(fillContext, tile);
 
                 // The screen shows the higher Z at the top.
@@ -130,14 +144,29 @@ public partial class Panel2DGrid
 
         fill.Freeze();
         outline.Freeze();
+        halves.Freeze();
         dc.DrawGeometry(resources.GetBrush(color with { W = color.W * SelectionFillOpacity }), null, fill);
         dc.DrawGeometry(resources.GetBrush(color), null, outline);
+        dc.DrawGeometry(null, resources.GetPen(color, thickness), halves);
     }
 
     private static void AddRectangle(StreamGeometryContext context, Rect rectangle)
+        => AddPolygon(context, [rectangle.TopLeft, rectangle.TopRight, rectangle.BottomRight, rectangle.BottomLeft], isStroked: false);
+
+    private static void AddPolygon(StreamGeometryContext context, Point[] points, bool isStroked)
     {
-        context.BeginFigure(rectangle.TopLeft, isFilled: true, isClosed: true);
-        context.PolyLineTo([rectangle.TopRight, rectangle.BottomRight, rectangle.BottomLeft], isStroked: false, isSmoothJoin: false);
+        context.BeginFigure(points[0], isFilled: true, isClosed: true);
+        context.PolyLineTo(points[1..], isStroked, isSmoothJoin: false);
+    }
+
+    // The triangle of a half on the screen, which shows the higher Z at the top: its corner at the right angle and the two corners beside it.
+    private static Point[] HalfTriangle(Rect tile, SectorEdge corner)
+    {
+        Point[] corners = [tile.TopLeft, tile.TopRight, tile.BottomRight, tile.BottomLeft];
+
+        // The corners of the screen follow the order of the sector edges: XnZp, XpZp, XpZn, XnZn.
+        int index = (int)corner;
+        return [corners[(index + 3) % 4], corners[index], corners[(index + 1) % 4]];
     }
 
     private void DrawDesignPlaceholder(DrawingContext dc)

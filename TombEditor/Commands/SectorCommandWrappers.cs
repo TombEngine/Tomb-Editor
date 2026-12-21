@@ -12,6 +12,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
 
@@ -75,11 +76,11 @@ internal sealed class SectorCommandWrappers
 
             SectorSelection selection = editor.SelectedSectors;
 
-            if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells))
+            if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(editor, selection, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))
                 return;
 
             int slot = _services.GetSlot(editor.SelectedRoom);
-            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, cells);
+            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, cells, halves);
 
             CommandRefusedException.ReportOn(editor, () => _services.Raise(arguments));
         }
@@ -340,6 +341,33 @@ internal sealed class SectorCommandWrappers
 
         editor.SendMessage($"The selection splits into {cells.Count} rectangles, and the sector commands take at most {SectorRect.MaxCells}. Select a simpler shape, or change it in parts.", PopupType.Info);
         return false;
+    }
+
+    // The halves argument of a raise of the selection: the selected halves of the raised surface that its split still has, or null for none. A raise by an edge or a corner arrow, a smooth
+    // raise and a raise of an extra split move corners that both halves share, so they take the whole sectors, as the selection of other surfaces does.
+    private static bool TryGetHalves(Editor editor, SectorSelection selection, SectorVerticalPart part, bool smooth, out IReadOnlyList<SectorHalfArgument>? halves)
+    {
+        halves = null;
+
+        if (!selection.Region.HasHalves || smooth || selection.Arrow != ArrowType.EntireFace || part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
+            return true;
+
+        List<SectorHalfArgument> found = [];
+
+        foreach (SectorCell cell in selection.Region.Resolve(editor.SelectedRoom).Cells)
+        {
+            if (cell.Part.IsHalf && cell.Part.Surface == part)
+                found.Add(new SectorHalfArgument(cell.Position.X, cell.Position.Y, cell.Part.Corner));
+        }
+
+        if (found.Count > SectorRect.MaxCells)
+        {
+            editor.SendMessage($"The selection holds {found.Count} diagonal halves, and a raise takes at most {SectorRect.MaxCells}. Widen the halves to whole sectors, or raise them in parts.", PopupType.Info);
+            return false;
+        }
+
+        halves = found.Count == 0 ? null : found;
+        return true;
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

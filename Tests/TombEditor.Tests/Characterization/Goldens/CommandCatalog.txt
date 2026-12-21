@@ -1,4 +1,4 @@
-commands: 341
+commands: 342
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -365,6 +365,7 @@ Undo | General | Undo | Ctrl+Z[90]
     Qwertz: Ctrl+Y[89]
     Azerty: Ctrl+W[87]
 UnloadTextures | Textures | Unload all textures | -
+WidenHalfSelection | Edit | Widen half selection to whole sectors | -
 
 # menu entries of MainWindow.xaml (menu path > label [command])
 File > New level [NewLevel]
@@ -384,6 +385,7 @@ Edit > Paste [Paste]
 Edit > Stamp object [StampObject]
 Edit > Delete [Delete]
 Edit > Select all [SelectAll]
+Edit > Widen half selection to whole sectors [WidenHalfSelection]
 Edit > Bookmark object [BookmarkObject]
 Edit > Select bookmarked object [SelectBookmarkedObject]
 Edit > Edit object properties... [EditObject]

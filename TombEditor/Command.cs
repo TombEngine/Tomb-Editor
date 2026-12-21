@@ -867,6 +867,15 @@ namespace TombEditor
                     args.Editor.SelectedSectors = new SectorSelection { Region = args.Editor.SelectedRoom.LocalArea };
             });
 
+            AddCommand("WidenHalfSelection", "Widen half selection to whole sectors", CommandType.Edit, delegate (CommandArgs args)
+            {
+                SectorSelection selection = args.Editor.SelectedSectors;
+
+                // Every selected half becomes its whole sector; the shape and the arrow stay.
+                if (selection.Valid && selection.Region.HasHalves)
+                    args.Editor.SelectedSectors = new SectorSelection { Region = selection.Region.Widened(), Arrow = selection.Arrow };
+            });
+
             AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, delegate (CommandArgs args)
             {
                 EditorActions.BookmarkObject(args.Editor.SelectedObject);

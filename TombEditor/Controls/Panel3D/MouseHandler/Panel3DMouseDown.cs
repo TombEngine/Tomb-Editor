@@ -4,6 +4,8 @@ using Keys = TombLib.Input.EditorKey;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Drawing;
+using System.Numerics;
+using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
@@ -61,13 +63,15 @@ namespace TombEditor.Controls.Panel3D
                 }
 
                 VectorInt2 pos = newSectorPicking.Pos;
-                bool insideSelection = _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos);
+                SectorPart picked = PickedPart(newSectorPicking);
+                bool insideSelection = _editor.SelectedSectors.Valid && SectorSelectionGestures.IsSelected(_editor.SelectedSectors.Region, pos, picked);
 
-                // Add the sector to the selection or take it out; a drag goes on with the rectangle.
+                // Add the sector (or the picked half) to the selection or take it out; a drag goes on with the rectangle.
                 if (SectorSelectionGestures.StartsMultiSelect(_editor.Mode, _editor.Tool.Tool, ModifierKeys, insideSelection))
                 {
-                    var drag = SectorRegionDrag.BeginAddOrRemove(_editor.SelectedSectors, pos);
+                    var drag = SectorRegionDrag.BeginAddOrRemove(_editor.SelectedSectors, pos, picked);
                     _sectorRegionDrag = drag;
+                    _sectorClick = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
                     _editor.SelectedSectors = drag.SelectionAt(pos);
                     _doSectorSelection = true;
                     return;
@@ -88,8 +92,10 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else
                         {
-                            // Normal face selection
-                            _editor.SelectedSectors = new SectorSelection { Start = pos, End = pos };
+                            // Normal face selection: the picked half of a split sector until the press turns into a drag.
+                            var click = SectorClick.Begin(new Vector2(location.X, location.Y), pos, picked);
+                            _sectorClick = click;
+                            _editor.SelectedSectors = click.Selection();
                         }
                         _doSectorSelection = true;
                         return;
@@ -324,6 +330,15 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseButtonDownRight(Point location)
         {
             _startMousePosition = location;
+        }
+
+        // The part of a sector that a click picks: the half of a split sector under the pointer when the option asks for halves, else the whole sector.
+        private SectorPart PickedPart(PickingResultSector picking)
+        {
+            if (!_editor.Configuration.Rendering3D_SelectSplitSectorHalves)
+                return SectorPart.Whole;
+
+            return SectorHalf.FromFace(picking.Room.Sectors[picking.Pos.X, picking.Pos.Y], picking.Face);
         }
     }
 }

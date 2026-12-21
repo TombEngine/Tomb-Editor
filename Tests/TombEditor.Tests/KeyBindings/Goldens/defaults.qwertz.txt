@@ -341,3 +341,4 @@ ToggleOpacity | Global | -
 ToggleOpacity2 | Global | -
 Undo | Global | Control+Y
 UnloadTextures | Global | -
+WidenHalfSelection | Global | -

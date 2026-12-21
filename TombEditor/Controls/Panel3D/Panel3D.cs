@@ -157,6 +157,8 @@ namespace TombEditor.Controls.Panel3D
         private bool _doSectorSelection;
         // The Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
         private SectorRegionDrag? _sectorRegionDrag;
+        // The press that began a sector selection, which selects the picked half of a split sector until it turns into a drag.
+        private SectorClick? _sectorClick;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
         private bool _gizmoEnabled = false;
