@@ -268,8 +268,8 @@ public partial class ContentBrowserViewModel : ObservableObject
                 var itemType = new ItemType(moveable.Id, settings);
                 var wad = settings.WadTryGetWad(itemType, out bool multiple);
 
-                string wadSource = wad is not null ? Path.GetFileName(wad.Path) : "Unknown";
-                var fileVersion = wad is not null && wadFileVersions.TryGetValue(wad.Path, out var wadVer) ? wadVer : string.Empty;
+                string wadSource = Path.GetFileName(wad?.Path) ?? "Unknown";
+                var fileVersion = wad?.Path is { } path && wadFileVersions.TryGetValue(path, out var wadVer) ? wadVer : string.Empty;
                 string catalogCategory = TrCatalog.GetMoveableCategory(gameVersion, moveable.Id.TypeId);
 
                 var item = new AssetItemViewModel(moveable, name, AssetCategory.Moveables, moveablesCategory, wadSource, multiple, catalogCategory, fileVersion);
@@ -291,8 +291,8 @@ public partial class ContentBrowserViewModel : ObservableObject
 
                 var itemType = new ItemType(staticMesh.Id, settings);
                 var wad = settings.WadTryGetWad(itemType, out bool multiple);
-                string wadSource = wad is not null ? Path.GetFileName(wad.Path) : "Unknown";
-                var fileVersion = wad is not null && wadFileVersions.TryGetValue(wad.Path, out var wadVer) ? wadVer : string.Empty;
+                string wadSource = Path.GetFileName(wad?.Path) ?? "Unknown";
+                var fileVersion = wad?.Path is { } path && wadFileVersions.TryGetValue(path, out var wadVer) ? wadVer : string.Empty;
 
                 string catalogCategory = TrCatalog.GetStaticCategory(gameVersion, staticMesh.Id.TypeId);
 

@@ -1,8 +1,13 @@
 using DarkUI.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using TestSupport;
+using TombEditor.Tests.Characterization;
 using TombEditor.Features.DockableViews.ContentBrowser;
+using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.DockableViews.ContentBrowser;
@@ -11,6 +16,57 @@ namespace TombEditor.Tests.Features.DockableViews.ContentBrowser;
 [DoNotParallelize]
 public sealed class ContentBrowserViewTests
 {
+    [TestMethod]
+    public void CachedPixelsFollowTheWadAndBackgroundButSurviveUnrelatedSettings()
+    {
+        StaUiThread.Run(() =>
+        {
+            DarkUiTestApplication.Install(Application.Current);
+            using var services = new DialogServiceScope();
+            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration { UI_ColorScheme = new ColorScheme() }, Level.CreateSimpleLevel());
+            var view = new ContentBrowserView();
+            view.AttachToEditor(editor, _ => { });
+
+            try
+            {
+                var model = (ContentBrowserViewModel)view.DataContext;
+                var pixels = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4);
+                var id = new WadStaticId(1);
+
+                void LoadWad()
+                {
+                    var settings = editor.Level.Settings;
+                    var wad = new Wad2 { GameVersion = settings.GameVersion };
+                    wad.Statics.Add(id, new WadStatic(id));
+                    settings.Wads.Clear();
+                    settings.Wads.Add(InMemoryWad.Create(wad));
+                    editor.LoadedWadsChange(false);
+                }
+
+                LoadWad();
+                var item = model.AllItems.Single();
+                model.SetThumbnail(item, pixels);
+                editor.Configuration.Rendering3D_ShowExtraBlendingModes = !editor.Configuration.Rendering3D_ShowExtraBlendingModes;
+                editor.ConfigurationChange();
+                Assert.AreSame(pixels, model.AllItems.Single().Thumbnail);
+
+                LoadWad();
+                var replacement = model.AllItems.Single();
+                Assert.AreNotSame(item.WadObject, replacement.WadObject);
+                Assert.IsNull(replacement.Thumbnail);
+                model.SetThumbnail(replacement, pixels);
+                editor.Configuration.UI_ColorScheme.Color3DBackground.X += 0.1f;
+                editor.ConfigurationChange();
+                Assert.IsNull(model.AllItems.Single().Thumbnail);
+                Assert.IsFalse(model.HasCachedThumbnail(replacement));
+            }
+            finally
+            {
+                view.Cleanup();
+            }
+        });
+    }
+
     [TestMethod]
     public void ThumbnailCandidatesFollowWrappedRowsAfterScrollingAndResizing()
     {
