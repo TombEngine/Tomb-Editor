@@ -141,30 +141,44 @@ public sealed class GizmoRendererTests
     }
 
     [TestMethod]
-    public void RotationSectorAndSpokeFollowThePointerOnBothSidesOfTheZRing()
+    [DataRow(GizmoMode.RotateX, 0xFF0000)]
+    [DataRow(GizmoMode.RotateY, 0x00FF00)]
+    [DataRow(GizmoMode.RotateZ, 0x0000FF)]
+    public void RotationSectorAndSpokeFollowThePointerOnBothSidesOfEachRing(GizmoMode mode, int channel)
     {
         using var device = CreateDevice();
         using var renderer = new GizmoRenderer(device);
         using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
-        var gizmo = new AxisGizmo();
-        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
-        var hit = gizmo.DoPicking(new Ray(new Vector3(-128, 0, -100), Vector3.UnitZ));
+        var gizmo = new AxisGizmo { EnableYaw = true };
+        var (normal, up) = mode switch
+        {
+            GizmoMode.RotateX => (Vector3.UnitX, Vector3.UnitY),
+            GizmoMode.RotateY => (Vector3.UnitY, Vector3.UnitZ),
+            _ => (Vector3.UnitZ, Vector3.UnitY)
+        };
+        var right = Vector3.Cross(up, normal);
+        var view = Matrix4x4.CreateLookAt(Vector3.Zero, -normal, up);
+        var hit = gizmo.DoPicking(new Ray(-right * 128 - normal * 200, normal));
         Assert.IsNotNull(hit);
         gizmo.ActivateGizmo(hit);
+        Assert.AreEqual(mode, gizmo.GetPublicState().ActiveMode);
 
         foreach (int side in new[] { -1, 1 })
         {
-            gizmo.MouseMoved(projection, new Ray(new Vector3(0, side * 160, -100), Vector3.UnitZ));
+            float scale = side < 0 ? 0.0025f : 0.005f;
+            int distance = side < 0 ? 72 : 145;
+            var projection = view * Matrix4x4.CreateScale(scale) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+            gizmo.MouseMoved(projection, new Ray(up * (side * 160) - normal * 200, normal));
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
 
             uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
 
-            Assert.AreEqual(0xFFFFFFFFu, Pixel(0, side * 145));
-            Assert.AreEqual(0u, Pixel(-1, side * 145));
-            Assert.AreEqual(0u, Pixel(1, side * 145));
-            Assert.AreEqual(0u, Pixel(0, -side * 145));
-            Assert.IsTrue((Pixel(-50, side * 60) & 0xFF) > 0);
-            Assert.AreEqual(0u, Pixel(-50, -side * 60));
+            Assert.AreEqual(0xFFFFFFFFu, Pixel(0, side * distance));
+            Assert.AreEqual(0u, Pixel(-1, side * distance));
+            Assert.AreEqual(0u, Pixel(1, side * distance));
+            Assert.AreEqual(0u, Pixel(0, -side * distance));
+            Assert.IsTrue((Pixel(-30, side * 35) & channel) > 0);
+            Assert.AreEqual(0u, Pixel(-30, -side * 35));
         }
 
         AssertNoValidationErrors(device);
@@ -198,6 +212,7 @@ public sealed class GizmoRendererTests
     private sealed class AxisGizmo : BaseGizmo
     {
         public Vector3 Location { get; private set; }
+        public bool EnableYaw { get; init; }
         public float Tilt { get; init; }
         public float Roll { get; private set; }
         public float WidthFactor { get; private set; } = 1.0f;
@@ -218,7 +233,7 @@ public sealed class GizmoRendererTests
         protected override bool SupportTranslateZ => false;
         protected override bool SupportScale => true;
         protected override bool SupportRotationX => true;
-        protected override bool SupportRotationY => false;
+        protected override bool SupportRotationY => EnableYaw;
         protected override bool SupportRotationZ => true;
 
         protected override void GizmoMove(Vector3 newPos) => Location = newPos;
