@@ -22,7 +22,7 @@ have moved the same way. The View, Windows and Settings families have moved (GF-
 (`Commands/View`), `WindowLegacyCommands` and `SettingsLegacyCommands` (`Commands/Shell`) declare their entries through
 the same `LegacyCommandTable`, claimed by the View and Shell groups, which have no cores; Command.cs passes in the bodies
 of `EditLevelSettings` and `EditOptions`, which open windows of feature slices. With the Objects, Lighting, File, Edit,
-View, Windows and Settings families out, Command.cs went from 1,286 lines to 656 and keeps the General, Geometry,
+View, Windows and Settings families out, Command.cs went from 1,286 lines to 655 and keeps the General, Geometry,
 Sectors and Textures entries. No `EditorActions` method has moved under this design yet.
 
 Related: [editor-state.md](editor-state.md) (the slices of `Editor`, letters A to N, used in the tables below),
