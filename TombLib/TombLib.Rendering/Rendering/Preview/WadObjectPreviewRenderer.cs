@@ -245,6 +245,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         public int          VertexCount;
         public BoundingBox  Bounds;
         public DrawRange[] Ranges = [];
+        public int OpaqueRangeCount;
         public ImportedGeometry.Model? ImportedModel;
         public BufferHandle Weights;
         public int? BoneCount;
@@ -499,19 +500,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         }
     }
 
-    private void DrawRanges(ICommandList commands, PerObject mesh, bool skinned, ref int active)
+    private void DrawRanges(ICommandList commands, ReadOnlySpan<DrawRange> ranges, bool skinned, ref int active)
     {
-        if (mesh.Ranges.Length == 0)
-        {
-            BindMaterial(commands, 0, ref active);
-            commands.SetVertexBuffers(_scratchVbs);
-            commands.Draw(mesh.VertexCount);
-            return;
-        }
-
         bool bound = false;
 
-        foreach (var range in mesh.Ranges)
+        foreach (var range in ranges)
         {
             int previous = active;
             BindMaterial(commands, (AlphaTest ? range.Material : range.Material & 1) + (skinned ? 4 : 0), ref active);
@@ -539,6 +532,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         {
             var description = (index & 4) == 0 ? _objectPipeline : _skinPipeline ??= CreateSkinPipeline();
             description.Rasterizer = new RasterizerState((index & 1) == 0 ? CullMode.Back : CullMode.None);
+            description.DepthStencil = (index & 2) != 0 ? DepthStencilState.DepthReadOnly : DepthStencilState.Default;
             description.BlendStates[0] = (index & 10) switch
             {
                 10 => BlendState.Additive,
@@ -574,14 +568,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         };
     }
 
-    /// <summary>Uploads the pose once and deforms the weighted mesh on the GPU.</summary>
+    /// <summary>Flushes queued rigid bones and the weighted skin together, with additive faces after opaque geometry.</summary>
     public void RenderSkin(ICommandList commands, WadMesh skin, Matrix4x4 viewProjection, ReadOnlySpan<Matrix4x4> palette)
     {
         int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
         var mesh = GetOrBuildMesh(skin, count);
 
         if (mesh is null)
+        {
+            FlushMeshBatch(commands, viewProjection);
             return;
+        }
 
         int bufferSize = Unsafe.SizeOf<SceneView>() + WadMoveablePose.MaxBones * 64;
 
@@ -596,11 +593,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         matrices[count..].Fill(Matrix4x4.Identity);
 
         commands.UpdateBuffer(_skinConstants, 0, data);
-        BindMeshResources(commands, _skinConstants);
-        _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
-        _scratchVbs[1] = new VertexBufferBinding(mesh.Weights, 0);
-        int active = -1;
-        DrawRanges(commands, mesh, true, ref active);
+        FlushMeshBatch(commands, viewProjection, 0, mesh);
     }
 
     public void RenderMesh(ICommandList cl, WadMesh mesh, Matrix4x4 model, Matrix4x4 viewProjection)
@@ -656,26 +649,64 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     }
 
     public void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex = 0)
+        => FlushMeshBatch(cl, viewProjection, viewIndex, null);
+
+    private void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex, PerObject? skin)
     {
-        if (_pendingInstanceCount == 0 || !_atlasArray.IsValid)
+        if ((_pendingInstanceCount == 0 && skin is null) || !_atlasArray.IsValid)
             return;
 
-        cl.UpdateBuffer(_dynamicInstanceVb, 0,
-            new ReadOnlySpan<byte>(_batchCpu, 0, _pendingInstanceCount * InstanceStride));
+        int active = -1;
+        bool hasAdditive = false;
 
-        BindView(cl, viewProjection, viewIndex);
-        int activePipeline = -1;
-
-        foreach (var (mesh, instanceOffset) in _pendingDraws)
+        if (_pendingInstanceCount > 0)
         {
-            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
-            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
+            cl.UpdateBuffer(_dynamicInstanceVb, 0, _batchCpu.AsSpan(0, _pendingInstanceCount * InstanceStride));
+            BindView(cl, viewProjection, viewIndex);
 
-            DrawRanges(cl, mesh, false, ref activePipeline);
+            hasAdditive = DrawRigidMeshes(cl, false, ref active);
+        }
+
+        if (skin is not null)
+        {
+            BindMeshResources(cl, _skinConstants);
+            _scratchVbs[0] = new VertexBufferBinding(skin.Vb, 0);
+            _scratchVbs[1] = new VertexBufferBinding(skin.Weights, 0);
+            DrawRanges(cl, skin.Ranges, true, ref active);
+        }
+
+        if (hasAdditive)
+        {
+            if (skin is not null)
+                BindMeshResources(cl, GetViewBuffer(viewIndex));
+
+            DrawRigidMeshes(cl, true, ref active);
         }
 
         _pendingDraws.Clear();
         _pendingInstanceCount = 0;
+    }
+
+    private bool DrawRigidMeshes(ICommandList commands, bool additive, ref int active)
+    {
+        bool hasAdditive = false;
+
+        foreach (var (mesh, instanceOffset) in _pendingDraws)
+        {
+            ReadOnlySpan<DrawRange> ranges = mesh.Ranges;
+            int split = AlphaTest ? mesh.OpaqueRangeCount : ranges.Length;
+            hasAdditive |= split < ranges.Length;
+            ranges = additive ? ranges[split..] : ranges[..split];
+
+            if (ranges.IsEmpty)
+                continue;
+
+            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
+            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
+            DrawRanges(commands, ranges, false, ref active);
+        }
+
+        return hasAdditive;
     }
 
     private BufferHandle GetViewBuffer(int viewIndex)
@@ -829,6 +860,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             Bounds      = boundsInit ? bounds : new BoundingBox(Vector3.Zero, Vector3.Zero),
         };
         per.Ranges = [.. ranges];
+        per.OpaqueRangeCount = ranges.Count;
+
+        while (per.OpaqueRangeCount > 0 && (per.Ranges[per.OpaqueRangeCount - 1].Material & 2) != 0)
+            per.OpaqueRangeCount--;
 
         if (indices is not null)
         {
@@ -991,7 +1026,15 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _scratchVbs[0] = new VertexBufferBinding(per.Vb, 0);
         _scratchVbs[1] = new VertexBufferBinding(GetPreviewInstances(), obj is ImportedGeometry ? InstanceStride : 0);
         int active = -1;
-        DrawRanges(cl, per, false, ref active);
+        if (per.Ranges.Length == 0)
+        {
+            BindMaterial(cl, 0, ref active);
+            cl.SetVertexBuffers(_scratchVbs);
+            cl.Draw(per.VertexCount);
+            return;
+        }
+
+        DrawRanges(cl, per.Ranges, false, ref active);
     }
 
     // ==================================================== Shared atlas state

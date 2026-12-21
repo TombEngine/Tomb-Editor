@@ -14,6 +14,72 @@ public sealed class WadObjectPreviewRendererTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AdditiveBonesCompositeOverOpaqueGeometryRegardlessOfQueueOrder(bool skin)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var renderer = viewport.Objects;
+        var additive = CreateRedVertexMesh();
+        var polygon = additive.Polys[0];
+        polygon.Texture.BlendMode = BlendMode.Additive;
+        additive.Polys[0] = polygon;
+        var opaque = CreateRedVertexMesh();
+        opaque.VertexColors = [Vector3.One, Vector3.One, Vector3.One];
+        var green = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < green.Height; y++)
+        {
+            for (int x = 0; x < green.Width; x++)
+                green.SetPixel(x, y, 0, 255, 0, 255);
+        }
+
+        polygon = opaque.Polys[0];
+        polygon.Texture.Texture = new WadTexture(green);
+        opaque.Polys[0] = polygon;
+        var front = Matrix4x4.CreateTranslation(0, 0, -0.2f);
+        var back = Matrix4x4.CreateTranslation(0, 0, 0.2f);
+
+        uint Center(bool additiveFirst)
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.BeginMeshBatch();
+
+                if (additiveFirst)
+                    renderer.QueueMesh(additive, front, new Vector4(1, 0, 0, 1));
+
+                if (!skin)
+                    renderer.QueueMesh(opaque, Matrix4x4.Identity);
+
+                // The white face behind the opaque surface must not contribute.
+                renderer.QueueMesh(additive, back, new Vector4(1, 1, 1, 1));
+                renderer.QueueMesh(additive, Matrix4x4.CreateTranslation(0, 0, -0.1f), new Vector4(0, 0, 0.4f, 1));
+
+                if (!additiveFirst)
+                    renderer.QueueMesh(additive, front, new Vector4(1, 0, 0, 1));
+
+                if (skin)
+                    renderer.RenderSkin(commands, opaque, Matrix4x4.Identity, [Matrix4x4.Identity]);
+                else
+                    renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+            });
+
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0xFFFF66u, Center(false));
+        Assert.AreEqual(0xFFFF66u, Center(true));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SpritePipelineFollowsTheActualAttachmentFormatAcrossPasses()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
