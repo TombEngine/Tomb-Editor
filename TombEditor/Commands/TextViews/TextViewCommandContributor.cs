@@ -30,7 +30,7 @@ public sealed class TextViewCommandContributor(
     public override string Contributor => "text-views";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Rooms.Category";
+    protected override string CategoryKey => "TextViews.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()

@@ -30,7 +30,7 @@ public sealed class BlueprintCommandContributor(
     public override string Contributor => "blueprints";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Rooms.Category";
+    protected override string CategoryKey => "Blueprints.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()

@@ -4081,11 +4081,6 @@ Textures the faces of an area of a room by rule: floors, ceilings or walls, with
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer | yes |  | The slot of the room in the level. |
-| `area` | object or null | yes |  | The sectors to texture, in the coordinates of the room; the whole room when left out. |
-| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
-| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
-| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
-| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `faces` | object | yes |  | Which faces of the sectors to texture. |
 | `faces.surfaces` | array of (one of: floor, ceiling, wall, all) | yes |  | The kinds of faces: floor (both triangles of the floor of each sector that is not a wall), ceiling, wall (every wall face that the room draws), or all. |
 | `faces.slope` | one of: any, flat, sloped, steep | no | `"any"` | Which floor and ceiling faces to take by their slope: any (the default), flat (every corner at one height), sloped (tilted at all) or steep (tilted by more than 2 clicks, 512 units, along X or Z across one sector: the slopes Lara slides on). Walls are not filtered by it. |
@@ -4105,6 +4100,11 @@ Textures the faces of an area of a room by rule: floors, ceilings or walls, with
 | `texture.blendMode` | one of: normal, alphaTest, additive, distortion, noZTest, subtract, wireframe, exclude, screen, lighten, alphaBlend | no | `"normal"` | The blending mode: normal (the default), additive, subtract, exclude, screen, lighten, alphaTest or distortion. Which ones the engine of the level takes is checked, as the blending list of the texture panel shows them: TR1 and TR2 have normal, and additive too when the extra blending modes of the level settings are on; TR3, TR4, TRNG and TR5 have normal and additive; TR4 and TRNG with the extra blending modes on have the first six; Tomb Engine has all of them. |
 | `texture.doubleSided` | boolean | no | `false` | Whether the faces are drawn from both sides; meant for faces that are portals, such as a window between two rooms. |
 | `texture.invisible` | boolean | no | `false` | Make the faces invisible instead of textured: they are not drawn in the game. Give no texture, tile or area with it. Depending on the settings of the user, a room whose face becomes invisible may be switched to an outside room (a skybox), which the answer reports. |
+| `area` | object or null | no |  | The sectors to texture, in the coordinates of the room; the whole room when left out. |
+| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `alignment` | one of: perFace, stretch | no | `"perFace"` | perFace (the default): every face shows the whole texture, so a tile repeats sector by sector. stretch: the texture is stretched once across the area, as the Group tool does: each floor or ceiling sector shows its part, and on the walls the texture runs along each side of the area and over the height of its walls (every face of the wall sectors and the middle faces; the floor and ceiling steps between floor sectors are left as they are, texture them with perFace). With stretch, wallParts and wallSides must be left out. |
 | `uvMode` | one of: fit, raw | no | `"fit"` | fit (the default): the texture is fitted to the shape of each face, cut to a triangle on a triangular face and to the height of a wall face with a sloped edge, so it is not squeezed. raw: the corners of the texture go to the corners of the face as they are. |
 
@@ -4190,16 +4190,16 @@ Removes the textures of the faces of an area of a room by rule, as textures.appl
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer | yes |  | The slot of the room in the level. |
-| `area` | object or null | yes |  | The sectors to clear, in the coordinates of the room; the whole room when left out. |
-| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
-| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
-| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
-| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `faces` | object | yes |  | Which faces of the sectors to clear. |
 | `faces.surfaces` | array of (one of: floor, ceiling, wall, all) | yes |  | The kinds of faces: floor (both triangles of the floor of each sector that is not a wall), ceiling, wall (every wall face that the room draws), or all. |
 | `faces.slope` | one of: any, flat, sloped, steep | no | `"any"` | Which floor and ceiling faces to take by their slope: any (the default), flat (every corner at one height), sloped (tilted at all) or steep (tilted by more than 2 clicks, 512 units, along X or Z across one sector: the slopes Lara slides on). Walls are not filtered by it. |
 | `faces.wallParts` | array of (one of: floorStep, middle, ceilingStep) or null | no |  | Which parts of the walls to take, or all when left out: floorStep (the QA face and the extra floor splits: the step up to the floor of the next sector), middle (the face of a wall between floor and ceiling) and ceilingStep (the WS face and the extra ceiling splits). |
 | `faces.wallSides` | array of (one of: positiveZ, negativeZ, positiveX, negativeX, diagonal) or null | no |  | Which sides of the sectors to take wall faces on, or all when left out: positiveZ (north on the 2D map), negativeZ (south), positiveX (east), negativeX (west) and diagonal. |
+| `area` | object or null | no |  | The sectors to clear, in the coordinates of the room; the whole room when left out. |
+| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 
 **Answer**
 
@@ -4232,12 +4232,12 @@ Copies the texturing of an area of one room onto another room (or another place 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `sourceRoom` | integer | yes |  | The slot of the room to copy the texturing from. |
-| `sourceArea` | object or null | yes |  | The sectors of the source room to copy, in its coordinates; the whole room when left out. |
+| `targetRoom` | integer | yes |  | The slot of the room to copy the texturing to; it may be the source room, to repeat the texturing of one part in another. |
+| `sourceArea` | object or null | no |  | The sectors of the source room to copy, in its coordinates; the whole room when left out. |
 | `sourceArea.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
 | `sourceArea.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
 | `sourceArea.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `sourceArea.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
-| `targetRoom` | integer | yes |  | The slot of the room to copy the texturing to; it may be the source room, to repeat the texturing of one part in another. |
 | `targetX` | integer or null | no |  | The X of the sector of the target room that takes the texturing of the lowest corner (x0, z0) of the source area; the same X as the source when left out. |
 | `targetZ` | integer or null | no |  | The Z of the sector of the target room that takes the texturing of the lowest corner (x0, z0) of the source area; the same Z as the source when left out. |
 
@@ -4324,7 +4324,6 @@ Adds an animated texture set with its frames (each a tile or a rectangle of a le
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `name` | string or null | yes |  | The name of the set, or null. |
 | `frames` | array of object | yes |  | The frames, in the order in which they are shown, at least 1 and at most 256. Faces that show the first frame (the same texture and rectangle) are animated in the game, so texture the faces with the first frame. |
 | `frames[].texture` | integer | yes |  | The index of the level texture of the frame, as textures.list gives it. |
 | `frames[].tile` | integer or null | no |  | The tile of the texture that the frame shows, numbered as textures.sheet shows them. Give tile or area, not both. |
@@ -4335,6 +4334,7 @@ Adds an animated texture set with its frames (each a tile or a rectangle of a le
 | `frames[].area.x1` | number | yes |  | The right edge, in pixels of the texture. |
 | `frames[].area.y1` | number | yes |  | The bottom edge, in pixels of the texture. |
 | `frames[].repeat` | integer | no | `1` | How many times the frame is shown in a row, from 1 (the default) to 255. |
+| `name` | string or null | no |  | The name of the set; the set has no name when left out. |
 | `type` | one of: frames, pFrames, uvRotate, riverRotate, halfRotate, video | no | `"frames"` | The kind of animation: frames (the default, every engine), uvRotate (TR4, TRNG, TR5 and Tomb Engine: the texture scrolls), video (Tomb Engine) or pFrames (TRNG). A kind that the engine of the level does not play is refused, and so are riverRotate and halfRotate, which no engine plays now. |
 | `fps` | number or null | no |  | The speed of a frame animation in frames per second, above 0 and at most 120; 16 when left out. |
 | `uvRotate` | integer or null | no |  | The UV rotation speed of a uvRotate set in the legacy engines, from -64 to 64; 0 (the default) takes the speed from the script. |

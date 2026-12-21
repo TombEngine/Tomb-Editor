@@ -30,7 +30,7 @@ public sealed class LightingAssistantCommandContributor(
     public override string Contributor => "lighting-assistant";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Lights.Category";
+    protected override string CategoryKey => "LightingAssistant.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()

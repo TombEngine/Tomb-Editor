@@ -33,7 +33,7 @@ public sealed class LevelGuideCommandContributor(
     public override string Contributor => "level-guide";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Rules.Category";
+    protected override string CategoryKey => "LevelGuide.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
