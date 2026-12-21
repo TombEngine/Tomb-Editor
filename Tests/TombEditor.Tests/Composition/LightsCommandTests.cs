@@ -261,7 +261,7 @@ public class LightsCommandTests
     {
         yield return ("add point", static rig => (LightsCommandIds.Add, Json(new { room = 0, x = 2, z = 2, type = "point", height = 512 })));
         yield return ("add sun", static rig => (LightsCommandIds.Add, Json(new { room = 1, x = 3, z = 3, type = "sun", settings = new { directionX = -60 } })));
-        yield return ("move", static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), x = 2560, z = 3584 })));
+        yield return ("move", static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), toX = 2560, toZ = 3584 })));
         yield return ("edit", static rig => (LightsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light), type = "spot", settings = new { color = new { r = 0.2f, g = 0.4f, b = 1.0f }, outerAngle = 40 } })));
         yield return ("set ambient", static rig => (LightsCommandIds.SetRoomAmbient, Json(new { rooms = new[] { 0, 1 }, color = new { r = 0.1f, g = 0.1f, b = 0.2f } })));
         yield return ("set sun", static rig => (LightsCommandIds.SetRoomSun, Json(new { rooms = new[] { 0, 1 }, settings = new { directionY = 30, directionX = -50 } })));
@@ -280,10 +280,10 @@ public class LightsCommandTests
         yield return ("nothing to edit", Ten, Invalid, static rig => (LightsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light) })));
         yield return ("an object that is no light", Ten, Invalid, static rig => (LightsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, settings = new { intensity = 1 } })));
         yield return ("a sector outside the room", Ten, Invalid, static rig => (LightsCommandIds.Add, Json(new { room = 0, x = 40, z = 2, type = "point" })));
-        yield return ("a point outside the room", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), x = -100 })));
+        yield return ("a point outside the room", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), toX = -100 })));
         yield return ("a room that does not exist", Ten, Invalid, static rig => (LightsCommandIds.SetRoomAmbient, Json(new { rooms = new[] { 99 }, color = new { r = 1, g = 1, b = 1 } })));
-        yield return ("a point in a wall", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), x = 2560 })));
-        yield return ("a stale address", Ten, Refused, static rig => (LightsCommandIds.Move, Json(new { target = new { room = 0, index = 2, fingerprint = "0000000000000000" }, y = 10 })));
+        yield return ("a point in a wall", Ten, Invalid, static rig => (LightsCommandIds.Move, Json(new { target = Target(rig.Editor, rig.Handles.Light), toX = 2560 })));
+        yield return ("a stale address", Ten, Refused, static rig => (LightsCommandIds.Move, Json(new { target = new { room = 0, index = 2, fingerprint = "0000000000000000" }, toY = 10 })));
         yield return ("a fog bulb in TR2", FixtureKind.Tr2, Refused, static rig => (LightsCommandIds.Add, Json(new { room = 0, x = 2, z = 2, type = "fogBulb" })));
         yield return ("dynamic shadows in TR2", FixtureKind.Tr2, Refused, static rig => (LightsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light), settings = new { castsDynamicShadows = true } })));
         yield return ("a room with two suns", Ten, Refused, static rig =>
