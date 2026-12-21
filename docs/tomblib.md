@@ -67,6 +67,9 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   stay in its compiler. Which faces of a room's own geometry
   they write and how their corners become merged vertices (`RoomGeometryFaces`, `RoomVertexMerger`, with
   `RoomGeometryRules`) is in `LevelData/Compilers/Geometry/`, under the same rules; the polygons stay in each compiler.
+  The room portals are built there too (`PortalBuilder`, with `PortalRules`: planes in clicks or in world units); each
+  compiler keeps its portal struct, and TombEngine its mirrors and the joining of the quads of one opening. What the
+  engines expect from a compiled portal is in [portals.md](portals.md).
   How both place pictures on texture
   pages and atlases, look up texture infos and their animations, and collect sprites (`SpriteAllocator`, with
   `SpritePackingRules` and `TexInfoLookupRules`) is in `LevelData/Compilers/TexturePacking/`, with no renderer, drawing
