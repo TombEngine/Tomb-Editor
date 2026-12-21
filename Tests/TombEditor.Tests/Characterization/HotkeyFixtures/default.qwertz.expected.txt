@@ -340,3 +340,4 @@ ToggleOpacity: -
 ToggleOpacity2: -
 Undo: Ctrl+Y[89]
 UnloadTextures: -
+WidenHalfSelection: -

@@ -1,8 +1,10 @@
 using System.Numerics;
 using TombEditor.Rendering;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -31,24 +33,101 @@ public sealed class SelectionMaskTests
         .With(new VectorInt2(8, 2));
 
     [TestMethod]
-    public void TheBitsFollowTheSectorsOfTheBoundsRowByRow()
+    public void TheBytesFollowTheSectorsOfTheBoundsRowByRow()
     {
         var region = new SectorRegion(new RectangleInt2(2, 5, 4, 6)).Without(new VectorInt2(3, 5)).Without(new VectorInt2(2, 6));
 
-        // Row z = 5: x = 2 and 4 (bits 0 and 2); row z = 6: x = 3 and 4 (bits 4 and 5).
-        CollectionAssert.AreEqual(new[] { 0b110101u }, SelectionMask.Pack(region));
+        // Row z = 5: x = 2 and 4 (bytes 0 and 2); row z = 6: x = 3 and 4 (bytes 4 and 5, in the second word).
+        CollectionAssert.AreEqual(new[] { 0x00010001u, 0x00000101u }, SelectionMask.Pack(region, null, ArrowType.EntireFace));
     }
 
     [TestMethod]
     public void AMaskOfMoreThanOneWordKeepsTheSectorsOfTheLastWord()
     {
-        var region = new SectorRegion(new RectangleInt2(0, 0, 39, 0)).Without(new VectorInt2(1, 0));
-        uint[] words = SelectionMask.Pack(region);
+        var region = new SectorRegion(new RectangleInt2(0, 0, 9, 0)).Without(new VectorInt2(1, 0));
+        uint[] words = SelectionMask.Pack(region, null, ArrowType.EntireFace);
 
-        Assert.AreEqual(2, words.Length);
-        Assert.AreEqual(0xFFFFFFFDu, words[0]);
-        Assert.AreEqual(0xFFu, words[1]);
-        CollectionAssert.AreEqual(new[] { 0u }, SelectionMask.Pack(SectorRegion.Empty));
+        CollectionAssert.AreEqual(new[] { 0x01010001u, 0x01010101u, 0x00000101u }, words);
+        CollectionAssert.AreEqual(new[] { 0u }, SelectionMask.Pack(SectorRegion.Empty, null, ArrowType.EntireFace));
+    }
+
+    [TestMethod]
+    public void AHalfPacksItsSurfaceAndCornerAndAStaleHalfPacksTheWholeSector()
+    {
+        var level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        room.Sectors[2, 2].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
+        room.Sectors[3, 2].Type = SectorType.Wall;
+        room.Sectors[3, 2].Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        room.Sectors[3, 2].Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+
+        SectorRegion region = new SectorRegion(new RectangleInt2(1, 2, 4, 2))
+            .WithPart(new VectorInt2(2, 2), SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.WS))
+            .WithPart(new VectorInt2(3, 2), SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA))
+            .WithPart(new VectorInt2(4, 2), SectorPart.Half(SectorEdge.XpZp, SectorVerticalPart.QA));
+
+        uint[] words = SelectionMask.Pack(region, room, null);
+        uint ceilingHalf = SelectionMask.Selected | SelectionMask.Half | SelectionMask.Ceiling | ((uint)SectorEdge.XnZp << SelectionMask.CornerShift);
+        uint wallSolidHalf = SelectionMask.Selected | SelectionMask.Half | ((uint)SectorEdge.XnZp << SelectionMask.CornerShift) | SelectionMask.DiagonalFaces;
+
+        // (1, 2) whole; (2, 2) the ceiling half at XnZp; (3, 2) the solid half of a diagonal wall; (4, 2) a half on a floor without a split reads as the whole sector.
+        CollectionAssert.AreEqual(new[] { SelectionMask.Selected | (ceilingHalf << 8) | (wallSolidHalf << 16) | (SelectionMask.Selected << 24) }, words);
+        CollectionAssert.AreEqual(new[] { 0x01010101u }, SelectionMask.Pack(region, null, null), "Without a room every half is drawn whole.");
+
+        // In the geometry view the whole face moves a half whole, so the half shows no picture.
+        uint[] wholeFace = SelectionMask.Pack(region, room, ArrowType.EntireFace);
+        Assert.AreEqual(ceilingHalf | SelectionMask.MovesWhole, (wholeFace[0] >> 8) & 255u);
+        Assert.AreEqual(SelectionMask.Selected, wholeFace[0] & 255u, "A whole sector keeps the picture of its tile.");
+    }
+
+    [TestMethod]
+    public void AnEdgeOrACornerArrowOfTheGeometryViewDrawsAHalfAsTheWholeSectorThatItMoves()
+    {
+        var level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        room.Sectors[2, 2].Floor.DiagonalSplit = DiagonalSplit.XpZn;
+
+        SectorRegion region = new SectorRegion(new RectangleInt2(1, 2, 2, 2)).WithPart(new VectorInt2(2, 2), SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA));
+        uint wholeSectors = SelectionMask.Selected | (SelectionMask.Selected << 8);
+
+        // The edge and corner arrows move corners that both halves share, so the edit and the picture take the whole sector.
+        foreach (ArrowType arrow in new[] { ArrowType.EdgeN, ArrowType.EdgeW, ArrowType.CornerNE, ArrowType.CornerSW })
+            CollectionAssert.AreEqual(new[] { wholeSectors }, SelectionMask.Pack(region, room, arrow), arrow.ToString());
+
+        // Texturing takes the half whatever the arrow is, so the texture views keep drawing it.
+        Assert.AreNotEqual(SelectionMask.Selected, (SelectionMask.Pack(region, room, null)[0] >> 8) & 255u);
+    }
+
+    [TestMethod]
+    public void ASelectionThatReachesPastTheRoomPacksItsSectorsWithoutReadingTheRoom()
+    {
+        var level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+
+        // A room that shrank under the selection keeps the selection until the editor replaces it.
+        var region = new SectorRegion(new RectangleInt2(room.NumXSectors - 1, 0, room.NumXSectors + 1, 0)).Without(new VectorInt2(room.NumXSectors, 0));
+
+        CollectionAssert.AreEqual(new[] { SelectionMask.Selected | (SelectionMask.Selected << 16) }, SelectionMask.Pack(region, room, ArrowType.EntireFace));
+    }
+
+    [TestMethod]
+    public void TheFaceHalfCodeNamesTheTriangleOfASplitSurfaceAndTheDiagonalFaces()
+    {
+        var sector = new Sector(0, 12 * Level.FullClickHeight);
+        Assert.AreEqual(0u, SelectionMask.FaceHalfCode(sector, SectorFace.Floor), "A surface without a split has no half.");
+        Assert.AreEqual(0u, SelectionMask.FaceHalfCode(sector, SectorFace.Wall_PositiveX_QA));
+        Assert.AreEqual(SelectionMask.DiagonalFaceCode, SelectionMask.FaceHalfCode(sector, SectorFace.Wall_Diagonal_Middle));
+
+        sector.Floor.DiagonalSplit = DiagonalSplit.XpZn;
+        sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+
+        foreach (SectorFace face in new[] { SectorFace.Floor, SectorFace.Floor_Triangle2, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2 })
+        {
+            SectorPart half = SectorHalf.FromFace(sector, face);
+            uint expected = 1u + (half.Surface == SectorVerticalPart.WS ? 1u : 0u) + ((uint)half.Corner << 1);
+
+            Assert.AreEqual(expected, SelectionMask.FaceHalfCode(sector, face), face.ToString());
+        }
     }
 
     [TestMethod]

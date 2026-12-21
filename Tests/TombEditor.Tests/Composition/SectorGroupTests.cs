@@ -191,6 +191,35 @@ public class SectorGroupTests
         CollectionAssert.AreNotEqual(LinesOfTheGap(run.DumpBefore), LinesOfTheGap(run.DumpAfter), "The sectors between the cells kept the corners that they share with the cells.");
     }
 
+    [TestMethod]
+    public void ARaiseOfAHalfMovesTheCornersOfThatHalfOnly_AndItsAnswerNamesTheHalf()
+    {
+        int[]? before = null;
+        int[]? after = null;
+        CommandRunResult? run = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            Sector sector = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 3];
+
+            // The sloped half of the step XpZn has its right angle at XpZn and reads every corner but XnZp, the corner of the level half.
+            sector.Floor.DiagonalSplit = DiagonalSplit.XpZn;
+            before = [.. Enumerable.Range(0, 4).Select(corner => sector.Floor.GetHeight((SectorEdge)corner))];
+            run = HostRuns.Run(editor, SectorCommandIds.Raise, "{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 3, \"z1\": 3}, \"amount\": 256, \"part\": \"qa\", \"halves\": [{\"x\": 3, \"z\": 3, \"corner\": \"xpZn\"}]}", asAgent: true);
+            after = [.. Enumerable.Range(0, 4).Select(corner => sector.Floor.GetHeight((SectorEdge)corner))];
+        });
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.IsNotNull(run);
+        Assert.IsNotNull(before);
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+        CollectionAssert.AreEqual(new[] { new SectorHalfArgument(3, 3, SectorEdge.XpZn) }, run.ReadValue<SectorEditResult>()?.Halves?.ToArray());
+
+        int[] expected = [.. before.Select((height, corner) => (SectorEdge)corner == SectorEdge.XnZp ? height : height + 256)];
+        CollectionAssert.AreEqual(expected, after, "The sloped half moves its three corners and the level half stays.");
+    }
+
     // The lines of the level dump for the sectors of the hall between the two columns of the cells.
     private static List<string> LinesOfTheGap(string dump)
         => [.. dump.Split('\n').Where(static line => Regex.IsMatch(line, @"^room\[0\] sector\[[34],[234]\] "))];

@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests;
@@ -115,5 +116,19 @@ public sealed class SectorSelectionTests
         var onTheBorder = new SectorSelection { Region = SectorRegion.FromRectangles([new RectangleInt2(0, 1, 0, 1), new RectangleInt2(4, 1, 4, 1)]) };
 
         Assert.IsNull(onTheBorder.ClampToRoom(room, null));
+    }
+
+    [TestMethod]
+    public void AHalfOfOneSectorIsKeptAsTheSelection_AndDiffersFromTheWholeSector()
+    {
+        var sector = new VectorInt2(4, 4);
+        SectorRegion half = new SectorRegion(new RectangleInt2(sector, sector)).WithPart(sector, SectorPart.Half(SectorEdge.XpZn, SectorVerticalPart.WS));
+        var selection = new SectorSelection { Region = half };
+        var whole = new SectorSelection { Start = sector, End = sector };
+
+        Assert.AreEqual(half, selection.Region);
+        Assert.AreEqual(whole.Bounds, selection.Bounds);
+        Assert.AreNotEqual(whole, selection);
+        Assert.AreEqual(whole, new SectorSelection { Region = half.Widened() });
     }
 }

@@ -102,7 +102,7 @@ namespace TombEditor
         public ArrowType Arrow { get; set; }
 
         /// <summary>
-        /// Gets or sets the selected sectors. Setting it puts <see cref="Start"/> and <see cref="End"/> on the lowest and the highest corner of its bounds; setting an empty region
+        /// Gets or sets the selected sectors, each whole or as one diagonal half. Setting it puts <see cref="Start"/> and <see cref="End"/> on the lowest and the highest corner of its bounds; setting an empty region
         /// puts them on the corners of <see cref="None"/>.
         /// </summary>
         public SectorRegion Region
@@ -120,7 +120,7 @@ namespace TombEditor
 
                 _start = value.Bounds.Start;
                 _end = value.Bounds.End;
-                _mask = value.IsWholeRectangle ? null : value;
+                _mask = value.IsWholeRectangle && !value.HasHalves ? null : value;
             }
         }
 

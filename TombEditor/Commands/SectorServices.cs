@@ -10,6 +10,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Rendering;
 using TombLib.Utils;
 
 namespace TombEditor.Commands;
@@ -94,9 +95,12 @@ public sealed class SectorServices : ISectorServices
 
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
+        if (arguments.Halves is { } halves)
+            region = WithHalves(region, halves, arguments, room);
+
         EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
 
-        return Result(arguments.Room, region, arguments.Cells);
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves };
     }
 
     /// <inheritdoc />
@@ -397,6 +401,57 @@ public sealed class SectorServices : ISectorServices
             VerticalDirection.Down => -1.0f,
             _ => throw new CommandInvalidArgumentsException($"The direction {direction} is not known.")
         };
+    }
+
+    // Holds the sectors that the halves argument of a raise names as those halves, after checking that each is a half the sector has and that the raise can move a half alone.
+    private static SectorRegion WithHalves(SectorRegion region, IReadOnlyList<SectorHalfArgument> halves, RaiseArguments arguments, Room room)
+    {
+        if (halves.Count == 0)
+            throw new CommandInvalidArgumentsException("The halves hold no sector; leave them out to move every sector whole.");
+
+        if (halves.Count > SectorRect.MaxCells)
+            throw new CommandInvalidArgumentsException($"The halves hold {halves.Count} sectors; at most {SectorRect.MaxCells} can be given at once. Split the change into several calls.");
+
+        if (arguments.Part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
+            throw new CommandInvalidArgumentsException($"Only the floor (qa) and the ceiling (ws) have diagonal halves; the part {EnumNames.Of(arguments.Part)} has none.");
+
+        if (arguments.Arrow != ArrowType.EntireFace || arguments.Smooth)
+        {
+            throw new CommandInvalidArgumentsException(
+                "A half moves only with the arrow entireFace and without smooth: the edge and corner arrows and smoothing move corners that both halves of a sector share.");
+        }
+
+        string surface = arguments.Part == SectorVerticalPart.QA ? "floor" : "ceiling";
+        var seen = new HashSet<VectorInt2>();
+
+        foreach (SectorHalfArgument half in halves)
+        {
+            var position = new VectorInt2(half.X, half.Z);
+
+            if (!region.Contains(position))
+                throw new CommandInvalidArgumentsException($"The half of the sector ({half.X}, {half.Z}) is not on a sector of the area and the cells.");
+
+            if (!seen.Add(position))
+                throw new CommandInvalidArgumentsException($"The sector ({half.X}, {half.Z}) is in the halves more than once; a sector moves one half.");
+
+            if (half.Corner is < SectorEdge.XnZp or > SectorEdge.XnZn)
+                throw new CommandInvalidArgumentsException($"The corner of the half of the sector ({half.X}, {half.Z}) must be xnZp, xpZp, xpZn or xnZn.");
+
+            SectorPart part = SectorPart.Half(half.Corner, arguments.Part);
+            Sector sector = room.Sectors[half.X, half.Z];
+
+            if (!part.IsValidOn(sector))
+            {
+                DiagonalSplit split = arguments.Part == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+
+                throw new CommandInvalidArgumentsException(
+                    $"The {surface} of the sector ({half.X}, {half.Z}) has no half at the corner {EnumNames.Of(half.Corner)}: its diagonal split is {EnumNames.Of(split)}, and a half needs a split whose diagonal leaves that corner at a right angle.");
+            }
+
+            region = region.WithPart(position, part);
+        }
+
+        return region;
     }
 
     // The cells are answered as they were given, so the answer is no longer than the arguments; a shape split into rectangles can need many more of them.

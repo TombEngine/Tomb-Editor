@@ -80,6 +80,7 @@
                 <MenuItem editor:EditorMenu.Command="StampObject" editor:EditorMenu.Icon="Actions/rubber_stamp" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
+                <MenuItem editor:EditorMenu.Command="WidenHalfSelection" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="BookmarkObject" />
                 <MenuItem editor:EditorMenu.Command="SelectBookmarkedObject" />

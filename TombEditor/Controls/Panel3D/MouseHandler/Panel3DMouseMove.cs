@@ -164,7 +164,7 @@ namespace TombEditor.Controls.Panel3D
                                     splitToEdit,
                                     Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
                                     ModifierKeys.HasFlag(Keys.Alt),
-                                    _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true);
+                                    _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true, grabbedFace: true);
                                 break;
                             }
                             case EditorToolType.Terrain:
@@ -207,8 +207,15 @@ namespace TombEditor.Controls.Panel3D
                     VectorInt2 pos = newSectorPicking.Pos;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
+                    // A press turns into a drag once it leaves its sector or moves far enough; from then on it selects whole sectors.
+                    if (_doSectorSelection && _sectorClick is { } click)
+                        _sectorClick = click.MovedTo(new Vector2(location.X, location.Y), pos);
+
                     if (_doSectorSelection && _sectorRegionDrag is { } regionDrag)
                     {
+                        if (_sectorClick is { Dragged: true })
+                            _sectorRegionDrag = regionDrag = regionDrag.Widened();
+
                         SectorSelection changed = regionDrag.SelectionAt(pos);
 
                         if (_editor.SelectedSectors == changed)
@@ -219,6 +226,10 @@ namespace TombEditor.Controls.Panel3D
                     }
                     else if ((_editor.Tool.Tool == EditorToolType.Selection || _editor.Tool.Tool == EditorToolType.Group || _editor.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
                     {
+                        // A click keeps the part of the sector that it picked.
+                        if (_sectorClick is { Dragged: false })
+                            return false;
+
                         var objectSelectionMode = _editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged;
 
                         var newArea = new SectorSelection

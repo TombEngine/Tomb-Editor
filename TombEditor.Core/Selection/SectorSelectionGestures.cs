@@ -1,4 +1,6 @@
+using TombLib;
 using TombLib.Input;
+using TombLib.LevelData;
 
 namespace TombEditor.Selection;
 
@@ -21,6 +23,25 @@ public static class SectorSelectionGestures
     {
         bool selectingTool = tool == EditorToolType.Selection || tool == EditorToolType.Group || (tool >= EditorToolType.Drag && tool != EditorToolType.Eraser);
         return selectingTool && (mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection);
+    }
+
+    /// <summary>
+    /// Gets whether the picked part of a sector is selected, so a click on it acts on the selection (cycles its arrows) instead of selecting anew. A sector selected whole covers both
+    /// halves; a selected half covers only itself, so a click on the other half of the sector, or on a half of the other surface, selects that one. A part picked whole is selected when
+    /// any part of its sector is.
+    /// </summary>
+    /// <param name="region">The selected sectors.</param>
+    /// <param name="sector">The picked sector.</param>
+    /// <param name="picked">The picked part: <see cref="SectorPart.Whole"/> or a half.</param>
+    /// <returns><see langword="true"/> when the picked part is selected.</returns>
+    public static bool IsSelected(SectorRegion region, VectorInt2 sector, SectorPart picked)
+    {
+        SectorPart selected = region.PartAt(sector);
+
+        if (selected.IsNone)
+            return false;
+
+        return selected.IsWhole || !picked.IsHalf || selected == picked;
     }
 
     /// <summary>

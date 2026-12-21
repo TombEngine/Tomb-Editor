@@ -345,5 +345,6 @@
     <HotkeySet CommandName="ToggleOpacity2" Hotkeys="UseDefault" />
     <HotkeySet CommandName="Undo" Hotkeys="Ctrl+W" />
     <HotkeySet CommandName="UnloadTextures" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="WidenHalfSelection" Hotkeys="UseDefault" />
   </UI_Hotkeys>
 </Configuration>

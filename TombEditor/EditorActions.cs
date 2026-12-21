@@ -80,6 +80,10 @@ namespace TombEditor
         /// <summary>The toast of a portal that has no room to lead to.</summary>
         public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
 
+        // The two triangles of a floor and of a ceiling, which texturing a whole sector covers both of.
+        private static readonly SectorFace[] s_floorTriangles = [SectorFace.Floor, SectorFace.Floor_Triangle2];
+        private static readonly SectorFace[] s_ceilingTriangles = [SectorFace.Ceiling, SectorFace.Ceiling_Triangle2];
+
         private static ObjectServices ObjectCommands => ObjectServices.For(_editor);
 
         public static bool ContinueOnFileDrop(IWindowOwner owner, string description)
@@ -129,9 +133,16 @@ namespace TombEditor
         /// Raises or lowers a surface of the sectors of a region. A smooth edit also moves the corners of the sectors around the region that the region touches. On a whole rectangle an
         /// edge or corner arrow of a smooth edit leaves the side where the arrow starts in place; a region of another shape always moves whole.
         /// </summary>
-        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
+        /// <remarks>
+        /// A sector that the region holds as one diagonal half of the edited surface moves only that half when the edit moves the whole face without smoothing, by the rules of the diagonal
+        /// step (<see cref="SectorHalf.RaisesDiagonalStep"/>); <paramref name="oppositeDiagonalCorner"/> then moves the other half. Edge and corner arrows and smoothing move corners that both
+        /// halves share, so they take the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed instead: it moves that triangle of the sectors held
+        /// whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
+        /// </remarks>
+        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false)
         {
             RectangleInt2 area = region.Bounds;
+            bool movesHalves = !smooth && arrow == ArrowType.EntireFace;
 
             if (!disableUndo)
             {
@@ -316,10 +327,11 @@ namespace TombEditor
                     var targetPos = new VectorInt2(x, z);
 
                     var lookupSector = room.GetSectorTryThroughPortal(x, z);
+                    bool diagonalStep = DiagonalStepOf(targetSector, movesHalves ? region.PartAt(x, z) : SectorPart.Whole, vertical, oppositeDiagonalCorner, grabbedFace);
 
                     EditSector:
                     {
-                        if (!SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, oppositeDiagonalCorner, autoSwitchDiagonals))
+                        if (!SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, diagonalStep, autoSwitchDiagonals))
                             continue;
 
                         targetSector.FixHeights(vertical);
@@ -342,6 +354,10 @@ namespace TombEditor
 
             SmartBuildGeometry(room, area);
         }
+
+        // The diagonal step flag of one sector of an edit: the flag of a key, or the triangle that a drag grabbed.
+        private static bool DiagonalStepOf(Sector sector, SectorPart part, SectorVerticalPart vertical, bool flag, bool grabbedFace)
+            => grabbedFace ? SectorHalf.DragRaisesDiagonalStep(sector, part, vertical, flag) : SectorHalf.RaisesDiagonalStep(sector, part, vertical, flag);
 
         public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)
         {
@@ -2306,19 +2322,17 @@ namespace TombEditor
 
                         TextureArea currentTexture = TextureSpan.ForSector(texture, area, new VectorInt2(x, z));
 
-                        switch (pickedFace)
-                        {
-                            case SectorFace.Floor:
-                            case SectorFace.Floor_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, currentTexture, options: options);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, currentTexture, options: options);
-                                break;
+                        // A sector held as one diagonal half takes the texture on that half's triangle only.
+                        SectorPart part = workArea != SectorSelection.None ? workArea.Region.PartAt(x, z) : SectorPart.Whole;
+                        bool ceiling = pickedFace is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
 
-                            case SectorFace.Ceiling:
-                            case SectorFace.Ceiling_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, currentTexture, false, options);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, currentTexture, false, options);
-                                break;
+                        if (!ceiling && pickedFace is not (SectorFace.Floor or SectorFace.Floor_Triangle2))
+                            continue;
+
+                        foreach (SectorFace face in ceiling ? s_ceilingTriangles : s_floorTriangles)
+                        {
+                            if (SectorHalf.TexturesFace(room.Sectors[x, z], part, face))
+                                ApplyTextureToFace(room, new VectorInt2(x, z), face, currentTexture, !ceiling, options);
                         }
                     }
                 }
@@ -2344,21 +2358,21 @@ namespace TombEditor
                     if (!region.Contains(x, z))
                         continue;
 
+                    Sector sector = room.Sectors[x, z];
+                    SectorPart part = region.PartAt(x, z);
+
                     switch (type)
                     {
                         case SectorFaceType.Floor:
-                            if (!room.Sectors[x, z].IsFullWall)
-                            {
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, texture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, texture);
-                            }
-                            break;
-
                         case SectorFaceType.Ceiling:
-                            if (!room.Sectors[x, z].IsFullWall)
+                            if (sector.IsFullWall)
+                                break;
+
+                            // A sector held as one diagonal half takes the texture on that half's triangle only.
+                            foreach (SectorFace face in type == SectorFaceType.Floor ? s_floorTriangles : s_ceilingTriangles)
                             {
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, texture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, texture);
+                                if (SectorHalf.TexturesFace(sector, part, face))
+                                    ApplyTextureToFace(room, new VectorInt2(x, z), face, texture);
                             }
                             break;
 

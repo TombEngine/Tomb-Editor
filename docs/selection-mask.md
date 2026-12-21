@@ -12,7 +12,12 @@ rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures
 by the keys with a toast. The arrows on split sectors of section 5 are built with the mapping of 5.3a: `SectorArrowEdit`
 (TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering) holds the
 per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture, and RoomGeometry.hlsl fits it into the half
-(`LevelRenderer.SplitArrowFit` switches to the corner square of 5.3 for comparison in tests only). Halves are not built.
+(`LevelRenderer.SplitArrowFit` switches to the corner square of 5.3 for comparison in tests only). Halves of section 7 item 3
+are built: `SectorPart` and `SectorCell` with the halves of `SectorRegion` (sparse, widened by every rectangle-shaped read),
+`SectorHalf.FromFace` and the per-tool rules (TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting
+`Rendering3D_SelectSplitSectorHalves`, the `WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half
+texturing (fill and group), the 2D grid triangles, and the 3D mask at one byte per sector (the half is decided per face in
+the vertex shader, not per fragment). Independent heights of halves are not built.
 Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
 area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
 
