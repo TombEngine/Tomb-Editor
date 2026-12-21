@@ -1,14 +1,18 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.GeometryIO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using WadTool.Notifications;
 
 namespace WadTool.Operations;
 
@@ -17,6 +21,8 @@ namespace WadTool.Operations;
 /// </summary>
 internal static class WadMeshFiles
 {
+    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+
     /// <summary>Finds an import preset of the 3D window.</summary>
     /// <param name="name">The name, or <see langword="null"/> for the default.</param>
     /// <param name="lastUsed">The name of the preset that the user used last, which is the default when it is a preset of the list.</param>
@@ -155,5 +161,40 @@ internal static class WadMeshFiles
     {
         if (!fullPath.IsANSI())
             throw new ArgumentException("The path \"" + fullPath + "\" has characters that the 3D importers and exporters cannot handle; use a path of plain letters, digits and punctuation.");
+    }
+
+    /// <summary>
+    /// Writes a mesh to a 3D file on the thread pool, so that a large mesh does not hold up the window, and reports a broken mesh or a
+    /// failed export to the user through the synchronization context of the calling thread, which the messages of the tool need.
+    /// </summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <param name="notifications">The notifications of the window that started the export, which show the messages.</param>
+    /// <param name="fileName">The file, whose extension chooses the exporter.</param>
+    /// <param name="settings">The export settings.</param>
+    /// <returns>The export, which completes after the report is posted and never fails.</returns>
+    /// <exception cref="InvalidOperationException">The calling thread has no synchronization context.</exception>
+    public static Task ExportInBackground(WadMesh mesh, INotificationService notifications, string fileName, IOGeometrySettings settings)
+    {
+        SynchronizationContext context = SynchronizationContext.Current
+            ?? throw new InvalidOperationException("A mesh export must start on a thread with a synchronization context, such as the UI thread.");
+
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (!Write(mesh, fileName, settings))
+                    context.Post(_ => notifications.Notify("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.", PopupType.None), null);
+            }
+            catch (Exception ex)
+            {
+                context.Post(_ => ReportExportError(notifications, ex), null);
+            }
+        });
+    }
+
+    public static void ReportExportError(INotificationService notifications, Exception exception)
+    {
+        logger.Error(exception, "Exporting a mesh to a 3D file failed.");
+        notifications.Notify("There was an error exporting 3D model.\nException: " + exception.Message, PopupType.Error);
     }
 }

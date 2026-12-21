@@ -30,7 +30,7 @@ public class WadActionsMeshExportTests
             using var scope = new ToolScope(context);
             string missingFolderFile = Path.Combine(folder, "Missing", "Cube.obj");
 
-            Task export = WadActions.ExportMeshInBackground(WadActions.CreateFakeMesh("Cube"), scope.Notifications, missingFolderFile, ExportSettings());
+            Task export = WadMeshFiles.ExportInBackground(WadActions.CreateFakeMesh("Cube"), scope.Notifications, missingFolderFile, ExportSettings());
 
             Assert.IsTrue(export.Wait(s_timeout), "The export ends.");
             Assert.IsTrue(export.IsCompletedSuccessfully, "The failure of the exporter is caught on the worker.");
@@ -57,7 +57,7 @@ public class WadActionsMeshExportTests
             using var scope = new ToolScope(context);
             string file = Path.Combine(folder, "Cube.obj");
 
-            Task export = WadActions.ExportMeshInBackground(WadActions.CreateFakeMesh("Cube"), scope.Notifications, file, ExportSettings());
+            Task export = WadMeshFiles.ExportInBackground(WadActions.CreateFakeMesh("Cube"), scope.Notifications, file, ExportSettings());
 
             Assert.IsTrue(export.Wait(s_timeout), "The export ends.");
             Assert.IsTrue(export.IsCompletedSuccessfully);
