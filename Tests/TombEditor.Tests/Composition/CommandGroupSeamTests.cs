@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Shell;
+using TombEditor.Commands.View;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -20,7 +22,8 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The seam that the command groups share: a group claims the legacy ids of its commands and declares them itself, the legacy contributor leaves them out, each id is in the catalog once, and
-/// the cores of a group are Actions that show nothing. The tests use a stand-in group over the Windows commands, which no real group claims.
+/// the cores of a group are Actions that show nothing. The tests use stand-in groups over the commands of the types Windows and View, in place of the Shell and View groups that claim them in the
+/// editor.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -180,7 +183,12 @@ public class CommandGroupSeamTests
         {
             using var editor = UndoTestSupport.CreateEditor();
             using var plain = GroupHostRig.Create(editor);
-            using var grouped = GroupHostRig.Create(editor, configure: static services => services.AddCommandGroup<AcrossTypesGroup>());
+            using var grouped = GroupHostRig.Create(editor, configure: static services =>
+            {
+                RemoveGroup<ViewCommandContributor>(services);
+                RemoveGroup<ShellCommandContributor>(services);
+                services.AddCommandGroup<AcrossTypesGroup>();
+            });
 
             string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
             string[] expected = [.. view.Where(static name => name != "DrawPortals"), "ShowStatistics", "ShowPalette"];
@@ -250,7 +258,7 @@ public class CommandGroupSeamTests
             {
                 using var rig = GroupHostRig.Create(editor, configure: static services =>
                 {
-                    services.AddCommandGroup<StandInGroup>();
+                    AddStandIn(services);
                     services.AddCommandGroup<RivalGroup>();
                 });
             }
@@ -356,7 +364,24 @@ public class CommandGroupSeamTests
     }
 
     private static void AddStandIn(IServiceCollection services)
-        => services.AddCommandGroup<StandInGroup>();
+    {
+        RemoveGroup<ShellCommandContributor>(services);
+        services.AddCommandGroup<StandInGroup>();
+    }
+
+    // Takes a group of the editor out of the container, so that a group of the test can claim its commands: the group and the two registrations that forward to it, which AddCommandGroup adds
+    // right after it.
+    private static void RemoveGroup<TGroup>(IServiceCollection services)
+    {
+        int index = services.IndexOf(services.Single(static descriptor => descriptor.ServiceType == typeof(TGroup)));
+
+        Assert.AreEqual(typeof(ICommandContributor), services[index + 1].ServiceType, typeof(TGroup).Name + " is forwarded as a contributor.");
+        Assert.AreEqual(typeof(ICommandGroup), services[index + 2].ServiceType, typeof(TGroup).Name + " is forwarded as a group.");
+
+        services.RemoveAt(index + 2);
+        services.RemoveAt(index + 1);
+        services.RemoveAt(index);
+    }
 
     /// <summary>The arguments of the cores of the stand-in group.</summary>
     /// <param name="Value">A number.</param>
@@ -366,7 +391,7 @@ public class CommandGroupSeamTests
     /// <param name="Value">The number that was sent.</param>
     public sealed record StandInResult(int Value);
 
-    /// <summary>A group of the test: it claims the Windows commands and has four cores.</summary>
+    /// <summary>A group of the test: it claims the Windows commands, in place of the Shell group, and has four cores.</summary>
     public sealed class StandInGroup(EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
         : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows), editor, states, text, getWindowOwner)
     {
@@ -386,7 +411,7 @@ public class CommandGroupSeamTests
         }
     }
 
-    /// <summary>A group of the test that claims by type and by name: the View commands except one, and two commands of the type Windows. No other group claims these types or these ids.</summary>
+    /// <summary>A group of the test that claims by type and by name: the View commands except one, and two commands of the type Windows, in place of the View and Shell groups.</summary>
     public sealed class AcrossTypesGroup(EditorAccessor editor, LegacyCommandStates states)
         : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowStatistics", "ShowPalette").Excluding("DrawPortals"), editor, states, null, null)
     {

@@ -27,11 +27,13 @@ using TombEditor.Commands.Placeables;
 using TombEditor.Commands.Playability;
 using TombEditor.Commands.Rules;
 using TombEditor.Commands.Seams;
+using TombEditor.Commands.Shell;
 using TombEditor.Commands.Spatial;
 using TombEditor.Commands.TextViews;
 using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
+using TombEditor.Commands.View;
 using TombEditor.Commands.Volumes;
 using TombEditor.FileWatching;
 using TombEditor.Settings;
@@ -215,6 +217,12 @@ public static class TombEditorServiceCollectionExtensions
         services.TryAddSingleton<IGraphicsDeviceSource, ViewportGraphicsDeviceSource>();
         services.AddSingleton<ILookServices, LookServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
+
+        // View: the camera commands and the drawing and picking options of the 3D view, under their legacy ids.
+        services.AddCommandGroup<ViewCommandContributor>();
+
+        // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite, under their legacy ids.
+        services.AddCommandGroup<ShellCommandContributor>();
 
         // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.
         services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));

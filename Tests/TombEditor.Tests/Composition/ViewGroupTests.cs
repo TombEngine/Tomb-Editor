@@ -1,0 +1,37 @@
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.View;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The View command group: it declares the legacy ids of the type View as the legacy contributor did, and the entries of the type are one line each in the block of the family.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class ViewGroupTests
+{
+    [TestMethod]
+    public void TheGroupDeclaresTheLegacyIdsOfTheTypeView_AsInteractiveWrappersWithTheTitlesOfBefore()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null);
+
+            string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
+
+            Assert.IsTrue(view.Length > 20, "The group holds the camera commands and the draw toggles of the View menu.");
+            LegacyClaim.Verify<ViewCommandContributor>(rig, view);
+        });
+    }
+
+    [TestMethod]
+    public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheViewBlock_AndCallsItsBody()
+    {
+        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.View, "Commands", "View", "ViewLegacyCommands.cs");
+        string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
+
+        CollectionAssert.AreEquivalent(view, entries.Keys.ToArray(), "Every command of the type is one line of the block.");
+        LegacyClaim.AssertNoStatementBodies(entries);
+    }
+}

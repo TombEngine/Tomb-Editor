@@ -765,3 +765,27 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   30 seconds, edit, then keep toggling a view option (for example a layout or a toolbar) for the whole interval: the
   backup still comes on time (only the two autosave settings restart the wait). Change the interval in the options
   while a level has unsaved changes: the next backup comes one new interval after the change.
+
+## View, Windows and Settings commands out of Command.cs (GF-07, GF-08)
+- NOTES-GF-07-08.md, "Check on Windows": the entries of the types View, Windows and Settings moved to
+  `ViewLegacyCommands`, `WindowLegacyCommands` and `SettingsLegacyCommands`, claimed by the new View and Shell groups.
+  Ids, titles, table order, keys and bodies are unchanged.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests` (it now runs the View, Windows and Settings cases through the host),
+  `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests` and
+  `KeyBindings/*`.
+- Run `ViewGroupTests`, `ShellGroupTests`, `CommandGroupSeamTests` (its stand-in groups now replace the Shell and View
+  groups in the container), `LegacyCommandContributorTests`, `TombEditorAgentRulesTests`, `Surfaces/*` and
+  `Agent/TombEditorAgentReferenceTests`.
+- Keyboard layout dialog: the View, Windows and Settings commands are listed in the same order, with the same titles
+  and keys.
+- By hand, the keys: F6 (reset camera), Alt+Z (relocate camera), F8 (preview the selected camera or flyby; again to
+  stop; the messages in fly mode and with nothing selected), Alt+T (texture panel).
+- By hand, the View menu: Reset camera, Relocate camera, Draw untextured in Lighting Mode, Show real tint for objects
+  (the check marks follow); the toolbar toggles: draw portals, all rooms, horizon, room names, cardinal directions,
+  extra blending modes, transparency, bilinear filtering, illegal slopes, seam cracks, slide directions, the two
+  picking toggles, and each item of the Draw objects drop-down (the 3D view redraws, the button stays in step).
+- By hand, the Window menu: each tool window toggle and its check mark, Statistics display, Flyby timeline, Pop out
+  2D map and Pop out 3D view; the Layouts submenu (switch to a saved layout).
+- By hand, the Tools menu: Level settings, Editor options, Edit keyboard layout (and its message when the keys are not
+  loaded), Start Wad Tool and Start Sound Tool, with a saved level (the tool opens it) and with an unsaved one.
