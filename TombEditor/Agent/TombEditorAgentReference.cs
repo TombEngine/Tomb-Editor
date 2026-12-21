@@ -6,6 +6,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Navigation;
 using TombEditor.Composition;
+using TombEditor.Viewport;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
@@ -56,8 +57,9 @@ public static class TombEditorAgentReference
         services.AddCommandContributor<TombEditorUndoContributor>();
 
         // The command groups, as AddTombEditor registers them, over services that refuse every call where a command would reach past the level: the graphics device
-        // of the view and the recent files of the user.
+        // of the view, the coloring of the sectors of the program and the recent files of the user.
         services.AddSingleton(DescribeOnlyService.For<IGraphicsDeviceSource>());
+        services.AddSingleton(DescribeOnlyService.For<ISectorColoring>());
         services.AddSingleton(DescribeOnlyService.For<IRecentLevelFiles>());
 
         // The journal of the steps of an agent, which edit.session-summary reads; the agent registrations keep it in the editor, and here it stays empty.

@@ -12,6 +12,7 @@ using TombEditor.Composition;
 using TombEditor.Navigation;
 using TombEditor.Rendering;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
@@ -31,7 +32,8 @@ namespace TombEditor.Commands.Navigation;
 /// <param name="editor">Gives the editor whose level is shown.</param>
 /// <param name="objects">Resolves the address of an object.</param>
 /// <param name="devices">Gives the graphics device of the calling thread.</param>
-public sealed class LookServices(EditorAccessor editor, IObjectServices objects, IGraphicsDeviceSource devices) : ILookServices
+/// <param name="coloring">The coloring of the sectors of the program, which the picture draws the sectors with.</param>
+public sealed class LookServices(EditorAccessor editor, IObjectServices objects, IGraphicsDeviceSource devices, ISectorColoring coloring) : ILookServices
 {
     /// <summary>The most rooms that an answer lists.</summary>
     public const int MaxListedRooms = 64;
@@ -67,7 +69,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
             Room = framing.Room,
             MarkedArea = arguments.MarkTarget ? framing.Area : null,
             MarkedObject = arguments.MarkTarget ? framing.Object : null,
-            Coloring = current.SectorColoringInfo,
+            Coloring = coloring.Info,
             PortalDepth = settings.Get(ViewportSettings.DrawRoomsMaxDepth),
             GridLineWidth = settings.Get(ViewportSettings.LineWidth),
             ObjectQuality = (ObjectTextureQuality)settings.Get(ViewportSettings.ObjectQuality),
