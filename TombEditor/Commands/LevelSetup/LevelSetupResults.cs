@@ -154,3 +154,67 @@ public sealed record LevelResourcesResult(
     [property: Description("The number of moveables and static meshes in the rooms that no wad of the level holds; the compiler leaves them out.")] int MissingObjects,
     [property: Description("What to know about the change, such as wads of a game version other than the level's.")] IReadOnlyList<string> Notes,
     [property: Description("The fingerprint of the answer of levelSettings.get after the change.")] string Fingerprint);
+
+/// <summary>A sound of the level, as <c>sounds.list</c> answers it.</summary>
+/// <param name="Id">The id of the sound.</param>
+/// <param name="Name">The name of the sound.</param>
+/// <param name="Catalog">The index of the catalog that the level takes the sound from.</param>
+/// <param name="Selected">Whether the sound is selected.</param>
+/// <param name="Samples">The number of sample files of the sound.</param>
+/// <param name="SamplesFound">The number of those files that are found.</param>
+public sealed record SoundEntry(
+    [property: Description("The id of the sound: the soundId that objects.edit takes for a sound source, and an id that selectSounds and deselectSounds of levelSettings.edit take.")] int Id,
+    [property: Description("The name of the sound in its catalog, which objects.edit also takes as soundName (ignoring case). For a selected sound that no catalog holds, its name in the catalog of the game version of the level.")] string Name,
+    [property: Description("The index of the sound catalog that the level takes the sound from, as levelSettings.get numbers the catalogs: the first loaded catalog that holds the id. Null for a selected sound that no catalog holds, which the compiler leaves out until a catalog holds it.")] int? Catalog,
+    [property: Description("Whether the sound is selected, so the compiler includes it in the level; select and deselect sounds with levelSettings.edit.")] bool Selected,
+    [property: Description("The number of sample files (wav) that the catalog names for the sound; 0 for a sound that no catalog holds.")] int Samples,
+    [property: Description("The number of those sample files that are found in the sound folders of the level settings; 0 means that none is found. Null when the game version takes its samples from MAIN.SFX (TR2 and TR3) or the catalog names none.")] int? SamplesFound);
+
+/// <summary>What <c>sounds.list</c> answers: one page of the sounds that match the filters.</summary>
+/// <param name="Sounds">The sounds of the page.</param>
+/// <param name="Total">The number of sounds that match the filters.</param>
+/// <param name="Offset">The offset of the first sound of the page among the matches.</param>
+/// <param name="Remaining">The number of matching sounds after the page.</param>
+/// <param name="InCatalogs">The number of sounds of the loaded catalogs.</param>
+/// <param name="SelectedSounds">The number of selected sounds.</param>
+/// <param name="SelectedNotInCatalogs">The number of selected sounds that no catalog holds.</param>
+/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+public sealed record SoundListResult(
+    [property: Description("The sounds of this page, by id: the sounds of the loaded sound catalogs, each id once, and the selected sounds that no catalog holds.")] IReadOnlyList<SoundEntry> Sounds,
+    [property: Description("The number of sounds that match the filters, on all pages.")] int Total,
+    [property: Description("The position of the first sound of this page among the matches, from 0.")] int Offset,
+    [property: Description("The number of matching sounds after this page; ask again with a larger offset to read them.")] int Remaining,
+    [property: Description("The number of sounds (distinct ids) that the loaded sound catalogs of the level hold, whatever the filters.")] int InCatalogs,
+    [property: Description("The number of selected sounds, whatever the filters.")] int SelectedSounds,
+    [property: Description("The number of selected sounds that no loaded catalog holds, whatever the filters; the compiler leaves them out.")] int SelectedNotInCatalogs,
+    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
+
+/// <summary>A file that did not load when <c>resources.reload</c> read it again.</summary>
+/// <param name="Kind">The kind of the file.</param>
+/// <param name="Index">The index of the file in its list.</param>
+/// <param name="Path">The path of the file.</param>
+/// <param name="Error">Why the file did not load.</param>
+public sealed record ReloadFailure(
+    [property: Description("The kind of the file: wads, soundCatalogs or textures.")] ReloadedResource Kind,
+    [property: Description("The index of the file in its list, from 0: as levelSettings.get numbers the wads and the sound catalogs, and as textures.list numbers the textures.")] int Index,
+    [property: Description("The path of the file, as the level stores it and resolved.")] PathValue Path,
+    [property: Description("Why the file did not load, as the loader of the editor tells it.")] string Error);
+
+/// <summary>What <c>resources.reload</c> answers.</summary>
+/// <param name="Wads">The number of wads read again.</param>
+/// <param name="SoundCatalogs">The number of sound catalogs read again.</param>
+/// <param name="Textures">The number of textures read again.</param>
+/// <param name="Failed">The files that did not load.</param>
+/// <param name="MoreFailed">The number of files that did not load after the listed ones.</param>
+/// <param name="MissingObjects">The number of missing objects after the reload.</param>
+/// <param name="MissingSounds">The number of selected sounds that no catalog holds after the reload.</param>
+/// <param name="Fingerprint">The fingerprint of <c>levelSettings.get</c> after the reload.</param>
+public sealed record ReloadResourcesResult(
+    [property: Description("The number of wads that were read again; 0 when wads were not asked for.")] int Wads,
+    [property: Description("The number of sound catalogs that were read again; 0 when soundCatalogs were not asked for.")] int SoundCatalogs,
+    [property: Description("The number of level textures that were read again (a texture without a file is kept as it is); 0 when textures were not asked for.")] int Textures,
+    [property: Description("The files of the kinds asked for that did not load, at most 200, in the order of the kinds and then of their lists. Such a file keeps its place in its list and its path: fix the file and reload again, or replace it (wads.remove and wads.add, soundCatalogs.remove and soundCatalogs.add, textures.remove and textures.load). Empty when every file loaded.")] IReadOnlyList<ReloadFailure> Failed,
+    [property: Description("The number of files that did not load after the 200 listed.")] int MoreFailed,
+    [property: Description("The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out.")] int MissingObjects,
+    [property: Description("The number of selected sounds that no loaded sound catalog holds after the reload; the compiler leaves them out.")] int MissingSounds,
+    [property: Description("The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take.")] string Fingerprint);

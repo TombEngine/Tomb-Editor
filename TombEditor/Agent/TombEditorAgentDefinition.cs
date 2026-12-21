@@ -17,7 +17,8 @@ public static class TombEditorAgentDefinition
         + "volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), "
         + "objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, "
         + "and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, "
-        + "on purpose, so the user can follow your work: use it before you change a place the user cannot see. "
+        + "on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: "
+        + "use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. "
         + "view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. "
         + "Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, "
         + "with the movement limits of this level and the commands that make each. "
@@ -35,7 +36,7 @@ public static class TombEditorAgentDefinition
 
     /// <summary>
     /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program. Every listed command is recommended except
-    /// <see cref="TombEditorAgentRules.OffByDefault"/> (the level files, the compile, the wads and the sound catalogs): the queries read only, every other listed edit is an undo step that
+    /// <see cref="TombEditorAgentRules.OffByDefault"/> (the level files, the compile, the wads and the sound catalogs, and the reload of the files of the level): the queries read only, every other listed edit is an undo step that
     /// the user can take back, and <c>edit.undo-own</c> takes back only the steps of the agent. Undo and redo of any step follow, reached only in Full control.
     /// </summary>
     /// <param name="host">The command host, once every contributor has registered.</param>

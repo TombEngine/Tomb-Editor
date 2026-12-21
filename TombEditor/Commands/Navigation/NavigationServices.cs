@@ -1,9 +1,13 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Navigation;
+using TombEditor.Services;
 using TombLib;
 using TombLib.LevelData;
 
@@ -15,7 +19,8 @@ namespace TombEditor.Commands.Navigation;
 /// </summary>
 /// <remarks>
 /// A focus selects what it shows: the room becomes the selected room (the editor clears the sector selection when the selected room changes), an area becomes the sector selection, and an
-/// object becomes the selected object. It changes no level data and makes no undo step. The editor mode stays as the user set it.
+/// object becomes the selected object. It changes no level data and makes no undo step. The editor mode stays as the user set it. <see cref="Selection"/> reads the selection of the user
+/// through <see cref="ISelection"/> and changes nothing.
 /// </remarks>
 /// <param name="editor">Gives the editor whose view moves.</param>
 /// <param name="objects">Resolves the address of an object.</param>
@@ -58,6 +63,58 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
         current.SelectedSectors = new SectorSelection { Region = area };
 
         return Show(current, room, ViewFocus.OfArea(room, area), SectorRect.From(area), null);
+    }
+
+    /// <inheritdoc />
+    public SelectionResult Selection()
+    {
+        Editor current = editor.Current;
+        ISelection selection = current;
+        Level level = current.Level;
+        Room? room = selection.SelectedRoom;
+
+        int[] rooms = [.. selection.SelectedRooms.Select(selected => Array.IndexOf(level.Rooms, selected)).Where(static index => index >= 0)];
+        int index = room is null ? -1 : Array.IndexOf(level.Rooms, room);
+        int? slot = index >= 0 ? index : null;
+
+        // The sectors belong to the selected room; without it they mean nothing.
+        SectorSelection sectors = selection.SelectedSectors;
+        bool hasSectors = slot is not null && sectors.Valid;
+        IReadOnlyList<SectorRect>? allCells = hasSectors ? SectorRect.CellsOf(sectors.Region) : null;
+        (IReadOnlyList<SectorRect>? cells, int moreCells) = allCells is null ? (null, 0) : AnswerPage.Take(allCells, 0, SectorRect.MaxCells, SectorRect.MaxCells);
+
+        var book = new ObjectAddressBook(level);
+        ObjectAddressBook.Entry? selected = null;
+        IReadOnlyList<ObjectSummary>? group = null;
+        int moreGrouped = 0;
+
+        if (selection.SelectedObject is ObjectGroup objectGroup)
+        {
+            ObjectSummary[] grouped = [.. objectGroup.Select(instance => book.Find(instance)?.Summary).OfType<ObjectSummary>().OrderBy(static summary => summary.Room).ThenBy(static summary => summary.Index)];
+
+            (group, moreGrouped) = AnswerPage.Take(grouped, 0, AnswerPage.MaxLimit);
+        }
+        else if (selection.SelectedObject is { } instance)
+        {
+            selected = book.Find(instance);
+        }
+
+        var result = new SelectionResult(
+            slot,
+            room?.Name,
+            rooms,
+            hasSectors ? SectorRect.From(sectors.Bounds) : null,
+            cells,
+            moreCells,
+            hasSectors && sectors.Region.HasHalves,
+            selected?.Summary,
+            selected?.Fingerprint,
+            group,
+            moreGrouped,
+            current.Mode is not EditorMode.Map2D,
+            string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
     private static FocusResult Show(Editor current, Room room, ViewFocus focus, SectorRect? area, ObjectSummary? selected)

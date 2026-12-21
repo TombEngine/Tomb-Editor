@@ -100,3 +100,21 @@ public sealed record AddSoundCatalogArguments(
 public sealed record RemoveResourceArguments(
     [property: Description("The index of the file in its list, as levelSettings.get gives it.")] int Index,
     [property: Description("The fingerprint of the answer of levelSettings.get that the index comes from; the command refuses when the settings changed since.")] string Fingerprint);
+
+/// <summary>The arguments of <c>sounds.list</c>: the filters and the page.</summary>
+/// <param name="Name">Only sounds whose name contains this text, or <see langword="null"/> for every name.</param>
+/// <param name="Catalog">Only the sounds that the level takes from this sound catalog, or <see langword="null"/> for every catalog.</param>
+/// <param name="SelectedOnly">Whether only the selected sounds are listed.</param>
+/// <param name="Offset">How many matching sounds to skip.</param>
+/// <param name="Limit">The most sounds to answer.</param>
+public sealed record SoundListArguments(
+    [property: Description("Only sounds whose name contains this text, ignoring case, for example \"door\" or \"footstep\". Without it every name.")] string? Name = null,
+    [property: Description("Only the sounds that the level takes from this sound catalog, by its index as levelSettings.get gives it. A sound whose id two catalogs hold is taken from the first of them, so it is listed only under that one. Without it every catalog, and the selected sounds that no catalog holds.")] int? Catalog = null,
+    [property: Description("Whether only the selected sounds are listed: those that the compiler includes in the level. False by default.")] bool SelectedOnly = false,
+    [property: Description("How many matching sounds to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its sounds.")] int Offset = 0,
+    [property: Description("The most sounds to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);
+
+/// <summary>The arguments of <c>resources.reload</c>.</summary>
+/// <param name="Kinds">The kinds of files to read again.</param>
+public sealed record ReloadResourcesArguments(
+    [property: Description("The kinds of files to read again from the disk, one or more: wads (as Reload all wads of the Items menu), soundCatalogs (as Reload all sound catalogs) and textures (as Reload all textures of the Textures menu). Every file of a kind is read again; the lists, their order and the paths stay as they are.")] IReadOnlyList<ReloadedResource> Kinds);

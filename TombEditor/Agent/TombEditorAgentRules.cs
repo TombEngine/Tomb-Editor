@@ -41,14 +41,16 @@ namespace TombEditor.Agent;
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the footstep sounds and bump levels of texture squares <c>textures.get-tile-maps</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
-/// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c>, the level checks
+/// can be (<c>triggers.options</c>), the lists <c>flipMaps.list</c>, <c>flybys.list</c> and <c>importedGeometry.list</c> with the level settings <c>levelSettings.get</c> and the sounds of the sound
+/// catalogs <c>sounds.list</c>, the level checks
 /// <c>level.check</c>, the play-through of the level from Lara's start <c>level.playability</c> and the log of the last compile <c>level.compile-log</c>.
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
 /// texture, editing an animated set and setting the footstep sounds and bump levels of texture squares are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
 /// <c>rules.reset-movement</c>, undo steps of the level settings too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
-/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
+/// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs (and <c>resources.reload</c>, which reads the wads, the sound
+/// catalogs or the level textures again from their files and makes no undo step), the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, and <c>level.play</c>, which starts the game too; Auto asks about both).
 /// Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
@@ -72,7 +74,8 @@ namespace TombEditor.Agent;
 /// </para>
 /// <para>
 /// <b>View.</b> <c>view.focus</c> moves the selection and the camera of the user to a room, an area or an object on purpose, so the user can follow what the agent does; it changes no level data.
-/// <c>view.look</c> is a Query: it draws a picture of the level offscreen with a camera of its own, so it moves neither the view nor the selection of the user.
+/// <c>view.look</c> is a Query: it draws a picture of the level offscreen with a camera of its own, so it moves neither the view nor the selection of the user. <c>view.selection</c> is a Query
+/// that reads what the user has selected, so an agent can act on what the user means by "this room"; the commands still take their rooms, sectors and objects as arguments.
 /// </para>
 /// <para>
 /// Left out, with the reason:
@@ -94,7 +97,7 @@ namespace TombEditor.Agent;
 /// </para>
 /// <para>
 /// <c>lights.relight</c> and <c>view.focus</c> are the two recommended Actions that change no level data and make no undo step: <c>lights.relight</c> bakes the lighting of rooms that the
-/// editor shows, as the Lighting mode does, and <c>view.focus</c> moves the view of the user.
+/// editor shows, as the Lighting mode does, and <c>view.focus</c> moves the view of the user. <c>resources.reload</c> makes no undo step either, and starts off (see <see cref="OffByDefault"/>).
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules
@@ -203,6 +206,7 @@ public static class TombEditorAgentRules
         TombEditorUndoContributor.AgentUndoId,
         AgentSessionCommandIds.Summary,
         NavigationCommandIds.Focus,
+        NavigationCommandIds.Selection,
         NavigationCommandIds.Look,
 
         // Text views.
@@ -287,6 +291,8 @@ public static class TombEditorAgentRules
         LevelSetupCommandIds.RemoveWad,
         LevelSetupCommandIds.AddSoundCatalog,
         LevelSetupCommandIds.RemoveSoundCatalog,
+        LevelSetupCommandIds.ListSounds,
+        LevelSetupCommandIds.ReloadResources,
 
         // Building blocks.
         BuildingCommandIds.Corridor,
@@ -309,7 +315,9 @@ public static class TombEditorAgentRules
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
     /// writes the files of the user, <c>level.compile</c> writes the game files, and <c>level.play</c> writes them and starts the game, which the agent cannot watch. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
-    /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing. <c>levelSettings.edit</c> (the game version
+    /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing; <c>resources.reload</c> reloads them too, from files that
+    /// may have changed, and makes no undo step, since the content of a file before the reload is not part of the level. The compiles fill in what the level lacks (the default sound
+    /// catalog and the sounds) as one undo step of the run. <c>levelSettings.edit</c> (the game version
     /// included), <c>textures.load</c> and <c>importedGeometry.load</c> stay recommended: they reload no objects or sounds, and one undo takes each back.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
@@ -321,6 +329,7 @@ public static class TombEditorAgentRules
         LevelSetupCommandIds.RemoveWad,
         LevelSetupCommandIds.AddSoundCatalog,
         LevelSetupCommandIds.RemoveSoundCatalog,
+        LevelSetupCommandIds.ReloadResources,
         LevelBuildCommandIds.Compile,
         LevelBuildCommandIds.Play
     ];

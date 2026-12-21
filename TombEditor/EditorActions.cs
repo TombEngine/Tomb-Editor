@@ -37,6 +37,7 @@ using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
+using TombEditor.LevelResources;
 using TombEditor.SectorEditing;
 using TombEditor.Texturing;
 using TombLib;
@@ -2643,7 +2644,7 @@ namespace TombEditor
                 return false;
             }
 
-            var whatLoaded = PrepareSettingsForBuild(level);
+            var whatLoaded = PrepareSettingsForBuild(level.Settings);
 
             if (!string.IsNullOrEmpty(whatLoaded))
                 _editor.SendMessage(whatLoaded, PopupType.Info);
@@ -2668,29 +2669,30 @@ namespace TombEditor
 
         /// <summary>
         /// Fills in what a level needs to be compiled and does not have: the default sound catalog, the sounds, the stock samples and the executable path of the Tomb Engine.
-        /// The level must be the level of the editor.
+        /// The settings are those of the level of the editor, or a copy of them that the caller applies afterwards; the sounds are picked from the rooms of the level of the editor.
         /// </summary>
+        /// <param name="settings">The settings to fill in.</param>
         /// <returns>A description of what was added, or an empty string when nothing was.</returns>
-        public static string PrepareSettingsForBuild(Level level)
+        public static string PrepareSettingsForBuild(LevelSettings settings)
         {
             var whatLoaded = string.Empty;
 
-            if (level.Settings.SoundCatalogs.Count == 0)
+            if (settings.SoundCatalogs.Count == 0)
             {
-                if (level.Settings.LoadDefaultSoundCatalog())
+                if (settings.LoadDefaultSoundCatalog())
                     whatLoaded += "Default sound catalog was preloaded automatically.";
             }
 
-            if (level.Settings.SelectedSounds.Count == 0 && level.Settings.AutoAssignSoundsIfNoSelection)
+            if (settings.SelectedSounds.Count == 0 && settings.AutoAssignSoundsIfNoSelection)
             {
-                AutodetectAndAssignSounds(level.Settings);
+                AutodetectAndAssignSounds(settings);
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Sounds" : "\nAlso sounds") + " were auto-assigned because none were selected.";
             }
 
-            if (AutoLoadSamplePath(level.Settings))
+            if (AutoLoadSamplePath(settings))
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Stock samples" : "\nAlso stock samples") + " were assigned because some samples were missing.";
 
-            if (level.Settings.ConvertLegacyTombEngineExecutablePath())
+            if (settings.ConvertLegacyTombEngineExecutablePath())
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Executable path" : "\nAlso executable path") + " was upgraded to new TEN directory structure.";
 
             return whatLoaded;
@@ -3060,15 +3062,8 @@ namespace TombEditor
 
 #nullable restore
 
-        // No undo step: the paths stay as they are and only the content of the files is read again. An undo would have to bring
-        // back the content that the files had before, which lives outside the level.
         public static void ReloadWads(IWindowOwner owner)
-        {
-            var dialogHandler = new GraphicalDialogHandler(owner);
-            foreach (var wad in _editor.Level.Settings.Wads)
-                wad.Reload(_editor.Level.Settings, dialogHandler);
-            _editor.LoadedWadsChange();
-        }
+            => new WadAndCatalogFiles(_editor, _editor).ReloadWads(new GraphicalDialogHandler(owner));
 
         public static bool ReloadResource(IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, bool sendEvent = true, bool searchForOthers = true, Action onCompleted = null)
         {
@@ -3186,14 +3181,8 @@ namespace TombEditor
             }
         }
 
-        // No undo step, for the same reason as ReloadWads.
         public static void ReloadSounds(IWindowOwner owner)
-        {
-            var dialogHandler = new GraphicalDialogHandler(owner);
-            foreach (var catalog in _editor.Level.Settings.SoundCatalogs)
-                catalog.Reload(_editor.Level.Settings, dialogHandler);
-            _editor.LoadedSoundsCatalogsChange();
-        }
+            => new WadAndCatalogFiles(_editor, _editor).ReloadSoundCatalogs(new GraphicalDialogHandler(owner));
 
         private static bool ConfirmOutsidePortalRemoval(IWindowOwner owner, IReadOnlyList<PortalInstance> list)
         {

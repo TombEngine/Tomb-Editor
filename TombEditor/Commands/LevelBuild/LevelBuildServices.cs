@@ -28,6 +28,10 @@ namespace TombEditor.Commands.LevelBuild;
 /// its steps.
 /// </para>
 /// <para>
+/// What the compile fills in that the level does not have (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable) is saved with the level, so for
+/// an agent it is one undo step of the run, which <c>edit.undo-own</c> takes back; Build level of the menu fills it in without one.
+/// </para>
+/// <para>
 /// The service keeps the log of the last compile that it ran, for <c>level.compile-log</c>; a compile of the user from the menu shows its log in its window and is not kept.
 /// </para>
 /// </remarks>
@@ -84,6 +88,10 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
 
     /// <inheritdoc />
     public CompileLevelResult Compile(CompileLevelArguments arguments, CancellationToken cancellationToken)
+        => Compile(arguments, null, cancellationToken);
+
+    // The compile of level.compile and level.play: a fast mode, when given, is set for the compiler alone, after the level settings were filled in.
+    private CompileLevelResult Compile(CompileLevelArguments arguments, bool? fastMode, CancellationToken cancellationToken)
     {
         if (arguments.WarningLimit is < 0 or > CompileLevelArguments.MaxWarningLimit)
             throw new CommandInvalidArgumentsException($"The warning limit is {arguments.WarningLimit}; it must be from 0 to {CompileLevelArguments.MaxWarningLimit}.");
@@ -106,12 +114,12 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         }
         else
         {
-            prepared = EditorActions.PrepareSettingsForBuild(level).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            prepared = Prepare(current);
 
             foreach (string line in prepared)
                 log.ReportInfo(line);
 
-            (outcome, statistics) = Run(current, level, fileName, log, cancellationToken);
+            (outcome, statistics) = Run(current, level, fileName, log, fastMode, cancellationToken);
         }
 
         watch.Stop();
@@ -154,24 +162,17 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
             throw new CommandRefusedException($"The game executable '{executable}' does not exist; set gameExecutableFilePath with levelSettings.edit.", PopupType.Error);
 
         // The fast mode is set for this compile only, as Build and play preview of the menu does.
-        bool fastMode = settings.FastMode;
-        CompileLevelResult compile;
+        CompileLevelResult compile = Compile(new CompileLevelArguments(arguments.WarningLimit), arguments.Preview, cancellationToken);
 
-        settings.FastMode = arguments.Preview;
+        // The compile may have filled in the path of the executable (the layout of newer Tomb Engine folders), so the answer names the one that is started.
+        LevelSettings compiled = level.Settings;
 
-        try
-        {
-            compile = Compile(new CompileLevelArguments(arguments.WarningLimit), cancellationToken);
-        }
-        finally
-        {
-            settings.FastMode = fastMode;
-        }
+        executable = compiled.MakeAbsolute(compiled.GameExecutableFilePath);
 
         if (compile.Outcome != CompileOutcome.Succeeded)
             return new PlayLevelResult(compile, false, executable, "The compile did not succeed, so the game was not started; its errors are in the compile.");
 
-        string? error = launcher.Launch(settings);
+        string? error = launcher.Launch(compiled);
 
         return new PlayLevelResult(compile, error is null, executable, error);
     }
@@ -208,9 +209,31 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
-    // The compile of Build level of the menu, with the words of its window for an error: the message of the exception and of its inner exception.
-    private static (CompileOutcome Outcome, CompilerStatistics? Statistics) Run(Editor current, Level level, string fileName, CompileLog log, CancellationToken cancellationToken)
+    // Fills in what the level needs to be compiled and does not have, as Build level of the menu does, but as one undo step of the run, so edit.undo-own takes it back: the
+    // settings are filled in on a copy, which replaces them only when something was filled in.
+    private static string[] Prepare(Editor current)
     {
+        LevelSettings filled = current.Level.Settings.Clone();
+        string[] prepared = EditorActions.PrepareSettingsForBuild(filled).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (prepared.Length > 0)
+        {
+            CommandResources.EnsureNoChangePending(current);
+            current.UpdateLevelSettingsWithUndo(filled);
+        }
+
+        return prepared;
+    }
+
+    // The compile of Build level of the menu, with the words of its window for an error: the message of the exception and of its inner exception. A fast mode, when given, holds for the
+    // compiler alone.
+    private static (CompileOutcome Outcome, CompilerStatistics? Statistics) Run(Editor current, Level level, string fileName, CompileLog log, bool? fastMode, CancellationToken cancellationToken)
+    {
+        LevelSettings settings = level.Settings;
+        bool keptFastMode = settings.FastMode;
+
+        settings.FastMode = fastMode ?? keptFastMode;
+
         try
         {
             CompilerStatistics statistics = EditorActions.CompileLevel(level, fileName, log, cancellationToken);
@@ -239,6 +262,8 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         }
         finally
         {
+            settings.FastMode = keptFastMode;
+
             // Compacts the memory of the compiler, as Build level of the menu does.
             GC.Collect();
         }

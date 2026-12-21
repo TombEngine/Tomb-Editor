@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. edit.undo-own, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.selection reads what the user has selected without changing it: use it when the user speaks of this room, these sectors or this object, and pass what it names to your commands. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. edit.undo-own, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -98,6 +98,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`edit.undo-own`](#editundo-own) | Action | runs | Undo agent steps |
 | [`edit.session-summary`](#editsession-summary) | Query | runs | Summarize agent session |
 | [`view.focus`](#viewfocus) | Action | runs | Focus view |
+| [`view.selection`](#viewselection) | Query | runs | Read the selection |
 | [`view.look`](#viewlook) | Query | runs | Look at the level |
 | [`rooms.map`](#roomsmap) | Query | runs | Draw room map |
 | [`rooms.section`](#roomssection) | Query | runs | Draw room section |
@@ -158,6 +159,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`wads.remove`](#wadsremove) | Action | asks | Remove wad |
 | [`soundCatalogs.add`](#soundcatalogsadd) | Action | asks | Add sound catalog |
 | [`soundCatalogs.remove`](#soundcatalogsremove) | Action | asks | Remove sound catalog |
+| [`sounds.list`](#soundslist) | Query | runs | List sounds |
+| [`resources.reload`](#resourcesreload) | Action | asks | Reload resources |
 | [`build.corridor`](#buildcorridor) | Action | runs | Build corridor |
 | [`build.connect-rooms`](#buildconnect-rooms) | Action | runs | Connect rooms with a portal |
 | [`build.door`](#builddoor) | Action | runs | Build door with its trigger |
@@ -728,7 +731,7 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 
 **Compile level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Compiles the level into its game level file (the game level file path of the level settings, which level.summary shows), with the checks and the compiler of Build level of the menu but without its window. It does not start while a wad or a texture of the level is not loaded, the folder of the game level file does not exist or the file has no extension; it then answers notStarted with the reason and writes nothing. Before the compile it fills in what the level does not have, as the menu does (the default sound catalog, the sounds when none are selected, the stock samples), which changes the level settings without an undo step. The editor waits until the compile ends, which can take a minute for a large level. Answers how it ended (succeeded, failed, notStarted or cancelled), the path of the file, the time in milliseconds, the numbers of the compiled level, the errors, the first warnings (warningLimit, 20 by default) and the number of all of them, and the number of findings of each level check; level.compile-log pages through the whole log and level.check lists the findings with room and sector. Writes the game files and is not undone.
+Compiles the level into its game level file (the game level file path of the level settings, which level.summary shows), with the checks and the compiler of Build level of the menu but without its window. It does not start while a wad or a texture of the level is not loaded, the folder of the game level file does not exist or the file has no extension; it then answers notStarted with the reason and writes nothing. Before the compile it fills in what the level does not have, as the menu does (the default sound catalog, the sounds when none are selected, the stock samples, the path of the Tomb Engine executable); that changes the level settings as one undo step, which edit.undo-own takes back. The editor waits until the compile ends, which can take a minute for a large level. Answers how it ended (succeeded, failed, notStarted or cancelled), the path of the file, the time in milliseconds, the numbers of the compiled level, the errors, the first warnings (warningLimit, 20 by default) and the number of all of them, and the number of findings of each level check; level.compile-log pages through the whole log and level.check lists the findings with room and sector. Writes the game files, which no undo takes back.
 
 **Arguments**
 
@@ -754,7 +757,7 @@ Compiles the level into its game level file (the game level file path of the lev
 | `warnings[].kind` | one of: info, warning, error | The kind of the line: info (a step of the compile or a note), warning (a problem the compile went past: the level was written, but a part of it may be missing or wrong) or error (a problem that stopped the compile or kept it from starting). |
 | `warnings[].message` | string | The text of the line, as the Build level window of the editor shows it, with its line breaks as spaces. Rooms are named by their names and sectors by their X and Z in the room. |
 | `warningCount` | integer | The number of all the warnings of the compile; read those past the list with level.compile-log (kinds warning). |
-| `prepared` | array of string | What the compile filled in that the level did not have, as the Build level command of the menu does (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable). These change the level settings without an undo step; empty when nothing was filled in. |
+| `prepared` | array of string | What the compile filled in that the level did not have, as the Build level command of the menu does (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable). These change the level settings, which are saved with the level, as one undo step of the compile that edit.undo-own takes back; empty when nothing was filled in, and then the compile makes no undo step. |
 | `logLines` | integer | The number of lines of the whole log of the compile (info, warnings and errors), which level.compile-log pages through. |
 | `checks` | array of object | The number of findings of each level check (missing Lara, bad portals, unreachable rooms and the others), run on the level as it was compiled; read the findings with level.check. The compiler does not stop for them. |
 | `checks[].id` | string | The id of the check, which the checks argument of level.check takes. |
@@ -835,7 +838,7 @@ Runs the checks of the level and lists what they find, each finding with its che
 
 **Build and play**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Compiles the level as level.compile does and starts the game with it, as Build and play of the menu does (Build and play preview with preview: true). It is refused before the compile when the level has no Lara or the level settings name no game executable that exists (set gameExecutableFilePath with levelSettings.edit). The game starts only when the compile succeeded. The agent cannot see, watch or control the game: it only learns whether the game started, and what happens in it is for the user to watch and tell. Answers the compile as level.compile answers it, whether the game started, the executable and why it did not start. No undo step: it writes the game files and starts a program.
+Compiles the level as level.compile does and starts the game with it, as Build and play of the menu does (Build and play preview with preview: true). It is refused before the compile when the level has no Lara or the level settings name no game executable that exists (set gameExecutableFilePath with levelSettings.edit). The game starts only when the compile succeeded. The agent cannot see, watch or control the game: it only learns whether the game started, and what happens in it is for the user to watch and tell. Answers the compile as level.compile answers it, whether the game started, the executable and why it did not start. It writes the game files and starts a program, which no undo takes back; what the compile fills in is one undo step, as for level.compile.
 
 **Arguments**
 
@@ -863,7 +866,7 @@ Compiles the level as level.compile does and starts the game with it, as Build a
 | `compile.warnings[].kind` | one of: info, warning, error | The kind of the line: info (a step of the compile or a note), warning (a problem the compile went past: the level was written, but a part of it may be missing or wrong) or error (a problem that stopped the compile or kept it from starting). |
 | `compile.warnings[].message` | string | The text of the line, as the Build level window of the editor shows it, with its line breaks as spaces. Rooms are named by their names and sectors by their X and Z in the room. |
 | `compile.warningCount` | integer | The number of all the warnings of the compile; read those past the list with level.compile-log (kinds warning). |
-| `compile.prepared` | array of string | What the compile filled in that the level did not have, as the Build level command of the menu does (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable). These change the level settings without an undo step; empty when nothing was filled in. |
+| `compile.prepared` | array of string | What the compile filled in that the level did not have, as the Build level command of the menu does (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable). These change the level settings, which are saved with the level, as one undo step of the compile that edit.undo-own takes back; empty when nothing was filled in, and then the compile makes no undo step. |
 | `compile.logLines` | integer | The number of lines of the whole log of the compile (info, warnings and errors), which level.compile-log pages through. |
 | `compile.checks` | array of object | The number of findings of each level check (missing Lara, bad portals, unreachable rooms and the others), run on the level as it was compiled; read the findings with level.check. The compiler does not stop for them. |
 | `compile.checks[].id` | string | The id of the check, which the checks argument of level.check takes. |
@@ -4616,6 +4619,67 @@ Shows the user what you work on: selects a room (room), an area of its sectors (
 | `cameraDistance` | number | The distance of the camera from that point, in world units. The camera keeps its angles. |
 | `shownIn3D` | boolean | Whether the 3D view is showing. It is false while the user has the 2D map open: the selection still follows, the camera shows it when the user returns to 3D. |
 
+### `view.selection`
+
+**Read the selection**. Query: it reads and never asks.
+
+Reads what the user has selected now, without changing it, so you can act on what the user means by this room, these sectors or this object: the selected room (the one the menus act on) with all the selected rooms, the selected sectors of that room as an area and its cells (as the sector commands take them, and whether only diagonal halves of some are selected), the selected object with its address and the fingerprint of the object list of its room, or the objects of a group selected with Ctrl, and whether the 3D view is showing. The commands never act on the selection by themselves: pass what it names to them. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+None.
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | integer or null | The slot of the selected room: the room that the commands of the menus act on and that the 3D view shows, the first of the selected rooms. Null only for a level without rooms. |
+| `roomName` | string or null | The name of that room, or null. |
+| `rooms` | array of integer | The slots of all the selected rooms, the selected room first. More than one when the user selected several rooms, in the 2D map or with Ctrl. |
+| `area` | object or null | The bounds of the sectors that the user selected in the selected room, in the coordinates of that room, as the area argument of the sector commands takes them; null when no sectors are selected. |
+| `area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `cells` | array of object or null | The rectangles of the selected sectors when they are not every sector of the area, as the cells argument of the sector commands takes them (at most 256); null when every sector of the area is selected. |
+| `cells[].x0` | integer | The lowest X of the rectangle, in sectors. |
+| `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
+| `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
+| `moreCells` | integer | The number of rectangles of the selected sectors after the 256 listed in cells; a sector command takes at most 256, so such a selection has to be changed in parts. |
+| `halvesSelected` | boolean | Whether the user selected only one diagonal half of some of the selected sectors. The area and the cells name their whole sectors. |
+| `object` | object or null | The selected object, with its address (its room and its index in objects.list of that room), or null when no single object is selected. |
+| `object.room` | integer | The slot of the room of the object. |
+| `object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `object.description` | string | The words that the editor uses for the object. |
+| `object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `object.area.x1` | integer | The last sector column, included. |
+| `object.area.z1` | integer | The last sector row, included. |
+| `object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `objectFingerprint` | string or null | The fingerprint of the object list of the room of the selected object, as objects.list gives it: with the room and the index of the object it addresses the object in the objects commands. Null when no single object is selected. |
+| `group` | array of object or null | The objects of a group that the user selected with Ctrl (at most 200), by room and index, or null when the user selected no group. Address one with objects.list of its room. |
+| `group[].room` | integer | The slot of the room of the object. |
+| `group[].index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `group[].kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `group[].description` | string | The words that the editor uses for the object. |
+| `group[].position` | same shape as object.position | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `group[].area` | same shape as object.area | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `group[].scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `group[].luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `group[].missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `moreGrouped` | integer | The number of objects of the group after the 200 listed. |
+| `shownIn3D` | boolean | Whether the 3D view is showing. It is false while the user has the 2D map open, where the selected rooms are what the user works on. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when the selection of the user changes. |
+
 ### `view.look`
 
 **Look at the level**. Query: it reads and never asks.
@@ -7892,6 +7956,72 @@ Removes a sound catalog by its index, checked with the fingerprint of levelSetti
 | `missingObjects` | integer | The number of moveables and static meshes in the rooms that no wad of the level holds; the compiler leaves them out. |
 | `notes` | array of string | What to know about the change, such as wads of a game version other than the level's. |
 | `fingerprint` | string | The fingerprint of the answer of levelSettings.get after the change. |
+
+### `sounds.list`
+
+**List sounds**. Query: it reads and never asks.
+
+Lists the sounds of the level as the sound list of the level settings window shows them, by id: every sound of the loaded sound catalogs once (from the first catalog that holds its id) and the selected sounds that no catalog holds. Each with its id (the soundId of objects.edit and the ids of selectSounds and deselectSounds of levelSettings.edit), its name (the soundName of objects.edit), the index of its catalog, whether it is selected for the compiler, and how many of its sample files are found. Filtered by a part of the name, a catalog and selected only, and paged (offset and limit, 50 by default, at most 200). Answers the page, the total and the numbers of sounds in the catalogs and selected, with a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | string or null | no |  | Only sounds whose name contains this text, ignoring case, for example "door" or "footstep". Without it every name. |
+| `catalog` | integer or null | no |  | Only the sounds that the level takes from this sound catalog, by its index as levelSettings.get gives it. A sound whose id two catalogs hold is taken from the first of them, so it is listed only under that one. Without it every catalog, and the selected sounds that no catalog holds. |
+| `selectedOnly` | boolean | no | `false` | Whether only the selected sounds are listed: those that the compiler includes in the level. False by default. |
+| `offset` | integer | no | `0` | How many matching sounds to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its sounds. |
+| `limit` | integer | no | `50` | The most sounds to answer, from 1 to 200; 50 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `sounds` | array of object | The sounds of this page, by id: the sounds of the loaded sound catalogs, each id once, and the selected sounds that no catalog holds. |
+| `sounds[].id` | integer | The id of the sound: the soundId that objects.edit takes for a sound source, and an id that selectSounds and deselectSounds of levelSettings.edit take. |
+| `sounds[].name` | string | The name of the sound in its catalog, which objects.edit also takes as soundName (ignoring case). For a selected sound that no catalog holds, its name in the catalog of the game version of the level. |
+| `sounds[].catalog` | integer or null | The index of the sound catalog that the level takes the sound from, as levelSettings.get numbers the catalogs: the first loaded catalog that holds the id. Null for a selected sound that no catalog holds, which the compiler leaves out until a catalog holds it. |
+| `sounds[].selected` | boolean | Whether the sound is selected, so the compiler includes it in the level; select and deselect sounds with levelSettings.edit. |
+| `sounds[].samples` | integer | The number of sample files (wav) that the catalog names for the sound; 0 for a sound that no catalog holds. |
+| `sounds[].samplesFound` | integer or null | The number of those sample files that are found in the sound folders of the level settings; 0 means that none is found. Null when the game version takes its samples from MAIN.SFX (TR2 and TR3) or the catalog names none. |
+| `total` | integer | The number of sounds that match the filters, on all pages. |
+| `offset` | integer | The position of the first sound of this page among the matches, from 0. |
+| `remaining` | integer | The number of matching sounds after this page; ask again with a larger offset to read them. |
+| `inCatalogs` | integer | The number of sounds (distinct ids) that the loaded sound catalogs of the level hold, whatever the filters. |
+| `selectedSounds` | integer | The number of selected sounds, whatever the filters. |
+| `selectedNotInCatalogs` | integer | The number of selected sounds that no loaded catalog holds, whatever the filters; the compiler leaves them out. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `resources.reload`
+
+**Reload resources**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Reads the wads, the sound catalogs or the level textures of the level again from their files (kinds: wads, soundCatalogs, textures), as Reload all wads, Reload all sound catalogs and Reload all textures of the menus do, without their dialogs. Use it after the user or another tool (WadTool, SoundTool, an image editor) changed a file of the level. The lists, their order and the paths stay; only the content is read again, which reloads the objects or the sounds of the level, so a placed object or a selected sound can go missing. A file that cannot be read keeps its place with its load error. Answers how many files of each kind were read again, the files that did not load with why, the numbers of missing objects and missing selected sounds, and the fingerprint of levelSettings.get. No undo step: the content of a file before the reload is not part of the level.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kinds` | array of (one of: wads, soundCatalogs, textures) | yes |  | The kinds of files to read again from the disk, one or more: wads (as Reload all wads of the Items menu), soundCatalogs (as Reload all sound catalogs) and textures (as Reload all textures of the Textures menu). Every file of a kind is read again; the lists, their order and the paths stay as they are. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `wads` | integer | The number of wads that were read again; 0 when wads were not asked for. |
+| `soundCatalogs` | integer | The number of sound catalogs that were read again; 0 when soundCatalogs were not asked for. |
+| `textures` | integer | The number of level textures that were read again (a texture without a file is kept as it is); 0 when textures were not asked for. |
+| `failed` | array of object | The files of the kinds asked for that did not load, at most 200, in the order of the kinds and then of their lists. Such a file keeps its place in its list and its path: fix the file and reload again, or replace it (wads.remove and wads.add, soundCatalogs.remove and soundCatalogs.add, textures.remove and textures.load). Empty when every file loaded. |
+| `failed[].kind` | one of: wads, soundCatalogs, textures | The kind of the file: wads, soundCatalogs or textures. |
+| `failed[].index` | integer | The index of the file in its list, from 0: as levelSettings.get numbers the wads and the sound catalogs, and as textures.list numbers the textures. |
+| `failed[].path` | object | The path of the file, as the level stores it and resolved. |
+| `failed[].path.stored` | string or null | The path as the level stores it, with variables such as $(GameDirectory); null for the default. |
+| `failed[].path.resolved` | string or null | The full path with the variables replaced; null for the default. |
+| `failed[].error` | string | Why the file did not load, as the loader of the editor tells it. |
+| `moreFailed` | integer | The number of files that did not load after the 200 listed. |
+| `missingObjects` | integer | The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out. |
+| `missingSounds` | integer | The number of selected sounds that no loaded sound catalog holds after the reload; the compiler leaves them out. |
+| `fingerprint` | string | The fingerprint of the answer of levelSettings.get after the reload, which wads.remove and soundCatalogs.remove take. |
 
 ## Building blocks
 

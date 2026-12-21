@@ -10,8 +10,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Navigation;
 
 /// <summary>
-/// The Navigation command group: <c>view.focus</c>, which moves the selection and the view of the user to what an agent works on, so the user can follow it (<see cref="INavigationServices"/>),
-/// and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). Under their legacy ids (Interactive wrappers) the
+/// The Navigation command group: <c>view.focus</c>, which moves the selection and the view of the user to what an agent works on, so the user can follow it, and <c>view.selection</c>, a Query
+/// that reads what the user has selected without changing it (<see cref="INavigationServices"/>), and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). Under their legacy ids (Interactive wrappers) the
 /// group declares two commands of the Edit menu that find things for the user: Search, which opens the search window, and the widening of a half selection to whole sectors
 /// (<see cref="NavigationLegacyCommands"/>).
 /// </summary>
@@ -40,6 +40,7 @@ public sealed class NavigationCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Core<FocusArguments, FocusResult>(NavigationCommandIds.Focus, "Navigation.Focus", services.Focus);
+        yield return Query<SelectionResult>(NavigationCommandIds.Selection, "Navigation.Selection", services.Selection);
         yield return Query<LookArguments, LookResult>(NavigationCommandIds.Look, "Navigation.Look", Look);
     }
 
