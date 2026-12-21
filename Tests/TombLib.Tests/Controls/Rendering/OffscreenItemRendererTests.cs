@@ -56,10 +56,12 @@ public class OffscreenItemRendererTests
         second.Sprites.Add(new WadSprite { Texture = new WadTexture(wide) });
         var sprite = new WadSpriteSequence(new WadSpriteSequenceId(1));
         sprite.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red) });
+        var missing = new WadSpriteSequence(new WadSpriteSequenceId(4));
+        missing.Sprites.Add(default);
         IWadObject[] items =
         [
             CreateItem(1, 0), sprite, new WadStatic(new WadStaticId(2)) { Mesh = new WadMesh() },
-            CreateItem(3, 5000), new WadSpriteSequence(new WadSpriteSequenceId(3)), second
+            CreateItem(3, 5000), new WadSpriteSequence(new WadSpriteSequenceId(3)), missing, second
         ];
 
         var device = CreateDevice(backend);
@@ -69,6 +71,7 @@ public class OffscreenItemRendererTests
             var background = new Vector4(0, 0, 1, 1);
             var reference = items.Select(item => renderer.RenderThumbnail(item, background, 64)).ToArray();
             Assert.IsTrue(reference[0].GetPixel(32, 32).R > 0);
+            CollectionAssert.AreEqual(reference[4].ToByteArray(), reference[5].ToByteArray());
             var images = renderer.RenderThumbnails(items, background, 64);
             renderer.RenderThumbnails(items, Vector4.One, 64);
 

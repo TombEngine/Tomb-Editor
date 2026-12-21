@@ -39,7 +39,11 @@ public abstract class PanelItemPreview : RenderingPanel
             {
                 _animationTimer.Stop();
                 _currentFrame = 0;
-                _preview?.ClearObjectGeometry();
+
+                if (value is null)
+                    _preview?.InvalidateAll();
+                else
+                    _preview?.ClearObjectGeometry();
             }
 
             _currentObject = value;
@@ -104,8 +108,8 @@ public abstract class PanelItemPreview : RenderingPanel
 
         if (current is WadSpriteSequence sequence)
         {
-            if (_currentFrame < sequence.Sprites.Count)
-                _preview.RenderSprite(commands, sequence.Sprites[_currentFrame].Texture, size.Width, size.Height);
+            if (_currentFrame < sequence.Sprites.Count && sequence.Sprites[_currentFrame].Texture is { } texture)
+                _preview.RenderSprite(commands, texture, size.Width, size.Height);
 
             return;
         }

@@ -85,10 +85,9 @@ public sealed class OffscreenItemRenderer : IDisposable
     {
         if (item is WadSpriteSequence sequence)
         {
-            if (sequence.Sprites.Count == 0)
+            if (sequence.Sprites.Count == 0 || sequence.Sprites[0].Texture is not { } texture)
                 return null;
 
-            var texture = sequence.Sprites[0].Texture;
             _preview.PrepareSprite(texture);
             return new Frame(index, default, texture);
         }
