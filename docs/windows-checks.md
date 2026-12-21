@@ -231,3 +231,28 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
   two heights: the room beyond is drawn whole, no flicker or cut-off. Then make that TombEngine floor portal a classic
   mirror and stand Lara on it: she is reflected once, not once per height.
+
+## Geometry and Sectors commands out of Command.cs and EditorActions
+- CMD-GEO (NOTES-CMD-GEO.md, "Check on Windows"): the legacy commands moved to `GeometryLegacyCommands` and
+  `SectorLegacyCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
+  cores are unchanged.
+- Run these with no golden change, and do not regenerate the goldens:
+  - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests`;
+  - `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests`;
+  - `CommandCatalogTests`, `HotkeyLoaderTests` and `RandomCommandTests`.
+- Run `SectorGroupTests` and `RoomGroupTests`.
+- Keyboard layout dialog: the Geometry and Sectors commands are listed in the same order, with the same titles and
+  keys.
+- By hand, check that each of these is one Ctrl+Z:
+  - Q/A/W/S raise and lower, plain and smooth;
+  - the Drag tool and the height brushes;
+  - Alt+click flip of a floor split, and of a ceiling split;
+  - Cut of a sector area;
+  - Smooth, Average, Flatten, Reset, Realign, Convert to quads and Random (smooth and sharp);
+  - Grid walls in 3 and in 5 parts, and the squares variant;
+  - Set floor, ceiling and wall, and the diagonal floor step, ceiling step and wall;
+  - the sector flags, and force floor solid.
+- Also by hand:
+  - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
+    are no candidates.
+  - New, adjoining and new-level rooms get their walls gridded as before.
