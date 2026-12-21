@@ -61,7 +61,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, bool HasShadow, bool Selected);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, int Order, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
     private readonly Frustum _solidFrustum = new();
 
@@ -237,9 +237,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
         if (useSprites)
         {
-            _markers.Sort(static (a, b) => a.Selected == b.Selected
-                ? b.Depth.CompareTo(a.Depth)
-                : a.Selected.CompareTo(b.Selected));
+            SortIcons();
 
             for (int i = _markers.Count - 1; i >= 0 && _markers[i].Selected; i--)
                 selectedVertices += _markers[i].HasShadow ? 12 : 6;
@@ -353,6 +351,30 @@ internal sealed class ServiceObjectRenderer : IDisposable
             DrawDepthIcons(cl, spriteN - selectedVertices, gameSprites);
 
         return new SelectionOverlay(this, spriteN - selectedVertices, selectedVertices);
+    }
+
+    private void SortIcons()
+    {
+        static int Compare(in Marker a, in Marker b)
+        {
+            if (a.Selected != b.Selected)
+                return a.Selected ? 1 : -1;
+
+            int depth = b.Depth.CompareTo(a.Depth);
+            return depth != 0 ? depth : a.Order.CompareTo(b.Order);
+        }
+
+        // Already ordered icons need no sort, including rooms full of coplanar markers.
+        var markers = CollectionsMarshal.AsSpan(_markers);
+
+        for (int i = 1; i < markers.Length; i++)
+        {
+            if (Compare(markers[i - 1], markers[i]) > 0)
+            {
+                _markers.Sort(static (a, b) => Compare(a, b));
+                return;
+            }
+        }
     }
 
     // Merge the sorted streams without rebinding the atlas for adjacent icons.
@@ -485,7 +507,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 if (useSprites && !projection.IntersectsViewport(clip, projection.MarkerHalfExtent(center, distance), 0.0f))
                     continue;
 
-                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, distance, depth, false, false));
+                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, distance, depth, outList.Count, false, false));
             }
         }
 
@@ -532,7 +554,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                     ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
                     : sel ? selRgba : ServiceObjectColor(obj);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, icon, tint, obj, distance, depth, hasShadow, sel));
+                outList.Add(new Marker(center, icon, tint, obj, distance, depth, outList.Count, hasShadow, sel));
 
                 if (sel && highlighted?.SingleSelection == obj)
                     selectedMarker = outList[^1];

@@ -250,6 +250,48 @@ public sealed class ServiceMarkerTests
     }
 
     [TestMethod]
+    public void EqualDepthFlybyIconsKeepTheirOrderWhenOtherMarkersEnterTheView()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var side = center + Vector3.UnitX * 2048.0f;
+        room.AddObject(level, new CameraInstance { Position = side });
+        room.AddObject(level, new FlybyCameraInstance { Position = center, Sequence = 1 });
+        room.AddObject(level, new FlybyCameraInstance { Position = center, Sequence = 2 });
+
+        var eye = room.WorldPos + center - Vector3.UnitZ * 4096.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 256, 256);
+
+        byte[] Draw() => surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+            eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 256));
+
+        var original = Draw();
+
+        for (int i = 0; i < 24; i++)
+            room.AddObject(level, new CameraInstance { Position = side + Vector3.UnitY * (i * 64.0f) });
+
+        // A more distant marker forces a depth sort while leaving the center unobstructed.
+        room.AddObject(level, new CameraInstance { Position = side + Vector3.UnitZ * 512.0f });
+        var crowded = Draw();
+        bool visible = false;
+
+        for (int y = 96; y < 160; y++)
+        {
+            int offset = (y * 256 + 96) * 4;
+            var row = original.AsSpan(offset, 64 * 4);
+            visible |= row.ContainsAnyExcept((byte)0);
+            Assert.IsTrue(row.SequenceEqual(crowded.AsSpan(offset, row.Length)));
+        }
+
+        Assert.IsTrue(visible);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void ServiceIconScreenSizeIsIndependentOfPerspectiveFieldOfView()
     {
         var level = Level.CreateSimpleLevel();

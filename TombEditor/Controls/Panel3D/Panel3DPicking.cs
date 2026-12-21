@@ -39,6 +39,8 @@ namespace TombEditor.Controls.Panel3D
         private class PickingResultObject : PickingResult
         {
             public ObjectInstance ObjectInstance { get; set; }
+            public bool IsServiceIcon { get; init; }
+
             public PickingResultObject(float distance, ObjectInstance objectPtr)
             {
                 Distance = distance;
@@ -188,6 +190,16 @@ namespace TombEditor.Controls.Panel3D
             return result;
         }
 
+        // At equal depth icons follow game sprites, with selected icons in the final overlay.
+        private bool DrawnAbove(PositionBasedObjectInstance icon, PickingResult previous)
+        {
+            if (previous is PickingResultObject { ObjectInstance: SpriteInstance })
+                return true;
+
+            return previous is PickingResultObject { IsServiceIcon: true } marker &&
+                (!_highlightedObjects.Contains(marker.ObjectInstance) || _highlightedObjects.Contains(icon));
+        }
+
         private PickingResult? TryPickServiceObject(PositionBasedObjectInstance instance, Ray ray, PickingResult? result, in BillboardProjection projection)
         {
             if (instance is VolumeInstance ? !ShowVolumes : !ShowOtherObjects)
@@ -208,12 +220,19 @@ namespace TombEditor.Controls.Panel3D
             }
             else if (_editor.CameraPreviewMode == CameraPreviewType.None)
             {
-                bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
+                bool icon = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects;
+                bool hit = icon
                     ? projection.TryPickMarker(ray, _displayedCameraPosition, instance.WorldPosition, out distance)
                     : ServiceMarker.TryPick(ray, instance, out distance);
 
-                if (hit && (result is null || distance < result.Distance))
-                    return new PickingResultObject(distance, instance);
+                if (!hit)
+                    return result;
+
+                if (result is null || distance < result.Distance ||
+                    (icon && distance == result.Distance && DrawnAbove(instance, result)))
+                {
+                    return new PickingResultObject(distance, instance) { IsServiceIcon = icon };
+                }
             }
 
             return result;

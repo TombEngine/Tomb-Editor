@@ -126,6 +126,28 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ClickingOverlappingServiceIconsPicksTheLastDrawnCamera()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            var room = editor.SelectedRoom;
+            var first = new FlybyCameraInstance { Position = room.GetLocalCenter(), Sequence = 1 };
+            var last = new FlybyCameraInstance { Position = first.Position, Sequence = 2 };
+            room.AddObject(editor.Level, first);
+            room.AddObject(editor.Level, last);
+            panel.ShowOtherObjects = true;
+            panel.Camera = new ArcBallCamera(first.WorldPosition, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(last, editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void PickingAcrossRoomsIgnoresMarkersInCulledRooms()
     {
         WithViewport((rig, panel, _) =>
