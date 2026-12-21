@@ -97,7 +97,7 @@ public sealed class SectorHalfTests
                         SectorPart part = SectorPart.Half(split.GetOwnCorner(half), surface);
                         string label = $"split {split}, {surface}, the {half} half, other diagonal key {otherDiagonalHalf}";
 
-                        Assert.AreEqual(half, SectorHalf.On(sector, part, surface), label);
+                        Assert.AreEqual(half, part.HalfOn(sector, surface), label);
 
                         bool diagonalStep = SectorHalf.RaisesDiagonalStep(sector, part, surface, otherDiagonalHalf);
                         SectorCorners moved = Raise(room, surface, diagonalStep);
@@ -156,9 +156,9 @@ public sealed class SectorHalfTests
 
         // A half whose split was removed, or turned by a quarter, is no half any more.
         sector.Floor.DiagonalSplit = DiagonalSplit.None;
-        Assert.IsNull(SectorHalf.On(sector, floorHalf, SectorVerticalPart.QA));
+        Assert.IsNull(floorHalf.HalfOn(sector, SectorVerticalPart.QA));
         sector.Floor.DiagonalSplit = DiagonalSplit.XpZp;
-        Assert.IsNull(SectorHalf.On(sector, floorHalf, SectorVerticalPart.QA));
+        Assert.IsNull(floorHalf.HalfOn(sector, SectorVerticalPart.QA));
     }
 
     [TestMethod]
