@@ -221,19 +221,6 @@ public class WadToolUndoSafetyTests
 
             Assert.AreEqual(before, WadTextDump.Dump(wad));
 
-            // A change that asks first and fails after the user answered is the same.
-            var late = Assert.ThrowsException<InvalidOperationException>(() => host.WadHistory.RunRecordedAfterAsking<int>("StepRemoveObjects", begin =>
-            {
-                begin();
-                wad.Remove(new WadStaticId(6));
-
-                throw new InvalidOperationException("late");
-            }));
-
-            Assert.AreEqual("late", late.Message);
-            Assert.IsTrue(host.History.CanUndo);
-            Assert.IsFalse(wad.Statics.ContainsKey(new WadStaticId(6)));
-
             // A failure before anything changed records nothing.
             host.WadHistory.History.Clear();
 
@@ -915,8 +902,7 @@ public class WadToolUndoSafetyTests
         StaUiThread.Run(() =>
         {
             using var folder = new TempFolder();
-            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "missing.wad2"));
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(referenceWad: new TombEngineReferenceWad(Path.Combine(folder.Path, "missing.wad2")));
 
             var (wad, before) = ArrangeCharacterCopy(host);
             var recordingAtQuestions = new List<bool>();
@@ -924,8 +910,8 @@ public class WadToolUndoSafetyTests
             host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
-            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.WarnReferenceWadMissing)));
-            Assert.AreEqual(0, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.WarnReferenceWadMissing)));
+            Assert.AreEqual(0, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.AskReplaceIncompatibleLara)));
             Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
             Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
             Assert.AreEqual(1, host.History.UndoDescriptions.Count);
@@ -945,8 +931,7 @@ public class WadToolUndoSafetyTests
             reference.Add(new WadMoveableId(0), reference.Moveables[new WadMoveableId(WadFixture.RichMoveableId)]);
             Wad2Writer.SaveToFile(reference, Path.Combine(folder.Path, "reference.wad2"));
 
-            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "reference.wad2"));
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(referenceWad: new TombEngineReferenceWad(Path.Combine(folder.Path, "reference.wad2")));
 
             var (wad, before) = ArrangeCharacterCopy(host);
             var recordingAtQuestions = new List<bool>();
@@ -956,7 +941,7 @@ public class WadToolUndoSafetyTests
             host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
-            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.AskReplaceIncompatibleLara)));
             Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
             Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
 
@@ -996,18 +981,6 @@ public class WadToolUndoSafetyTests
 
         public void Dispose()
             => Directory.Delete(Path, recursive: true);
-    }
-
-    // Points the copy at a reference wad of the test, so no test depends on the file that the program ships.
-    private sealed class ReferenceWadScope : IDisposable
-    {
-        private readonly string _previous = WadActions.ReferenceWadPath;
-
-        public ReferenceWadScope(string path)
-            => WadActions.ReferenceWadPath = path;
-
-        public void Dispose()
-            => WadActions.ReferenceWadPath = _previous;
     }
 
     [TestMethod]

@@ -27,6 +27,7 @@ using WadTool.Controls;
 using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -46,6 +47,7 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly Configuration _configuration;
     private readonly NotificationService _notifications;
     private readonly WadToolShell _shell;
+    private readonly WadFileService _files;
     private bool _closeConfirmed;
 
     private readonly PopUpInfo _popup = new PopUpInfo();
@@ -65,6 +67,7 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolSettingsSession settings,
         NotificationService notifications,
         WadToolShell shell,
+        WadFileService files,
         WadToolWindowSlot slot,
         WadToolCommandBindings commands,
         HostCommandTitles titles,
@@ -80,6 +83,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _configuration = settings.Configuration;
         _notifications = notifications;
         _shell = shell;
+        _files = files;
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
@@ -200,7 +204,7 @@ public partial class MainWindow : Window, IWadToolWindow
     private void ShowInitialState()
     {
         if (_configuration.Tool_MakeEmptyWadAtStartup)
-            WadDocumentState.Of(_workspace.Open(WadArea.Destination, new Wad2 { GameVersion = TRVersion.Game.TR4 })).MarkUnsaved();
+            _files.CreateUntitled(TRVersion.Game.TR4);
 
         _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
 

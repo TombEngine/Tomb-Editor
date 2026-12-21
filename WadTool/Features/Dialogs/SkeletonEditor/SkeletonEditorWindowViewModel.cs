@@ -21,6 +21,7 @@ using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Notifications;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
@@ -505,7 +506,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -532,7 +533,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -621,7 +622,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private void ExportMesh()
     {
         if (SelectedBone is not null)
-            WadActions.ExportMesh(SelectedBone.Bone.Mesh, _tool, _configuration, Notifications, Owner);
+            MeshFilePrompts.Export(SelectedBone.Bone.Mesh, _tool.DestinationWad, _configuration, Notifications, Owner);
     }
 
     [RelayCommand]
@@ -636,7 +637,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void SetSkin()
     {
-        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 

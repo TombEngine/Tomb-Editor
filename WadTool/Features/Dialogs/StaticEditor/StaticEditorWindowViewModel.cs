@@ -18,6 +18,7 @@ using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Notifications;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
 
@@ -629,7 +630,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -646,7 +647,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_static.Mesh, _tool, _configuration, Notifications, Owner);
+    private void ExportMesh() => MeshFilePrompts.Export(_static.Mesh, _tool.DestinationWad, _configuration, Notifications, Owner);
 
     [RelayCommand]
     private void ResetShatterAttributes()

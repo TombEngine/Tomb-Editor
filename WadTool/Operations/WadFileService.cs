@@ -5,31 +5,41 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using WadTool.Documents;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool.Operations;
 
 /// <summary>
-/// Creates, opens and saves wads without a dialog: the operations of <c>wad.new</c>, <c>wad.open</c> and <c>wad.save</c>. They never ask: what the window would ask (the unsaved changes, the
-/// file) is an argument, and a run that would need another answer fails with an exception and changes nothing.
+/// Creates, opens and saves wads without a dialog: the operations of <c>wad.new</c>, <c>wad.open</c> and <c>wad.save</c>, and the steps that New, Open and Save of the main window take
+/// after they have asked. They never ask: what the window would ask (the unsaved changes, the file) is an argument, and a run of a command that would need another answer fails with an
+/// exception and changes nothing.
 /// </summary>
 /// <remarks>
-/// A new or opened destination replaces the wad of the user, which ends its session and with it its undo history (<see cref="History.WadHistory"/>), as New and Open of the window do. The first save of a wad that has
-/// no file reloads it from the file that was written, as Save of the window does, which ends the history too.
+/// <para>
+/// A new or opened destination replaces the wad of the user, which ends its session and with it its undo history (<see cref="History.WadHistory"/>). The first save of a wad that has
+/// no file reloads it from the file that was written, which ends the history too.
+/// </para>
+/// <para>
+/// A wad that replaces the destination is marked unsaved, as a change of the destination is, so Save As follows it; a wad that was read from its file, or that was made new, is marked
+/// saved right after. Every wad that takes a role goes through <see cref="Replace"/>.
+/// </para>
 /// </remarks>
 public sealed class WadFileService
 {
-    private readonly WadToolClass _tool;
+    private readonly IWadWorkspace _workspace;
     private readonly WadToolSettingsSession _settings;
 
     /// <summary>Initializes a new instance of the <see cref="WadFileService"/> class.</summary>
-    /// <param name="tool">The tool object whose wads the operations replace and save.</param>
+    /// <param name="workspace">The open wads, whose roles the operations fill and whose destination they save.</param>
     /// <param name="settings">The settings session: its configuration says how a file is read, and its list of the recent wads gets every destination opened or saved.</param>
-    public WadFileService(WadToolClass tool, WadToolSettingsSession settings)
+    public WadFileService(IWadWorkspace workspace, WadToolSettingsSession settings)
     {
-        _tool = tool;
+        _workspace = workspace;
         _settings = settings;
     }
 
@@ -45,9 +55,14 @@ public sealed class WadFileService
 
         RequireCanReplaceDestination(discardUnsavedChanges);
 
-        _tool.DestinationWad = new Wad2 { GameVersion = gameVersion };
-        _tool.ToggleUnsavedChanges(false);
+        if (Replace(WadArea.Destination, new Wad2 { GameVersion = gameVersion }) is { } session)
+            WadDocumentState.Of(session).MarkSaved();
     }
+
+    /// <summary>Makes a new empty destination wad that stays marked unsaved, so the title shows it and closing asks about it: the wad that the program starts with when the options ask for one.</summary>
+    /// <param name="gameVersion">The game version.</param>
+    public void CreateUntitled(TRVersion.Game gameVersion)
+        => Replace(WadArea.Destination, new Wad2 { GameVersion = gameVersion });
 
     /// <summary>Opens a file as the destination or the source wad.</summary>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
@@ -68,20 +83,7 @@ public sealed class WadFileService
             ? ["The wad2 is of a newer version of WadTool, and data that this version does not know was lost on load: do not save it over its file."]
             : [];
 
-        if (area == WadArea.Destination)
-        {
-            _tool.DestinationWad = wad;
-            _tool.ToggleUnsavedChanges(false);
-            _settings.AddRecentFile(fullPath);
-        }
-        else
-        {
-            // A legacy source keeps its path, which the window shows; it is never saved.
-            if (!WadFiles.IsWad2(fullPath))
-                wad.FileName = fullPath;
-
-            _tool.SourceWad = wad;
-        }
+        Install(area, wad, fullPath);
 
         return warnings;
     }
@@ -95,8 +97,8 @@ public sealed class WadFileService
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file could not be written or read back.</exception>
     public string Save(string? path, bool overwrite)
     {
-        var wad = _tool.DestinationWad ?? throw new InvalidOperationException("No destination wad is open.");
-        string? ownFile = string.IsNullOrWhiteSpace(wad.FileName) ? null : Path.GetFullPath(Path.ChangeExtension(wad.FileName, "wad2"));
+        var wad = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
+        string? ownFile = OwnFile(wad);
         string target;
 
         if (string.IsNullOrWhiteSpace(path))
@@ -111,31 +113,108 @@ public sealed class WadFileService
                 AgentFilePaths.RequireFreeOrOverwrite(target, overwrite);
         }
 
-        bool hadFile = ownFile is not null;
-
-        WadFiles.Save(wad, target);
-
-        // A wad that had no file is read back from the file, as the save of the window does, so it is what a later open would give.
-        if (!hadFile)
-            _tool.DestinationWad = WadFiles.Load(target, _settings.Configuration.Tool_AllowTRNGDecryption);
-        else
-            wad.FileName = target;
-
-        _tool.ToggleUnsavedChanges(false);
-
-        if (!AgentFilePaths.AreSameFile(target, ownFile))
-            _settings.AddRecentFile(target);
+        Write(wad, target);
 
         return target;
+    }
+
+    /// <summary>
+    /// Writes a wad to a wad2 file: the save of <c>wad.save</c> and of Save, Save As and the conversion of the window, after the path is known. A wad that had no file is read back from
+    /// the file as the destination, so it is what a later open would give; the written wad takes the file, the destination is marked saved, and a file other than the wad's own goes to
+    /// the list of the recent wads.
+    /// </summary>
+    /// <param name="wad">The wad: the destination, or a wad without a file (a converted one) that becomes the destination.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="InvalidOperationException">The file could not be written or read back; the message says why.</exception>
+    internal void Write(Wad2 wad, string path)
+    {
+        string? ownFile = OwnFile(wad);
+
+        WadFiles.Save(wad, path);
+
+        if (ownFile is null)
+            Replace(WadArea.Destination, WadFiles.Load(path, _settings.Configuration.Tool_AllowTRNGDecryption));
+
+        wad.FileName = path;
+        MarkDestinationSaved();
+
+        if (!AgentFilePaths.AreSameFile(path, ownFile))
+            _settings.AddRecentFile(path);
+    }
+
+    /// <summary>Reads a wad file, as Open of the window does: the questions of a legacy wad about the files it misses go to the user.</summary>
+    /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
+    /// <param name="loadQuestions">What answers the questions of the load.</param>
+    /// <returns>The wad.</returns>
+    /// <exception cref="OperationCanceledException">The user canceled a question of the load.</exception>
+    /// <exception cref="Exception">The file could not be read; the exception of the reader comes out as it is.</exception>
+    internal Wad2 Read(string path, IDialogHandler loadQuestions)
+        => Wad2.ImportFromFile(path, true, loadQuestions, _settings.Configuration.Tool_AllowTRNGDecryption);
+
+    /// <summary>
+    /// Puts a wad that was read from a file into a role. A destination becomes the wad of the user, marked saved, and its file goes to the list of the recent wads; a source of a legacy
+    /// format keeps the path of its file, which the window shows (it is never saved).
+    /// </summary>
+    /// <param name="area">The role.</param>
+    /// <param name="wad">The wad.</param>
+    /// <param name="path">The file that the wad was read from.</param>
+    internal void Install(WadArea area, Wad2 wad, string path)
+    {
+        if (area == WadArea.Destination)
+        {
+            Replace(WadArea.Destination, wad);
+            MarkDestinationSaved();
+            _settings.AddRecentFile(path);
+        }
+        else
+        {
+            if (!WadFiles.IsWad2(path))
+                wad.FileName = path;
+
+            Replace(WadArea.Source, wad);
+        }
+    }
+
+    /// <summary>Puts a wad into a role, or empties the role. A destination that another wad replaces is marked unsaved, as a change of the destination is.</summary>
+    /// <param name="area">The role.</param>
+    /// <param name="wad">The wad, or <see langword="null"/> to close the role.</param>
+    /// <returns>The session of the wad, or <see langword="null"/> when the role is empty.</returns>
+    internal WadSession? Replace(WadArea area, Wad2? wad)
+    {
+        if (_workspace.Get(area) is { } current && current.Wad == wad)
+            return current;
+
+        if (wad is null)
+        {
+            _workspace.Close(area);
+            return null;
+        }
+
+        WadSession session = _workspace.Open(area, wad);
+
+        if (area == WadArea.Destination)
+            WadDocumentState.Of(session).MarkUnsaved();
+
+        return session;
+    }
+
+    // The wad2 file that a save of a wad writes when no other file is given, or null for a wad that has none.
+    private static string? OwnFile(Wad2 wad)
+        => string.IsNullOrWhiteSpace(wad.FileName) ? null : Path.GetFullPath(Path.ChangeExtension(wad.FileName, WadFiles.Wad2Extension));
+
+    private void MarkDestinationSaved()
+    {
+        if (_workspace.Destination is { } destination)
+            WadDocumentState.Of(destination).MarkSaved();
     }
 
     // The rule of the questions of New and Open: a destination with objects that has changes, or no file, would lose work.
     private void RequireCanReplaceDestination(bool discardUnsavedChanges)
     {
-        if (discardUnsavedChanges || _tool.DestinationWad is not { WadIsEmpty: false } wad)
+        if (discardUnsavedChanges || _workspace.Destination is not { Wad.WadIsEmpty: false } destination)
             return;
 
-        if (_tool.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName))
+        if (WadDocumentState.Of(destination).HasUnsavedChanges || string.IsNullOrEmpty(destination.Wad.FileName))
             throw new InvalidOperationException("The destination wad has unsaved changes. Save it with wad.save first, or run the command again with discardUnsavedChanges after the user agreed to lose them.");
     }
 }

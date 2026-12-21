@@ -2,7 +2,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using TestSupport;
+using TombLib.LevelData.IO;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool.Tests.Characterization;
 
@@ -45,9 +47,9 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin(withSource: true);
 
-        WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications,
+        scope.Shell.CopyObjects(
             [new WadMoveableId(WadFixture.SourceMoveableId), new WadStaticId(WadFixture.SourceStaticId), new WadSpriteSequenceId(WadFixture.SourceSpriteSequenceId)],
-            alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+            otherSlot: false);
 
         AssertRoundTrip(scope.Destination);
     }
@@ -76,7 +78,7 @@ public class WadSaveReloadCharacterizationTests
     public void AfterTombEngineConversion_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var converted = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
 
         AssertRoundTrip(converted);
     }

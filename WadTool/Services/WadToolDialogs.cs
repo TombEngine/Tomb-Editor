@@ -1,24 +1,20 @@
 #nullable enable
 
-using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
-using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
-using WadTool.Features.Dialogs.MeshEditor;
+using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
-using WadTool.Features.Dialogs.SelectSlot;
 using WadTool.Settings;
 
 namespace WadTool.Services;
@@ -61,55 +57,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
 
     /// <inheritdoc />
     public IWindowOwner Owner
-        => _slot.Window?.Window.GetWin32Window() ?? NoOwner.Instance;
-
-    /// <inheritdoc />
-    public MessageBoxOutcome AskToSaveChanges()
-        => UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes?", "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-    /// <inheritdoc />
-    public bool ConfirmDeleteObjects()
-        => UserDialogs.Show(Owner, "Do you really want to delete selected objects?", "Delete objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
-
-    /// <inheritdoc />
-    public string? PickWadToOpen(string? previousPath, bool destination)
-        => WadFilePicker.PickWadToOpen(Owner, previousPath, destination);
-
-    /// <inheritdoc />
-    public string? PickWadToSave(string? currentPath)
-        => WadFilePicker.PickWadToSave(Owner, currentPath);
-
-    /// <inheritdoc />
-    public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
-    {
-        var viewModel = new SelectSlotWindowViewModel(wad, currentId, alreadyChosen, allowedIds);
-
-        DialogHost.Show(viewModel, Owner);
-
-        return viewModel.DialogResult == true ? viewModel.NewId : null;
-    }
-
-    /// <inheritdoc />
-    public MessageBoxOutcome AskReplaceOccupiedSlot(string question)
-        => UserDialogs.Show(Owner, question, "Occupied slot", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-    /// <inheritdoc />
-    public bool AskReplaceIncompatibleLara()
-        => UserDialogs.Show(
-            Owner,
-            "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \nReplace it with compatible Lara object from reference wad?",
-            "Incompatible Lara object",
-            MessageBoxButtons.YesNo,
-            MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
-
-    /// <inheritdoc />
-    public void WarnReferenceWadMissing()
-        => UserDialogs.Show(
-            Owner,
-            "Reference wad can't be loaded.\nCopying original Lara object which is incompatible with TEN.",
-            "Incompatible Lara object",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Warning);
+        => _slot.Owner;
 
     /// <inheritdoc />
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
@@ -156,19 +104,5 @@ public sealed class WadToolDialogs : IWadToolDialogs
 
     /// <inheritdoc />
     public void ShowMeshEditor(IWadObjectId? focusObjectId)
-    {
-        if (_tool.DestinationWad is null)
-            return;
-
-        var viewModel = new MeshEditorWindowViewModel(_tool, _settings.Configuration, _tool.DestinationWad, focusObjectId: focusObjectId);
-
-        DialogHost.Show(viewModel, _slot.Window?.Window);
-    }
-
-    private sealed class NoOwner : IWindowOwner
-    {
-        public static NoOwner Instance { get; } = new();
-
-        public nint Handle => 0;
-    }
+        => EditorLaunch.ShowMeshEditor(_tool, _settings.Configuration, _slot.Window?.Window, focusObjectId);
 }

@@ -9,6 +9,7 @@ using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Wad;
 using WadTool.Documents;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -47,39 +48,23 @@ namespace WadTool
         }
 
         // The state of the open wads lives in the workspace and in the services of each wad session, and the reference level in its service; these members forward to them. A role
-        // without a wad reads null. The two events of the hub that the editors still follow are raised from the messages of those services.
+        // without a wad reads null, and a wad set in a role takes it as the file operations put it there. The two events of the hub that the editors still follow are raised from
+        // the messages of those services.
         private readonly IWadWorkspace _workspace;
+        private readonly WadFileService _files;
         private readonly IReferenceLevelService _referenceLevel;
         private readonly IWadDocument _document;
 
         public Wad2 DestinationWad
         {
             get => _workspace.Destination?.Wad;
-            set => ReplaceWad(WadArea.Destination, value);
+            set => _files.Replace(WadArea.Destination, value);
         }
 
         public Wad2 SourceWad
         {
             get => _workspace.Source?.Wad;
-            set => ReplaceWad(WadArea.Source, value);
-        }
-
-        // A destination that another wad replaces is marked unsaved, as a change of the destination is; the callers that load a file clear the mark after.
-        private void ReplaceWad(WadArea area, Wad2? wad)
-        {
-            if (_workspace.Get(area)?.Wad == wad)
-                return;
-
-            if (wad is null)
-            {
-                _workspace.Close(area);
-                return;
-            }
-
-            WadSession session = _workspace.Open(area, wad);
-
-            if (area == WadArea.Destination)
-                WadDocumentState.Of(session).MarkUnsaved();
+            set => _files.Replace(WadArea.Source, value);
         }
 
         // Loaded and unloaded through the reference level service only, which remembers the project for the next start.
@@ -290,9 +275,10 @@ namespace WadTool
         }
 
         // The configuration gives the depth of the undo stack of the editors.
-        public WadToolClass(Configuration configuration, IWadWorkspace workspace, IReferenceLevelService referenceLevel, IWadDocument document, IMessenger messenger)
+        public WadToolClass(Configuration configuration, IWadWorkspace workspace, WadFileService files, IReferenceLevelService referenceLevel, IWadDocument document, IMessenger messenger)
         {
             _workspace = workspace;
+            _files = files;
             _referenceLevel = referenceLevel;
             _document = document;
             UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);

@@ -1173,7 +1173,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = WadActions.ImportMesh(_tool, Configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, Configuration, Notifications, Owner);
         if (mesh is null || _panelMesh is null) return;
         _tool.UndoManager.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh = mesh;
@@ -1184,7 +1184,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_panelMesh?.Mesh, _tool, Configuration, Notifications, Owner);
+    private void ExportMesh() => MeshFilePrompts.Export(_panelMesh?.Mesh, _tool.DestinationWad, Configuration, Notifications, Owner);
 
     [RelayCommand]
     private void ToggleHide()

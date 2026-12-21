@@ -4,20 +4,23 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.MessageBox;
+using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Features.Main;
 using WadTool.Services;
 
 namespace WadTool.Tests;
 
 /// <summary>
-/// The dialogs of the program with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
-/// proves that a command of the kind Action or Query never opens a dialog.
+/// The dialogs and the prompts of the main window with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
+/// proves that a command of the kind Action or Query never opens a dialog. A wad that loads asks nothing of it.
 /// </summary>
-internal sealed class TestWadToolDialogs : IWadToolDialogs
+internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWadObjectPrompts
 {
     public bool Strict { get; set; }
 
@@ -33,11 +36,19 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public bool LaraAnswer { get; set; }
 
+    /// <summary>Gets or sets the answer to the dialog of a new wad; <see langword="null"/> cancels it.</summary>
+    public TRVersion.Game? NewWadAnswer { get; set; }
+
+    public string? ReferenceLevelPath { get; set; }
+
     /// <summary>Gets or sets what the fake does when it is asked, before it answers: a test reads the state of the program at the moment of the question.</summary>
     public Action<string>? OnAsked { get; set; }
 
     /// <summary>Gets the answers to the slot dialog, in order; a <see langword="null"/> entry is a canceled dialog, and an empty queue cancels too.</summary>
     public Queue<IWadObjectId?> SlotAnswers { get; } = new();
+
+    /// <summary>Gets the slots that each request of the slot dialog hid, in order.</summary>
+    public List<IReadOnlyList<uint>> HiddenSlots { get; } = [];
 
     /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
     public Queue<MessageBoxOutcome> ReplaceAnswers { get; } = new();
@@ -50,6 +61,8 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
 
     public IWindowOwner Owner { get; } = new NoOwner();
+
+    public IDialogHandler LoadQuestions { get; } = new ProgressReporterSimple();
 
     public MessageBoxOutcome AskToSaveChanges()
     {
@@ -79,9 +92,24 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         return SavePath;
     }
 
+    public TRVersion.Game? PickNewWadGameVersion()
+    {
+        Count(nameof(PickNewWadGameVersion));
+
+        return NewWadAnswer;
+    }
+
+    public string? PickReferenceLevel()
+    {
+        Count(nameof(PickReferenceLevel));
+
+        return ReferenceLevelPath;
+    }
+
     public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
     {
         Count(nameof(PickSlot));
+        HiddenSlots.Add([.. alreadyChosen ?? []]);
 
         return SlotAnswers.Count == 0 ? null : SlotAnswers.Dequeue();
     }
