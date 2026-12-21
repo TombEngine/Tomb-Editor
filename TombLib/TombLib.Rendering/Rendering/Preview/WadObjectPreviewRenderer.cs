@@ -165,7 +165,7 @@ public static class WadMoveablePose
 
         for (int i = 0; i < vertexCount; i++)
         {
-            var blend = hasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i]) : SkinWeight.Root;
+            var blend = hasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i], count) : SkinWeight.Root;
             var sourcePosition = skin.VertexPositions[i];
             var sourceNormal = hasNormals ? skin.VertexNormals[i] : Vector3.Zero;
             var position = Vector3.Zero;
@@ -240,6 +240,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         public DrawRange[] Ranges = [];
         public ImportedGeometry.Model? ImportedModel;
         public BufferHandle Weights;
+        public int? BoneCount;
         public ObjectVertex[]? DynamicVertices;
         public int[] SourceIndices = [];
     }
@@ -544,7 +545,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     /// <summary>Uploads the pose once and deforms the weighted mesh on the GPU.</summary>
     public void RenderSkin(ICommandList commands, WadMesh skin, Matrix4x4 viewProjection, ReadOnlySpan<Matrix4x4> palette)
     {
-        var mesh = GetOrBuildMesh(skin, true);
+        int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
+        var mesh = GetOrBuildMesh(skin, count);
 
         if (mesh is null)
             return;
@@ -558,7 +560,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var view = new SceneView { ViewProjection = viewProjection, AlphaCutoff = AlphaTest ? 0.01f : -1.0f };
         MemoryMarshal.Write(data, in view);
         var matrices = MemoryMarshal.Cast<byte, Matrix4x4>(data[Unsafe.SizeOf<SceneView>()..]);
-        int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
         palette[..count].CopyTo(matrices);
         matrices[count..].Fill(Matrix4x4.Identity);
 
@@ -732,12 +733,21 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         commands.UpdateBuffer(cached.Vb, 0, MemoryMarshal.AsBytes(vertices.AsSpan()));
     }
 
-    private PerObject? GetOrBuildMesh(WadMesh mesh, bool skinned = false, bool dynamicVertices = false)
+    private PerObject? GetOrBuildMesh(WadMesh mesh, int? boneCount = null, bool dynamicVertices = false)
     {
-        var cache = skinned ? _skinCache : _meshCache;
+        var cache = boneCount.HasValue ? _skinCache : _meshCache;
 
         if (cache.TryGetValue(mesh, out var existing))
-            return existing;
+        {
+            if (existing.BoneCount == boneCount)
+                return existing;
+
+            // The same mesh can be previewed against a skeleton with a different set of valid influences.
+            cache.Remove(mesh);
+            _device.Destroy(existing.Vb);
+            _device.Destroy(existing.Weights);
+        }
+
         EnsureAtlasArray();
 
         var verts = _scratchVertices;
@@ -751,13 +761,13 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             else bounds = new BoundingBox(Vector3.Min(bounds.Minimum, p), Vector3.Max(bounds.Maximum, p));
         }
         List<int>? indices = dynamicVertices ? [] : null;
-        List<SkinWeight>? weights = skinned ? [] : null;
+        List<SkinWeight>? weights = boneCount.HasValue ? [] : null;
         var ranges = new List<DrawRange>(4);
 
         for (int material = 0; material < 4; material++)
         {
             int first = verts.Count;
-            AppendWadMesh(verts, mesh, Matrix4x4.Identity, AccBounds, material, weights, indices);
+            AppendWadMesh(verts, mesh, Matrix4x4.Identity, AccBounds, material, weights, indices, boneCount.GetValueOrDefault());
 
             if (verts.Count > first)
                 ranges.Add(new DrawRange(material, first, verts.Count - first));
@@ -792,6 +802,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (weights is not null)
         {
             var bytes = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(weights));
+            per.BoneCount = boneCount;
             per.Weights = _device.CreateBuffer(new BufferDesc(bytes.Length, BufferUsage.Immutable, BufferBindFlags.Vertex), bytes);
         }
 
@@ -1189,7 +1200,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     }
 
     private void AppendWadMesh(List<ObjectVertex> verts, WadMesh mesh, Matrix4x4 transform, Action<Vector3> trackBounds,
-        int material = -1, List<SkinWeight>? weights = null, List<int>? indices = null)
+        int material = -1, List<SkinWeight>? weights = null, List<int>? indices = null, int boneCount = 0)
     {
         if (mesh is null)
             return;
@@ -1240,7 +1251,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 return;
             Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
             indices?.Add(i);
-            weights?.Add(mesh.HasWeights ? SkinWeight.FromVertex(mesh.VertexWeights[i]) : SkinWeight.Root);
+            weights?.Add(mesh.HasWeights ? SkinWeight.FromVertex(mesh.VertexWeights[i], boneCount) : SkinWeight.Root);
             Vector3 p = Vector3.Transform(pos[i], transform);
             verts.Add(new ObjectVertex
             {

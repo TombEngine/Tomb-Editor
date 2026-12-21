@@ -25,7 +25,7 @@ internal sealed class SkinPicker
 
         for (int i = 0; i < count; i++)
         {
-            var blend = skin.HasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i]) : SkinWeight.Root;
+            var blend = skin.HasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i], palette.Length) : SkinWeight.Root;
             _weights[i] = blend;
             var position = Vector3.Zero;
 

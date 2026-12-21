@@ -85,7 +85,8 @@ public sealed class WadSceneGeometryTests
 
         for (int i = 0; i < skin.VertexPositions.Count; i++)
         {
-            skin.VertexWeights.Add(new VertexWeight { Index = [0, 1, 0, 0], Weight = [2, 2, 0, 0] });
+            // Missing bones and invalid weights must not dilute the two valid influences.
+            skin.VertexWeights.Add(new VertexWeight { Index = [0, 1, 2, 0], Weight = [2, 2, 1, float.NaN] });
             skin.VertexNormals.Add(Vector3.UnitX);
         }
 

@@ -315,6 +315,47 @@ public sealed class WadObjectPreviewRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ReusingASkinWithDifferentSkeletonsKeepsPickingAndRenderingAligned()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var mesh = CreateRedVertexMesh();
+
+        for (int i = 0; i < mesh.VertexPositions.Count; i++)
+            mesh.VertexWeights.Add(new VertexWeight { Index = [1, 200, 0, 0], Weight = [0.25f, 0.75f, 0, 0] });
+
+        var actor = new WadMoveable(new WadMoveableId(1));
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        var single = new AnimationPose(actor);
+        single.AnimationTransforms[0] = Matrix4x4.CreateTranslation(1.0f, 0, 0);
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        var pair = new AnimationPose(actor);
+        pair.AnimationTransforms[1] = Matrix4x4.CreateTranslation(-1.0f, 0, 0);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+
+        void Check(AnimationPose pose, int expectedBone, int x)
+        {
+            viewport.Begin();
+            var pixels = surface.Draw(Vector4.Zero, commands => viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity, true));
+            Assert.AreEqual(255, (int)pixels[(32 * 65 + x) * 4 + 3]);
+            Assert.AreEqual(0, (int)pixels[(32 * 65 + 32) * 4 + 3]);
+            var ray = new Ray(new Vector3((x - 32) / 32.5f, 0, 0), Vector3.UnitZ);
+            float nearest = float.PositiveInfinity;
+            Assert.AreEqual(expectedBone, viewport.PickSkinBone(ray, ref nearest));
+            Assert.AreEqual(0.5f, nearest, 0.0001f);
+        }
+
+        Check(single, 0, 56);
+        Check(pair, 1, 8);
+        Check(single, 0, 56);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SkinPickingTracksTheRenderedPoseAndInterpolatesBoneWeightsAtTheHit()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
