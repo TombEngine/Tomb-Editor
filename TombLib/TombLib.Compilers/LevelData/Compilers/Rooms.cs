@@ -1024,7 +1024,6 @@ namespace TombLib.LevelData.Compilers
         private void ConvertSectors(Room room, tr_room newRoom)
         {
             newRoom.Sectors = new tr_room_sector[room.NumXSectors * room.NumZSectors];
-            newRoom.AuxSectors = new TrSectorAux[room.NumXSectors, room.NumZSectors];
 
             for (var z = 0; z < room.NumZSectors; z++)
             {
@@ -1032,7 +1031,6 @@ namespace TombLib.LevelData.Compilers
                 {
                     var sector = room.Sectors[x, z];
                     var compiledSector = new tr_room_sector();
-                    var aux = new TrSectorAux();
 
                     if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
                         compiledSector.BoxIndex = (ushort)(0x7ff0 | (0xf & (short)GetTextureSound(room, x, z)));
@@ -1042,48 +1040,17 @@ namespace TombLib.LevelData.Compilers
 
                     // Setup portals
                     if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
-                    {
                         compiledSector.RoomBelow = (byte)_roomRemapping[sector.FloorPortal.AdjoiningRoom];
-                        aux.Portal = true;
-                        aux.FloorPortal = sector.FloorPortal;
-                    }
                     else
-                    {
                         compiledSector.RoomBelow = 255;
-                        aux.FloorPortal = null;
-                    }
 
                     if (room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
                         compiledSector.RoomAbove = (byte)_roomRemapping[sector.CeilingPortal.AdjoiningRoom];
                     else
                         compiledSector.RoomAbove = 255;
 
-                    if (sector.WallPortal != null && sector.WallPortal.Opacity != PortalOpacity.SolidFaces)
-                        aux.WallPortal = sector.WallPortal.AdjoiningRoom;
-                    else
-                        aux.WallPortal = null;
-
                     SectorSurface floor = sector.Floor.WorldToClicks();
                     SectorSurface ceiling = sector.Ceiling.WorldToClicks();
-
-                    // Setup some flags for box generation
-                    if (sector.Type == SectorType.BorderWall)
-                        aux.BorderWall = true;
-                    if ((sector.Flags & SectorFlags.Monkey) != 0)
-                        aux.Monkey = true;
-                    if ((sector.Flags & SectorFlags.Box) != 0)
-                        aux.Box = true;
-                    if ((sector.Flags & SectorFlags.NotWalkableFloor) != 0)
-                        aux.NotWalkableFloor = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeX) == 2 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 2))
-                        aux.SoftSlope = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) > 2 || Math.Abs(floor.IfQuadSlopeZ) > 2))
-                        aux.HardSlope = true;
-                    if (sector.Type == SectorType.Wall)
-                        aux.Wall = true;
 
                     // Setup floor heights
                     if (x == 0 || z == 0 || x == room.NumXSectors - 1 || z == room.NumZSectors - 1 ||
@@ -1099,22 +1066,6 @@ namespace TombLib.LevelData.Compilers
                         compiledSector.Ceiling = (sbyte)(-Clicks.FromWorld(room.Position.Y) - ceiling.Min);
                     }
 
-                    aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - floor.Min);
-                    var q0 = floor.XnZp;
-                    var q1 = floor.XpZp;
-                    var q2 = floor.XpZn;
-                    var q3 = floor.XnZn;
-
-                    if (!SectorSurface.IsQuad2(q0, q1, q2, q3) && floor.IfQuadSlopeX == 0 &&
-                        floor.IfQuadSlopeZ == 0)
-                    {
-                        if (!floor.SplitDirectionIsXEqualsZ)
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XnZp, floor.XpZn));
-                        else
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XpZp, floor.XnZn));
-                    }
-
-                    newRoom.AuxSectors[x, z] = aux;
                     newRoom.Sectors[room.NumZSectors * x + z] = compiledSector;
                 }
             }

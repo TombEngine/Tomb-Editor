@@ -852,7 +852,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private void ConvertSectors(Room room, TombEngineRoom newRoom)
         {
             newRoom.Sectors = new TombEngineRoomSector[room.NumXSectors * room.NumZSectors];
-            newRoom.AuxSectors = new TrSectorAux[room.NumXSectors, room.NumZSectors];
 
             for (var z = 0; z < room.NumZSectors; z++)
             {
@@ -860,7 +859,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 {
                     var sector = room.Sectors[x, z];
                     var compiledSector = new TombEngineRoomSector();
-                    var aux = new TrSectorAux();
 
                     compiledSector.FloorCollision = new TombEngineCollisionInfo();
                     compiledSector.FloorCollision.Portals = new int[2] {-1, -1};
@@ -885,61 +883,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         MarkTriggerer = (sector.Flags & SectorFlags.TriggerTriggerer) != 0
                     };
 
-                    // Setup portals
-                    if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
-                    {
-                        aux.Portal = true;
-                        aux.FloorPortal = sector.FloorPortal;
-                    }
-                    else
-                    {
-                        aux.FloorPortal = null;
-                    }
-
-                    if (sector.WallPortal != null && sector.WallPortal.Opacity != PortalOpacity.SolidFaces)
-                        aux.WallPortal = sector.WallPortal.AdjoiningRoom;
-                    else
-                        aux.WallPortal = null;
-
-                    // TODO: We are using clicks here, but should we really? Please review.
-                    SectorSurface floor = sector.Floor.WorldToClicks();
-
-                    // Setup some flags for box generation
-                    if (sector.Type == SectorType.BorderWall)
-                        aux.BorderWall = true;
-                    if ((sector.Flags & SectorFlags.Monkey) != 0)
-                        aux.Monkey = true;
-                    if ((sector.Flags & SectorFlags.Box) != 0)
-                        aux.Box = true;
-                    if ((sector.Flags & SectorFlags.NotWalkableFloor) != 0)
-                        aux.NotWalkableFloor = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeX) == 2 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 2))
-                        aux.SoftSlope = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) > 2 || Math.Abs(floor.IfQuadSlopeZ) > 2))
-                        aux.HardSlope = true;
-                    if (sector.Type == SectorType.Wall)
-                        aux.Wall = true;
-
-                    // TODO: Is this LowestFloor field ever even used in TEN? Consider removing.
-                    aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - floor.Min);
-                    var q0 = floor.XnZp;
-                    var q1 = floor.XpZp;
-                    var q2 = floor.XpZn;
-                    var q3 = floor.XnZn;
-
-                    if (!SectorSurface.IsQuad2(q0, q1, q2, q3) && floor.IfQuadSlopeX == 0 &&
-                        floor.IfQuadSlopeZ == 0)
-                    {
-                        if (!floor.SplitDirectionIsXEqualsZ)
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XnZp, floor.XpZn));
-                        else
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XpZp, floor.XnZn));
-                    }
-
-                    newRoom.AuxSectors[x, z] = aux;
                     newRoom.Sectors[room.NumZSectors * x + z] = compiledSector;
                 }
             }
