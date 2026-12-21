@@ -991,6 +991,50 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(12, 0x00FF00u)]
+    [DataRow(13, 0x0DF200u)]
+    public void ImportedGeometryAlphaCutoffMatchesInLevelAndPreview(int alpha, uint blended)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(1, 1);
+        image.SetPixel(0, 0, 255, 0, 0, (byte)alpha);
+        var geometry = ImportTriangle(level, image);
+        level.Settings.ImportedGeometries.Add(geometry);
+        var instance = new ImportedGeometryInstance { Model = geometry, Position = room.GetLocalCenter() };
+        room.AddObject(level, instance);
+        room.BuildGeometry();
+        var projection = Matrix4x4.CreateScale(1.0f / 128.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var camera = new ArcBallCamera(instance.WorldPosition, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var preview = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        foreach (bool transparency in new[] { true, false })
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65),
+                Matrix4x4.CreateTranslation(-instance.WorldPosition) * projection, room,
+                default, default, default, colors, false, false, false, false, false, false, true, false,
+                false, false, false, EditorMode.FaceEdit, 10, hideTransparentFaces: transparency);
+            preview.AlphaTest = transparency;
+            var background = new Vector4(0, 1, 0, 1);
+            var expected = transparency ? blended : 0xFF0000u;
+            var pixels = surface.Draw(background, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(expected, BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF);
+            pixels = surface.Draw(background, commands => preview.Render(commands, geometry, projection));
+            Assert.AreEqual(expected, BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF);
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void DisablingImportedGeometryPickingPreservesTheBackgroundAcrossMaterialModes()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

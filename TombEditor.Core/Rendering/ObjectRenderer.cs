@@ -544,7 +544,7 @@ internal sealed class ObjectRenderer : IDisposable
                     var list = _vertices[MaterialIndex(material?.DoubleSided == true, material?.AdditiveBlending == true)];
                     var igTex = material?.Texture;
                     var igMapper = Atlas.MapImported(igTex);
-                    uint igLayer = (uint)igMapper.Layer;
+                    uint igLayer = ImportedAtlasGeometry.PackLayer(igMapper.Layer);
                     ImportedAtlasGeometry.Emit(mesh, submesh, vertex =>
                         PushImported(list, vertex, igMapper.Map(vertex.UV), igLayer, hasColors));
                 }

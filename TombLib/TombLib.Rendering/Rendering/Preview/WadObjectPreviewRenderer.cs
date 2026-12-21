@@ -1179,7 +1179,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                         Color    = ObjectVertexColor.PackImported(col),
                         UvU      = PackUNorm16(uv.X),
                         UvV      = PackUNorm16(uv.Y),
-                        Layer    = (uint)entry.Layer,
+                        Layer    = ImportedAtlasGeometry.PackLayer(entry.Layer),
                     });
                     trackBounds(v.Position);
                 });

@@ -111,9 +111,12 @@ VsOut vs_main(VsIn input)
 
 float4 ps_main(VsOut input) : SV_Target
 {
-    float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)input.Layer));
+    // The high bit distinguishes imported faces from WAD faces in mixed batches.
+    uint layer = input.Layer & 0x7fffffffu;
+    float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)layer));
+    float cutoff = (input.Layer & 0x80000000u) && AlphaCutoff >= 0.0 ? 0.05 : AlphaCutoff;
 
-    if (sampled.a <= AlphaCutoff)
+    if (sampled.a <= cutoff)
         discard;
     float3 highlight = max(input.Color.rgb - 1.0, 0.0) * 0.37;
     float3 rgb = sampled.rgb * min(input.Color.rgb, 1.0) + highlight;

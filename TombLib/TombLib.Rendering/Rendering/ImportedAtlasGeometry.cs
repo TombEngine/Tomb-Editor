@@ -10,6 +10,9 @@ namespace TombLib.Rendering;
 /// <summary>Converts imported triangles to atlas-local texture coordinates during mesh upload.</summary>
 public static class ImportedAtlasGeometry
 {
+    /// <summary>Marks imported faces for their distinct alpha cutoff in Object.hlsl.</summary>
+    public static uint PackLayer(int layer) => (uint)layer | 0x80000000u;
+
     /// <summary>Copies a whole image and wraps opposite edges into its atlas gutter, including the corners.</summary>
     public static void CopyRepeatingImage(ReadOnlySpan<uint> source, int width, int height, Span<uint> destination, int stride, int gutter)
     {

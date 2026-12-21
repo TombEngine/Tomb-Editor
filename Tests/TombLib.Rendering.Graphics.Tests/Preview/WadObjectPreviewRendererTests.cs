@@ -299,6 +299,8 @@ public sealed class WadObjectPreviewRendererTests
         Assert.AreEqual(0xFF0000u, Center(normal));
         Assert.AreEqual(0x4000FFu, Center(additive));
         Assert.AreEqual(0x0000FFu, Center(Face(0, BlendMode.Normal)));
+        Assert.AreEqual(0x0000FFu, Center(Face(2, BlendMode.Normal)));
+        Assert.AreEqual(0xFF0000u, Center(Face(3, BlendMode.Normal)));
         renderer.BlendTransparentFaces = true;
         Assert.AreEqual(0x4000BFu, Center(normal));
         Assert.AreEqual(0x4000FFu, Center(additive));
