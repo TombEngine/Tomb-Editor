@@ -22,19 +22,14 @@ namespace WadTool
 
         protected override void GizmoMove(Vector3 newPos)
         {
-            _control.Mesh.BoundingSphere = new BoundingSphere(newPos, _control.Mesh.BoundingSphere.Radius);
-            _control.CurrentElement = -1; // It's needed to externally update sphere values in form UI
+            _control.UpdateBoundingSphere(new BoundingSphere(newPos, _control.Mesh.BoundingSphere.Radius));
         }
 
         protected override void GizmoScaleX(float newScale)
         {
-            // The floor only stops the scale from collapsing; a very small object can still be too small to pick.
-            if (newScale < 0.1f)
-                newScale = 0.1f;
-
-            _control.Mesh.BoundingSphere = new BoundingSphere(_control.Mesh.BoundingSphere.Center, newScale);
-            _control.CurrentElement = -1; // It's needed to externally update sphere values in form UI
+            _control.UpdateBoundingSphere(new BoundingSphere(_control.Mesh.BoundingSphere.Center, Math.Max(0.1f, newScale)));
         }
+
         protected override void GizmoScaleY(float newScale) => GizmoScaleX(newScale);
         protected override void GizmoScaleZ(float newScale) => GizmoScaleX(newScale);
 

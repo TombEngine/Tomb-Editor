@@ -110,11 +110,8 @@ public class PanelRenderingMesh : RenderingPanel
                     break;
             }
 
-            if (engageUndo && !_actionStarted && value != -1)
-            {
-                _tool.UndoManager.PushMeshChanged(this);
-                _actionStarted = true;
-            }
+            if (engageUndo && value != -1)
+                BeginMeshChange();
 
             _tool.MeshEditorElementChanged(_currentElement);
         }
@@ -607,15 +604,9 @@ public class PanelRenderingMesh : RenderingPanel
 
             if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
                 Invalidate();
+
             if (_gizmo.MouseMoved(viewProjection, ray))
-            {
                 Invalidate();
-                if (!_actionStarted)
-                {
-                    _tool.UndoManager.PushMeshChanged(this);
-                    _actionStarted = true;
-                }
-            }
         }
 
         _lastMousePosition = e.Location;
@@ -625,6 +616,25 @@ public class PanelRenderingMesh : RenderingPanel
     {
         ResetMeshInteraction();
         Invalidate();
+    }
+
+    internal void UpdateBoundingSphere(BoundingSphere sphere)
+    {
+        if (Mesh.BoundingSphere.Equals(sphere))
+            return;
+
+        BeginMeshChange();
+        Mesh.BoundingSphere = sphere;
+        CurrentElement = -1;
+    }
+
+    private void BeginMeshChange()
+    {
+        if (_actionStarted)
+            return;
+
+        _tool.UndoManager.PushMeshChanged(this);
+        _actionStarted = true;
     }
 
     private void ResetMeshInteraction()

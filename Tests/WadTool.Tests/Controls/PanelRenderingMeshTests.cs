@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -14,6 +15,45 @@ namespace WadTool.Tests.Controls;
 [DoNotParallelize]
 public sealed class PanelRenderingMeshTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SphereDragUndoRestoresTheStateBeforeTheFirstMovement()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingMesh();
+            panel.InitializeRendering(scope.Tool);
+            var original = new BoundingSphere(Vector3.Zero, 32.0f);
+            panel.Mesh = new WadMesh { VertexPositions = [Vector3.Zero, Vector3.One], BoundingSphere = original };
+            panel.EditingMode = MeshEditingMode.Sphere;
+            var gizmo = new SphereGizmo(scope.Tool.Configuration, panel);
+
+            gizmo.Move(Vector3.UnitX);
+            gizmo.Move(Vector3.UnitX * 5.0f);
+            scope.Tool.UndoManager.Undo();
+            Assert.AreEqual(original, panel.Mesh.BoundingSphere);
+
+            gizmo.Move(original.Center);
+            scope.Tool.UndoManager.Redo();
+            Assert.AreEqual(new BoundingSphere(Vector3.UnitX * 5.0f, 32.0f), panel.Mesh.BoundingSphere);
+
+            gizmo.Resize(40.0f);
+            gizmo.Resize(50.0f);
+            scope.Tool.UndoManager.Undo();
+            Assert.AreEqual(new BoundingSphere(Vector3.UnitX * 5.0f, 32.0f), panel.Mesh.BoundingSphere);
+        });
+    }
+
+    private sealed class SphereGizmo(Configuration configuration, PanelRenderingMesh panel) : GizmoMeshEditor(configuration, panel)
+    {
+        public void Move(Vector3 position) => GizmoMove(position);
+        public void Resize(float radius) => GizmoScaleX(radius);
+    }
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void FacePickingUsesTheVisibleCameraUntilTheNextDraw()
