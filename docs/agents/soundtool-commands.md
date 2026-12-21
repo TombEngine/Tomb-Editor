@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make is an undo step of the user, who can take it back with Undo; you cannot undo yourself. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. file.clearRecent and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
