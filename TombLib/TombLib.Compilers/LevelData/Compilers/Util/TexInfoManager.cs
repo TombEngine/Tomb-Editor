@@ -140,22 +140,7 @@ namespace TombLib.LevelData.Compilers.Util
             public Rectangle2 Area
             {
                 get { return _area; }
-                set
-                {
-                    // Disallow reducing area size, cause it corrupts children.
-                    if (value == _area || !value.Contains(_area))
-                        return;
-
-                    // Calculate startpoint delta and fix up children to comply with new parent area.
-                    if (Children != null && Children.Count > 0)
-                    {
-                        var delta = _area.Start - value.Start;
-                        foreach (var child in Children)
-                            child.Shift(delta);
-                    }
-
-                    _area = value;
-                }
+                set { _area = ParentTextureAreaBounds.Grow(_area, value, Children); }
             }
 
             public List<ChildTextureArea> Children;
@@ -286,26 +271,7 @@ namespace TombLib.LevelData.Compilers.Util
             // Checks if parameters are similar to another texture area, and if so,
             // also checks if texture area is enclosed in parent's area.
             public bool IsPotentialParent(TextureArea texture, bool isForRoom, bool allowOverlaps, uint maxOverlappedSize)
-            {
-                var rect = texture.GetRect();
-
-                if (ParametersSimilar(texture, isForRoom))
-                {
-                    if (_area.Contains(rect))
-                        return true;
-                    else if (allowOverlaps)
-                    {
-                        var intersection = rect.Intersect(_area);
-                        if (!_area.Contains(rect) && intersection.Width > 0 && intersection.Height > 0)
-                        {
-                            var potentialNewArea = rect.Union(_area);
-                            return ((potentialNewArea.Width <= maxOverlappedSize) &&
-                                    (potentialNewArea.Height <= maxOverlappedSize));
-                        }
-                    }
-                }
-                return false;
-            }
+                => ParametersSimilar(texture, isForRoom) && ParentTextureAreaBounds.CanTake(_area, texture.GetRect(), allowOverlaps, maxOverlappedSize);
 
             // Checks if incoming texture is similar in parameters and encloses parent area.
             public bool IsPotentialChild(TextureArea texture, bool isForRoom)
