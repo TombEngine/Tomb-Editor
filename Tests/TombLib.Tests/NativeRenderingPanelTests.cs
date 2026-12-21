@@ -160,11 +160,23 @@ public class NativeRenderingPanelTests
     private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
     [TestMethod]
-    public void ResumingAfterASuspendedFramePresentsTheLatestChangesWithoutInput()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ResumingAfterASuspendedFramePresentsTheLatestChangesWithoutInput(bool hidden)
     {
         StaTest.Run(() =>
         {
-            using var panel = new RenderingPanel { AllowRendering = false };
+            using var panel = new RenderingPanel();
+
+            void Suspend(bool suspended)
+            {
+                if (hidden)
+                    panel.Visibility = suspended ? Visibility.Hidden : Visibility.Visible;
+                else
+                    panel.AllowRendering = !suspended;
+            }
+
+            Suspend(true);
             using var source = CreateSource();
             source.RootVisual = panel;
             panel.Measure(new WpfSize(160, 120));
@@ -181,11 +193,24 @@ public class NativeRenderingPanelTests
             panel.Invalidate();
             PumpFrames();
             Assert.AreEqual(0, draws);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Never);
 
-            panel.AllowRendering = true;
+            Suspend(false);
             PumpFrames();
             Assert.IsNull(panel.RenderingError);
             Assert.AreEqual(1, draws);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Once);
+
+            Suspend(true);
+            const uint flags = 0x0400 | 0x0010 | 0x0004; // NOSENDCHANGING, NOACTIVATE, NOZORDER.
+            Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, 192, 120, flags));
+            Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, 224, 120, flags));
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+
+            Suspend(false);
+            panel.Update();
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), 224, 120), Times.Once);
+            Assert.AreEqual(2, draws);
         });
 
         static void PumpFrames()

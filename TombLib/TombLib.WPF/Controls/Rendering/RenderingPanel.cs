@@ -26,6 +26,7 @@ public partial class RenderingPanel : HwndHost
     private IRhiDevice? _graphicsDevice;
     private RenderSurface? _surface;
     private int _surfaceSamples;
+    private bool _resizePending;
     private Action<ICommandList>? _drawCommands;
     private bool _allowRendering = true;
     private bool _renderPending;
@@ -98,6 +99,11 @@ public partial class RenderingPanel : HwndHost
         Loaded += (_, _) => Invalidate();
         IsEnabledChanged += OnInputAvailabilityChanged;
         IsVisibleChanged += OnInputAvailabilityChanged;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+                Invalidate();
+        };
     }
 
     private void OnInputAvailabilityChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -119,7 +125,6 @@ public partial class RenderingPanel : HwndHost
         _graphicsDevice = device;
         _drawCommands = draw;
         ClearRenderingError();
-        CreateSwapChain();
         Invalidate();
     }
 
@@ -133,20 +138,41 @@ public partial class RenderingPanel : HwndHost
 
     private int RequestedSamples => Antialias ? _graphicsDevice?.SampleCount ?? 1 : 1;
 
-    private void CreateSwapChain()
+    // Defer native allocations until a visible frame needs the latest client size.
+    private bool SynchronizeSurface()
     {
-        if (_windowHandle == IntPtr.Zero || _surface is not null || _graphicsDevice is null)
-            return;
+        if (_windowHandle == IntPtr.Zero || _graphicsDevice is null)
+            return false;
+
+        int samples = RequestedSamples;
+
+        if (_surface is not null && _surfaceSamples == samples && !_resizePending)
+            return false;
 
         var size = SurfaceSize;
+        _resizePending = false;
 
         if (size.Width <= 0 || size.Height <= 0)
-            return;
+        {
+            _surface?.Resize(size.Width, size.Height);
+            return false;
+        }
 
-        _surfaceSamples = RequestedSamples;
+        if (_surface is not null && _surfaceSamples == samples)
+        {
+            if (_surface.Width == size.Width && _surface.Height == size.Height)
+                return false;
+
+            _surface.Resize(size.Width, size.Height);
+            return true;
+        }
+
+        ReleaseSurface();
+        _surfaceSamples = samples;
         var description = new SwapchainDesc(_windowHandle, GetModuleHandle(null), size.Width, size.Height,
-            Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: _surfaceSamples);
+            Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples: samples);
         _surface = new RenderSurface(_graphicsDevice, description);
+        return true;
     }
 
     [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
@@ -162,7 +188,6 @@ public partial class RenderingPanel : HwndHost
         try
         {
             RegisterDropTarget();
-            CreateSwapChain();
             Invalidate();
             return new HandleRef(this, _windowHandle);
         }
@@ -198,7 +223,7 @@ public partial class RenderingPanel : HwndHost
 
     private void QueueFrame()
     {
-        if (_disposing || !AllowRendering || _renderPending)
+        if (_disposing || !AllowRendering || !IsVisible || _renderPending)
             return;
 
         _renderPending = true;
@@ -235,13 +260,9 @@ public partial class RenderingPanel : HwndHost
 
         try
         {
-            if (_surface is not null && _surfaceSamples != RequestedSamples)
-            {
-                ReleaseSurface();
-                CreateSwapChain();
-            }
+            SynchronizeSurface();
 
-            if (_surface is null || _drawCommands is null)
+            if (_surface is null || _surface.Width <= 0 || _surface.Height <= 0 || _drawCommands is null)
                 return;
 
             // A resize can invalidate presentation after the last input event. Retry once on the next tick.
@@ -256,29 +277,16 @@ public partial class RenderingPanel : HwndHost
 
     protected virtual void OnResize(EventArgs e)
     {
-        if (_disposing || _graphicsDevice is null || RenderingError is not null)
+        _resizePending = true;
+
+        if (_disposing || !AllowRendering || !IsVisible || _graphicsDevice is null || RenderingError is not null)
             return;
 
         try
         {
-            var size = SurfaceSize;
-
-            if (size.Width <= 0 || size.Height <= 0)
-            {
-                _surface?.Resize(size.Width, size.Height);
-                return;
-            }
-
-            if (_surface is null || _surface.Width != size.Width || _surface.Height != size.Height)
-            {
-                if (_surface is null)
-                    CreateSwapChain();
-                else
-                    _surface.Resize(size.Width, size.Height);
-
-                // Draw the new size synchronously, so the resized area never shows stale or cleared content for a frame.
+            // Present active resizes synchronously to avoid a frame of stale content.
+            if (SynchronizeSurface())
                 RenderFrame();
-            }
 
             Invalidate();
         }
