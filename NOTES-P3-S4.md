@@ -75,7 +75,7 @@ Need Windows: `TombEditor.Tests` (WPF-bound), in particular `Composition/SectorG
 
 ## Contact sheet for the owner
 
-`/tmp/claude-0/s/848191500258/scratchpad/arrows-contact-sheet.png` (not committed): rows are the nine arrows, columns
+`arrows-contact-sheet.png` (not committed): rows are the nine arrows, columns
 floor 5.3a, floor 5.3, ceiling 5.3a, ceiling 5.3; each cell has the four steps (top) and four walls (bottom) by split,
 in plan orientation (ceilings mirrored from the view from below), and a whole sector with the same arrow on the left.
 To regenerate: run `SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR=<folder>` (it writes 36

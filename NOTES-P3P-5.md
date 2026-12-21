@@ -49,7 +49,7 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
   picture: the whole half; a corner arrow; a side arrow; for its diagonal edge the arrow from its own corner across the
   diagonal). Walls use the same rule as steps (the wall flag was dropped; the tile table keeps its wall tiles for the
   shader). `SelectionMask` keeps a selected half as the half with any arrow (it was widened for edge/corner arrows).
-- Contact sheet: `/tmp/claude-0/s/848191500258/scratchpad/p3p5-arrows.png` (Lavapipe, from
+- Contact sheet: `p3p5-arrows.png` (Lavapipe, from
   `SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR`): every arrow, the four splits as steps (top) and diagonal
   walls (bottom) with plain sectors between them, floor and ceiling, triangle and corner-square fit. **It awaits the
   owner's look.**

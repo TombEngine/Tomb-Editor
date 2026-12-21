@@ -94,7 +94,7 @@ Run on Linux (Lavapipe, `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json TO
   baseline was not changed.
 - Full solution build: 0 errors, no warning on a changed line.
 
-Contact picture (not committed): `/tmp/claude-0/s/848191500258/scratchpad/p3s5-halves.png`, four panels: geometry view
+Contact picture (not committed): `p3s5-halves.png`, four panels: geometry view
 floor halves from above, ceiling halves from below, then the same in the textured view.
 
 ## Not verified (needs Windows)

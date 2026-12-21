@@ -44,7 +44,7 @@ Files:
 
 ### Engine facts checked for the guide
 
-Read in TRX (`/home/user/lostartefacts/trx`, `src/trx/game/...`) and TombEngine (`TombEngine/...`, v2.0.2):
+Read in TRX (`src/trx/game/...`) and TombEngine (`TombEngine/...`, v2.0.2):
 
 - **Sun lights per room: no engine limits them.** What differs is how a moveable takes them:
   - TR3: one sun only, the last sun in the room's light list (`M_CalculateLightSmoothed`, TRX

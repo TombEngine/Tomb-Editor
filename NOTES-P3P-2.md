@@ -72,7 +72,7 @@ New Lavapipe render test, `Tests/TombEditor.Core.Tests/Rendering/DetachedHalvesR
   (flat at the apex). The geometry view is not compared: it dims the step half of a split, so a plain sector is coloured differently.
 - It writes `detached-halves.png` to `TOMBEDITOR_RENDER_DIR`: the geometry view of both rows (meeting halves, and halves one click apart at
   the end with the higher X, which shows the triangular diagonal walls), floors from above and ceilings from below. A 2x copy is at
-  `/tmp/claude-0/s/848191500258/scratchpad/p3p2-detached.png` (not in the repository).
+  `p3p2-detached.png` (not in the repository).
 
 Run on Linux:
 

@@ -56,7 +56,7 @@ TombLib/TombLib.Rendering.Graphics) and commit them.**
 
 ## Contact sheet (awaits the owner)
 
-`/tmp/claude-0/s/848191500258/scratchpad/arrow-fit-placed.png` (not committed), in the layout of the earlier
+`arrow-fit-placed.png` (not committed), in the layout of the earlier
 `p3p5-arrows.png`: rows are the eleven arrows (with the two diagonal ones), columns floor and ceiling in the triangle
 fit (stretched, the default) and floor and ceiling in the new placed fit; each cell has the four splits as diagonal
 steps (top) and diagonal walls (bottom), with plain sectors between them; ceilings are mirrored to read as a plan.

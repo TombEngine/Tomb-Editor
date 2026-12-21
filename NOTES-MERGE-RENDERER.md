@@ -83,8 +83,9 @@ rectangle, and the selection and arrows of split sectors, wrong. Vulkan (the def
 ### Tests
 
 - Their tests run against our services: `SurfaceRig`, `ToolScope`, `TestSettings` and the settings descriptors replace
-  `Configuration` and the tool object. No assertion was removed. The overlay test of the main texture map looks for the
-  empty state inside the map.
+  `Configuration` and the tool object. The overlay test of the main texture map looks for the empty state
+  inside the map. One test changed what it expects: `LevelRendererTests` no longer checks that a back face takes a new
+  selection color in the geometry view (efdfa307e), since that view does not draw back faces here (#1272).
 - Our pixel tests of the selection mask, the arrows, the detached halves and the look of an agent use
   `RenderingTestDevice` and the category `LevelRendering`, so they also run on DirectX 11 and OpenGL on Windows. They
   are the tests that show whether the mask is bound right there.
