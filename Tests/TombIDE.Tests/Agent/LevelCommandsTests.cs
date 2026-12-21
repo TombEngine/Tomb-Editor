@@ -4,6 +4,7 @@ using TombIDE.Core.LevelManager;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
+using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 
 namespace TombIDE.Tests.Agent;
@@ -26,7 +27,7 @@ public class LevelCommandsTests
 		_parts = new ShellParts(static self => self.StandardPages());
 		_parts.Studios.Configure = studio => studio.ScriptRequests = _scripts;
 		_host = new CommandHost();
-		_ = _host.Register(new LevelCommands(_parts.Shell, null!, null!, _parts.LevelServices.Levels, _parts.LevelServices.Renamer));
+		_ = _host.Register(new LevelCommands(_parts.Shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), _parts.LevelServices.Levels, _parts.LevelServices.Renamer));
 	}
 
 	[TestCleanup]

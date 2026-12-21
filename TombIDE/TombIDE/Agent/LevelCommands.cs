@@ -265,7 +265,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			}
 		}
 
-		LevelScriptResult script = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
+		LevelScriptResult script = await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 
 		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, AgentProjects.Fingerprint(project));
 	}
@@ -282,8 +282,9 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		if (LevelNames.ValidateName(arguments.NewName) is null)
 			throw new CommandInvalidArgumentsException($"Nothing is left of the name '{arguments.NewName}' once the characters that a path or a script cannot have are removed.");
 
-		// The options of the Rename Level dialog for the name: what it offers is what can be asked for, and what it switches on is what happens by default.
-		LevelScriptResult before = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
+		// The options of the Rename Level dialog for the name: what it offers is what can be asked for, and what it switches on is what happens by default. A studio that cannot say
+		// what the scripts hold leaves the level to be renamed without its entries, as the dialog does.
+		LevelScriptResult before = await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 		LevelRenameChoices choices = LevelRenamePlanner.ForText(project, level, new LevelScriptStatus(before.ScriptEntryDefined, before.StringDefined), arguments.NewName);
 
 		if (arguments.RenameFolder is true && level.IsExternal)
@@ -334,7 +335,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			}
 		}
 
-		LevelScriptResult script = await ReadScriptAsync(session, result.Level.Name, cancellationToken).ConfigureAwait(true);
+		LevelScriptResult script = await ReadScriptOrNothingAsync(session, result.Level.Name, cancellationToken).ConfigureAwait(true);
 		bool folderRenamed = !FolderPaths.IsSame(level.Directory, result.Level.Directory);
 
 		return new LevelRenameAnswer(DescribeIn(result.Project, result.Level), result.OldName, folderRenamed, result.ScriptRenameNeeded && problem is null, problem, script, AgentProjects.Fingerprint(result.Project));
@@ -442,17 +443,25 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		s_logger.Info("An agent added the script entry of the level {0} of {1}.", level.Name, session.Name);
 
-		return await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
+		return await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 	}
 
-	private static async Task<LevelScriptResult> ReadScriptAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
+	private static Task<LevelScriptResult> ReadScriptAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
+		=> ReadScriptAsync(session, levelName, session.ScriptRequests.GetLevelStatusAsync, cancellationToken);
+
+	// After a change that is made whatever the scripts say, and before a rename, as the dialog reads them: a studio that fails reads as scripts that hold nothing about the level, so a
+	// change that was made is never answered as a failure.
+	private static Task<LevelScriptResult> ReadScriptOrNothingAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
+		=> ReadScriptAsync(session, levelName, (name, token) => LevelScriptStatusReader.ReadOrNothingAsync(session.ScriptRequests, name, token), cancellationToken);
+
+	private static async Task<LevelScriptResult> ReadScriptAsync(ProjectSessionViewModel session, string levelName, Func<string, CancellationToken, Task<LevelScriptStatus>> read, CancellationToken cancellationToken)
 	{
 		string target = session.Session.Project.Engine.Levels.ScriptTarget.ToString();
 
 		if (session.Studio is null)
 			return new LevelScriptResult(levelName, target, ScriptEntryDefined: false, StringDefined: false, CanChangeScripts: false);
 
-		LevelScriptStatus status = await session.ScriptRequests.GetLevelStatusAsync(levelName, cancellationToken).ConfigureAwait(true);
+		LevelScriptStatus status = await read(levelName, cancellationToken).ConfigureAwait(true);
 
 		return new LevelScriptResult(levelName, target, status.ScriptEntryDefined, status.StringDefined, CanChangeScripts: true);
 	}
