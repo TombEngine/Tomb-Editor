@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections;
@@ -183,7 +184,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             UserDialogs.Show(Owner,
                 string.Format(_localization["UnableToLoadSpriteMessage"], fileDialog.FileName, exc),
                 _localization["UnableToLoadSpriteTitle"],
-                DialogButtons.OK, DialogIcon.Error);
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -228,7 +229,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             UserDialogs.Show(Owner,
                 string.Format(_localization["UnableToSaveSpriteMessage"], exc),
                 _localization["UnableToSaveSpriteTitle"],
-                DialogIcon.Error);
+                MessageBoxIcon.Error);
         }
     }
 
@@ -282,16 +283,16 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
                 catch (Exception exc)
                 {
                     logger.Error(exc, "Unable to open file '" + fileName + "'.");
-                    DialogChoice result = UserDialogs.Show(Owner,
+                    MessageBoxOutcome result = UserDialogs.Show(Owner,
                         string.Format(_localization["UnableToLoadSpriteMessage"], fileName, exc),
                         _localization["UnableToLoadSpriteTitle"],
-                        fileDialog.FileNames.Length == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore,
-                        DialogIcon.Error,
-                        fileDialog.FileNames.Length == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1);
+                        fileDialog.FileNames.Length == 1 ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore,
+                        MessageBoxIcon.Error,
+                        fileDialog.FileNames.Length == 1 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1);
 
-                    if (result == DialogChoice.Ignore)
+                    if (result == MessageBoxOutcome.Ignore)
                         break; // Skip this file, keep the rest.
-                    if (result == DialogChoice.Retry)
+                    if (result == MessageBoxOutcome.Retry)
                         continue;
 
                     return null; // Cancel/Abort: nothing is added at all.

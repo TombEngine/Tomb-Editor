@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +27,7 @@ internal sealed class RoomCommandWrappers
 {
     private readonly Editor _editor;
     private readonly IRoomServices _services;
-    private readonly Func<string, DialogChoice>? _askToUnlock;
+    private readonly Func<string, MessageBoxOutcome>? _askToUnlock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomCommandWrappers"/> class.
@@ -34,7 +35,7 @@ internal sealed class RoomCommandWrappers
     /// <param name="editor">The editor whose selection the wrappers read.</param>
     /// <param name="services">The cores that the wrappers call.</param>
     /// <param name="askToUnlock">Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).</param>
-    public RoomCommandWrappers(Editor editor, IRoomServices services, Func<string, DialogChoice>? askToUnlock = null)
+    public RoomCommandWrappers(Editor editor, IRoomServices services, Func<string, MessageBoxOutcome>? askToUnlock = null)
     {
         _editor = editor;
         _services = services;

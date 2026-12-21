@@ -2,9 +2,9 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -144,7 +144,7 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
         if (_animations is not null && _animations.Count > 0 &&
             UserDialogs.Show(WPFUtils.GetWindowOwner(),
                                 _localization["LegacyEngineWarningMessage"], _localization["LegacyEngineWarningTitle"],
-                                DialogButtons.OKCancel, DialogIcon.Warning) == DialogChoice.OK)
+                                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) == MessageBoxOutcome.OK)
         {
             var undoList = new List<UndoRedoInstance>();
 

@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -450,7 +451,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (_nodesDictionary.Count <= 1)
         {
             UserDialogs.Show("Root bone can't be deleted.", "Warning",
-                DialogButtons.OK, DialogIcon.Error);
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
@@ -458,7 +459,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         if (UserDialogs.Show(Owner, "Are you really sure to delete bone '" + theNode.Bone.Name + "'?\n" +
                                 "Angles associated to this bone will be deleted from all keyframes of all animations.",
-                                "Delete bone", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                                "Delete bone", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
             return;
 
         int index = _bones.IndexOf(theNode);
@@ -645,7 +646,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         {
             if (UserDialogs.Show(Owner, "Do you want to hide all unskinned meshes for this model?\n" +
                                     "You can unhide them later in the mesh editor.", "Hide unskinned meshes",
-                                    DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 _moveable.Meshes.ForEach(m => m.Hidden = true);
         }
 
@@ -680,11 +681,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
         if (numPop > numPush)
             return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you have added more POP than PUSH.",
-                "Error", DialogButtons.OKCancel, DialogIcon.Error) == DialogChoice.OK;
+                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
 
         if (RootNodes.Count > 1)
             return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you must have a single bone as root.",
-                "Error", DialogButtons.OKCancel, DialogIcon.Error) == DialogChoice.OK;
+                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
 
         _moveable.Bones.Clear();
         foreach (var bone in _bones)

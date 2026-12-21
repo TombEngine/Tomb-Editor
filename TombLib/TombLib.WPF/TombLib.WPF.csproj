@@ -22,6 +22,7 @@
     <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Localization.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.SpacedPanels.Wpf" Version="$(NickelonyVersion)" />

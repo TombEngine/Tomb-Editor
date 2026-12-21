@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.Input;
 using LevelFileDialog = TombLib.WPF.Services.LevelFileDialog;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -13,7 +14,6 @@ using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.Services;
 using WadTool.Features.Dialogs.AnimationFixer;
 using WadTool.Features.Dialogs.ReplaceAnimCommands;
 
@@ -263,7 +263,7 @@ public partial class AnimationEditorWindowViewModel
                 {
                     generateMissingAnimations ??= UserDialogs.Show(Owner, "Batch contains animations with IDs spanning beyond existing animation count.\n" +
                         "Fill missing slots with empty animations (Yes) or skip missing slots (No)?", "Missing animation slots detected",
-                        DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes;
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes;
 
                     if (!generateMissingAnimations.Value)
                         throw new InvalidDataException("Animation index is out of range for animation file " + file);

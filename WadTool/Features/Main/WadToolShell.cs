@@ -1,9 +1,9 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -85,12 +85,12 @@ public sealed class WadToolShell : IDisposable
     {
         using var userRun = _activity.BeginUserRun();
 
-        var choice = CanSave && _tool.DestinationWad is { WadIsEmpty: false } ? _dialogs.AskToSaveChanges() : DialogChoice.OK;
+        var choice = CanSave && _tool.DestinationWad is { WadIsEmpty: false } ? _dialogs.AskToSaveChanges() : MessageBoxOutcome.OK;
 
-        if (choice == DialogChoice.Cancel)
+        if (choice == MessageBoxOutcome.Cancel)
             return false;
 
-        if (choice == DialogChoice.Yes)
+        if (choice == MessageBoxOutcome.Yes)
             WadActions.SaveWad(_tool, _dialogs.Owner, _tool.DestinationWad, false, _dialogs);
 
         return true;

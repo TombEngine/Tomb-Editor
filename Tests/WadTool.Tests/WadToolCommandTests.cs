@@ -1,13 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using TestSupport;
-using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
@@ -284,7 +284,7 @@ public class WadToolCommandTests
 
             tool.DestinationWad = wad;
             tool.ToggleUnsavedChanges(true);
-            host.Dialogs.SaveAnswer = DialogChoice.Cancel;
+            host.Dialogs.SaveAnswer = MessageBoxOutcome.Cancel;
 
             var result = Run(host, WadToolCommandIds.FileNew);
 

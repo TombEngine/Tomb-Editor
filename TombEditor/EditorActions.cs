@@ -4,6 +4,7 @@ using Clipboard = System.Windows.Clipboard;
 using DataFormats = System.Windows.DataFormats;
 using DragEventArgs = TombLib.Input.PointerDragEventArgs;
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
@@ -88,13 +89,13 @@ namespace TombEditor
             switch (UserDialogs.Show(owner,
                 "Your unsaved changes will be lost. Do you want to save?",
                 description,
-                DialogButtons.YesNoCancel,
-                DialogIcon.Question,
-                DialogDefaultButton.Button2))
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2))
             {
-                case DialogChoice.No:
+                case MessageBoxOutcome.No:
                     return true;
-                case DialogChoice.Yes:
+                case MessageBoxOutcome.Yes:
                     return SaveLevel(owner, false);
                 default:
                     return false;
@@ -1307,7 +1308,7 @@ namespace TombEditor
 
                 prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
 
-                if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                if (UserDialogs.Show(owner, prompt, "Confirm delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                     return;
             }
 
@@ -2643,7 +2644,7 @@ namespace TombEditor
             if (owner != null && UserDialogs.Show(owner,
                     DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
                     "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, selectedRoomCount),
-                    "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
+                    "Delete rooms?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != MessageBoxOutcome.Yes)
             {
                 return;
             }
@@ -2721,7 +2722,7 @@ namespace TombEditor
             // Ask the user again if portals or triggers are being removed in process.
             if (CropRemovesPortalsOrTriggers(room, newArea))
                 if (UserDialogs.Show(owner, "Warning: if you crop this room, all portals and triggers outside the new area will be deleted." +
-                    " Do you want to continue?", "Crop room", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                    " Do you want to continue?", "Crop room", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                     return;
 
             CropRoomToArea(room, newArea, useFloor);
@@ -3248,7 +3249,7 @@ namespace TombEditor
 
             // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
             if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(_editor.Level, room),
-                "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
+                "Delete flipped room", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != MessageBoxOutcome.Yes)
             {
                 return;
             }
@@ -3790,10 +3791,10 @@ namespace TombEditor
                 rooms,
                 priority => UserDialogs.Show(owner, "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
                     "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", priority.Select(room => room.Name)),
-                    "Rooms are overlapping", DialogButtons.OKCancel, DialogIcon.Information) == DialogChoice.OK,
+                    "Rooms are overlapping", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == MessageBoxOutcome.OK,
                 (size, maxSize) => UserDialogs.Show(owner, "After merging all rooms, the new room will have size " + size.X + " by " + size.Y + ". It is bigger than " +
                     maxSize + " by " + maxSize + " which is maximum size for the engine. You can continue anyway," +
-                    " but in game there will be issues with rendering. Are you sure?", "Room too big", DialogButtons.YesNo, DialogIcon.Exclamation, DialogDefaultButton.Button2) == DialogChoice.Yes));
+                    " but in game there will be issues with rendering. Are you sure?", "Room too big", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes));
         }
 
         /// <summary>
@@ -4261,7 +4262,7 @@ namespace TombEditor
         }
 
         /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
-        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, DialogChoice> ask = null)
+        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, MessageBoxOutcome> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
                 return false;
@@ -4275,11 +4276,11 @@ namespace TombEditor
 
             // Inform user and offer an option to unlock the room position
             string question = "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList;
-            DialogChoice choice = ask is null
-                ? UserDialogs.Show(owner, question, "Locked rooms", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2)
+            MessageBoxOutcome choice = ask is null
+                ? UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
                 : ask(question);
 
-            if (choice == DialogChoice.No)
+            if (choice == MessageBoxOutcome.No)
                 return true;
 
             UnlockRooms(rooms);
@@ -4639,13 +4640,13 @@ namespace TombEditor
                 while (results[i]?.LoadException != null)
                     switch (UserDialogs.Show(owner, "An error occurred while loading texture file '" + paths[i] + "'." +
                         "\nError message: " + results[i].LoadException.GetType(), "Unable to load texture file.",
-                        paths.Count == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore, DialogIcon.Error,
-                        paths.Count == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1))
+                        paths.Count == 1 ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore, MessageBoxIcon.Error,
+                        paths.Count == 1 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1))
                     {
-                        case DialogChoice.Retry:
+                        case MessageBoxOutcome.Retry:
                             results[i].Reload(_editor.Level.Settings);
                             break;
-                        case DialogChoice.Ignore:
+                        case MessageBoxOutcome.Ignore:
                             results[i] = null;
                             break;
                         default:
@@ -4691,7 +4692,7 @@ namespace TombEditor
         public static void UnloadTextures(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to unload ALL " + _editor.Level.Settings.Textures.Count +
-                " texture files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                " texture files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             UnloadAllTextures();
@@ -4721,7 +4722,7 @@ namespace TombEditor
         public static void RemoveTextures(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE ALL " + _editor.Level.Settings.Textures.Count +
-                " texture files loaded? Everything will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                " texture files loaded? Everything will be untextured.", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             RemoveAllTextures();
@@ -4753,7 +4754,7 @@ namespace TombEditor
         public static void RemoveTexture(IWindowOwner owner, LevelTexture textureToDelete)
         {
             if (UserDialogs.Show(owner, "Are you sure to DELETE the texture " + textureToDelete +
-                "? Everything using the texture will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                "? Everything using the texture will be untextured.", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             RemoveTexture(textureToDelete);
@@ -4812,13 +4813,13 @@ namespace TombEditor
                 while (results[i]?.LoadException != null)
                     switch (UserDialogs.Show(owner, "An error occurred while loading object file '" + paths[i] + "'." +
                         "\nError message: " + results[i].LoadException.GetType(), "Unable to load object file.",
-                        paths.Count == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore, DialogIcon.Error,
-                        paths.Count == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1))
+                        paths.Count == 1 ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore, MessageBoxIcon.Error,
+                        paths.Count == 1 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1))
                     {
-                        case DialogChoice.Retry:
+                        case MessageBoxOutcome.Retry:
                             results[i].Reload(_editor.Level.Settings);
                             break;
-                        case DialogChoice.Ignore:
+                        case MessageBoxOutcome.Ignore:
                             results[i] = null;
                             break;
                         default:
@@ -4942,7 +4943,7 @@ namespace TombEditor
         public static void RemoveWads(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to delete ALL " + _editor.Level.Settings.Wads.Count +
-                " wad files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                " wad files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             RemoveAllWads();
@@ -5013,7 +5014,7 @@ namespace TombEditor
                         continue;
 
                     if (searchForOthers && UserDialogs.Show(owner, "Other missing " + resourceTypeString + " was found. Reconnect other resources?",
-                                            "Reconnect offline media", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                                            "Reconnect offline media", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
                         break;
                     else
                     {
@@ -5106,7 +5107,7 @@ namespace TombEditor
             StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
             return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
                 " Portals to remove: " + portalsToRemoveList.ToString(),
-                "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
+                "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
         }
 
         public static bool TransformRooms(RectTransformation transformation, IWindowOwner owner)
@@ -5695,7 +5696,7 @@ namespace TombEditor
                     // Check if the level has legacy sound system and should be loaded in early versions of TE
                     if (LevelFileServices.GetIncompatibility(newLevel) is string incompatibility)
                     {
-                        UserDialogs.Show(owner, incompatibility, "Error", DialogButtons.OK, DialogIcon.Error);
+                        UserDialogs.Show(owner, incompatibility, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         newLevel = null;
                         return false;
                     }
@@ -6065,7 +6066,7 @@ namespace TombEditor
         public static void AutodetectAndAssignSounds(LevelSettings settings, IWindowOwner owner = null) // No owner - no confirmation
         {
             if (owner != null && settings.SelectedSounds.Count > 0 &&
-                UserDialogs.Show(owner, "Deselect all sounds before autodetection?", "Deselect sounds", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                UserDialogs.Show(owner, "Deselect all sounds before autodetection?", "Deselect sounds", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 settings.SelectedSounds.Clear();
 
             AssignHardcodedSounds(settings);

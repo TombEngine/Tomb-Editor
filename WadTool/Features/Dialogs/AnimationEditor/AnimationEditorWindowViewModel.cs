@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -11,7 +12,6 @@ using System.Numerics;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -481,15 +481,15 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             return true;
 
         var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
-            "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
         switch (result)
         {
-            case DialogChoice.Yes:
+            case MessageBoxOutcome.Yes:
                 RecordResult(true);
                 return true;
 
-            case DialogChoice.No:
+            case MessageBoxOutcome.No:
                 RecordResult(false);
                 return true;
 

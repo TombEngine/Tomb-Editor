@@ -1,13 +1,13 @@
 #nullable enable
 
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
-using TombLib.Services;
 using TombLib.Theming.Wpf;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -59,7 +59,7 @@ public sealed class SoundToolDialogs(
             Title = title,
             InitialFolder = initialPath ?? string.Empty
         };
-        return dialog.ShowDialog(Owner.GetWin32Window()) == DialogChoice.OK ? dialog.Folder : null;
+        return dialog.ShowDialog(Owner.GetWin32Window()) == MessageBoxOutcome.OK ? dialog.Folder : null;
     }
 
     public string? Prompt(string title, string label, string value = "")

@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
@@ -12,7 +13,6 @@ using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
@@ -603,7 +603,7 @@ public class WadToolUndoSafetyTests
             Assert.AreEqual(before, WadTextDump.Dump(wad));
             Assert.IsFalse(host.Tool.HasUnsavedChanges);
 
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
             Assert.AreNotSame(original, wad.Moveables[new WadMoveableId(37)]);
@@ -873,13 +873,13 @@ public class WadToolUndoSafetyTests
             AssertNothingChanged("The first question was canceled.");
 
             // The first one is answered with a replacement, the second one is canceled: the first replacement is not made.
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Cancel);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Cancel);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
             AssertNothingChanged("The second question was canceled after the first replacement was answered.");
 
             // The slot dialog after a "No" is canceled.
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.No);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.No);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
             AssertNothingChanged("The slot dialog was canceled.");
 
@@ -892,8 +892,8 @@ public class WadToolUndoSafetyTests
             Assert.IsTrue(dumpsAtQuestions.All(dump => dump == before), "No question was asked after the wad changed.");
 
             // All answered: both replacements, in one step.
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
-            host.Dialogs.ReplaceAnswers.Enqueue(DialogChoice.Yes);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
+            host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
             Assert.AreEqual(1, host.History.UndoDescriptions.Count);

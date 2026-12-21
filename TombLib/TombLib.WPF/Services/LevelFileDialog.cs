@@ -1,6 +1,7 @@
 #nullable enable
 
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -51,7 +52,7 @@ public static class LevelFileDialog
     {
         using var dialog = new BrowseFolderDialog { Title = title, InitialFolder = GetAbsolutePath(levelSettings, currentPath) };
 
-        return dialog.ShowDialog(owner) == DialogChoice.OK ? MakeRelative(dialog.Folder, levelSettings, baseDirType) : null;
+        return dialog.ShowDialog(owner) == MessageBoxOutcome.OK ? MakeRelative(dialog.Folder, levelSettings, baseDirType) : null;
     }
 
     private static string MakeRelative(string path, LevelSettings? levelSettings, VariableType? baseDirType)

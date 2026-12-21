@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Drawing = System.Drawing;
 using Media = System.Windows.Media;
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -802,7 +803,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (image.Width > 2048 || image.Height > 2048)
         {
             UserDialogs.Show(Owner, Path.GetFileName(image.FileName) + " is oversized. UV precision loss may occur.\nResize texture up to 2048px and repeat.",
-                "Texture is oversized", DialogIcon.Error);
+                "Texture is oversized", MessageBoxIcon.Error);
             return false;
         }
         return true;
@@ -1343,7 +1344,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 }
 
             if (used && UserDialogs.Show(Owner, "Replacing current texture will affect all meshes using it.\nThis action can't be undone. Continue?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             foreach (var moveable in _tool.DestinationWad.Moveables.Values)
@@ -1509,11 +1510,11 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (!TreeMode && !ok && _unsavedChanges)
         {
             var result = UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes to current mesh?",
-                "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+                "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             switch (result)
             {
-                case DialogChoice.Yes: ok = true; break;
-                case DialogChoice.No: ok = false; break;
+                case MessageBoxOutcome.Yes: ok = true; break;
+                case MessageBoxOutcome.No: ok = false; break;
                 default: return false;
             }
         }

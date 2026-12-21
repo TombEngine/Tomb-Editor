@@ -3,6 +3,7 @@
 // Copyright (c) 2011 Josip Medved <jmedved@jmedved.com>  http://www.jmedved.com
 // Code used under MIT license (https://www.medo64.com/license/)
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -36,14 +37,14 @@ public class BrowseFolderDialog : IDisposable
     /// <summary>
     /// Shows the native folder picker with the specified owner.
     /// </summary>
-    public DialogChoice ShowDialog(IWindowOwner? owner)
+    public MessageBoxOutcome ShowDialog(IWindowOwner? owner)
     {
         var dialog = (NativeMethods.IFileDialog)new NativeMethods.FileOpenDialogRCW();
 
         try
         {
             Configure(dialog);
-            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK ? ReadSelection(dialog) : DialogChoice.Cancel;
+            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK ? ReadSelection(dialog) : MessageBoxOutcome.Cancel;
         }
         finally
         {
@@ -85,15 +86,15 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private DialogChoice ReadSelection(NativeMethods.IFileDialog dialog)
+    private MessageBoxOutcome ReadSelection(NativeMethods.IFileDialog dialog)
     {
         if (dialog.GetResult(out var folder) != NativeMethods.S_OK)
-            return DialogChoice.Cancel;
+            return MessageBoxOutcome.Cancel;
 
         try
         {
             if (folder.GetDisplayName(NativeMethods.SIGDN_FILESYSPATH, out var path) != NativeMethods.S_OK || path == IntPtr.Zero)
-                return DialogChoice.Cancel;
+                return MessageBoxOutcome.Cancel;
 
             return ReadPath(path);
         }
@@ -103,17 +104,17 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private DialogChoice ReadPath(IntPtr path)
+    private MessageBoxOutcome ReadPath(IntPtr path)
     {
         try
         {
             var selectedPath = Marshal.PtrToStringUni(path);
 
             if (selectedPath is null)
-                return DialogChoice.Cancel;
+                return MessageBoxOutcome.Cancel;
 
             Folder = selectedPath;
-            return DialogChoice.OK;
+            return MessageBoxOutcome.OK;
         }
         finally
         {

@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
@@ -45,7 +46,7 @@ public static class UpdateActions
         {
             // The menu handler is the boundary of the UI: a bad feed or install is reported, not a crash.
             s_logger.Error(exception, "The update failed.");
-            UserDialogs.Show(owner, "The update failed: " + exception.Message, Caption, DialogIcon.Warning);
+            UserDialogs.Show(owner, "The update failed: " + exception.Message, Caption, MessageBoxIcon.Warning);
         }
         finally
         {
@@ -62,15 +63,15 @@ public static class UpdateActions
         {
             case SuiteUpdateState.NotInstalled:
                 UserDialogs.Show(owner, "This copy of Tomb Editor was not installed by the Tomb Editor installer, so it cannot update itself.\n\n" +
-                    "New versions are published at " + SuiteUpdater.RepositoryUrl + "/releases", Caption, DialogIcon.Information);
+                    "New versions are published at " + SuiteUpdater.RepositoryUrl + "/releases", Caption, MessageBoxIcon.Information);
                 return;
 
             case SuiteUpdateState.Failed:
-                UserDialogs.Show(owner, "The check for updates failed: " + check.Error, Caption, DialogIcon.Warning);
+                UserDialogs.Show(owner, "The check for updates failed: " + check.Error, Caption, MessageBoxIcon.Warning);
                 return;
 
             case SuiteUpdateState.UpToDate:
-                UserDialogs.Show(owner, "Tomb Editor " + check.CurrentVersion + " is the newest version (" + updater.Channel + " channel).", Caption, DialogIcon.Information);
+                UserDialogs.Show(owner, "Tomb Editor " + check.CurrentVersion + " is the newest version (" + updater.Channel + " channel).", Caption, MessageBoxIcon.Information);
                 return;
         }
 
@@ -79,7 +80,7 @@ public static class UpdateActions
 
         if (UserDialogs.Show(owner, "Tomb Editor " + check.NewVersion + " is available (this is " + check.CurrentVersion + ").\n\n" +
             "Download and install it now? Tomb Editor asks to save your level, WadTool, SoundTool and TombIDE are asked to close, and Tomb Editor " +
-            "starts again on the new version.", Caption, DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+            "starts again on the new version.", Caption, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
             return;
         }
@@ -96,7 +97,7 @@ public static class UpdateActions
         if (!closed.CanProceed)
         {
             UserDialogs.Show(owner, "The update is downloaded, but these tools stay open:\n\n" + string.Join("\n", SuiteUpdater.DescribeStillOpen(closed)) +
-                "\n\nClose them and check for updates again to install it.", Caption, DialogIcon.Warning);
+                "\n\nClose them and check for updates again to install it.", Caption, MessageBoxIcon.Warning);
 
             return;
         }
@@ -104,7 +105,7 @@ public static class UpdateActions
         // The level may have changed while the other tools answered: it is asked about once more, right before the close.
         if (!EditorActions.ContinueOnFileDrop(owner, "Update"))
         {
-            UserDialogs.Show(owner, "The other tools are closed, but the update is not installed. Check for updates again to install it.", Caption, DialogIcon.Information);
+            UserDialogs.Show(owner, "The other tools are closed, but the update is not installed. Check for updates again to install it.", Caption, MessageBoxIcon.Information);
 
             return;
         }
