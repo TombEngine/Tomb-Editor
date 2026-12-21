@@ -268,7 +268,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             if (!useSprites)
             {
-                foreach (var marker in _markers)
+                foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
                 {
                     var transform = marker.Instance?.RotationPositionMatrix ?? Matrix4x4.CreateTranslation(marker.Center);
 
@@ -365,7 +365,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         {
             int vertex = 0;
 
-            foreach (var marker in _markers)
+            foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
             {
                 if (marker.Selected)
                     break;
@@ -425,7 +425,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     {
         float step = 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
 
-        foreach (var marker in _markers)
+        foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
         {
             float distance = marker.Distance;
             float fade = MathF.Min(1.0f, distance / 256.0f);
@@ -497,7 +497,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
             var objects = room.Objects;
             Vector3 wp = room.WorldPos;
 
-            for (int i = 0; i < objects.Count; i++)
+            for (int i = 0, count = objects.Count; i < count; i++)
             {
                 var obj = objects[i];
 
@@ -532,11 +532,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
                     ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
                     : sel ? selRgba : ServiceObjectColor(obj);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                var marker = new Marker(center, icon, tint, obj, distance, depth, hasShadow, sel);
-                outList.Add(marker);
+                outList.Add(new Marker(center, icon, tint, obj, distance, depth, hasShadow, sel));
 
                 if (sel && highlighted?.SingleSelection == obj)
-                    selectedMarker = marker;
+                    selectedMarker = outList[^1];
             }
         }
 
