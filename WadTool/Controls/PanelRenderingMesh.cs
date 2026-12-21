@@ -276,6 +276,9 @@ public class PanelRenderingMesh : RenderingPanel
     // Vertex effect preview
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private int _frameCount;
+    private int[]? _effectPhases;
+    private const int EffectPeriod = 64;
+    private static readonly float[] s_effectWave = CreateEffectWave();
 
     // Vertex weight preview
     private static readonly Vector4[] s_boneColors = GenerateBoneColors();
@@ -748,19 +751,38 @@ public class PanelRenderingMesh : RenderingPanel
         Invalidate();
     }
 
+    private static float[] CreateEffectWave()
+    {
+        // Preserve the signed remainder used by the original animation for negative position hashes.
+        var wave = new float[EffectPeriod * 2 - 1];
+
+        for (int phase = 1 - EffectPeriod; phase < EffectPeriod; phase++)
+            wave[phase + EffectPeriod - 1] = (float)Math.Sin((phase / (float)EffectPeriod) * Math.Tau);
+
+        return wave;
+    }
+
     private void TransformVertices()
     {
         if (_mesh is null || _previewMesh is null || _mesh.VertexPositions.Count == 0 || !_mesh.HasAttributes)
             return;
+
+        // Effect phases depend only on the undeformed geometry.
+        if (_effectPhases is null || _effectPhases.Length != _mesh.VertexPositions.Count)
+        {
+            _effectPhases = new int[_mesh.VertexPositions.Count];
+
+            for (int i = 0; i < _effectPhases.Length; i++)
+                _effectPhases[i] = MathC.GetVector3Hash(_mesh.VertexPositions[i]).GetHashCode();
+        }
 
         for (int i = 0; i < _mesh.VertexPositions.Count; i++)
         {
             var v = _mesh.VertexPositions[i];
             var a = _mesh.VertexAttributes[i];
 
-            var hash = MathC.GetVector3Hash(v).GetHashCode();
-
-            var wibble = (float)Math.Sin((((_frameCount + hash) % 64) / 64.0f) * (Math.PI * 2));
+            int phase = (_frameCount + _effectPhases[i]) % EffectPeriod;
+            float wibble = s_effectWave[phase + EffectPeriod - 1];
 
             var newPos = v;
             var newCol = _mesh.HasColors ? _mesh.VertexColors[i] : Vector3.One;
@@ -827,6 +849,9 @@ public class PanelRenderingMesh : RenderingPanel
 
     private void PreviewTimer_Tick(object? sender, EventArgs e)
     {
+        if (!IsVisible || !AllowRendering)
+            return;
+
         TransformVertices();
         Invalidate();
         _frameCount++;
@@ -840,6 +865,7 @@ public class PanelRenderingMesh : RenderingPanel
 
     public void InvalidateMesh()
     {
+        _effectPhases = null;
         _facePicker.Clear();
         _geometryBounds = null;
         InvalidateFaceAttributes();
@@ -871,6 +897,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (_previewMesh is not null)
             _viewport?.Objects.InvalidateMesh(_previewMesh);
 
+        _effectPhases = null;
         _previewMesh = null;
         Invalidate();
     }
