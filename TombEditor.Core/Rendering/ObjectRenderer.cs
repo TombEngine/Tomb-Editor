@@ -544,7 +544,7 @@ internal sealed class ObjectRenderer : IDisposable
     {
         BeginMesh();
         foreach (var part in _geometry.GetPose(mv, settings))
-            AppendWadMesh(part.Mesh, part.Transform, part.Mesh.LightingType == WadMeshLightingType.Normals);
+            AppendWadMesh(part.Mesh, part.Transform, part.IsSkin || part.Mesh.LightingType == WadMeshLightingType.Normals);
 
         return UploadMesh("Moveable:" + mv.Id);
     }

@@ -275,7 +275,10 @@ public sealed class LevelRendererTests
         level.Settings.GameVersion = TRVersion.Game.TombEngine;
         var room = level.Rooms[0];
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        room.Properties.AmbientLight = new Vector3(0.5f);
         var skin = CreateMesh();
+        skin.LightingType = WadMeshLightingType.VertexColors;
+        skin.VertexColors = [Vector3.One, Vector3.One, Vector3.One];
         var hidden = CreateMesh();
         hidden.Hidden = true;
         var hiddenFace = hidden.Polys[0];
@@ -313,6 +316,12 @@ public sealed class LevelRendererTests
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
             Assert.AreEqual(0xFF0000u, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
             Assert.AreEqual(0u, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+
+            var lighting = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                true, false, false, false, false, false, false, EditorMode.Lighting, 10, showRealTintForObjects: true);
+            pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, lighting, [room]));
+            AssertRedIntensity(128, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
 
             animation.KeyFrames[0].Offset = new Vector3(-256, 0, 0);
             renderer.InvalidateAllRooms();

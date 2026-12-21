@@ -30,7 +30,11 @@ public static class WadMoveablePose
     public const int MaxBones = 128;
 
     /// <summary>Render-only geometry. Mesh data can be shared with the source WAD and must not be edited.</summary>
-    public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform);
+    public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform)
+    {
+        /// <summary>Identifies the skin even when its pose has been baked into a separate mesh.</summary>
+        public bool IsSkin { get; init; }
+    }
 
     /// <summary>A skin only replaces hidden rigid meshes when it can draw triangles.</summary>
     public static WadMesh? GetRenderableSkin(WadMoveable model)
@@ -63,7 +67,7 @@ public static class WadMoveablePose
         if (skin is not null)
         {
             var posed = frame is null ? skin : BakeSkin(skeleton, skin, transforms);
-            parts[index++] = new Part(posed, Matrix4x4.Identity);
+            parts[index++] = new Part(posed, Matrix4x4.Identity) { IsSkin = true };
         }
 
         for (int i = 0; i < bones.Count; i++)
