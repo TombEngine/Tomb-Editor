@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace TombEditor.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>
 /// The measures of the two files of Tomb Editor that hold the work of many areas at once: <c>Command.cs</c>, the legacy table of the commands (<c>CommandHandler</c>), and

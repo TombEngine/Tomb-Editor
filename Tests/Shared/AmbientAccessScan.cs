@@ -1,9 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TestSupport;
 
-namespace TombEditor.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>
 /// The ways into the state of Tomb Editor that bypass injection, found in C# source as syntax (no compilation): the editor singleton <c>Editor.Instance</c>, the

@@ -17,6 +17,8 @@
   <!-- The architecture tests read the sources of TombEditor and TombEditor.Core from the working tree as syntax, so they run where the WPF application cannot. -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
+    <Compile Include="../Shared/AmbientAccessScan.cs" Link="Shared/AmbientAccessScan.cs" />
+    <Compile Include="../Shared/GodFileScan.cs" Link="Shared/GodFileScan.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/StaticStateScan.cs" Link="Shared/StaticStateScan.cs" />
   </ItemGroup>

@@ -1,3 +1,4 @@
+using TestSupport;
 using TombEditor.Tests.Infrastructure;
 
 namespace TombEditor.Tests.Architecture;
