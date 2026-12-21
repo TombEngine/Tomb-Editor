@@ -103,7 +103,8 @@ first section of each reference), and gives it these tools:
 - `describe_command` gives the whole description of one command or of up to 50, with the JSON Schema of its arguments
   and of its answer.
 - `run_command` runs a command and answers with its result as JSON. A failure starts with its outcome: `NotFound`,
-  `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`.
+  `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`, or `NoInstance` when the relay is
+  connected to no window of the tool.
 - `query_command` runs a query and nothing else, so a client can allow it without allowing `run_command`.
 - `run_batch` runs several commands as one change (below). Tomb Editor, WadTool and SoundTool offer it; the bridges of
   TombIDE do not.
@@ -148,7 +149,7 @@ An agent can:
   selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
   of the agent's own without moving the view of the user;
 - undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
-  the user, named after its command ("Agent: ..." in Tomb Editor), and in Tomb Editor `edit.undo-own` takes back the
+  the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes back the
   agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
   exporting, building, the projects, levels and plugins of TombIDE) are not undone, and Auto asks about them;
 - open, save and build, with full paths and no dialog, where the tool lists such commands; Auto asks first about the
@@ -162,7 +163,8 @@ An agent cannot:
 - undo or redo the user's own steps, except in Full control in Tomb Editor;
 - start, stop or reconfigure the bridge, or change its own permissions: the commands that control the bridge
   (`agent.*`) are never listed;
-- change anything while the user runs a command or has a dialog open: its change is refused, and it tries again later;
+- in Tomb Editor and WadTool, change anything while the user runs a command or has a dialog open: its change is refused,
+  and it tries again later;
 - reach the tool over the network, or reach a tool whose switch is off.
 
 Several agents can connect to one window, but the bridge runs one action at a time, and the tools are built for one
