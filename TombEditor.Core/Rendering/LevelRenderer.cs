@@ -72,10 +72,13 @@ public sealed class LevelRenderer : IDisposable
     private readonly VertexBufferBinding[]  _scratchVb       = new VertexBufferBinding[1];
     private readonly BufferHandle[]         _scratchStorage  = new BufferHandle[1];
 
-    // The selected sectors of a selection of another shape than a rectangle, one bit per sector of its bounds (SelectionMask). The
-    // shader reads it only when the selection is masked, but the room pipeline always binds it.
+    // The selected sectors of a selection of another shape than a rectangle or with halves, one byte per sector of its bounds (SelectionMask).
+    // The shader reads it only when the selection is masked, but the room pipeline always binds it. The halves depend on the splits of the
+    // room, so a change of its geometry packs the mask again.
     private BufferHandle  _selectionMask;
     private SectorRegion? _selectionMaskRegion;
+    private Room?         _selectionMaskRoom;
+    private ArrowType     _selectionMaskArrow;
 
     // One horizontal face, three wall bands per compass direction and per diagonal split, then the halves of split floors and ceilings.
     private const int SplitHalfArrowStart = 28;
@@ -147,7 +150,8 @@ public sealed class LevelRenderer : IDisposable
         uint b = (uint)Math.Clamp((int)(c.Z * scale + 0.5f), 0, 255);
         // The alpha byte is mode-dependent metadata, not opacity: in Geometry
         // mode it encodes the arrow index, dimming and sector overlay flags,
-        // in Texturing / Lighting mode it carries the face BlendMode (0-15).
+        // in Texturing / Lighting mode it carries the face BlendMode (0-15)
+        // and, in its high four bits, the half of a split sector the face draws.
         uint a = Math.Clamp(alphaByte, 0u, 255u);
         return r | (g << 8) | (b << 16) | (a << 24);
     }
@@ -259,7 +263,7 @@ public sealed class LevelRenderer : IDisposable
             },
             ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
             SelectionArea = scene.Selection.Bounds,
-            SelectionMasked = scene.Selection.IsWholeRectangle ? 0u : 1u,
+            SelectionMasked = IsMasked(scene.Selection) ? 1u : 0u,
             HighlightArea = scene.HighlightArea,
             SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
             WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
@@ -321,7 +325,7 @@ public sealed class LevelRenderer : IDisposable
                 DropRoomMeshes();
             }
 
-            UpdateSelectionMask(scene.Selection);
+            UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.SelectionArrow);
 
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
@@ -517,15 +521,25 @@ public sealed class LevelRenderer : IDisposable
         DropRoomMeshes();
     }
 
-    // A rectangle needs no mask: the shader tests the bounds alone, so the buffer keeps the last mask until a selection of another shape replaces it.
-    private void UpdateSelectionMask(SectorRegion selection)
+    // A rectangle of whole sectors needs no mask: the shader tests the bounds alone.
+    private static bool IsMasked(SectorRegion selection)
+        => !selection.IsWholeRectangle || selection.HasHalves;
+
+    // The buffer keeps the last mask until a selection that needs another one replaces it.
+    private void UpdateSelectionMask(SectorRegion selection, Room? room, ArrowType arrow)
     {
-        if (selection.IsWholeRectangle || _selectionMaskRegion == selection)
+        if (!IsMasked(selection))
+            return;
+
+        // Only halves read the arrow.
+        if (_selectionMaskRegion == selection && ReferenceEquals(_selectionMaskRoom, room) && (_selectionMaskArrow == arrow || !selection.HasHalves))
             return;
 
         _device.Destroy(_selectionMask);
-        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection));
+        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection, room, arrow));
         _selectionMaskRegion = selection;
+        _selectionMaskRoom = room;
+        _selectionMaskArrow = arrow;
     }
 
     private BufferHandle CreateSelectionMask(uint[] words)
@@ -677,6 +691,9 @@ public sealed class LevelRenderer : IDisposable
     /// <summary>Refreshes baked colors and sector overlays without rescanning the texture regions.</summary>
     internal void InvalidateRoomMesh(Room room)
     {
+        if (ReferenceEquals(room, _selectionMaskRoom))
+            _selectionMaskRegion = null;
+
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Geometry);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
@@ -794,7 +811,8 @@ public sealed class LevelRenderer : IDisposable
 
             if (textured)
             {
-                alphaByte = Math.Min((uint)ta.BlendMode, 15u);
+                // The high bits name the half that the face draws, for a selection of halves (SelectionMask.FaceHalfCode).
+                alphaByte = Math.Min((uint)ta.BlendMode, 15u) | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
 
                 if (ta.TextureIsUnavailable)
                 {

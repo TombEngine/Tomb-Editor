@@ -14,7 +14,7 @@
 //                    white pixel + sector arrows + the first batch of level
 //                    textures, additional layers spill over when full)
 //   s0  AtlasSamp  : SamplerState
-//   t1  SelectionMask : StructuredBuffer<uint> (one bit per sector of the
+//   t1  SelectionMask : StructuredBuffer<uint> (one byte per sector of the
 //                    selection's bounds; read when SelectionMasked != 0)
 //
 // Vertex layout (stride 28):
@@ -40,15 +40,19 @@ cbuffer ViewParams : register(b0)
     // its corner; bits 3-4 that corner, bit 3 east, bit 4 south). Tiles 28-59 are
     // the halves of split floors and ceilings.
     uint4 Arrows[60];
-    // Non-zero when the selection is not the whole SelectionArea rectangle:
-    // SelectionMask then says which sectors of that rectangle are selected.
+    // Non-zero when the selection is not the whole SelectionArea rectangle, or
+    // holds halves: SelectionMask then says which parts of which sectors of that
+    // rectangle are selected.
     uint SelectionMasked;
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
 VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
-// Row by row over SelectionArea (Z, then X, both from the lowest), 32 sectors
-// to a word, lowest bit first.
+// Row by row over SelectionArea (Z, then X, both from the lowest), 4 sectors
+// to a word, lowest byte first. A byte: bit 0 selected; bit 1 only a half;
+// bit 2 the half is on the ceiling; bits 3-4 its corner at the right angle
+// (SectorEdge); bit 5 it is the solid half of a diagonal wall; bit 6 the arrow
+// moves the half whole, so it shows the plain tile 0 of the whole face.
 VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t1);
 
 struct VsIn
@@ -83,17 +87,52 @@ float ddAny(float value)
 
 #include "LevelOverlay.hlsli"
 
-bool IsSectorSelected(int2 sector)
+// The selected part of a sector as a byte of SelectionMask; 0 when the sector
+// is not selected.
+uint SelectedPart(int2 sector)
 {
     if (any(sector < SelectionArea.xy) || any(sector > SelectionArea.zw))
-        return false;
+        return 0u;
 
     if (SelectionMasked == 0u)
-        return true;
+        return 1u;
 
     int2 local = sector - SelectionArea.xy;
     uint index = (uint)(local.y * (SelectionArea.z - SelectionArea.x + 1) + local.x);
-    return ((SelectionMask[index >> 5] >> (index & 31u)) & 1u) != 0u;
+    return (SelectionMask[index >> 2] >> ((index & 3u) * 8u)) & 255u;
+}
+
+// Whether a face shows the selected part of its sector: a whole sector shows
+// on every face, a half only on the floor or ceiling triangle that draws it,
+// and the solid half of a diagonal wall on the diagonal faces. All vertices of
+// a face give the same answer. The geometry view reads the half of a face from
+// its arrow tile (tiles 28-59 are the halves of split surfaces: bit 1 the
+// sloped half, bits 2-3 the split minus one, bit 4 the ceiling; tiles 13-27
+// the diagonal faces), the texture views from the high four bits of the blend
+// mode (0 none, 1 + the half, 9 a diagonal face).
+bool FaceShowsPart(uint part, uint flags)
+{
+    if ((part & 2u) == 0u)
+        return true;
+
+    // 8 | ceiling | corner << 1 for a triangle of a half, 16 for a diagonal face.
+    uint faceHalf;
+
+    if (GridEnabled >= 0.5)
+    {
+        uint index = flags >> 2;
+        uint tile = index - 28u;
+        uint named = (tile >> 2) & 3u;
+        uint corner = (tile & 2u) != 0u ? named : (named + 2u) & 3u;
+        faceHalf = index >= 28u ? 8u | (tile >> 4) | (corner << 1) : (index >= 13u ? 16u : 0u);
+    }
+    else
+    {
+        uint code = flags >> 4;
+        faceHalf = code == 9u ? 16u : (code != 0u ? 8u | (code - 1u) : 0u);
+    }
+
+    return faceHalf == (8u | ((part >> 2) & 7u)) || (faceHalf == 16u && (part & 32u) != 0u);
 }
 
 VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
@@ -132,11 +171,13 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
         if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
             o.Layer |= 64u;
 
-        if (IsSectorSelected(sector))
+        uint part = SelectedPart(sector);
+
+        if (part != 0u && FaceShowsPart(part, flags))
         {
             if (GridEnabled >= 0.5)
             {
-                uint4 tile = Arrows[flags >> 2];
+                uint4 tile = Arrows[(part & 64u) != 0u ? 0u : flags >> 2];
                 float2 start = float2(tile.x & 65535u, tile.x >> 16);
                 float2 end = float2(tile.y & 65535u, tile.y >> 16);
                 o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
@@ -207,7 +248,7 @@ float4 ps_main(VsOut input) : SV_Target
         // Color.a carries the face BlendMode (0-15), packed by
         // LevelRenderer.PackColor. Color.rgb is the tint (full-bright in
         // texturing mode, per-vertex lighting in lighting mode).
-        uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5);
+        uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5) & 15u;
         float3 rgb       = sampled.rgb * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
         float  texA      = sampled.a;
 
