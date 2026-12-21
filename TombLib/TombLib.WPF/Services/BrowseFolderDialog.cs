@@ -3,7 +3,6 @@
 // Copyright (c) 2011 Josip Medved <jmedved@jmedved.com>  http://www.jmedved.com
 // Code used under MIT license (https://www.medo64.com/license/)
 
-using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -37,14 +36,15 @@ public class BrowseFolderDialog : IDisposable
     /// <summary>
     /// Shows the native folder picker with the specified owner.
     /// </summary>
-    public MessageBoxOutcome ShowDialog(IWindowOwner? owner)
+    /// <returns>True when a folder was picked; <see cref="Folder"/> then holds its path.</returns>
+    public bool ShowDialog(IWindowOwner? owner)
     {
         var dialog = (NativeMethods.IFileDialog)new NativeMethods.FileOpenDialogRCW();
 
         try
         {
             Configure(dialog);
-            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK ? ReadSelection(dialog) : MessageBoxOutcome.Cancel;
+            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK && ReadSelection(dialog);
         }
         finally
         {
@@ -86,15 +86,15 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private MessageBoxOutcome ReadSelection(NativeMethods.IFileDialog dialog)
+    private bool ReadSelection(NativeMethods.IFileDialog dialog)
     {
         if (dialog.GetResult(out var folder) != NativeMethods.S_OK)
-            return MessageBoxOutcome.Cancel;
+            return false;
 
         try
         {
             if (folder.GetDisplayName(NativeMethods.SIGDN_FILESYSPATH, out var path) != NativeMethods.S_OK || path == IntPtr.Zero)
-                return MessageBoxOutcome.Cancel;
+                return false;
 
             return ReadPath(path);
         }
@@ -104,17 +104,17 @@ public class BrowseFolderDialog : IDisposable
         }
     }
 
-    private MessageBoxOutcome ReadPath(IntPtr path)
+    private bool ReadPath(IntPtr path)
     {
         try
         {
             var selectedPath = Marshal.PtrToStringUni(path);
 
             if (selectedPath is null)
-                return MessageBoxOutcome.Cancel;
+                return false;
 
             Folder = selectedPath;
-            return MessageBoxOutcome.OK;
+            return true;
         }
         finally
         {

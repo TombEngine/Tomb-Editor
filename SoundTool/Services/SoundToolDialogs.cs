@@ -1,7 +1,6 @@
 #nullable enable
 
 using Microsoft.Win32;
-using Nickelony.Toolkit.MessageBox;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
@@ -59,7 +58,7 @@ public sealed class SoundToolDialogs(
             Title = title,
             InitialFolder = initialPath ?? string.Empty
         };
-        return dialog.ShowDialog(Owner.GetWin32Window()) == MessageBoxOutcome.OK ? dialog.Folder : null;
+        return dialog.ShowDialog(Owner.GetWin32Window()) ? dialog.Folder : null;
     }
 
     public string? Prompt(string title, string label, string value = "")

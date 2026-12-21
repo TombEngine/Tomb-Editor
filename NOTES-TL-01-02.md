@@ -19,7 +19,7 @@ One commit per step:
 2. **Unused members deleted**: `TextExtensions` `Capitalize`, `ConvertToANSI`, `TrimIndentation`, `UppercaseFirstChar`;
    `XmlUtils.IsXmlDocument`; `ImageC` `GaussianBlur`, `NormalizeContrast`, `HashImageData`, `WriteToStreamRaw`; the
    octree quantizer's `GetColorCount`; `ChunkReader` `ReadChunkDouble`, `ReadChunkSByte`, `ReadChunkUInt`,
-   `ReadChunkUshort` (the owner can restore them from history if a complete reader is wanted); `TrCatalog`
+   `ReadChunkUshort` (open owner question below: the plan said to keep them if a complete reader is wanted); `TrCatalog`
    `GetVersionString`, `IsSoundFixedByDefault`, `TryGetSoundInfoIdByDescription`;
    `Wad2.GetAllMoveablesReferencingSound`; `Wad2Writer.SaveToBinaryWriterFast`; `WadSample.ReadSound`;
    `SetRotation{X,Y,Roll}Radians`; `MaterialCatalog` `GetMaterialTypeName`, `TryGetDefinition`; `MaterialData`
@@ -47,7 +47,8 @@ One commit per step:
    application is active (read from `Window.IsActive` of the WPF windows instead of the foreground window's process).
    The handle is disposed when the owner is activated, not when the dialog closes, because the dialog can close itself
    on success. Behavior difference: the button flashes until the window comes to the front instead of flashing once
-   (it stays highlighted either way). `Utils/TaskbarProgress.cs` with its user32 and COM interop leaves TombLib, and
+   (it stays highlighted either way). This is not the same end result, so a one-time request is listed under the
+   library candidates below; until it exists the continuous flash stays, which the owner may accept or not. `Utils/TaskbarProgress.cs` with its user32 and COM interop leaves TombLib, and
    its entries leave the layering test lists.
 6. **Dialog enums -> Toolkit MessageBox enums.** Searched first: no code casts the numbers of `DialogButtons`,
    `DialogChoice`, `DialogIcon` or `DialogDefaultButton` (the WPF box in `TombLib.WPF/UserDialogs.cs` converts by
@@ -56,7 +57,11 @@ One commit per step:
    `MessageBoxOutcome`, `MessageBoxIcon` and `MessageBoxDefaultButton`; `TombLib.WPF` references
    `Nickelony.Toolkit.MessageBox` (already in the output folder through the Workbench). The one use of the
    `DialogIcon.Exclamation` alias became `MessageBoxIcon.Warning` (same value before). `TombLib/TombLib/Services`
-   keeps only `IWindowOwner`.
+   keeps only `IWindowOwner`. The native folder picker `TombLib.WPF/Services/BrowseFolderDialog` used to answer with
+   `DialogChoice`; it now answers `bool` (true when a folder was picked and `Folder` is set) instead of a message box
+   outcome, and its two callers (`LevelFileDialog.BrowseFolder`, `SoundToolDialogs.SelectFolder`) test that.
+   **This step closes the TL-04 dialog-enum candidate** of `docs/tomblib-architecture.md` (section 3.2 and TL-04): the
+   coordinator marks it done there, and no separate lane runs for it.
 
 ## Left as they are
 
@@ -91,6 +96,25 @@ One commit per step:
   call with an `xdg-open` of the folder as fallback on Linux). General purpose: "Show in Explorer/Finder" is a stock
   command of any editor or IDE. The suite switches in `ShellLauncher.Reveal` and drops `GetRevealArguments` and its
   test (`Tests/TombIDE.Core.Tests/Processes/ShellLauncherTests.cs`).
+
+- **An informational attention request.** Proposal: an option on `WindowAttentionHandle.Request`, for example
+  `Request(NativeWindow window, AttentionLevel level = AttentionLevel.Critical)` with `AttentionLevel.Informational`
+  and `AttentionLevel.Critical`. Informational marks the window once: on Windows `FlashWindowEx` with `FLASHW_ALL` and a
+  small count (the button stays highlighted afterwards), on macOS `NSInformationalRequest` (one Dock bounce); Critical is
+  the current behavior (`FLASHW_ALL | FLASHW_TIMERNOFG`, `NSCriticalRequest`). X11 has only the urgency hint for both.
+  This reshapes the current single `Request(NativeWindow)`. General purpose: any app that ends a long job in the
+  background ("build done", "download finished") wants a nudge that is not an alarm. The suite switches in
+  `OperationDialogWindow.RequestAttention` (`TombEditor/Features/Dialogs/Operation/OperationDialogWindow.xaml.cs`),
+  which would ask for the informational level and so get back the old flash-once behavior.
+
+## Open owner questions
+
+- **`ChunkReader.ReadChunkDouble`, `ReadChunkSByte`, `ReadChunkUInt`, `ReadChunkUshort`** were deleted because nothing
+  calls them (AGENTS.md: unused code is dead). Section 3.1 says to keep them if the owner wants a complete reader, so
+  this is the owner's call, not settled. Note that `ChunkWriter.WriteChunkFloat(ChunkId, double)` always writes an
+  8-byte double, and the only reader left, `ReadChunkFloat`, narrows it to `float`: a future field that needs double
+  precision must bring `ReadChunkDouble` back (it is in the history at `275b9e3de`). Nothing reads such a field today,
+  so no file loads differently.
 
 ## Checks run (Linux)
 
