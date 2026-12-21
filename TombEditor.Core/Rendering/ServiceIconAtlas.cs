@@ -12,7 +12,8 @@ namespace TombEditor.Rendering;
 /// <summary>Stores independently filtered marker images in one texture so all distances share a draw call.</summary>
 internal sealed class ServiceIconAtlas
 {
-    internal const int IconSize = 89;
+    private const int IconSize = 89;
+    internal const int DisplaySize = (int)(IconSize * 3.5f);
     private const int Gutter = 8;
     private const int Width = 4 * (IconSize + 2 * Gutter);
     private const int Levels = 5;

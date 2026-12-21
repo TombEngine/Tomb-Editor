@@ -183,6 +183,52 @@ public sealed class ServiceMarkerTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void ServiceIconScreenSizeIsIndependentOfPerspectiveFieldOfView()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 320, 240);
+
+        int Width(float fieldOfView, float distance)
+        {
+            var eye = camera.WorldPosition - Vector3.UnitZ * distance;
+            var projection = Matrix4x4.CreateTranslation(-eye) *
+                Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(fieldOfView, 320.0f / 240, 1, 10000);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 240));
+            int left = 320;
+            int right = -1;
+
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 1] == 0)
+                    continue;
+
+                int x = i / 4 % 320;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+            }
+
+            return right - left + 1;
+        }
+
+        int width = Width(0.7f, 1600);
+        Assert.IsTrue(width > 0);
+        Assert.AreEqual(width, Width(1.6f, 1600), 2);
+        Assert.AreEqual(width, 2 * Width(0.7f, 3200), 5);
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ServiceIconDetailTracksDistanceRelativeToViewportHeight()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

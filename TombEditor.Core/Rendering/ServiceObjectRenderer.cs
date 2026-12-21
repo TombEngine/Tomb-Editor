@@ -47,10 +47,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
 
-    // Picking constants exposed to Panel3D so the same hitbox math drives
-    // both the renderer's billboards and the ray-cast.
-    public const float MarkerHalfExtent = 192.0f;
-
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct SpriteVertex
     {
@@ -415,19 +411,19 @@ internal sealed class ServiceObjectRenderer : IDisposable
             float distance = MathF.Sqrt(marker.DistanceSquared);
             float fade = MathF.Min(1.0f, distance / 256.0f);
             var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, distance / step);
+            float extent = projection.MarkerHalfExtent(marker.Center, distance);
 
             if (marker.HasShadow)
             {
                 // The editor offsets the shadow by eight units in the scaled icon rectangle.
-                const int iconWidth = (int)(ServiceIconAtlas.IconSize * 3.5f);
                 float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, distance);
-                var offset = new Vector2(8.0f, -8.0f) * (scale / iconWidth);
+                var offset = new Vector2(8.0f, -8.0f) * (scale / ServiceIconAtlas.DisplaySize);
                 var center = projection.OffsetCenter(marker.Center, offset);
-                EmitBillboard(center, region, (uint)(255.0f * fade) << 24, span, ref spriteN);
+                EmitBillboard(center, extent, region, (uint)(255.0f * fade) << 24, span, ref spriteN);
             }
 
             uint tint = fade < 1.0f ? FadeTint(marker.Tint, fade) : marker.Tint;
-            EmitBillboard(marker.Center, region, tint, span, ref spriteN);
+            EmitBillboard(marker.Center, extent, region, tint, span, ref spriteN);
         }
     }
 
@@ -612,13 +608,12 @@ internal sealed class ServiceObjectRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitBillboard(Vector3 centre, Vector4 region, uint tint,
+    private static void EmitBillboard(Vector3 centre, float h, Vector4 region, uint tint,
                                        Span<SpriteVertex> v, ref int n)
     {
         if (n + 6 > v.Length) { n += 6; return; }
 
         float u0 = region.X, v0 = region.Y, u1 = region.Z, v1 = region.W;
-        float h  = MarkerHalfExtent;
 
         // Quad corners in (right, up) coefficients. Up = +Y in the shader's
         // computed basis, so +up = top-of-screen. UV.v=0 is also top of the

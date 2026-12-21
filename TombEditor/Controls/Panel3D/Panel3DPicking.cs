@@ -162,7 +162,7 @@ namespace TombEditor.Controls.Panel3D
                             var center = ghost.Center(true);
                             var radius = new Vector3(_littleCubeRadius);
                             bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
-                                ? projection.TryPickMarker(ray, center, out distance)
+                                ? projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance)
                                 : Collision.RayIntersectsBox(ray, new BoundingBox(center - radius, center + radius), out distance);
 
                             if (hit && (result is null || distance < result.Distance))
@@ -207,7 +207,7 @@ namespace TombEditor.Controls.Panel3D
             else if (_editor.CameraPreviewMode == CameraPreviewType.None)
             {
                 bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
-                    ? projection.TryPickMarker(ray, instance.WorldPosition, out distance)
+                    ? projection.TryPickMarker(ray, _displayedCameraPosition, instance.WorldPosition, out distance)
                     : ServiceMarker.TryPick(ray, instance, out distance);
 
                 if (hit && (result is null || distance < result.Distance))

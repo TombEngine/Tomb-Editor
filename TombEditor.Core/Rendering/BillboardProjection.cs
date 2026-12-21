@@ -38,13 +38,24 @@ internal readonly struct BillboardProjection
         return center + Right * shift.X + Up * shift.Y;
     }
 
-    public bool TryPickMarker(Ray ray, Vector3 center, out float distance)
+    // Perspective icons span DisplaySize * viewport height / camera distance in pixels.
+    // Convert that size back to the billboard plane so the shader and hit test share the same bounds.
+    public float MarkerHalfExtent(Vector3 center, float cameraDistance)
+    {
+        if (_forward == Vector3.Zero)
+            return 192.0f;
+
+        float w = Vector3.Dot(center, _forward) + _wOffset;
+        return ServiceIconAtlas.DisplaySize * w / (_scale.Y * MathF.Max(cameraDistance, 1.0f));
+    }
+
+    public bool TryPickMarker(Ray ray, Vector3 camera, Vector3 center, out float distance)
     {
         if (!TryIntersect(ray, center, out distance, out var offset, out _))
             return false;
 
-        return MathF.Abs(offset.X) <= ServiceObjectRenderer.MarkerHalfExtent &&
-               MathF.Abs(offset.Y) <= ServiceObjectRenderer.MarkerHalfExtent;
+        float extent = MarkerHalfExtent(center, Vector3.Distance(camera, center));
+        return MathF.Abs(offset.X) <= extent && MathF.Abs(offset.Y) <= extent;
     }
 
     // WAD bounds use upward Y after projection and a mirrored horizontal origin.

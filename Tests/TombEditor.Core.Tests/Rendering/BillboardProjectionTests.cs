@@ -9,6 +9,24 @@ namespace TombEditor.Tests.Rendering;
 public sealed class BillboardProjectionTests
 {
     [TestMethod]
+    [DataRow(0.8f)]
+    [DataRow(1.6f)]
+    public void OffAxisMarkerPickingUsesCameraDistanceAtEveryFieldOfView(float fieldOfView)
+    {
+        var projection = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(fieldOfView, 2.0f, 1.0f, 5000.0f);
+        var billboards = new BillboardProjection(projection);
+        var center = new Vector3(600, 0, 800);
+        var clip = Vector4.Transform(new Vector4(center, 1.0f), projection);
+        float x = (1.0f + clip.X / clip.W) * 1000.0f;
+
+        // At a distance of 1000 in a 1000-pixel-high view, the marker spans 311 pixels.
+        var inside = Ray.GetPickRay(new Vector2(x, 655), projection, 2000, 1000);
+        var outside = Ray.GetPickRay(new Vector2(x, 656), projection, 2000, 1000);
+        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out _));
+        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _));
+    }
+
+    [TestMethod]
     public void RolledCameraHitsTheMarkerPlaneAndRejectsOccludedDepths()
     {
         var rotation = Matrix4x4.CreateRotationZ(MathF.PI / 2.0f);
@@ -19,14 +37,14 @@ public sealed class BillboardProjectionTests
         Assert.IsTrue(Vector3.Dot(billboards.Right, -Vector3.UnitY) > 0.999f);
         Assert.IsTrue(Vector3.Dot(billboards.Up, Vector3.UnitX) > 0.999f);
         var inside = Ray.GetPickRay(new Vector2(590, 410), projection, 1000, 1000);
-        Assert.IsTrue(billboards.TryPickMarker(inside, center, out float distance));
+        Assert.IsTrue(billboards.TryPickMarker(inside, Vector3.Zero, center, out float distance));
         Assert.AreEqual(center.Z, (inside.Position + inside.Direction * distance).Z, 0.01f);
-        var outside = Ray.GetPickRay(new Vector2(605, 500), projection, 1000, 1000);
-        Assert.IsFalse(billboards.TryPickMarker(outside, center, out _));
+        var outside = Ray.GetPickRay(new Vector2(657, 500), projection, 1000, 1000);
+        Assert.IsFalse(billboards.TryPickMarker(outside, Vector3.Zero, center, out _));
 
         var straight = Ray.GetPickRay(new Vector2(500, 500), projection, 1000, 1000);
-        Assert.IsFalse(billboards.TryPickMarker(straight, -center, out _));
-        Assert.IsFalse(billboards.TryPickMarker(straight, center * 6.0f, out _));
+        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, -center, out _));
+        Assert.IsFalse(billboards.TryPickMarker(straight, Vector3.Zero, center * 6.0f, out _));
     }
 
     [TestMethod]
