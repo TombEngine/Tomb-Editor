@@ -20,7 +20,7 @@ namespace TombIDE.Agent;
 
 /// <summary>
 /// The commands of an agent for the levels of a project: list them, create a level from the template of the engine, import a level from a <c>.prj2</c> file, rename, move and delete a level,
-/// and read and add the script entry of a level.
+/// choose the <c>.prj2</c> file that a level opens, and read and add the script entry of a level.
 /// </summary>
 /// <remarks>
 /// They do what the New Level and Import Level pages and the Level Manager do, through the same services, and refuse what the Level Manager refuses (a change while the levels are built). A
@@ -71,6 +71,12 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.WithTitle("Move Level")
 			.WithCategory(Category)
 			.WithDescription("Moves a level to another position of the list of the project, as a drag in the Level Manager does, and writes the project file. Answers the list in its new order.");
+
+		yield return CommandDescriptor
+			.Create<SetLevelStartupFileArguments, LevelStartupFileResult>(AgentCommandIds.SetLevelStartupFile, CommandKind.Action, SetStartupFileAsync)
+			.WithTitle("Set Level Startup File")
+			.WithCategory(Category)
+			.WithDescription("Chooses the .prj2 file that a level opens and builds, as the file choice of the level details of the Level Manager does: a .prj2 file of the folder of the level, or none, and the level then opens the one written last. levels.list reads the choice (startupFile and mainFile) and levels.build builds that file. The choice is written to the project file and the level file at once.");
 
 		yield return CommandDescriptor
 			.Create<LevelArguments, LevelDeleteResult>(AgentCommandIds.DeleteLevel, CommandKind.Action, DeleteAsync)
@@ -376,6 +382,49 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		LevelInfo[] list = await Task.Run(() => moved.ListLevels().Select(Describe).ToArray(), cancellationToken).ConfigureAwait(true);
 
 		return new LevelListResult(moved.FilePath, moved.LevelsDirectory, AgentProjects.Fingerprint(moved), list);
+	}
+
+	private async Task<LevelStartupFileResult> SetStartupFileAsync(SetLevelStartupFileArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
+
+		AgentProjects.RequireIdle(session);
+
+		Project project = session.Session.Project;
+		ProjectLevel level = FindLevel(project, arguments.Level);
+		string? fileName = null;
+
+		if (!string.IsNullOrWhiteSpace(arguments.File))
+		{
+			fileName = LevelFiles.Find(level, arguments.File)
+				?? throw new CommandInvalidArgumentsException($"The folder of the level '{level.Name}' has no .prj2 file '{arguments.File.Trim()}'. levels.list lists its files.");
+		}
+
+		if (string.Equals(level.StartupFile, fileName, StringComparison.Ordinal))
+			return new LevelStartupFileResult(DescribeIn(project, level), level.StartupFile, Changed: false, AgentProjects.Fingerprint(project));
+
+		LevelFileChange change;
+
+		try
+		{
+			change = await levels.SetMainFileAsync(() => session.Session.Project, level, fileName, cancellationToken).ConfigureAwait(true);
+		}
+		catch (LevelOperationException exception)
+		{
+			throw Refuse("The file of the level was not chosen", exception);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectFileException)
+		{
+			throw new CommandUnavailableException($"The file of the level was not chosen: {exception.Message}", exception);
+		}
+
+		s_logger.Info("An agent chose the file {0} for the level {1} of {2}.", fileName ?? "(written last)", level.Name, session.Name);
+
+		// The Level Manager shows the choice before the answer, as after a choice in its details.
+		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
+			await page.List.ReloadFromAsync(change.Project, level.Directory).ConfigureAwait(true);
+
+		return new LevelStartupFileResult(DescribeIn(change.Project, change.Level), level.StartupFile, Changed: true, AgentProjects.Fingerprint(change.Project));
 	}
 
 	private async Task<LevelDeleteResult> DeleteAsync(LevelArguments arguments, CommandContext context, CancellationToken cancellationToken)

@@ -4,7 +4,6 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using TombLib;
 using TombLib.LuaProperties;
 using TombLib.Wad;
@@ -200,7 +199,7 @@ internal static class WadAnswers
             [.. moveable.Bones.Select(static (bone, index) => new BoneSummary(
                 index,
                 bone.Name ?? string.Empty,
-                JsonNamingPolicy.CamelCase.ConvertName(bone.OpCode.ToString()),
+                CommandNames.CamelName(bone.OpCode),
                 bone.Translation.X,
                 bone.Translation.Y,
                 bone.Translation.Z,
@@ -223,7 +222,7 @@ internal static class WadAnswers
             mesh.Name ?? string.Empty,
             mesh.VertexPositions.Count,
             mesh.Polys.Count,
-            JsonNamingPolicy.CamelCase.ConvertName(mesh.LightingType.ToString()),
+            CommandNames.CamelName(mesh.LightingType),
             mesh.Hidden,
             mesh.VertexPositions.Count == 0 ? FromBox(new BoundingBox()) : FromBox(mesh.CalculateBoundingBox()));
 
@@ -234,7 +233,7 @@ internal static class WadAnswers
         => new(
             definition.InternalName,
             definition.DisplayName,
-            JsonNamingPolicy.CamelCase.ConvertName(definition.Type.ToString()),
+            CommandNames.CamelName(definition.Type),
             definition.Description,
             definition.DefaultValue);
 }

@@ -18,8 +18,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The commands that let an agent write the files of the script folder without a review: a change of the text, the whole text of a file, a new file and a rename, each as one
-/// undo step named after the command, and the list of the files. A project-scoped slice that registers its commands with the command host and disposes the handle with the scope.
+/// The commands that let an agent read and write the files of the script folder without a review: a change of the text, the whole text of a file, a new file and a rename, each as
+/// one undo step named after the command, the list of the files and a page of the text of one file. A project-scoped slice that registers its commands with the command host and disposes the handle with the scope.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,6 +38,15 @@ internal sealed class AgentFileCommands(
 	/// <summary>The most files that one page of <c>files.list</c> answers.</summary>
 	internal const int MaxListedFiles = 500;
 
+	/// <summary>The lines that one page of <c>files.read</c> answers when the agent names no number.</summary>
+	internal const int DefaultReadLines = 400;
+
+	/// <summary>The most lines that one page of <c>files.read</c> answers.</summary>
+	internal const int MaxReadLines = 2000;
+
+	/// <summary>The most characters that one page of <c>files.read</c> answers, so a page with long lines stays a small answer.</summary>
+	internal const int MaxReadCharacters = 100_000;
+
 	private IDisposable? _registration;
 
 	/// <inheritdoc/>
@@ -46,7 +55,7 @@ internal sealed class AgentFileCommands(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_registration = host.Register("studio.agent.files", [CreateApplyChangeCommand(), CreateWriteCommand(), CreateCreateCommand(), CreateRenameCommand(), CreateListCommand()]);
+		_registration = host.Register("studio.agent.files", [CreateApplyChangeCommand(), CreateWriteCommand(), CreateCreateCommand(), CreateRenameCommand(), CreateListCommand(), CreateReadCommand()]);
 
 		return Task.CompletedTask;
 	}
@@ -103,6 +112,16 @@ internal sealed class AgentFileCommands(
 			.WithDescription(
 				$"Lists the files of the script folder with their size and state, ordered by path, at most {MaxListedFiles} at a time. Files and folders whose name starts with a dot "
 				+ "(the state folder .tide, the API stubs in .API, .luarc.json) are left out; read the API stubs with api.list and api.read.");
+
+	private CommandDescriptor CreateReadCommand()
+		=> CommandDescriptor
+			.Create<ReadFileArguments, ReadFileResult>(AgentCommandIds.ReadFile, CommandKind.Query, ReadFileAsync)
+			.WithTitle("Read File")
+			.WithCategory("Files")
+			.WithDescription(
+				$"Reads a page of the lines of a file of the script folder, at most {MaxReadLines} lines and {MaxReadCharacters} characters at a time; the answer says where the next page "
+				+ "starts. When a tab of the studio shows the file, the text is the one of the tab, with the unsaved typing of the user (isUnsaved says so); otherwise it is the file on "
+				+ "the disk. Nothing opens, and no editor of the user changes. Files and folders whose name starts with a dot are not read; read the API stubs with api.read.");
 
 	private async Task<WriteResult> ApplyChangeAsync(ApplyChangeArguments arguments, CommandContext context, CancellationToken cancellationToken)
 	{
@@ -186,6 +205,32 @@ internal sealed class AgentFileCommands(
 		List<ListedFile> page = [.. matched.Skip(arguments.Offset).Take(MaxListedFiles).Select(file => Describe(root, file, required))];
 
 		return Task.FromResult(new ListFilesResult(root, page, matched.Count, arguments.Offset + page.Count < matched.Count));
+	}
+
+	private async Task<ReadFileResult> ReadFileAsync(ReadFileArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		if (arguments.StartLine < 0)
+			throw new CommandInvalidArgumentsException("startLine must not be negative.");
+
+		if (arguments.MaxLines is < 1 or > MaxReadLines)
+			throw new CommandInvalidArgumentsException($"maxLines must be from 1 to {MaxReadLines}.");
+
+		string path = writer.Resolve(arguments.Path);
+		StudioFileText file = await writer.ReadAsync(path, cancellationToken).ConfigureAwait(true);
+		TextPage page = TextPages.Read(file.Text, arguments.StartLine, arguments.MaxLines, MaxReadCharacters);
+
+		return new ReadFileResult(
+			writer.Relative(path),
+			page.Text,
+			page.StartLine,
+			page.LineCount,
+			page.TotalLines,
+			page.NextLine,
+			page.IsCut,
+			file.IsOpen,
+			file.IsModified,
+			file.Version,
+			TextFingerprint.Of(file.Text));
 	}
 
 	// The files below the folder, without the entries whose name starts with a dot and without what is below such a folder.

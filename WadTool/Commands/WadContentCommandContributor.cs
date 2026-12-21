@@ -5,9 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.Commands;
@@ -66,6 +66,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Query<ObjectArguments, AnimationList>(WadToolCommandIds.AnimationsList, "AnimationsList", "CategoryAnimation", ListAnimations);
         yield return Query<AnimationSourceArgument, AnimationDetails>(WadToolCommandIds.AnimationGet, "AnimationGet", "CategoryAnimation", GetAnimation);
         yield return Query<ObjectArguments, SpriteList>(WadToolCommandIds.SpritesList, "SpritesList", "CategoryObject", ListSprites);
+        yield return Query<ValidateWadArguments, WadValidationResult>(WadToolCommandIds.WadValidate, "WadValidate", "CategoryWad", ValidateWad);
 
         // The wads.
         yield return Action<NewWadArguments, WadFileResult>(WadToolCommandIds.WadNew, "WadNew", "CategoryFile", NewWad);
@@ -138,6 +139,49 @@ public sealed class WadContentCommandContributor : ICommandContributor
     private SpriteList ListSprites(ObjectArguments arguments)
         => DescribeSprites(WadAnswers.ParseArea(arguments.Area), WadAnswers.ToId(arguments.Id));
 
+    private WadValidationResult ValidateWad(ValidateWadArguments arguments)
+    {
+        if (arguments.Offset < 0)
+            throw new ArgumentException("The offset must not be negative, not " + arguments.Offset + ".");
+
+        if (arguments.Limit is < 1 or > WadValidationAnswers.MaxLimit)
+            throw new ArgumentException("The limit is from 1 to " + WadValidationAnswers.MaxLimit + ", not " + arguments.Limit + ".");
+
+        var area = WadAnswers.ParseArea(arguments.Area);
+        var wad = _content.RequireWad(area);
+        IWadObjectId[]? ids = arguments.Ids is null ? null : [.. arguments.Ids.Select(id => _content.RequireObject(area, WadAnswers.ToId(id, "ids")).Id).Distinct()];
+        var problems = WadValidator.Validate(wad, ids);
+        int objects = ids?.Length ?? wad.Moveables.Count + wad.Statics.Count + wad.SpriteSequences.Count;
+        int shown = Math.Min(arguments.Limit, Math.Max(0, problems.Count - arguments.Offset));
+
+        return new WadValidationResult(
+            WadAnswers.NameOf(area),
+            wad.GameVersion.ToString(),
+            objects,
+            problems.Count(static problem => problem.Severity == WadProblemSeverity.Error),
+            problems.Count(static problem => problem.Severity == WadProblemSeverity.Warning),
+            problems.Count,
+            arguments.Offset,
+            Math.Max(0, problems.Count - arguments.Offset - shown),
+            WadValidationAnswers.Fingerprint(problems),
+            [.. problems.Skip(arguments.Offset).Take(arguments.Limit).Select(problem => DescribeProblem(wad, problem))]);
+    }
+
+    private static WadProblemInfo DescribeProblem(Wad2 wad, WadProblem problem)
+        => new(
+            problem.Severity,
+            problem.Kind,
+            WadObjectIdArgument.From(problem.Object),
+            problem.Object.ToString(wad.GameVersion),
+            problem.Message,
+            problem.Animation,
+            problem.StateChange,
+            problem.Command,
+            problem.Bone,
+            problem.Sprite,
+            problem.KeyFrames,
+            problem.Faces);
+
     private SpriteList AddSprites(AddSpritesArguments arguments)
     {
         var id = WadAnswers.ToId(arguments.Id);
@@ -183,10 +227,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
     private WadFileResult NewWad(NewWadArguments arguments)
     {
-        string name = WadAnswers.Required(arguments.GameVersion, "gameVersion");
-
-        if (!Enum.TryParse(name.Trim(), ignoreCase: true, out TRVersion.Game version) || !Enum.IsDefined(version))
-            throw new ArgumentException("The game version is one of " + string.Join(", ", TRVersion.NativeVersions) + ", not \"" + name + "\".");
+        var version = CommandNames.Parse(WadAnswers.Required(arguments.GameVersion, "gameVersion"), TRVersion.NativeVersions, static value => value.ToString(), "game version");
 
         _files.CreateNew(version, arguments.DiscardUnsavedChanges);
 
@@ -378,7 +419,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
         return new AnimationFileList(
             Path.GetFullPath(arguments.Path),
-            FormatName(contents.Format),
+            CommandNames.CamelName(contents.Format),
             contents.Animations.Any(static entry => entry.HasProperties),
             [.. contents.Animations.Select(DescribeFileAnimation)],
             contents.Warnings);
@@ -396,7 +437,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
             edit.Fingerprint,
             edit.Count,
             arguments.Replace is not null,
-            FormatName(outcome.Format),
+            CommandNames.CamelName(outcome.Format),
             outcome.Source.HasProperties,
             DescribeFileAnimation(outcome.Source),
             outcome.Warnings);
@@ -404,9 +445,6 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
     private static FileAnimationSummary DescribeFileAnimation(AnimationFileEntry entry)
         => new(entry.Index, entry.Name, entry.Animation.KeyFrames.Count, entry.BoneCount);
-
-    private static string FormatName(AnimationFileFormat format)
-        => JsonNamingPolicy.CamelCase.ConvertName(format.ToString());
 
     private AnimationEditResult DescribeAnimationEdit(IWadObjectId id, int index)
     {

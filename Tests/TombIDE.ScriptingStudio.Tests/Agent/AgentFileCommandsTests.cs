@@ -219,4 +219,84 @@ public class AgentFileCommandsTests
 
 		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.ListApi)).Outcome);
 	});
+
+	[TestMethod]
+	public void AFileIsReadInPagesFromTheDisk_WithoutOpeningATab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		ReadFileResult first = (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", maxLines = 2 })).ReadValue<ReadFileResult>()!;
+		ReadFileResult rest = (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", startLine = first.NextLine })).ReadValue<ReadFileResult>()!;
+
+		Assert.AreEqual("a\r\nb\r\n", first.Text, "A page is the text as the file holds it, line terminators included.");
+		Assert.AreEqual((0, 2, 4, (int?)2), (first.StartLine, first.LineCount, first.TotalLines, first.NextLine));
+		Assert.AreEqual("c\r\n", rest.Text);
+		Assert.IsNull(rest.NextLine);
+		Assert.IsFalse(first.IsOpen || first.IsUnsaved);
+		Assert.IsNull(first.Version);
+		Assert.AreEqual(first.Fingerprint, rest.Fingerprint, "The fingerprint is the one of the whole text.");
+		Assert.IsNull(documents.Layout.FindTab(UriOf(studio, "Level.txt")), "Reading opens no tab.");
+	});
+
+	[TestMethod]
+	public void AClosedWindows1252FileIsReadAsTheStudioOpensIt_WithTheFingerprintOfAWrite() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		// 0xE9 is e-acute in Windows-1252, the code page of IrisScript and GameFlow scripts, and no valid UTF-8.
+		File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "Strings.txt"), [(byte)'C', (byte)'a', (byte)'f', 0xE9, (byte)'\r', (byte)'\n']);
+
+		ReadFileResult read = (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Strings.txt" })).ReadValue<ReadFileResult>()!;
+
+		Assert.AreEqual("Caf\u00E9\r\n", read.Text, "The text is decoded as the studio opens the file, not as UTF-8.");
+		Assert.IsFalse(read.IsOpen);
+
+		CommandRunResult same = await RunAsync(studio, AgentCommandIds.WriteFile, new { path = "Strings.txt", text = read.Text });
+		WrittenFile written = same.ReadValue<WriteResult>()!.Files.Single();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, same.Outcome, same.Message);
+		Assert.IsFalse(written.Changed, "The text read is the text the opened document has.");
+		Assert.AreEqual(read.Fingerprint, written.Fingerprint, "files.read answers the fingerprint that a write answers for the same text.");
+
+		CommandRunResult changed = await RunAsync(studio, AgentCommandIds.ApplyChange, new { edits = new[] { new { path = "Strings.txt", oldText = "Caf\u00E9", newText = "Caf\u00E9s" } } });
+
+		Assert.AreEqual(CommandRunOutcome.Completed, changed.Outcome, "Old text copied from the page is found in the document: " + changed.Message);
+	});
+
+	[TestMethod]
+	public void AnOpenFileIsReadWithTheUnsavedTypingOfTheUser_AndItsEditorStaysAsItIs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Level.txt");
+		ScriptEditorView view = DocumentSession.GetView(await documents.OpenAsync(path))!;
+
+		view.Editor.Document.Insert(0, "typed ");
+		view.Editor.CaretOffset = 3;
+
+		ReadFileResult read = (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt" })).ReadValue<ReadFileResult>()!;
+
+		Assert.AreEqual("typed " + Level, read.Text);
+		Assert.IsTrue(read.IsOpen && read.IsUnsaved);
+		Assert.IsNotNull(read.Version);
+		Assert.AreEqual(3, view.Editor.CaretOffset, "The caret of the user stays where it was.");
+		Assert.AreEqual(Level, File.ReadAllText(path), "Reading saves nothing.");
+	});
+
+	[TestMethod]
+	public void AMissingFileAHiddenEntryAPathOutsideAndABadPageAreRefused() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{}\n");
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Missing.txt" })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = ".luarc.json" })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "../Notes.txt" })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", startLine = -1 })).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", maxLines = 2001 })).Outcome);
+	});
 }

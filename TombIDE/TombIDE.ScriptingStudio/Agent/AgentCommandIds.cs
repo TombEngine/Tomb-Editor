@@ -56,6 +56,9 @@ public static class AgentCommandIds
 	/// <summary>Lists the files of the script folder.</summary>
 	public const string ListFiles = "files.list";
 
+	/// <summary>Reads a page of the lines of a file, the unsaved text of an open document included, without opening a tab.</summary>
+	public const string ReadFile = "files.read";
+
 	/// <summary>Replaces the whole text of a file as one undo step.</summary>
 	public const string WriteFile = "files.write";
 
@@ -127,6 +130,9 @@ public static class AgentCommandIds
 
 	/// <summary>Moves a level to another position of the list of a project.</summary>
 	public const string MoveLevel = "levels.move";
+
+	/// <summary>Chooses the <c>.prj2</c> file that a level opens and builds.</summary>
+	public const string SetLevelStartupFile = "levels.setStartupFile";
 
 	/// <summary>Builds one level, or every level, with Tomb Editor.</summary>
 	public const string BuildLevels = "levels.build";

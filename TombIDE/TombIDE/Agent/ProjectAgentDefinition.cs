@@ -25,7 +25,7 @@ public static class ProjectAgentDefinition
 		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; "
 		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
 		+ "settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
-		+ "Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game "
+		+ "Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. Build the levels with levels.build and the script with project.buildScript, start the game "
 		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon "
 		+ "and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the "
 		+ "splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. Files are changed at once and are not undone with Undo. The scripts are edited "
@@ -53,6 +53,7 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.AddLevelScript,
 		AgentCommandIds.RenameLevel,
 		AgentCommandIds.MoveLevel,
+		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
@@ -68,7 +69,7 @@ public static class ProjectAgentDefinition
 	];
 
 	/// <summary>
-	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels and their order, script entries, plugins, the builds, which save
+	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels, their order and the .prj2 file they open, script entries, plugins, the builds, which save
 	/// pending work first, and the launcher, its icon, its splash screen and the in-game pictures) or start and stop the game.
 	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } =
@@ -80,6 +81,7 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.AddLevelScript,
 		AgentCommandIds.RenameLevel,
 		AgentCommandIds.MoveLevel,
+		AgentCommandIds.SetLevelStartupFile,
 		AgentCommandIds.DeleteLevel,
 		AgentCommandIds.InstallPlugin,
 		AgentCommandIds.UninstallPlugin,
