@@ -303,35 +303,44 @@ public sealed class TextureAtlas : IDisposable
     private void UploadLayers(List<PackJob> jobs, VectorInt2 whiteBlock)
     {
         var groups = jobs.ToLookup(job => job.Layer);
-        var heights = new int[LayerCount];
-        heights[0] = whiteBlock.Y + 3;
+        var extents = new VectorInt2[LayerCount];
+        extents[0] = new VectorInt2(whiteBlock.X + 3, whiteBlock.Y + 3);
 
         foreach (var job in jobs)
-            heights[job.Layer] = Math.Max(heights[job.Layer], job.InnerOrigin.Y + job.H + Gutter);
+        {
+            ref var extent = ref extents[job.Layer];
+            extent.X = Math.Max(extent.X, job.InnerOrigin.X + job.W + Gutter);
+            extent.Y = Math.Max(extent.Y, job.InnerOrigin.Y + job.H + Gutter);
+        }
 
-        int stride = Size.X * 4;
-        var bytes = new byte[heights.Max() * stride];
-
-        if (heights.Any(rows => rows < Size.Y))
+        if (extents.Any(extent => extent != Size))
             _device.ClearTexture(Texture);
 
-        for (int layer = 0; layer < LayerCount; layer++)
+        var bytes = ArrayPool<byte>.Shared.Rent(extents.Max(extent => checked(extent.X * extent.Y * 4)));
+
+        try
         {
-            int length = heights[layer] * stride;
-
-            if (layer > 0)
+            for (int layer = 0; layer < LayerCount; layer++)
             {
+                var extent = extents[layer];
+                int stride = extent.X * 4;
+                int length = extent.Y * stride;
                 Array.Clear(bytes, 0, length);
-            }
-            else
-            {
-                for (int row = 0; row < 3; row++)
-                    bytes.AsSpan((whiteBlock.Y + row) * stride + whiteBlock.X * 4, 12).Fill(byte.MaxValue);
-            }
 
-            // Packed rectangles include their gutters and never overlap.
-            Parallel.ForEach(groups[layer], job => BlitRegion(bytes, Size.X, job.InnerOrigin, job));
-            _device.UpdateTexture(Texture, layer, 0, 0, Size.X, heights[layer], stride, bytes.AsSpan(0, length));
+                if (layer == 0)
+                {
+                    for (int row = 0; row < 3; row++)
+                        bytes.AsSpan((whiteBlock.Y + row) * stride + whiteBlock.X * 4, 12).Fill(byte.MaxValue);
+                }
+
+                // Packed rectangles include their gutters and never overlap.
+                Parallel.ForEach(groups[layer], job => BlitRegion(bytes, extent.X, job.InnerOrigin, job));
+                _device.UpdateTexture(Texture, layer, 0, 0, extent.X, extent.Y, stride, bytes.AsSpan(0, length));
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(bytes);
         }
     }
 

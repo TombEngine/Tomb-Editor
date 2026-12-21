@@ -146,6 +146,40 @@ public sealed class TextureAtlasTests
     }
 
     [TestMethod]
+    public void SparseAtlasPreservesOddWidthRowsAndClearsUnusedPixels()
+    {
+        const int size = 1024;
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(809, 731);
+        var end = new Vector2(image.Width, image.Height);
+        image.SetPixel(0, 0, 255, 0, 0);
+        image.SetPixel(image.Width - 1, image.Height - 1, 0, 255, 0);
+        var texture = new WadTexture(image);
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = texture,
+            TexCoord1 = new Vector2(end.X, 0),
+            TexCoord2 = end,
+            TexCoord3 = new Vector2(0, end.Y)
+        });
+        room.BuildGeometry();
+
+        using var device = CreateDevice();
+        using var atlas = new TextureAtlas(device, level, size);
+        var mapping = atlas.MapFace(texture, Vector2.Zero, end);
+        var pixels = new byte[size * size * 4];
+        device.ReadTextureLayer(atlas.Texture, mapping.Layer, pixels);
+        var origin = mapping.Map(Vector2.Zero) * size;
+        uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * size + x) * 4);
+
+        Assert.AreEqual(0xFFFF0000u, Pixel((int)origin.X - 1, (int)origin.Y - 1));
+        Assert.AreEqual(0xFF00FF00u, Pixel((int)origin.X + image.Width, (int)origin.Y + image.Height));
+        Assert.AreEqual(0u, Pixel(size - 1, size - 1));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void ExportReadsTheLatestPaintedRegionAndItsGutter()
     {
         var level = Level.CreateSimpleLevel();
