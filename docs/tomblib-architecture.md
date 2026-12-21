@@ -396,6 +396,24 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
   fixed precision, never rounding integer data.
 - `ImportedGeometry` with no device: imported geometry is silently absent from headless compiles today. Keep that
   behavior in the goldens; changing it is an owner decision (it would be a fix).
+- `Prj2Writer.SaveToPrj2OnlyObjects` (the editor's object clipboard) gives each object an id made of its room and
+  `GetHashCode()` cut to 22 bits, and `LoadFromPrj2OnlyObjects` finds trigger targets in the level by that id. The bytes
+  differ from run to run (G1 shows the object chunks without sizes or checksums and compares the objects read back),
+  and two objects of one room whose cut hash codes agree get the same id: the loader keeps the first (`TryAdd`) and the
+  other is missing from the paste. Not fixed.
+- `Wad2Writer` keeps the file of the last `SaveToFile` in a static field, and `SaveToStream` writes the relative path
+  of a texture file against it: process-wide state, so the bytes of a wad with texture files depend on what was saved
+  before. The wads of G2 have no texture files (the test checks it).
+- The default paths of `LevelSettings` (game folder, level file, executable, Lua script, sample folders) are built with
+  `Path.DirectorySeparatorChar`, so a new level saved on Linux has other PRJ2 bytes than on Windows. G1 writes them with
+  `\` before saving, which changes nothing on Windows.
+- `SetArbitaryRotationsYX` (the PRJ2 loader of lights, flyby cameras and imported geometry) turns a stored X rotation of
+  exactly -90 degrees into -90 plus 180 degrees on Y (it tests `> 270` after normalizing -90 to 270). A spot light of
+  the fixture that points straight down comes back turned around Y at every load, so a save of a loaded level is not
+  the same bytes (G1 locks this). A light keeps its direction; a flyby camera that looks straight down would turn its
+  picture by 180 degrees. Not fixed.
+- A full PRJ2 load of a TombEngine level sets `RemapAnimatedTextures` to false; `LoadFromPrj2OnlySettings` (TombIDE)
+  keeps the stored value, so the two reads of one file disagree (G1 locks both).
 
 ### 5.4 Where the tests live
 

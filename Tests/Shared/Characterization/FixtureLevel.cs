@@ -49,9 +49,17 @@ public static class FixtureLevel
     /// <summary>Creates the level of the fixture with its handles.</summary>
     /// <param name="kind">The game version of the fixture.</param>
     public static (Level Level, FixtureHandles Handles) CreateLevel(FixtureKind kind = FixtureKind.TombEngine)
+        => CreateLevel(kind == FixtureKind.TombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);
+
+    /// <summary>
+    /// Creates the level of the fixture for any game version with its handles. TombEngine gets the TombEngine fixture; every other version gets the rooms
+    /// and objects of the legacy fixture.
+    /// </summary>
+    /// <param name="version">The game version of the level.</param>
+    public static (Level Level, FixtureHandles Handles) CreateLevel(TRVersion.Game version)
     {
-        bool tombEngine = kind == FixtureKind.TombEngine;
-        var builder = new LevelBuilder(tombEngine ? TRVersion.Game.TombEngine : TRVersion.Game.TR2);
+        bool tombEngine = version == TRVersion.Game.TombEngine;
+        var builder = new LevelBuilder(version);
         Level level = builder.Level;
 
         level.Settings.LastSelectedRoom = HallSlot;

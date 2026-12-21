@@ -1,0 +1,722 @@
+load: the wad dump changes (- saved wad, + loaded wad)
+  -   counts: moveables=3 statics=2 spriteSequences=1 animatedTextureSets=1 soundInfos=1
+  +   counts: moveables=3 statics=2 spriteSequences=1 animatedTextureSets=1 soundInfos=0
+  - sounds count=1
+  -   sound 5 name="FIXTURE_SOUND" volume=80 range=12 chance=50 pitch=3 noPanning=False randomPitch=True randomVolume=False loop=OneShotRewound global=False indexed=False
+  -     sample "fixture_a.wav"
+  -     sample "fixture_b.wav"
+  + sounds count=0
+file length=54363 fnv=33cbf59bc2ed64d2
+chunks magic=WAD2 compressed=no length=54355
+W2SuggestedGameVersion size=1 data=af63b94c8601b113
+W2SoundSystem size=1 data=af63bc4c8601b62c
+W2Textures size=37020
+  W2Txt size=16427 head=4 484cfcc04562b675
+    W2TxtName size=0 data=cbf29ce484222325
+    W2TxtRelPath size=0 data=cbf29ce484222325
+    W2TxtData size=16384 data=8d6128f02850d461
+  W2Txt size=4136 head=2 07c5a807b48ed46d
+    W2TxtName size=0 data=cbf29ce484222325
+    W2TxtRelPath size=0 data=cbf29ce484222325
+    W2TxtData size=4096 data=4507cea1ce8cbb25
+  W2Txt size=16426 head=3 2e070c1ae00b6bae
+    W2TxtName size=0 data=cbf29ce484222325
+    W2TxtRelPath size=0 data=cbf29ce484222325
+    W2TxtData size=16384 data=2dcceb9c435af925
+W2Sprites size=3205
+  W2Spr size=1080 head=2 0868f807b519bdad
+    W2Index size=1 data=af63bd4c8601b7df
+    W2TxtData size=1024 data=b7c7ca805c8474c1
+    W2SprSides size=16 data=caa584e37d68d4d5
+  W2Spr size=2104 head=2 07c5b807b48eef9d
+    W2Index size=1 data=af63bc4c8601b62c
+    W2TxtData size=2048 data=c32b9fe1bd4763a9
+    W2SprSides size=16 data=b21f6164ca664565
+W2SpriteSequences size=48
+  W2SpriteSeq size=31 head=2 0ad00507b7243cc7
+    W2SpritePtr size=1 data=af63bd4c8601b7df
+    W2SpritePtr size=1 data=af63bc4c8601b62c
+W2Moveables size=10992
+  W2Moveable size=7877 head=1 af639e4c86018332
+    W2Mesh size=908
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=8 data=ed0e6a54d3056711
+      W2MeshSphere size=37
+        W2SphC size=12 data=3fdd51243eb1d84f
+        W2SphR size=8 data=60fbc4070ccbf479
+      W2BBox size=43
+        W2BBMin size=12 data=d927b1941bb62bf3
+        W2BBMax size=12 data=a2f6010c51ae426c
+      W2VrtPos size=153
+        W2Pos size=12 data=d75883941a2bce91
+        W2Pos size=12 data=f06869abbfdb2298
+        W2Pos size=12 data=a4420ad4843528ad
+        W2Pos size=12 data=5aee0e175364498d
+        W2Pos size=12 data=ce7765547c8118ff
+        W2Pos size=12 data=c4d17166c10d1095
+        W2Pos size=12 data=b94ca37cbd2349f2
+        W2Pos size=12 data=dd2e0438f28106b4
+      W2VrtNorm size=137
+        W2N size=12 data=68e9d6f04c202ecd
+        W2N size=12 data=1b30e57379de9e25
+        W2N size=12 data=b2c5ff70e62dadf3
+        W2N size=12 data=aa75eabef81a9060
+        W2N size=12 data=8b6f828d6cc09e93
+        W2N size=12 data=5b51e4ec9bde7da7
+        W2N size=12 data=fcd7deac3a19bbbb
+        W2N size=12 data=1fe1ffc3ee16a8a5
+      W2VrtShd size=169
+        W2VxCol size=12 data=848f3428956fcc2c
+        W2VxCol size=12 data=4d2f3935ea28a4c1
+        W2VxCol size=12 data=32e2da9c26b8cf5a
+        W2VxCol size=12 data=c2ad1c9cf2acbb5d
+        W2VxCol size=12 data=3c8cf576cfb67164
+        W2VxCol size=12 data=5ae0d9af3307bd5a
+        W2VxCol size=12 data=1f578fc9c3bddaef
+        W2VxCol size=12 data=a50de491d50c952d
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bd4c8601b7df
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=8da279047b06f6d3
+        W2Tr2 size=48 data=7bda6eeedc2ce02a
+        W2Uq2 size=57 data=dbac3232f6ca0457
+    W2Mesh size=1173
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=9 data=c079353d64340b20
+      W2MeshSphere size=37
+        W2SphC size=12 data=3ecb3643fb9d2398
+        W2SphR size=8 data=c89ba6a92e108ebe
+      W2BBox size=43
+        W2BBMin size=12 data=f7361512a50dfdc5
+        W2BBMax size=12 data=4ec496c82da7e77a
+      W2VrtPos size=115
+        W2Pos size=12 data=f625b512a4262775
+        W2Pos size=12 data=42ff146800167c74
+        W2Pos size=12 data=2c6e12555db5cd1e
+        W2Pos size=12 data=23328c50e677390b
+        W2Pos size=12 data=f5645da3e07a4854
+        W2Pos size=12 data=4c6df6c82baae1ca
+      W2VrtNorm size=103
+        W2N size=12 data=d20b4965624f069a
+        W2N size=12 data=16d1c31d917ac275
+        W2N size=12 data=b0d731127d57f014
+        W2N size=12 data=5a7bbd7557d1d4bf
+        W2N size=12 data=6bd8434bff8d48b7
+        W2N size=12 data=1604c5b252c8bdaa
+      W2VrtShd size=127
+        W2VxCol size=12 data=31feb266ed5ea7ac
+        W2VxCol size=12 data=93dd65e7b361863b
+        W2VxCol size=12 data=10fe17ee030a7798
+        W2VxCol size=12 data=a0ab3966f667c3cd
+        W2VxCol size=12 data=8022460bdbe3e819
+        W2VxCol size=12 data=a8a2c14f842bd32d
+      W2VrtWghts size=283
+        W2VrtWght size=33 data=149696a0c74b1dd5
+        W2VrtWght size=33 data=51d9870d227630cf
+        W2VrtWght size=33 data=607dfba7a76e243c
+        W2VrtWght size=33 data=149696a0c74b1dd5
+        W2VrtWght size=33 data=51d9870d227630cf
+        W2VrtWght size=33 data=607dfba7a76e243c
+      W2VrtAttr size=97
+        W2VxAttr size=3 data=d9091a186bd57083
+        W2VxAttr size=3 data=e1bcc71870c618a9
+        W2VxAttr size=3 data=c7ca88186216c623
+        W2VxAttr size=3 data=162935188e983c1d
+        W2VxAttr size=3 data=fc295e187fdd5cf3
+        W2VxAttr size=3 data=04704b1884719ff9
+      W2MeshLightType size=1 data=af63bd4c8601b7df
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=1bf200a4022e76c2
+        W2Tr2 size=48 data=5d80fd6a627b042b
+        W2Uq2 size=57 data=f04eb7708afce822
+    W2Mesh size=740
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=11 data=6ae5eecd7f4aeca4
+      W2MeshSphere size=37
+        W2SphC size=12 data=1ccc406770d762e9
+        W2SphR size=8 data=34df82030106eb3c
+      W2BBox size=43
+        W2BBMin size=12 data=04ae8d941b645275
+        W2BBMax size=12 data=902f0d862d1cf02b
+      W2VrtPos size=96
+        W2Pos size=12 data=04af0d941b652bf5
+        W2Pos size=12 data=2a66618fa4a21f90
+        W2Pos size=12 data=22e7c8ea1b4111e3
+        W2Pos size=12 data=afa375d3956be4f0
+        W2Pos size=12 data=ffe7671ae5c21ff1
+      W2VrtNorm size=86
+        W2N size=12 data=290d0f8ac26828f0
+        W2N size=12 data=0c53da9b6c931e04
+        W2N size=12 data=fb7e3443d1fbfa10
+        W2N size=12 data=3ef553588e9c9b1f
+        W2N size=12 data=4394d8f2cd28826a
+      W2VrtShd size=106
+        W2VxCol size=12 data=0abab8a9402a19d0
+        W2VxCol size=12 data=7cc39d748608a533
+        W2VxCol size=12 data=5041ebbeb16d98f1
+        W2VxCol size=12 data=e45819833b895930
+        W2VxCol size=12 data=14113c6feed3e9c4
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bc4c8601b62c
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=8da279047b06f6d3
+        W2Tr2 size=48 data=7bda6eeedc2ce02a
+        W2Uq2 size=57 data=dbac3232f6ca0457
+    W2Mesh size=741
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=12 data=77f5a436ad7ca571
+      W2MeshSphere size=37
+        W2SphC size=12 data=f22192a65976ec74
+        W2SphR size=8 data=34df82030106eb3c
+      W2BBox size=43
+        W2BBMin size=12 data=8b15bbc19e6fff75
+        W2BBMax size=12 data=eefabdb9740ffc58
+      W2VrtPos size=96
+        W2Pos size=12 data=89633bc19cff4475
+        W2Pos size=12 data=dce2c0f201c249c5
+        W2Pos size=12 data=e8a00a23ac2a147a
+        W2Pos size=12 data=0be11a788c19c03a
+        W2Pos size=12 data=5cfe974e2b410b1e
+      W2VrtNorm size=86
+        W2N size=12 data=4a016ab007448afa
+        W2N size=12 data=c62d7f1d94711974
+        W2N size=12 data=735af21f8bb75565
+        W2N size=12 data=a37b494492ecfebb
+        W2N size=12 data=ad8d57d872d6a703
+      W2VrtShd size=106
+        W2VxCol size=12 data=f124a0cb00d46cbf
+        W2VxCol size=12 data=035de5a70cd916a2
+        W2VxCol size=12 data=7fd03c7286e44d9e
+        W2VxCol size=12 data=3c2af1f9000c6b2a
+        W2VxCol size=12 data=c20e6e3e1e7151a7
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bc4c8601b62c
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=1bf200a4022e76c2
+        W2Tr2 size=48 data=5d80fd6a627b042b
+        W2Uq2 size=57 data=f04eb7708afce822
+    W2MovSkin size=863
+      W2Mesh size=851
+        W2Index size=1 data=af63bd4c8601b7df
+        W2MeshName size=8 data=e40cf24e858cfaa4
+        W2MeshSphere size=37
+          W2SphC size=12 data=93aba0972aec50a7
+          W2SphR size=8 data=a931123228734efc
+        W2BBox size=43
+          W2BBMin size=12 data=e07169e44f5d844c
+          W2BBMax size=12 data=51a6d4ec483ab69a
+        W2VrtPos size=134
+          W2Pos size=12 data=e0a80ce44f8c28b5
+          W2Pos size=12 data=8dc05b05a09ea4a1
+          W2Pos size=12 data=78906c426b0452fd
+          W2Pos size=12 data=b246a4a932fb09ed
+          W2Pos size=12 data=571c6e6e170ae797
+          W2Pos size=12 data=becc689b5adb2aa4
+          W2Pos size=12 data=fa6b5eada0b34937
+        W2VrtNorm size=120
+          W2N size=12 data=10c81c3babbd059a
+          W2N size=12 data=e88ddd2c406f05ce
+          W2N size=12 data=71c8a7bdafdd5e18
+          W2N size=12 data=ddefed839dc355f0
+          W2N size=12 data=92e10a4de521832e
+          W2N size=12 data=ef1978affefaf849
+          W2N size=12 data=91ea03e214906734
+        W2VrtShd size=148
+          W2VxCol size=12 data=c5b3697b1ff3b7c0
+          W2VxCol size=12 data=d2b40cfaced7a465
+          W2VxCol size=12 data=52d2b18fffa3dc23
+          W2VxCol size=12 data=8cfa17a503748980
+          W2VxCol size=12 data=1888fbf06a0ab7cf
+          W2VxCol size=12 data=6285272efcc48007
+          W2VxCol size=12 data=7bbdabc720ab511f
+        W2VrtWghts size=1 data=af63bd4c8601b7df
+        W2VrtAttr size=1 data=af63bd4c8601b7df
+        W2MeshLightType size=1 data=af63bd4c8601b7df
+        W2MeshVisible size=1 data=af63bd4c8601b7df
+        W2Polys size=193
+          W2Uq2 size=57 data=8da279047b06f6d3
+          W2Tr2 size=48 data=7bda6eeedc2ce02a
+          W2Uq2 size=57 data=dbac3232f6ca0457
+    W2Bone2 size=48 head=9 015571a0b81d81e7
+      W2BoneTrans size=12 data=5467b0da1d106495
+      W2BoneMesh size=1 data=af63bd4c8601b7df
+    W2Bone2 size=49 head=10 1b3cae010c0788f7
+      W2BoneTrans size=12 data=fcb780af99950c2c
+      W2BoneMesh size=1 data=af63bc4c8601b62c
+    W2Bone2 size=51 head=12 0c3c0a746049cc95
+      W2BoneTrans size=12 data=a74d99062793b922
+      W2BoneMesh size=1 data=af63bf4c8601bb45
+    W2Bone2 size=52 head=13 75f568add4cfb9c4
+      W2BoneTrans size=12 data=1730ea6533de26a2
+      W2BoneMesh size=1 data=af63be4c8601b992
+    W2Ani3 size=791 head=6 432cd6ea886d7b1e
+      W2CurveStart size=8 data=a8c7f832281a39c5
+      W2CurveEnd size=8 data=0b2d58ee2f147975
+      W2CurveHStart size=8 data=a8c7f832281a39c5
+      W2CurveHEnd size=8 data=0b2d58ee2f147975
+      W2AnmName size=5 data=ae458f13b7e3e4c3
+      W2Kf size=153
+        W2KfOffs size=12 data=5467b0da1d106495
+        W2KfBB size=43
+          W2BBMin size=12 data=dfecb7e673d2e024
+          W2BBMax size=12 data=12b9f5fb37237245
+        W2KfA size=12 data=8bc03e04722f2ef8
+        W2KfA size=12 data=3c5ad960a6043d9e
+        W2KfA size=12 data=ae28d56ea47025a7
+        W2KfA size=12 data=9632b6d29db39031
+      W2Kf size=153
+        W2KfOffs size=12 data=639a2c7aac85d8c2
+        W2KfBB size=43
+          W2BBMin size=12 data=362f93481ef42942
+          W2BBMax size=12 data=8e4809788d4d38d7
+        W2KfA size=12 data=352888f0cf6660c6
+        W2KfA size=12 data=9234945d0a0b9f40
+        W2KfA size=12 data=d0ba1217af354963
+        W2KfA size=12 data=27db86e55cfe5720
+      W2Kf size=153
+        W2KfOffs size=12 data=d439f46c8a537025
+        W2KfBB size=43
+          W2BBMin size=12 data=3c57cf30fb32d670
+          W2BBMax size=12 data=6550a0b7775ecc21
+        W2KfA size=12 data=3dd1ee2282b703de
+        W2KfA size=12 data=d39d262e37fadd41
+        W2KfA size=12 data=56c77a5bb4430b27
+        W2KfA size=12 data=a791e9791f3dd040
+      W2Kf size=153
+        W2KfOffs size=12 data=c6033bfa310ef8e5
+        W2KfBB size=43
+          W2BBMin size=12 data=886875c318cfaa1e
+          W2BBMax size=12 data=2f19056a82eeff33
+        W2KfA size=12 data=ac8b7166e1a2243f
+        W2KfA size=12 data=ba74a4bbf8c206e3
+        W2KfA size=12 data=813e8f1d7a103ef7
+        W2KfA size=12 data=4b333a57323aa857
+      W2AniV size=16 data=88201fb960ff6465
+      W2AniRM size=1 data=af63bd4c8601b7df
+    W2Ani3 size=1563 head=6 23f7af3f63ba8e51
+      W2CurveStart size=8 data=a8c7f832281a39c5
+      W2CurveEnd size=8 data=0b2d58ee2f147975
+      W2CurveHStart size=8 data=16290d18aaf1ff7b
+      W2CurveHEnd size=8 data=2d6065a9a8a2deb5
+      W2AnmName size=4 data=8904bd022d8e7e10
+      W2Kf size=153
+        W2KfOffs size=12 data=5467b0da1d106495
+        W2KfBB size=43
+          W2BBMin size=12 data=dfecb7e673d2e024
+          W2BBMax size=12 data=12b9f5fb37237245
+        W2KfA size=12 data=8bc03e04722f2ef8
+        W2KfA size=12 data=3c5ad960a6043d9e
+        W2KfA size=12 data=ae28d56ea47025a7
+        W2KfA size=12 data=9632b6d29db39031
+      W2Kf size=153
+        W2KfOffs size=12 data=639a2c7aac85d8c2
+        W2KfBB size=43
+          W2BBMin size=12 data=362f93481ef42942
+          W2BBMax size=12 data=8e4809788d4d38d7
+        W2KfA size=12 data=352888f0cf6660c6
+        W2KfA size=12 data=9234945d0a0b9f40
+        W2KfA size=12 data=d0ba1217af354963
+        W2KfA size=12 data=27db86e55cfe5720
+      W2Kf size=153
+        W2KfOffs size=12 data=d439f46c8a537025
+        W2KfBB size=43
+          W2BBMin size=12 data=3c57cf30fb32d670
+          W2BBMax size=12 data=6550a0b7775ecc21
+        W2KfA size=12 data=3dd1ee2282b703de
+        W2KfA size=12 data=d39d262e37fadd41
+        W2KfA size=12 data=56c77a5bb4430b27
+        W2KfA size=12 data=a791e9791f3dd040
+      W2Kf size=153
+        W2KfOffs size=12 data=c6033bfa310ef8e5
+        W2KfBB size=43
+          W2BBMin size=12 data=886875c318cfaa1e
+          W2BBMax size=12 data=2f19056a82eeff33
+        W2KfA size=12 data=ac8b7166e1a2243f
+        W2KfA size=12 data=ba74a4bbf8c206e3
+        W2KfA size=12 data=813e8f1d7a103ef7
+        W2KfA size=12 data=4b333a57323aa857
+      W2Kf size=153
+        W2KfOffs size=12 data=dbffec81f83fa3ff
+        W2KfBB size=43
+          W2BBMin size=12 data=af75e233f131bf7c
+          W2BBMax size=12 data=14301d19d16cbc2d
+        W2KfA size=12 data=a488f17106789acf
+        W2KfA size=12 data=53c62891c5a63369
+        W2KfA size=12 data=dbc4f1b7e550f51b
+        W2KfA size=12 data=d08a1063a72423dd
+      W2Kf size=153
+        W2KfOffs size=12 data=8c11ec15a0f8895f
+        W2KfBB size=43
+          W2BBMin size=12 data=6602ce9beff5731a
+          W2BBMax size=12 data=94d730972beb403f
+        W2KfA size=12 data=a8e13ed36220f7c5
+        W2KfA size=12 data=87f8fd61bf31259f
+        W2KfA size=12 data=02aa6882ac9e98e1
+        W2KfA size=12 data=a4a8c03af19b7feb
+      W2StCh size=212 head=1 af63bf4c8601bb45
+        W2Disp2 size=93 head=6 61509a576005634f
+          W2CurveStart size=8 data=a8c7f832281a39c5
+          W2CurveEnd size=8 data=0b2d58ee2f147975
+          W2CurveHStart size=8 data=a8c7f832281a39c5
+          W2CurveHEnd size=8 data=0b2d58ee2f147975
+        W2Disp2 size=93 head=6 94485dadeeb25e32
+          W2CurveStart size=8 data=a8c7f832281a39c5
+          W2CurveEnd size=8 data=0b2d58ee2f147975
+          W2CurveHStart size=8 data=a8c7f832281a39c5
+          W2CurveHEnd size=8 data=0b2d58ee2f147975
+      W2StCh size=107 head=1 af63bd4c8601b7df
+        W2Disp2 size=93 head=6 be8736a52efe9c77
+          W2CurveStart size=8 data=a8c7f832281a39c5
+          W2CurveEnd size=8 data=0b2d58ee2f147975
+          W2CurveHStart size=8 data=a8c7f832281a39c5
+          W2CurveHEnd size=8 data=0b2d58ee2f147975
+      W2Cmd2 size=16 head=4 7aa0da772b600f4c
+        W2CmdSnd size=1 data=af63f24c860211ee
+      W2Cmd2 size=16 head=4 4746be55fd820c4f
+        W2CmdSnd size=1 data=af63f24c860211ee
+      W2Cmd2 size=16 head=4 1e94136efb4109a9
+        W2CmdSnd size=1 data=af63f24c860211ee
+      W2Cmd2 size=16 head=4 ed202287f403d086
+        W2CmdSnd size=1 data=af63f24c860211ee
+      W2AniV size=16 data=c7b87b0e25ee06b0
+      W2AniRM size=1 data=af63cc4c8601d15c
+    W2Ani3 size=655 head=6 17aeab136117e57a
+      W2CurveStart size=8 data=a8c7f832281a39c5
+      W2CurveEnd size=8 data=0b2d58ee2f147975
+      W2CurveHStart size=8 data=a8c7f832281a39c5
+      W2CurveHEnd size=8 data=0b2d58ee2f147975
+      W2AnmName size=4 data=15a477e9f9a165ad
+      W2Kf size=153
+        W2KfOffs size=12 data=5467b0da1d106495
+        W2KfBB size=43
+          W2BBMin size=12 data=dfecb7e673d2e024
+          W2BBMax size=12 data=12b9f5fb37237245
+        W2KfA size=12 data=8bc03e04722f2ef8
+        W2KfA size=12 data=3c5ad960a6043d9e
+        W2KfA size=12 data=ae28d56ea47025a7
+        W2KfA size=12 data=9632b6d29db39031
+      W2Kf size=153
+        W2KfOffs size=12 data=639a2c7aac85d8c2
+        W2KfBB size=43
+          W2BBMin size=12 data=362f93481ef42942
+          W2BBMax size=12 data=8e4809788d4d38d7
+        W2KfA size=12 data=352888f0cf6660c6
+        W2KfA size=12 data=9234945d0a0b9f40
+        W2KfA size=12 data=d0ba1217af354963
+        W2KfA size=12 data=27db86e55cfe5720
+      W2Kf size=153
+        W2KfOffs size=12 data=d439f46c8a537025
+        W2KfBB size=43
+          W2BBMin size=12 data=3c57cf30fb32d670
+          W2BBMax size=12 data=6550a0b7775ecc21
+        W2KfA size=12 data=3dd1ee2282b703de
+        W2KfA size=12 data=d39d262e37fadd41
+        W2KfA size=12 data=56c77a5bb4430b27
+        W2KfA size=12 data=a791e9791f3dd040
+      W2Cmd2 size=16 head=4 e6ec1a910de8f9cd
+        W2CmdSnd size=1 data=af63f24c860211ee
+      W2AniV size=16 data=88201fb960ff6465
+      W2AniRM size=1 data=af63bd4c8601b7df
+    W2LuaProps size=87
+      W2LuaProp size=29
+        W2LuaPrN size=6 data=baf0a7c417e388af
+        W2LuaPrV size=2 data=07ee8007b4b19589
+      W2LuaProp size=29
+        W2LuaPrN size=4 data=ef49aec68fd1dc66
+        W2LuaPrV size=4 data=b252671ff8993467
+  W2Moveable size=2200 head=1 af63984c86017900
+    W2Mesh size=794
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=8 data=1a5534808591e90f
+      W2MeshSphere size=37
+        W2SphC size=12 data=597849b345f8d5d2
+        W2SphR size=8 data=c89ba6a92e108ebe
+      W2BBox size=43
+        W2BBMin size=12 data=31a43954eca66d75
+        W2BBMax size=12 data=160a6ba073ffd3c1
+      W2VrtPos size=115
+        W2Pos size=12 data=2ff1b954eb35b275
+        W2Pos size=12 data=30526bae42b59461
+        W2Pos size=12 data=ccef4ae503305a65
+        W2Pos size=12 data=5818a54befe75a0c
+        W2Pos size=12 data=6fb5a24672801fae
+        W2Pos size=12 data=1457eba0728f18c1
+      W2VrtNorm size=103
+        W2N size=12 data=b6ca8a11addd63b7
+        W2N size=12 data=ed6d8294acdff3f4
+        W2N size=12 data=aea78156de7fc0c9
+        W2N size=12 data=66c4659aada805cd
+        W2N size=12 data=38526479bb8c2c30
+        W2N size=12 data=130e82e7f5e15433
+      W2VrtShd size=127
+        W2VxCol size=12 data=c8f9d422fe4537d6
+        W2VxCol size=12 data=27b19ffb6905f288
+        W2VxCol size=12 data=24ef6db364e5d0aa
+        W2VxCol size=12 data=6a53bc4cf6792c36
+        W2VxCol size=12 data=628a4bf76711d414
+        W2VxCol size=12 data=dc8fba3657169cbb
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bd4c8601b7df
+      W2MeshVisible size=1 data=af63bc4c8601b62c
+      W2Polys size=193
+        W2Uq2 size=57 data=1bf200a4022e76c2
+        W2Tr2 size=48 data=5d80fd6a627b042b
+        W2Uq2 size=57 data=f04eb7708afce822
+    W2Mesh size=737
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=8 data=b0b443d414b21aad
+      W2MeshSphere size=37
+        W2SphC size=12 data=d988e2cdfe0294a9
+        W2SphR size=8 data=34df82030106eb3c
+      W2BBox size=43
+        W2BBMin size=12 data=6db0ec6732dc9f0f
+        W2BBMax size=12 data=3a594c8cd725ac36
+      W2VrtPos size=96
+        W2Pos size=12 data=6e8a2e673394fff5
+        W2Pos size=12 data=19a318d5e8e0fe8d
+        W2Pos size=12 data=d36d564b5398dee3
+        W2Pos size=12 data=f24e7822bbef4156
+        W2Pos size=12 data=dbf26ccb844d9156
+      W2VrtNorm size=86
+        W2N size=12 data=c1584fcbfe1bfa48
+        W2N size=12 data=afbd424975705727
+        W2N size=12 data=9e1d2474ec67c1a6
+        W2N size=12 data=f9b0c86176ae64e9
+        W2N size=12 data=fa3609631378c6a4
+      W2VrtShd size=106
+        W2VxCol size=12 data=c9e0a70d539fdee3
+        W2VxCol size=12 data=a9758a7d4e66c470
+        W2VxCol size=12 data=68b673ff598b6c96
+        W2VxCol size=12 data=54223ffa362cd18e
+        W2VxCol size=12 data=d89118b791137bb2
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bd4c8601b7df
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=fcab0cf31968ead1
+        W2Tr2 size=48 data=79793f819b1ee5db
+        W2Uq2 size=57 data=df64b5030587d4a0
+    W2Bone2 size=48 head=9 2a67441c8d5df5d3
+      W2BoneTrans size=12 data=5467b0da1d106495
+      W2BoneMesh size=1 data=af63bd4c8601b7df
+    W2Bone2 size=48 head=9 6c795ae8453a4af1
+      W2BoneTrans size=12 data=7faca0b5756de312
+      W2BoneMesh size=1 data=af63bc4c8601b62c
+    W2Ani3 size=514 head=6 1e8c8a9cd8c8dfe6
+      W2CurveStart size=8 data=a8c7f832281a39c5
+      W2CurveEnd size=8 data=0b2d58ee2f147975
+      W2CurveHStart size=8 data=a8c7f832281a39c5
+      W2CurveHEnd size=8 data=0b2d58ee2f147975
+      W2AnmName size=4 data=c92905d14a9421f3
+      W2Kf size=115
+        W2KfOffs size=12 data=5467b0da1d106495
+        W2KfBB size=43
+          W2BBMin size=12 data=dfecb7e673d2e024
+          W2BBMax size=12 data=12b9f5fb37237245
+        W2KfA size=12 data=8bc03e04722f2ef8
+        W2KfA size=12 data=3c5ad960a6043d9e
+      W2Kf size=115
+        W2KfOffs size=12 data=639a2c7aac85d8c2
+        W2KfBB size=43
+          W2BBMin size=12 data=362f93481ef42942
+          W2BBMax size=12 data=8e4809788d4d38d7
+        W2KfA size=12 data=352888f0cf6660c6
+        W2KfA size=12 data=9234945d0a0b9f40
+      W2Kf size=115
+        W2KfOffs size=12 data=d439f46c8a537025
+        W2KfBB size=43
+          W2BBMin size=12 data=3c57cf30fb32d670
+          W2BBMax size=12 data=6550a0b7775ecc21
+        W2KfA size=12 data=3dd1ee2282b703de
+        W2KfA size=12 data=d39d262e37fadd41
+      W2AniV size=16 data=88201fb960ff6465
+      W2AniRM size=1 data=af63bd4c8601b7df
+  W2Moveable size=869 head=1 af639a4c86017c66
+    W2Mesh size=737
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=8 data=f985662556eb5097
+      W2MeshSphere size=37
+        W2SphC size=12 data=0e80a515a5427e7b
+        W2SphR size=8 data=34df82030106eb3c
+      W2BBox size=43
+        W2BBMin size=12 data=4edcd77061d58cfc
+        W2BBMax size=12 data=4a41c55479c41767
+      W2VrtPos size=96
+        W2Pos size=12 data=4e701a7061792cf5
+        W2Pos size=12 data=6ca683922978bd89
+        W2Pos size=12 data=6c0dc6d6f76165c1
+        W2Pos size=12 data=dc97ecae84a56d61
+        W2Pos size=12 data=53560ed726b3b274
+      W2VrtNorm size=86
+        W2N size=12 data=2679ce67a7567ef6
+        W2N size=12 data=25ed9c5fc8d4e800
+        W2N size=12 data=45f052b5ac29c9aa
+        W2N size=12 data=8bfd2f73a5e37f9a
+        W2N size=12 data=b8e32815fb1aa12c
+      W2VrtShd size=106
+        W2VxCol size=12 data=990d30ee4b493625
+        W2VxCol size=12 data=464a5babb09a6546
+        W2VxCol size=12 data=fd73fb6b5dd77ee6
+        W2VxCol size=12 data=78ce1ac22e9bc4e3
+        W2VxCol size=12 data=bc1b93c3c0354b11
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bc4c8601b62c
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=fcab0cf31968ead1
+        W2Tr2 size=48 data=79793f819b1ee5db
+        W2Uq2 size=57 data=df64b5030587d4a0
+    W2Bone2 size=48 head=9 f32d26f2d1dac305
+      W2BoneTrans size=12 data=5467b0da1d106495
+      W2BoneMesh size=1 data=af63bd4c8601b7df
+    W2LuaProps size=44
+      W2LuaProp size=29
+        W2LuaPrN size=4 data=6686fcc6d2c8f0bd
+        W2LuaPrV size=4 data=9a7a059baa52c9cd
+W2Statics size=2503
+  W2Static2 size=1237 head=2 08218d07b4dd0539
+    W2Mesh size=788
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=2 data=09460307b5d5a9f5
+      W2MeshSphere size=37
+        W2SphC size=12 data=8252cbdd6eac1dcc
+        W2SphR size=8 data=c89ba6a92e108ebe
+      W2BBox size=43
+        W2BBMin size=12 data=f9c07fd1b8d81802
+        W2BBMax size=12 data=703e3bc7f51087bc
+      W2VrtPos size=115
+        W2Pos size=12 data=fb7380d1ba49ae35
+        W2Pos size=12 data=54ed7221bcd5bc0e
+        W2Pos size=12 data=5285df1844b44a5e
+        W2Pos size=12 data=dd3dbd01bd298506
+        W2Pos size=12 data=8cb0e8bb0af01b22
+        W2Pos size=12 data=71f13cc7f6821def
+      W2VrtNorm size=103
+        W2N size=12 data=5c2da4c27d13a63f
+        W2N size=12 data=e42d0d813a7ffc6f
+        W2N size=12 data=25a928290ed6ba6d
+        W2N size=12 data=cba271441c649274
+        W2N size=12 data=cadf36087690780c
+        W2N size=12 data=5193b08f62dcab73
+      W2VrtShd size=127
+        W2VxCol size=12 data=c76481736d28871a
+        W2VxCol size=12 data=3623ede584000241
+        W2VxCol size=12 data=849fc6f925105d73
+        W2VxCol size=12 data=f60f4ee8efb548af
+        W2VxCol size=12 data=48f567b7b7c5f1ce
+        W2VxCol size=12 data=7e95825ac017bbfb
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bc4c8601b62c
+      W2MeshVisible size=1 data=af63bc4c8601b62c
+      W2Polys size=193
+        W2Uq2 size=57 data=8da279047b06f6d3
+        W2Tr2 size=48 data=7bda6eeedc2ce02a
+        W2Uq2 size=57 data=dbac3232f6ca0457
+    W2StaticAmbientLight size=2 data=0a44b007b6addce9
+    W2StaticShatter size=1 data=af63bc4c8601b62c
+    W2StaticShatterSound size=1 data=af63ba4c8601b2c6
+    W2StaticLight size=79
+      W2StaticLightPos size=12 data=f5f35990d3f82249
+      W2StaticLightR size=8 data=a8ad083228038d3d
+      W2StaticLightI size=8 data=aacc693229d0e570
+    W2StaticLight size=79
+      W2StaticLightPos size=12 data=25928b8fb29eb55f
+      W2StaticLightR size=8 data=aa95e93229a27c80
+      W2StaticLightI size=8 data=ab1de9322a161618
+    W2StaticVB size=43
+      W2BBMin size=12 data=e7f9e8924c6761c9
+      W2BBMax size=12 data=e15376c8f161ab15
+    W2StaticCB size=43
+      W2BBMin size=12 data=a90a29690c2203e9
+      W2BBMax size=12 data=23e04964df5d0f75
+    W2LuaProps size=45
+      W2LuaProp size=30
+        W2LuaPrN size=5 data=fe31d1c784d29ef4
+        W2LuaPrV size=4 data=5b5c98ef514dbfa5
+  W2Static2 size=1237 head=2 082bbd07b4e5ab4e
+    W2Mesh size=788
+      W2Index size=1 data=af63bd4c8601b7df
+      W2MeshName size=2 data=09460007b5d5a4dc
+      W2MeshSphere size=37
+        W2SphC size=12 data=d63d9517503e7afe
+        W2SphR size=8 data=c89ba6a92e108ebe
+      W2BBox size=43
+        W2BBMin size=12 data=10102ef36763cecd
+        W2BBMax size=12 data=e603ae6ba803331f
+      W2VrtPos size=115
+        W2Pos size=12 data=0e77def366087a15
+        W2Pos size=12 data=29641ed8f8cf840a
+        W2Pos size=12 data=8f4c0bc669d00a0c
+        W2Pos size=12 data=1aa609afe2ce2964
+        W2Pos size=12 data=4a526c946de0f925
+        W2Pos size=12 data=e46bde6ba6a8b7e7
+      W2VrtNorm size=103
+        W2N size=12 data=2dd481e9916d48c0
+        W2N size=12 data=9731dae6e960d1a6
+        W2N size=12 data=d60cf6edef43f1c1
+        W2N size=12 data=2574f55f6f57c0de
+        W2N size=12 data=1ad5954efbb59192
+        W2N size=12 data=d85505dd856570ef
+      W2VrtShd size=127
+        W2VxCol size=12 data=5dba8d6d6c39e6d2
+        W2VxCol size=12 data=c180c8b5223f20c8
+        W2VxCol size=12 data=1f5438f139d80992
+        W2VxCol size=12 data=103903241d7d66ae
+        W2VxCol size=12 data=f89d74492a7ab6d0
+        W2VxCol size=12 data=b043d6225f4b87e4
+      W2VrtWghts size=1 data=af63bd4c8601b7df
+      W2VrtAttr size=1 data=af63bd4c8601b7df
+      W2MeshLightType size=1 data=af63bd4c8601b7df
+      W2MeshVisible size=1 data=af63bd4c8601b7df
+      W2Polys size=193
+        W2Uq2 size=57 data=fcab0cf31968ead1
+        W2Tr2 size=48 data=79793f819b1ee5db
+        W2Uq2 size=57 data=df64b5030587d4a0
+    W2StaticAmbientLight size=2 data=0a44b007b6addce9
+    W2StaticShatter size=1 data=af63bc4c8601b62c
+    W2StaticShatterSound size=1 data=af63ba4c8601b2c6
+    W2StaticLight size=79
+      W2StaticLightPos size=12 data=f5f35990d3f82249
+      W2StaticLightR size=8 data=a8ad083228038d3d
+      W2StaticLightI size=8 data=aacc693229d0e570
+    W2StaticLight size=79
+      W2StaticLightPos size=12 data=25928b8fb29eb55f
+      W2StaticLightR size=8 data=aa95e93229a27c80
+      W2StaticLightI size=8 data=ab1de9322a161618
+    W2StaticVB size=43
+      W2BBMin size=12 data=e7f9e8924c6761c9
+      W2BBMax size=12 data=e15376c8f161ab15
+    W2StaticCB size=43
+      W2BBMin size=12 data=a90a29690c2203e9
+      W2BBMax size=12 data=23e04964df5d0f75
+    W2LuaProps size=45
+      W2LuaProp size=30
+        W2LuaPrN size=5 data=fe31d1c784d29ef4
+        W2LuaPrV size=4 data=5b5c98ef514dbfa5
+W2Metadata size=62
+  W2Timestamp size=8 data=feb4c244b8b299ae
+  W2UserNotes size=24 data=2a6c6ce6dce02049
+W2AnimatedTextureSets size=354
+  W2AnimatedTextureSet size=328
+    W2AnimatedTextureSetName size=12 data=a927354ae8128add
+    W2AnimatedTextureSetType size=1 data=af63bd4c8601b7df
+    W2AnimatedTextureSetFps size=8 data=a85af83227bd67e5
+    W2AnimatedTextureSetUvRotate size=1 data=af63bf4c8601bb45
+    W2AnimatedTextureSetTenUvRotateDirection size=8 data=a8c7f832281a39c5
+    W2AnimatedTextureSetTenUvRotateSpeed size=8 data=aab1693229ba1db8
+    W2Frames size=89
+      W2Frame size=34 data=32fe77058758d3ea
+      W2Frame size=34 data=e48b5faa8b5e4dac
+end at=54355
+save of the loaded wad: the same bytes
