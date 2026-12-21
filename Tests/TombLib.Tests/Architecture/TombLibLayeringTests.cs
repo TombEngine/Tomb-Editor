@@ -28,6 +28,9 @@ public class TombLibLayeringTests
         new("LevelData/Compilers/Collision/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The floor and ceiling shapes that both compilers read from the level model: no renderer, image or drawing types, and no logging; the "
             + "encoders report what they cannot write."),
+        new("LevelData/Compilers/Geometry/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "The room geometry faces and vertices that both compilers make of the level model: no renderer, image or drawing types, and no logging; "
+            + "faces left out are reported through the compiler's progress reporter."),
     ];
 
     private static TombLibSourceScan Scan

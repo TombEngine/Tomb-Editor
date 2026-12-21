@@ -27,8 +27,8 @@ public class RoomVertexMergeTests
 
         var vertices = new List<TombEngineVertex>();
         var merger = new VertexMerger<TombEngineVertex>(vertices, TombEngineRoomVertexComparer.Instance);
-        int firstIndex = LevelCompilerTombEngine.GetOrAddVertex(room, merger, first, s_color, 0);
-        int secondIndex = LevelCompilerTombEngine.GetOrAddVertex(room, merger, second, s_color, 0);
+        int firstIndex = merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, first, s_color, 0));
+        int secondIndex = merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, second, s_color, 0));
 
         Assert.AreNotEqual(firstIndex, secondIndex);
         Assert.AreEqual(2, vertices.Count);
@@ -44,9 +44,9 @@ public class RoomVertexMergeTests
         var vertices = new List<TombEngineVertex>();
         var merger = new VertexMerger<TombEngineVertex>(vertices, TombEngineRoomVertexComparer.Instance);
 
-        int firstIndex = LevelCompilerTombEngine.GetOrAddVertex(room, merger, position, s_color, 0);
-        int secondIndex = LevelCompilerTombEngine.GetOrAddVertex(room, merger, position, s_color, 2);
-        int otherColorIndex = LevelCompilerTombEngine.GetOrAddVertex(room, merger, position, Vector3.One, 0);
+        int firstIndex = merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, position, s_color, 0));
+        int secondIndex = merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, position, s_color, 2));
+        int otherColorIndex = merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, position, Vector3.One, 0));
 
         Assert.AreEqual(firstIndex, secondIndex, "Polygons that share a corner position share the vertex and its normal.");
         Assert.AreNotEqual(firstIndex, otherColorIndex, "A vertex of another color is another vertex.");
@@ -76,20 +76,19 @@ public class RoomVertexMergeTests
     public void ClassicKeepsDistinctVerticesWithEqualHashCodesApart()
     {
         var room = Level.CreateSimpleLevel(TRVersion.Game.TR4).Rooms[0];
-        var template = new List<tr_room_vertex>();
-        LevelCompilerClassicTR.GetOrAddVertex(room, new VertexMerger<tr_room_vertex>(template, ClassicRoomVertexComparer.Instance), Vector3.Zero, s_color);
+        tr_room_vertex template = ClassicRoomGeometryRules.Instance.CreateVertex(room, Vector3.Zero, s_color, 0);
 
         var (first, second) = FindHashCollision(ClassicRoomVertexComparer.Instance, position =>
         {
-            var vertex = template[0];
+            var vertex = template;
             vertex.Position = new tr_vertex((short)position.X, (short)-(position.Y + room.WorldPos.Y), (short)position.Z);
             return vertex;
         });
 
         var vertices = new List<tr_room_vertex>();
         var merger = new VertexMerger<tr_room_vertex>(vertices, ClassicRoomVertexComparer.Instance);
-        int firstIndex = LevelCompilerClassicTR.GetOrAddVertex(room, merger, first, s_color);
-        int secondIndex = LevelCompilerClassicTR.GetOrAddVertex(room, merger, second, s_color);
+        int firstIndex = merger.GetOrAdd(ClassicRoomGeometryRules.Instance.CreateVertex(room, first, s_color, 0));
+        int secondIndex = merger.GetOrAdd(ClassicRoomGeometryRules.Instance.CreateVertex(room, second, s_color, 0));
 
         Assert.AreNotEqual(firstIndex, secondIndex);
         Assert.AreEqual(2, vertices.Count);
@@ -105,9 +104,9 @@ public class RoomVertexMergeTests
         var merger = new VertexMerger<tr_room_vertex>(vertices, ClassicRoomVertexComparer.Instance);
 
         for (int i = 0; i < positions.Count; i++)
-            LevelCompilerClassicTR.GetOrAddVertex(room, merger, positions[i], colors[i]);
+            merger.GetOrAdd(ClassicRoomGeometryRules.Instance.CreateVertex(room, positions[i], colors[i], 0));
 
-        int otherColorIndex = LevelCompilerClassicTR.GetOrAddVertex(room, merger, positions[0], Vector3.Zero);
+        int otherColorIndex = merger.GetOrAdd(ClassicRoomGeometryRules.Instance.CreateVertex(room, positions[0], Vector3.Zero, 0));
 
         Assert.AreNotEqual(Vector3.Zero, colors[0], "The ambient light keeps every room color above black.");
         Assert.AreEqual(positions.Distinct().Count() + 1, vertices.Count);
@@ -122,7 +121,7 @@ public class RoomVertexMergeTests
         var merger = new VertexMerger<TombEngineVertex>(vertices, TombEngineRoomVertexComparer.Instance);
 
         for (int i = 0; i < positions.Count; i++)
-            LevelCompilerTombEngine.GetOrAddVertex(room, merger, positions[i], colors[i], i % 3);
+            merger.GetOrAdd(TombEngineRoomGeometryRules.Instance.CreateVertex(room, positions[i], colors[i], i % 3));
 
         return vertices.Select(vertex => (vertex.Position, vertex.Color)).ToList();
     }

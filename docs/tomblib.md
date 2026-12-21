@@ -63,7 +63,9 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   output goldens byte for byte unchanged; each real difference is a named point of a small rules object (as
   `PathfindingRules` is for the pathfinding). How both read the floor and ceiling of a sector (`RoomSectorShape`, with
   `SectorShapeRules`) is in `LevelData/Compilers/Collision/`, with no renderer, drawing or logging code; the floor data
-  words and the collision planes each engine writes from it stay in its compiler.
+  words and the collision planes each engine writes from it stay in its compiler. Which faces of a room's own geometry
+  they write and how their corners become merged vertices (`RoomGeometryFaces`, `RoomVertexMerger`, with
+  `RoomGeometryRules`) is in `LevelData/Compilers/Geometry/`, under the same rules; the polygons stay in each compiler.
 - **`Utils/`** takes only pure files that name no other TombLib type.
 - **No new members** on `Room`, `Level` or `LevelSettings` that reference compiler or renderer types. A method of a data
   type that needs a higher library becomes an extension method in that library, in the namespace of its folder (for

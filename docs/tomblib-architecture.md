@@ -712,6 +712,15 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 4. **Rooms** (`Rooms.cs` and `TombEngine/Rooms.cs`, about 58% alike): the vertex merge (`GetOrAddVertex` over
    `Geometry/VertexMerger`) and the portal shading (`MatchDoorShades` with `FindConnectedRooms`). The open PR #1210
    (portal shade interpolation) changes both copies, so it lands, or is ported, before this step.
+   Status: the vertex merge is shared (CS-4); the portal shading stays per engine. `Geometry/RoomGeometryFaces` walks
+   the faces of a room's own geometry that both compilers write (the faces left out with their warnings, the corner
+   order, the front and back textures), `Geometry/RoomVertexMerger` adds their corners through `VertexMerger`, and
+   `Geometry/RoomGeometryRules` names the differences: the vertex type and how a point becomes one, the comparer and the
+   texture span (256 or 1024 pixels). `RoomGeometryStatistics` uses the same walk. A golden of the room vertices with
+   exact float bits came first. PR #1210 was not ported: its edge test drops the vertices of the rooms whose portal lies
+   one unit off the plane where the rooms meet (negative-side wall portals, ceiling portals), so every portal between
+   rooms of other light gets a seam (`PortalShadeMatchTests`); the shading stays per engine until the owner decides on
+   it. `FindConnectedRooms` had no caller in either compiler and is deleted.
 5. **Texture and sprite packing**: `Util/TexInfoManager.cs` and `TombEngine/TombEngineTexInfoManager.cs` (about 43%
    alike), `Util/SpriteAllocator.cs` and `TombEngine/TombEngineSpriteAllocator.cs` (about 49%).
 6. **The compile driver**: `LevelCompilerClassicTR` and `LevelCompilerTombEngine` (about 51% alike): the order of the
