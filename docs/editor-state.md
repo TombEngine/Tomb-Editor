@@ -4,16 +4,16 @@ Scope: `TombEditor/Editor.cs` (1,775 lines), the god object reached through `Edi
 the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
 Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection (A and B, section 3,
-`TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`) and the notifications (G,
-`TombEditor.Core/Notifications`, app-wide) are built, all forwarded by `TombEditor/Editor.Forwarding.cs`; the other
-slices are design.
+`TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`), the notifications (G,
+`TombEditor.Core/Notifications`, app-wide) and the mode and tool (D, `TombEditor.Core/Modes`, app-wide) are built, all
+forwarded by `TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the other slices are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
 ## 0. What already exists (build on it)
 
 - Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
-  `IEditorMode` (mode, tool, action, fly mode, camera requests), `IUndoService`,
+  `IEditorMode` (fly mode, camera requests; the mode, tool and action left it for `IModeService`), `IUndoService`,
   `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left it for `INotificationService`).
   They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
   camera request). They are the facade during the move, not the target.
@@ -47,7 +47,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by GeometryLegacyCommands.cs) | 132/22 (Command.cs 25, Panel3DMouseUp 22, EditorActions 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
 | B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088; moved: `ISelectionService` (rooms, object and the sectors of A in one state), Editor forwards; the previous-room index, the level checks and `LastSelectedRoom` stay in the bridge | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
 | C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `LastUsedPaletteColor` 862; moved: `IPickService`, Editor forwards; the level check of the bookmark stays in the forwarder | 53/10, 21/8, 7/3, 23/6 |
-| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level) | Mode 50/14, Tool 182/27, Action 19/8 |
+| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level); moved: `IModeService` (app-wide: mode, tool, action, split; the reactions of a mode switch and a tool change run in it before its message), Editor forwards; the relight of a switch to the lighting mode stays in the bridge (K), the `Level` setter ends the action before the session changes; `ObjectBrushSettingsChange` stays (a notice of settings, not state) | Mode 50/14, Tool 182/27, Action 19/8 |
 | E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897) | CameraPreviewMode 30/13, FlyMode 13/6 |
 | F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
 | G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
@@ -174,7 +174,7 @@ Whether an object or a room belongs to the level, the previous-room index and th
 
 The other picks of a level (C: the texture to apply, the chosen items, the bookmark, the palette color last used) are
 `IPickService` (TombEditor.Core/Picks), scoped the same way with one message per pick; the level check of the
-bookmark stays in Editor's forwarder. `HighlightedSplit` is not level state and moves with D.
+bookmark stays in Editor's forwarder. `HighlightedSplit` is not level state and moved with D.
 
 Registration: in a Core extension `AddLevelSessionServices` (section 4), `services.TryAddScoped<ISelectionService,
 SelectionService>()` and `TryAddScoped<IPickService, PickService>()`; `AddTombEditor` calls it. TryAdd lets a test
@@ -232,7 +232,7 @@ the host, so the old session stays). Replace order: build the new session, set `
 | command host, command catalog, key bindings, palette | selection (A, B, C), flyby sequence pick, bookmark |
 | agent bridge host, agent switch and guard | undo history (instances reference the level's rooms) |
 | messenger, dialogs, message service | camera and view state, statistics, lighting jobs |
-| mode and tool (persist across levels via configuration) | render caches keyed by rooms/textures of the level |
+| mode, tool, action and highlighted split (the tools persist through the settings) | render caches keyed by rooms/textures of the level |
 | clipboard (copying between levels is a real workflow) | the "backed up" flag of the agent session backup, keyed by session Id (the backup service stays app-wide) |
 | autosave timer (it saves `Current`) | sector coloring info if it holds level data (decide when E moves) |
 
@@ -247,14 +247,15 @@ Rules:
 - App-wide components resolve session services at their entry point only (one line per command run or per rebind on
   `LevelSessionChangedMessage`); everything below is constructor-injected. Long-lived views (Panel3D, dock panels)
   rebind on that message; their view models are made per session by a factory and disposed with it (TombIDE pattern).
-- Editor during the move takes `ILevelSessionHost`, `IMessenger` and `INotificationService` by constructor (Program.cs
-  passes the container's, the existing `new Editor(sync, config, level)` overloads build a small Core container so
-  fixtures do not change). Such an editor holds its level in a host of its own: a test that pairs it with a container
-  (`AddTombEditor(() => editor)`) and runs app-wide code that reads the session or posts notifications through that
-  container must build the editor over the container's three services instead, as the program does: build the
-  container first, then `new Editor(sync, config, level, provider.GetRequiredService<ILevelSessionHost>(),
-  provider.GetRequiredService<IMessenger>(), provider.GetRequiredService<INotificationService>())`, and dispose the
-  editor before the container (`SurfaceRig` and `EditorForwardingTests` do this).
+- Editor during the move takes `EditorServices` by constructor (`ILevelSessionHost`, `IMessenger`,
+  `INotificationService` and `IModeService`; Program.cs passes `EditorServices.From(provider)`, the existing
+  `new Editor(sync, settings, level)` overloads build a small Core container over the given settings so fixtures do
+  not change). Such an editor holds its level and its mode in a container of its own: a test that pairs it with a
+  container (`AddTombEditor(() => editor)`) and runs app-wide code that reads the session, the mode or posts
+  notifications through that container must build the editor over the container's services instead, as the program
+  does: register the editor's settings, build the container first, then `new Editor(sync, settings, level,
+  EditorServices.From(provider))`, and dispose the editor before the container (`SurfaceRig` and
+  `EditorForwardingTests` do this).
 - A service of a session that needs its level takes `LevelSession` by constructor; the scope resolves it (the host
   fills the scope's slot before anything is resolved from it). The root resolves no session.
   The `Level` setter calls `Open(value)`, followed by its remaining legacy resets and events; `Level` and
@@ -279,7 +280,10 @@ Rules:
 4. H, configuration (76 files, mostly reads); its reactions (1259-1299) become recipients in their own slices. Before
    D, which persists the last tool into the configuration. Done: the readers use `ISettings` and the configuration
    object is gone (section 1, row H).
-5. D, mode, tool, action, `HighlightedSplit`: coupled to A, H and lighting; do it after them.
+5. D, mode, tool, action, `HighlightedSplit`: coupled to A, H and lighting; do it after them. Done: `IModeService`
+   (section 1, row D) is app-wide, and the reactions of the internal handler (clear the message, discard the sectors,
+   restore and remember the tool, end the highlight) run in it before it sends its message, so the legacy views still
+   hear the switch after them.
 6. E + F, camera/view and shell requests: one-way requests to Panel3D and the main window; request services
    (`ICameraRequests`, shell-owned `IShellCommands`), not bus messages.
 7. I, undo: `EditorUndoManager` takes Editor and is used by 26 files; move it after the state it restores.
