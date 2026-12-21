@@ -451,6 +451,7 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_Rendering3D_SelectObjectsInAnyRoom", "Rendering3D_SelectObjectsInAnyRoom"),
                     Bool("Opt_Rendering3D_AutoswitchCurrentRoom", "Rendering3D_AutoswitchCurrentRoom"),
                     Bool("Opt_Rendering3D_SelectSplitSectorHalves", "Rendering3D_SelectSplitSectorHalves"),
+                    Bool("Opt_Editor_RaiseConnectedDiagonalHalves", "Editor_RaiseConnectedDiagonalHalves"),
                     Bool("Opt_Rendering3D_AutoBookmarkSelectedObject", "Rendering3D_AutoBookmarkSelectedObject"),
                     Bool("Opt_Rendering3D_UseRoomEditorDirections", "Rendering3D_UseRoomEditorDirections"),
                     Bool("Opt_Rendering3D_UseSpritesForServiceObjects", "Rendering3D_UseSpritesForServiceObjects"),

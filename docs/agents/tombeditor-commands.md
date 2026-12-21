@@ -2467,7 +2467,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 
 **Raise or lower sectors**. Action, recommended: Auto runs it without asking.
 
-Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge or a corner of the area, or moves only one diagonal half of split sectors (halves). An amount of zero is refused. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.
+Raises or lowers a surface of the sectors of an area of a room by an amount in units, as the raise and lower keys do. Optionally smooths the edges into the sectors around, changes only an edge or a corner of the area, or moves only one diagonal half of split sectors (halves). With the option to raise connected diagonal halves with the selection on (the default), a raise of the whole floor (qa) or ceiling (ws) of more than one sector, without smooth and oppositeDiagonal, also moves the diagonal halves of the split sectors held whole that meet a sector of the selection at the same heights, so diagonal steps and the open halves of diagonal walls follow the area instead of tearing from it; a step half that would pass its other half moves with the whole sector. An amount of zero is refused. The edit follows the portals: the sectors of connected rooms that share the edited edges change too, and a smooth edit can change the adjoining rooms. All of it is one undo step.
 
 **Arguments**
 

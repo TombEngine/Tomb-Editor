@@ -1,6 +1,6 @@
 # Independent diagonal halves for sector floors and ceilings: design
 
-Status: design proposal for after the agent work (see [agents.md](agents.md)). Phase 1 of section 10 (the model) is built: `SurfaceHalf`, `DiagonalSplitExtensions` and the step half API of `SectorSurface` (TombLib/TombLib.Data/LevelData), the `FixHeight` clamp, `Transform`, the clipboard and the PRJ2 chunks; NOTES-P3P-1.md lists where the API differs from the sketch in section 4. Phases 2-6 are not built. Paths are relative to the repository root unless noted. TEN = the TombEngine source, TRX = the LostArtefacts TRX source. Line numbers are from when this was written.
+Status: design proposal for after the agent work (see [agents.md](agents.md)). Phase 1 of section 10 (the model) is built: `SurfaceHalf`, `DiagonalSplitExtensions` and the step half API of `SectorSurface` (TombLib/TombLib.Data/LevelData), the `FixHeight` clamp, `Transform`, the clipboard and the PRJ2 chunks; NOTES-P3P-1.md lists where the API differs from the sketch in section 4. The smart raise of section 12 is built: `ConnectedHalvesPlan` (TombLib/TombLib.Data/LevelData/SectorEditing) plans the whole-face raise of keys, drags and `geometry.raise`, behind the option `Editor_RaiseConnectedDiagonalHalves` (on by default); NOTES-P3P-SR.md lists how it reads the open points of the rule. Phases 2-6 are not built. Paths are relative to the repository root unless noted. TEN = the TombEngine source, TRX = the LostArtefacts TRX source. Line numbers are from when this was written.
 
 ## 1. Summary
 
