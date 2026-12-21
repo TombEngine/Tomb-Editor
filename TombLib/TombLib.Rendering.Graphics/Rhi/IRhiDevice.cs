@@ -112,7 +112,7 @@ public interface IRhiDevice : IDisposable
     /// <summary>Reuses the pass attachments and returns tightly packed frames in draw order.</summary>
     void DrawAndReadFrames(in PassDesc pass, int count, Action<ICommandList, int> draw, Span<byte> destination)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
         int stride = checked(pass.ViewportWidth * pass.ViewportHeight * 4);
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, checked(stride * count));
         var target = pass.ResolveAttachment.IsValid ? pass.ResolveAttachment : pass.ColorAttachments[0];

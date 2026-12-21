@@ -297,6 +297,33 @@ public class RenderSurfaceTests
     [DataRow(RhiBackendKind.DirectX11)]
     [DataRow(RhiBackendKind.OpenGL)]
     [DataRow(RhiBackendKind.Vulkan)]
+    public void InvalidThumbnailRequestsLeaveAnActiveFrameIntact(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using var device = CreateHeadlessDevice(backend);
+        using var viewport = new OffscreenSurface(device, 32, 32);
+        using var thumbnail = new OffscreenSurface(device, 16, 16);
+        var buffer = new byte[16 * 16 * 4 - 1];
+        var pixels = viewport.Draw(Vector4.One, _ =>
+        {
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                thumbnail.Draw(Vector4.Zero, commands => Assert.Fail(), buffer));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                thumbnail.DrawBatch(Vector4.Zero, 0, (_, _) => Assert.Fail(), buffer));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() =>
+                thumbnail.DrawBatch(Vector4.Zero, 2, (_, _) => Assert.Fail(), buffer));
+        });
+
+        Assert.IsFalse(pixels.AsSpan().ContainsAnyExcept(byte.MaxValue));
+    }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    [DataRow(RhiBackendKind.Vulkan)]
     public void InvalidBufferWritesLeaveTheNextUploadUsable(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
