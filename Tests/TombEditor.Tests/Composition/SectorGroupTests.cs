@@ -1,8 +1,6 @@
 using CharacterizationRunner = TombEditor.Tests.Characterization.CommandRunner;
-using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Globalization;
-using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
@@ -115,44 +113,16 @@ public class SectorGroupTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            // Other groups are registered too; this test checks the two of the Geometry and Sectors commands.
-            var groups = rig.Services.GetServices<ICommandGroup>().Where(static group => group is GeometryCommandContributor or SectorsCommandContributor).ToArray();
-            string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             // The Sectors group claims the commands of the selected portal too: the toggle of its classic mirror, typed Rooms, and the three settings of its opacity, typed Textures.
-            string[] portal = ["ToggleClassicPortalMirror", "ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2"];
-            CommandObj[] expected = [.. CommandHandler.Commands.Where(command => command.Type is CommandType.Geometry or CommandType.Sectors || portal.Contains(command.Name))];
+            string[] portal = ["ToggleClassicPortalMirror", .. SectorsCommandContributor.PortalOpacityCommandIds];
+            string[] geometry = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Geometry).Select(static command => command.Name)];
+            string[] sectors = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Sectors).Select(static command => command.Name)];
 
-            Assert.AreEqual(2, groups.Length);
-            Assert.AreEqual(70, expected.Count(static command => command.Type == CommandType.Geometry));
-            Assert.AreEqual(17, expected.Count(static command => command.Type == CommandType.Sectors));
-            CollectionAssert.IsSubsetOf(portal, groups.OfType<SectorsCommandContributor>().Single().ClaimedIds.ToArray());
-            CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
-
-            foreach (CommandObj command in expected)
-            {
-                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(command.Name, out CommandDescriptor? descriptor), command.Name);
-                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, command.Name);
-                Assert.AreEqual(command.FriendlyName, descriptor.Title, command.Name);
-                Assert.AreEqual(command.Type.ToString(), descriptor.Category, command.Name);
-                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
-                Assert.IsTrue(descriptor.IsSupported(), command.Name);
-            }
+            Assert.AreEqual(70, geometry.Length);
+            Assert.AreEqual(17, sectors.Length);
+            LegacyClaim.Verify<GeometryCommandContributor>(rig, geometry);
+            LegacyClaim.Verify<SectorsCommandContributor>(rig, [.. sectors, .. portal]);
         });
-    }
-
-    [TestMethod]
-    public void TheEntryOfEveryLegacyCommandOfTheGroupsIsOneCallOfItsLegacyCommands()
-    {
-        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
-
-        foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors))
-        {
-            string legacyCommands = command.Type == CommandType.Geometry ? nameof(GeometryLegacyCommands) : nameof(SectorLegacyCommands);
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\." + command.Type + ", args => (?<body>[^\n]*)\\);\n");
-
-            Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
-            StringAssert.StartsWith(match.Groups["body"].Value, legacyCommands + ".", command.Name);
-        }
     }
 
     [TestMethod]

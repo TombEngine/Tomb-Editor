@@ -27,8 +27,8 @@ public sealed class GodFileRatchetTests
     // The ceilings, keyed "file: measure". Lower one when its measure drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor/Command.cs: lines"] = 420,
-        ["TombEditor/Command.cs: AddCommand entries"] = 115,
+        ["TombEditor/Command.cs: lines"] = 194,
+        ["TombEditor/Command.cs: AddCommand entries"] = 0,
         ["TombEditor/EditorActions.cs: lines"] = 4238,
         ["TombEditor/EditorActions.cs: methods"] = 156,
     };
