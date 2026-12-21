@@ -42,19 +42,6 @@ internal static class VkMapping
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unmapped format"),
     };
 
-    public static int BytesPerPixel(RhiFormat format) => format switch
-    {
-        RhiFormat.R8G8B8A8_UNorm or RhiFormat.R8G8B8A8_UNorm_SRgb or RhiFormat.B8G8R8A8_UNorm
-            or RhiFormat.R8G8B8A8_UInt or RhiFormat.R32_UInt or RhiFormat.R32_Float
-            or RhiFormat.R16G16_UNorm or RhiFormat.R16G16_Float                                   => 4,
-        RhiFormat.R16G16B16A16_Float or RhiFormat.R16G16B16A16_UNorm or RhiFormat.R32G32_Float     => 8,
-        RhiFormat.R32G32B32_Float                                                                 => 12,
-        RhiFormat.R32G32B32A32_Float                                                              => 16,
-        RhiFormat.D24_UNorm_S8_UInt                                                               => 4,
-        RhiFormat.D32_Float                                                                       => 4,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "BytesPerPixel undefined"),
-    };
-
     public static bool IsDepthFormat(RhiFormat format) =>
         format == RhiFormat.D24_UNorm_S8_UInt || format == RhiFormat.D32_Float;
 

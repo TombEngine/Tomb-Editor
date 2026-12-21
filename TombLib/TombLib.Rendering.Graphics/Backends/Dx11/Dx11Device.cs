@@ -275,7 +275,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
             MiscFlags      = miscFlags,
         };
 
-        int pitch = initialData.IsEmpty ? 0 : checked(desc.Width * BytesPerPixelOf(desc.Format));
+        int pitch = initialData.IsEmpty ? 0 : checked(desc.Width * TextureUpload.BytesPerPixel(desc.Format));
         ArgumentOutOfRangeException.ThrowIfLessThan(initialData.Length, checked(pitch * desc.Height));
 
         // D3D11 expects one initializer per subresource. The RHI supplies only layer zero, mip zero.
@@ -360,6 +360,9 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
                               int rowPitchBytes, ReadOnlySpan<byte> data)
     {
         var texture = Textures[handle.Id];
+        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers,
+            TextureUpload.BytesPerPixel(texture.Format), subresource, x, y, width, height, rowPitchBytes, data);
+
         var box = new DX.Box
         {
             Left   = (uint)x,
@@ -429,7 +432,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
             return;
         }
 
-        int pitch = texture.Width * BytesPerPixelOf(texture.Format);
+        int pitch = texture.Width * TextureUpload.BytesPerPixel(texture.Format);
         var zeros = new byte[checked(pitch * texture.Height)];
 
         for (int i = firstLayer; i < texture.ArrayLayers; i++)
@@ -445,7 +448,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
     public void ReadTextureLayer(TextureHandle handle, int layer, Span<byte> pixels)
     {
         var texture       = Textures[handle.Id];
-        int bytesPerPixel = BytesPerPixelOf(texture.Format);
+        int bytesPerPixel = TextureUpload.BytesPerPixel(texture.Format);
         int rowBytes      = texture.Width * bytesPerPixel;
         ArgumentOutOfRangeException.ThrowIfLessThan(pixels.Length, checked(rowBytes * texture.Height));
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)layer, (uint)texture.ArrayLayers);
@@ -569,14 +572,4 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
     internal Dx11Sampler   GetSampler(SamplerHandle handle)     => Samplers[handle.Id];
     internal Dx11Pipeline  GetPipeline(PipelineHandle handle)   => Pipelines[handle.Id];
     internal Dx11Swapchain GetSwapchain(SwapchainHandle handle) => Swapchains[handle.Id];
-
-    private static int BytesPerPixelOf(Format format) => format switch
-    {
-        Format.R8G8B8A8_UNorm or Format.R8G8B8A8_UNorm_SRgb or Format.B8G8R8A8_UNorm
-            or Format.R8G8B8A8_UInt or Format.R32_UInt or Format.R32_Float        => 4,
-        Format.R16G16B16A16_Float or Format.R16G16B16A16_UNorm or Format.R32G32_Float => 8,
-        Format.R32G32B32_Float                                                       => 12,
-        Format.R32G32B32A32_Float                                                    => 16,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "BytesPerPixel undefined for this format"),
-    };
 }

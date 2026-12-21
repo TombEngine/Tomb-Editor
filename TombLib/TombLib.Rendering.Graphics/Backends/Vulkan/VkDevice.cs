@@ -794,7 +794,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Height);
 
-        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * VkMapping.BytesPerPixel(desc.Format)))
+        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * TextureUpload.BytesPerPixel(desc.Format)))
             throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
 
         bool hasColor  = (desc.BindFlags & TextureBindFlags.RenderTarget)   != 0;
@@ -856,7 +856,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             if (!initialData.IsEmpty)
             {
                 UploadTexture(textureRes, 0, 0, 0, desc.Width, desc.Height,
-                    checked(desc.Width * VkMapping.BytesPerPixel(desc.Format)), initialData);
+                    checked(desc.Width * TextureUpload.BytesPerPixel(desc.Format)), initialData);
             }
             else if (hasShader)
             {

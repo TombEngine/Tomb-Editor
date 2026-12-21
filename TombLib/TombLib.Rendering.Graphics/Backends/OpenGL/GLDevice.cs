@@ -417,6 +417,12 @@ public unsafe sealed partial class GLDevice : IRhiDevice
 
     public TextureHandle CreateTexture(in TextureDesc desc, ReadOnlySpan<byte> initialData)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Height);
+
+        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * TextureUpload.BytesPerPixel(desc.Format)))
+            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+
         var (internalFormat, pixelFormat, pixelType) = GLMapping.ToGl(desc.Format);
         int mipLevels   = Math.Max(1, desc.MipLevels);
         int arrayLayers = Math.Max(1, desc.ArrayLayers);
@@ -493,32 +499,49 @@ public unsafe sealed partial class GLDevice : IRhiDevice
         var texture = Textures[handle.Id];
         var (_, pixelFormat, pixelType) = GLMapping.ToGl(texture.Format);
 
-        // DX-style subresource = mip + layer * mipLevels.
-        int mipLevels   = Math.Max(1, texture.MipLevels);
-        int mipIndex    = subresource % mipLevels;
-        int layerIndex  = subresource / mipLevels;
+        int bytesPerPixel = TextureUpload.BytesPerPixel(texture.Format);
+        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers,
+            bytesPerPixel, subresource, x, y, width, height, rowPitchBytes, data);
+        int mip = subresource % texture.MipLevels;
+        int layer = subresource / texture.MipLevels;
 
-        // GL specifies the source row stride via GL_UNPACK_ROW_LENGTH (in pixels).
-        int bytesPerPixel = BytesPerPixelOf(texture.Format);
-        Gl.PixelStore(PixelStoreParameter.UnpackRowLength, rowPitchBytes / bytesPerPixel);
-        try
+        void Upload(byte* source, int top, int rows)
         {
-            fixed (byte* src = data)
+            if (texture.IsArray)
+                Gl.TextureSubImage3D(texture.Handle, mip, x, top, layer, (uint)width, (uint)rows, 1, pixelFormat, pixelType, source);
+            else
+                Gl.TextureSubImage2D(texture.Handle, mip, x, top, (uint)width, (uint)rows, pixelFormat, pixelType, source);
+        }
+
+        fixed (byte* source = data)
+        {
+            // GL_UNPACK_ROW_LENGTH can only express whole pixels.
+            if (rowPitchBytes % bytesPerPixel != 0)
             {
-                if (texture.IsArray)
-                    Gl.TextureSubImage3D(texture.Handle, mipIndex, x, y, layerIndex,
-                                         (uint)width, (uint)height, 1, pixelFormat, pixelType, src);
-                else
-                    Gl.TextureSubImage2D(texture.Handle, mipIndex, x, y, (uint)width, (uint)height,
-                                         pixelFormat, pixelType, src);
+                for (int row = 0; row < height; row++)
+                    Upload(source + row * rowPitchBytes, y + row, 1);
+
+                return;
+            }
+
+            if (rowPitchBytes / bytesPerPixel == width)
+            {
+                Upload(source, y, height);
+                return;
+            }
+
+            Gl.PixelStore(PixelStoreParameter.UnpackRowLength, rowPitchBytes / bytesPerPixel);
+
+            try
+            {
+                Upload(source, y, height);
+            }
+            finally
+            {
+                Gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
             }
         }
-        finally
-        {
-            Gl.PixelStore(PixelStoreParameter.UnpackRowLength, 0);
-        }
     }
-
     public void CopyTextureLayers(TextureHandle source, TextureHandle destination)
     {
         var src = Textures[source.Id];
@@ -540,7 +563,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
     {
         var texture = Textures[handle.Id];
         var (_, format, type) = GLMapping.ToGl(texture.Format);
-        int size = checked(texture.Width * texture.Height * BytesPerPixelOf(texture.Format));
+        int size = checked(texture.Width * texture.Height * TextureUpload.BytesPerPixel(texture.Format));
         ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, size);
 
         fixed (byte* pixels = destination)
@@ -555,7 +578,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
         Submit(commands);
         ReadTextureLayer(handle, 0, destination);
         var texture = Textures[handle.Id];
-        int stride = texture.Width * BytesPerPixelOf(texture.Format);
+        int stride = texture.Width * TextureUpload.BytesPerPixel(texture.Format);
         Span<byte> buffer = new byte[stride];
 
         for (int y = 0; y < texture.Height / 2; y++)
@@ -575,18 +598,6 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             if (texture.Handle != 0)            Gl.DeleteTexture(texture.Handle);
         }
     }
-
-    private static int BytesPerPixelOf(RhiFormat format) => format switch
-    {
-        RhiFormat.R8G8B8A8_UNorm or RhiFormat.R8G8B8A8_UNorm_SRgb or RhiFormat.B8G8R8A8_UNorm
-            or RhiFormat.R8G8B8A8_UInt or RhiFormat.R32_UInt or RhiFormat.R32_Float
-            or RhiFormat.R16G16_UNorm or RhiFormat.R16G16_Float
-            or RhiFormat.D24_UNorm_S8_UInt or RhiFormat.D32_Float                                 => 4,
-        RhiFormat.R16G16B16A16_Float or RhiFormat.R16G16B16A16_UNorm or RhiFormat.R32G32_Float     => 8,
-        RhiFormat.R32G32B32_Float                                                                 => 12,
-        RhiFormat.R32G32B32A32_Float                                                              => 16,
-        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "BytesPerPixel undefined"),
-    };
 
     // =============================================================== Samplers
 

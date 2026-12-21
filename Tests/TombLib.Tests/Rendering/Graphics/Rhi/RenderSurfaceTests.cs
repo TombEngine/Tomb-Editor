@@ -283,6 +283,40 @@ public class RenderSurfaceTests
     [TestCategory("Graphics")]
     [DataRow(RhiBackendKind.DirectX11)]
     [DataRow(RhiBackendKind.OpenGL)]
+    [DataRow(RhiBackendKind.Vulkan)]
+    public void TextureUploadSkipsBytePaddingBetweenRows(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using IRhiDevice device = backend switch
+        {
+            RhiBackendKind.DirectX11 => new Dx11Device(),
+            RhiBackendKind.OpenGL => new GLDevice(),
+            _ => new VkDevice(WindowSystem.Headless)
+        };
+        var texture = device.CreateTexture(new TextureDesc(TextureKind.Texture2DArray, 1, 3,
+            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: 2), []);
+
+        try
+        {
+            byte[] padded = [1, 2, 3, 4, 99, 5, 6, 7, 8, 99, 9, 10, 11, 12];
+            Assert.ThrowsException<ArgumentException>(() => device.UpdateTexture(texture, 1, 0, 0, 1, 3, 5, padded.AsSpan(0, 13)));
+            device.UpdateTexture(texture, 1, 0, 0, 1, 3, 5, padded);
+            var result = new byte[12];
+            device.ReadTextureLayer(texture, 1, result);
+            CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 }, result);
+        }
+        finally
+        {
+            device.Destroy(texture);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
     public void ClearingNewAtlasLayersPreservesInitialPixels(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
