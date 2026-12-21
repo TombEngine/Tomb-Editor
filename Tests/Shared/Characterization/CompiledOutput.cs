@@ -159,7 +159,7 @@ public sealed class CompiledOutput
                 + Flag(material.IsAmbientOcclusionMapFound) + Flag(material.IsRoughnessMapFound) + Flag(material.IsSpecularMapFound) + Flag(material.IsEmissiveMapFound));
         }
 
-        text.AppendLine("lua property script: " + Invariant.I(script.Key) + " " + TextChecksum.OfLines(script.Value.Split('\n')));
+        text.AppendLine("lua property script: " + Invariant.I(script.Key) + " " + LuaScriptSummary(script.Value));
         WriteSoundMap(text, compiler);
 
         return text.ToString();
@@ -167,6 +167,15 @@ public sealed class CompiledOutput
 
     private static string Flag(bool value)
         => value ? "1" : "0";
+
+    // The checksum covers the text of the lines, so it is the same whichever line ending the script has; a script whose lines end with CR LF says so apart, so a
+    // change of the line ending shows as that and not as a change of the text.
+    private static string LuaScriptSummary(string script)
+    {
+        string checksum = TextChecksum.OfLines(script.Split('\n').Select(static line => line.TrimEnd('\r')));
+
+        return script.Contains('\r') ? checksum + " ends=CRLF" : checksum;
+    }
 
     // Every compiled room in the order of the file: its fields, a list as a count and a checksum, and its portals in full.
     private static void WriteRooms(StringBuilder text, IEnumerable<Room> rooms, IDictionary tempRooms)
