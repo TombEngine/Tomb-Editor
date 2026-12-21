@@ -714,6 +714,16 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    (portal shade interpolation) changes both copies, so it lands, or is ported, before this step.
 5. **Texture and sprite packing**: `Util/TexInfoManager.cs` and `TombEngine/TombEngineTexInfoManager.cs` (about 43%
    alike), `Util/SpriteAllocator.cs` and `TombEngine/TombEngineSpriteAllocator.cs` (about 49%).
+   Status: done (CS-5). `LevelData/Compilers/TexturePacking/` holds what both do alike: the padding fitted to a tile
+   (`PagePadding`), first-fit pages (`PagePacker`), the atlas that grows by 256 pixels (`GrowingAtlas`), the edge pixels
+   repeated into the padding (`EdgePadding`), the lookup of a texture info at any turn of the corners and the turn of the
+   face (`TexInfoLookupRules.FindRotation`, `FaceCorners`), the ten shapes of an animation that the lookup knows
+   (`AnimatedTextureVariations`), the child areas of a parent (`ChildTextureArea`), the alpha scan (`TextureAlpha`) and
+   one `SpriteAllocator`. The named differences: `SpritePackingRules` (classic pages of 256 pixels, unpadded; one padded
+   TombEngine atlas) and `TexInfoLookupRules` (how close two corners must be). The parent areas, their keys and merges,
+   the texture info formats, the pages with bump maps and the atlases with normal and material maps stay per engine.
+   Goldens of the packing with padding, overflowing pages, animations and sprites (`TexturePackingGoldenTests`) came
+   first; the animated UV pages of the classic compiler (GDI+) have a golden per platform.
 6. **The compile driver**: `LevelCompilerClassicTR` and `LevelCompilerTombEngine` (about 51% alike): the order of the
    steps, the rooms reachable through portals, the sound sources, the cameras and the sinks (the follow-up table of
    [pathfinding.md](pathfinding.md) gives the copies with their lines).
