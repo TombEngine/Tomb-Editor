@@ -1,6 +1,5 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
@@ -20,8 +19,6 @@ using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
-using TombEditor.Notifications;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.NG;
 using TombLib.Theming.Wpf;
@@ -128,8 +125,7 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using (var editor = new Editor(synchronizationContext, settingsHost.Settings, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
-                ServiceLocator.ResolveService<INotificationService>()))
+            using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
             {
                 settingsWatcher.Attach(editor);
 

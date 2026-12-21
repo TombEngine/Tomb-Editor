@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TombEditor.Composition;
+using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -14,12 +15,13 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The selection and the picks, which the level session holds, and the notifications, which the program holds, as the editor still shows them to its callers: the members of
-/// the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
+/// The selection and the picks, which the level session holds, and the notifications and the mode and tool, which the program holds, as the editor still shows them to its
+/// callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -341,7 +343,110 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(clears ? 1 : 0, cleared.Count);
     }
 
-    // An editor over the session host, the messenger and the notifications of a container, as the program makes it, with the background work of the editor turned off.
+    [TestMethod]
+    public void ASwitchOfTheModeReachesTheViewsAfterItsReactions_InTheOrderInWhichTheEditorRanThem()
+    {
+        using var rig = new Rig();
+        _ = rig.Editor.Settings.SetAsync(InterfaceSettings.DiscardSelectionOnModeSwitch, true).Result;
+        _ = rig.Editor.Settings.SetAsync(UiStateSettings.LastTexturingTool, new ToolState(EditorToolType.Fill, true, PaintGridSize.Grid2x2)).Result;
+        rig.Editor.SelectedSectors = s_area;
+        rig.Editor.HighlightedSectors = s_area;
+        rig.Events.Clear();
+
+        (SectorSelection Sectors, SectorSelection Highlight, EditorToolType Tool)? seenByAView = null;
+
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.ModeChangedEvent)
+                seenByAView = (rig.Editor.SelectedSectors, rig.Editor.HighlightedSectors, rig.Editor.Tool.Tool);
+        };
+        rig.Editor.Mode = EditorMode.Map2D;
+
+        Assert.AreEqual((SectorSelection.None, SectorSelection.None, EditorToolType.Fill), seenByAView);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(Editor.MessageEvent), typeof(Editor.SelectedSectorsChangedEvent), typeof(Editor.HighlightedSectorChangedEvent), typeof(Editor.ToolChangedEvent),
+                typeof(Editor.ModeChangedEvent)
+            },
+            rig.EventTypes());
+        Assert.AreEqual(EditorMode.Map2D, rig.Modes.Mode);
+    }
+
+    [TestMethod]
+    public void ASwitchToTheLightingModeRelightsTheRoomsThatWaitForIt_BeforeTheViewsHearTheSwitch()
+    {
+        using var rig = new Rig();
+        Room room = rig.Editor.SelectedRoom;
+        bool? pendingWhenAViewHeardTheSwitch = null;
+
+        room.InvalidateLighting();
+        rig.Events.Clear();
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.ModeChangedEvent)
+                pendingWhenAViewHeardTheSwitch = room.PendingRelight;
+        };
+        rig.Editor.Mode = EditorMode.Lighting;
+
+        Assert.IsFalse(pendingWhenAViewHeardTheSwitch);
+
+        Type[] types = rig.EventTypes();
+
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.RoomLightingChangedEvent)) < Array.IndexOf(types, typeof(Editor.ModeChangedEvent)));
+    }
+
+    [TestMethod]
+    public void TheToolActionAndSplitSetOnTheEditorAreTheOnesOfTheService_AndEachRaisesItsLegacyEventOnce()
+    {
+        using var rig = new Rig();
+        var place = new EditorActionPlace(false, static (_, _) => new SinkInstance());
+
+        rig.Editor.Tool = new EditorTool { Tool = EditorToolType.Shovel };
+        rig.Editor.Tool = new EditorTool { Tool = EditorToolType.Shovel };
+        rig.Editor.Action = place;
+        rig.Editor.Action = place;
+        rig.Editor.HighlightedSplit = 2;
+        rig.Editor.HighlightedSplit = 2;
+
+        Assert.AreEqual(EditorToolType.Shovel, rig.Modes.Tool.Tool);
+        Assert.AreSame(place, rig.Modes.Action);
+        Assert.AreEqual(2, rig.Modes.HighlightedSplit);
+        Assert.AreEqual(1, rig.Events.OfType<Editor.ToolChangedEvent>().Count());
+        Assert.AreSame(place, rig.Events.OfType<Editor.ActionChangedEvent>().Single().Current);
+        Assert.AreEqual(2, rig.Events.OfType<Editor.HighlightedSplitChangedEvent>().Single().Current);
+    }
+
+    [TestMethod]
+    public void ANewLevelEndsTheActionFirst_WhileItsSubscribersStillSeeTheOldLevel_AndKeepsTheModeAndTheTool()
+    {
+        using var rig = new Rig();
+        Level previous = rig.Editor.Level;
+        Level? levelSeenByTheAction = null;
+
+        rig.Editor.Mode = EditorMode.ObjectPlacement;
+        rig.Editor.Tool = new EditorTool { Tool = EditorToolType.Pencil };
+        rig.Editor.Action = new EditorActionPlace(true, static (_, _) => new SinkInstance());
+        rig.Events.Clear();
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.ActionChangedEvent)
+                levelSeenByTheAction = rig.Editor.Level;
+        };
+        rig.Editor.Level = Level.CreateSimpleLevel();
+
+        Type[] types = rig.EventTypes();
+
+        Assert.IsNull(rig.Editor.Action);
+        Assert.AreSame(previous, levelSeenByTheAction);
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.ActionChangedEvent)) < Array.IndexOf(types, typeof(Editor.LevelChangedEvent)));
+        Assert.AreEqual(EditorMode.ObjectPlacement, rig.Editor.Mode);
+        Assert.AreEqual(EditorToolType.Pencil, rig.Editor.Tool.Tool);
+        Assert.AreEqual(0, rig.Events.OfType<Editor.ModeChangedEvent>().Count() + rig.Events.OfType<Editor.ToolChangedEvent>().Count());
+    }
+
+    // An editor over the session host, the messenger, the notifications and the mode service of a container, as the program makes it, with the background work of the editor
+    // turned off.
     private sealed class Rig : IDisposable
     {
         private readonly ServiceProvider _services;
@@ -349,12 +454,17 @@ public sealed class EditorForwardingTests
 
         public Rig()
         {
-            _services = new ServiceCollection().AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices()
+            ISettings settings = TestSettings.Quiet();
+            var services = new ServiceCollection();
+
+            services.AddSingleton(settings);
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
+            Modes = _services.GetRequiredService<IModeService>();
 
-            Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
+            Editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(), EditorServices.From(_services));
             Editor.EditorEventRaised += Events.Add;
         }
 
@@ -363,6 +473,8 @@ public sealed class EditorForwardingTests
         public ILevelSessionHost Host { get; }
 
         public INotificationService Notifications { get; }
+
+        public IModeService Modes { get; }
 
         public EditorEventLog Events { get; } = new();
 

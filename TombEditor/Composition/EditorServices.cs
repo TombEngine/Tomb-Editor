@@ -1,0 +1,32 @@
+#nullable enable
+
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System;
+using TombEditor.Modes;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The services of the program that hold the state which moved out of <see cref="Editor"/>: the editor forwards its members to them and raises its legacy events from their
+/// messages. The program passes the ones of its container, so the editor and every other part of the program share them.
+/// </summary>
+/// <param name="Sessions">The level session host, which holds the level and the state of the level.</param>
+/// <param name="Messenger">The messenger, which carries the changes of that state.</param>
+/// <param name="Notifications">The notifications, which post the messages for the user.</param>
+/// <param name="Modes">The mode service, which holds the mode, the tool, the action and the highlighted split.</param>
+public sealed record EditorServices(ILevelSessionHost Sessions, IMessenger Messenger, INotificationService Notifications, IModeService Modes)
+{
+    /// <summary>
+    /// Gets the services of a container.
+    /// </summary>
+    /// <param name="provider">The container, with the registrations of <c>AddTombEditor</c> (or of the parts of it that these services need).</param>
+    /// <returns>The services.</returns>
+    public static EditorServices From(IServiceProvider provider) => new(
+        provider.GetRequiredService<ILevelSessionHost>(),
+        provider.GetRequiredService<IMessenger>(),
+        provider.GetRequiredService<INotificationService>(),
+        provider.GetRequiredService<IModeService>());
+}

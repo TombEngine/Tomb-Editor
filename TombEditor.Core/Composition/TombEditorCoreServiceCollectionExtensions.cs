@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -44,6 +45,22 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorNotifications(this IServiceCollection services)
     {
         services.TryAddSingleton<INotificationService, NotificationService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the mode and tool service (one for the program): how the user works belongs to no level, so the mode and the tool stay when another level is opened. The code
+    /// that replaces the level ends the action under way first.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the notifications and the level session host of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddTombEditorNotifications"/> and <see cref="AddLevelSessionServices"/>, and the settings (<see cref="AddTombEditorSettings"/>, or settings of the caller).
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorModes(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IModeService, ModeService>();
 
         return services;
     }

@@ -47,8 +47,8 @@ namespace TombEditor.Composition;
 public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the editor accessor and, per slice, one <c>Add...</c> call: the messenger, the notifications and the level session host, the command host, the command groups, the
-    /// surfaces, the command palette, the key bindings and the agent bridge.
+    /// Registers the editor accessor and, per slice, one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
+    /// command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
@@ -97,6 +97,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorNotifications()
             .AddLevelSessionServices()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
+            .AddTombEditorModes()
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()

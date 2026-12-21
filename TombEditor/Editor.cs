@@ -14,8 +14,8 @@ using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.FileWatching;
+using TombEditor.Modes;
 using TombEditor.Notifications;
-using TombEditor.Selection;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -105,9 +105,10 @@ namespace TombEditor
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
                                               Level.Settings.DefaultAmbientLight, "Room 0");
 
-                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level.
+                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level. The
+                // action under way belongs to the program's mode service, which outlives the level, so it is ended here.
                 _levelSettingsWatcher?.StopReloading();
-                Action = null;
+                _modes.SetAction(null);
                 UndoManager?.ClearAll();
 
                 // The new level gets a session of its own, whose state (the selection and the picks) starts clean with the room that the level opens with, and the session
@@ -153,21 +154,6 @@ namespace TombEditor
             public IEditorAction Previous { get; internal set; }
             public IEditorAction Current { get; internal set; }
         }
-        private IEditorAction _action;
-        public IEditorAction Action
-        {
-            get { return _action; }
-            set
-            {
-                if (value == _action)
-                    return;
-                if (value != null && _action != null && value.Equals(_action))
-                    return;
-                var previous = _action;
-                _action = value;
-                RaiseEvent(new ActionChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public class ChosenItemsChangedEvent : IEditorPropertyChangedEvent
         {
@@ -194,40 +180,12 @@ namespace TombEditor
             public EditorMode Previous { get; internal set; }
             public EditorMode Current { get; internal set; }
         }
-        private EditorMode _mode = EditorMode.Geometry;
-        public EditorMode Mode
-        {
-            get { return _mode; }
-            set
-            {
-                if (value == _mode)
-                    return;
-                var previous = _mode;
-                _mode = value;
-                RaiseEvent(new ModeChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public class ToolChangedEvent : IEditorPropertyChangedEvent
         {
             public EditorTool Previous { get; internal set; }
             public EditorTool Current { get; internal set; }
         }
-        private EditorTool _tool = new EditorTool();
-        public EditorTool Tool
-        {
-            get { return _tool; }
-            set
-            {
-                if (value.Tool == _tool.Tool && value.GridSize == _tool.GridSize && value.TextureUVFixer == _tool.TextureUVFixer)
-                    return;
-                var previous = _tool;
-                _tool = value;
-                RaiseEvent(new ToolChangedEvent { Previous = previous, Current = value });
-            }
-        }
-        // The tool that each mode used last, kept in the settings.
-        private readonly LastToolPerMode _lastTools;
 
         // Raised when brush settings (radius, density, rotation, etc.) change in the toolbox.
         // Only Panel3D needs to respond, so this avoids the heavier ConfigurationChangedEvent.
@@ -1036,7 +994,7 @@ namespace TombEditor
                     }
 
                 // The tool of the geometry mode, or of the texturing modes for every other mode.
-                Tool = _lastTools.For(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
+                _modes.RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
             }
 
             if (obj is IEditorObjectChangedEvent ||
@@ -1074,37 +1032,6 @@ namespace TombEditor
                 var settings = evnt.Current.Settings;
                 UpdateLevelStatistics(false, true);
             }
-
-            // Reset notifications, when changeing between 2D and 3D mode
-            // Also reset selected sectors if wanted and restore last tool for desired mode
-            if (obj is ModeChangedEvent)
-            {
-                var @event = (ModeChangedEvent)obj;
-                if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
-                    _notifications.Clear();
-                if (Settings.Get(InterfaceSettings.DiscardSelectionOnModeSwitch))
-                    Selection.ClearSectors();
-
-                Tool = _lastTools.For(@event.Current);
-
-                // If the mode switched to lighting mode, relight all rooms which have `PendingRelight` set to true
-                if (@event.Current == EditorMode.Lighting)
-                {
-                    RelightRoomsCore(Level.Rooms.Where(room => room?.PendingRelight == true).ToList());
-                }
-            }
-
-            // Backup last used tool for next mode
-            if (obj is ToolChangedEvent)
-            {
-                var @event = (ToolChangedEvent)obj;
-                _lastTools.Remember(Mode, @event.Current);
-            }
-
-            // Reset highlight, because otherwise it will stuck until _toolHandler.Disengage() is
-            // explicitly called. The constructor sets the tool before the first level has a session.
-            if (obj is ModeChangedEvent || obj is ToolChangedEvent)
-                _selection?.HighlightSectors(SectorSelection.None);
 
             // Update room selection so that no deleted rooms are selected
             if (obj is RoomListChangedEvent)
@@ -1319,37 +1246,32 @@ namespace TombEditor
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
-        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, and the notifications post the messages for the user
-        // on it. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small container of its own.
+        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, the notifications post the messages for the user
+        // on it, and the mode service holds how the user works. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
+        // container of its own.
         private readonly ILevelSessionHost _sessions;
         private readonly IMessenger _messenger;
         private readonly INotificationService _notifications;
+        private readonly IModeService _modes;
 
         public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
-            : this(synchronizationContext, settings, level, CreateOwnServices())
+            : this(synchronizationContext, settings, level, EditorServices.From(CreateOwnServices(settings)))
         { }
 
-        private Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, IServiceProvider ownServices)
-            : this(synchronizationContext, settings, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>(),
-                ownServices.GetRequiredService<INotificationService>())
-        { }
-
-        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, ILevelSessionHost sessions, IMessenger messenger,
-            INotificationService notifications)
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, EditorServices services)
         {
-
             if (synchronizationContext == null)
                 throw new ArgumentNullException(nameof(synchronizationContext));
             Editor.Instance = this;
             SynchronizationContext = synchronizationContext;
-            _sessions = sessions;
-            _messenger = messenger;
-            _notifications = notifications;
+            _sessions = services.Sessions;
+            _messenger = services.Messenger;
+            _notifications = services.Notifications;
+            _modes = services.Modes;
             RegisterServiceMessages();
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
             SectorColoringManager = new SectorColoringManager(this);
-            _lastTools = new LastToolPerMode(settings);
             UndoManager = new EditorUndoManager(this, settings.Get(GeneralSettings.UndoDepth));
             EditorEventRaised += Editor_EditorEventRaised;
 
@@ -1372,37 +1294,23 @@ namespace TombEditor
             _messenger.UnregisterAll(this);
         }
 
-        public Editor(SynchronizationContext synchronizationContext, ISettings settings, ILevelSessionHost sessions, IMessenger messenger,
-            INotificationService notifications)
-            : this(synchronizationContext, settings, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)), sessions, messenger, notifications)
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, EditorServices services)
+            : this(synchronizationContext, settings, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)), services)
         { }
 
         // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no
-        // resource besides the session.
-        private static ServiceProvider CreateOwnServices()
-            => new ServiceCollection().AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        // resource besides the session. The settings are the editor's, which the mode service reads the tool of each mode from.
+        private static ServiceProvider CreateOwnServices(ISettings settings)
+        {
+            var services = new ServiceCollection();
+
+            services.AddSingleton(settings);
+
+            return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        }
 
         public static Editor Instance;
-
-        private int _highlightedSplit;
-
-        /// <summary>
-        /// 0 means that QA WS ED RF will behave as usual, while 1 - 9 will make them behave as if the corresponding number key was pressed.
-        /// </summary>
-        public int HighlightedSplit
-        {
-            get { return _highlightedSplit; }
-            set
-            {
-                if (_highlightedSplit == value)
-                    return;
-
-                int previous = _highlightedSplit;
-                _highlightedSplit = value;
-
-                RaiseEvent(new HighlightedSplitChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public bool IsPreciseGeometryAllowed
             => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
