@@ -48,7 +48,7 @@ public sealed class OffscreenItemRenderer : IDisposable
         return image;
     }
 
-    /// <summary>Reads a batch of mesh previews in one transfer. Sprite previews use their own shader.</summary>
+    /// <summary>Reads mesh and sprite previews together in input order.</summary>
     public ImageC[] RenderThumbnails(IReadOnlyList<IWadObject> items, Vector4 backColor, int size = 128)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
@@ -57,38 +57,55 @@ public sealed class OffscreenItemRenderer : IDisposable
         if (items.Count == 0)
             return images;
 
-        var meshes = new List<(int Index, Matrix4x4 Projection)>(items.Count);
+        var frames = new List<(int Index, Matrix4x4 Projection, WadTexture? Sprite)>(items.Count);
 
         for (int i = 0; i < items.Count; i++)
         {
-            if (items[i] is WadSpriteSequence)
-                images[i] = RenderThumbnail(items[i], backColor, size);
+            if (items[i] is WadSpriteSequence sequence)
+            {
+                if (sequence.Sprites.Count == 0)
+                {
+                    images[i] = ImageC.CreateNew(size, size);
+                    continue;
+                }
+
+                var texture = sequence.Sprites[0].Texture;
+                _preview.PrepareSprite(texture);
+                frames.Add((i, default, texture));
+            }
             else if (_preview.CreateCamera(items[i], 50.0f) is { } camera)
-                meshes.Add((i, camera.GetViewProjectionMatrix(size, size)));
+            {
+                frames.Add((i, camera.GetViewProjectionMatrix(size, size), null));
+            }
             else
+            {
                 images[i] = ImageC.CreateNew(size, size);
+            }
         }
 
-        if (meshes.Count == 0)
+        if (frames.Count == 0)
             return images;
-
         int bytes = checked(size * size * 4);
-        int total = checked(bytes * meshes.Count);
+        int total = checked(bytes * frames.Count);
 
         if (_pixels.Length < total)
             _pixels = new byte[total];
 
-        GetSurface(size).DrawBatch(backColor, meshes.Count, (commands, index) =>
+        GetSurface(size).DrawBatch(backColor, frames.Count, (commands, index) =>
         {
-            var mesh = meshes[index];
-            _preview.Render(commands, items[mesh.Index], mesh.Projection, index);
+            var frame = frames[index];
+
+            if (frame.Sprite is { } sprite)
+                _preview.RenderSprite(commands, sprite, size, size, index);
+            else
+                _preview.Render(commands, items[frame.Index], frame.Projection, index);
         }, _pixels.AsSpan(0, total));
 
-        for (int i = 0; i < meshes.Count; i++)
+        for (int i = 0; i < frames.Count; i++)
         {
             var image = ImageC.CreateNew(size, size);
             _pixels.AsSpan(i * bytes, bytes).CopyTo(image.ToByteArray());
-            images[meshes[i].Index] = image;
+            images[frames[i].Index] = image;
         }
 
         return images;

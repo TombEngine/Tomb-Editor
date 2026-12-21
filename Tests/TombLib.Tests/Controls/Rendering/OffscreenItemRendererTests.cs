@@ -1,4 +1,6 @@
 using System.Numerics;
+using TombLib.Rendering.Graphics.Backends.Dx11;
+using TombLib.Rendering.Graphics.Backends.OpenGL;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -11,8 +13,11 @@ namespace TombLib.Test.Controls.Rendering;
 public class OffscreenItemRendererTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
-    public void BatchPreservesIndividualCamerasOrderingAndIndependentPixels()
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.Vulkan)]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void BatchPreservesIndividualCamerasOrderingAndIndependentPixels(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -37,14 +42,33 @@ public class OffscreenItemRendererTests
             return new WadStatic(new WadStaticId(id)) { Mesh = mesh };
         }
 
+        var wide = ImageC.CreateNew(8, 4);
+
+        for (int y = 0; y < wide.Height; y++)
+        {
+            for (int x = 0; x < wide.Width; x++)
+                wide.SetPixel(x, y, 0, 255, 0);
+        }
+
+        var second = new WadSpriteSequence(new WadSpriteSequenceId(2));
+        second.Sprites.Add(new WadSprite { Texture = new WadTexture(wide) });
         var sprite = new WadSpriteSequence(new WadSpriteSequenceId(1));
         sprite.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red) });
-        IWadObject[] items = [CreateItem(1, 0), sprite, new WadStatic(new WadStaticId(2)) { Mesh = new WadMesh() }, CreateItem(3, 5000)];
-        var device = new VkDevice(WindowSystem.Headless);
+        IWadObject[] items =
+        [
+            CreateItem(1, 0), sprite, new WadStatic(new WadStaticId(2)) { Mesh = new WadMesh() },
+            CreateItem(3, 5000), new WadSpriteSequence(new WadSpriteSequenceId(3)), second
+        ];
+
+        IRhiDevice device = backend switch
+        {
+            RhiBackendKind.DirectX11 => new Dx11Device(),
+            RhiBackendKind.OpenGL => new GLDevice(),
+            _ => new VkDevice(WindowSystem.Headless)
+        };
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new OffscreenItemRenderer(device);
             var background = new Vector4(0, 0, 1, 1);
             var reference = items.Select(item => renderer.RenderThumbnail(item, background, 64)).ToArray();
@@ -56,7 +80,11 @@ public class OffscreenItemRendererTests
                 CollectionAssert.AreEqual(reference[i].ToByteArray(), images[i].ToByteArray());
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        if (device is VkDevice vulkan)
+        {
+            Assert.IsTrue(vulkan.ValidationEnabled);
+            Assert.AreEqual(0, vulkan.ValidationErrorCount);
+        }
     }
 
     [TestMethod]

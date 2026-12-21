@@ -655,7 +655,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _pendingInstanceCount = 0;
     }
 
-    private void BindView(ICommandList cl, Matrix4x4 viewProjection, int viewIndex)
+    private BufferHandle GetViewBuffer(int viewIndex)
     {
         // Distinct camera constants must survive until all frames in the batch are submitted.
         while (_additionalViews.Count < viewIndex)
@@ -664,7 +664,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             _additionalViews.Add(_device.CreateBuffer(desc, []));
         }
 
-        var view = viewIndex == 0 ? _viewCb : _additionalViews[viewIndex - 1];
+        return viewIndex == 0 ? _viewCb : _additionalViews[viewIndex - 1];
+    }
+
+    private void BindView(ICommandList cl, Matrix4x4 viewProjection, int viewIndex)
+    {
+        var view = GetViewBuffer(viewIndex);
         var vp = new SceneView
         {
             ViewProjection = viewProjection,
@@ -844,7 +849,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly record struct SpriteVertex(Vector2 Position, Vector2 Uv, uint Color, uint Layer);
 
     private PipelineHandle _spritePipeline;
-    private BufferHandle _spriteVertices;
+    private readonly List<BufferHandle> _spriteVertices = [];
 
     private void EnsurePointSampler()
     {
@@ -876,12 +881,19 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             DepthAttachmentFormat = Format.D24_UNorm_S8_UInt,
             DebugName = "WadSpritePreview"
         });
-        _spriteVertices = _device.CreateBuffer(new BufferDesc(6 * stride, BufferUsage.DynamicVertex, BufferBindFlags.Vertex), []);
+
         EnsurePointSampler();
     }
 
+    /// <summary>Pack before recording a batch so atlas growth cannot invalidate earlier draws.</summary>
+    public void PrepareSprite(WadTexture texture)
+    {
+        EnsureAtlasArray();
+        EnsurePacked(texture);
+    }
+
     /// <summary>Fits a sprite inside the viewport with a five percent margin on each side.</summary>
-    public void RenderSprite(ICommandList commands, WadTexture texture, int width, int height)
+    public void RenderSprite(ICommandList commands, WadTexture texture, int width, int height, int viewIndex = 0)
     {
         if (!_spritePipeline.IsValid)
             CreateSpritePipeline();
@@ -912,16 +924,24 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             topLeft, bottomRight, new(new(min.X, max.Y), new(start.X, end.Y), uint.MaxValue, (uint)layer)
         ];
         ReadOnlySpan<Vector4> parameters = [new(2.0f / width, 2.0f / height, 0.0f, 0.0f)];
-        commands.UpdateBuffer(_viewCb, 0, MemoryMarshal.AsBytes(parameters));
-        commands.UpdateBuffer(_spriteVertices, 0, MemoryMarshal.AsBytes(vertices));
+
+        while (_spriteVertices.Count <= viewIndex)
+        {
+            var desc = new BufferDesc(6 * Unsafe.SizeOf<SpriteVertex>(), BufferUsage.DynamicVertex, BufferBindFlags.Vertex);
+            _spriteVertices.Add(_device.CreateBuffer(desc, []));
+        }
+
+        var view = GetViewBuffer(viewIndex);
+        commands.UpdateBuffer(view, 0, MemoryMarshal.AsBytes(parameters));
+        commands.UpdateBuffer(_spriteVertices[viewIndex], 0, MemoryMarshal.AsBytes(vertices));
         commands.SetPipeline(_spritePipeline);
         commands.SetBindings(new Bindings
         {
-            ConstantBuffers = [_viewCb],
+            ConstantBuffers = [view],
             Textures = [_atlasArray],
             Samplers = [_pointSampler]
         });
-        commands.SetVertexBuffers([new(_spriteVertices, 0)]);
+        commands.SetVertexBuffers([new(_spriteVertices[viewIndex], 0)]);
         commands.Draw(6, 1, 0);
     }
 
@@ -1280,8 +1300,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (_spritePipeline.IsValid)
             _device.Destroy(_spritePipeline);
 
-        if (_spriteVertices.IsValid)
-            _device.Destroy(_spriteVertices);
+        foreach (var buffer in _spriteVertices)
+            _device.Destroy(buffer);
+
+        _spriteVertices.Clear();
 
         if (_pointSampler.IsValid)
             _device.Destroy(_pointSampler);
