@@ -92,7 +92,7 @@ public sealed class ImageDecoder : IImageDecoder
 	{
 		ReadOnlySpan<byte> bytes = data.Span;
 		ImageDecodeResult decoded = PngCodec.Decode(bytes, s_decodeOptions);
-		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The PNG file cannot be read.");
+		RasterImage pixels = decoded is { Succeeded: true, Image: { } image } ? image : throw new InvalidDataException(decoded.Message ?? "The PNG file cannot be read.");
 
 		return new DecodedImage(pixels, ImageFileFormat.Png, ReadPngDepth(bytes, out bool hasAlpha), hasAlpha);
 	}
@@ -102,7 +102,7 @@ public sealed class ImageDecoder : IImageDecoder
 		ReadOnlySpan<byte> bytes = data.Span;
 		// The decoder of TombLib applies the alpha rule of the suite: the 32 bits of a bitmap hold an alpha channel only when its header says so, and the picture is opaque otherwise.
 		ImageDecodeResult decoded = BmpDecoder.Instance.Decode(bytes, s_decodeOptions);
-		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The bitmap cannot be read.");
+		RasterImage pixels = decoded is { Succeeded: true, Image: { } image } ? image : throw new InvalidDataException(decoded.Message ?? "The bitmap cannot be read.");
 
 		return new DecodedImage(pixels, ImageFileFormat.Bitmap, ReadBitmapDepth(bytes), BmpDecoder.StatesAlpha(bytes));
 	}
@@ -111,7 +111,7 @@ public sealed class ImageDecoder : IImageDecoder
 	{
 		ReadOnlySpan<byte> bytes = data.Span;
 		ImageDecodeResult decoded = TgaCodec.Decode(bytes, s_decodeOptions);
-		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The TGA file cannot be read.");
+		RasterImage pixels = decoded is { Succeeded: true, Image: { } image } ? image : throw new InvalidDataException(decoded.Message ?? "The TGA file cannot be read.");
 
 		// The header holds the image type at 2 and the depth at 16, and the low four bits of the descriptor at 17 say how many bits of a pixel are alpha. A 32-bit file, or a 16-bit
 		// gray one, with none has a byte that means nothing, so the picture is opaque.
@@ -125,7 +125,7 @@ public sealed class ImageDecoder : IImageDecoder
 	{
 		ReadOnlySpan<byte> bytes = data.Span;
 		ImageDecodeResult decoded = PcxCodec.Decode(bytes, s_decodeOptions);
-		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The PCX file cannot be read.");
+		RasterImage pixels = decoded is { Succeeded: true, Image: { } image } ? image : throw new InvalidDataException(decoded.Message ?? "The PCX file cannot be read.");
 
 		// The two forms that the decoder reads have 8 bits in one plane (a palette) or in three (red, green and blue); the number of planes is the byte at 65 of the header.
 		return new DecodedImage(pixels, ImageFileFormat.Pcx, bytes[65] == 1 ? 8 : 24, FileHasAlpha: false);

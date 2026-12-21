@@ -55,7 +55,7 @@ public sealed class BmpDecoder : IImageDecoder
     {
         ImageDecodeResult decoded = BmpCodec.Decode(data, options);
 
-        if (decoded.Image is not RasterImage image || StatesAlpha(data) || PixelOperations.IsOpaque(image.Pixels.Span))
+        if (!decoded.Succeeded || decoded.Image is not RasterImage image || StatesAlpha(data) || PixelOperations.IsOpaque(image.Pixels.Span))
             return decoded;
 
         byte[] pixels = image.Pixels.ToArray();
