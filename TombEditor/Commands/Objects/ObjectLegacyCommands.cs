@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -16,8 +17,8 @@ using Keys = TombLib.Input.EditorKey;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The bodies of the legacy commands of the Objects group (<see cref="ObjectsCommandContributor"/>). The entries of these commands in <see cref="CommandHandler"/> call these methods, and so does every
-/// other caller of a legacy id (the menu, the keys, the host), so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
+/// The legacy commands of the type <see cref="CommandType.Objects"/>: their entries in the legacy table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
+/// (<see cref="ObjectsCommandContributor"/>). Every caller of a legacy id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
 /// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The bodies of the commands that have no core (the dialogs, the selection, the
 /// clipboard) call the static methods of <see cref="EditorActions"/>; a command whose whole body is one call of <see cref="EditorActions"/> has no method here, its entry makes that call.
 /// </summary>
@@ -26,11 +27,77 @@ namespace TombEditor.Commands.Objects;
 /// A command that does nothing for a selection that it cannot take (no object selected, an object that does not turn around that axis, a sector object that has no position) stays silent, as it always was.
 /// </para>
 /// <para>
-/// The body of <c>EditObjectTransform</c> is not here: it opens the transform window of a feature slice, and the command groups do not reference the feature slices.
+/// The body of <c>EditObjectTransform</c> is not here: it opens the transform window of a feature slice, and the command groups do not reference the feature slices, so the table passes it in.
 /// </para>
 /// </remarks>
 internal static class ObjectLegacyCommands
 {
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Objects"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show. The four that manage the wads and
+    /// the sound catalogs are in the block too, although the LevelSetup group claims them.
+    /// </summary>
+    /// <param name="table">The legacy table.</param>
+    /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
+    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> editObjectTransform)
+    {
+        table.Add("AddTrigger", "Add trigger...", CommandType.Objects, AddTrigger);
+        table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, AddTriggerWithBookmark);
+        table.Add("RenameObject", "Rename object...", CommandType.Objects, args => EditorActions.RenameObject(args.Editor.SelectedObject, args.Window));
+        table.Add("EditObject", "Edit object properties...", CommandType.Objects, Edit);
+        table.Add("EditObjectColor", "Edit object color", CommandType.Objects, EditColor);
+        table.Add("RotateObjectLeft", "Rotate object left", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, -1.0f));
+        table.Add("RotateObjectRight", "Rotate object right", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 1.0f));
+        table.Add("RotateObjectUp", "Rotate object up", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.X, 1.0f));
+        table.Add("RotateObjectDown", "Rotate object down", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.X, -1.0f));
+        table.Add("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(-Level.SectorSizeUnit, 0, 0)));
+        table.Add("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(Level.SectorSizeUnit, 0, 0)));
+        table.Add("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 0, Level.SectorSizeUnit)));
+        table.Add("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 0, -Level.SectorSizeUnit)));
+        table.Add("MoveObjectUp", "Move object up", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, Level.SectorSizeUnit, 0)));
+        table.Add("MoveObjectDown", "Move object down", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, -Level.SectorSizeUnit, 0)));
+        table.Add("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, SelectFloorBelow);
+        table.Add("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f));
+        table.Add("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, args => RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f));
+        table.Add("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, MoveToCurrentRoom);
+        table.Add("StampObject", "Stamp object", CommandType.Objects, args => EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window));
+        table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, args => EditorActions.BookmarkObject(args.Editor.SelectedObject));
+        table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, SelectBookmarked);
+        table.Add("AddWad", "Add wad...", CommandType.Objects, args => EditorActions.AddWad(args.Window));
+        table.Add("RemoveWads", "Remove all wads", CommandType.Objects, args => EditorActions.RemoveWads(args.Window));
+        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, args => EditorActions.ReloadWads(args.Window));
+        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, args => EditorActions.ReloadSounds(args.Window));
+        table.Add("AddCamera", "Add camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Camera));
+        table.Add("AddSprite", "Add room sprite", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Sprite));
+        table.Add("AddFlybyCamera", "Add flyby camera", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera));
+        table.Add("AddSink", "Add sink", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Sink));
+        table.Add("AddMemo", "Add memo", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.Memo));
+        table.Add("AddGhostBlock", "Add ghost block", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.GhostBlock));
+        table.Add("AddSoundSource", "Add sound source", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.SoundSource));
+        table.Add("AddImportedGeometry", "Add imported geometry", CommandType.Objects, BeginImportedGeometryPlacement);
+        table.Add("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, AddBoxVolumeInSelectedArea);
+        table.Add("AddBoxVolume", "Add box volume", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.BoxVolume));
+        table.Add("AddSphereVolume", "Add sphere volume", CommandType.Objects, args => BeginPlacement(args.Editor, AddableObjectKind.SphereVolume));
+        table.Add("AddItem", "Add item", CommandType.Objects, args => BeginItemPlacement(args.Editor));
+        table.Add("LocateItem", "Locate item", CommandType.Objects, args => EditorActions.FindItem());
+        table.Add("MoveLara", "Move Lara here", CommandType.Objects, MoveLara);
+        table.Add("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, args => AssignScriptIdAndCopy(args.Editor));
+        table.Add("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, args => GenerateLuaNames(args.Editor));
+        table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance));
+        table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
+        table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, AddGhostBlocksToSelection);
+        table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
+        table.Add("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
+        table.Add("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, MakeQuickItemGroup);
+        table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
+        table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, CopyStatistics);
+        table.Add("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(-8, 0, 0)));
+        table.Add("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(8, 0, 0)));
+        table.Add("MoveObjectForwardPrecise", "Move object forward (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 0, 8)));
+        table.Add("MoveObjectBackPrecise", "Move object back (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 0, -8)));
+        table.Add("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, 8, 0)));
+        table.Add("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(0, -8, 0)));
+    }
+
     /// <summary>Asks for a trigger over the selected area. The trigger points at the selected object, or at the bookmarked object when Shift is held or no positioned object is selected.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void AddTrigger(CommandArgs args)
