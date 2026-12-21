@@ -36,9 +36,11 @@ cbuffer ViewParams : register(b0)
     int4 SelectionArea;
     int4 HighlightArea;
     // Per tile: atlas start and end (16-bit UNorm pairs), layer, flags (bit 0 overlay;
-    // bits 1-2 fit into a half of a split sector, 1 the whole half, 2 the square at
-    // its corner; bits 3-4 that corner, bit 3 east, bit 4 south). Tiles 28-59 are
-    // the halves of split floors and ceilings.
+    // bits 1-2 fit into a half of a split sector, 1 the whole half, 2 a square in
+    // it; for the whole half bits 3-4 its corner at the right angle, bit 3 east,
+    // bit 4 south; for a square bits 5-12 and 13-20 its west and north sides and
+    // bits 21-28 its size, in 255ths of the sector). Tiles 28-59 are the halves of
+    // split floors and ceilings.
     uint4 Arrows[60];
     // Non-zero when the selection is not the whole SelectionArea rectangle, or
     // holds halves: SelectionMask then says which parts of which sectors of that
@@ -197,14 +199,14 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     return o;
 }
 
-// Fits the arrow picture into the half of a split sector that the fragment lies in,
-// measured from the half's corner at the right angle along its two legs. The whole
-// half: the picture's corners at the half's three corners stay there and its far
+// Fits the arrow picture into the half of a split sector that the fragment lies in.
+// The whole half, measured from the half's corner at the right angle along its two
+// legs: the picture's corners at the half's three corners stay there and its far
 // corner moves to the middle of the diagonal (the inverse of that bilinear map).
-// The corner square: the picture keeps its shape in the half-size square at that
-// corner. Branchless, so the derivatives of the grid pass stay valid. Returns 0
-// where the half shows no picture (outside the corner square), else 1; faces
-// without a fitted arrow keep their UV.
+// A square: the picture keeps its shape in the square that the tile names, which
+// the CPU places inside the half. Branchless, so the derivatives of the grid pass
+// stay valid. Returns 0 where the half shows no picture (outside the square),
+// else 1; faces without a fitted arrow keep their UV.
 float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
 {
     uint fit = arrow.z & 3u;
@@ -214,16 +216,18 @@ float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
     float slant = legs.x - legs.y;
     float root = sqrt(max((2.0 - slant) * (2.0 - slant) - 8.0 * legs.y, 0.0));
     float along = 0.5 * (2.0 - slant - root);
-    float2 wholeHalf = float2(along + slant, along);
-    float2 cornerSquare = legs * 2.0;
+    float2 wholeHalf = abs(corner - saturate(float2(along + slant, along)));
 
-    float2 fitted = fit == 2u ? cornerSquare : wholeHalf;
-    float2 picture = abs(corner - saturate(fitted));
+    float2 squareStart = float2((arrow.z >> 4) & 255u, (arrow.z >> 12) & 255u) / 255.0;
+    float squareSize = max((float)((arrow.z >> 20) & 255u), 1.0) / 255.0;
+    float2 inSquare = (abs(gridUv) - squareStart) / squareSize;
+
+    float2 picture = fit == 2u ? saturate(inSquare) : wholeHalf;
     float2 start = float2(arrow.x & 65535u, arrow.x >> 16);
     float2 end = float2(arrow.y & 65535u, arrow.y >> 16);
 
     uv = fit != 0u ? lerp(start, end, picture) / 65535.0 : uv;
-    return fit == 2u && any(cornerSquare > 1.0) ? 0.0 : 1.0;
+    return fit == 2u && (any(inSquare < 0.0) || any(inSquare > 1.0)) ? 0.0 : 1.0;
 }
 
 float4 ps_main(VsOut input) : SV_Target

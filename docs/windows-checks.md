@@ -223,3 +223,14 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
     detached step half behind;
   - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
+
+## Arrows on split halves, placed where they act
+- Shaders (NOTES-ARROW-FIT.md, "Check on Windows"): rebuild with dxc (`dotnet build -t:CompileShaders` in
+  `TombLib/TombLib.Rendering.Graphics`); only `RoomGeometry.ps.spv` should change against the glslang build committed
+  on Linux; commit the dxc output.
+- Run `TombEditor.Core.Tests`: `SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
+  `SplitArrowPicturesTests`.
+- By hand, only once the placed (unstretched) fit is made the default: geometry mode, diagonal steps and diagonal walls
+  on floor and ceiling, every arrow: each half shows its picture a third of the sector wide where the table in the
+  notes says, nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box
+  without covering it. With the default unchanged, the 3D view looks exactly as before.
