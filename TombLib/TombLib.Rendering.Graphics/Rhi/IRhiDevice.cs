@@ -142,8 +142,8 @@ public interface IRhiDevice : IDisposable
     /// <summary>Submit a recorded command list for execution.</summary>
     void Submit(ICommandList commandList);
 
-    /// <summary>Present the swapchain's back buffer.</summary>
-    void Present(SwapchainHandle swapchain);
+    /// <summary>Returns false if the submitted frame was discarded and should be redrawn.</summary>
+    bool Present(SwapchainHandle swapchain);
 
     /// <summary>
     /// Block the CPU until previously submitted work is finished. Used at

@@ -100,11 +100,13 @@ public unsafe sealed partial class GLDevice
             ReleaseDC(swapchain.Hwnd, swapchain.Hdc);
     }
 
-    public void Present(SwapchainHandle handle)
+    public bool Present(SwapchainHandle handle)
     {
         var swapchain = Swapchains[handle.Id];
         if (!SwapBuffers(swapchain.Hdc))
             throw new InvalidOperationException("OpenGL presentation failed.");
+
+        return true;
     }
 
     private void SetSwapInterval(int interval)

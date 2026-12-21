@@ -28,6 +28,7 @@ public partial class RenderingPanel : HwndHost
     private int _surfaceSamples;
     private Action<ICommandList>? _drawCommands;
     private bool _renderPending;
+    private bool _retryAllowed;
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
     private TimeSpan _lastFrame;
     private bool _disposing;
@@ -152,6 +153,12 @@ public partial class RenderingPanel : HwndHost
     /// </summary>
     public void Invalidate()
     {
+        _retryAllowed = true;
+        QueueFrame();
+    }
+
+    private void QueueFrame()
+    {
         if (_disposing || _renderPending)
             return;
 
@@ -176,10 +183,13 @@ public partial class RenderingPanel : HwndHost
         CompositionTarget.Rendering -= OnCompositionRendering;
         _renderPending = false;
         _lastFrame = now;
-        RenderFrame();
+        bool allowRetry = _retryAllowed;
+        _retryAllowed = false;
+
+        RenderFrame(allowRetry);
     }
 
-    private void RenderFrame()
+    private void RenderFrame(bool allowRetry = false)
     {
         if (_disposing || !AllowRendering || !IsVisible || RenderingError is not null)
             return;
@@ -192,8 +202,12 @@ public partial class RenderingPanel : HwndHost
                 CreateSwapChain();
             }
 
-            if (_surface is not null && _drawCommands is not null)
-                _surface.Draw(ClearColor, _drawCommands);
+            if (_surface is null || _drawCommands is null)
+                return;
+
+            // A resize can invalidate presentation after the last input event. Retry once on the next tick.
+            if (!_surface.Draw(ClearColor, _drawCommands) && allowRetry)
+                QueueFrame();
         }
         catch (Exception exception)
         {

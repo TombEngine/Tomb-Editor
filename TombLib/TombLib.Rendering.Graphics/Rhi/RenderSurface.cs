@@ -43,12 +43,13 @@ public sealed class RenderSurface : IDisposable
         Height = height;
     }
 
-    public void Draw(Vector4 clearColor, Action<ICommandList> draw)
+    /// <summary>Returns true if a frame was presented to the native surface.</summary>
+    public bool Draw(Vector4 clearColor, Action<ICommandList> draw)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         if (Width <= 0 || Height <= 0)
-            return;
+            return false;
 
         _pass.ClearColors[0] = clearColor;
         ICommandList commands = _device.BeginCommandList();
@@ -56,13 +57,13 @@ public sealed class RenderSurface : IDisposable
         if (!commands.TryBeginPass(_pass))
         {
             _device.Submit(commands);
-            return;
+            return false;
         }
 
         draw(commands);
         commands.EndPass();
         _device.Submit(commands);
-        _device.Present(_pass.Swapchain);
+        return _device.Present(_pass.Swapchain);
     }
 
     public void Dispose()

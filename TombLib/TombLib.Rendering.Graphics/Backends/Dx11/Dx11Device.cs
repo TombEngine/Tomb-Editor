@@ -545,10 +545,11 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
         _ = (Dx11CommandList)commandList;
     }
 
-    public void Present(SwapchainHandle handle)
+    public bool Present(SwapchainHandle handle)
     {
         var swapchain = Swapchains[handle.Id];
         SilkMarshal.ThrowHResult(swapchain.Native.Present(swapchain.VSync ? 1u : 0u, 0u));
+        return true;
     }
 
     public void WaitIdle()

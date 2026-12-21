@@ -1,10 +1,13 @@
+using Moq;
 using System;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using TombLib.Input;
+using TombLib.Rendering.Graphics.Rhi;
 using TombLib.WPF.Controls.Rendering;
 using DrawingPoint = System.Drawing.Point;
 using WpfSize = System.Windows.Size;
@@ -109,6 +112,50 @@ public class NativeRenderingPanelTests
             ReceivedObject = e.Data?.GetData("EditorObject");
             e.Effect = TransferEffects.Copy;
         }
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void DiscardedPresentationRetriesOnceWithoutAnotherInputEvent(bool retrySucceeds)
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel();
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+            panel.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+
+            var frame = new DispatcherFrame();
+            int presentations = 0;
+            var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(() =>
+            {
+                if (++presentations == 1)
+                    return false;
+
+                if (presentations == 2)
+                    timeout.Interval = TimeSpan.FromMilliseconds(200);
+
+                return retrySucceeds;
+            });
+
+            timeout.Tick += (_, _) => frame.Continue = false;
+            panel.InitializeSurface(device.Object, _ => { });
+            timeout.Start();
+            Dispatcher.PushFrame(frame);
+            timeout.Stop();
+
+            Assert.IsNull(panel.RenderingError);
+            Assert.AreEqual(2, presentations);
+        });
     }
 
     [TestMethod]

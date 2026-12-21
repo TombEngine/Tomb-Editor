@@ -1125,14 +1125,15 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         _activeCmd = null;
     }
 
-    public void Present(SwapchainHandle handle)
+    public bool Present(SwapchainHandle handle)
     {
         var swapchain = Swapchains[handle.Id];
         // Present only the swapchain whose frame was actually submitted this
         // cycle. Presenting an abandoned frame would wait on a render-finished
         // semaphore that was never signalled.
         if (swapchain != _pendingPresent || !swapchain.ImageAcquired)
-            return;
+            return false;
+
         _pendingPresent = null;
 
         // Wait on the same per-image semaphore Submit signalled for this image.
@@ -1155,5 +1156,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             swapchain.NeedsRebuild = true;
         else
             CheckResult(result, "vkQueuePresentKHR");
+
+        return result != Result.ErrorOutOfDateKhr;
     }
 }
