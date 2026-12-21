@@ -31,6 +31,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     // The ambient light goes up to 2 per component, as the ambient light of a room does.
     private const float MaxAmbient = 2.0f;
 
+    // The error of a reloaded file without a path.
+    private const string NoPathError = "The file has no path, so nothing was read; a texture without a path shows the unloaded placeholder.";
+
     private Editor Current
         => editor.Current;
 
@@ -463,7 +466,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         return LevelSounds.HasName(sound, arguments.Name);
     }
 
-    // The files of one kind that did not load, by their index in their list.
+    // The files of one kind that did not load, by their index in their list. A file without a path is one: a wad or a catalog without a path has a load error, but a texture
+    // without a path has none and shows the unloaded placeholder after the reload.
     private static IEnumerable<ReloadFailure> Failures(ReloadedResource kind, LevelSettings settings, IEnumerable<IReloadableResource> files)
     {
         int index = 0;
@@ -474,6 +478,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
             if (file.LoadException is { } error)
                 yield return new ReloadFailure(kind, index, new PathValue(path, string.IsNullOrEmpty(path) ? null : settings.MakeAbsolute(path)), error.Message);
+            else if (string.IsNullOrEmpty(path))
+                yield return new ReloadFailure(kind, index, new PathValue(path, null), NoPathError);
 
             index++;
         }

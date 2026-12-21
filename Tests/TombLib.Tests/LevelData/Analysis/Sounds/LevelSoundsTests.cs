@@ -59,7 +59,7 @@ public class LevelSoundsTests
         Assert.AreEqual(4, LevelSounds.Of(settings, string.Empty).Count, "An empty filter lists every sound.");
     }
 
-    // A TR4 level with four catalogs: one whose file is missing, one with sounds 3 and 7, one with 3 again and 5, and the selected sounds 5 and 9, which no catalog holds.
+    // A TR4 level with three catalogs: one whose file is missing, one with sounds 3 and 7, one with 3 again and 5, and the selected sounds 5 and 9, which no catalog holds.
     private static LevelSettings Settings()
     {
         Directory.CreateDirectory(s_folder);

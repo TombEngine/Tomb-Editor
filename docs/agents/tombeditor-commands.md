@@ -4646,7 +4646,7 @@ None.
 | `cells[].z0` | integer | The lowest Z of the rectangle, in sectors. |
 | `cells[].x1` | integer | The highest X of the rectangle, in sectors. |
 | `cells[].z1` | integer | The highest Z of the rectangle, in sectors. |
-| `moreCells` | integer | The number of rectangles of the selected sectors after the 256 listed in cells; a sector command takes at most 256, so such a selection has to be changed in parts. |
+| `moreCells` | integer | The number of rectangles of the selected sectors after the 256 listed in cells; they are not listed. A sector command takes at most 256 cells, and its area must be the bounds of its cells, so change such a selection in parts, each part with the bounds of its own cells as its area. |
 | `halvesSelected` | boolean | Whether the user selected only one diagonal half of some of the selected sectors. The area and the cells name their whole sectors. |
 | `object` | object or null | The selected object, with its address (its room and its index in objects.list of that room), or null when no single object is selected. |
 | `object.room` | integer | The slot of the room of the object. |
@@ -8010,7 +8010,7 @@ Reads the wads, the sound catalogs or the level textures of the level again from
 |---|---|---|
 | `wads` | integer | The number of wads that were read again; 0 when wads were not asked for. |
 | `soundCatalogs` | integer | The number of sound catalogs that were read again; 0 when soundCatalogs were not asked for. |
-| `textures` | integer | The number of level textures that were read again (a texture without a file is kept as it is); 0 when textures were not asked for. |
+| `textures` | integer | The number of level textures that were read again; 0 when textures were not asked for. A texture whose file cannot be read, or that has no path, shows the unloaded placeholder after the reload and is listed in failed. |
 | `failed` | array of object | The files of the kinds asked for that did not load, at most 200, in the order of the kinds and then of their lists. Such a file keeps its place in its list and its path: fix the file and reload again, or replace it (wads.remove and wads.add, soundCatalogs.remove and soundCatalogs.add, textures.remove and textures.load). Empty when every file loaded. |
 | `failed[].kind` | one of: wads, soundCatalogs, textures | The kind of the file: wads, soundCatalogs or textures. |
 | `failed[].index` | integer | The index of the file in its list, from 0: as levelSettings.get numbers the wads and the sound catalogs, and as textures.list numbers the textures. |

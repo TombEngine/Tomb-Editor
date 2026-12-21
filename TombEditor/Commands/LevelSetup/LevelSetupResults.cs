@@ -212,7 +212,7 @@ public sealed record ReloadFailure(
 public sealed record ReloadResourcesResult(
     [property: Description("The number of wads that were read again; 0 when wads were not asked for.")] int Wads,
     [property: Description("The number of sound catalogs that were read again; 0 when soundCatalogs were not asked for.")] int SoundCatalogs,
-    [property: Description("The number of level textures that were read again (a texture without a file is kept as it is); 0 when textures were not asked for.")] int Textures,
+    [property: Description("The number of level textures that were read again; 0 when textures were not asked for. A texture whose file cannot be read, or that has no path, shows the unloaded placeholder after the reload and is listed in failed.")] int Textures,
     [property: Description("The files of the kinds asked for that did not load, at most 200, in the order of the kinds and then of their lists. Such a file keeps its place in its list and its path: fix the file and reload again, or replace it (wads.remove and wads.add, soundCatalogs.remove and soundCatalogs.add, textures.remove and textures.load). Empty when every file loaded.")] IReadOnlyList<ReloadFailure> Failed,
     [property: Description("The number of files that did not load after the 200 listed.")] int MoreFailed,
     [property: Description("The number of moveables and static meshes in the rooms that no loaded wad of the level holds after the reload; the compiler leaves them out.")] int MissingObjects,

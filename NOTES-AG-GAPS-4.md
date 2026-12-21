@@ -10,7 +10,8 @@ approved and checks the scout's finding about `level.compile`.
 - It lists the sounds of the loaded catalogs. Each sound has its id, its name, the catalog it is taken from (the first
   loaded catalog with that id wins, as `LevelSettings.GlobalSoundMap` and the compiler decide), whether it is
   selected, the number of samples it names and how many of them the sample paths of the level hold. The selected sounds
-  that no catalog holds come last, named by the engine catalog (`TrCatalog`), with no catalog.
+  that no catalog holds are listed too, named by the engine catalog (`TrCatalog`), with no catalog. All the sounds are
+  ordered by id, those missing from every catalog included.
 - Filters: `name` (part of the name, any case), `catalog` (the index from `levelSettings.get`; out of range is bad
   input) and `selectedOnly`. It pages with `offset` and `limit` like the other lists (50 by default, 200 at most). The
   answer also gives the totals: sounds in catalogs, selected sounds, and selected sounds that no catalog holds.
@@ -38,6 +39,9 @@ approved and checks the scout's finding about `level.compile`.
 - No undo step, as for the menu commands: only the content of the files is read again, and an undo could not bring
   back what the files held before. It refuses while the user has a resource change pending
   (`CommandResources.EnsureNoChangePending`), as the other resource commands do. An empty `kinds` is bad input.
+- A texture whose file cannot be read, or that has no path, shows the unloaded placeholder after the reload
+  (`LevelTexture.Reload`). A texture without a path gets no load error there, unlike a wad or a catalog, so `failed`
+  lists every file without a path with its own error. The answer so reports every texture whose image was dropped.
 - `ReloadedResource` is a new enum. `TombLib.LevelData.ReloadableResourceType` was not reused because it includes
   `ImportedGeometry`, and no Reload command of the editor covers imported geometry (`importedGeometry.*` loads models
   through its own commands).
@@ -103,6 +107,21 @@ approved and checks the scout's finding about `level.compile`.
 - `docs/agents/tombeditor-commands.md` was regenerated; `dotnet run --project Tools/AgentReference -p:Platform=x64 --
   --check` passes for all four references.
 
+## Review fixes
+
+- The remark of `LevelBuildCommandContributor` said the compile fills in the settings without an undo step; it now
+  says that the fill-in is one undo step of the run and that Build level of the menu makes none.
+- The `textures` field of the `resources.reload` answer said a texture without a file is kept as it is. That was
+  wrong (see above); the description and the `failed` list are fixed, and the reload test adds a texture without a
+  path.
+- The `moreCells` field of `view.selection` now says that the cells after the 256 are not listed and that each part
+  of a split change needs the bounds of its own cells as its area (`SectorRect.ToRegion` refuses other bounds).
+- `sounds.list` is named among the paged queries of the Bounded answers rule in `docs/agents.md`.
+- The fast mode of a preview moved into `Run`; a new test plays a preview whose compile runs and replaces the settings,
+  and checks that the fast mode is restored. The old assertion in the refusal test uses a compile that never starts.
+- `AgentCommands.txt` was edited for the two changed descriptions only, and the reference was regenerated with
+  `Tools/AgentReference`; `--check` passes. The new test is Windows only and is in `linux-test-baseline.txt`.
+
 ## Check on Windows
 
 - New agent commands: `sounds.list`, `resources.reload` (off by default in Auto) and `view.selection`. What
@@ -115,8 +134,10 @@ approved and checks the scout's finding about `level.compile`.
     `AReloadReadsTheFilesAgainWithoutAnUndoStep_AndListsTheFilesThatDidNotLoad`;
   - `NavigationCommandTests`:
     `TheSelectionIsReadWithoutChangingIt_TheSectorsAsAnAreaWithItsCells_AndAnObjectWithItsAddress`;
-  - `LevelBuildCommandTests`: `WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack`. It compiles
-    the fixture into a temporary folder. The compile may fail; the test checks only the undo step.
+  - `LevelBuildCommandTests`: `WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack` and
+    `APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings`. They compile the fixture
+    into a temporary folder. The compile may fail; the tests check only the undo step and that the fast mode of a
+    preview is restored on the settings that the compile replaced.
 - Run `LevelDataCommandTests`, `NavigationCommandTests`, `LevelBuildCommandTests` and `TombEditorAgentRulesTests` in
   full, because the committed `AgentCommands.txt` was regenerated on Linux. Also run `Agent/*`,
   `Undo/LevelSettingsUndoTests` and `Surfaces/*`.

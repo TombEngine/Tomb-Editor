@@ -357,11 +357,20 @@ public class LevelDataCommandTests
             Assert.IsNull(settings.Wads[0].LoadException, "The wad on the disk loaded again.");
             Assert.AreEqual(steps, rig.UndoSteps, "A reload makes no undo step.");
 
+            settings.Textures.Add(new LevelTexture());
+
             ReloadResourcesResult textures = rig.Run(LevelSetupCommandIds.ReloadResources, Json(new { kinds = new[] { "textures" } })).ReadValue<ReloadResourcesResult>()!;
 
-            Assert.AreEqual(1, textures.Textures);
+            Assert.AreEqual(2, textures.Textures);
             Assert.AreEqual(0, textures.Wads);
-            Assert.AreEqual(ReloadedResource.Textures, textures.Failed.Single().Kind, "The texture of the fixture is held in memory, and no file on the disk holds it.");
+            Assert.AreEqual(2, textures.Failed.Count, "The texture of the fixture is held in memory, and no file on the disk holds it; the texture without a path has nothing to read.");
+            Assert.IsTrue(textures.Failed.All(static failed => failed.Kind == ReloadedResource.Textures));
+
+            ReloadFailure withoutPath = textures.Failed[1];
+
+            Assert.AreEqual(1, withoutPath.Index);
+            Assert.IsNull(withoutPath.Path.Resolved);
+            Assert.IsTrue(settings.Textures[1].IsUnavailable, "The texture without a path shows the placeholder, and the answer lists it.");
             Assert.AreEqual(steps, rig.UndoSteps);
         });
     }

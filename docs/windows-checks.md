@@ -1111,8 +1111,9 @@ do not regenerate any.
   `TheSoundListNamesEachSoundWithItsCatalog_AndTheSelectedSoundsThatNoCatalogHolds` and
   `AReloadReadsTheFilesAgainWithoutAnUndoStep_AndListsTheFilesThatDidNotLoad`, `NavigationCommandTests`
   `TheSelectionIsReadWithoutChangingIt_TheSectorsAsAnAreaWithItsCells_AndAnObjectWithItsAddress`, and
-  `LevelBuildCommandTests` `WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack` (it compiles the
-  fixture into a temporary folder; the outcome may be a failed compile, only the undo step is checked). Run
+  `LevelBuildCommandTests` `WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack` and
+  `APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings` (they compile the fixture into
+  a temporary folder; the outcome may be a failed compile, only the undo step and the fast mode are checked). Run
   `LevelDataCommandTests`, `NavigationCommandTests`, `LevelBuildCommandTests` and `TombEditorAgentRulesTests` in full
   (the committed `AgentCommands.txt` was regenerated on Linux), and `Agent/*`, `Undo/LevelSettingsUndoTests` and
   `Surfaces/*`.

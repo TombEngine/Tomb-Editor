@@ -238,6 +238,50 @@ public class LevelBuildCommandTests
         }
     }
 
+    [TestMethod]
+    public void APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-preview-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+        var launcher = new RecordingLauncher();
+
+        // Both layouts exist, so play finds the executable, and the compile still fills in the path of the new layout and so replaces the settings.
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(legacy, string.Empty);
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            var (played, replaced, fastMode) = WithFixture(editor =>
+            {
+                LevelSettings settings = editor.Level.Settings;
+
+                InMemoryWad.AddLara(settings);
+                FixtureLevel.PlaceLara(editor.Level);
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+                settings.FastMode = false;
+
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+
+                PlayLevelResult result = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
+
+                return (result, !ReferenceEquals(settings, editor.Level.Settings), editor.Level.Settings.FastMode);
+            });
+
+            Assert.AreNotEqual(CompileOutcome.NotStarted, played.Compile.Outcome, string.Join(" ", played.Compile.Errors));
+            Assert.IsTrue(replaced, "The compile filled in the settings, so they were replaced: " + string.Join(" ", played.Compile.Prepared));
+            Assert.IsFalse(fastMode, "The fast mode of the preview is set for the compile only, on the settings that the compile replaced.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>Counts the games it is asked to start and starts none.</summary>
     private sealed class RecordingLauncher : IGameLauncher
     {
