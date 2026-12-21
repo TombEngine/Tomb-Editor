@@ -1,50 +1,33 @@
 #nullable enable
 
-using System;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Compilers.Collision;
 
 /// <summary>
-/// The shape rules of TombEngine: heights in world units, and each triangle the triangle the editor draws. The main half of a diagonal step keeps its own
-/// corner heights and the step half is flat at the height of its apex, so the two corners on the diagonal get a step each.
+/// The shape rules of TombEngine: heights in world units, and each triangle the triangle the editor draws. TombEngine stores a plane per triangle, so the
+/// main half of a diagonal step keeps its own corner heights and the step half gets its own three corners: the apex and its heights at the two diagonal
+/// corners (the apex, while the step half is not detached). The two corners on the diagonal get a step each.
 /// </summary>
 internal sealed class TombEngineSectorShapeRules : SectorShapeRules
 {
     internal override SectorSurface ToEngineUnits(SectorSurface surface)
         => surface;
 
-    // The step half of a diagonal step (the floor in front of a diagonal wall) is flat at the height of its apex, the corner opposite the split corner, as
-    // the editor draws it. It is the second triangle when the split corner is on negative X.
+    // The step half (the floor in front of a diagonal wall) is the second triangle when the split corner is on negative X: its corners on the diagonal
+    // are the main half's raised by the step. Otherwise it is the first triangle: its corners on the diagonal are moved onto the step half, and the main
+    // half, now the second triangle, is higher by the opposite step. The ghost block offset of a diagonal corner applies to both triangles.
     internal override ShapeHeights ReadDiagonalStep(ShapeHeights heights, SectorSurface surface, SectorSurface ghost, bool wall)
     {
-        switch (surface.DiagonalSplit)
-        {
-            case DiagonalSplit.XnZn:
-                return heights with { StepAtXn = surface.XpZp - surface.XnZp, StepAtXp = surface.XpZp - surface.XpZn };
+        DiagonalSplit split = surface.DiagonalSplit;
+        (int riseAtXn, int riseAtXp) = StepHalfShape.RiseOverMainHalf(surface);
 
-            case DiagonalSplit.XnZp:
-                return heights with { StepAtXn = surface.XpZn - surface.XnZn, StepAtXp = surface.XpZn - surface.XpZp };
+        if (split is DiagonalSplit.XnZn or DiagonalSplit.XnZp)
+            return heights with { StepAtXn = riseAtXn, StepAtXp = riseAtXp };
 
-            case DiagonalSplit.XpZn:
-            {
-                int stepAtXn = surface.XnZn - surface.XnZp;
-                int stepAtXp = surface.XpZp - surface.XnZp;
-
-                return heights with { XnZn = heights.XnZn - stepAtXn, XpZp = heights.XpZp - stepAtXp, StepAtXn = stepAtXn, StepAtXp = stepAtXp };
-            }
-
-            case DiagonalSplit.XpZp:
-            {
-                int stepAtXn = surface.XnZp - surface.XnZn;
-                int stepAtXp = surface.XpZn - surface.XnZn;
-
-                return heights with { XnZp = heights.XnZp - stepAtXn, XpZn = heights.XpZn - stepAtXp, StepAtXn = stepAtXn, StepAtXp = stepAtXp };
-            }
-
-            default:
-                throw new ArgumentOutOfRangeException(nameof(surface), surface.DiagonalSplit, "The surface has no diagonal step.");
-        }
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = split.GetDiagonalCorners();
+        return heights.Raise(lowXEnd, riseAtXn).Raise(highXEnd, riseAtXp) with { StepAtXn = -riseAtXn, StepAtXp = -riseAtXp };
     }
 }

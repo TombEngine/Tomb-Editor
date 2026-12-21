@@ -12,7 +12,7 @@ namespace TombLib.LevelData.Compilers.Collision;
 /// along, and which of its two triangles are a portal or a wall. The heights are those of the first triangle at its three corners and of the second
 /// triangle at its own corner; at the two corners on the diagonal the second triangle is higher by <see cref="DiagonalStepAtXn"/> and
 /// <see cref="DiagonalStepAtXp"/>. Heights are in the unit of the <see cref="SectorShapeRules"/> the shape was read with, which also decide the shape of
-/// the step half of a diagonal step. The encoders of the engines (classic floor data words, TombEngine collision planes) build on this.
+/// the step half of a diagonal step, detached or not. The encoders of the engines (classic floor data words, TombEngine collision planes) build on this.
 /// </summary>
 internal readonly struct RoomSectorShape
 {
@@ -33,10 +33,15 @@ internal readonly struct RoomSectorShape
     public readonly int DiagonalStepAtXp;
 
     /// <summary>
-    /// Gets whether the surface is a diagonal step whose flat half the engine's encoding cannot write: under the classic rules the main half slopes
-    /// along the diagonal, and the two triangles share the corner values on the diagonal, so the step half gets the same slope.
+    /// Gets how the collision of the step half of a diagonal step differs from its drawn shape, because the engine's encoding cannot write that shape: under
+    /// the classic rules the two triangles share the corner values on the diagonal, so they have one step for both ends of it.
     /// </summary>
-    public readonly bool StepHalfIsApproximated;
+    public readonly StepHalfApproximation StepHalfApproximation;
+
+    /// <summary>
+    /// Gets whether the surface is a diagonal step or wall whose step half has heights of its own (see <see cref="StepHalfShape.HasOwnHeights"/>).
+    /// </summary>
+    public readonly bool StepHalfHasOwnHeights;
 
     /// <summary>Reads a floor or ceiling of a sector.</summary>
     /// <param name="sector">The sector.</param>
@@ -53,7 +58,7 @@ internal readonly struct RoomSectorShape
             ghost = rules.ToEngineUnits(floor ? sector.GhostBlock.Floor : sector.GhostBlock.Ceiling);
 
         var heights = new ShapeHeights(surface.XnZn + ghost.XnZn, surface.XnZp + ghost.XnZp, surface.XpZn + ghost.XpZn, surface.XpZp + ghost.XpZp,
-            StepAtXn: 0, StepAtXp: 0, StepHalfIsApproximated: false);
+            StepAtXn: 0, StepAtXp: 0, StepHalfApproximation.None);
 
         SplitDirectionIsXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
@@ -120,7 +125,8 @@ internal readonly struct RoomSectorShape
         HeightXpZp = heights.XpZp;
         DiagonalStepAtXn = heights.StepAtXn;
         DiagonalStepAtXp = heights.StepAtXp;
-        StepHalfIsApproximated = heights.StepHalfIsApproximated;
+        StepHalfApproximation = heights.StepHalfApproximation;
+        StepHalfHasOwnHeights = StepHalfShape.HasOwnHeights(surface);
     }
 
     /// <summary>Reads the floor and the ceiling of a sector that is not a complete wall, each with the traversable portal through it.</summary>

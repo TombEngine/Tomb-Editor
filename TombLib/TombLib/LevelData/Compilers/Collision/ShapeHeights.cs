@@ -1,5 +1,8 @@
 #nullable enable
 
+using System;
+using TombLib.LevelData.SectorEnums;
+
 namespace TombLib.LevelData.Compilers.Collision;
 
 /// <summary>
@@ -12,6 +15,19 @@ namespace TombLib.LevelData.Compilers.Collision;
 /// <param name="XpZp">The height of the corner of the higher X and the higher Z.</param>
 /// <param name="StepAtXn">How much higher the second triangle is at the corner of the diagonal on negative X.</param>
 /// <param name="StepAtXp">How much higher the second triangle is at the corner of the diagonal on positive X.</param>
-/// <param name="StepHalfIsApproximated">Whether the step half of a diagonal step does not get its drawn shape (see
-/// <see cref="RoomSectorShape.StepHalfIsApproximated"/>).</param>
-internal readonly record struct ShapeHeights(int XnZn, int XnZp, int XpZn, int XpZp, int StepAtXn, int StepAtXp, bool StepHalfIsApproximated);
+/// <param name="StepHalfApproximation">How the step half of a diagonal step differs from its drawn shape (see
+/// <see cref="RoomSectorShape.StepHalfApproximation"/>).</param>
+internal readonly record struct ShapeHeights(int XnZn, int XnZp, int XpZn, int XpZp, int StepAtXn, int StepAtXp, StepHalfApproximation StepHalfApproximation)
+{
+    /// <summary>Gets these heights with one corner raised.</summary>
+    /// <param name="corner">The corner.</param>
+    /// <param name="delta">How much to raise it.</param>
+    public ShapeHeights Raise(SectorEdge corner, int delta) => corner switch
+    {
+        SectorEdge.XnZn => this with { XnZn = XnZn + delta },
+        SectorEdge.XnZp => this with { XnZp = XnZp + delta },
+        SectorEdge.XpZn => this with { XpZn = XpZn + delta },
+        SectorEdge.XpZp => this with { XpZp = XpZp + delta },
+        _ => throw new ArgumentOutOfRangeException(nameof(corner), corner, "Not a corner.")
+    };
+}

@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Tests.Infrastructure;
 
@@ -11,10 +12,11 @@ namespace TombLib.Tests.LevelData.Compilers;
 
 /// <summary>
 /// The collision the compilers write for a floor or ceiling matches the triangles the editor draws. The step half of a diagonal step (the floor in
-/// front of a diagonal wall) is drawn flat at the height of its apex, so its collision is flat too, also when the other half slopes along the diagonal.
-/// TombEngine stores a plane per triangle and writes both halves exactly. The classic triangle encoding shares the corner values of the two triangles:
-/// on a diagonal wall it writes the walkable half exactly; a diagonal step on a sector that slopes along the diagonal keeps its main half exact and
-/// warns. TR1 and TR2 write one quad per surface: on a diagonal wall it is the walkable half.
+/// front of a diagonal wall) is drawn flat at the height of its apex, so its collision is flat too, also when the other half slopes along the diagonal;
+/// a detached step half is drawn and collides at its own heights. TombEngine stores a plane per triangle and writes both halves exactly. The classic
+/// triangle encoding shares the corner values of the two triangles, so it has one step for both ends of the diagonal: on a diagonal wall it writes the
+/// walkable half exactly; a step that differs between the two ends keeps its main half exact and warns. TR1 and TR2 write one quad per surface: on a
+/// diagonal wall it is the walkable half, and a detached step half elsewhere warns.
 /// </summary>
 [TestClass]
 public class DiagonalStepCollisionTests
@@ -122,6 +124,223 @@ public class DiagonalStepCollisionTests
             Assert.AreEqual(0, warnings.Count, string.Join(" ", warnings));
         }
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void ADetachedStepHalfWithTheSameStepAtBothEndsMatchesTheRender(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main half rises from 2 to 3 clicks along the diagonal and the step half is one click lower at both ends, with its apex at 0. On the
+            // ceiling the main half falls from 10 to 9 clicks and the step half is one click higher, with its apex at 12.
+            var floor = new Corners(2, 2, 2, 2).With(DiagonalEnd(split, first: true), 3).With(Apex(split), 0);
+            var ceiling = new Corners(10, 10, 10, 10).With(DiagonalEnd(split, first: true), 9).With(Apex(split), 12);
+
+            Room room = BuildRoom(game, builder => builder
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split));
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -1, riseAtHighXEnd: -1);
+            DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 1, riseAtHighXEnd: 1);
+
+            var warnings = AssertCollisionMatchesRender(game, room, mainHalfOnly: false, $"{split}");
+            Assert.AreEqual(0, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void ATwistedStepHalfIsExactInTombEngineAndTakesTheAverageStepInTheClassicEngines(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The main half is flat at 3 clicks; the step half is one click lower at the end of the lower X and two at the other, with its apex at 1.
+            // The ceiling mirrors it: main half at 9, the step half one and two clicks higher, apex at 11.
+            var floor = new Corners(3, 3, 3, 3).With(Apex(split), 1);
+            var ceiling = new Corners(9, 9, 9, 9).With(Apex(split), 11);
+
+            Room room = BuildRoom(game, builder => builder
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split));
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -1, riseAtHighXEnd: -2);
+            DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 1, riseAtHighXEnd: 2);
+
+            if (game == TRVersion.Game.TombEngine)
+            {
+                var warnings = AssertCollisionMatchesRender(game, room, mainHalfOnly: false, $"{split}");
+                Assert.AreEqual(0, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+                continue;
+            }
+
+            var classicWarnings = AssertCollisionMatchesRender(game, room, mainHalfOnly: true, $"{split}");
+            Assert.AreEqual(2, classicWarnings.Count, $"{split}: one warning for the floor and one for the ceiling.");
+            StringAssert.Contains(classicWarnings[0], $"Diagonal floor step in room '{room}' at {new VectorInt2(X, Z)}");
+            StringAssert.Contains(classicWarnings[0], "average step");
+            StringAssert.Contains(classicWarnings[1], $"Diagonal ceiling step in room '{room}' at {new VectorInt2(X, Z)}");
+
+            // The average of a step of one and two clicks, rounded away from zero, is two clicks: the step half is written flat at 1 and 11 clicks, the
+            // height of its apex.
+            AssertStepHalfCollision(game, room, isCeiling: false, 1, $"{split}");
+            AssertStepHalfCollision(game, room, isCeiling: true, 11, $"{split}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheTiltedDetachedFloorInFrontOfADiagonalWallMatchesTheRender(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The wall's subdivisions are at 2 and 10 clicks. The floor in front of the wall is two clicks lower at the end of the lower X and one at the
+            // other, with its apex at 0, so it rises toward the higher X; the ceiling is tilted the other way.
+            var floor = new Corners(2, 2, 2, 2).With(Apex(split), 0);
+            var ceiling = new Corners(10, 10, 10, 10).With(Apex(split), 12);
+
+            Room room = BuildRoom(game, builder => builder
+                .DiagonalWall(X, Z, split)
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split));
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -2, riseAtHighXEnd: -1);
+            DetachStepHalf(room, isCeiling: true, riseAtLowXEnd: 2, riseAtHighXEnd: 1);
+
+            var warnings = AssertCollisionMatchesRender(game, room, mainHalfOnly: false, $"{split}");
+            Assert.AreEqual(0, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+        }
+    }
+
+    [TestMethod]
+    public void TR2WarnsThatItCannotWriteADetachedStepHalf()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            var floor = new Corners(3, 3, 3, 3).With(Apex(split), 1);
+
+            Room room = BuildRoom(TRVersion.Game.TR2, builder => builder
+                .FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split));
+
+            Assert.AreEqual(0, CompiledSurface(TRVersion.Game.TR2, room, isCeiling: false).Warnings.Count, $"{split}: a flat step has no warning.");
+
+            DetachStepHalf(room, isCeiling: false, riseAtLowXEnd: -1, riseAtHighXEnd: -2);
+            var warnings = CompiledSurface(TRVersion.Game.TR2, room, isCeiling: false).Warnings;
+
+            Assert.AreEqual(1, warnings.Count, $"{split}: {string.Join(" ", warnings)}");
+            StringAssert.Contains(warnings[0], $"Diagonal floor step in room '{room}' at {new VectorInt2(X, Z)} has a step half with heights of its own");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void AStepHalfDetachedAtTheHeightOfItsApexCompilesAsTheFlatStep(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (bool wall in new[] { false, true })
+            {
+                // The main half slopes along the diagonal, which the classic engines approximate, and on a wall write as the walkable half.
+                var floor = new Corners(2, 2, 2, 2).With(DiagonalEnd(split, first: true), 4).With(Apex(split), 0);
+                var ceiling = new Corners(10, 10, 10, 10).With(DiagonalEnd(split, first: true), 8).With(Apex(split), 12);
+
+                Room room = BuildRoom(game, builder =>
+                {
+                    builder.FloorCorners(X, Z, floor.XnZp * Click, floor.XpZp * Click, floor.XpZn * Click, floor.XnZn * Click, split)
+                        .CeilingCorners(X, Z, ceiling.XnZp * Click, ceiling.XpZp * Click, ceiling.XpZn * Click, ceiling.XnZn * Click, split);
+
+                    if (wall)
+                        builder.DiagonalWall(X, Z, split);
+                });
+
+                string flatFloor = CompiledSurfaceText(game, room, isCeiling: false);
+                string flatCeiling = CompiledSurfaceText(game, room, isCeiling: true);
+                Sector sector = room.Sectors[X, Z];
+                sector.Floor.SetHeight(DiagonalEnd(split, first: true), SurfaceHalf.Step, 0);
+                sector.Ceiling.SetHeight(DiagonalEnd(split, first: true), SurfaceHalf.Step, 12 * Click);
+
+                Assert.IsTrue(sector.Floor.StepHalfDetached && sector.Ceiling.StepHalfDetached);
+                Assert.AreEqual(flatFloor, CompiledSurfaceText(game, room, isCeiling: false), $"{split} wall {wall}: floor");
+                Assert.AreEqual(flatCeiling, CompiledSurfaceText(game, room, isCeiling: true), $"{split} wall {wall}: ceiling");
+            }
+        }
+    }
+
+    /// <summary>Detaches the step half of the floor or ceiling of the test sector and raises it over the main half at the two ends of the diagonal.</summary>
+    /// <param name="riseAtLowXEnd">The rise at the end of the diagonal with the lower X, in clicks.</param>
+    /// <param name="riseAtHighXEnd">The rise at the end with the higher X, in clicks.</param>
+    private static void DetachStepHalf(Room room, bool isCeiling, int riseAtLowXEnd, int riseAtHighXEnd)
+    {
+        Sector sector = room.Sectors[X, Z];
+        ref SectorSurface surface = ref isCeiling ? ref sector.Ceiling : ref sector.Floor;
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
+
+        surface.SetStepDiagonal(surface.GetHeight(lowXEnd) + riseAtLowXEnd * Click, surface.GetHeight(highXEnd) + riseAtHighXEnd * Click);
+    }
+
+    /// <summary>Checks that the classic collision of the step half of the test sector is flat at a height, at its three corners.</summary>
+    private static void AssertStepHalfCollision(TRVersion.Game game, Room room, bool isCeiling, int clicks, string message)
+    {
+        var reporter = new CollectingProgressReporter();
+        SectorSurface surface = isCeiling ? room.Sectors[X, Z].Ceiling : room.Sectors[X, Z].Floor;
+        Func<Vector3, Vector2, float> collision = ClassicCollision(game, room, isCeiling, reporter);
+
+        foreach (var (corner, _) in surface.GetTriangle(SurfaceHalf.Step))
+        {
+            // A point inside the step half: toward the apex from the middle of the sector.
+            Vector2 apex = CornerPosition(surface.DiagonalSplit.GetApex());
+            Vector2 inside = new Vector2(0.5f, 0.5f) + (apex - new Vector2(0.5f, 0.5f)) * 0.6f;
+            Vector2 position = CornerPosition(corner);
+            var vertex = new Vector3((X + position.X) * Level.SectorSizeUnit, 0.0f, (Z + position.Y) * Level.SectorSizeUnit);
+
+            Assert.AreEqual(clicks * Click, collision(vertex, inside), 0.5f, $"{message}: {(isCeiling ? "ceiling" : "floor")} step half at {corner}.");
+        }
+    }
+
+    /// <summary>Gets what a compiler writes for the floor or ceiling of the test sector: the classic floor data words or the TombEngine planes, and the warnings.</summary>
+    private static (string Collision, List<string> Warnings) CompiledSurface(TRVersion.Game game, Room room, bool isCeiling)
+    {
+        Sector sector = room.Sectors[X, Z];
+
+        if (game == TRVersion.Game.TombEngine)
+        {
+            var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
+            Vector3 first = shape.GetSplitPlane(true, room.Position.Y);
+            Vector3 second = shape.GetSplitPlane(false, room.Position.Y);
+            return ($"{shape.IsSplit} {first} {second} {shape.GetPlane(room.Position.Y)}", []);
+        }
+
+        var reporter = new CollectingProgressReporter();
+        var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
+        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var shapeOfSurface = isCeiling ? ceilingShape : floorShape;
+        int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
+        var floorData = new List<ushort>();
+        int lastFunction = -1;
+
+        compiler.BuildFloorDataCollision(shapeOfSurface, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
+        int height = compiler.GetBalancedRealHeight(shapeOfSurface, oppositeExtreme, isCeiling);
+        return ($"{height}: {string.Join(" ", floorData.Select(word => word.ToString("x4")))}", reporter.Warnings);
+    }
+
+    private static string CompiledSurfaceText(TRVersion.Game game, Room room, bool isCeiling)
+    {
+        var (collision, warnings) = CompiledSurface(game, room, isCeiling);
+        return collision + " warnings: " + string.Join(" ", warnings);
+    }
+
+    private static Vector2 CornerPosition(SectorEdge corner) => corner switch
+    {
+        SectorEdge.XnZp => new Vector2(0.0f, 1.0f),
+        SectorEdge.XpZp => new Vector2(1.0f, 1.0f),
+        SectorEdge.XpZn => new Vector2(1.0f, 0.0f),
+        _ => new Vector2(0.0f, 0.0f)
+    };
 
     /// <summary>Checks that the collision of the floor and the ceiling of the test sector has the height of every corner of the drawn triangles.</summary>
     /// <param name="mainHalfOnly">Whether to check only the main half of a diagonal step (the triangle with the split corner).</param>
