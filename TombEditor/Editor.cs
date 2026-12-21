@@ -103,20 +103,21 @@ namespace TombEditor
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
                                               Level.Settings.DefaultAmbientLight, "Room 0");
 
-                // Reset state that was related to the old level
+                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level.
                 _levelSettingsWatcher?.StopReloading();
-                SelectedObject = null;
-                ChosenItems = Array.Empty<IWadObject>();
                 Action = null;
-                SelectedTexture = TextureArea.None;
                 UndoManager?.ClearAll();
 
-                // The new level gets a session of its own, whose state (the sector selection among it) starts clean, and the session of the old level ends.
+                // The new level gets a session of its own, whose state (the selection and the picks) starts clean with the room that the level opens with, and the session
+                // of the old level ends. The bridge raises the legacy events of the picks and the object that changed with the session; the one of the rooms follows the
+                // event of the level, because views rebuild their room lists on that event first.
                 var previousLevel = Level;
+                var previousRooms = SelectedRooms;
                 _sessions.Open(value);
+
                 EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = previousLevel, Current = value });
+                RaiseRoomSelectionEvent(previousRooms, SelectedRooms);
                 RoomListChange();
-                SelectLastOrDefaultRoom();
                 ResetCamera(true);
                 LoadedWadsChange(false);
                 LoadedSoundsCatalogsChange(false);
@@ -170,23 +171,6 @@ namespace TombEditor
         {
             public IReadOnlyList<IWadObject> Previous { get; internal set; }
             public IReadOnlyList<IWadObject> Current { get; internal set; }
-        }
-
-        private IWadObject[] _chosenItems = Array.Empty<IWadObject>();
-        public IReadOnlyList<IWadObject> ChosenItems
-        {
-            get { return _chosenItems; }
-            set
-            {
-                var arr = value?.ToArray() ?? Array.Empty<IWadObject>();
-                if (_chosenItems.SequenceEqual(arr))
-                    return;
-
-                var previous = _chosenItems;
-                _chosenItems = arr;
-
-                RaiseEvent(new ChosenItemsChangedEvent { Previous = previous, Current = arr });
-            }
         }
 
         public IWadObject GetFirstWadObject()
@@ -257,50 +241,6 @@ namespace TombEditor
             public IReadOnlyList<Room> Previous { get; internal set; }
             public IReadOnlyList<Room> Current { get; internal set; }
         }
-        private Room[] _selectedRooms;
-        public IReadOnlyList<Room> SelectedRooms
-        {
-            get { return _selectedRooms; }
-            set
-            {
-                if (_selectedRooms != null && _selectedRooms.SequenceEqual(value))
-                    return;
-                if (value.Count <= 0)
-                    throw new ArgumentException("The selected room list must contain at least 1 room.");
-                if (value.Any(room => room == null))
-                    throw new ArgumentNullException(nameof(value), "The selected room list may not contain null.");
-                var roomSet = new HashSet<Room>(new Room[] { null });
-                if (value.Any(room => !roomSet.Add(room)))
-                    throw new ArgumentNullException(nameof(value), "The selected room list may not contain duplicates.");
-
-                // Backup first selected room index into previous room variable.
-                // Using TRTomb's SelectedRoomChangedEvent is unreliable, because directly referencing Room
-                // object may break if a couple of rooms were deleted in a row in 2D map.
-
-                if (Level != null && Level.Rooms != null && _selectedRooms != null)
-                {
-                    _previousRoom = Array.FindIndex(Level.Rooms, item => item == _selectedRooms[0]);
-                    if (_previousRoom == -1) _previousRoom = 0; // Always jump to first room in case something went wrong
-                }
-                else
-                    _previousRoom = 0; // Always jump to first room in case something went wrong
-
-                var previous = _selectedRooms;
-                _selectedRooms = value.ToArray();
-                if (previous == null || previous[0] != _selectedRooms[0])
-                    RaiseEvent(new SelectedRoomChangedEvent(previous, value));
-                else
-                    RaiseEvent(new SelectedRoomsChangedEvent { Previous = previous, Current = value });
-
-                // Reset sector selection
-                Sectors.Clear();
-
-                // Keep last selected room index in level settings
-                Level.Settings.LastSelectedRoom = Array.FindIndex(Level.Rooms, item => item == _selectedRooms[0]);
-            }
-        }
-        public bool SelectedRoomsContains(Room room) => Array.IndexOf(_selectedRooms, room) != -1;
-
         public class SelectedRoomChangedEvent : SelectedRoomsChangedEvent
         {
             public new Room Previous => base.Previous[0];
@@ -311,26 +251,6 @@ namespace TombEditor
                 base.Previous = previous;
             }
         }
-
-        public Room SelectedRoom
-        {
-            get
-            {
-                if (_selectedRooms != null)
-                    return _selectedRooms[0];
-                else
-                    return null;
-            }
-            set
-            {
-                if (value == _selectedRooms[0])
-                    return;
-                SelectedRooms = new[] { value };
-            }
-        }
-
-        public Room PreviousRoom { get { return Level?.Rooms?[_previousRoom] ?? null; } }
-        private int _previousRoom;
 
         public bool IsSelectedRoomEvent(IEditorEvent eventObj)
         {
@@ -347,33 +267,6 @@ namespace TombEditor
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        private ObjectInstance _selectedObject;
-        public ObjectInstance SelectedObject
-        {
-            get { return _selectedObject; }
-            set
-            {
-                // Check that selected object is a valid choice
-                if (value != null)
-                {
-                    if (value.Room == null)
-                        throw new ArgumentException("The object to be selected is not inside a room.");
-                    if (Array.IndexOf(Level.Rooms, value.Room) == -1)
-                        throw new ArgumentException("The object to be selected is not part of the level.");
-                }
-
-                if (value != null && value is ISpatial)
-                    Sectors.NoteObjectSelected();
-
-                if (value == _selectedObject)
-                    return;
-
-                var previous = _selectedObject;
-                _selectedObject = value;
-                RaiseEvent(new SelectedObjectChangedEvent { Previous = previous, Current = value });
-            }
-        }
-
         public class SelectedSectorsChangedEvent : IEditorPropertyChangedEvent
         {
             public SectorSelection Previous { get; internal set; }
@@ -391,20 +284,6 @@ namespace TombEditor
             public TextureArea Previous { get; internal set; }
             public TextureArea Current { get; internal set; }
         }
-        private TextureArea _selectedTexture = TextureArea.None;
-        public TextureArea SelectedTexture
-        {
-            get { return _selectedTexture; }
-            set
-            {
-                if (value == _selectedTexture)
-                    return;
-                var previous = _selectedTexture;
-                _selectedTexture = value;
-                RaiseEvent(new SelectedTexturesChangedEvent { Previous = previous, Current = value });
-            }
-        }
-
         public class ConfigurationChangedEvent : IEditorPropertyChangedEvent
         {
             public bool UpdateLayout { get; internal set; } = false;
@@ -433,28 +312,6 @@ namespace TombEditor
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        private ObjectInstance _bookmarkedObject = null;
-        public ObjectInstance BookmarkedObject
-        {
-            get
-            {
-                // Check that it's still part of the project
-                if (Level == null)
-                    return null;
-                if (!Level.ExistingRooms.SelectMany(room => room.AnyObjects).Contains(_bookmarkedObject))
-                    return null;
-                return _bookmarkedObject;
-            }
-            set
-            {
-                if (value == _bookmarkedObject)
-                    return;
-                var previous = _bookmarkedObject;
-                _bookmarkedObject = value;
-                RaiseEvent(new BookmarkedObjectChanged { Previous = previous, Current = value });
-            }
-        }
-
         public class HasUnsavedChangesChangedEvent : IEditorPropertyChangedEvent
         {
             public bool Previous { get; internal set; }
@@ -828,18 +685,6 @@ namespace TombEditor
         }
         public bool HiddenSelection { get; private set; } = false;
 
-        // Last used palette color
-        public class LastUsedPaletteColorChangedEvent : IEditorEvent
-        {
-            public ColorC Color { get; set; }
-        }
-        public void LastUsedPaletteColorChange(ColorC color)
-        {
-            LastUsedPaletteColor = color;
-            RaiseEvent(new LastUsedPaletteColorChangedEvent { Color = color });
-        }
-        public ColorC LastUsedPaletteColor { get; private set; } = new ColorC(128, 128, 128);
-
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
 
@@ -975,7 +820,7 @@ namespace TombEditor
         {
             if (SelectedRoom == newRoom)
                 return;
-            Sectors.Clear();
+            Selection.ClearSectors();
             SelectedRoom = newRoom;
 
             if (Configuration.Rendering3D_ResetCameraOnRoomSwitch)
@@ -1007,16 +852,6 @@ namespace TombEditor
             Room newRoom = SelectedRoom;
             if (oldRoom != newRoom)
                 ResetCamera(true);
-        }
-
-        // Select last used room or first available room if not available
-        private void SelectLastOrDefaultRoom()
-        {
-            if (Level.Settings.LastSelectedRoom >= 0 &&
-                Level.Rooms[Level.Settings.LastSelectedRoom] != null)
-                SelectedRooms = new[] { Level.Rooms[Level.Settings.LastSelectedRoom] };
-            else
-                SelectedRooms = new[] { Level.Rooms.First(room => room != null) };
         }
 
         public Room GetRoomAtPosition(Vector3 pos)
@@ -1306,7 +1141,7 @@ namespace TombEditor
                 if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
                     _notifications.Clear();
                 if (Configuration.UI_DiscardSelectionOnModeSwitch)
-                    Sectors.Clear();
+                    Selection.ClearSectors();
 
                 if (@event.Current == EditorMode.Geometry)
                     Tool = _lastGeometryTool;
@@ -1346,15 +1181,15 @@ namespace TombEditor
             // Reset highlight, because otherwise it will stuck until _toolHandler.Disengage() is
             // explicitly called. The constructor sets the tool before the first level has a session.
             if (obj is ModeChangedEvent || obj is ToolChangedEvent)
-                _sectors?.Highlight(SectorSelection.None);
+                _selection?.HighlightSectors(SectorSelection.None);
 
             // Update room selection so that no deleted rooms are selected
             if (obj is RoomListChangedEvent)
             {
-                if (SelectedRooms == null) return;
+                if (SelectedRooms.Count == 0) return;
                 List<Room> newSelection = SelectedRooms.Intersect(Level.ExistingRooms).ToList();
                 if (newSelection.FirstOrDefault() == null)
-                    SelectLastOrDefaultRoom();
+                    Selection.SelectStartRoom();
                 else if (newSelection.Contains(SelectedRoom))
                     SelectRooms(newSelection);
                 else
@@ -1373,41 +1208,16 @@ namespace TombEditor
                 _autoSavingTimer.IsEnabled = _configuration.AutoSave_Enable;
             }
 
-            // Make sure an object that was removed isn't selected
-            if ((obj as IEditorObjectChangedEvent)?.ChangeType == ObjectChangeType.Remove)
+            // Make sure an object that was removed is neither selected nor bookmarked
+            if (obj is IEditorObjectChangedEvent { ChangeType: ObjectChangeType.Remove } removal)
             {
-                var removedObject = ((IEditorObjectChangedEvent)obj).Object;
-
-                if (removedObject == SelectedObject)
-                {
-                    SelectedObject = null;
-                }
-                else
-                {
-                    var og = SelectedObject as ObjectGroup;
-                    var item = removedObject as ItemInstance;
-                    if (og != null && item != null)
-                    {
-                        og.Remove(item);
-
-                        if (!og.Any())
-                            SelectedObject = null;
-                    }
-                }
+                Selection.Forget(removal.Object);
+                Picks.Forget(removal.Object);
             }
 
             // Update level settings watcher
             if (obj is IUpdateLevelSettingsFileWatcher && ((IUpdateLevelSettingsFileWatcher)obj).UpdateLevelSettingsFileWatcher)
                 _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
-
-            // Update bookmarks
-            if (obj is LevelChangedEvent ||
-                (obj is ObjectChangedEvent &&
-                    ((ObjectChangedEvent)obj).ChangeType == ObjectChangeType.Remove) &&
-                    ((ObjectChangedEvent)obj).Object == _bookmarkedObject)
-            {
-                BookmarkedObject = null;
-            }
         }
 
         private void UpdateLevelStatistics(bool onlyRoom, bool resetCompilationStats = false, bool force = false)

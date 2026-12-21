@@ -3,9 +3,10 @@
 Scope: `TombEditor/Editor.cs` (1,775 lines), the god object reached through `Editor.Instance`. Paths are relative to
 the repository root; line numbers are from when this was written. Counts are non-test `.cs` files (not `Tests/`, not
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
-Status: the level session (section 4, `TombEditor.Core/Sessions`), the sector selection slice (A, section 3,
-`TombEditor.Core/Selection`) and the notifications (G, `TombEditor.Core/Notifications`, app-wide) are built, all forwarded
-by `TombEditor/Editor.Forwarding.cs`; the other slices are design.
+Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection (A and B, section 3,
+`TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`) and the notifications (G,
+`TombEditor.Core/Notifications`, app-wide) are built, all forwarded by `TombEditor/Editor.Forwarding.cs`; the other
+slices are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
@@ -44,9 +45,9 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | Slice | What (Editor.cs lines) | Users (occ / files) |
 |---|---|---|
 | A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by SectorCommandWrappers.cs:68-80) | 132/22 (Command.cs 25, Panel3DMouseUp 22, EditorActions 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
-| B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088 | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
-| C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `HighlightedSplit` 1753, `LastUsedPaletteColor` 862 | 53/10, 21/8, 7/3, 23/6 |
-| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251 | Mode 50/14, Tool 182/27, Action 19/8 |
+| B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088; moved: `ISelectionService` (rooms, object and the sectors of A in one state), Editor forwards; the previous-room index, the level checks and `LastSelectedRoom` stay in the bridge | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
+| C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `LastUsedPaletteColor` 862; moved: `IPickService`, Editor forwards; the level check of the bookmark stays in the forwarder | 53/10, 21/8, 7/3, 23/6 |
+| D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level) | Mode 50/14, Tool 182/27, Action 19/8 |
 | E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897) | CameraPreviewMode 30/13, FlyMode 13/6 |
 | F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
 | G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
@@ -131,42 +132,68 @@ Project: `TombEditor.Core/Selection/` (namespace `TombEditor.Selection`), beside
 `SectorRegion` in TombLib, docs/selection-mask.md 2.1). No WPF, no Editor.
 
 ```
+public sealed record RoomSelectionChangedMessage(IReadOnlyList<Room> Previous, IReadOnlyList<Room> Current);
+public sealed record ObjectSelectionChangedMessage(ObjectInstance? Previous, ObjectInstance? Current);
 public sealed record SectorSelectionChangedMessage(SectorSelection Previous, SectorSelection Current);
 public sealed record SectorHighlightChangedMessage(SectorSelection Previous, SectorSelection Current);
 
-public interface ISectorSelectionService
+public interface ISelectionService
 {
-    SectorSelection Selected { get; }        // immutable value; gains Region with the mask work
-    SectorSelection Highlighted { get; }
-    LastSelectionType LastKind { get; }      // moves here from Editor.LastSelection
-    void Select(SectorSelection selection);  // LastKind = Sector when not None, even if equal (parity)
-    void Clear();
-    void Highlight(SectorSelection highlight);
-    void NoteObjectSelected();               // called by the object setter until slice B moves
+    IReadOnlyList<Room> Rooms { get; }       // the selected room first; starts with the level's start room
+    Room? Room { get; }
+    ObjectInstance? Object { get; }
+    SectorSelection Sectors { get; }         // immutable value; gains Region with the mask work
+    SectorSelection HighlightedSectors { get; }
+    LastSelectionType LastKind { get; }      // was Editor.LastSelection
+    void SelectRooms(IReadOnlyList<Room> rooms);   // another list also clears the sectors, in the same step
+    void SelectStartRoom();                  // the level's LastSelectedRoom, else its first room
+    void SelectObject(ObjectInstance? instance);   // a spatial object becomes LastKind even if equal (parity)
+    void Forget(ObjectInstance removed);     // a removed object leaves the selection (and an item a group)
+    void NoteObjectSelected();               // a spatial object picked without selecting it
+    void SelectSectors(SectorSelection selection); // LastKind = Sector when not None, even if equal (parity)
+    void ClearSectors();
+    void HighlightSectors(SectorSelection highlight);
 }
-public sealed class SectorSelectionService(IMessenger messenger) : ISectorSelectionService, IDisposable { ... }
+public sealed class SelectionService(IMessenger messenger, LevelSession session) : ISelectionService, IDisposable { ... }
 ```
 
 State shape: immutable values in one mutable cell, one message per change. Preferred over a mutable model with
 property notifications: `SectorSelection` is already a value, the region will be immutable, undo captures a value
 (RoomStructureUndoInstance.cs:56), off-thread readers (statistics, agent queries) read one reference atomically,
-equality gives "no change, no message", tests compare values. In slice B the cell becomes one `SelectionState`
-record (rooms, sectors, object, last kind) so "room change clears sectors" is one atomic transition.
+equality gives "no change, no message", tests compare values. The cell is one state record (rooms, object, sectors,
+highlight, last kind), so "room change clears sectors" is one atomic transition: the room message goes first, the
+sector message after it, and a recipient of the room message already reads the sectors as cleared. The handlers of
+the legacy room event that read the sectors (the status bar, the trigger list) show "none" at once instead of the old
+room's area for one event; Panel3D's room handler disengages the tool and invalidates, which reads no sectors.
 
-Registration: in a Core extension `AddLevelSessionServices` (section 4), `services.TryAddScoped<ISectorSelectionService,
-SectorSelectionService>()`; `AddTombEditor` calls it. TryAdd lets a test register its own first (the `IClipboardQuery`
-precedent in the same root).
+The service checks what it can without the level (a non-empty room list without nulls or doubles, an object inside a
+room). It takes its `LevelSession` (the scope resolves it) only to start with the room that the level opens with, so
+a session has a selected room from its first moment: views read `SelectedRoom` while `LevelChangedEvent` is raised.
+Whether an object or a room belongs to the level, the previous-room index and the write of
+`Level.Settings.LastSelectedRoom` stay in Editor's forwarders and bridge until the level document (J) is a service.
 
-Editor during the move: `SelectedSectors { get => Sectors.Selected; set => Sectors.Select(value); }` where `Sectors`
-is the current session's service (section 4); same for `HighlightedSectors` and `LastSelection`; the fields 384-419
-and 256 go. Editor's bridge raises the two legacy events. Its internal reactions (mode switch 1339-1360, highlight
-reset 1384, `SelectedRooms` reset 307) call the service.
+The other picks of a level (C: the texture to apply, the chosen items, the bookmark, the palette color last used) are
+`IPickService` (TombEditor.Core/Picks), scoped the same way with one message per pick; the level check of the
+bookmark stays in Editor's forwarder. `HighlightedSplit` is not level state and moves with D.
+
+Registration: in a Core extension `AddLevelSessionServices` (section 4), `services.TryAddScoped<ISelectionService,
+SelectionService>()` and `TryAddScoped<IPickService, PickService>()`; `AddTombEditor` calls it. TryAdd lets a test
+register its own first (the `IClipboardQuery` precedent in the same root).
+
+Editor during the move: `SelectedSectors { get => Selection.Sectors; set => Selection.SelectSectors(value); }` where
+`Selection` is the current session's service (section 4); the same for every member of A, B and C; the fields go.
+Editor's bridge raises the legacy events from the messages. Its internal reactions call the service: mode switch
+(`ClearSectors`), highlight reset, the room list repair (`SelectStartRoom`), a removed object (`Forget` on both
+services). A new level needs no manual reset: the bridge raises the legacy events of the object and the picks that
+differ from the previous session's when it takes the new session (before `LevelChangedEvent`, as the resets did), and
+the `Level` setter raises the room event right after `LevelChangedEvent`, because views rebuild their room lists on
+that event first.
 
 Consumers:
-- Session-scoped code (session view models, command cores resolved in the scope) takes `ISectorSelectionService` by
+- Session-scoped code (session view models, command cores resolved in the scope) takes `ISelectionService` by
   constructor.
 - App-wide entry points (command groups, agent bridge commands, `CommandStateRelay`, Panel3D) resolve it from the
-  current session at the entry point only (section 4). `NavigationServices.cs:58` becomes `Select(...)`;
+  current session at the entry point only (section 4). `NavigationServices.cs:58` becomes `SelectSectors(...)`;
   `SectorCommandWrappers` (68-80, 297-310) and `LegacyCommandStates` (190-197) read it.
 - View models: views that do `new StatusBarViewModel(Editor.Instance)` (StatusBarView.xaml.cs:14) get the view model
   from a session view-model factory; the view model sees neither Editor nor the locator.
@@ -178,11 +205,13 @@ Consumers:
 
 Never add an `Editor.Instance.SomeService` accessor: that is a new path through the god object.
 
-Tests: `Tests/TombEditor.Core.Tests/Selection/SectorSelectionServiceTests.cs` (Linux): one message per change, none
-for an equal value; Previous/Current; `LastKind` set by an equal non-empty selection; highlight does not send the
-selection message; a handler that selects again ends at the last value. `Tests/TombEditor.Tests` (Windows): parity
-through Editor (setter changes the service and raises the legacy event once; mode switch with the discard option
-clears it).
+Tests: `Tests/TombEditor.Core.Tests/Selection/SelectionServiceTests.cs` and `Picks/PickServiceTests.cs` (Linux): one
+message per change, none for an equal value; Previous/Current; `LastKind` set by an equal non-empty selection or an
+equal spatial object; highlight does not send the selection message; a room change clears the sectors before its
+message; a removed object leaves the selection; a handler that selects again ends at the last value.
+`Tests/TombEditor.Tests/EditorForwardingTests.cs` (Windows): parity through Editor (setter changes the service and
+raises the legacy event once; the order of the legacy events of a room change, a removal and a new level; mode switch
+with the discard option clears the sectors).
 
 ## 4. Level session
 
@@ -218,11 +247,16 @@ Rules:
 - App-wide components resolve session services at their entry point only (one line per command run or per rebind on
   `LevelSessionChangedMessage`); everything below is constructor-injected. Long-lived views (Panel3D, dock panels)
   rebind on that message; their view models are made per session by a factory and disposed with it (TombIDE pattern).
-- Editor during the move takes `ILevelSessionHost` and `IMessenger` by constructor (Program.cs passes the container's,
-  the existing `new Editor(sync, config, level)` overloads build a small Core container so fixtures do not change).
-  Such an editor holds its level in a host of its own: a test that pairs it with a container (`AddTombEditor(() =>
-  editor)`) and runs app-wide code that reads the session from that container must build the editor over the
-  container's `ILevelSessionHost` and `IMessenger` instead, as the program does.
+- Editor during the move takes `ILevelSessionHost`, `IMessenger` and `INotificationService` by constructor (Program.cs
+  passes the container's, the existing `new Editor(sync, config, level)` overloads build a small Core container so
+  fixtures do not change). Such an editor holds its level in a host of its own: a test that pairs it with a container
+  (`AddTombEditor(() => editor)`) and runs app-wide code that reads the session or posts notifications through that
+  container must build the editor over the container's three services instead, as the program does: build the
+  container first, then `new Editor(sync, config, level, provider.GetRequiredService<ILevelSessionHost>(),
+  provider.GetRequiredService<IMessenger>(), provider.GetRequiredService<INotificationService>())`, and dispose the
+  editor before the container (`SurfaceRig` and `EditorForwardingTests` do this).
+- A service of a session that needs its level takes `LevelSession` by constructor; the scope resolves it (the host
+  fills the scope's slot before anything is resolved from it). The root resolves no session.
   The `Level` setter calls `Open(value)`, followed by its remaining legacy resets and events; `Level` and
   every moved member read `Current`. Each moved slice deletes its manual reset from the setter, because a new scope
   starts clean.
@@ -240,6 +274,8 @@ Rules:
 2. G, notifications (29 files): trivial, high fan-out; lets later services report without Editor. Can run beside 1.
 3. B + C, room/object selection and other picks: moves "room change clears sectors" and "removed object deselected"
    inside the service (bus rule 4). Level-dependent validation and `LastSelectedRoom` stay in Editor's bridge until J.
+   The trigger of "removed object deselected" is still the legacy removal event in the internal handler, which calls
+   `Forget`; it becomes a recipient of the object-removed message when J sends one.
 4. H, configuration (76 files, mostly reads); its reactions (1259-1299) become recipients in their own slices. Before
    D, which persists the last tool into the configuration.
 5. D, mode, tool, action, `HighlightedSplit`: coupled to A, H and lighting; do it after them.
@@ -254,8 +290,8 @@ Risks:
 - Threading: statistics reads `SelectedRoom` off the UI thread (~1500); immutable snapshots make it safe; setters stay
   UI-only.
 - Order and re-entrancy: with the bus the internal handler no longer runs first; move dependent reactions into
-  services first. With an atomic `SelectionState`, handlers of the legacy room event will see sectors already cleared
-  (today they see the old ones); check Panel3D.cs:252-260 and the status bar in step 3.
+  services first. With the atomic selection state, handlers of the legacy room event see the sectors already cleared
+  (they used to see the old ones); Panel3D and the status bar were checked (section 3).
 - Undo: restore through services so messages are sent; history dies with the session.
 - Initialization: the container exists before Editor; moved services must not need Editor at construction. The
   Editor ctor sets `Level`, so the session host must exist first. Batch mode and a second instance build the container

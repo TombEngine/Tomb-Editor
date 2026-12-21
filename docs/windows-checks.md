@@ -7,6 +7,9 @@ newest work last. The `NOTES-*.md` file named in each section has the full list 
 
 ## How to run the checks
 
+0. Install on a bare machine: Git for Windows and the .NET 10 SDK, x64 (`global.json`: 10.0.100 or a later 10.0
+   feature band). The Vulkan tests need a GPU driver with Vulkan 1.1 and, for `TOMBEDITOR_VK_VALIDATION=1`, the
+   Vulkan SDK (LunarG), whose `dxc` and `spirv-val` step 2 also uses. Visual Studio is not needed.
 1. Build: `dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`, then a Release build.
 2. Shaders: the `.spv` files of the shaders changed on Linux were compiled with glslang, not dxc. Rebuild them with
    `dotnet build -t:CompileShaders` in `TombLib/TombLib.Rendering.Graphics` and see whether the `.spv` files change.
@@ -159,3 +162,17 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Start a second instance with a .prj2 file while one runs (hand-over), and a batch build (a batch list `.xml` as the
   first argument): both exit as before (the batch run keeps its exit code).
 - TombIDE: close it with a project and a script open; the named layouts are written as before (the exit helper moved).
+
+## Room and object selection and the other picks
+- Selection and picks in the level session (NOTES-P35-BC.md, "Check on Windows"): run `EditorForwardingTests` (7 new
+  methods, written on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`: the event order of every golden must be unchanged
+  (`NewLevel`, `NewRoom*`, `DeleteRooms.*`, `Delete.object-*`, `SelectPreviousRoom`, `BookmarkObject`, `LocateItem`);
+  a difference is a bug to report, not a golden to regenerate. Run `Surfaces/*`, `RoomStructureUndo/*`, `Undo/*`,
+  `KeyBindings/TombEditorKeysStartTests`, `Composition/*` and `Controls/Panel3D/LevelViewportTests` (Vulkan).
+- By hand: select rooms with sectors selected (status bar, trigger list, sector panel show no stale area); delete the
+  selected object and an item of a Ctrl-click group; bookmark an object, delete it, "Select bookmarked object"; New
+  and Open level with an object, a texture, a chosen item and a bookmark set (panels show the new level, no
+  exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (it takes the color); pick a
+  palette cell, New/Open level, place a light (it takes the color of the cell the palette panel shows selected); New
+  level with a light placement armed (cursor resets, no exception).

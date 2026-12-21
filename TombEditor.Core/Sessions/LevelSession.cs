@@ -10,7 +10,7 @@ namespace TombEditor.Sessions;
 /// </summary>
 /// <remarks>
 /// A session is made and ended by <see cref="ILevelSessionHost"/>. When it ends, its scope is disposed with every service that was resolved from it, so no state of the level
-/// survives into the next one.
+/// survives into the next one. A service of the session that needs the level takes the session by constructor: the scope resolves it.
 /// </remarks>
 public sealed class LevelSession
 {

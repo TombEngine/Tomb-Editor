@@ -52,6 +52,9 @@ public partial class PaletteView : UserControl
 		{
 			_lastTexturePalette = null;
 			PaletteGridControl.LoadPalette(levelChanged.Current.Settings.Palette);
+
+			// The new level session starts with the default palette color, so it takes the color of the cell that the grid keeps selected, which a new light then uses.
+			_editor.LastUsedPaletteColorChange(PaletteGridControl.SelectedColorC);
 		}
 
 		if (obj is Editor.SelectedObjectChangedEvent)

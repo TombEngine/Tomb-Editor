@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TombEditor.Composition;
 using TombEditor.Notifications;
+using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
@@ -10,12 +11,13 @@ using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The sector selection, which the level session holds, and the notifications, which the program holds, as the editor still shows them to its callers: the members of the editor
-/// forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
+/// The selection and the picks, which the level session holds, and the notifications, which the program holds, as the editor still shows them to its callers: the members of
+/// the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -34,7 +36,7 @@ public sealed class EditorForwardingTests
 
         Editor.SelectedSectorsChangedEvent[] raised = [.. rig.Events.OfType<Editor.SelectedSectorsChangedEvent>()];
 
-        Assert.AreEqual(s_area, rig.Selection.Selected);
+        Assert.AreEqual(s_area, rig.Selection.Sectors);
         Assert.AreEqual(1, raised.Length);
         Assert.AreEqual(SectorSelection.None, raised[0].Previous);
         Assert.AreEqual(s_area, raised[0].Current);
@@ -46,7 +48,7 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
 
-        rig.Selection.Select(s_area);
+        rig.Selection.SelectSectors(s_area);
 
         Assert.AreEqual(s_area, rig.Editor.SelectedSectors);
         Assert.AreEqual(1, rig.Events.OfType<Editor.SelectedSectorsChangedEvent>().Count());
@@ -59,7 +61,7 @@ public sealed class EditorForwardingTests
 
         rig.Editor.HighlightedSectors = s_area;
 
-        Assert.AreEqual(s_area, rig.Selection.Highlighted);
+        Assert.AreEqual(s_area, rig.Selection.HighlightedSectors);
         Assert.AreEqual(1, rig.Events.OfType<Editor.HighlightedSectorChangedEvent>().Count());
         Assert.AreEqual(0, rig.Events.OfType<Editor.SelectedSectorsChangedEvent>().Count());
     }
@@ -76,8 +78,8 @@ public sealed class EditorForwardingTests
         rig.Editor.HighlightedSectors = s_area;
         rig.Editor.Mode = EditorMode.FaceEdit;
 
-        Assert.AreEqual(discard ? SectorSelection.None : s_area, rig.Selection.Selected);
-        Assert.AreEqual(SectorSelection.None, rig.Selection.Highlighted, "A change of the mode always ends the highlight.");
+        Assert.AreEqual(discard ? SectorSelection.None : s_area, rig.Selection.Sectors);
+        Assert.AreEqual(SectorSelection.None, rig.Selection.HighlightedSectors, "A change of the mode always ends the highlight.");
     }
 
     [TestMethod]
@@ -90,7 +92,7 @@ public sealed class EditorForwardingTests
         rig.Editor.SelectedSectors = s_area;
         rig.Editor.SelectRoom(other);
 
-        Assert.AreEqual(SectorSelection.None, rig.Selection.Selected);
+        Assert.AreEqual(SectorSelection.None, rig.Selection.Sectors);
     }
 
     [TestMethod]
@@ -112,7 +114,7 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
         LevelSession previous = rig.Host.Current!;
-        ISectorSelectionService previousSelection = rig.Selection;
+        ISelectionService previousSelection = rig.Selection;
         Level level = Level.CreateSimpleLevel();
 
         rig.Editor.SelectedSectors = s_area;
@@ -126,10 +128,153 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(1, rig.Events.OfType<Editor.LevelChangedEvent>().Count());
 
         rig.Events.Clear();
-        previousSelection.Select(s_otherArea);
+        previousSelection.SelectSectors(s_otherArea);
 
         Assert.AreEqual(SectorSelection.None, rig.Editor.SelectedSectors, "The selection of the old level changes nothing in the new one.");
         Assert.AreEqual(0, rig.Events.OfType<Editor.SelectedSectorsChangedEvent>().Count());
+    }
+
+    [TestMethod]
+    public void RoomsSetOnTheEditorAreTheRoomsOfTheSession_AndTheLegacyRoomEventSeesTheSectorsAlreadyCleared()
+    {
+        using var rig = new Rig();
+        Room first = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+        var seenDuringRoomEvent = new List<SectorSelection>();
+
+        rig.Editor.SelectedSectors = s_area;
+        rig.Events.Clear();
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.SelectedRoomChangedEvent)
+                seenDuringRoomEvent.Add(rig.Editor.SelectedSectors);
+        };
+        rig.Editor.SelectedRooms = [other, first];
+        rig.Editor.SelectedRooms = [other, first];
+
+        CollectionAssert.AreEqual(new[] { other, first }, rig.Selection.Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.SelectedSectorsChangedEvent) }, rig.EventTypes(),
+            "The room event comes first, then the one of the cleared sectors, and the same rooms again raise nothing.");
+        CollectionAssert.AreEqual(new[] { SectorSelection.None }, seenDuringRoomEvent);
+        Assert.AreSame(first, rig.Editor.PreviousRoom);
+        Assert.AreEqual(Array.IndexOf(rig.Editor.Level.Rooms, other), rig.Editor.Level.Settings.LastSelectedRoom);
+    }
+
+    [TestMethod]
+    public void AnotherOrderOfTheSameFirstRoomRaisesTheLegacyRoomsEvent()
+    {
+        using var rig = new Rig();
+        Room first = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+
+        rig.Editor.SelectedRooms = [first, other];
+
+        Assert.AreEqual(typeof(Editor.SelectedRoomsChangedEvent), rig.Events.Single().GetType());
+    }
+
+    [TestMethod]
+    public void AnObjectSetOnTheEditorIsTheObjectOfTheSession_AndAnObjectOfAnotherLevelIsRefused()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        var stranger = new SinkInstance();
+        Level otherLevel = Level.CreateSimpleLevel();
+
+        otherLevel.Rooms[0].AddObject(otherLevel, stranger);
+        rig.Editor.SelectedObject = sink;
+        rig.Editor.SelectedObject = sink;
+
+        Assert.AreSame(sink, rig.Selection.Object);
+        Assert.AreEqual(1, rig.Events.OfType<Editor.SelectedObjectChangedEvent>().Count());
+        Assert.ThrowsException<ArgumentException>(() => rig.Editor.SelectedObject = stranger);
+        Assert.AreSame(sink, rig.Editor.SelectedObject);
+    }
+
+    [TestMethod]
+    public void ARemovedObjectIsDeselectedAndLosesItsBookmark_BeforeTheOtherSubscribersHearOfTheRemoval()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        Room room = sink.Room;
+
+        rig.Editor.SelectedObject = sink;
+        rig.Editor.BookmarkedObject = sink;
+        rig.Events.Clear();
+        room.RemoveObject(rig.Editor.Level, sink);
+        rig.Editor.ObjectChange(sink, ObjectChangeType.Remove, room);
+
+        Assert.IsNull(rig.Selection.Object);
+        Assert.IsNull(rig.Picks.Bookmark);
+        CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.BookmarkedObjectChanged), typeof(Editor.ObjectChangedEvent) },
+            rig.EventTypes().Where(static type => type != typeof(Editor.HasUnsavedChangesChangedEvent)).ToArray());
+    }
+
+    [TestMethod]
+    public void ThePicksSetOnTheEditorAreThePicksOfTheSession_AndRaiseTheirLegacyEventsOnce()
+    {
+        using var rig = new Rig();
+        var texture = new TextureArea { Texture = TextureInvisible.Instance };
+        IWadObject[] items = [new WadMoveable(new WadMoveableId(3))];
+
+        rig.Editor.SelectedTexture = texture;
+        rig.Editor.SelectedTexture = texture;
+        rig.Editor.ChosenItems = items;
+        rig.Editor.ChosenItems = [.. items];
+        rig.Editor.LastUsedPaletteColorChange(new ColorC(1, 2, 3));
+
+        Assert.AreEqual(texture, rig.Picks.Texture);
+        CollectionAssert.AreEqual(items, rig.Picks.ChosenItems.ToArray());
+        Assert.AreEqual(new ColorC(1, 2, 3), rig.Editor.LastUsedPaletteColor);
+        CollectionAssert.AreEqual(new[] { typeof(Editor.SelectedTexturesChangedEvent), typeof(Editor.ChosenItemsChangedEvent) }, rig.EventTypes());
+    }
+
+    [TestMethod]
+    public void ABookmarkOnAnObjectThatLeftTheLevelReadsAsNone()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+
+        rig.Editor.BookmarkedObject = sink;
+        sink.Room.RemoveObject(rig.Editor.Level, sink);
+
+        Assert.IsNull(rig.Editor.BookmarkedObject);
+        Assert.AreSame(sink, rig.Picks.Bookmark, "The service keeps what was bookmarked; the editor checks it against the level.");
+    }
+
+    [TestMethod]
+    public void ANewLevelRaisesTheLegacyEventsOfThePicksBeforeTheLevel_AndTheRoomAfterIt_WithTheNewRoomSelectedThroughout()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        Level level = Level.CreateSimpleLevel();
+        var roomsSeen = new List<Room>();
+
+        rig.Editor.SelectedObject = sink;
+        rig.Editor.BookmarkedObject = sink;
+        rig.Editor.SelectedTexture = new TextureArea { Texture = TextureInvisible.Instance };
+        rig.Editor.ChosenItems = [new WadMoveable(new WadMoveableId(3))];
+        rig.Events.Clear();
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.LevelChangedEvent)
+                roomsSeen.Add(rig.Editor.SelectedRoom);
+        };
+        rig.Editor.Level = level;
+
+        Type[] order = [.. rig.EventTypes().Where(static type => type != typeof(Editor.UndoStackChangedEvent)).Take(6)];
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(Editor.SelectedObjectChangedEvent), typeof(Editor.ChosenItemsChangedEvent), typeof(Editor.SelectedTexturesChangedEvent), typeof(Editor.BookmarkedObjectChanged),
+                typeof(Editor.LevelChangedEvent), typeof(Editor.SelectedRoomChangedEvent)
+            },
+            order);
+        CollectionAssert.AreEqual(new[] { level.Rooms[0] }, roomsSeen, "Views that read the selected room on the level event read the room of the new level.");
+        Assert.IsNull(rig.Editor.SelectedObject);
+        Assert.IsNull(rig.Editor.BookmarkedObject);
+        Assert.AreEqual(TextureArea.None, rig.Editor.SelectedTexture);
+        Assert.AreEqual(0, rig.Editor.ChosenItems.Count);
     }
 
     [TestMethod]
@@ -234,8 +379,33 @@ public sealed class EditorForwardingTests
             return messages;
         }
 
-        public ISectorSelectionService Selection
-            => Host.Current!.Services.GetRequiredService<ISectorSelectionService>();
+        public ISelectionService Selection
+            => Host.Current!.Services.GetRequiredService<ISelectionService>();
+
+        public IPickService Picks
+            => Host.Current!.Services.GetRequiredService<IPickService>();
+
+        public Type[] EventTypes()
+            => [.. Events.Select(static change => change.GetType())];
+
+        public Room AddRoom()
+        {
+            Level level = Editor.Level;
+            var room = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.One, "Other");
+
+            level.Rooms[1] = room;
+
+            return room;
+        }
+
+        public SinkInstance AddSink()
+        {
+            var sink = new SinkInstance();
+
+            Editor.SelectedRoom.AddObject(Editor.Level, sink);
+
+            return sink;
+        }
 
         public void Dispose()
         {

@@ -316,7 +316,7 @@ namespace TombEditor.Controls.Panel3D
                     LevelSession session = _sessions.Current
                         ?? throw new InvalidOperationException("The 3D view has no level session: the editor and the view must share one level session host.");
 
-                    session.Services.GetRequiredService<ISectorSelectionService>().NoteObjectSelected();
+                    session.Services.GetRequiredService<ISelectionService>().NoteObjectSelected();
                 }
             }
             else if (newPicking == null)
