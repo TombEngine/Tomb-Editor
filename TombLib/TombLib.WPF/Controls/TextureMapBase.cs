@@ -3,6 +3,7 @@
 using DarkUI.WPF;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Windows;
@@ -633,17 +634,24 @@ public abstract class TextureMapBase : Control
         if (string.IsNullOrEmpty(message))
             return;
 
-        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
-        var foreground = Foreground ?? Brushes.Gray;
-        var bounds = new Rect(0, 0, ActualWidth, ActualHeight);
+        const double inset = 8.0;
+        double width = ActualWidth - inset * 2.0;
+        double height = ActualHeight - inset * 2.0;
 
-        drawingContext.DrawCenteredText(
-            message,
-            bounds,
-            typeface,
-            FontSize,
-            foreground,
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        if (width <= 0.0 || height <= 0.0)
+            return;
+
+        var text = new FormattedText(message, CultureInfo.CurrentUICulture, FlowDirection,
+            new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), FontSize, Foreground ?? Brushes.Gray,
+            null, TextOptions.GetTextFormattingMode(this), VisualTreeHelper.GetDpi(this).PixelsPerDip)
+        {
+            TextAlignment = TextAlignment.Center,
+            MaxTextWidth = width,
+            MaxTextHeight = height,
+            Trimming = TextTrimming.CharacterEllipsis
+        };
+
+        drawingContext.DrawText(text, new Point(inset, Math.Round((ActualHeight - text.Height) / 2.0)));
     }
 
     /// <summary>
