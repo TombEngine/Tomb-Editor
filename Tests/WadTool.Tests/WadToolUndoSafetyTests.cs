@@ -17,12 +17,14 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
+using WadTool.Editors;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Tests;
 
@@ -220,19 +222,6 @@ public class WadToolUndoSafetyTests
             WadToolCommandTests.Run(host, "edit.undo");
 
             Assert.AreEqual(before, WadTextDump.Dump(wad));
-
-            // A change that asks first and fails after the user answered is the same.
-            var late = Assert.ThrowsException<InvalidOperationException>(() => host.WadHistory.RunRecordedAfterAsking<int>("StepRemoveObjects", begin =>
-            {
-                begin();
-                wad.Remove(new WadStaticId(6));
-
-                throw new InvalidOperationException("late");
-            }));
-
-            Assert.AreEqual("late", late.Message);
-            Assert.IsTrue(host.History.CanUndo);
-            Assert.IsFalse(wad.Statics.ContainsKey(new WadStaticId(6)));
 
             // A failure before anything changed records nothing.
             host.WadHistory.History.Clear();
@@ -519,12 +508,12 @@ public class WadToolUndoSafetyTests
             host.Tool.DestinationWad = WadFixture.Create();
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
 
-            host.Dialogs.OnShowMeshEditor = static () => { };
+            host.Editors.OnShowMeshEditor = static () => { };
             shell.ShowDebugMeshEditor();
 
             Assert.IsTrue(host.History.CanUndo, "An editor that changed nothing leaves the history.");
 
-            host.Dialogs.OnShowMeshEditor = () => host.Tool.WadChanged(WadArea.Destination);
+            host.Editors.OnShowMeshEditor = () => host.Tool.WadChanged(WadArea.Destination);
             shell.ShowDebugMeshEditor();
 
             Assert.IsFalse(host.History.CanUndo);
@@ -697,13 +686,15 @@ public class WadToolUndoSafetyTests
 
             void Edit(params UndoStackEvent[] events)
             {
-                host.Dialogs.OnShowMeshEditor = () =>
+                host.Editors.OnShowMeshEditor = () =>
                 {
-                    var editor = new MeshEditorWindowViewModel(host.Tool, host.Session.Configuration, wad);
+                    var destination = host.Workspace.Destination!;
+                    using var session = WadEditorSessions.Of(destination).Open(new WadTarget(destination));
+                    var editor = new MeshEditorWindowViewModel(session, host.Tool, host.Session.Configuration);
 
                     foreach (var undoEvent in events)
                     {
-                        editor.OnEditorEventRaised(new WadToolClass.UndoStackChangedEvent { UndoPossible = undoEvent.Undo, RedoPossible = undoEvent.Redo });
+                        editor.OnUndoStackChanged(new UndoStackChangedMessage(undoEvent.Undo, undoEvent.Redo));
                     }
 
                     editor.OkCommand.Execute(null);
@@ -915,8 +906,7 @@ public class WadToolUndoSafetyTests
         StaUiThread.Run(() =>
         {
             using var folder = new TempFolder();
-            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "missing.wad2"));
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(referenceWad: new TombEngineReferenceWad(Path.Combine(folder.Path, "missing.wad2")));
 
             var (wad, before) = ArrangeCharacterCopy(host);
             var recordingAtQuestions = new List<bool>();
@@ -924,8 +914,8 @@ public class WadToolUndoSafetyTests
             host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
-            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.WarnReferenceWadMissing)));
-            Assert.AreEqual(0, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.WarnReferenceWadMissing)));
+            Assert.AreEqual(0, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.AskReplaceIncompatibleLara)));
             Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
             Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
             Assert.AreEqual(1, host.History.UndoDescriptions.Count);
@@ -945,8 +935,7 @@ public class WadToolUndoSafetyTests
             reference.Add(new WadMoveableId(0), reference.Moveables[new WadMoveableId(WadFixture.RichMoveableId)]);
             Wad2Writer.SaveToFile(reference, Path.Combine(folder.Path, "reference.wad2"));
 
-            using var scope = new ReferenceWadScope(Path.Combine(folder.Path, "reference.wad2"));
-            using var host = new WadToolTestHost();
+            using var host = new WadToolTestHost(referenceWad: new TombEngineReferenceWad(Path.Combine(folder.Path, "reference.wad2")));
 
             var (wad, before) = ArrangeCharacterCopy(host);
             var recordingAtQuestions = new List<bool>();
@@ -956,7 +945,7 @@ public class WadToolUndoSafetyTests
             host.Dialogs.OnAsked = request => recordingAtQuestions.Add(host.WadHistory.IsRecording);
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
-            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadToolDialogs.AskReplaceIncompatibleLara)));
+            Assert.AreEqual(1, host.Dialogs.Requests.Count(static request => request == nameof(IWadObjectPrompts.AskReplaceIncompatibleLara)));
             Assert.IsTrue(recordingAtQuestions.All(static recording => !recording), "It was asked before the step began.");
             Assert.AreEqual(before + 1, wad.Moveables.Count, "The copy completed.");
 
@@ -996,18 +985,6 @@ public class WadToolUndoSafetyTests
 
         public void Dispose()
             => Directory.Delete(Path, recursive: true);
-    }
-
-    // Points the copy at a reference wad of the test, so no test depends on the file that the program ships.
-    private sealed class ReferenceWadScope : IDisposable
-    {
-        private readonly string _previous = WadActions.ReferenceWadPath;
-
-        public ReferenceWadScope(string path)
-            => WadActions.ReferenceWadPath = path;
-
-        public void Dispose()
-            => WadActions.ReferenceWadPath = _previous;
     }
 
     [TestMethod]

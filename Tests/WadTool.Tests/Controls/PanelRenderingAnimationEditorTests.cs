@@ -24,13 +24,12 @@ public sealed class PanelRenderingAnimationEditorTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
-            var tool = scope.Tool;
             scope.Configuration.AnimationEditor_ShowGizmo = true;
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Destination = wad;
-            var editor = new AnimationEditor(tool, scope.Configuration, scope.Notifications, wad, moveable.Id);
+            var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
             panel.InitializeRendering(editor, scope.Configuration, null);
@@ -49,11 +48,7 @@ public sealed class PanelRenderingAnimationEditorTests
             {
                 window.Show();
                 int picks = 0;
-                tool.EditorEventRaised += message =>
-                {
-                    if (message is WadToolClass.AnimationEditorGizmoPickedEvent)
-                        picks++;
-                };
+                panel.GizmoPicked += (_, _) => picks++;
 
                 var size = panel.ClientSize;
                 float offset = scope.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
@@ -131,7 +126,7 @@ public sealed class PanelRenderingAnimationEditorTests
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Destination = wad;
-            var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, wad, moveable.Id);
+            var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
             panel.InitializeRendering(editor, scope.Configuration, null);

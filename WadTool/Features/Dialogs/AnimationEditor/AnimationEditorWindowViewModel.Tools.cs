@@ -9,6 +9,7 @@ using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -38,7 +39,7 @@ public partial class AnimationEditorWindowViewModel
         if (input is null) return;
         if (!int.TryParse(input, out numFrames)) numFrames = 3;
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         int start = _timeline.Selection.X;
         int end = (_timeline.SelectionSize == 1 && _timeline.Selection.Y == _timeline.Maximum) ? _timeline.Minimum : _timeline.Selection.Y;
         InterpolateFrames(start, end, numFrames);
@@ -98,7 +99,7 @@ public partial class AnimationEditorWindowViewModel
     private void Reverse()
     {
         if (_timeline is null || _panel is null || !_editor.ValidAnimationAndFrames) return;
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
@@ -131,7 +132,7 @@ public partial class AnimationEditorWindowViewModel
         if (bonePairs is null || bonePairs.Count == 0) { ShowPopup(L("MsgNoBonesMirror"), PopupType.Error); return; }
         if (flipZ) ShowPopup(L("MsgBrokenIdentityRotation"), PopupType.Warning);
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         for (int i = start; i <= end; i++)
         {
@@ -165,8 +166,8 @@ public partial class AnimationEditorWindowViewModel
         }
 
         // HACK: bounce undo so bounding box and translation update correctly.
-        _editor.Tool.UndoManager.Undo();
-        _editor.Tool.UndoManager.Redo();
+        _editor.UndoManager.Undo();
+        _editor.UndoManager.Redo();
 
         if (!flipZ && _editor.Moveable.Id.TypeId != 0 && _editor.Moveable.Meshes.Count > 3)
             ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
@@ -185,13 +186,13 @@ public partial class AnimationEditorWindowViewModel
         string? path = LevelFileDialog.BrowseFile(Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
         if (path is null) return;
 
-        WadAnimation animation;
+        WadAnimation? animation;
         bool containsMetadata = false;
         try
         {
-            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = WadActions.ImportAnimationFromXml(Notifications, path); }
-            else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadActions.ImportAnimationFromTrw(path, _editor.CurrentAnim.Index); }
-            else animation = WadActions.ImportAnimationFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
+            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = AnimationFilePrompts.ImportXml(Notifications, path); }
+            else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadAnimationFiles.ReadTrw(path, _editor.CurrentAnim.Index); }
+            else animation = AnimationFilePrompts.ImportFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
         }
         catch (Exception ex)
         {
@@ -206,7 +207,7 @@ public partial class AnimationEditorWindowViewModel
         { ShowPopup(L("MsgBoneCountMismatch"), PopupType.Error); return; }
 
         _editor.CheckAnimationIntegrity(animation);
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (containsMetadata)
             _editor.CurrentAnim.WadAnimation = animation;
@@ -233,7 +234,7 @@ public partial class AnimationEditorWindowViewModel
         if (path is null) return;
 
         var animationToSave = _editor.GetSavedAnimation(_editor.CurrentAnim);
-        if (!WadActions.ExportAnimationToXml(_editor.Moveable, animationToSave, path))
+        if (!WadAnimationFiles.WriteXml(animationToSave, path))
             ShowPopup(L("MsgExportXmlFailed"), PopupType.Error);
     }
 }

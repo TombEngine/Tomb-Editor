@@ -9,6 +9,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -23,13 +24,13 @@ public partial class AnimationEditorWindowViewModel
 
         // Translate global event.
         if (_allowUpdate)
-            _editor.Tool.TogglePlayback(IsPlaying, value);
+            _editor.PlaybackToggled(IsPlaying, value);
     }
 
     [RelayCommand]
     private void ToggleSound()
     {
-        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
         Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
         SoundPreview = Configuration.AnimationEditor_SoundPreview;
     }
@@ -37,7 +38,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void CycleSoundCondition()
     {
-        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
         var t = Configuration.AnimationEditor_SoundPreviewType;
         bool isTEN = IsTombEngine;
         Configuration.AnimationEditor_SoundPreviewType = t switch
@@ -131,7 +132,7 @@ public partial class AnimationEditorWindowViewModel
 
         _panel.GridPosition = System.Numerics.Vector3.Zero;
         _panel.Invalidate();
-        _editor.Tool.TogglePlayback(IsPlaying, Configuration.AnimationEditor_ChainPlayback);
+        _editor.PlaybackToggled(IsPlaying, Configuration.AnimationEditor_ChainPlayback);
     }
 
     private bool SelectAnimByIndex(int index)
@@ -379,14 +380,14 @@ public partial class AnimationEditorWindowViewModel
 
     private void PreviewSounds()
     {
-        if (!Configuration.AnimationEditor_SoundPreview || _editor.Tool.ReferenceLevel is null)
+        if (!Configuration.AnimationEditor_SoundPreview || _referenceLevel.Level is null)
             return;
 
         _overallPlaybackCount++;
         if (_overallPlaybackCount > _materialIndexSwitchInterval)
         {
             _overallPlaybackCount = 0;
-            var materialSounds = _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap
+            var materialSounds = _referenceLevel.Level.Settings.GlobalSoundMap
                 .Where(s => s.Name.IndexOf("FOOTSTEPS_", StringComparison.InvariantCultureIgnoreCase) >= 0).ToList();
             if (materialSounds.Count > 1)
                 while (true)
@@ -427,17 +428,17 @@ public partial class AnimationEditorWindowViewModel
             if (soundType == WadSoundEnvironmentType.Quicksand && previewSoundType != SoundPreviewType.Quicksand) continue;
             if (soundType == WadSoundEnvironmentType.Underwater && previewSoundType != SoundPreviewType.Underwater) continue;
 
-            var soundInfo = _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.FirstOrDefault(s => s.Id == idToPlay);
+            var soundInfo = _referenceLevel.Level.Settings.GlobalSoundMap.FirstOrDefault(s => s.Id == idToPlay);
             if (soundInfo is null)
             {
                 ShowPopup(L("MsgSoundMissing", idToPlay), PopupType.Warning);
                 continue;
             }
 
-            if (!_editor.Tool.ReferenceLevel.Settings.SelectedSounds.Contains(idToPlay))
+            if (!_referenceLevel.Level.Settings.SelectedSounds.Contains(idToPlay))
                 ShowPopup(L("MsgSoundDisabled", idToPlay), PopupType.Warning);
             else
-                try { WadSoundPlayer.PlaySoundInfo(_editor.Tool.ReferenceLevel, soundInfo); }
+                try { WadSoundPlayer.PlaySoundInfo(_referenceLevel.Level, soundInfo); }
                 catch (Exception exc)
                 {
                     _logger.Warn(exc, "Unable to play sound info {Id}.", idToPlay);
@@ -449,17 +450,17 @@ public partial class AnimationEditorWindowViewModel
     private void UpdateReferenceLevel()
     {
         if (_panel is null) return;
-        _panel.Level = _editor.Tool.ReferenceLevel;
+        _panel.Level = _referenceLevel.Level;
         _panel.Invalidate();
-        SoundPreview = Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
+        SoundPreview = Configuration.AnimationEditor_SoundPreview && _referenceLevel.Level is not null;
 
         _allowUpdate = false;
         Rooms.Clear();
-        if (_editor.Tool.ReferenceLevel is not null)
+        if (_referenceLevel.Level is not null)
         {
             RoomsEnabled = true;
             Rooms.Add("(select room)");
-            foreach (var room in _editor.Tool.ReferenceLevel.Rooms)
+            foreach (var room in _referenceLevel.Level.Rooms)
                 if (room is not null) Rooms.Add(room);
             SelectedRoomItem = Rooms.Count > 0 ? Rooms[0] : null;
         }

@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -9,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Windows.Threading;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Types;
@@ -17,6 +19,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Editors;
 using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.StateChangesEditor;
@@ -68,16 +71,18 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
         _editor = editor;
         _animation = animation;
-        IsTombEngine = editor.Tool.DestinationWad.GameVersion == TRVersion.Game.TombEngine;
+        IsTombEngine = editor.Wad.GameVersion == TRVersion.Game.TombEngine;
 
         Rows.CollectionChanged += OnRowsChanged;
         Initialize(animation, newStateChange);
 
-        _editor.Tool.EditorEventRaised += OnEditorEventRaised;
+        _editor.Messenger.Register<StateChangesEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, message) => vm.OnCurrentAnimationChanged(message));
+        _editor.Messenger.Register<StateChangesEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
+        _editor.Messenger.Register<StateChangesEditorWindowViewModel, PlaybackToggledMessage>(this, static (vm, message) => vm.OnPlaybackToggled(message));
     }
 
-    /// <summary>Unhooks the editor events; called by the window on <c>Closed</c>.</summary>
-    public void Detach() => _editor.Tool.EditorEventRaised -= OnEditorEventRaised;
+    /// <summary>Stops following the messenger of the editor; called by the window on <c>Closed</c>.</summary>
+    public void Detach() => _editor.Messenger.UnregisterAll(this);
 
     private void Initialize(AnimationNode animation, WadStateChange? newStateChange)
     {
@@ -113,31 +118,30 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         _initializing = false;
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void OnCurrentAnimationChanged(CurrentAnimationChangedMessage message)
     {
-        if (obj is WadToolClass.AnimationEditorCurrentAnimationChangedEvent currentChangedEvent &&
-            currentChangedEvent.Current != _animation)
-        {
-            if (currentChangedEvent.Previous is not null)
-            {
-                currentChangedEvent.Previous.WadAnimation.StateChanges.Clear();
-                currentChangedEvent.Previous.WadAnimation.StateChanges.AddRange(_backupStates);
-            }
+        if (message.Current == _animation)
+            return;
 
-            Initialize(currentChangedEvent.Current, null);
+        if (message.Previous is not null)
+        {
+            message.Previous.WadAnimation.StateChanges.Clear();
+            message.Previous.WadAnimation.StateChanges.AddRange(_backupStates);
         }
 
-        if (obj is WadToolClass.AnimationEditorAnimationChangedEvent animationChangedEvent &&
-            animationChangedEvent.Animation == _animation)
-        {
-            Initialize(animationChangedEvent.Animation, null);
-        }
+        Initialize(message.Current, null);
+    }
 
-        if (obj is WadToolClass.AnimationEditorPlaybackEvent playbackEvent)
-        {
-            StateChangeAnnouncement = string.Empty;
-            IsStateChangeAnnouncementVisible = playbackEvent.Playing && playbackEvent.Chained;
-        }
+    private void OnAnimationChanged(AnimationChangedMessage message)
+    {
+        if (message.Animation == _animation)
+            Initialize(message.Animation, null);
+    }
+
+    private void OnPlaybackToggled(PlaybackToggledMessage message)
+    {
+        StateChangeAnnouncement = string.Empty;
+        IsStateChangeAnnouncementVisible = message.Playing && message.Chained;
     }
 
     private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -173,14 +177,14 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         })));
 
         // Undo
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _animation);
+        _editor.UndoManager.PushAnimationChanged(_editor, _animation);
 
         // Add the new state changes
         _animation.WadAnimation.StateChanges.Clear();
         _animation.WadAnimation.StateChanges.AddRange(StateChanges);
 
         // Update state in parent window
-        _editor.Tool.AnimationEditorAnimationChanged(_animation, false);
+        _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
         _initializing = false;
     }
 
@@ -195,7 +199,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         _animation.WadAnimation.StateChanges.AddRange(_backupStates);
 
         // Update state in parent window
-        _editor.Tool.AnimationEditorAnimationChanged(_animation, false);
+        _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
         _initializing = false;
     }
 
@@ -227,8 +231,8 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         if (SelectedRow is not StateChangeRow item)
             return;
 
-        _editor.Tool.ChangeState(item.NextAnimation, item.NextLowFrame, item.LowFrame, item.HighFrame,
-                                 item.BlendFrames, item.BlendCurve);
+        _editor.Messenger.Send(new StateChangePlayedMessage(item.NextAnimation, item.NextLowFrame, new VectorInt2(item.LowFrame, item.HighFrame),
+                                                            item.BlendFrames, item.BlendCurve));
 
         StateChangeAnnouncement = _localization.Format("PendingStateChange", item.NextAnimation);
     }
@@ -324,14 +328,14 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     }
 
     internal string GetStateName(int stateId)
-        => TrCatalog.GetStateName(_editor.Tool.DestinationWad.GameVersion, _editor.Moveable.Id.TypeId, (uint)stateId);
+        => TrCatalog.GetStateName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, (uint)stateId);
 
     internal string GetNextAnimationToolTip(int nextAnimation)
     {
         var anim = _editor.Animations.FirstOrDefault(a => a.Index == nextAnimation);
         return anim is not null
             ? anim.WadAnimation.Name
-            : TrCatalog.GetAnimationName(_editor.Tool.DestinationWad.GameVersion, _editor.Moveable.Id.TypeId, (uint)nextAnimation);
+            : TrCatalog.GetAnimationName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, (uint)nextAnimation);
     }
 
     /// <summary>Every committed cell edit is saved immediately.</summary>

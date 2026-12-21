@@ -10,6 +10,7 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
+using WadTool.Features.Main;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -50,6 +51,9 @@ public static class WadToolAgentReference
         services.AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish()));
         services.AddSingleton(WadToolSettingsSession.CreateDetached(new Configuration()));
         services.AddSingleton(DescribeOnlyService.For<IWadToolDialogs>());
+        services.AddSingleton(DescribeOnlyService.For<IWadFilePrompts>());
+        services.AddSingleton(DescribeOnlyService.For<IWadObjectPrompts>());
+        services.AddSingleton(DescribeOnlyService.For<IEditorLauncher>());
         services.AddSingleton<UserRunActivity>();
         services.AddWorkbenchCommands();
         services.AddWadToolCommandContributors();

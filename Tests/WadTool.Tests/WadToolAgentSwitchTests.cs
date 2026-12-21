@@ -472,7 +472,7 @@ public class WadToolAgentSwitchTests
             host.Dialogs.SaveAnswer = MessageBoxOutcome.No;
             host.Dialogs.OnAsked = request =>
             {
-                if (request == nameof(IWadToolDialogs.AskToSaveChanges))
+                if (request == nameof(IWadFilePrompts.AskToSaveChanges))
                     during = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]))).GetAwaiter().GetResult();
             };
 
@@ -504,7 +504,7 @@ public class WadToolAgentSwitchTests
             host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             host.Dialogs.OnAsked = request =>
             {
-                if (request == nameof(IWadToolDialogs.AskReplaceOccupiedSlot))
+                if (request == nameof(IWadObjectPrompts.AskReplaceOccupiedSlot))
                     during = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 35)]))).GetAwaiter().GetResult();
             };
 

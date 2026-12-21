@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using System.Windows;
+using TombLib.Services;
 using TombLib.Wad;
+using TombLib.WPF;
 
 namespace WadTool.Services;
 
@@ -28,4 +30,15 @@ public sealed class WadToolWindowSlot
 {
     /// <summary>Gets or sets the main window, or <see langword="null"/> before it is built and in a test.</summary>
     public IWadToolWindow? Window { get; set; }
+
+    /// <summary>Gets the owner of the dialogs of the program, the main window; a window without a handle when there is none.</summary>
+    public IWindowOwner Owner
+        => Window?.Window.GetWin32Window() ?? NoOwner.Instance;
+
+    private sealed class NoOwner : IWindowOwner
+    {
+        public static NoOwner Instance { get; } = new();
+
+        public nint Handle => 0;
+    }
 }

@@ -117,7 +117,7 @@ internal static class WadObjectEdits
         {
             case WadMoveableId moveableId:
                 var moveable = new WadMoveable(moveableId);
-                moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadActions.CreateFakeMesh("Root") });
+                moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadPlaceholderMesh.Create("Root") });
                 return moveable;
 
             case WadStaticId staticId:

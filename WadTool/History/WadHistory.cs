@@ -143,28 +143,6 @@ public sealed class WadHistory : IDisposable
     }
 
     /// <summary>
-    /// Runs a change that asks the user first: the state is taken when the operation calls the action that it gets, which it does once the user has answered and before it changes the wad, so
-    /// a canceled dialog records nothing and a change that never began has no step.
-    /// </summary>
-    /// <typeparam name="T">The result of the change.</typeparam>
-    /// <param name="step">The key of the text of the step.</param>
-    /// <param name="operation">The change; it calls the action it gets before the first change of the wad.</param>
-    /// <returns>What the change returned.</returns>
-    public T RunRecordedAfterAsking<T>(string step, Func<Action, T> operation)
-    {
-        WadChange? change = null;
-
-        try
-        {
-            return Finish(null, () => operation(() => change ??= Begin(step)), () => change);
-        }
-        finally
-        {
-            change?.Dispose();
-        }
-    }
-
-    /// <summary>
     /// Runs an operation that may change the wad in a way that the history does not record (an editor), and ends the history when it did: when the wad was marked unsaved while it ran,
     /// which every change of the wad does (<see cref="WadDocumentState.NotifyChanged"/>).
     /// </summary>
@@ -238,7 +216,7 @@ public sealed class WadHistory : IDisposable
     }
 
     // Commits what changed when the operation ends, and also when it throws: the original exception is the one that the caller sees, whatever the record does.
-    private static T Finish<T>(WadChange? change, Func<T> operation, Func<WadChange?>? lateChange = null)
+    private static T Finish<T>(WadChange change, Func<T> operation)
     {
         T result;
 
@@ -248,12 +226,12 @@ public sealed class WadHistory : IDisposable
         }
         catch
         {
-            (change ?? lateChange?.Invoke())?.CommitAfterFailure();
+            change.CommitAfterFailure();
 
             throw;
         }
 
-        (change ?? lateChange?.Invoke())?.Commit();
+        change.Commit();
 
         return result;
     }

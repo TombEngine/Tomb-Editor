@@ -91,7 +91,7 @@ internal static class WadMeshFiles
 
         try
         {
-            mesh = WadMesh.ImportFromExternalModel(fullPath, settings, wad.MeshTexInfosUnique.FirstOrDefault());
+            mesh = Read(wad, fullPath, settings);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -100,6 +100,14 @@ internal static class WadMeshFiles
 
         return mesh ?? throw new InvalidOperationException("The 3D file has no mesh that could be imported; check that its format is supported, that it is textured and that its texture files are there.");
     }
+
+    /// <summary>Reads the meshes of a 3D file merged into one mesh, and lets the exceptions of the importer through.</summary>
+    /// <param name="wad">The wad that the mesh goes into, whose first texture is the placeholder of untextured polygons.</param>
+    /// <param name="fileName">The file, whose extension chooses the importer.</param>
+    /// <param name="settings">The settings.</param>
+    /// <returns>The mesh, or <see langword="null"/> when the file has no mesh that could be read.</returns>
+    public static WadMesh? Read(Wad2 wad, string fileName, IOGeometrySettings settings)
+        => WadMesh.ImportFromExternalModel(fileName, settings, wad.MeshTexInfosUnique.FirstOrDefault());
 
     /// <summary>Writes a mesh to a 3D file, with its textures next to it.</summary>
     /// <param name="mesh">The mesh.</param>
@@ -192,6 +200,9 @@ internal static class WadMeshFiles
         });
     }
 
+    /// <summary>Tells the user that a mesh export failed, and logs the exception.</summary>
+    /// <param name="notifications">The notifications of the window that started the export.</param>
+    /// <param name="exception">The failure.</param>
     public static void ReportExportError(INotificationService notifications, Exception exception)
     {
         logger.Error(exception, "Exporting a mesh to a 3D file failed.");

@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Drawing = System.Drawing;
 using Media = System.Windows.Media;
 using Microsoft.Win32;
@@ -25,8 +26,10 @@ using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
+using WadTool.Editors;
 using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
@@ -40,6 +43,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     private readonly IColorPickerService _colorPickerService;
     private readonly WadToolClass _tool;
+    private readonly EditorSession _session;
+    private readonly WadToolUndoManager _undo;
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
     public WadTool.Configuration Configuration { get; }
@@ -139,13 +144,16 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     /// <summary>Raised when the tree should scroll the selected node into view.</summary>
     public event Action? EnsureSelectionVisible;
 
-    public MeshEditorWindowViewModel(WadToolClass tool, WadTool.Configuration configuration, Wad2 wad,
+    /// <summary>Initializes the editor in its session (a wad, or a parent editor that gives the mesh or asks for one); the tool object serves the animated textures.</summary>
+    public MeshEditorWindowViewModel(EditorSession session, WadToolClass tool, WadTool.Configuration configuration,
         WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
     {
         _colorPickerService = colorPickerService ?? new ColorPickerService();
+        _session = session;
+        _undo = WadToolUndoManager.Of(session);
         _tool = tool;
         Configuration = configuration;
-        _wad = wad;
+        _wad = session.Target.Wad;
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
 
@@ -153,7 +161,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_focusObjectId is not null)
             ShowTextureTools = _wad.GameVersion == TombLib.LevelData.TRVersion.Game.TombEngine;
 
-        foreach (var name in TextureExtensions.BlendModeUserNames(_tool.DestinationWad.GameVersion))
+        foreach (var name in TextureExtensions.BlendModeUserNames(_wad.GameVersion))
             BlendModes.Add(name);
     }
 
@@ -163,18 +171,17 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         _panelMesh = panelMesh;
         _panelTextureMap = panelTextureMap;
 
-        _tool.EditorEventRaised += OnEditorEventRaised;
-        _tool.UndoManager.MessageSent += OnUndoMessageSent;
-        panelMesh.InitializeRendering(_tool, Configuration);
+        _session.Messenger.Register<MeshEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
+        panelMesh.ElementChanged += (_, elementIndex) => HandleElementChanged(elementIndex);
+        _undo.MessageSent += OnUndoMessageSent;
+        panelMesh.InitializeRendering(_undo, Configuration, _wad.GameVersion);
         panelTextureMap.Initialize(Configuration);
 
         ReadConfig();
         PrepareUI(_singleMesh);
 
         if (_focusObjectId is not null)
-        {
             SelectFocusObject(_focusObjectId);
-        }
 
         // The mode combo already shows its first item, so no change notification would ever set the viewport mode.
         if (ShowEditingTools)
@@ -187,8 +194,8 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     public void Detach()
     {
-        _tool.EditorEventRaised -= OnEditorEventRaised;
-        _tool.UndoManager.MessageSent -= OnUndoMessageSent;
+        _session.Messenger.UnregisterAll(this);
+        _undo.MessageSent -= OnUndoMessageSent;
     }
 
     /// <summary>Called by the window when the texture map's selection changed.</summary>
@@ -336,7 +343,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (node.WadMesh != _panelMesh.Mesh)
         {
-            _tool.UndoManager.ClearAll();
+            _undo.ClearAll();
             _panelMesh.Mesh = node.WadMesh;
             _currentNode = node;
 
@@ -379,24 +386,18 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     // ---- Editor events (live editing) ----
 
     // Internal for the tests, which drive the editor without its viewports (they need the graphics device).
-    internal void OnEditorEventRaised(IEditorEvent obj)
+    internal void OnUndoStackChanged(UndoStackChangedMessage message)
     {
-        if (obj is WadToolClass.MeshEditorElementChangedEvent elementChanged)
-            HandleElementChanged(elementChanged.ElementIndex);
+        UndoEnabled = message.UndoPossible;
+        RedoEnabled = message.RedoPossible;
 
-        if (obj is WadToolClass.UndoStackChangedEvent stackEvent)
-        {
-            UndoEnabled = stackEvent.UndoPossible;
-            RedoEnabled = stackEvent.RedoPossible;
+        // Only an undo that is possible means an edit: the undo stack also announces that it forgot its steps (ClearAll, at every change of the selected mesh).
+        if (message.UndoPossible || message.RedoPossible)
+            _unsavedChanges = true;
 
-            // Only an undo that is possible means an edit: the undo manager also raises the event when it forgets its stacks (ClearAll, at every change of the selected mesh).
-            if (stackEvent.UndoPossible || stackEvent.RedoPossible)
-                _unsavedChanges = true;
-
-            SaveCurrentMesh();
-            UpdateUI();
-            UpdateMeshTreeName();
-        }
+        SaveCurrentMesh();
+        UpdateUI();
+        UpdateMeshTreeName();
     }
 
     // The undo stack tells why it ignored an undo or a redo of this editor.
@@ -747,7 +748,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         if (_panelMesh?.Mesh is null) return true;
         var textures = new HashSet<WadTexture>(_panelMesh.Mesh.TextureAreas.Select(t => t.Texture as WadTexture).Distinct());
-        return _tool.DestinationWad.MeshTexturesUnique.SetEquals(textures);
+        return _wad.MeshTexturesUnique.SetEquals(textures);
     }
 
     private void RepopulateTextureListIfChanged()
@@ -777,12 +778,12 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (wholeWad)
         {
-            foreach (var mesh in _tool.DestinationWad.MeshesUnique)
+            foreach (var mesh in _wad.MeshesUnique)
                 foreach (var poly in mesh.Polys)
                     if (poly.Texture.Texture.IsAvailable && !list.Contains(poly.Texture.Texture))
                         list.Add(poly.Texture.Texture);
 
-            foreach (var set in _tool.DestinationWad.AnimatedTextureSets)
+            foreach (var set in _wad.AnimatedTextureSets)
                 foreach (var frame in set.Frames)
                     if (frame.Texture.IsAvailable && !list.Contains(frame.Texture))
                         list.Add(frame.Texture);
@@ -839,12 +840,12 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             return;
         }
 
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         var count = RemapVertex(_panelMesh.CurrentElement, newVertexIndex);
 
         if (count > 0)
         {
-            _tool.ToggleUnsavedChanges();
+            _session.Target.Document.MarkUnsaved();
             var message = "Successfully replaced vertex " + _panelMesh.CurrentElement + " with " + newVertexIndex + " in " + count + " faces.";
             if (newVertexIndex > _panelMesh.SafeVertexRemapLimit)
                 Notifications.Notify(message + "\nSpecified vertex number is out of recommended bounds. Glitches may happen in game.", PopupType.Warning);
@@ -917,7 +918,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private int AutoFitInternal()
     {
         var mesh = _panelMesh!.Mesh;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
 
         var edges = new List<FaceEdge>();
         foreach (var poly in mesh.Polys)
@@ -971,7 +972,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ApplyEffectsToAll()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexEffects) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         GenerateMissingVertexData();
         for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
             _panelMesh.Mesh.VertexAttributes[i] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
@@ -982,7 +983,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ApplyWeightsToAll()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexWeights) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         GenerateMissingVertexData();
 
         for (int i = 0; i < _panelMesh.Mesh.VertexWeights.Count; i++)
@@ -996,7 +997,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void RecalcNormals()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.CalculateNormals();
         _panelMesh.InvalidateMesh();
     }
@@ -1005,7 +1006,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void RecalcNormalsAvg()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.CalculateNormals(false);
         _panelMesh.InvalidateMesh();
     }
@@ -1014,7 +1015,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ApplyShadesToAll()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         GenerateMissingVertexData();
         var color = _vertexColor.ToFloat3Color();
         for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
@@ -1027,7 +1028,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ConvertFromShades()
     {
         if (NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         var mesh = _panelMesh!.Mesh;
         mesh.VertexAttributes.Clear();
 
@@ -1062,7 +1063,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ApplyToAllFaces()
     {
         if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.FaceAttributes) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
 
         var shiny = (byte)ShineStrength;
         var blend = TextureExtensions.ToBlendMode(BlendModeIndex);
@@ -1098,7 +1099,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ApplySphere()
     {
         if (_readingValues || _panelMesh is null || NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.BoundingSphere = new BoundingSphere(new Vector3((float)SphereX, (float)SphereY, (float)SphereZ), (float)SphereRadius);
         _panelMesh.InvalidateMesh();
     }
@@ -1107,7 +1108,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     private void ResetSphere()
     {
         if (NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh!.Mesh.BoundingSphere = _panelMesh.Mesh.CalculateBoundingSphere();
         _panelMesh.InvalidateMesh();
         GetSphereValues();
@@ -1116,10 +1117,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     // ---- Toolbar ----
 
     [RelayCommand]
-    private void Undo() { _tool.UndoManager.Undo(); RepopulateTextureListIfChanged(); }
+    private void Undo() { _undo.Undo(); RepopulateTextureListIfChanged(); }
 
     [RelayCommand]
-    private void Redo() { _tool.UndoManager.Redo(); RepopulateTextureListIfChanged(); }
+    private void Redo() { _undo.Redo(); RepopulateTextureListIfChanged(); }
 
     partial void OnWireframeChanged(bool value)
     {
@@ -1173,9 +1174,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = WadActions.ImportMesh(_tool, Configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_wad, Configuration, Notifications, Owner);
         if (mesh is null || _panelMesh is null) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh = mesh;
         SaveCurrentMesh();
         GetSphereValues();
@@ -1184,7 +1185,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_panelMesh?.Mesh, _tool, Configuration, Notifications, Owner);
+    private void ExportMesh() => MeshFilePrompts.Export(_panelMesh?.Mesh, _wad, Configuration, Notifications, Owner);
 
     [RelayCommand]
     private void ToggleHide()
@@ -1205,7 +1206,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_panelMesh.Mesh.Name.Equals(result, StringComparison.InvariantCultureIgnoreCase))
             return;
 
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
+        _undo.PushMeshChanged(_panelMesh);
         _panelMesh.Mesh.Name = result;
         SaveCurrentMesh();
         UpdateUI();
@@ -1327,7 +1328,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         if (!TreeMode)
         {
-            _tool.UndoManager.PushMeshChanged(_panelMesh);
+            _undo.PushMeshChanged(_panelMesh);
             for (int i = 0; i < _panelMesh.Mesh.Polys.Count; i++)
                 if (_panelMesh.Mesh.Polys[i].Texture.Texture == visible)
                 {
@@ -1339,7 +1340,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         else
         {
             bool used = false;
-            foreach (var tex in _tool.DestinationWad.MeshTexInfosUnique)
+            foreach (var tex in _wad.MeshTexInfosUnique)
                 if (tex.Texture == visible)
                 {
                     used = true;
@@ -1355,7 +1356,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                 "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
-            foreach (var moveable in _tool.DestinationWad.Moveables.Values)
+            foreach (var moveable in _wad.Moveables.Values)
             {
                 var meshList = new List<WadMesh>(moveable.Meshes);
                 if (moveable.Skin is not null) meshList.Add(moveable.Skin);
@@ -1369,7 +1370,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
                         }
             }
 
-            foreach (var stat in _tool.DestinationWad.Statics.Values)
+            foreach (var stat in _wad.Statics.Values)
                 for (int i = 0; i < stat.Mesh.Polys.Count; i++)
                     if (stat.Mesh.Polys[i].Texture.Texture == visible)
                     {
@@ -1402,7 +1403,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             Notifications.Notify("Unable to remove selected texture because it's still used in mesh.", PopupType.Error);
             return;
         }
-        if (_tool.DestinationWad.MeshTexturesUnique.Contains(_panelTextureMap.VisibleTexture as WadTexture))
+        if (_wad.MeshTexturesUnique.Contains(_panelTextureMap.VisibleTexture as WadTexture))
         {
             Notifications.Notify("Unable to remove selected texture because it's still used in wad.", PopupType.Error);
             return;
@@ -1534,10 +1535,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the tool object of a change only when the editor edited something: every edit of the editor pushes its
-    /// own undo that can be undone (which sets the flag of unsaved changes), changes the hidden state, the vertex data or the texture of every mesh directly (each sets the flag too),
-    /// or replaces the mesh of its object, so a window that
-    /// closes with no edit leaves the unsaved mark and the undo history of the wad alone. The animated textures that the editor opens set the mark themselves, at once.
+    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the document state of its wad of a change only when the editor edited something: every edit
+    /// pushes an undo of the editor that can be undone (which sets the flag of unsaved changes), changes the hidden state, the vertex data or the texture of every mesh directly (each
+    /// sets the flag too), or replaces the mesh of its object, so a window that closes with no edit leaves the unsaved mark and the undo history of the wad alone. The animated
+    /// textures that the editor opens set the mark themselves, at once. The undo stack of the editor ends with its session.
     /// </summary>
     public override void OnClosed()
     {
@@ -1548,12 +1549,10 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
             if (_unsavedChanges || _replacedMesh)
             {
-                _tool.ToggleUnsavedChanges();
-                _tool.WadChanged(WadArea.Destination);
+                _session.Target.Document.MarkUnsaved();
+                _session.Target.Document.NotifyChanged();
             }
         }
-
-        _tool.UndoManager.ClearAll();
     }
 
     private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

@@ -26,6 +26,12 @@ namespace WadTool.Controls;
 
 public class PanelRenderingStaticEditor : RenderingPanel
 {
+    /// <summary>Raised when a click in the view selected another light, or none.</summary>
+    public event EventHandler? SelectedLightChanged;
+
+    /// <summary>Raised after the vertex colours of the static were lit again from its lights.</summary>
+    public event EventHandler? LightsChanged;
+
     public enum StaticEditorAction
     {
         Normal,
@@ -137,8 +143,8 @@ public class PanelRenderingStaticEditor : RenderingPanel
     internal Matrix4x4 NormalTransform => Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z);
     public Matrix4x4 GizmoTransform => Matrix4x4.CreateScale(StaticScale) * NormalTransform * Matrix4x4.CreateTranslation(StaticPosition);
 
-    // General state
-    private WadToolClass? _tool;
+    // The game version of the wad of the static, which decides how the vertex colours are lit
+    private TRVersion.Game? _gameVersion;
 
     // Interaction state
     private DrawingPoint _lastMousePosition;
@@ -148,12 +154,12 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private GizmoStaticEditor? _gizmo;
     private GizmoStaticEditorLight? _gizmoLight;
 
-    public void InitializeRendering(WadToolClass tool, Configuration configuration)
+    public void InitializeRendering(Configuration configuration, TRVersion.Game gameVersion)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _tool = tool;
+        _gameVersion = gameVersion;
         Configuration = configuration;
 
         try
@@ -196,7 +202,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         var world = GizmoTransform;
         viewport.Begin();
-        viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+        viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
 
         if (_lightingDirty)
         {
@@ -345,7 +351,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
                 }
 
                 SelectedLight = nearest;
-                _tool?.StaticSelectedLightChanged();
+                SelectedLightChanged?.Invoke(this, EventArgs.Empty);
             }
             else
             {
@@ -477,7 +483,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         }
 
         _lightingDirty = true;
-        _tool?.StaticLightsChanged();
+        LightsChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
 

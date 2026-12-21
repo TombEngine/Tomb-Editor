@@ -47,12 +47,20 @@ internal static class WadFiles
     {
         try
         {
-            wad.Timestamp = DateTime.Now;
-            Wad2Writer.SaveToFile(wad, fullPath);
+            Write(wad, fullPath);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             throw new InvalidOperationException("The wad could not be saved to \"" + fullPath + "\": " + exception.Message, exception);
         }
+    }
+
+    /// <summary>Writes a wad to a wad2 file and stamps it with the time of the save, and lets the exceptions of the writer through.</summary>
+    /// <param name="wad">The wad.</param>
+    /// <param name="path">The file.</param>
+    public static void Write(Wad2 wad, string path)
+    {
+        wad.Timestamp = DateTime.Now;
+        Wad2Writer.SaveToFile(wad, path);
     }
 }

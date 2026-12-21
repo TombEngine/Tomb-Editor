@@ -16,6 +16,7 @@ using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimationFixer;
 using WadTool.Features.Dialogs.ReplaceAnimCommands;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -44,7 +45,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
         {
@@ -68,7 +69,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int step) || step <= 1)
         {
@@ -113,7 +114,7 @@ public partial class AnimationEditorWindowViewModel
             return;
 
         // The undo entry is pushed before the input is validated, so a rejected input leaves an undo entry that changes nothing; this behavior is kept unchanged.
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
         {
@@ -152,7 +153,7 @@ public partial class AnimationEditorWindowViewModel
         if (stepCount <= 0 || numFrames <= 0)
             return;
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         for (int i = 0; i < stepCount; i++)
         {
@@ -254,7 +255,7 @@ public partial class AnimationEditorWindowViewModel
 
             try
             {
-                var animation = WadActions.ImportAnimationFromXml(Notifications, file);
+                var animation = AnimationFilePrompts.ImportXml(Notifications, file) ?? throw new InvalidDataException("The animation file " + file + " could not be read.");
 
                 if (animation.KeyFrames[0].Angles.Count != _editor.Moveable.Bones.Count)
                     throw new InvalidDataException("Incorrect amount of bones in animation imported from file " + file);
@@ -289,7 +290,7 @@ public partial class AnimationEditorWindowViewModel
             }
         }
 
-        _editor.Tool.UndoManager.Push(undoList);
+        _editor.UndoManager.Push(undoList);
 
         if (errorCount > 0)
             ShowPopup((importCount == 0 ? "No animations were imported.\n" : "Successfully imported " + importCount + " animations.\n") +
@@ -336,7 +337,7 @@ public partial class AnimationEditorWindowViewModel
             {
                 var fileName = Path.Combine(path, animation.Index.ToString("D4") + "_" + animation.WadAnimation.Name + ".anim");
 
-                if (!WadActions.ExportAnimationToXml(_editor.Moveable, animation.WadAnimation, fileName))
+                if (!WadAnimationFiles.WriteXml(animation.WadAnimation, fileName))
                     throw new IOException("There was an error batch-exporting animation " + animation.WadAnimation.Name + ".");
 
                 exportCount++;

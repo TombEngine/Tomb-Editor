@@ -274,7 +274,9 @@ agent commands keep their ids and arguments.
   (animation, skeleton, static, sprite sequence editors), a wad session (the mesh editor in tree mode, the Lua
   properties, the animated textures), or a parent editor session (the single-mesh editor, which works on the mesh its
   parent gives and returns it). The scope holds the working copy, the editor's undo stack, its messenger, its
-  notifications and its tool windows; disposing it closes them. The mesh chooser is a picker dialog, not a session.
+  notifications and its tool windows; disposing it closes them. The skeleton editor's mesh chooser is the mesh editor
+  in a nested session on its parent (one view model serves the tree, the single mesh and the chooser), so it has an
+  undo stack of its own like the single-mesh editor.
 - Moving items: an app-level transfer service takes the two sessions (or one, for a copy inside the destination),
   plans with `WadObjectCopy.Plan` after the prompts have answered, and records one step in the destination's history.
 - Undo: per wad session, which is today's behaviour (the history dies with the destination) made structural; per
@@ -313,7 +315,7 @@ boundary where nothing begins or ends; B pays now for a list of documents that t
 |---|---|---|
 | `Configuration`, `Settings` | `Configuration` and `WadToolSettingsSession` by constructor | app |
 | `DestinationWad`, `SourceWad`, `GetWad` | `IWadWorkspace` slots; code inside a session takes its `WadSession` | app / wad |
-| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project); the one loader, which `WadActions.LoadReferenceLevel` calls after its file dialog | app |
+| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project); the one loader, which `ReferenceLevelPrompt.BrowseAndLoad` and the shell call after the file dialog | app |
 | `MainSelection` | the workspace (repaired by `Open` and `Close`) | app |
 | `Get/SetSelectedObjects` | `WadTreeSelection`, a service of the wad session (`WadTreeSelection.Of(session)`); `TreeSelectionChangedMessage` | wad |
 | `HasUnsavedChanges`, `ToggleUnsavedChanges`, `WadChanged` | `WadDocumentState`, the wad session's document state beside its history (`WadDocumentState.Of(session)`); `WadChangedMessage(Session)`, `UnsavedChangesMarkedMessage` | wad |
@@ -389,8 +391,8 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 | WT-GOD-1 (done) | Sessions: `WadTool.Core` (net10.0, no WPF) with `WadSession`, `IWadWorkspace`, `WadSessionChangedMessage`, the messenger; `SessionSlot<T>` in `TombLib.Workbench` with Tomb Editor's slot on it (own commit); the tool object's wad setters forward to `Open`; `WadHistory` per wad session (its clearing on replace goes); the Linux tests of 4.4 for wad sessions | 0 |
 | WT-GOD-2 (done) | Fan-out, beside 1: configuration and settings by constructor (119 uses); the notification service and the reporting of cores (41 uses), messages shown only by the window that posted them | 0 |
 | WT-GOD-3 (done) | Wad state: document state and `WadChangedMessage`, tree selection, the main selection read from the workspace (which holds it and sends `MainSelectionChangedMessage`), `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
-| WT-GOD-4 | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
-| WT-GOD-5 | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
+| WT-GOD-4 (done) | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
+| WT-GOD-5 (done) | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
 | WT-GOD-6 | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor's partials where a partial is a separate responsibility | 5 |
 | WT-GOD-7 | Delete the tool object: the last forwarders, the hub, `IWadDocument`, `IWadSelection`, their ratchet measures | 3 to 6 |
 | later | Editor commits as wad steps (question 2); editor undo on Toolkit histories; pure wad logic into `TombLib.Data`; modeless or several editors; more than two wads | owner |

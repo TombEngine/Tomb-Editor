@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using TombLib.Graphics;
@@ -11,6 +12,7 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.AnimationFixer;
 
@@ -90,7 +92,7 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
 
         if (RestoreAnimationName)
         {
-            wadAnim.Name = TrCatalog.GetAnimationName(_editor.Tool.DestinationWad.GameVersion, _editor.Moveable.Id.TypeId, (uint)animation.Index);
+            wadAnim.Name = TrCatalog.GetAnimationName(_editor.Wad.GameVersion, _editor.Moveable.Id.TypeId, (uint)animation.Index);
             anyChange = true;
         }
 
@@ -153,14 +155,14 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
                 undoList.Add(new AnimationUndoInstance(_editor, anim));
 
                 if (FixAnimation(anim))
-                    _editor.Tool.AnimationEditorAnimationChanged(anim, false);
+                    _editor.Messenger.Send(new AnimationChangedMessage(anim, false));
                 else
                     undoList.RemoveAt(undoList.Count - 1);
             }
 
             if (undoList.Count > 0)
             {
-                _editor.Tool.UndoManager.Push(undoList);
+                _editor.UndoManager.Push(undoList);
                 Outcome = AnimationFixerOutcome.Fixed;
                 RequestClose(true);
             }

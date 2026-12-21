@@ -20,11 +20,11 @@ using WadTool.Settings;
 namespace WadTool.Tests.Characterization;
 
 /// <summary>
-/// A <see cref="WadToolClass"/> without a window: the synchronization context that <c>WadToolClass.RaiseEvent</c> needs, a default
+/// A <see cref="WadToolClass"/> without a window: a synchronization context for the test thread, a default
 /// configuration (never loaded from or saved to the user settings), and the changes of the destination that the operations report and the messages posted to the notifications
 /// of the main window, collected for assertions. The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it
-/// as the commands run them, from the registrations of the program, with dialogs that fail when asked; each change of the destination is recorded in the history of its
-/// session.
+/// as the commands run them, from the registrations of the program, with dialogs and editors that fail when asked; each change of the destination is recorded in the history of its
+/// session. An editor that a test drives runs in an editor session of the destination (<see cref="OpenEditor(IWadObjectId)"/>).
 /// </summary>
 internal sealed class ToolScope : IDisposable
 {
@@ -33,7 +33,8 @@ internal sealed class ToolScope : IDisposable
 
     /// <param name="context">The synchronization context of the test thread while the scope lives, or <see langword="null"/> for one that runs
     /// every callback at once.</param>
-    public ToolScope(SynchronizationContext? context = null)
+    /// <param name="dialogs">The dialogs and prompts with the answers of the test, or <see langword="null"/> for ones that fail when asked.</param>
+    public ToolScope(SynchronizationContext? context = null, TestWadToolDialogs? dialogs = null)
     {
         SynchronizationContext.SetSynchronizationContext(context ?? new SynchronizationContext());
         Settings = WadToolSettingsSession.CreateDetached(new Configuration());
@@ -42,7 +43,12 @@ internal sealed class ToolScope : IDisposable
 
         services.AddSingleton<ILocalizationService>(new LocalizationService());
         services.AddSingleton(Settings);
-        services.AddSingleton<IWadToolDialogs>(new TestWadToolDialogs { Strict = true });
+        dialogs ??= new TestWadToolDialogs { Strict = true };
+
+        services.AddSingleton<IWadToolDialogs>(dialogs);
+        services.AddSingleton<IWadFilePrompts>(dialogs);
+        services.AddSingleton<IWadObjectPrompts>(dialogs);
+        services.AddSingleton<IEditorLauncher>(new TestEditorLauncher { Strict = true });
         services.AddSingleton<UserRunActivity>();
         services.AddWadToolCommandContributors();
         Registrations = [.. services];
@@ -104,6 +110,20 @@ internal sealed class ToolScope : IDisposable
         get => Tool.SourceWad;
         set => Tool.SourceWad = value;
     }
+
+    /// <summary>Opens an editor session on an object of the destination wad, as the launcher opens one for the editor of the object.</summary>
+    public EditorSession OpenEditor(IWadObjectId id)
+        => WadEditorSessions.Of(DestinationSession).Open(new WadObjectTarget(DestinationSession, id));
+
+    /// <summary>Opens an editor session on the whole destination wad, as the launcher opens one for the mesh editor.</summary>
+    public EditorSession OpenEditor()
+        => WadEditorSessions.Of(DestinationSession).Open(new WadTarget(DestinationSession));
+
+    /// <summary>Makes the animation editor of a moveable of the destination wad in an editor session of its own, with the notifications of the main window unless others are given.</summary>
+    public AnimationEditor EditAnimations(WadMoveableId id, INotificationService? notifications = null)
+        => new(OpenEditor(id), Configuration, _services.GetRequiredService<IReferenceLevelService>(), notifications ?? Notifications, id);
+
+    private WadSession DestinationSession => Workspace.Destination ?? throw new InvalidOperationException("The scope has no destination wad.");
 
     public void Dispose()
     {
