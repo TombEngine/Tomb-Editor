@@ -28,7 +28,7 @@ namespace TombEditor.Commands;
 /// selected object of the raise and lower commands (the object moves with the same keys, and it is the business of the Objects commands), and the choice of the destination of a portal, which asks
 /// the user when more than one room can be connected.
 /// </remarks>
-internal sealed class SectorCommandWrappers
+internal sealed class GeometryLegacyCommands
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -36,11 +36,11 @@ internal sealed class SectorCommandWrappers
     private readonly Func<IEnumerable<Room>, IWindowOwner?, Room?> _choosePortalDestination;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SectorCommandWrappers"/> class.
+    /// Initializes a new instance of the <see cref="GeometryLegacyCommands"/> class.
     /// </summary>
     /// <param name="services">The cores that the wrappers call.</param>
     /// <param name="choosePortalDestination">Asks the user which of several rooms a portal leads to and returns the room, or <see langword="null"/> when the user cancels; the default is the dialog (<see cref="EditorActions.ChoosePortalDestination"/>), and a test gives an answer.</param>
-    public SectorCommandWrappers(ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?>? choosePortalDestination = null)
+    public GeometryLegacyCommands(ISectorServices services, Func<IEnumerable<Room>, IWindowOwner?, Room?>? choosePortalDestination = null)
     {
         _services = services;
         _choosePortalDestination = choosePortalDestination ?? EditorActions.ChoosePortalDestination;
@@ -51,7 +51,7 @@ internal sealed class SectorCommandWrappers
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
-    public static SectorCommandWrappers For(Editor editor)
+    public static GeometryLegacyCommands For(Editor editor)
         => new(new SectorServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Raises or lowers the selected sectors, or the selected object when a spatial object is the last selection.</summary>

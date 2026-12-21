@@ -146,7 +146,7 @@ public class SectorGroupTests
             Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
 
             Assert.IsTrue(match.Success, command.Name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "SectorCommandWrappers.For(args.Editor).", command.Name);
+            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "GeometryLegacyCommands.For(args.Editor).", command.Name);
             Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, command.Name + ": a few lines, and here one.");
         }
     }
@@ -441,7 +441,7 @@ public class SectorGroupTests
             {
                 Room twin = editor.Level.Rooms[TwinSlot];
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                var wrappers = new SectorCommandWrappers(
+                var wrappers = new GeometryLegacyCommands(
                     new SectorServices(new EditorAccessor(() => editor)),
                     (candidates, window) =>
                     {
@@ -497,7 +497,7 @@ public class SectorGroupTests
 
             try
             {
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
             }
             catch (Exception exception)
             {
@@ -529,7 +529,7 @@ public class SectorGroupTests
                 editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
 
                 apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
@@ -546,7 +546,7 @@ public class SectorGroupTests
     public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
     {
         // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.
-        (string Name, Action<SectorCommandWrappers, CommandArgs> Run)[] commands =
+        (string Name, Action<GeometryLegacyCommands, CommandArgs> Run)[] commands =
         [
             ("randomize", static (wrappers, args) => wrappers.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
             ("realign", static (wrappers, args) => wrappers.Realign(args, SectorLayer.Floor)),
@@ -555,7 +555,7 @@ public class SectorGroupTests
             ("average", static (wrappers, args) => wrappers.Average(args, SectorLayer.Floor))
         ];
 
-        foreach ((string name, Action<SectorCommandWrappers, CommandArgs> run) in commands)
+        foreach ((string name, Action<GeometryLegacyCommands, CommandArgs> run) in commands)
         {
             int steps = -1;
             Exception? thrown = null;
@@ -568,7 +568,7 @@ public class SectorGroupTests
 
                 try
                 {
-                    run(SectorCommandWrappers.For(editor), new CommandArgs { Editor = editor, Window = null });
+                    run(GeometryLegacyCommands.For(editor), new CommandArgs { Editor = editor, Window = null });
                 }
                 catch (Exception exception)
                 {

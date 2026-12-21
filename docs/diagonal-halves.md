@@ -301,7 +301,7 @@ Total: about 13-21 days.
 
 ### Today
 
-- **Call path.** Q/A, W/S, E/D and R/F call `SectorCommandWrappers.Raise` (TombEditor/Commands/SectorCommandWrappers.cs:60-87). That goes through `SectorServices.Raise` (TombEditor/Commands/SectorServices.cs:89-99) to `EditSectorGeometry`, with the selection's arrow and `oppositeDiagonal = false`.
+- **Call path.** Q/A, W/S, E/D and R/F call `GeometryLegacyCommands.Raise` (TombEditor/Commands/GeometryLegacyCommands.cs:60-87). That goes through `SectorServices.Raise` (TombEditor/Commands/SectorServices.cs:89-99) to `EditSectorGeometry`, with the selection's arrow and `oppositeDiagonal = false`.
   - Y/H and U/J pass `true` (Command.cs:571-610).
   - Keys never pass `autoSwitchDiagonals`. Only the mouse drag does (Panel3DMouseMove.cs:158-164).
 - **Whole-face edit of QA/WS on each sector** (EditorActions.cs:290-301). It calls `RaiseSectorStepWise` (Room.cs:1962-1993), which calls `RaiseSector` (1924-1960).

@@ -24,7 +24,7 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 ## 1. Where the selection is used today (non-test), and what a mask means for each group
 
 **A. Per-sector edits** (each sector handled on its own; a mask = "iterate the cells")
-- Keyboard/menu geometry: SectorCommandWrappers.cs:68-80 (Raise, passes Area+Arrow), 297-310 (`GetSelection`,
+- Keyboard/menu geometry: GeometryLegacyCommands.cs:68-80 (Raise, passes Area+Arrow), 297-310 (`GetSelection`,
   `GetRoomAndOptionalArea` -> `SectorRect.From(Area)`) -> SectorServices.cs:65-314 -> EditorActions:
   EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit 691/704, SetDiagonal* 2788/2864/2940,
   RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093, ToggleForceFloorSolid 3149,
@@ -55,7 +55,7 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
   selection via the Area setter (2773-2777); Split RoomCommandWrappers.cs:117-134 -> SplitRoom 4216; create adjoining
   room RoomCommandWrappers.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
   (`ClampToRoom` EditorState.cs:119, `Inflate`); Portal digger Panel3DMouseDown.cs:123-150.
-- Sector objects (rectangular in the data): AddPortal SectorCommandWrappers.cs:215-247 -> CreatePortal 3263;
+- Sector objects (rectangular in the data): AddPortal GeometryLegacyCommands.cs:215-247 -> CreatePortal 3263;
   AddTrigger Command.cs:193-206, 745-748 -> 717-760; SplitSectorObjectOnSelection 5941-5950.
 - Box volume over the area 867-885; Select All Command.cs:865; MoveLara uses `Start` Command.cs:1161.
 - With a mask: see section 3 (refuse vs bounds, per operation).
@@ -140,7 +140,7 @@ No overload enumerates "sectors" without choosing: tools call `Cells` (half-awar
 widening) or `TryGetRectangle` (rectangle-only). Per group:
 - Raise Q/A, W/S, drag tool (EntireFace arrow): **half-aware**. A half maps onto the existing `diagonalStep` flag of
   `Room.RaiseSectorStepWise` (Room.cs:1962-1991), the same flag the opposite-diagonal keys set today
-  (SectorCommandWrappers.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
+  (GeometryLegacyCommands.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
   half. Whole cells behave exactly as today, so Q/A stays predictable.
 - Edge/corner arrows: a selected half keeps its half; the arrow names the corners of that half (its two cardinal edges, its diagonal edge and its three corners; diagonal-halves.md section 8).
 - Floor/ceiling texturing (TexturizeAll, fill, pencil): **half-aware** - only that triangle's face (today both, 2370-2385).

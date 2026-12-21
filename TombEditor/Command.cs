@@ -213,7 +213,7 @@ namespace TombEditor
 
             AddCommand("AddPortal", "Add portal", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).AddPortal(args);
+                GeometryLegacyCommands.For(args.Editor).AddPortal(args);
             });
 
             AddCommand("RenameObject", "Rename object...", CommandType.Objects, delegate (CommandArgs args)
@@ -415,202 +415,202 @@ namespace TombEditor
 
             AddCommand("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, false);
             });
 
             AddCommand("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, false);
             });
 
             AddCommand("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, false);
             });
 
             AddCommand("LowerQA4Click", "Lower selected floor or item (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, false);
             });
 
             AddCommand("RaiseWS1Click", "Raise selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, false);
             });
 
             AddCommand("RaiseWS4Click", "Raise selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, false);
             });
 
             AddCommand("LowerWS1Click", "Lower selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, false);
             });
 
             AddCommand("LowerWS4Click", "Lower selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, false);
             });
 
             AddCommand("RaiseED1Click", "Raise selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, false, false);
             });
 
             AddCommand("RaiseED4Click", "Raise selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, false, false);
             });
 
             AddCommand("LowerED1Click", "Lower selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, false, false);
             });
 
             AddCommand("LowerED4Click", "Lower selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, false, false);
             });
 
             AddCommand("RaiseRF1Click", "Raise selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, false, false);
             });
 
             AddCommand("RaiseRF4Click", "Raise selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, false, false);
             });
 
             AddCommand("LowerRF1Click", "Lower selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, false, false);
             });
 
             AddCommand("LowerRF4Click", "Lower selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, false, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, false, false);
             });
 
             AddCommand("RaiseQA1ClickSmooth", "Smoothly raise selected floor (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, true, false);
             });
 
             AddCommand("RaiseQA4ClickSmooth", "Smoothly raise selected floor (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, true, false);
             });
 
             AddCommand("LowerQA1ClickSmooth", "Smoothly lower selected floor (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, true, false);
             });
 
             AddCommand("LowerQA4ClickSmooth", "Smoothly lower selected floor (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, true, false);
             });
 
             AddCommand("RaiseWS1ClickSmooth", "Smoothly raise selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, true, false);
             });
 
             AddCommand("RaiseWS4ClickSmooth", "Smoothly raise selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, true, false);
             });
 
             AddCommand("LowerWS1ClickSmooth", "Smoothly lower selected ceiling (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, true, false);
             });
 
             AddCommand("LowerWS4ClickSmooth", "Smoothly lower selected ceiling (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, true, false);
             });
 
             AddCommand("RaiseED1ClickSmooth", "Smoothly raise selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 1, true, false);
             });
 
             AddCommand("RaiseED4ClickSmooth", "Smoothly raise selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, 4, true, false);
             });
 
             AddCommand("LowerED1ClickSmooth", "Smoothly lower selected floor split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -1, true, false);
             });
 
             AddCommand("LowerED4ClickSmooth", "Smoothly lower selected floor split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Floor2, -4, true, false);
             });
 
             AddCommand("RaiseRF1ClickSmooth", "Smoothly raise selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 1, true, false);
             });
 
             AddCommand("RaiseRF4ClickSmooth", "Smoothly raise selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, 4, true, false);
             });
 
             AddCommand("LowerRF1ClickSmooth", "Smoothly lower selected ceiling split (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -1, true, false);
             });
 
             AddCommand("LowerRF4ClickSmooth", "Smoothly lower selected ceiling split (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, true, false);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.Ceiling2, -4, true, false);
             });
 
             AddCommand("RaiseYH1Click", "Raise selected floor diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 1, false, true);
             });
 
             AddCommand("RaiseYH4Click", "Raise selected floor diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, 4, false, true);
             });
 
             AddCommand("LowerYH1Click", "Lower selected floor diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -1, false, true);
             });
 
             AddCommand("LowerYH4Click", "Lower selected floor diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.QA, -4, false, true);
             });
 
             AddCommand("RaiseUJ1Click", "Raise selected ceiling diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 1, false, true);
             });
 
             AddCommand("RaiseUJ4Click", "Raise selected ceiling diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, 4, false, true);
             });
 
             AddCommand("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -1, false, true);
             });
 
             AddCommand("LowerUJ4Click", "Lower selected ceiling diagonal step (4 clicks)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, true);
+                GeometryLegacyCommands.For(args.Editor).Raise(args, SectorVerticalPart.WS, -4, false, true);
             });
 
             AddCommand("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, delegate (CommandArgs args)
@@ -1317,132 +1317,132 @@ namespace TombEditor
 
             AddCommand("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false);
             });
 
             AddCommand("SmoothRandomFloorDown", "Smooth random floor down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, false);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, false);
             });
 
             AddCommand("SmoothRandomCeilingUp", "Smooth random ceiling up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, false);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, false);
             });
 
             AddCommand("SmoothRandomCeilingDown", "Smooth random ceiling down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, false);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, false);
             });
 
             AddCommand("SharpRandomFloorUp", "Sharp random floor up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, true);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Up, true);
             });
 
             AddCommand("SharpRandomFloorDown", "Sharp random floor down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, true);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Floor, VerticalDirection.Down, true);
             });
 
             AddCommand("SharpRandomCeilingUp", "Sharp random ceiling up", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, true);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, true);
             });
 
             AddCommand("SharpRandomCeilingDown", "Sharp random ceiling down", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, true);
+                GeometryLegacyCommands.For(args.Editor).Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, true);
             });
 
             AddCommand("RealignFloorToStepHeight", "Re-align floor to step height", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Realign(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).Realign(args, SectorLayer.Floor);
             });
 
             AddCommand("RealignCeilingToStepHeight", "Re-align ceiling to step height", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Realign(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).Realign(args, SectorLayer.Ceiling);
             });
 
             AddCommand("ConvertFloorToQuads", "Convert floor to quads", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).ConvertToQuads(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).ConvertToQuads(args, SectorLayer.Floor);
             });
 
             AddCommand("ConvertCeilingToQuads", "Convert ceiling to quads", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).ConvertToQuads(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).ConvertToQuads(args, SectorLayer.Ceiling);
             });
 
             AddCommand("SmoothFloor", "Smooth floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Smooth(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).Smooth(args, SectorLayer.Floor);
             });
 
             AddCommand("SmoothCeiling", "Smooth ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Smooth(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).Smooth(args, SectorLayer.Ceiling);
             });
 
             AddCommand("AverageFloor", "Average floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Average(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).Average(args, SectorLayer.Floor);
             });
 
             AddCommand("AverageCeiling", "Average ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Average(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).Average(args, SectorLayer.Ceiling);
             });
 
             AddCommand("FlipFloorSplit", "Flip floor split in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).FlipSplit(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).FlipSplit(args, SectorLayer.Floor);
             });
 
             AddCommand("FlipCeilingSplit", "Flip ceiling split in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).FlipSplit(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).FlipSplit(args, SectorLayer.Ceiling);
             });
 
             AddCommand("DetachFloorHalves", "Detach diagonal floor halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).DetachHalves(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).DetachHalves(args, SectorLayer.Floor);
             });
 
             AddCommand("DetachCeilingHalves", "Detach diagonal ceiling halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).DetachHalves(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).DetachHalves(args, SectorLayer.Ceiling);
             });
 
             AddCommand("JoinFloorHalves", "Join diagonal floor halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).JoinHalves(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).JoinHalves(args, SectorLayer.Floor);
             });
 
             AddCommand("JoinCeilingHalves", "Join diagonal ceiling halves in selected area", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).JoinHalves(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).JoinHalves(args, SectorLayer.Ceiling);
             });
 
             AddCommand("GridWallsIn3", "Grid walls in 3", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).GridWalls(args, false, false);
+                GeometryLegacyCommands.For(args.Editor).GridWalls(args, false, false);
             });
 
             AddCommand("GridWallsIn5", "Grid walls in 5", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).GridWalls(args, true, false);
+                GeometryLegacyCommands.For(args.Editor).GridWalls(args, true, false);
             });
 
             AddCommand("GridWallsIn3Squares", "Grid walls in 3 (squares)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).GridWalls(args, false, true);
+                GeometryLegacyCommands.For(args.Editor).GridWalls(args, false, true);
             });
 
             AddCommand("GridWallsIn5Squares", "Grid walls in 5 (squares)", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).GridWalls(args, true, true);
+                GeometryLegacyCommands.For(args.Editor).GridWalls(args, true, true);
             });
 
             AddCommand("EditLevelSettings", "Level settings...", CommandType.Settings, delegate (CommandArgs args)
@@ -1838,87 +1838,87 @@ namespace TombEditor
 
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Floor);
+                GeometryLegacyCommands.For(args.Editor).SetKind(args, SectorKind.Floor);
             });
 
             AddCommand("SetCeiling", "Set ceiling", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).SetKind(args, SectorKind.Ceiling);
             });
 
             AddCommand("SetWall", "Set wall", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetKind(args, SectorKind.Wall);
+                GeometryLegacyCommands.For(args.Editor).SetKind(args, SectorKind.Wall);
             });
 
             AddCommand("SetBox", "Set box sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Box);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.Box);
             });
 
             AddCommand("SetDeath", "Set death sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Death);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.Death);
             });
 
             AddCommand("SetMonkeyswing", "Set monkeyswing sector property", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Monkeyswing);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.Monkeyswing);
             });
 
             AddCommand("SetClimbPositiveZ", "Climb on North sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbNorth);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.ClimbNorth);
             });
 
             AddCommand("SetClimbPositiveX", "Climb on East sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbEast);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.ClimbEast);
             });
 
             AddCommand("SetClimbNegativeZ", "Climb on South sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbSouth);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.ClimbSouth);
             });
 
             AddCommand("SetClimbNegativeX", "Climb on West sector side", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.ClimbWest);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.ClimbWest);
             });
 
             AddCommand("SetNotWalkable", "Set non-walkable floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.NotWalkable);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.NotWalkable);
             });
 
             AddCommand("SetDiagonalFloorStep", "Set or rotate diagonal floor step", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.FloorStep);
+                GeometryLegacyCommands.For(args.Editor).SetDiagonal(args, DiagonalTarget.FloorStep);
             });
 
             AddCommand("SetDiagonalCeilingStep", "Set or rotate diagonal ceiling step", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.CeilingStep);
+                GeometryLegacyCommands.For(args.Editor).SetDiagonal(args, DiagonalTarget.CeilingStep);
             });
 
             AddCommand("SetDiagonalWall", "Set or rotate diagonal wall", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetDiagonal(args, DiagonalTarget.Wall);
+                GeometryLegacyCommands.For(args.Editor).SetDiagonal(args, DiagonalTarget.Wall);
             });
 
             AddCommand("SetBeetleCheckpoint", "Set beetle checkpoint / minecart right (TR3/TRX)", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.Beetle);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.Beetle);
             });
 
             AddCommand("SetTriggerTriggerer", "Set trigger triggerer / minecart left (TR3/TRX)", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).SetFlag(args, SectorFlag.TriggerTriggerer);
+                GeometryLegacyCommands.For(args.Editor).SetFlag(args, SectorFlag.TriggerTriggerer);
             });
 
             AddCommand("ToggleForceFloorSolid", "Force solid floor", CommandType.Sectors, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).ToggleForceFloorSolid(args);
+                GeometryLegacyCommands.For(args.Editor).ToggleForceFloorSolid(args);
             });
 
             AddCommand("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, delegate (CommandArgs args)
@@ -1965,17 +1965,17 @@ namespace TombEditor
 
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Flatten(args, SectorLayer.Floor);
+                GeometryLegacyCommands.For(args.Editor).Flatten(args, SectorLayer.Floor);
             });
 
             AddCommand("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Flatten(args, SectorLayer.Ceiling);
+                GeometryLegacyCommands.For(args.Editor).Flatten(args, SectorLayer.Ceiling);
             });
 
             AddCommand("ResetGeometry", "Reset all geometry", CommandType.Geometry, delegate (CommandArgs args)
             {
-                SectorCommandWrappers.For(args.Editor).Reset(args);
+                GeometryLegacyCommands.For(args.Editor).Reset(args);
             });
 
             AddCommand("ToggleFlyMode", "Toggle fly mode", CommandType.General, delegate (CommandArgs args)
