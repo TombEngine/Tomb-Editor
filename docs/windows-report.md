@@ -1,7 +1,22 @@
 # Windows report
 
-Results of the checks of `docs/windows-checks.md` on a Windows laptop. Work in progress: this file is updated as the
-checks run.
+Results of the checks of `docs/windows-checks.md` on a Windows laptop, run on 2026-12-21.
+
+## Summary
+
+- **WadTool and SoundTool hang at start, in Debug and Release: no window ever opens** (item 16). A dependency cycle
+  through factory registrations (`CommandHost` -> contributors -> shell -> dialogs -> `AgentToolController` ->
+  `AgentBridgeHost` -> `CommandHost`) recurses until the stack guard of Microsoft.Extensions.DependencyInjection moves
+  the resolution to another thread, which then waits for the singleton lock that the main thread holds. The tests do
+  not see it because they replace the dialogs service. This blocks every by-hand check of the two tools.
+- Tomb Editor and TombIDE start and close cleanly in Debug (with `ValidateScopes`).
+- Builds pass (Debug, Release, tools). The two glslang `.spv` files were rebuilt with dxc; the render tests pass with
+  both.
+- 15 test projects: 40 tests of the Linux baseline still fail; most are new code whose tests were not updated (items
+  1 to 15). Many WPF pixel and size tests fail only because the display runs at 125 percent; all pass at 100 percent.
+- 31 Windows-only goldens were written and committed; the hand-edited goldens are exactly what Windows writes (no
+  change); the new image decoding gives the pixels of GDI+ on every file GDI+ could read.
+- The agent references are current.
 
 ## Machine and commit
 
@@ -124,6 +139,27 @@ golden.
 Portable goldens that fail on Windows (reported, not regenerated): the 13 TombEngine section goldens (item 13 below,
 CRLF in the Lua property script) and `PngWriter.txt` (item 14, zlib).
 
+## Agent references
+
+`dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check` exits 0 and reports `Current` for
+`docs/agents/tombeditor-commands.md`, `wadtool-commands.md`, `soundtool-commands.md` and
+`tombide-projects-commands.md`. The three `TheReferenceDescribesTheCommandsAsTheProgramDoes` tests and
+`TombEditorAgentReferenceTests` pass.
+
+## Starting the apps
+
+Each app was started from `Build (x64)\net10.0-windows` (Debug), left for 20 seconds, then closed through its main
+window. The user data folder already held the files of the first start (migration of an empty older install).
+
+| App | Result |
+| --- | --- |
+| Tomb Editor | window after a few seconds ("Tomb Editor 2.1+e566aae4a... - Untitled"), closed with exit code 0. Log: 6 INFO lines and 144 WARN lines, all from `TrCatalog` ("Unrecognized name 'DOOR_TYPE4_MIP'", "Invalid ID value ... in TRCatalog" for door, steam emitter and similar names of the catalog). No error. |
+| WadTool | **hangs: no window after 20 s (and after 30 s, with an empty user data folder too, and in Release)**, see item 16. Had to be killed. |
+| SoundTool | **hangs the same way**, see item 16. Had to be killed. |
+| TombIDE | window "TombIDE" after a few seconds, closed with exit code 0. Log: 6 INFO lines, "TombIDE has exited cleanly". |
+
+No `ValidateScopes` exception in Tomb Editor or TombIDE. The 144 `TrCatalog` warnings name entries of the catalog that the
+reader does not know (WadTool logs the same ones); not checked whether they are new on this branch.
 ## Tests
 
 Display scale: the laptop's display is at 125 percent. `DarkUI.WPF.Tests.TemplatePixelTests.TheHost_RendersAt96Dpi`
@@ -335,6 +371,33 @@ the failures are listed below.
     `TombLib/TombLib.Workbench/TombLib.Workbench.csproj:25` references it unconditionally; either the allow list of the
     test misses it or the reference belongs in a Windows project.
 
+16. **WadTool and SoundTool never open their window** (Debug and Release, with the normal and with an empty user data
+    folder). The process stays alive with 1 s of CPU, no visible window, and its log stops after the catalog load.
+    How it was found (no product code changed): a startup hook (`DOTNET_STARTUP_HOOKS`) that logs assembly loads,
+    first-chance exceptions, lock contention and the `Microsoft-Extensions-DependencyInjection` event source, and
+    prints `Environment.StackTrace` on the main thread inside the loop. In WadTool the main thread resolves the same
+    four services 125 times in a row (`AgentToolSwitch`, `AgentRunGuard`, `IUiDispatcher`, `ILogger<CommandHost>`), then
+    a pool thread starts waiting on a lock that the main thread owns (`ContentionStart`, owner = the main thread) and
+    nothing else happens. The main thread stack repeats:
+    - `WorkbenchServiceCollectionExtensions.CreateHost` (the `CommandHost` factory) resolves every `ICommandContributor`
+      (`TombLib/TombLib.Workbench/DependencyInjection/WorkbenchServiceCollectionExtensions.cs:213`);
+    - `WadToolCommandContributor` (`WadTool/Composition/WadToolServiceCollectionExtensions.cs:143`) needs
+      `WadToolShell`, which needs `IWadToolDialogs` = `WadToolDialogs`, whose constructor takes `AgentToolController`
+      (`WadTool/Services/WadToolDialogs.cs:40`, since 05e1bc31f);
+    - the `AgentToolController` factory resolves `AgentBridgeHost` (`WadToolServiceCollectionExtensions.cs:220`);
+    - the `AgentBridgeHost` factory resolves `AgentToolSwitch`, `AgentRunGuard`, then `CommandHost` (line 197 and 199),
+      which is still being built, so `CreateHost` runs again.
+    A constructor cycle would throw "A circular dependency was detected", but through factories the container cannot
+    see it: it recurses until its `StackGuard` finds the stack too deep and continues the resolution on a new thread
+    while the main thread waits for it; the new thread then blocks on the lock of the singleton that the main thread is
+    building. SoundTool does the same (`SoundToolDialogs` takes `AgentToolController`, `SoundTool/Services/SoundToolDialogs.cs:27`;
+    127 rounds of `IUiDispatcher` and `ILogger<CommandHost>`).
+    The tests miss it because they register their own `IWadToolDialogs`/`ISoundToolDialogs` before the
+    `TryAddSingleton` of the real one, so the real dialogs (and the edge to the controller) are never built. A test
+    that builds the container of `AddWadTool`/`AddSoundTool` with the real dialogs and resolves `MainWindow` (or just
+    `CommandHost`) with a time limit would catch it. Possible fixes: give the dialogs a `Func<AgentToolController>` or
+    `Lazy<>`, or let `AgentBridgeHost` get the `CommandHost` later. Tomb Editor is not affected.
+
 ### Failures that come from the display scale (pass at 100 percent)
 
 - DarkUI.WPF.Tests: `TheHost_RendersAt96Dpi`, `EveryPrimitiveAndState_DrawsTheCommittedPixels` (Dark, Light, Black,
@@ -353,3 +416,76 @@ the failures are listed below.
 
 Suggestion: make the WPF test hosts render at 96 DPI whatever the display scale (or skip the pixel tests with a clear
 message), so that a developer at 125 or 150 percent gets a clean run; `TheHost_RendersAt96Dpi` already detects it.
+
+## Status per section of windows-checks.md
+
+"Passed", "failed" and "not run" refer to what could run on this machine; the checks that need a person are in the
+last section.
+
+| Section | Status | Details |
+| --- | --- | --- |
+| How to run the checks: build | passed | Debug and Release, 0 errors. |
+| How to run the checks: shaders | passed | Two `.spv` changed and were committed; render tests pass. |
+| How to run the checks: tests | failed | See Tests: items 1 to 15. |
+| How to run the checks: goldens | passed | Written and committed (kind b); no hand-edited golden differs (kind c). |
+| How to run the checks: agent references | passed | All four current. |
+| How to run the checks: start each app | **failed** | WadTool and SoundTool hang (item 16); Tomb Editor and TombIDE pass. |
+| From wave 3 | failed | BuildingCommandTests (6), LevelBuildCommandTests (3), LookCommandTests (14), LocalizationKeyTests (9) pass. TombEditorAgentRulesTests: the golden passes (Windows writes it unchanged), 3 tests fail on `textures.apply` (item 1). |
+| Quick wins (P1.5) | failed | #821 Delete.map-object case not added (needs a test code change; see Goldens). CommandEffectsTests (342), CommandEffectsThroughTheHostTests (209), UndoRoundTripTests (40) pass, goldens unchanged. #484: BlueprintCommandTests 6 pass, 1 fails on a missing category (item 2). #932: DialogCenteringTests (17) and the window placement tests (18) pass; two monitors by hand. NodeViewModelPlacementTests (2), FlybyCameraUndoTests (1), ProjectSectionTests (16), MeshEditorWindowViewModelTests (4), SoundTool command and undo tables (11, 13) pass. |
+| TRNG Community Edition | failed | AgentCommands golden unchanged on Windows. TrxVersionTests (38) and NewProjectTests (30) pass. TombIDE.Tests `NewProjectViewTests` still expects 6 engines (item 11). `ProjectCreationTests (trng,True)` fails writing `tomb4.exe` (item 9). The NG header and the launch of CE are by hand. |
+| Wave 4b | failed | TombEditorAgentRulesTests: see wave 3. LevelGuide tests (6) and AgentUndoTests (3) pass. The three reference tests pass and `--check` is current. End-to-end tests: 4 pass, the Tomb Editor one fails (item 3). The walkthrough test fails on the seams answer (item 4), so FirstLevel.ten was not produced by it. |
+| Wave 4a | failed | LegacyUndoBridgeBatchTests (7) and every batch test (21), AgentSessionQueryTests (4), UndoStepChangesTests (2), the UndoBridgeHost tests (11), LevelBuildCommandTests pass. PathfindingQueryTests: 8 pass, 1 fails on a missing category (item 2). FirstLevelWalkthroughTests: item 4. |
+| P2 goldens | failed | Prj2GoldenTests (23) and Wad2GoldenTests (2) pass. Windows goldens written. PngWriter bytes differ (zlib, item 14). Room colors of the spot-light room: RoomVertexGoldenTests (14) pass, so `Math.Cos/Sin` give the Linux bits. |
+| P1 final review fixes | failed | AgentCommands golden: Windows writes it unchanged. The agent settings in WadTool and SoundTool cannot be opened (item 16); TombIDE's page is by hand. The approval and path tests pass (AgentApprovalPromptTests 12). The WadTool agent switch message changed (item 10). |
+| P2 cleanup and image decoding, P3 selection slice | partly passed | Image decoding compared at 275b9e3de and the tip (see Goldens). EditorForwardingTests (14), LevelViewportTests (16), Surfaces pass. Debug start-up: Tomb Editor and TombIDE pass; WadTool and SoundTool hang (item 16, not a scope error). The rest is by hand. |
+| TL-03 relocations and P3 selection mask phase 1 | passed (tests) | TombEditorAgentRulesTests golden unchanged; SectorGroupTests (65) pass. Shaders rebuilt. The rest is by hand. |
+| TL-20/21 and P3 selection mask phase 2 | passed (tests) | G8 imported geometry goldens and `Embedded.Windows.txt` written; the "level settings" pictures equal the stream pictures. RoomGeometry `.spv` rebuilt with dxc. The rest is by hand. |
+| TombLib.Data split and selection arrows | failed | TombLib.Data.Tests: PngWriter (item 14) and the reference test (item 14). The Release output check and Pack-Suite check were not run. The Linux workflow has not run on GitHub (not checkable here). |
+| Compiler sharing step 3 and P3 half selection | passed (tests) | WindowsGolden tests pass (after writing), TombEngineCollisionGoldenTests (14) and TransformedRoomsFloorDataTests (2) pass. P3-S5 goldens regenerated on QWERTY: no change. Characterization, KeyBindings, HotkeyMigrationTests (4), TombEditorAgentReferenceTests (2), SectorGroupTests pass. |
+| Compiler sharing steps 4 and 5 | passed (tests) | RoomVertexGoldenTests (14) and PortalShadeMatchTests (3) pass without regeneration. `Tr4UvRotate.packing.pages.Windows.txt` written. |
+| Compiler sharing step 6 and the notifications service | passed (tests) | WindowsGolden tests, CompiledObjectTablesGoldenTests (2), TransformedRoomsFloorDataTests, EditorForwardingTests, TombEditorKeysStartTests (4), Undo and Characterization pass. Composition: items 1 to 3. |
+| Detached halves geometry and the smart raise | passed (tests) | The Windows compile goldens of the classic engines are byte-equal at 275b9e3de and at the tip. CommandEffectsTests, CommandEffectsThroughTheHostTests, UndoRoundTripTests and SectorGroupTests pass with the hand-made smart raise goldens, which Windows writes unchanged. |
+
+## Checks by hand, in order
+
+Item 16 has to be fixed before any check of WadTool or SoundTool. In order:
+
+1. After the fix of item 16: start WadTool and SoundTool in Debug; open the agent settings of each (Options) and
+   check the switch, the mode and the menus look right without the removed "unavailable" bar.
+2. Tomb Editor, the agent bridge: turn the agent on, connect an agent as `docs/agents/connect-an-agent.md` says (read
+   it against the real menus), check the bridge starts and stops with the window, run `run_batch` (one question, one
+   "Agent: <title>" undo step) and `edit.session-summary` (a batch is one step). Two tools asking at once: the second
+   box waits for the first. Then the same `run_batch` in WadTool and SoundTool.
+3. Agent file paths: `textures.load`, `importedGeometry.load`, `wads.add`, `soundCatalogs.add` refuse `C:tex.png` and
+   `\tex.png`, accept a path relative to the level folder; WadTool agent save/open refuse a non-`.wad2` file.
+4. Textures in every format in Tomb Editor (PNG with and without gAMA, TGA 24/32/RLE, BMP, JPEG, GIF, PSD flat, alpha
+   and layered, DDS, WMF), a mesh texture in WadTool, pictures on the TombIDE Game page.
+5. Level settings defaults: a compiled level's font, sky and TR5 extra pages look as before.
+6. Compile by hand: a TR4, a TRNG (the NG header says 1.3.0.7 for CE; launching CE patches nothing and closes no
+   window) and a TombEngine level with cameras, sinks, flyby sequences and sound sources in flip rooms; play the
+   camera triggers. TombEngine with Compress textures off: the engine loads the RGB atlases.
+7. Taskbar progress during a compile (shows, clears; flashes while in the background). Message boxes Yes/No/Cancel and
+   Abort/Retry/Ignore return the right button with the same default. Folder pickers: Tomb Editor level settings and
+   SoundTool.
+8. Selection: rectangles as before; Ctrl/Ctrl+Shift gestures in 2D and 3D; the mask renders in both views; Portal
+   Digger and Face Edit Group; shape tools; mode switch with "Discard selection on mode switch" on and off; New/Open
+   with a selection; undo/redo of room structure edits.
+9. Half selection (P3-S5): click each half of the four splits (floor and ceiling) and a diagonal wall; a small drag
+   selects the whole sector; Ctrl+Shift adds/removes halves; Q/A/W/S on a half; drag tool on flat and sloped halves;
+   edge/corner arrows act on whole sectors; texture fill and group texturing of a half; Edit > Widen half selection;
+   with the option off, whole sectors. Owner: choose 5.3a or 5.3 for the split arrows (contact sheet).
+10. Smart raise: the option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at the
+    corners and a diagonal wall at an edge, raised with Q/A, W/S and the Drag tool: halves follow, nothing tears, one
+    Ctrl+Z per key press; with the option off the old behaviour. Detached halves: levels with diagonal steps and walls,
+    with the slide-direction and illegal-slope overlays on, look the same; a few slopes (2+2 compound tilts are not
+    slides).
+11. Imported geometry (TL-20/21): add, move, render, pick, relight, compile; the geometry browser preview.
+12. Auto-reload of textures, wads, imported geometry and the configuration file in Tomb Editor; TombIDE: create a
+    TombEngine project and run a batch build; the old-install offer and first-start migration.
+13. Notifications: toasts (paste with an empty clipboard, Copy Script ID, the fly mode hint, the Room Properties
+    "applied" toast), switching to the 2D map clears the toast, a broken key bindings file warns at start, Help >
+    Check for Updates.
+14. Two monitors: window placement (#932). WadTool FLAC playback. The manual checks of each `NOTES-QW-*.md`.
+15. TombIDE Scripting Studio: if the bridge fails to start, it retries when the window gets the focus again.
+16. Release: the output check (1845 files plus TombLib.Data) and the Pack-Suite required-files check; let the new
+    Linux workflow `tomblib-data-tests.yml` run on GitHub once.
