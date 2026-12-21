@@ -44,8 +44,8 @@ section 7 (where new pure code goes).
 
 **The legacy table.** `CommandHandler` is a static table of `CommandObj` (name, friendly name, `CommandType`,
 `Action<CommandArgs>`), filled by its static constructor, which makes one `LegacyCommandTable` and passes it to the
-`AddTo` of the block of each family: 333 entries are declared there, one line each. A loop of the Windows block adds `SwitchLayout1` to
-`SwitchLayout10`, so the table holds 342 entries at run time (the count in the first line of
+`AddTo` of the block of each family: 336 entries are declared there, one line each. A loop of the Windows block adds
+`SwitchLayout1` to `SwitchLayout10`, so the table holds 346 entries at run time (the count in the first line of
 `Tests/TombEditor.Tests/Characterization/Goldens/CommandCatalog.txt`). The constructor sorts the table by type with a
 stable sort, so the commands of one type keep the order in which they are declared; the keyboard layout dialog, the
 default hotkeys (`Hotkey.cs`) and the key contributor list them in that order. `CommandArgs` carries the `Editor`, the
@@ -255,8 +255,9 @@ disjoint places; they all lower the same ceilings, so every merge after the firs
 `GodFileRatchetTests.cs`, and the merge sets each ceiling to the measure of the merged tree (the failing test names it).
 
 Dependencies on other work:
-- **P3P-5** (sector and geometry editing of the P3+ UX lane) edits `SectorCommandWrappers`, `SectorServices` and the
-  geometry methods of EditorActions: GF-01, GF-20 and GF-21 start after it merges.
+- **P3P-5** (sector and geometry editing of the P3+ UX lane) edits `SectorCommandWrappers` (now the blocks
+  `GeometryLegacyCommands` and `SectorLegacyCommands`), `SectorServices` and the geometry methods of EditorActions:
+  GF-01, GF-20 and GF-21 start after it merges.
 - **P35-H1** (the configuration slice H) moves `Configuration` behind a service: the View, Windows and Settings families
   (GF-07, GF-08) write the configuration through it, so they start after it merges.
 - **The mode and tool slice D** (editor-state.md step 5): the General family and `SwitchToolOrdered` (GF-09) start

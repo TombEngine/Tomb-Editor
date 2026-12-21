@@ -26,8 +26,8 @@ Commits, in order:
      `SetDiagonalFloorStep`, `SetDiagonalCeilingStep`, `SetDiagonalWall`, `SetBeetleCheckpoint`, `SetTriggerTriggerer`,
      `ToggleForceFloorSolid`.
    - Every body was already one call of a method of these two classes (CMD-GEO); it stays that call, and a body that
-     took only the arguments of the command is now that method (`AddPortal`, `ResetGeometry`, `ToggleForceFloorSolid`),
-     as GF-03 did. The claims are unchanged: Geometry claims its type, Sectors its type and the four commands of the
+     took only the arguments of the command is now that method (`AddPortal`, `Reset`, which `ResetGeometry` calls,
+     and `ToggleForceFloorSolid`), as GF-03 did. The claims are unchanged: Geometry claims its type, Sectors its type and the four commands of the
      selected portal.
    - Tests: `SectorGroupTests.TheGroupsDeclareTheLegacyIdsOfTheirTypes_...` checks each group with the shared
      `LegacyClaim.Verify` (it had its own copy of that loop); `SectorGroupTests.TheEntryOfEveryLegacyCommandOfTheGroupsIsOneCallOfItsLegacyCommands`,
@@ -159,3 +159,13 @@ titles, as at the base, after each of the two moves.
 ## Library candidates (IDEKit)
 
 None. The legacy table and its families are Tomb Editor's own.
+
+## Review fixes
+
+- docs/god-files.md, section 1: the counts were stale. The blocks declare 336 entries, one line each (337 `table.Add(`
+  lines, one of them inside the `SwitchLayout` loop), and the loop adds `SwitchLayout1` to `SwitchLayout10`, so the
+  table holds 346 entries at run time, the count in the first line of `CommandCatalog.txt`. The paragraph is rewrapped.
+- docs/god-files.md, section 5: the P3P-5 dependency now says that `SectorCommandWrappers` became the blocks
+  `GeometryLegacyCommands` and `SectorLegacyCommands`.
+- These notes name the method `Reset` (the body of `ResetGeometry`) instead of the command id.
+- Docs only; no code changed, so no test was rerun beyond the full solution build.
