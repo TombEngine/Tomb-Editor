@@ -1882,66 +1882,6 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private static void FindConnectedRooms(List<Room> outSharedRooms, Room currentRoom, Vector3 worldPos, bool checkFloorCeiling)
-        {
-            if (outSharedRooms.Contains(currentRoom))
-                return;
-            outSharedRooms.Add(currentRoom);
-
-            Vector3 localPos = worldPos - currentRoom.WorldPos;
-            int sectorPosX = (int)(localPos.X * (1.0f / Level.SectorSizeUnit) + 0.5f);
-            int sectorPosZ = (int)(localPos.Z * (1.0f / Level.SectorSizeUnit) + 0.5f);
-            int sectorPosX2 = sectorPosX - 1;
-            int sectorPosZ2 = sectorPosZ - 1;
-
-            // Check up to 4 sectors around the destination
-            if (sectorPosX >= 0 && sectorPosX < currentRoom.NumXSectors)
-            {
-                if (sectorPosZ >= 0 && sectorPosZ < currentRoom.NumZSectors)
-                    FindConnectedRoomsCheckSector(outSharedRooms, currentRoom, worldPos, checkFloorCeiling, sectorPosX, sectorPosZ);
-                if (sectorPosZ2 >= 0 && sectorPosZ2 < currentRoom.NumZSectors)
-                    FindConnectedRoomsCheckSector(outSharedRooms, currentRoom, worldPos, checkFloorCeiling, sectorPosX, sectorPosZ2);
-            }
-            if (sectorPosX2 >= 0 && sectorPosX2 < currentRoom.NumXSectors)
-            {
-                if (sectorPosZ >= 0 && sectorPosZ < currentRoom.NumZSectors)
-                    FindConnectedRoomsCheckSector(outSharedRooms, currentRoom, worldPos, checkFloorCeiling, sectorPosX2, sectorPosZ);
-                if (sectorPosZ2 >= 0 && sectorPosZ2 < currentRoom.NumZSectors)
-                    FindConnectedRoomsCheckSector(outSharedRooms, currentRoom, worldPos, checkFloorCeiling, sectorPosX2, sectorPosZ2);
-            }
-        }
-
-        private static void FindConnectedRoomsCheckSector(List<Room> outSharedRooms, Room currentRoom, Vector3 worldPos, bool checkFloorCeiling, int x, int z)
-        {
-            Sector sector = currentRoom.Sectors[x, z];
-
-            if (checkFloorCeiling)
-            {
-                if (sector.FloorPortal != null)
-                    foreach (var roomPair in Room.GetPossibleAlternateRoomPairs(currentRoom, sector.FloorPortal.AdjoiningRoom))
-                    {
-                        if (roomPair.Key != currentRoom)
-                            FindConnectedRooms(outSharedRooms, roomPair.Key, worldPos, checkFloorCeiling);
-                        FindConnectedRooms(outSharedRooms, roomPair.Value, worldPos, false);
-                    }
-                if (sector.CeilingPortal != null)
-                    foreach (var roomPair in Room.GetPossibleAlternateRoomPairs(currentRoom, sector.CeilingPortal.AdjoiningRoom))
-                    {
-                        if (roomPair.Key != currentRoom)
-                            FindConnectedRooms(outSharedRooms, roomPair.Key, worldPos, checkFloorCeiling);
-                        FindConnectedRooms(outSharedRooms, roomPair.Value, worldPos, false);
-                    }
-            }
-
-            if (sector.WallPortal != null)
-                foreach (var roomPair in Room.GetPossibleAlternateRoomPairs(currentRoom, sector.WallPortal.AdjoiningRoom))
-                {
-                    if (roomPair.Key != currentRoom)
-                        FindConnectedRooms(outSharedRooms, roomPair.Key, worldPos, checkFloorCeiling);
-                    FindConnectedRooms(outSharedRooms, roomPair.Value, worldPos, checkFloorCeiling);
-                }
-        }
-
         private static Tuple<ushort, ushort> PackLightColor(Vector3 color, LevelSettings settings)
         {
             ushort packed1 = 0;
