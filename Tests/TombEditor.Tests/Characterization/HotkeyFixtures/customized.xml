@@ -56,6 +56,8 @@
     <HotkeySet CommandName="DeleteAllTriggers" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DeleteMissingObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DeleteRooms" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DetachCeilingHalves" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DetachFloorHalves" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DisableGeometryPicking" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DisableHiddenRoomPicking" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawAllRooms" Hotkeys="UseDefault" />
@@ -117,6 +119,8 @@
     <HotkeySet CommandName="InPlaceSearchItems" Hotkeys="UseDefault" />
     <HotkeySet CommandName="InPlaceSearchRooms" Hotkeys="UseDefault" />
     <HotkeySet CommandName="InPlaceSearchTextures" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="JoinCeilingHalves" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="JoinFloorHalves" Hotkeys="UseDefault" />
     <HotkeySet CommandName="LocateItem" Hotkeys="UseDefault" />
     <HotkeySet CommandName="LockRoom" Hotkeys="UseDefault" />
     <HotkeySet CommandName="LowerED1Click" Hotkeys="UseDefault" />
