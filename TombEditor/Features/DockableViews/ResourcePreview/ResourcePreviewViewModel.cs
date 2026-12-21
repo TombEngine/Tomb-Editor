@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Linq;
-using TombLib.Utils;
+using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -39,31 +39,22 @@ public partial class ResourcePreviewViewModel : ObservableObject, IDisposable
     private void Refresh()
     {
         var settings = _editor.Level.Settings;
-        IsAvailable = _importedGeometry
-            ? settings.ImportedGeometries.Any(geometry => geometry.LoadException is null)
-            : settings.Wads.Any(wad => wad.LoadException is null);
+        IReloadableResource? failed;
 
-        if (IsAvailable)
+        if (_importedGeometry)
         {
-            Message = string.Empty;
-            return;
+            IsAvailable = settings.ImportedGeometries.Any(geometry => geometry.LoadException is null);
+            failed = settings.ImportedGeometries.FirstOrDefault(geometry => geometry.LoadException is not null);
+        }
+        else
+        {
+            IsAvailable = settings.Wads.Any(wad => wad.LoadException is null);
+            failed = settings.Wads.FirstOrDefault(wad => wad.LoadException is not null);
         }
 
-        var failedWad = settings.Wads.FirstOrDefault(wad => wad.LoadException is not null);
-        var failedGeometry = settings.ImportedGeometries.FirstOrDefault(geometry => geometry.LoadException is not null);
-        var exception = _importedGeometry ? failedGeometry?.LoadException : failedWad?.LoadException;
-        string? path = _importedGeometry ? failedGeometry?.Info.Path : failedWad?.Path;
-
-        if (exception is null || path is null)
-        {
-            Message = _localizationService[_importedGeometry ? "LoadGeometry" : "LoadWad"];
-            return;
-        }
-
-        string absolutePath = settings.MakeAbsolute(path);
-        string fileName = PathC.GetFileNameWithoutExtensionTry(absolutePath) ?? string.Empty;
-        Message = _localizationService.Format(PathC.IsFileNotFoundException(exception) ? "FileNotFound" : "LoadFailed", fileName)
-            + Environment.NewLine + _localizationService["ChooseReplacement"] + Environment.NewLine + absolutePath;
+        Message = IsAvailable
+            ? string.Empty
+            : ResourceLoadHint.For(_localizationService, _importedGeometry ? ReloadableResourceType.ImportedGeometry : ReloadableResourceType.Wad, failed, settings);
     }
 
     [RelayCommand]

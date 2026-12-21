@@ -16,7 +16,7 @@ public partial class ImportedGeometryBrowserView : UserControl
         InitializeComponent();
 
         _panelItem = new EditorItemPreview(Editor.Instance);
-        ItemPreviewHost.Child = _panelItem;
+        PreviewView.Preview = _panelItem;
 
         _viewModel = new ImportedGeometryBrowserViewModel(Editor.Instance);
         _viewModel.SelectedGeometryChanged += (_, geo) =>
