@@ -23,12 +23,15 @@ Second run of the checks of `docs/windows-checks.md` on the same Windows laptop,
   rebuilt with dxc and committed; the render tests pass with it.
 - Tests (125 percent display scale): 41 new failures against run 1, 80 fixed. 27 of the new ones came from goldens
   that did not exist yet, had to be written again on Windows, or missed the new commands; they pass now. One passed in
-  a rerun. The other 13, and the ones still failing from run 1, are listed below with their messages (items 6 to 21).
+  a rerun. The other 13, and the ones still failing from run 1, are listed below with their messages (items 6 to 21; item 22 is from the two-monitor checks).
   `CommandEffectsTests.NewLevel` differs from its golden (two events swap places); it was not regenerated (item 6).
 - Goldens: 25 written on Windows (kind b) and the three hotkey fixtures regenerated (kind c, four missing lines each).
 - The agent references are current; `Pack-Suite.ps1 -SkipPack` passes its required-files check.
 - At 100 percent every display scale test of the checklist passes, also the two that fail at 125 percent (items 8
   and 21).
+- Two monitors (100 and 125 percent): the placement tests pass, and windows and dialogs keep their monitor across
+  restarts and instances (#932). One minor fault: a dialog kept on the lower-scale monitor is fitted with its size at
+  the owner's scale and opens up to 33 pixels higher than saved (item 22).
 
 ## Machine and commit
 
@@ -338,6 +341,15 @@ The first two depend on the keyboard focus, and Tomb Editor was used by hand on 
     "A click on the hint is a click on the map, which loads a texture." (`Assert.AreSame` failed.)
 21. **WadTool `ToolBarSeparatorTests`** (3, still failing at 125 percent): the separators measure 7.2 against 7; the
     DPI-unaware test process does not cover them. They pass at 100 percent.
+22. **A dialog kept on a monitor of a lower scale than its owner's is fitted with its size at the owner's scale.**
+    Two monitors: the primary at 100 percent (1920x1080, work area to 1032) and a second one to its left at 125
+    percent. Tomb Editor's main window on the 125 percent monitor, Level settings (1000x700 DIPs) moved to the 100
+    percent monitor and closed: stored offset 2100,90 from the owner. After the main window moved down by 40 and by
+    100 pixels, the dialog reopened at Y 157 both times instead of 190 and 250, although it fits there (bottom 890 and
+    950). 157 is 1032 - 875, and 875 pixels is the dialog's height at 125 percent, not its 700 pixels on the monitor
+    it opens on. The saved offset then follows (Y 90, 57, -3). The dialog stays on screen, so this is minor. The
+    other way round (owner at 100 percent, dialog kept at 125 percent) the fit uses the new size and is right (bottom
+    at 1020, the end of the work area).
 
 ### At 100 percent
 
@@ -356,6 +368,43 @@ failures of the first Windows run and the display scale" names:
 
 So at 125 percent only items 8 and 21 still depend on the display scale.
 
+### Two monitors
+
+A second monitor was then turned on: the primary 1920x1080 at 100 percent, the second 1920x1080 at 125 percent, to
+the left of it (virtual desktop from X -1920). Same build, validation on.
+
+| Tests | Result |
+| --- | --- |
+| DarkUI.WPF.Tests `DialogCenteringTests`, `TemplatePixelTests` | 25 passed |
+| TombLib.Workbench.Tests `WorkbenchDialogCenteringTests` | 12 passed |
+| TombLib.Tests `RememberedWindowPositionTests` | 3 passed |
+| TombEditor.Tests `FloatingWindowPlacementTests`, `NodeViewModelPlacementTests`, the `Dialogs` and `Settings` tests | 54 passed |
+| TombIDE.Core.Tests `WindowPlacementRulesTests` | 18 passed |
+| TombIDE.Tests `ShellWindowPlacementTests` | 3 passed |
+| WadTool.Tests `WadToolSettingsTests`, `ToolBarSeparatorTests` | 61 passed |
+
+The checks of #932 (`NOTES-QW-TE2.md`), on a separate user data folder, with windows moved by the window system as a
+drag does (places in physical pixels):
+
+- Start-up: Tomb Editor's main window on the 125 percent monitor (-1800,60, 1500x900) opens there again; closed
+  maximized there, it opens maximized there and restores to the same place. WadTool the same (-1700,100, 1400x850,
+  and maximized), and its log ends "WadTool has exited cleanly.". A saved main window taller than the work area
+  opened fitted to it.
+- One instance: Level settings opens centered over its owner on either monitor. Moved to the other monitor and
+  closed, it opens there again. With the main window moved, it opens at the same offset from it, moved onto the
+  monitor when the offset would put it past an edge (item 22 is the one fault). The Search window also opens
+  centered and, kept on the other monitor, opens there again.
+- Two instances (`editor.allowMultipleInstances` on, one settings folder): instance A on the 100 percent monitor,
+  instance B on the 125 percent one. Level settings moved and closed in A, then opened in B: it opens beside B's
+  main window on B's monitor (X -1500 = B's left + the offset; Y fitted to the work area), not where A left it. A
+  then opens it beside its own main window again.
+- A saved place off every monitor (main window at 4200,1500, Level settings at offset 5000,-3000, written into the
+  state file): the main window opens at the bottom-right corner of the primary work area (720,312), the dialog at its
+  top (920,0). No warning in the log.
+
+Not checked: unplugging a monitor while the apps run (the off-screen place stands in for it), and the look of the 3D
+views and the docked panels after a start on the second monitor.
+
 ## Status per section of windows-checks.md
 
 | Section | Tests | Other checks |
@@ -373,7 +422,7 @@ So at 125 percent only items 8 and 21 still depend on the display scale.
 | Arrows on split halves | dxc shader committed; split arrow tests pass | by hand |
 | One empty state | `EditorViewsThemeTests`, `LocalizationKeyTests`, `SpacingRatchetTests` pass; item 20 | by hand |
 | Fixes of run 1 (TE and TombLib) | `TombEditorAgentEndToEndTests`, `TriggerAddUndoTests`, `TombLibDataReferenceTests`, `WorkbenchArchitectureTests` pass; items 12, 18, 19; goldens written | by hand |
-| Tool failures and display scale | at 125 percent all pass except items 8, 9, 21 (`TemplatePixelTests` 8, `ShellViewsTests` 14, `StartPageViewTests` 12, `ButtonOutlineTests` 7, `TokenConsumersTests` 3 and the others pass) | at 100 percent all pass; the dialog placement on two monitors was not done (one monitor) |
+| Tool failures and display scale | at 125 percent all pass except items 8, 9, 21 (`TemplatePixelTests` 8, `ShellViewsTests` 14, `StartPageViewTests` 12, `ButtonOutlineTests` 7, `TokenConsumersTests` 3 and the others pass) | at 100 percent all pass; on two monitors the placement tests pass and the #932 checks pass except item 22 |
 | Portals checked against the engines | Portals goldens written; `PortalOracleTests` 68 pass | in a game, by hand |
 | Geometry and Sectors commands | goldens unchanged except `NewLevel`; `RoomGroupTests` 73 pass; item 14 | keyboard layout dialog and Ctrl+Z checks by hand |
 | WadTool and SoundTool start | `WadToolStartupGraphTests` passes, `SoundToolStartupGraphTests` item 7 | both start in Debug and Release, Options > AI agents opens |
@@ -388,12 +437,13 @@ So at 125 percent only items 8 and 21 still depend on the display scale.
 
 ## Checks by hand, for the owner
 
-Not done in this run (they need a person, a game, a level with content or a second monitor):
+Not done in this run (they need a person, a game or a level with content):
 
 1. TombIDE, once item 1 is fixed: start it, close it with a project and a script open (named layouts written), the
    Rename Level dialog, launcher name, icon and splash picture through an agent, a TRNG project with FLEP with the
    virus scanner on.
-2. The dialog placement tests on two monitors.
+2. Two monitors: unplug one while Tomb Editor runs, and look at the 3D views and docked panels after a start on the
+   second monitor.
 3. Tomb Editor: a second instance with a `.prj2` file while one runs, and a batch build with a batch list `.xml`.
 4. Settings part 2: a view color and a color preset in Options, Page defaults, layouts (switch, save as, delete,
    restore), every View menu and toolbar toggle across a restart, the object brush settings, autosave on a short
