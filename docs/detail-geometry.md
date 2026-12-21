@@ -249,7 +249,7 @@ sector, a wall portal into another room, or the room border.
   The tools show them locked.
 - Result: **no vertex ever lies inside another face's edge.** The neighbouring sector, the walls (whose bottom edge
   runs corner to corner) and the adjoining room are all built exactly as today. So no T-junction in the AG-27 sense
-  appears, within a room or across portals, and `MatchDoorShades` in the compilers sees only corner vertices on portal
+  appears, within a room or across portals, and the portal shading of the compilers (`PortalShadeMatcher`) sees only corner vertices on portal
   edges, as today.
 - Two detail sectors with the same level and a meeting surface share their full edge, with the averaged offsets of
   §5.1.

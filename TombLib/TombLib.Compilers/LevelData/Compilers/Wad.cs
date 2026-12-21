@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -13,7 +14,6 @@ namespace TombLib.LevelData.Compilers
 {
     public partial class LevelCompilerClassicTR
     {
-        private static readonly bool _writeDbgWadTxt = false;
         private readonly Dictionary<Hash, int> _meshPointerLookup = new Dictionary<Hash, int>();
         private int _totalMeshSize = 0;
         private List<int> _finalSelectedSoundsList;
@@ -486,34 +486,7 @@ namespace TombLib.LevelData.Compilers
                         oldMoveable.Id.IsWaterfall(_level.Settings.GameVersion), oldMoveable.Id.IsOptics(_level.Settings.GameVersion));
                 }
 
-                var meshTrees = new List<tr_meshtree>();
-                var usedMeshes = new List<WadMesh>();
-                usedMeshes.Add(oldMoveable.Bones[0].Mesh);
-
-                for (int b = 1; b < oldMoveable.Bones.Count; b++)
-                {
-                    var tree = new tr_meshtree();
-                    var bone = oldMoveable.Bones[b];
-
-                    if (skin != null && skin.Bones.Count == oldMoveable.Bones.Count && IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, b))
-                        bone = skin.Bones[b];
-
-                    tree.Opcode = (int)oldMoveable.Bones[b].OpCode;
-                    tree.X = (int) bone.Translation.X;
-                    tree.Y = (int)-bone.Translation.Y;
-                    tree.Z = (int) bone.Translation.Z;
-
-                    usedMeshes.Add(oldMoveable.Bones[b].Mesh);
-                    meshTrees.Add(tree);
-                }
-
-                foreach (var meshTree in meshTrees)
-                {
-                    _meshTrees.Add(meshTree.Opcode);
-                    _meshTrees.Add(meshTree.X);
-                    _meshTrees.Add(meshTree.Y);
-                    _meshTrees.Add(meshTree.Z);
-                }
+                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, boneIndex));
 
                 _moveables.Add(newMoveable);
             }
@@ -596,169 +569,13 @@ namespace TombLib.LevelData.Compilers
                 _progressReporter.ReportInfo("    Number of statics merged with room geometry: " + convertedStaticsCount);
             else
                 _progressReporter.ReportInfo("    No statics to merge into room geometry.");
-
-            if (_writeDbgWadTxt)
-                using (var fileStream = new FileStream("Wad.txt", FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(fileStream))
-                {
-                    int n = 0;
-                    foreach (var anim in _animations)
-                    {
-                        writer.WriteLine("Anim #" + n);
-                        writer.WriteLine("    KeyframeOffset: " + anim.FrameOffset);
-                        writer.WriteLine("    FrameRate: " + anim.FrameRate);
-                        writer.WriteLine("    KeyFrameSize: " + anim.FrameSize);
-                        writer.WriteLine("    FrameStart: " + anim.FrameStart);
-                        writer.WriteLine("    FrameEnd: " + anim.FrameEnd);
-                        writer.WriteLine("    StateChangeOffset: " + anim.StateChangeOffset);
-                        writer.WriteLine("    NumStateChanges: " + anim.NumStateChanges);
-                        writer.WriteLine("    AnimCommand: " + anim.AnimCommand);
-                        writer.WriteLine("    NumAnimCommands: " + anim.NumAnimCommands);
-                        writer.WriteLine("    NextAnimation: " + anim.NextAnimation);
-                        writer.WriteLine("    NextFrame: " + anim.NextFrame);
-                        writer.WriteLine("    StateID: " + anim.StateID);
-                        writer.WriteLine("    Speed: " + anim.Speed.ToString("X"));
-                        writer.WriteLine("    Accel: " + anim.Accel.ToString("X"));
-                        writer.WriteLine("    SpeedLateral: " + anim.SpeedLateral.ToString("X"));
-                        writer.WriteLine("    AccelLateral: " + anim.AccelLateral.ToString("X"));
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var dispatch in _animDispatches)
-                    {
-                        writer.WriteLine("AnimDispatch #" + n);
-                        writer.WriteLine("    In: " + dispatch.Low);
-                        writer.WriteLine("    Out: " + dispatch.High);
-                        writer.WriteLine("    NextAnimation: " + dispatch.NextAnimation);
-                        writer.WriteLine("    NextFrame: " + dispatch.NextFrame);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    for (int jj = 0; jj < _meshTrees.Count; jj += 4)
-                    {
-                        writer.WriteLine("MeshTree #" + jj);
-                        writer.WriteLine("    Op: " + _meshTrees[jj + 0]);
-                        writer.WriteLine("    X: " + _meshTrees[jj + 1]);
-                        writer.WriteLine("    Y: " + _meshTrees[jj + 2]);
-                        writer.WriteLine("    Z: " + _meshTrees[jj + 3]);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    for (int jj = 0; jj < _meshPointers.Count; jj++)
-                    {
-                        writer.WriteLine("MeshPointer #" + jj + ": " + _meshPointers[jj]);
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var mesh in _meshes)
-                    {
-                        writer.WriteLine("Mesh #" + n);
-                        writer.WriteLine("    Vertices: " + mesh.NumVertices);
-                        writer.WriteLine("    Normals: " + mesh.NumNormals);
-                        writer.WriteLine("    Polygons: " + (mesh.NumTexturedQuads + mesh.NumTexturedTriangles));
-                        writer.WriteLine("    MeshPointer: " + mesh.MeshPointer);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var mov in _moveables)
-                    {
-                        writer.WriteLine("Moveable #" + n);
-                        writer.WriteLine("    MeshTree: " + mov.MeshTree);
-                        writer.WriteLine("    MeshPointer: " + mov.StartingMesh);
-                        writer.WriteLine("    AnimationIndex: " + mov.Animation);
-                        writer.WriteLine("    NumMeshes: " + mov.NumMeshes);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-
-                    n = 0;
-                    foreach (var sc in _stateChanges)
-                    {
-                        writer.WriteLine("StateChange #" + n);
-                        writer.WriteLine("    StateID: " + sc.StateID);
-                        writer.WriteLine("    NumAnimDispatches: " + sc.NumAnimDispatches);
-                        writer.WriteLine("    AnimDispatch: " + sc.AnimDispatch);
-                        writer.WriteLine();
-
-                        n++;
-                    }
-                }
-        }
-
-        private void BuildMeshTree(WadBone bone, List<tr_meshtree> meshTrees, List<WadMesh> usedMeshes)
-        {
-            tr_meshtree tree = new tr_meshtree();
-            tree.X = (int)bone.Translation.X;
-            tree.Y = (int)-bone.Translation.Y;
-            tree.Z = (int)bone.Translation.Z;
-            
-
-            if (bone.Parent == null)
-                tree.Opcode = 2;
-            else
-            {
-                if (bone.Parent.Children.Count == 1)
-                    tree.Opcode = 0;
-                else
-                {
-                    int childrenCount = bone.Parent.Children.Count;
-                    if (bone.Parent.Children.IndexOf(bone) == 0)
-                        tree.Opcode = 2;
-                    else if (bone.Parent.Children.IndexOf(bone) == childrenCount - 1)
-                        tree.Opcode = 1;
-                    else
-                        tree.Opcode = 3;
-                }
-            }
-
-            if (bone.Parent != null)
-                meshTrees.Add(tree);
-
-            usedMeshes.Add(bone.Mesh);
-
-            for (int i = 0; i < bone.Children.Count; i++)
-                BuildMeshTree(bone.Children[i], meshTrees, usedMeshes);
         }
 
         private void PrepareSoundsData()
         {
             // Step 1: create the real list of sounds and indices to compile
 
-            _finalSoundInfosList = new List<WadSoundInfo>();
-
-            if (_level.Settings.GameVersion.UsesMainSfx())
-                _finalSelectedSoundsList = new List<int>(_level.Settings.SelectedSounds);
-            else
-                _finalSelectedSoundsList = new List<int>(_level.Settings.SelectedAndAvailableSounds);
-
-            foreach (var soundInfo in _level.Settings.GlobalSoundMap)
-                if (_finalSelectedSoundsList.Contains(soundInfo.Id))
-                {
-                    // Check if sound is marked as indexed. If not, exclude it from processing.
-                    if (_level.Settings.GameVersion.UsesMainSfx() && !soundInfo.Indexed)
-                    {
-                        _progressReporter.ReportWarn("Sound info #" + soundInfo.Id +
-                            " was selected but was not set as included for TR2-3 MAIN.SFX in SoundTool. It was removed.");
-                        _finalSelectedSoundsList.Remove(soundInfo.Id);
-                    }
-                    else
-                        _finalSoundInfosList.Add(soundInfo);
-                }
+            (_finalSelectedSoundsList, _finalSoundInfosList) = SoundSelection.Of(_level.Settings, _progressReporter);
 
             // Step 2: Prepare indices list to be written (needed only for TR2-3).
             // For that, we iterate through ALL sound infos available and count how many samples
@@ -825,16 +642,7 @@ namespace TombLib.LevelData.Compilers
             else
                 _soundMapSize = _limits[Limit.SoundMapSize];
 
-            _finalSoundMap = Enumerable.Repeat((short)-1, _soundMapSize).ToArray<short>();
-            foreach (var sound in _finalSoundInfosList)
-            {
-                if (sound.Id >= _soundMapSize)
-                {
-                    _progressReporter.ReportWarn("Sound info #" + sound.Id + " wasn't included because max. ID for this game version is " + _soundMapSize + ".");
-                    continue;
-                }
-                _finalSoundMap[sound.Id] = (short)_finalSoundInfosList.IndexOf(sound);
-            }
+            _finalSoundMap = SoundDetails.MapOf(_finalSoundInfosList, _soundMapSize, _progressReporter);
 
             // Samples aren't needed for TR2-3, skip next step
             if (_level.Settings.GameVersion.UsesMainSfx())
@@ -924,60 +732,17 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private ushort GetSoundInfoCharacteristics(WadSoundInfo soundDetail)
-        {
-            ushort characteristics;
-
-            if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
-            {
-                switch (soundDetail.LoopBehaviour)
-                {
-                    default:
-                    case WadSoundLoopBehaviour.None:
-                    case WadSoundLoopBehaviour.OneShotRewound:
-                        characteristics = 1;
-                        break;
-                    case WadSoundLoopBehaviour.OneShotWait:
-                        characteristics = 0;
-                        break;
-                    case WadSoundLoopBehaviour.Looped:
-                        characteristics = 2;
-                        break;
-                }
-            }
-            else
-                characteristics = (ushort)(3 & (int)soundDetail.LoopBehaviour);
-
-            characteristics |= (ushort)(soundDetail.Samples.Count << 2);
-            if (soundDetail.DisablePanning)
-                characteristics |= 0x1000;
-            if (soundDetail.RandomizePitch)
-                characteristics |= 0x2000;
-            if (soundDetail.RandomizeVolume)
-                characteristics |= 0x4000;
-
-            return characteristics;
-        }
-
         private tr_sound_details GetTR12SoundDetails(WadSoundInfo soundDetail)
         {
             var newSoundDetail = new tr_sound_details();
             newSoundDetail.Volume = (ushort)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * short.MaxValue);
             newSoundDetail.Chance = (ushort)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * short.MaxValue);
-            newSoundDetail.Characteristics = GetSoundInfoCharacteristics(soundDetail);
+            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
             return newSoundDetail;
         }
 
         private tr3_sound_details GetTR3SoundDetails(WadSoundInfo soundDetail)
-        {
-            var newSoundDetail = new tr3_sound_details();
-            newSoundDetail.Volume = (byte)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-            newSoundDetail.Chance = (byte)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-            newSoundDetail.Range = (byte)soundDetail.RangeInSectors;
-            newSoundDetail.Pitch = (byte)Math.Round(soundDetail.PitchFactor / WadSoundInfo.MaxAttribValue * sbyte.MaxValue + (soundDetail.PitchFactor < 0 ? (byte.MaxValue + 1) : 0));
-            newSoundDetail.Characteristics = GetSoundInfoCharacteristics(soundDetail);
-            return newSoundDetail;
-        }
+            => SoundDetails.Tr3Of(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
 
         private void WriteSoundData(BinaryWriter writer)
         {

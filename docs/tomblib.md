@@ -113,7 +113,17 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   How both number their cameras, flyby cameras and sinks, read their sound sources and turn trigger parameters into
   numbers (`CameraTables` with `ObjectTableRules`, `SoundSources`, `FlybyCameraEntry`, `TriggerParameterEncoder`) is in
   `LevelData/Compilers/Objects/`, with no renderer, drawing or logging code; the structures and flags of each level file
-  and the trigger words stay in each compiler, and so does the order of each compiler's steps.
+  and the trigger words stay in each compiler, and so does the order of each compiler's steps. The footstep sound of a
+  sector (`SectorFootstep`) is in `Collision/`, the triggers of a sector (`SectorTriggers`) in `Objects/`, and the walk
+  over the sprite sequences (`SpriteSequences`) and the growth of a parent texture area (`ParentTextureAreaBounds`) in
+  `TexturePacking/`.
+  How both light a room (the portal shading by `PortalShadeMatcher`, with `ShadeColorRules` for the color words of each
+  compiler; the light effect, water scheme and interpolation in `RoomLighting`; the sectors around a grid corner in
+  `PortalCorner`; the light of merged geometry in `MergedGeometryLight`) is in `LevelData/Compilers/Lighting/`, with no
+  renderer, drawing or logging code; the light conversion and the vertex effects stay in each compiler.
+  How both convert the wads (the mesh trees in `MeshTrees`, the sounds a level holds in `SoundSelection`, the sound map
+  and the TR3 sound record in `SoundDetails`) is in `LevelData/Compilers/WadConversion/`, under the same rules; the
+  meshes, animations and static meshes stay in each compiler.
 - **`Utils/`** takes only pure files that name no other TombLib type.
 - **No new members** on `Room`, `Level` or `LevelSettings` that reference compiler or renderer types. A method of a data
   type that needs a higher library becomes an extension method in that library, in the namespace of its folder (for

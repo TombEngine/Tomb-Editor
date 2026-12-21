@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.TombEngine
@@ -17,32 +17,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private List<ImageC> _spritesTexturesPages;
-
-        private TextureFootStep.Type? GetTextureSound(bool isTriangle, TextureArea area)
-        {
-            LevelTexture texture = area.Texture as LevelTexture;
-            if (area.TextureIsInvisible || area.TextureIsUnavailable || area.TextureIsDegenerate || texture == null)
-                return null;
-
-            // Top right position for now
-            Vector2 topRight = Vector2.Min(Vector2.Min(area.TexCoord0, area.TexCoord1), isTriangle ? area.TexCoord2 : Vector2.Min(area.TexCoord2, area.TexCoord3));
-            return texture.GetTextureSoundFromTexCoord(topRight);
-        }
-
-        private TextureFootStep.Type GetTextureSound(Room room, int x, int z)
-        {
-            Sector sector = room.Sectors[x, z];
-
-            TextureFootStep.Type? result0 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor));
-            if (result0.HasValue)
-                return result0.Value;
-
-            TextureFootStep.Type? result1 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor_Triangle2));
-            if (result1.HasValue)
-                return result1.Value;
-
-            return TextureFootStep.Type.Stone;
-        }
 
         private ImageC GetSkyTexture()
         {
@@ -174,68 +148,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
             ReportProgress(59, "Building sprites");
             var spriteSequences = _level.Settings.WadGetAllSpriteSequences();
 
-            // Add all sprites to the texture packer
-            var spriteAllocator = new SpriteAllocator(new TombEngineSpritePackingRules(_limits[Limit.TexPageSize], _level.Settings.TexturePadding));
-            var spriteTextureIDs = new Dictionary<Hash, int>();
-            foreach (var sprite in spriteSequences.Values.SelectMany(sequence => sequence.Sprites))
-                if (!spriteTextureIDs.ContainsKey(sprite.Texture.Hash))
-                    spriteTextureIDs.Add(sprite.Texture.Hash, spriteAllocator.GetOrAllocateTextureID(sprite.Texture));
+            var sprites = SpriteSequences<TombEngineSpriteTexture>.Build(spriteSequences.Values,
+                new SpriteAllocator(new TombEngineSpritePackingRules(_limits[Limit.TexPageSize], _level.Settings.TexturePadding)), _progressReporter, SpriteTextureOf);
 
-            // Pack textures
-            _spritesTexturesPages = spriteAllocator.PackTextures();
-
-            // Now build data structures
-            var tempSequences = new List<tr_sprite_sequence>();
-            var tempSprites = new List<TombEngineSpriteTexture>();
-            var lastOffset = 0;
-
-            foreach (var sequence in spriteSequences.Values)
-            {
-                var newSequence = new tr_sprite_sequence();
-                newSequence.NegativeLength = (short)-sequence.Sprites.Count;
-                newSequence.ObjectID = (int)sequence.Id.TypeId;
-                newSequence.Offset = (short)lastOffset;
-
-                foreach (var sprite in sequence.Sprites)
-                {
-                    var id = spriteTextureIDs[sprite.Texture.Hash];
-                    if (id == -1)
-                    {
-                        _progressReporter.ReportWarn("Sprite #" + sequence.Sprites.IndexOf(sprite) +
-                            " in sequence #" + sequence.Id.TypeId + " wasn't added: size is too big or coordinates are invalid.");
-                        continue;
-                    }
-
-                    var packInfo = spriteAllocator.GetPackInfo(id);
-
-                    int padding = _level.Settings.TexturePadding;
-
-                    float x = (packInfo.Pos.X + padding) / (float)_spritesTexturesPages[packInfo.OutputTextureID].Width;
-                    float y = (packInfo.Pos.Y + padding) / (float)_spritesTexturesPages[packInfo.OutputTextureID].Height;
-                    float w = (sprite.Texture.Image.Width - 1) / (float)_spritesTexturesPages[packInfo.OutputTextureID].Width;
-                    float h = (sprite.Texture.Image.Height - 1) / (float)_spritesTexturesPages[packInfo.OutputTextureID].Height;
-
-                    var newTexture = new TombEngineSpriteTexture();
-
-                    newTexture.Tile = packInfo.OutputTextureID;
-                    newTexture.X1 = x;
-                    newTexture.Y1 = y;
-                    newTexture.X2 = x + w;
-                    newTexture.Y2 = y;
-                    newTexture.X3 = x + w;
-                    newTexture.Y3 = y + h;
-                    newTexture.X4 = x;
-                    newTexture.Y4 = y + h;
-
-                    tempSprites.Add(newTexture);
-                }
-
-                tempSequences.Add(newSequence);
-                lastOffset += sequence.Sprites.Count;
-            }
-
-            _spriteSequences = tempSequences;
-            _spriteTextures = tempSprites;
+            _spritesTexturesPages = sprites.Pages;
+            _spriteSequences = sprites.Sequences;
+            _spriteTextures = sprites.Textures;
 
 #if DEBUG
             for (int n = 0; n < _spritesTexturesPages.Count; n++)
@@ -246,7 +164,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     using (var g = System.Drawing.Graphics.FromImage(bmp))
                     {
-                        foreach (var sprite in tempSprites)
+                        foreach (var sprite in _spriteTextures)
                         {
                             var spriteBoundingBox = new System.Drawing.Rectangle(
                                     (int)(sprite.X1 * _spritesTexturesPages[n].Width),
@@ -260,6 +178,30 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 }
             }
 #endif 
+        }
+
+        private TombEngineSpriteTexture SpriteTextureOf(WadSprite sprite, SpriteAllocator.Result packInfo, List<ImageC> pages)
+        {
+            int padding = _level.Settings.TexturePadding;
+
+            float x = (packInfo.Pos.X + padding) / (float)pages[packInfo.OutputTextureID].Width;
+            float y = (packInfo.Pos.Y + padding) / (float)pages[packInfo.OutputTextureID].Height;
+            float w = (sprite.Texture.Image.Width - 1) / (float)pages[packInfo.OutputTextureID].Width;
+            float h = (sprite.Texture.Image.Height - 1) / (float)pages[packInfo.OutputTextureID].Height;
+
+            var newTexture = new TombEngineSpriteTexture();
+
+            newTexture.Tile = packInfo.OutputTextureID;
+            newTexture.X1 = x;
+            newTexture.Y1 = y;
+            newTexture.X2 = x + w;
+            newTexture.Y2 = y;
+            newTexture.X3 = x + w;
+            newTexture.Y3 = y + h;
+            newTexture.X4 = x;
+            newTexture.Y4 = y + h;
+
+            return newTexture;
         }
 
         static bool DoesTypeMatch(byte[] type, string value)

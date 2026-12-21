@@ -277,7 +277,6 @@ namespace TombLib.LevelData.Compilers
         public byte AlternateGroup;
 
         // Helper data
-        public TrSectorAux[,] AuxSectors;
         public AlternateKind AlternateKind;
         public bool Visited;
         public bool Flipped;
@@ -1079,15 +1078,6 @@ namespace TombLib.LevelData.Compilers
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    public struct tr_meshtree
-    {
-        public int Opcode;
-        public int X;
-        public int Y;
-        public int Z;
-    }
-
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct tr_animation
     {
         public uint FrameOffset;
@@ -1160,21 +1150,6 @@ namespace TombLib.LevelData.Compilers
         public byte Xmax;
         public short TrueFloor;
         public ushort OverlapIndex;
-    }
-
-    public class TrSectorAux
-    {
-        public bool Wall;
-        public bool SoftSlope;
-        public bool HardSlope;
-        public bool Monkey;
-        public bool Box;
-        public bool BorderWall;
-        public bool Portal;
-        public bool NotWalkableFloor;
-        public Room WallPortal;
-        public PortalInstance FloorPortal;
-        public int LowestFloor;
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]

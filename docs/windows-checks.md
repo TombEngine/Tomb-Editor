@@ -574,3 +574,13 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   grid; animation editor grid, gizmo, collision box, skin, smooth animation, sound preview type).
 - The last used import, export and animation presets are still preselected in the geometry dialogs of the static,
   skeleton, mesh and animation editors.
+
+## Compiler hygiene: the copies left after the sharing steps
+- CS-7 (NOTES-CS-7.md, "To check on Windows"): the portal shading, the light effects of rooms, the mesh trees, the
+  sound selection, sound map and sound details, the footstep sound and triggers of a sector, the parent area growth and
+  the sprite sequences are shared between the classic and TombEngine compilers; dead copies were deleted. Run the
+  `WindowsGolden` compile tests and the `.windows.txt` goldens: they must be unchanged, do not regenerate them. Run
+  `RoomVertexGoldenTests`, `PortalShadeMatchTests`, `TexturePackingGoldenTests`, `CompiledObjectTablesGoldenTests` and
+  `SoundDetailsTests`. By hand: compile a TR2, a TR4, a TRNG (32-bit room lighting), a TR5 and a TombEngine level with
+  water rooms, portals between rooms of different light, flip rooms, sprites and sounds; play them and look at the
+  portal seams and the water glow.

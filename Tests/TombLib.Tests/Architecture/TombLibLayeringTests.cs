@@ -31,9 +31,15 @@ public class TombLibLayeringTests
         new("LevelData/Compilers/Geometry/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The room geometry faces and vertices that both compilers make of the level model: no renderer, image or drawing types, and no logging; "
             + "faces left out are reported through the compiler's progress reporter."),
+        new("LevelData/Compilers/Lighting/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "The room light effects and vertex colors that both compilers work out from the level model: no renderer, image or drawing types, and "
+            + "no logging; the compilers write the colors and flags in their own formats."),
         new("LevelData/Compilers/Objects/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The tables of cameras, sinks, flyby cameras and sound sources and the trigger parameters that both compilers number from the level "
             + "model: no renderer, image or drawing types, and no logging; what is left out is reported through the compiler's progress reporter."),
+        new("LevelData/Compilers/WadConversion/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "What both compilers take alike from the wads and the sound settings: no renderer, image or drawing types, and no logging; what is left "
+            + "out is reported through the compiler's progress reporter."),
         new("LevelData/Compilers/TexturePacking/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The texture and sprite packing that both compilers share works on pictures in memory: no renderer or drawing types, and no logging; the "
             + "texture managers report what they cannot pack."),

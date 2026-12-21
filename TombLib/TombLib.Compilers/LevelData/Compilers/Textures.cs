@@ -4,11 +4,11 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Utils.ImageQuantizer;
+using TombLib.Wad;
 
 namespace TombLib.LevelData.Compilers
 {
@@ -52,32 +52,6 @@ namespace TombLib.LevelData.Compilers
             ReportProgress(70, "    Num bumpmap pages: " + _textureInfoManager.NumBumpPages);
 
             return numPages;
-        }
-
-        private TextureFootStep.Type? GetTextureSound(bool isTriangle, TextureArea area)
-        {
-            LevelTexture texture = area.Texture as LevelTexture;
-            if (area.TextureIsInvisible || area.TextureIsUnavailable || area.TextureIsDegenerate || texture == null)
-                return null;
-
-            // Top right position for now
-            Vector2 topRight = Vector2.Min(Vector2.Min(area.TexCoord0, area.TexCoord1), isTriangle ? area.TexCoord2 : Vector2.Min(area.TexCoord2, area.TexCoord3));
-            return texture.GetTextureSoundFromTexCoord(topRight);
-        }
-
-        private TextureFootStep.Type GetTextureSound(Room room, int x, int z)
-        {
-            Sector sector = room.Sectors[x, z];
-
-            TextureFootStep.Type? result0 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor));
-            if (result0.HasValue)
-                return result0.Value;
-
-            TextureFootStep.Type? result1 = GetTextureSound(!sector.Floor.IsQuad, sector.GetFaceTexture(SectorFace.Floor_Triangle2));
-            if (result1.HasValue)
-                return result1.Value;
-
-            return TextureFootStep.Type.Stone;
         }
 
         private Stream PrepareFontAndSkyTexture()
@@ -134,80 +108,48 @@ namespace TombLib.LevelData.Compilers
             ReportProgress(59, "Building sprites");
             var spriteSequences = _level.Settings.WadGetAllSpriteSequences();
 
-            // Add all sprites to the texture packer
-            var spriteAllocator = new SpriteAllocator(new ClassicSpritePackingRules());
-            var spriteTextureIDs = new Dictionary<Hash, int>();
-            foreach (var sprite in spriteSequences.Values.SelectMany(sequence => sequence.Sprites))
-                if (!spriteTextureIDs.ContainsKey(sprite.Texture.Hash))
-                    spriteTextureIDs.Add(sprite.Texture.Hash, spriteAllocator.GetOrAllocateTextureID(sprite.Texture));
+            var sprites = SpriteSequences<tr_sprite_texture>.Build(spriteSequences.Values, new SpriteAllocator(new ClassicSpritePackingRules()), _progressReporter,
+                (sprite, packInfo, _) => SpriteTextureOf(sprite, packInfo, pagesBeforeSprites));
 
-            // Pack textures
-            List<ImageC> texturePages = spriteAllocator.PackTextures();
+            _spriteSequences = sprites.Sequences;
+            _spriteTextures = sprites.Textures;
 
-            // Now build data structures
-            var tempSequences = new List<tr_sprite_sequence>();
-            var tempSprites = new List<tr_sprite_texture>();
-            var lastOffset = 0;
+            return sprites.Pages;
+        }
 
-            foreach (var sequence in spriteSequences.Values)
+        private tr_sprite_texture SpriteTextureOf(WadSprite sprite, SpriteAllocator.Result packInfo, int pagesBeforeSprites)
+        {
+            var newTexture = new tr_sprite_texture();
+
+            if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
             {
-                var newSequence = new tr_sprite_sequence();
-                newSequence.NegativeLength = (short)-sequence.Sprites.Count;
-                newSequence.ObjectID = (int)sequence.Id.TypeId;
-                newSequence.Offset = (short)lastOffset;
-
-                foreach (var sprite in sequence.Sprites)
-                {
-                    var id = spriteTextureIDs[sprite.Texture.Hash];
-                    if (id == -1)
-                    {
-                        _progressReporter.ReportWarn("Sprite #" + sequence.Sprites.IndexOf(sprite) +
-                            " in sequence #" + sequence.Id.TypeId + " wasn't added: size is too big or coordinates are invalid.");
-                        continue;
-                    }
-
-                    var packInfo = spriteAllocator.GetPackInfo(id);
-                    var newTexture = new tr_sprite_texture();
-
-                    if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
-                    {
-                        ushort texW = (ushort)sprite.Texture.Image.Width;
-                        ushort texH = (ushort)sprite.Texture.Image.Height;
-                        ushort SpriteW = (ushort)((texW - 1) * 256 + 255);
-                        ushort SpriteH = (ushort)((texH - 1) * 256 + 255);
-                        newTexture.X = (byte)packInfo.Pos.X;
-                        newTexture.Y = (byte)packInfo.Pos.Y;
-                        newTexture.Width = SpriteW;
-                        newTexture.Height = SpriteH;
-                        newTexture.TopSide = (short)sprite.Alignment.Y0;
-                        newTexture.LeftSide = (short)sprite.Alignment.X0;
-                        newTexture.RightSide = (short)sprite.Alignment.X1;
-                        newTexture.BottomSide = (short)sprite.Alignment.Y1;
-                    }
-                    else
-                    {
-                        newTexture.TopSide = (short)packInfo.Pos.Y;
-                        newTexture.LeftSide = (short)packInfo.Pos.X;
-                        newTexture.X = (byte)newTexture.LeftSide;
-                        newTexture.Y = (byte)newTexture.TopSide;
-                        newTexture.Width = (ushort)((sprite.Texture.Image.Width - 1) * 256);
-                        newTexture.Height = (ushort)((sprite.Texture.Image.Height - 1) * 256);
-                        newTexture.RightSide = (short)(newTexture.LeftSide + sprite.Texture.Image.Width);
-                        newTexture.BottomSide = (short)(newTexture.TopSide + sprite.Texture.Image.Height);
-                    }
-                    newTexture.Tile = (ushort)(pagesBeforeSprites + packInfo.OutputTextureID);
-
-                    tempSprites.Add(newTexture);
-                }
-
-                tempSequences.Add(newSequence);
-                lastOffset += sequence.Sprites.Count;
+                ushort texW = (ushort)sprite.Texture.Image.Width;
+                ushort texH = (ushort)sprite.Texture.Image.Height;
+                ushort SpriteW = (ushort)((texW - 1) * 256 + 255);
+                ushort SpriteH = (ushort)((texH - 1) * 256 + 255);
+                newTexture.X = (byte)packInfo.Pos.X;
+                newTexture.Y = (byte)packInfo.Pos.Y;
+                newTexture.Width = SpriteW;
+                newTexture.Height = SpriteH;
+                newTexture.TopSide = (short)sprite.Alignment.Y0;
+                newTexture.LeftSide = (short)sprite.Alignment.X0;
+                newTexture.RightSide = (short)sprite.Alignment.X1;
+                newTexture.BottomSide = (short)sprite.Alignment.Y1;
             }
+            else
+            {
+                newTexture.TopSide = (short)packInfo.Pos.Y;
+                newTexture.LeftSide = (short)packInfo.Pos.X;
+                newTexture.X = (byte)newTexture.LeftSide;
+                newTexture.Y = (byte)newTexture.TopSide;
+                newTexture.Width = (ushort)((sprite.Texture.Image.Width - 1) * 256);
+                newTexture.Height = (ushort)((sprite.Texture.Image.Height - 1) * 256);
+                newTexture.RightSide = (short)(newTexture.LeftSide + sprite.Texture.Image.Width);
+                newTexture.BottomSide = (short)(newTexture.TopSide + sprite.Texture.Image.Height);
+            }
+            newTexture.Tile = (ushort)(pagesBeforeSprites + packInfo.OutputTextureID);
 
-            _spriteSequences = tempSequences;
-            _spriteTextures = tempSprites;
-
-            return texturePages;
+            return newTexture;
         }
 
         private static byte[] PackTextureMap32To16Bit(byte[] textureData, LevelSettings settings)

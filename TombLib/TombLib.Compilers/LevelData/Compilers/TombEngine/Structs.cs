@@ -305,7 +305,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         // Helper data
         public List<TombEnginePolygon> Polygons;
-        public TrSectorAux[,] AuxSectors;
         public AlternateKind AlternateKind;
         public bool Visited;
         public bool Flipped;

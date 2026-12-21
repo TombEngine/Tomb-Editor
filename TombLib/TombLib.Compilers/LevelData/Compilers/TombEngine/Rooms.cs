@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -25,7 +26,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly Dictionary<TombEnginePortal, PortalInstance> _portalRemapping = new Dictionary<TombEnginePortal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
         private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
-        private Dictionary<ShadeMatchSignature, Vector3> _vertexColors;
 		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
         private Dictionary<Room, VectorInt2> _roomsMinFloorMaxCeilingCache = new Dictionary<Room, VectorInt2>();
         
@@ -69,43 +69,55 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (!_level.Settings.FastMode)
             {
                 ReportProgress(23, "    Matching vertex colors on portals...");
-
-                _vertexColors = new Dictionary<ShadeMatchSignature, Vector3>();
-                var rooms = _tempRooms.Values.ToList();
-                for (int flipped = 0; flipped <= 1; flipped++)
-                    foreach (var room in rooms)
-                    {
-                        cancelToken.ThrowIfCancellationRequested();
-                        MatchDoorShades(rooms, room, false, flipped == 1);
-                    }
+                MatchPortalShades(parallelOptions);
             }
-
-            Parallel.ForEach(_tempRooms.Values, parallelOptions, (TombEngineRoom trRoom) =>
-            {
-                for (int i = 0; i < trRoom.Vertices.Count; i++)
-                {
-                    var v = trRoom.Vertices[i];
-                    if (!v.IsOnPortal)
-                        continue;
-
-                    var sig = new ShadeMatchSignature()
-                    {
-                        IsWater = ((trRoom.Flags & 1) == 1),
-                        AlternateGroup = trRoom.AlternateKind == AlternateKind.AlternateRoom ? trRoom.AlternateGroup : -1,
-                        Position = new VectorInt3(trRoom.Info.X + (int)v.Position.X, (int)v.Position.Y, trRoom.Info.Z + (int)v.Position.Z)
-                    };
-
-                    if (_vertexColors.ContainsKey(sig))
-                    {
-                        v.Color = _vertexColors[sig];
-                        v.Color = _vertexColors[sig];
-                        trRoom.Vertices[i] = v;
-                    }
-                }
-            });
 
             ReportProgress(25, "    Vertex colors on portals matched.");
         }
+
+        private void MatchPortalShades(ParallelOptions parallelOptions)
+        {
+            List<TombEngineRoom> rooms = _tempRooms.Values.ToList();
+            List<ShadeMatchRoom<Vector3>> shadeRooms = rooms.Select(ShadeMatchRoomOf).ToList();
+
+            var matcher = new PortalShadeMatcher<Vector3>(TombEngineShadeColorRules.Instance);
+            matcher.Match(shadeRooms, parallelOptions.CancellationToken);
+
+            Parallel.For(0, rooms.Count, parallelOptions, r =>
+            {
+                List<TombEngineVertex> vertices = rooms[r].Vertices;
+                ShadeMatchRoom<Vector3> shadeRoom = shadeRooms[r];
+
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    if (!shadeRoom.OnPortal[i])
+                        continue;
+
+                    TombEngineVertex vertex = vertices[i];
+                    vertex.IsOnPortal = true;
+
+                    if (matcher.TryGetColor(shadeRoom, i, out Vector3 color))
+                        vertex.Color = color;
+
+                    vertices[i] = vertex;
+                }
+            });
+        }
+
+        private ShadeMatchRoom<Vector3> ShadeMatchRoomOf(TombEngineRoom room) => new()
+        {
+            InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
+            IsWater = (room.Flags & 1) == 1,
+            AlternateKind = room.AlternateKind,
+            AlternateGroup = room.AlternateGroup,
+            AlternateRoom = room.AlternateRoom,
+            X = room.Info.X,
+            Z = room.Info.Z,
+            Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom, portal.Vertices,
+                _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
+            Positions = [.. room.Vertices.Select(vertex => vertex.Position)],
+            Colors = [.. room.Vertices.Select(vertex => vertex.Color)]
+        };
 
         internal static Vector3 NormalizeColorRange(Vector3 color)
         {
@@ -113,26 +125,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         }
 
         private Vector3 CalculateLightForCustomVertex(Room room, Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-        {
-            Vector3 output = ambientColor;
-
-            if (position.X >= 0 && position.Z >= 0 &&
-                position.X < room.NumXSectors * Level.SectorSizeUnit && position.Z < room.NumZSectors * Level.SectorSizeUnit)
-                foreach (var obj in room.Objects)
-                    if (obj is LightInstance light)
-                    {
-                        // Disable this light for imported geometry, if IsUsedForImportedGeometry flag is not set,
-                        // or for static meshes, if IsStaticallyUsed is not set
-
-                        if ((!light.IsUsedForImportedGeometry && forImportedGeometry) ||
-                            (!light.IsStaticallyUsed && !forImportedGeometry))
-                            continue;
-
-                        output += RoomGeometry.CalculateLightForVertex(room, light, position, normal, false, false);
-                    }
-
-            return NormalizeColorRange(Vector3.Max(output, Vector3.Zero)) * (1.0f / 128.0f);
-        }
+            => NormalizeColorRange(MergedGeometryLight.Sum(room, position, normal, forImportedGeometry, ambientColor)) * (1.0f / 128.0f);
 
         private TombEngineRoom BuildRoom(Room room)
         {
@@ -149,13 +142,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 Lights = new List<TombEngineRoomLight>(),
                 StaticMeshes = new List<TombEngineRoomStaticMesh>(),
                 Portals = new List<TombEnginePortal>(),
-                Info = new tr_room_info
-                {
-                    X = room.WorldPos.X,
-                    Z = room.WorldPos.Z,
-                    YTop = -(room.WorldPos.Y + room.GetHighestCorner()),
-                    YBottom = -(room.WorldPos.Y + room.GetLowestCorner())
-                },
+                Info = CompiledRoomHeader.InfoOf(room),
                 NumXSectors = checked((ushort)room.NumXSectors),
                 NumZSectors = checked((ushort)room.NumZSectors),
                 AlternateRoom = room.Alternated && room.AlternateRoom != null ? _roomRemapping[room.AlternateRoom] : -1,
@@ -163,16 +150,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 Flipped = room.Alternated,
                 FlippedRoom = room.AlternateRoom,
                 BaseRoom = room.AlternateBaseRoom,
+                AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
                 ReverbInfo = room.Properties.Reverberation,
                 Flags = 0
             };
-
-            if (!room.Alternated)
-                newRoom.AlternateKind = AlternateKind.NotAlternated;
-            else if (room.AlternateBaseRoom != null)
-                newRoom.AlternateKind = AlternateKind.AlternateRoom;
-            else if (room.AlternateRoom != null)
-                newRoom.AlternateKind = AlternateKind.BaseRoom;
 
             // Store ambient intensity
             newRoom.AmbientLight = NormalizeColorRange(room.Properties.AmbientLight);
@@ -207,83 +188,25 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     break;
             }
 
-            var lightEffect = room.Properties.LightEffect;
-            var waterPortals = room.PortalsCache.Where(p => (room.Properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor   && p.AdjoiningRoom.Properties.Type >= RoomType.Water) ||
-                                                            (room.Properties.Type >= RoomType.Water  && p.Direction == PortalDirection.Ceiling && p.AdjoiningRoom.Properties.Type == RoomType.Normal)).ToList();
-
-            bool waterSchemeSet = false;
-
-            // Calculate bottom room-based water scheme in advance, if mode is default, mist or reflection
-            if (waterPortals.Count > 0 && room.Properties.Type < RoomType.Water &&
-                (lightEffect == RoomLightEffect.Default || lightEffect == RoomLightEffect.Reflection || lightEffect == RoomLightEffect.Mist))
-            {
-                var waterRoom = waterPortals.First().AdjoiningRoom;
-                newRoom.WaterScheme = (byte)((waterRoom.Properties.LightEffectStrength * 4) + room.Properties.LightEffectStrength);
-                waterSchemeSet = true;
-            }
-
-            // Force different effect type
-            if (lightEffect == RoomLightEffect.Default)
-            {
-                switch (room.Properties.Type)
-                {
-                    case RoomType.Water:
-                        lightEffect = RoomLightEffect.Glow;
-                        break;
-                    case RoomType.Quicksand:
-                        lightEffect = RoomLightEffect.Movement;
-                        break;
-                    default:
-                        lightEffect = RoomLightEffect.None;
-                        break;
-                }
-            }
+            RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
+            RoomLightEffect lightEffect = lighting.Effect;
+            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
+            List<PortalInstance> waterPortals = lighting.WaterPortals;
 
             // Light effect
-            // WARNING: DO NOT use raw value of 1 in WaterScheme ever with classic tomb engines,
-            // it will result in broken effect.
+            newRoom.WaterScheme = lighting.WaterScheme;
 
             switch (lightEffect)
             {
                 case RoomLightEffect.GlowAndMovement:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    newRoom.Flags |= 0x0100;
-                    break;
-
-                case RoomLightEffect.Movement:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    break;
-
                 case RoomLightEffect.Glow:
                 case RoomLightEffect.Mist:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength == 0 ? 0 : room.Properties.LightEffectStrength + 1);
                     newRoom.Flags |= 0x0100;
                     break;
 
                 case RoomLightEffect.Reflection:
                     newRoom.Flags |= 0x0200;
                     break;
-
-                case RoomLightEffect.None:
-                    if (!waterSchemeSet)
-                        newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    break;
-            }
-
-            // Light interpolation mode
-            var interpMode = room.Properties.LightInterpolationMode;
-            if (interpMode == RoomLightInterpolationMode.Default)
-            {
-                switch (room.Properties.Type)
-                {
-                    case RoomType.Water:
-                        interpMode = RoomLightInterpolationMode.NoInterpolate;
-                        break;
-
-                    default:
-                        interpMode = RoomLightInterpolationMode.Interpolate;
-                        break;
-                }
             }
 
             // Generate geometry
@@ -536,7 +459,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                         var vertex = mesh.Vertices[submesh.Value.Indices[j + k]];
 
                                         // Since imported geometry can be used as reimported room mesh, we need to make sure
-                                        // coordinates are integer to comply with portal positions, so MatchDoorShades function
+                                        // coordinates are integer to comply with portal positions, so the portal shading
                                         // will later work correctly. While technically rounding vertex positions is incorrect,
                                         // thankfully TR engines use large-scale coordinate system, so we can ignore such precision loss.
 
@@ -700,52 +623,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 foreach (var portal in room.PortalsCache)
                 {
-                    var otherRoomLightEffect = portal.AdjoiningRoom.Properties.LightEffect;
-                    if (otherRoomLightEffect == RoomLightEffect.Default)
-                    {
-                        switch (portal.AdjoiningRoom.Properties.Type)
-                        {
-                            case RoomType.Water:
-                                otherRoomLightEffect = RoomLightEffect.Glow;
-                                break;
-                            case RoomType.Quicksand:
-                                otherRoomLightEffect = RoomLightEffect.Movement;
-                                break;
-                            default:
-                                otherRoomLightEffect = RoomLightEffect.None;
-                                break;
-                        }
-                    }
+                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(portal.AdjoiningRoom.Properties);
 
-                    var connectionInfo1 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv, zv)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv, zv));
-                    var connectionInfo2 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv - 1, zv)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv - 1, zv));
-                    var connectionInfo3 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv, zv - 1)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv, zv - 1));
-                    var connectionInfo4 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv - 1, zv - 1)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv - 1, zv - 1));
-
-                    bool isTraversablePortal = connectionInfo1.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo2.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo3.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo4.TraversableType == Room.RoomConnectionType.FullPortal;
-
-                    bool isOppositeCorner = connectionInfo1.TraversableType == Room.RoomConnectionType.TriangularPortalXnZn &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            connectionInfo2.TraversableType == Room.RoomConnectionType.TriangularPortalXpZn &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            connectionInfo3.TraversableType == Room.RoomConnectionType.TriangularPortalXnZp &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            connectionInfo4.TraversableType == Room.RoomConnectionType.TriangularPortalXpZp;
+                    PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
+                    bool isTraversablePortal = corner.IsTraversable;
 
                     var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
 
@@ -759,15 +640,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     if ((waterPortals.Contains(portal) && !portal.PositionOnPortalFast(pos, false, true, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y)))
                     {
                         // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
-                        if ((isTraversablePortal || isOppositeCorner) &&
-                            connectionInfo1.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv, zv].IsAnyWall &&
-                            connectionInfo2.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv - 1, zv].IsAnyWall &&
-                            connectionInfo3.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv, zv - 1].IsAnyWall &&
-                            connectionInfo4.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv - 1, zv - 1].IsAnyWall)
+                        if (corner.IsOpenSurface)
                         {
                             trVertex.Locked = false;
                             trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
@@ -821,27 +694,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
 
             // Build portals
-
-            var tempIdPortals = new List<PortalInstance>();
-
-            for (var z = 0; z < room.NumZSectors; z++)
-            {
-                for (var x = 0; x < room.NumXSectors; x++)
-                {
-                    if (room.Sectors[x, z].WallPortal != null && !tempIdPortals.Contains(room.Sectors[x, z].WallPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].WallPortal);
-
-                    if (room.Sectors[x, z].FloorPortal != null &&
-                        !tempIdPortals.Contains(room.Sectors[x, z].FloorPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].FloorPortal);
-
-                    if (room.Sectors[x, z].CeilingPortal != null &&
-                        !tempIdPortals.Contains(room.Sectors[x, z].CeilingPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].CeilingPortal);
-                }
-            }
-
-            ConvertPortals(room, tempIdPortals, newRoom);
+            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
             ConvertSectors(room, newRoom);
 
             foreach (var instance in room.Objects.OfType<StaticInstance>())
@@ -948,7 +801,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private void ConvertSectors(Room room, TombEngineRoom newRoom)
         {
             newRoom.Sectors = new TombEngineRoomSector[room.NumXSectors * room.NumZSectors];
-            newRoom.AuxSectors = new TrSectorAux[room.NumXSectors, room.NumZSectors];
 
             for (var z = 0; z < room.NumZSectors; z++)
             {
@@ -956,7 +808,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 {
                     var sector = room.Sectors[x, z];
                     var compiledSector = new TombEngineRoomSector();
-                    var aux = new TrSectorAux();
 
                     compiledSector.FloorCollision = new TombEngineCollisionInfo();
                     compiledSector.FloorCollision.Portals = new int[2] {-1, -1};
@@ -965,7 +816,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     compiledSector.CeilingCollision.Portals = new int[2] {-1, -1};
                     compiledSector.CeilingCollision.Planes = new Vector3[2];
                     compiledSector.WallPortal = -1;
-                    compiledSector.StepSound = (int)GetTextureSound(room, x, z);
+                    compiledSector.StepSound = (int)SectorFootstep.Of(room, x, z);
                     compiledSector.BoxIndex = -1;
                     compiledSector.TriggerIndex = -1;
 
@@ -981,61 +832,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         MarkTriggerer = (sector.Flags & SectorFlags.TriggerTriggerer) != 0
                     };
 
-                    // Setup portals
-                    if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
-                    {
-                        aux.Portal = true;
-                        aux.FloorPortal = sector.FloorPortal;
-                    }
-                    else
-                    {
-                        aux.FloorPortal = null;
-                    }
-
-                    if (sector.WallPortal != null && sector.WallPortal.Opacity != PortalOpacity.SolidFaces)
-                        aux.WallPortal = sector.WallPortal.AdjoiningRoom;
-                    else
-                        aux.WallPortal = null;
-
-                    // TODO: We are using clicks here, but should we really? Please review.
-                    SectorSurface floor = sector.Floor.WorldToClicks();
-
-                    // Setup some flags for box generation
-                    if (sector.Type == SectorType.BorderWall)
-                        aux.BorderWall = true;
-                    if ((sector.Flags & SectorFlags.Monkey) != 0)
-                        aux.Monkey = true;
-                    if ((sector.Flags & SectorFlags.Box) != 0)
-                        aux.Box = true;
-                    if ((sector.Flags & SectorFlags.NotWalkableFloor) != 0)
-                        aux.NotWalkableFloor = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeX) == 2 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 1 ||
-                                                        Math.Abs(floor.IfQuadSlopeZ) == 2))
-                        aux.SoftSlope = true;
-                    if (room.Properties.Type != RoomType.Water && (Math.Abs(floor.IfQuadSlopeX) > 2 || Math.Abs(floor.IfQuadSlopeZ) > 2))
-                        aux.HardSlope = true;
-                    if (sector.Type == SectorType.Wall)
-                        aux.Wall = true;
-
-                    // TODO: Is this LowestFloor field ever even used in TEN? Consider removing.
-                    aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - floor.Min);
-                    var q0 = floor.XnZp;
-                    var q1 = floor.XpZp;
-                    var q2 = floor.XpZn;
-                    var q3 = floor.XnZn;
-
-                    if (!SectorSurface.IsQuad2(q0, q1, q2, q3) && floor.IfQuadSlopeX == 0 &&
-                        floor.IfQuadSlopeZ == 0)
-                    {
-                        if (!floor.SplitDirectionIsXEqualsZ)
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XnZp, floor.XpZn));
-                        else
-                            aux.LowestFloor = (sbyte)(-Clicks.FromWorld(room.Position.Y) - Math.Min(floor.XpZp, floor.XnZn));
-                    }
-
-                    newRoom.AuxSectors[x, z] = aux;
                     newRoom.Sectors[room.NumZSectors * x + z] = compiledSector;
                 }
             }
@@ -1227,146 +1023,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
                 _mirrors.Add(mirror);
-        }
-
-        private void MatchDoorShades(List<TombEngineRoom> roomList, TombEngineRoom room, bool grayscale, bool flipped)
-        {
-            // Do we want to interpolate?
-            if (room.OriginalRoom.Properties.LightInterpolationMode == RoomLightInterpolationMode.NoInterpolate)
-                return;
-
-            foreach (var p in room.Portals)
-            {
-                if (_portalRemapping.ContainsKey(p))
-                {
-                    if (_portalRemapping[p].Opacity == PortalOpacity.SolidFaces &&
-                        room.OriginalRoom.Properties.LightInterpolationMode != RoomLightInterpolationMode.Interpolate)
-                    {
-                        continue;
-                    }
-                }
-
-                var otherRoom = roomList[p.AdjoiningRoom];
-
-                // Here we must decide if match or not, basing on flipped flag.
-                // In winroomedit.exe, all flipped rooms were swapped with their counterparts,
-                // here instead we'll decide per portal
-                if (!flipped)
-                {
-                    // We allow here normal vs normal or base room vs base room
-                    if (room.AlternateKind == AlternateKind.AlternateRoom || otherRoom.AlternateKind == AlternateKind.AlternateRoom)
-                        continue;
-                }
-                else
-                {
-                    // We allow here flipped vs flipped, flipped vs normal and flipped vs base room.
-                    // NOTICE: We only take other flipped room into account if it belongs to SAME ALTERNATE GROUP.
-                    if (otherRoom.AlternateKind == AlternateKind.BaseRoom && roomList[otherRoom.AlternateRoom].AlternateGroup == room.AlternateGroup)
-                        otherRoom = roomList[otherRoom.AlternateRoom];
-
-                    // Don't proceed if current room isn't alternate or if alternate group don't match (paranoidal foolproof in case previous check failed).
-                    if (room.AlternateKind != AlternateKind.AlternateRoom || (otherRoom.AlternateKind == AlternateKind.AlternateRoom && room.AlternateGroup != otherRoom.AlternateGroup))
-                        continue;
-                }
-
-                // Check if the other room must be interpolated
-                if (otherRoom.OriginalRoom.Properties.LightInterpolationMode == RoomLightInterpolationMode.NoInterpolate)
-                    continue;
-
-                // If we have a pair of water room and dry room, orginal behavior of TRLE was to not interpolate,
-                // but now we have flags
-                bool isWaterAndDryPair = ((room.Flags & 1) == 1 ^ (otherRoom.Flags & 1) == 1);
-
-                if (!isWaterAndDryPair || (isWaterAndDryPair &&
-                    (room.OriginalRoom.Properties.LightInterpolationMode == RoomLightInterpolationMode.Interpolate ||
-                     otherRoom.OriginalRoom.Properties.LightInterpolationMode == RoomLightInterpolationMode.Interpolate)))
-                {
-                    int x1 = p.Vertices[0].X;
-                    int y1 = p.Vertices[0].Y;
-                    int z1 = p.Vertices[0].Z;
-
-                    int x2 = x1 + 1;
-                    int y2 = y1 + 1;
-                    int z2 = z1 + 1;
-
-                    for (int i = 1; i < 4; i++)
-                    {
-                        if (p.Vertices[i].X < x1)
-                            x1 = p.Vertices[i].X;
-                        else if (p.Vertices[i].X > x2)
-                            x2 = p.Vertices[i].X + 1;
-
-                        if (p.Vertices[i].Y < y1)
-                            y1 = p.Vertices[i].Y;
-                        else if (p.Vertices[i].Y > y2)
-                            y2 = p.Vertices[i].Y + 1;
-
-                        if (p.Vertices[i].Z < z1)
-                            z1 = p.Vertices[i].Z;
-                        else if (p.Vertices[i].Z > z2)
-                            z2 = p.Vertices[i].Z + 1;
-                    }
-
-                    for (int i = 0; i < room.Vertices.Count; i++)
-                    {
-                        var v1 = room.Vertices[i];
-                        var sig = new ShadeMatchSignature()
-                        {
-                            // NOTE: We keep alternate group and water flag in dictionary as well, this way we only apply vertex color to
-                            // appropriate rooms, and not all rooms at once.
-                            IsWater = (room.Flags & 1) == 1,
-                            AlternateGroup = room.AlternateKind == AlternateKind.AlternateRoom ? room.AlternateGroup : -1,
-                            Position = new VectorInt3((int)v1.Position.X + room.Info.X, (int)v1.Position.Y, (int)v1.Position.Z + room.Info.Z)
-                        };
-
-                        if (v1.Position.X >= x1 && v1.Position.X <= x2)
-                            if (v1.Position.Y >= y1 && v1.Position.Y <= y2)
-                                if (v1.Position.Z >= z1 && v1.Position.Z <= z2)
-                                {
-                                    v1.IsOnPortal = true;
-                                    room.Vertices[i] = v1;
-
-                                    int otherX = (int)v1.Position.X + room.Info.X - otherRoom.Info.X;
-                                    int otherY = (int)v1.Position.Y;
-                                    int otherZ = (int)v1.Position.Z + room.Info.Z - otherRoom.Info.Z;
-
-                                    for (int j = 0; j < otherRoom.Vertices.Count; j++)
-                                    {
-                                        var v2 = otherRoom.Vertices[j];
-                                        Vector3 refColor;
-                                        var isPresentInLookup = _vertexColors.TryGetValue(sig, out refColor);
-                                        if (!isPresentInLookup) refColor = v1.Color;
-
-                                        if (room.Info.X + v1.Position.X == otherRoom.Info.X + v2.Position.X &&
-                                            v1.Position.Y == v2.Position.Y &&
-                                            room.Info.Z + v1.Position.Z == otherRoom.Info.Z + v2.Position.Z)
-                                        {
-                                            Vector3 newColor;
-
-                                            // NOTE: We DON'T INTERPOLATE colors of both rooms in case we're dealing with alternate room and matched room
-                                            // isn't alternate room itself. Instead, we simply copy vertex color from matched base room.
-                                            // This way we don't get sharp-cut half-transitioned vertex color.
-
-                                            if (flipped && otherRoom.AlternateKind != AlternateKind.AlternateRoom)
-                                            {
-                                                var baseSig = new ShadeMatchSignature() { IsWater = sig.IsWater, AlternateGroup = -1, Position = sig.Position };
-                                                if (!_vertexColors.TryGetValue(baseSig, out newColor)) newColor = v2.Color;
-                                            }
-                                            else
-                                            {
-                                                newColor = (v2.Color + refColor) / 2.0f;
-                                            }
-
-                                            if (!isPresentInLookup)
-                                                _vertexColors.TryAdd(sig, newColor);
-                                            else
-                                                _vertexColors[sig] = newColor;
-                                        }
-                                    }
-                                }
-                    }
-                }
-            }
         }
 
 		private TombEngineBucket GetOrAddBucket(int textureId, byte blendMode, int materialIndex, int animatedSequence, Dictionary<TombEngineMaterial, TombEngineBucket> buckets)
