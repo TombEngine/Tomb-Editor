@@ -26,7 +26,8 @@ public static class ProjectAgentDefinition
 		+ "with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the "
 		+ "settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level "
 		+ "Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game "
-		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited "
+		+ "with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon "
+		+ "and the picture of its splash screen as the Game page does. Files are changed at once and are not undone with Undo. The scripts are edited "
 		+ "through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user "
 		+ "chose, an edit may first ask the user, who can refuse it.";
 
@@ -55,12 +56,15 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.BuildLevels,
 		AgentCommandIds.BuildProjectScript,
 		AgentCommandIds.StartGame,
-		AgentCommandIds.StopGame
+		AgentCommandIds.StopGame,
+		AgentCommandIds.RenameLauncher,
+		AgentCommandIds.ChangeGameIcon,
+		AgentCommandIds.ChangeSplash
 	];
 
 	/// <summary>
 	/// Gets the ids of the listed actions that Auto asks about: they write, move or remove files (a new project, a rename, levels and their order, script entries, plugins, the builds, which save
-	/// pending work first) or start and stop the game.
+	/// pending work first, and the launcher, its icon and its splash picture) or start and stop the game.
 	/// </summary>
 	public static IReadOnlyList<string> OffByDefault { get; } =
 	[
@@ -77,7 +81,10 @@ public static class ProjectAgentDefinition
 		AgentCommandIds.BuildLevels,
 		AgentCommandIds.BuildProjectScript,
 		AgentCommandIds.StartGame,
-		AgentCommandIds.StopGame
+		AgentCommandIds.StopGame,
+		AgentCommandIds.RenameLauncher,
+		AgentCommandIds.ChangeGameIcon,
+		AgentCommandIds.ChangeSplash
 	];
 
 	/// <summary>

@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -39,6 +39,9 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`project.buildScript`](#projectbuildscript) | Action | asks | Build Script |
 | [`game.start`](#gamestart) | Action | asks | Start Game |
 | [`game.stop`](#gamestop) | Action | asks | Stop Game |
+| [`game.renameLauncher`](#gamerenamelauncher) | Action | asks | Rename Launcher |
+| [`game.changeIcon`](#gamechangeicon) | Action | asks | Change Game Icon |
+| [`game.changeSplash`](#gamechangesplash) | Action | asks | Change Splash Picture |
 
 ## Projects
 
@@ -729,6 +732,79 @@ Stops the game of a project: every program that runs from the engine folder of t
 |---|---|---|
 | `stopped` | array of string | The file names of the programs that were stopped (the engine, the launcher, a tool of the engine folder); empty when none ran. |
 | `failed` | array of string | The file names of the programs that could not be stopped, or did not end within 10 seconds. |
+
+### `game.renameLauncher`
+
+**Rename Launcher**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Renames the launcher of a project (PLAY.exe of a new project), the program that the player starts, as Rename Launcher of the Game page does. A name that the dialog refuses is refused with the reason, and a launcher that is running cannot be renamed. A project of the legacy structure has no launcher.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | string | yes |  | The new name of the launcher, without .exe (an .exe at its end is dropped). The characters that a file name cannot have are left out. It cannot be the name of another file or folder of the project folder, or the name of the program of the engine that the launcher starts. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `renamed` | boolean | Whether the launcher was renamed; false when it had the name already, and nothing was changed. |
+| `oldFile` | string | The full path of the launcher before the command. |
+| `newFile` | string | The full path of the launcher after the command. Launch Game, the splash preview and Publish find it under any name. |
+
+### `game.changeIcon`
+
+**Change Game Icon**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Writes an icon into the launcher of a project, from an .ico file or the default icon of the engine, as the Launcher icon section of the Game page does. The icon needs images of 256, 48, 32 and 16 pixels. A signed launcher cannot take another icon, and a running one cannot be written. Answers the icon as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `file` | string or null | no |  | The full path of the icon file (.ico) to write into the launcher. It needs images of 256, 48, 32 and 16 pixels. Give either file or reset. |
+| `reset` | boolean | no | `false` | True to write the default icon of the engine into the launcher, as Reset to Default does, instead of a file. False by default. |
+| `addMissingSizes` | boolean | no | `false` | True to make the sizes that the icon file lacks from a larger image of it, as Add missing sizes on the Game page does. Without it an icon that lacks a size is refused, and the refusal names the sizes. The 256 pixel image cannot be made from a smaller one. False by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the icon of the launcher was written; false for a reset when the icon was the default already. |
+| `launcherFile` | string | The full path of the launcher. |
+| `status` | string | What can be told of the icon of the launcher after the command: Ready (it has an icon), NoIcon or Unreadable. |
+| `sizes` | array of integer | The edges, in pixels, of the square images of the icon of the launcher after the command, the largest first. |
+| `missingSizes` | array of integer | The edges, in pixels, of the images that Windows needs (256, 48, 32 and 16) and that the icon lacks; empty when it has them all. |
+| `isDefault` | boolean | Whether the icon is the default icon of the engine. |
+
+### `game.changeSplash`
+
+**Change Splash Picture**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Sets or removes the picture that the launcher shows on its splash screen (splash.bmp in the engine folder), as the Splash screen section of the Game page does. The launcher takes a 2 to 1 picture of 512 x 256, 768 x 384 or 1024 x 512 pixels; another size needs a fix. The bars and colors of the splash screen are not changed. Answers the picture as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `file` | string or null | no |  | The full path of the picture (.bmp, .png, .jpg or .tga) to show on the splash screen of the launcher. A 24-bit bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels is copied as it is; another type is converted to a bitmap. Give either file or remove. |
+| `remove` | boolean | no | `false` | True to remove the picture of the splash screen (the file goes to the recycle bin), so the launcher shows no splash screen, instead of a file. False by default. |
+| `fix` | one of: resize, fit, fill, null | no |  | For a picture whose size the launcher does not take: resize scales a 2 to 1 picture down, fit scales it down inside the size with black bars, fill crops its middle to 2 to 1 and scales it down. Without it such a picture is refused, and the refusal names the fixes that it can take. Empty by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the picture was written or removed; false for a remove when the project had no picture. |
+| `status` | string | What the splash screen holds after the command: Custom (a picture), NotSet (no picture, so no splash screen), or Unreadable. |
+| `pictureFile` | string or null | The full path of the picture (splash.bmp in the engine folder), or nothing when there is none. |
+| `width` | integer or null | The width of the picture in pixels, or nothing. |
+| `height` | integer or null | The height of the picture in pixels, or nothing. |
+| `problems` | array of string | What is wrong with the picture that the project has, such as a size that the launcher does not take; empty when nothing is. |
 
 ## Build
 

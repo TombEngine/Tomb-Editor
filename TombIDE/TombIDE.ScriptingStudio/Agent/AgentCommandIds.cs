@@ -150,4 +150,13 @@ public static class AgentCommandIds
 
 	/// <summary>Reads the log of the game.</summary>
 	public const string ReadGameLog = "game.readLog";
+
+	/// <summary>Renames the launcher of a project.</summary>
+	public const string RenameLauncher = "game.renameLauncher";
+
+	/// <summary>Writes an icon into the launcher of a project.</summary>
+	public const string ChangeGameIcon = "game.changeIcon";
+
+	/// <summary>Sets or removes the picture of the splash screen of the launcher.</summary>
+	public const string ChangeSplash = "game.changeSplash";
 }
