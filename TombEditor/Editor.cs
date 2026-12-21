@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FileWatching;
 using TombEditor.Selection;
 using TombEditor.Services;
 using TombEditor.Sessions;

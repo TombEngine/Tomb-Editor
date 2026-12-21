@@ -1,6 +1,6 @@
 ﻿using System.IO;
 
-namespace TombLib.Utils;
+namespace TombIDE.Core;
 
 /// <summary>
 /// Provides utility methods for working with directories.
