@@ -151,10 +151,16 @@ public abstract class PanelItemPreview : RenderingPanel
 
     private void UpdateAnimation()
     {
-        bool sprite = CurrentObject is WadSpriteSequence;
+        var sequence = CurrentObject as WadSpriteSequence;
+
+        if (sequence is not null && _currentFrame >= sequence.Sprites.Count)
+            _currentFrame = 0;
+
         bool navigating = (PressedButtons & (PointerButtons.Right | PointerButtons.Middle)) != 0;
 
-        if (!IsVisible || !ValidObject(CurrentObject) || (!sprite && (!AnimatePreview || navigating)))
+        bool animate = sequence is null ? AnimatePreview && !navigating : sequence.Sprites.Count > 1;
+
+        if (!IsVisible || !animate || !ValidObject(CurrentObject))
         {
             _animationTimer.Stop();
             return;
@@ -164,7 +170,7 @@ public abstract class PanelItemPreview : RenderingPanel
             return;
 
         _lastTick = _tickClock.Elapsed;
-        _animationTimer.Interval = TimeSpan.FromSeconds(sprite ? SpriteFrameSeconds : TickSeconds);
+        _animationTimer.Interval = TimeSpan.FromSeconds(sequence is null ? TickSeconds : SpriteFrameSeconds);
         _animationTimer.Start();
     }
 
@@ -179,7 +185,15 @@ public abstract class PanelItemPreview : RenderingPanel
 
         if (CurrentObject is WadSpriteSequence sequence)
         {
-            _currentFrame = sequence.Sprites.Count > 0 ? (_currentFrame + 1) % sequence.Sprites.Count : 0;
+            if (sequence.Sprites.Count <= 1)
+            {
+                _animationTimer.Stop();
+                _currentFrame = 0;
+            }
+            else
+            {
+                _currentFrame = (_currentFrame + 1) % sequence.Sprites.Count;
+            }
         }
         else
         {
