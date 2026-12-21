@@ -551,4 +551,6 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - By hand: Browse in SoundTool still adds, skips and warns as before; Recalculate alignment of the sprite editor
   still aligns as before. In TombIDE with the Game page open, change the splash bars and text color through an
   agent and see the controls follow (a change made in the page a moment before is kept); set the loading screen and
-  the logo (fit and roundAlpha), use the blank, reset; and complete a launcher icon that lacks 32 and 16 pixels.
+  the logo (fit and roundAlpha), use the blank, reset; on a TR1X project, add a 4:3 version of the legal screen from
+  a 16:9 picture (cropToShape and saveBothAsPng) and see the shape menu of the page list it, then remove it; and
+  complete a launcher icon that lacks 32 and 16 pixels.

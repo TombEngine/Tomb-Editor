@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombIDE.Core.Game;
 
 namespace TombIDE.Agent;
 
@@ -60,6 +61,9 @@ internal enum PictureFix
 	/// <summary>Make every pixel transparent or opaque, for a game that does not blend.</summary>
 	RoundAlpha,
 
+	/// <summary>Crop the middle of a version of a picture to the shape of its screen.</summary>
+	CropToShape,
+
 	/// <summary>Save the picture, its versions and the name in the script as PNG files.</summary>
 	SaveBothAsPng
 }
@@ -97,7 +101,7 @@ internal sealed record SplashAnswer(
 /// <param name="EndColor">The color at the end.</param>
 /// <param name="EndOpacity">The opacity of the end color.</param>
 internal sealed record SplashBarSettings(
-	[property: Description("The direction in which the color changes: LeftToRight, TopToBottom, RightToLeft or BottomToTop. Leave it out to keep it.")] string? Flow = null,
+	[property: Description("The direction in which the color changes. Leave it out to keep it.")] SplashGradientFlow? Flow = null,
 	[property: Description("The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it.")] string? StartColor = null,
 	[property: Description("The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it.")] int? StartOpacity = null,
 	[property: Description("The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it.")] string? EndColor = null,
@@ -120,7 +124,7 @@ internal sealed record SetSplashSettingsArguments(
 	[property: Description("The bar at the top: the values to change; the others are kept. The bars are drawn only around a picture, so they can be changed only while the splash screen has one (game.changeSplash).")] SplashBarSettings? TopBar = null,
 	[property: Description("The bar at the bottom: the values to change; the others are kept. Like the top bar, it needs a picture.")] SplashBarSettings? BottomBar = null,
 	[property: Description("The color of the text, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it.")] string? TextColor = null,
-	[property: Description("The accent of the window: None (the bars over black) or AcrylicBlur (the desktop blurred behind them), or the accent that the file has already. Leave it out to keep it.")] string? Accent = null,
+	[property: Description("The accent of the window: none (the bars over black) or acrylicBlur (the desktop blurred behind them), or the accent that the file has already (allowedAccents of game.getSplash). Leave it out to keep it.")] SplashAccent? Accent = null,
 	[property: Description("How long the splash screen is shown, in seconds from 1.0 to 5.0; the Game page keeps one decimal. Leave it out to keep it.")] double? DisplaySeconds = null,
 	[property: Description("True to start from the settings of a new project, as Restore Defaults does, and then apply the other values that are given. False by default.")] bool RestoreDefaults = false,
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
@@ -146,6 +150,6 @@ internal sealed record SplashSettingsAnswer(
 	[property: Description("The bar at the top.")] SplashBarSettings TopBar,
 	[property: Description("The bar at the bottom.")] SplashBarSettings BottomBar,
 	[property: Description("The color of the text, as #RRGGBB.")] string TextColor,
-	[property: Description("The accent of the window.")] string Accent,
-	[property: Description("The accents that game.setSplashSettings takes.")] IReadOnlyList<string> AllowedAccents,
+	[property: Description("The accent of the window.")] SplashAccent Accent,
+	[property: Description("The accents that game.setSplashSettings takes.")] IReadOnlyList<SplashAccent> AllowedAccents,
 	[property: Description("How long the splash screen is shown, in seconds.")] double DisplaySeconds);

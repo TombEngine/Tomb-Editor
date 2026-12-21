@@ -245,7 +245,7 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 			else
 			{
 				PictureFix[] fixes = arguments.Fix is { } fix ? [fix] : [];
-				ImageCandidate candidate = await GamePageAccess.CheckPictureAsync(images, current, slot, arguments.File, fixes, cancellationToken).ConfigureAwait(true);
+				ImageCandidate candidate = await GamePageAccess.CheckPictureAsync(images, current, slot, shape: null, arguments.File, fixes, cancellationToken).ConfigureAwait(true);
 
 				change = await images.UseAsync(current, slot, candidate, session.ScriptRequests, cancellationToken).ConfigureAwait(true);
 			}
@@ -385,13 +385,13 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 			DescribeBar(settings.TopBar),
 			DescribeBar(settings.BottomBar),
 			settings.FontColor.ToHtml(),
-			settings.WindowAccent.ToString(),
-			[.. settings.AllowedAccents.Select(static accent => accent.ToString())],
+			settings.WindowAccent,
+			settings.AllowedAccents,
 			settings.DisplayTimeMilliseconds / 1000.0);
 	}
 
 	private static SplashBarSettings DescribeBar(SplashBar bar)
-		=> new(bar.Flow.ToString(), bar.StartColor.ToHtml(), bar.StartAlpha, bar.EndColor.ToHtml(), bar.EndAlpha);
+		=> new(bar.Flow, bar.StartColor.ToHtml(), bar.StartAlpha, bar.EndColor.ToHtml(), bar.EndAlpha);
 
 	// The values of the agent in the types of the settings; a value that is not one of its kind is refused here, a value out of its range by the change.
 	private static SplashSettingsChange ToChange(SetSplashSettingsArguments arguments)
@@ -408,7 +408,7 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 		}
 
 		return new SplashSettingsChange(
-			ParseName<SplashAccent>(arguments.Accent, "accent"),
+			arguments.Accent,
 			ToBarChange(arguments.TopBar, "topBar"),
 			ToBarChange(arguments.BottomBar, "bottomBar"),
 			ParseColor(arguments.TextColor, "textColor"),
@@ -416,14 +416,12 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 	}
 
 	private static SplashBarChange? ToBarChange(SplashBarSettings? bar, string name)
-		=> bar is null
-			? null
-			: new SplashBarChange(
-				ParseName<SplashGradientFlow>(bar.Flow, name + ".flow"),
-				ParseColor(bar.StartColor, name + ".startColor"),
-				bar.StartOpacity,
-				ParseColor(bar.EndColor, name + ".endColor"),
-				bar.EndOpacity);
+	{
+		if (bar is null)
+			return null;
+
+		return new SplashBarChange(bar.Flow, ParseColor(bar.StartColor, name + ".startColor"), bar.StartOpacity, ParseColor(bar.EndColor, name + ".endColor"), bar.EndOpacity);
+	}
 
 	private static SplashColor? ParseColor(string? text, string argument)
 	{
@@ -433,20 +431,6 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 		return SplashColor.TryParse(text, out SplashColor color)
 			? color
 			: throw new CommandInvalidArgumentsException($"{argument} '{text}' is not a color: give #RRGGBB, #RGB or an HTML color name such as Black.");
-	}
-
-	// A name of the enumeration, in any case; a number is not a name.
-	private static T? ParseName<T>(string? text, string argument)
-		where T : struct, Enum
-	{
-		if (text is null)
-			return null;
-
-		string name = text.Trim();
-
-		return name.Length > 0 && !char.IsAsciiDigit(name[0]) && name[0] != '-' && Enum.TryParse(name, ignoreCase: true, out T value) && Enum.IsDefined(value)
-			? value
-			: throw new CommandInvalidArgumentsException($"{argument} '{text}' is not one of {string.Join(", ", Enum.GetNames<T>())}.");
 	}
 
 	private static void RequireChangeable(ProjectSessionViewModel session, LauncherIconState state)

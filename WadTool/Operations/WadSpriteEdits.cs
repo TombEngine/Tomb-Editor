@@ -31,7 +31,7 @@ internal static class WadSpriteEdits
         return sprite;
     }
 
-    /// <summary>Computes the fingerprint of the sprites of a sequence: what the indices name.</summary>
+    /// <summary>Computes the fingerprint of the sprites of a sequence: what the indices name, the images in their order. The alignment is not part of it, so an alignment does not make the indices stale.</summary>
     /// <param name="sequence">The sequence.</param>
     /// <returns>Sixteen hexadecimal digits.</returns>
     public static string Fingerprint(WadSpriteSequence sequence)

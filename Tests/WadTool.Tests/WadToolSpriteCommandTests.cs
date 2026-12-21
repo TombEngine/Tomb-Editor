@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using TestSupport;
 using TombLib.Wad;
 using WadTool.Commands;
@@ -104,7 +105,7 @@ public class WadToolSpriteCommandTests
                 WadFixture.GradientTexture(8, 8, 1).Image.SaveToFile(square);
                 WadFixture.GradientTexture(12, 4, 2).Image.SaveToFile(wide);
 
-                var added = Read(Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square], Horizontal: "left", Vertical: "top", Scale: 2.0f)));
+                var added = Read(Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square], Horizontal: WadSprite.HorizontalAlignment.Left, Vertical: WadSprite.VerticalAlignment.Top, Scale: 2.0f)));
 
                 Assert.AreEqual((0, 0, 16, 16), Rectangle(added.Sprites[2]), "The image hangs right and down from the point, two units to a pixel.");
 
@@ -113,25 +114,25 @@ public class WadToolSpriteCommandTests
                 Assert.AreEqual((-30, -20, 30, 0), Rectangle(replaced.Sprites[0]), "Left out, the alignment is the one of a sprite that the editor adds: centered, standing on the point, five units to a pixel.");
 
                 int steps = host.History.UndoDescriptions.Count;
-                var aligned = Read(Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0, 2, 2], 1.0f, "right", "center", replaced.Fingerprint)));
+                var aligned = Read(Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0, 2, 2], 1.0f, WadSprite.HorizontalAlignment.Right, WadSprite.VerticalAlignment.Center, replaced.Fingerprint)));
 
                 Assert.AreEqual((-12, -2, 0, 2), Rectangle(aligned.Sprites[0]));
                 Assert.AreEqual((-8, -4, 0, 4), Rectangle(aligned.Sprites[2]));
                 Assert.AreEqual(Rectangle(replaced.Sprites[1]), Rectangle(aligned.Sprites[1]), "A sprite that is not named keeps its alignment.");
                 Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, "The alignment of several sprites is one step.");
 
-                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, "right", "center")).Outcome);
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, WadSprite.HorizontalAlignment.Right, WadSprite.VerticalAlignment.Center)).Outcome);
                 Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, "An alignment that the sprite has already is no step.");
 
                 // A side, an edge or a scale that the sprite editor does not offer, and an index past the list, are refused, and nothing changes.
-                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, "middle")).Outcome);
-                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, Vertical: "2")).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, RunWith(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f), "horizontal", "middle").Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, RunWith(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f), "vertical", "2").Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 0.0f)).Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 101.0f)).Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [], 1.0f)).Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0, 9], 1.0f)).Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square], Scale: 0.05f)).Outcome);
-                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteReplace, new ReplaceSpriteArguments(s_sequence, 0, square, Horizontal: "top")).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, RunWith(host, WadToolCommandIds.SpriteReplace, new ReplaceSpriteArguments(s_sequence, 0, square), "horizontal", "top").Outcome);
                 Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count);
                 Assert.AreEqual(3, Sequence(host).Sprites.Count);
 
@@ -159,4 +160,14 @@ public class WadToolSpriteCommandTests
 
     private static CommandRunResult Run<TArguments>(WadToolTestHost host, string id, TArguments arguments)
         => WadToolCommandTests.Run(host, id, arguments);
+
+    // The arguments as an agent sends them, with one value that the record cannot hold.
+    private static CommandRunResult RunWith<TArguments>(WadToolTestHost host, string id, TArguments arguments, string name, string value)
+    {
+        var json = (CommandRunRequest.Create(id, arguments).Arguments is { } element ? JsonObject.Create(element) : null) ?? throw new AssertFailedException("The arguments are no object.");
+
+        json[name] = value;
+
+        return WadToolCommandTests.RunJson(host, id, json.ToJsonString());
+    }
 }

@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.NativeIcons;
+using System.Text.Json;
 using TombIDE.Agent;
 using TombIDE.Core.Game;
 using TombIDE.Core.Tests.GamePage;
@@ -149,7 +150,7 @@ public class BrandingCommandsTests
 		Assert.IsTrue(read.CanChangeSettings);
 		Assert.AreEqual("NotSet", read.Picture.Status);
 		Assert.AreEqual(SplashSettings.Default.FontColor.ToHtml(), read.TextColor);
-		CollectionAssert.AreEqual(new[] { "None", "AcrylicBlur" }, read.AllowedAccents.ToArray());
+		CollectionAssert.AreEqual(new[] { SplashAccent.None, SplashAccent.AcrylicBlur }, read.AllowedAccents.ToArray());
 
 		// The bars are drawn only around a picture: the page does not let them be changed without one.
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TopBar: new SplashBarSettings(StartOpacity: 10)))).Outcome);
@@ -157,15 +158,15 @@ public class BrandingCommandsTests
 		// A value that a control would not take is refused, not brought into range, and nothing is written.
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(DisplaySeconds: 6))).Outcome);
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TextColor: "no color"))).Outcome);
-		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(Accent: "Gradient"))).Outcome, "The page does not offer the gradient.");
-		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(Accent: "1"))).Outcome, "A number is not a name.");
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(Accent: SplashAccent.Gradient))).Outcome, "The page does not offer the gradient.");
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunJsonAsync(AgentCommandIds.SetSplashSettings, """{ "accent": "1" }""")).Outcome, "A number is not a name.");
 		Assert.AreEqual(SplashSettings.Default, page.Splash.Settings);
 
-		SplashSettingsAnswer changed = Read<SplashSettingsAnswer>(await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TextColor: "red", Accent: "none", DisplaySeconds: 2.04)));
+		SplashSettingsAnswer changed = Read<SplashSettingsAnswer>(await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TextColor: "red", Accent: SplashAccent.None, DisplaySeconds: 2.04)));
 
 		Assert.IsTrue(changed.Changed);
 		Assert.AreEqual("#FF0000", changed.TextColor);
-		Assert.AreEqual("None", changed.Accent);
+		Assert.AreEqual(SplashAccent.None, changed.Accent);
 		Assert.AreEqual(2.0, changed.DisplaySeconds, "The page keeps one decimal of a second.");
 		Assert.AreEqual(new SplashColor(255, 0, 0), page.Splash.FontColor, "The page shows the settings.");
 		Assert.AreEqual(2.0, page.Splash.DisplayTimeSeconds);
@@ -177,11 +178,11 @@ public class BrandingCommandsTests
 		_ = Read<SplashAnswer>(await RunAsync(AgentCommandIds.ChangeSplash, new ChangeSplashArguments(wide, Fix: PictureFix.Fill)));
 
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TopBar: new SplashBarSettings(StartOpacity: 256)))).Outcome);
-		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TopBar: new SplashBarSettings(Flow: "Diagonal")))).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunJsonAsync(AgentCommandIds.SetSplashSettings, """{ "topBar": { "flow": "diagonal" } }""")).Outcome);
 
-		SplashSettingsAnswer bars = Read<SplashSettingsAnswer>(await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TopBar: new SplashBarSettings("leftToRight", StartOpacity: 10), BottomBar: new SplashBarSettings(EndColor: "#123456"))));
+		SplashSettingsAnswer bars = Read<SplashSettingsAnswer>(await RunAsync(AgentCommandIds.SetSplashSettings, new SetSplashSettingsArguments(TopBar: new SplashBarSettings(SplashGradientFlow.LeftToRight, StartOpacity: 10), BottomBar: new SplashBarSettings(EndColor: "#123456"))));
 
-		Assert.AreEqual(new SplashBarSettings("LeftToRight", "#404040", 10, "#202020", 192), bars.TopBar, "The values that are not given stay.");
+		Assert.AreEqual(new SplashBarSettings(SplashGradientFlow.LeftToRight, "#404040", 10, "#202020", 192), bars.TopBar, "The values that are not given stay.");
 		Assert.AreEqual("#123456", bars.BottomBar.EndColor);
 		Assert.AreEqual(SplashGradientFlow.LeftToRight, page.Splash.TopBar.Flow);
 
@@ -223,6 +224,10 @@ public class BrandingCommandsTests
 
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)
 		=> _host.RunAsync(CommandRunRequest.Create(id, arguments));
+
+	// The arguments as an agent sends them, for a value that the records cannot hold.
+	private Task<CommandRunResult> RunJsonAsync(string id, string json)
+		=> _host.RunAsync(new CommandRunRequest(id, JsonDocument.Parse(json).RootElement));
 
 	private static T Read<T>(CommandRunResult result)
 		=> result.ReadValue<T>() ?? throw new AssertFailedException(result.Outcome + ": " + result.Message);

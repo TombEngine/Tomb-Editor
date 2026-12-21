@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -131,10 +130,10 @@ public class WadToolActionTests
             foreach (string id in new[] { WadToolCommandIds.LightingToVertexColors, WadToolCommandIds.LightingToNormals, WadToolCommandIds.UvToTiled, WadToolCommandIds.UvToUvMapped, WadToolCommandIds.TexturesConsolidate })
             {
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, id).Outcome, id + " does not take what the user selected.");
-                Assert.AreEqual(CommandRunOutcome.InvalidArguments, RunJson(host, id, "{\"ids\":null}").Outcome, id + " with a null list of ids.");
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, WadToolCommandTests.RunJson(host, id, "{\"ids\":null}").Outcome, id + " with a null list of ids.");
             }
 
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, RunJson(host, WadToolCommandIds.ObjectRemove, "{\"ids\":null}").Outcome);
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, WadToolCommandTests.RunJson(host, WadToolCommandIds.ObjectRemove, "{\"ids\":null}").Outcome);
             Assert.IsFalse(tool.HasUnsavedChanges, "Nothing was changed.");
         });
     }
@@ -482,9 +481,6 @@ public class WadToolActionTests
             }
         });
     }
-
-    private static CommandRunResult RunJson(WadToolTestHost host, string id, string json)
-        => host.Host.RunAsync(new CommandRunRequest(id, JsonDocument.Parse(json).RootElement)).GetAwaiter().GetResult();
 
     private static CommandRunResult Run(WadToolTestHost host, string id)
         => WadToolCommandTests.Run(host, id);

@@ -120,6 +120,67 @@ public class GameImageCommandsTests
 	}
 
 	[TestMethod]
+	public async Task AVersionForAShapeOfScreenIsSetWithTheCropThatItNeeds_AndRemoved()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		IImageSlotStore images = _harness.Parts.GameServices.Images;
+		GameImageEntry listed = Read<GameImageListAnswer>(await RunAsync(AgentCommandIds.ListGameImages, new ListGameImagesArguments())).Slots.Single(static slot => slot.Id == "legal-screen");
+
+		CollectionAssert.AreEqual(new[] { "4:3", "16:10" }, listed.VersionShapes.ToArray());
+		Assert.AreEqual(0, listed.Versions.Count);
+
+		// A 16:9 picture of the type of the main picture: as a 4:3 version it needs the crop that the page offers for it.
+		string wide = _harness.UserFile("wide.webp", TestImages.Webp(TestImages.Gradient(160, 90, blue: 99)));
+
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", wide, Shape: "21:9"))).Outcome, "The page offers no 21:9 version.");
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", RemoveVersion: true))).Outcome, "A version is named by its shape.");
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", Reset: true, Shape: "4:3"))).Outcome, "A reset is of the picture itself.");
+
+		CommandRunResult unfixed = await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", wide, Shape: "4:3"));
+
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, unfixed.Outcome);
+		StringAssert.Contains(unfixed.Message, "cropToShape", "The refusal names the fix.");
+		Assert.IsFalse(File.Exists(_harness.EngineFile("data/images/4x3/legal.webp")), "A refused version is not written.");
+
+		// A cropped picture is written as PNG, and a version has the file name of the picture, so the page offers to save both as PNG.
+		CommandRunResult cropped = await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", wide, [PictureFix.CropToShape], Shape: "4:3"));
+
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, cropped.Outcome);
+		StringAssert.Contains(cropped.Message, "saveBothAsPng");
+
+		GameImageAnswer added = Read<GameImageAnswer>(await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", wide, [PictureFix.CropToShape, PictureFix.SaveBothAsPng], Shape: "4:3")));
+
+		Assert.IsTrue(added.Changed);
+		CollectionAssert.AreEqual(new[] { "4:3" }, added.Slot.Versions.ToArray());
+		Assert.AreEqual(_harness.EngineFile("data/images/legal.png"), added.Slot.PictureFile, "The picture is saved as PNG with its version.");
+		Assert.AreEqual(160, added.Slot.Width, "The picture itself keeps its pixels.");
+		Assert.IsTrue(File.Exists(_harness.EngineFile("data/images/4x3/legal.png")));
+		StringAssert.Contains(_harness.Slot("legal-screen").StatusText, "TombIDE.Shell.Game.Status.WithVersion(4:3)", "The page shows the version.");
+
+		ImageSlotState state = await images.ReadAsync(() => _harness.Project, _harness.Project.Engine.Images.Slots.Single(static slot => slot.Id == "legal-screen"));
+
+		Assert.AreEqual(120, (await images.LoadVersionAsync(state.Versions[0]))?.Width, "The middle of the picture is cropped to 4:3.");
+
+		GameImageAnswer removed = Read<GameImageAnswer>(await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", Shape: "4:3", RemoveVersion: true)));
+
+		Assert.IsTrue(removed.Changed);
+		Assert.AreEqual(0, removed.Slot.Versions.Count);
+		Assert.IsFalse(File.Exists(_harness.EngineFile("data/images/4x3/legal.png")));
+		Assert.IsTrue(File.Exists(_harness.EngineFile("data/images/legal.png")), "The picture itself stays.");
+		Assert.IsFalse(Read<GameImageAnswer>(await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("legal-screen", Shape: "4:3", RemoveVersion: true))).Changed, "There is no 4:3 version to remove now.");
+	}
+
+	[TestMethod]
+	public async Task AVersionIsRefusedForAPictureThatTheGameShowsOnEveryScreen()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		Assert.AreEqual(0, Read<GameImageListAnswer>(await RunAsync(AgentCommandIds.ListGameImages, new ListGameImagesArguments())).Slots[0].VersionShapes.Count);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetGameImage, new SetGameImageArguments("loading-screen", Shape: "4:3", RemoveVersion: true))).Outcome);
+	}
+
+	[TestMethod]
 	public async Task AnEngineWithoutSlotsHasNothingToSet()
 	{
 		_ = await _harness.OpenAsync(EngineIds.Tr2Main, "Old Engine");

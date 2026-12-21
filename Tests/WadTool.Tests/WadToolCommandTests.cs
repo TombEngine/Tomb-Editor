@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using TestSupport;
 using TombLib.Wad;
@@ -423,4 +424,7 @@ public class WadToolCommandTests
 
     internal static CommandRunResult Run<TArguments>(WadToolTestHost host, string id, TArguments arguments)
         => host.Host.RunAsync(CommandRunRequest.Create(id, arguments)).GetAwaiter().GetResult();
+
+    internal static CommandRunResult RunJson(WadToolTestHost host, string id, string json)
+        => host.Host.RunAsync(new CommandRunRequest(id, JsonDocument.Parse(json).RootElement)).GetAwaiter().GetResult();
 }

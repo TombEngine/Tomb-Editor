@@ -29,14 +29,14 @@ public readonly record struct SpriteAlignment(WadSprite.HorizontalAlignment Hori
     public void Apply(ref WadSprite sprite)
         => sprite.RecalculateAlignment(Horizontal, Vertical, Scale);
 
-    /// <summary>Makes an alignment from the names that a command takes; what is not given is taken from another alignment.</summary>
-    /// <param name="horizontal"><c>left</c>, <c>center</c> or <c>right</c>, or <see langword="null"/>.</param>
-    /// <param name="vertical"><c>top</c>, <c>center</c> or <c>bottom</c>, or <see langword="null"/>.</param>
+    /// <summary>Makes an alignment from the values that a command takes; what is not given is taken from another alignment.</summary>
+    /// <param name="horizontal">The horizontal alignment, or <see langword="null"/>.</param>
+    /// <param name="vertical">The vertical alignment, or <see langword="null"/>.</param>
     /// <param name="scale">The scale, or <see langword="null"/>.</param>
     /// <param name="fallback">The alignment whose values stand for what is not given.</param>
     /// <returns>The alignment.</returns>
-    /// <exception cref="ArgumentException">A name is not one of its values, or the scale is outside its range.</exception>
-    public static SpriteAlignment From(string? horizontal, string? vertical, float? scale, SpriteAlignment fallback)
+    /// <exception cref="ArgumentException">An alignment is not one of its values, or the scale is outside its range.</exception>
+    public static SpriteAlignment From(WadSprite.HorizontalAlignment? horizontal, WadSprite.VerticalAlignment? vertical, float? scale, SpriteAlignment fallback)
     {
         if (scale is { } value && (float.IsNaN(value) || value < MinScale || value > MaxScale))
         {
@@ -46,19 +46,13 @@ public readonly record struct SpriteAlignment(WadSprite.HorizontalAlignment Hori
         }
 
         return new(
-            Parse(horizontal, fallback.Horizontal, "horizontal alignment", "left, center or right"),
-            Parse(vertical, fallback.Vertical, "vertical alignment", "top, center or bottom"),
+            RequireDefined(horizontal ?? fallback.Horizontal, "The horizontal alignment of a sprite is left, center or right."),
+            RequireDefined(vertical ?? fallback.Vertical, "The vertical alignment of a sprite is top, center or bottom."),
             scale ?? fallback.Scale);
     }
 
-    private static T Parse<T>(string? name, T fallback, string what, string values)
+    // A binder that reads names can still make a value that has none, such as two names joined by a comma.
+    private static T RequireDefined<T>(T value, string message)
         where T : struct, Enum
-    {
-        if (name is null)
-            return fallback;
-
-        return Enum.TryParse(name.Trim(), ignoreCase: true, out T value) && Enum.IsDefined(value) && !int.TryParse(name, out _)
-            ? value
-            : throw new ArgumentException("The " + what + " of a sprite is " + values + ", not \"" + name + "\".");
-    }
+        => Enum.IsDefined(value) ? value : throw new ArgumentException(message);
 }

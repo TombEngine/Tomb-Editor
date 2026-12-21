@@ -77,11 +77,13 @@ internal static class GamePageAccess
 		=> new($"The project '{session.Name}' has no launcher: it has the legacy project structure, whose game is started by the program of the engine.");
 
 	/// <summary>
-	/// Checks a picture for a slot as the page checks a file that the user chose, and applies the fixes that the agent named, as the user picks them on the page.
+	/// Checks a picture for a slot, or for the version of its picture for a shape of screen, as the page checks a file that the user chose, and applies the fixes that the agent named,
+	/// as the user picks them on the page.
 	/// </summary>
 	/// <param name="images">The store of the pictures.</param>
 	/// <param name="current">Gives the project as it is now.</param>
 	/// <param name="slot">The slot.</param>
+	/// <param name="shape">The shape of screen of the version, or <see langword="null"/> for the picture itself.</param>
 	/// <param name="file">The full path of the picture.</param>
 	/// <param name="fixes">The fixes to apply; each must be offered for a problem of the picture.</param>
 	/// <param name="cancellationToken">A token that cancels the check.</param>
@@ -91,12 +93,16 @@ internal static class GamePageAccess
 		IImageSlotStore images,
 		Func<Project> current,
 		ImageSlot slot,
+		ScreenShape? shape,
 		string? file,
 		IReadOnlyCollection<PictureFix> fixes,
 		CancellationToken cancellationToken)
 	{
 		string path = RequireExistingFile(file);
-		ImageCandidate candidate = await images.CheckAsync(current, slot, path, cancellationToken).ConfigureAwait(true);
+
+		ImageCandidate candidate = shape is { } versionShape
+			? await images.CheckVersionAsync(current, slot, versionShape, path, cancellationToken).ConfigureAwait(true)
+			: await images.CheckAsync(current, slot, path, cancellationToken).ConfigureAwait(true);
 
 		if (candidate.IsUnreadable)
 			throw new CommandInvalidArgumentsException($"The file {path} is not a picture that can be read.");
@@ -149,7 +155,7 @@ internal static class GamePageAccess
 	public static CommandUnavailableException NotChanged(string what, ImageSlotException exception)
 		=> new($"{what} was not changed ({exception.Problem}{(exception.Detail is { } detail ? ": " + detail : string.Empty)}): {exception.Message}", exception);
 
-	// The fix of the page as an agent names it, as the arguments spell it: the reset of a slot is its own argument, and the crop of a version is not offered to an agent.
+	// The fix of the page as an agent names it, as the arguments spell it: the reset of a slot is its own argument.
 	private static string? FixName(ImageFixKind kind)
 		=> kind switch
 		{
@@ -157,6 +163,7 @@ internal static class GamePageAccess
 			ImageFixKind.Fill => "fill",
 			ImageFixKind.Resize => "resize",
 			ImageFixKind.RoundAlpha => "roundAlpha",
+			ImageFixKind.CropToShape => "cropToShape",
 			ImageFixKind.SaveBothAsPng => "saveBothAsPng",
 			ImageFixKind.ResetToDefault => "reset to the picture of the engine (reset true)",
 			_ => null
@@ -169,6 +176,7 @@ internal static class GamePageAccess
 			PictureFix.Fill => ImageFixKind.Fill,
 			PictureFix.Resize => ImageFixKind.Resize,
 			PictureFix.RoundAlpha => ImageFixKind.RoundAlpha,
+			PictureFix.CropToShape => ImageFixKind.CropToShape,
 			PictureFix.SaveBothAsPng => ImageFixKind.SaveBothAsPng,
 			_ => throw new CommandInvalidArgumentsException($"{fix} is not a fix of a picture.")
 		};

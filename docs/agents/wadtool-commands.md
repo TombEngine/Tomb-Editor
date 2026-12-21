@@ -932,7 +932,7 @@ Lists the sprites of a sprite sequence of either wad with the size of each image
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1450,8 +1450,8 @@ Adds sprites from image files at the end of a sprite sequence of the destination
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `paths` | array of string | yes |  | The full paths of the image files (.png, .tga, .bmp and the other formats of the sprite editor), one sprite each, added at the end in this order. An image that cannot be read refuses the whole command. |
 | `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since. |
-| `horizontal` | string or null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor adds a sprite. |
-| `vertical` | string or null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor adds a sprite. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor adds a sprite. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor adds a sprite. |
 | `scale` | number or null | no |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. Left out: 5, as the sprite editor adds a sprite. |
 
 **Answer**
@@ -1462,7 +1462,7 @@ Adds sprites from image files at the end of a sprite sequence of the destination
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1488,8 +1488,8 @@ Replaces one sprite of a sprite sequence of the destination wad with an image fi
 | `index` | integer | yes |  | The index of the sprite, as sprites.list gave it. |
 | `path` | string | yes |  | The full path of the image file of the new sprite. |
 | `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the index may name another sprite. |
-| `horizontal` | string or null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor replaces a sprite. |
-| `vertical` | string or null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor replaces a sprite. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor replaces a sprite. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor replaces a sprite. |
 | `scale` | number or null | no |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. Left out: 5, as the sprite editor replaces a sprite. |
 
 **Answer**
@@ -1500,7 +1500,7 @@ Replaces one sprite of a sprite sequence of the destination wad with an image fi
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1534,7 +1534,7 @@ Removes sprites of a sprite sequence of the destination wad by their indices, as
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
@@ -1559,8 +1559,8 @@ Recalculates the alignment rectangle of sprites of a sprite sequence of the dest
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `indices` | array of integer | yes |  | The indices of the sprites to align, as sprites.list gave them. |
 | `scale` | number | yes |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. The Scale box of the sprite editor starts at 1; a sprite that the editor adds has 5. |
-| `horizontal` | string or null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, the first choice of the sprite editor. |
-| `vertical` | string or null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, the first choice of the sprite editor. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, the first choice of the sprite editor. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, the first choice of the sprite editor. |
 | `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the indices may name other sprites. |
 
 **Answer**
@@ -1571,7 +1571,7 @@ Recalculates the alignment rectangle of sprites of a sprite sequence of the dest
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombLib.Wad;
 
 namespace WadTool.Commands;
 
@@ -16,8 +17,8 @@ public sealed record AddSpritesArguments(
     [property: Description("The sprite sequence of the destination wad.")] WadObjectIdArgument Id,
     [property: Description("The full paths of the image files (.png, .tga, .bmp and the other formats of the sprite editor), one sprite each, added at the end in this order. An image that cannot be read refuses the whole command.")] IReadOnlyList<string> Paths,
     [property: Description("The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since.")] string? Fingerprint = null,
-    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, as the sprite editor adds a sprite.")] string? Horizontal = null,
-    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, as the sprite editor adds a sprite.")] string? Vertical = null,
+    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, as the sprite editor adds a sprite.")] WadSprite.HorizontalAlignment? Horizontal = null,
+    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, as the sprite editor adds a sprite.")] WadSprite.VerticalAlignment? Vertical = null,
     [property: Description(SpriteAlignmentText.Scale + " Left out: 5, as the sprite editor adds a sprite.")] float? Scale = null);
 
 /// <summary>The arguments of <c>sprite.replace</c>.</summary>
@@ -33,8 +34,8 @@ public sealed record ReplaceSpriteArguments(
     [property: Description("The index of the sprite, as sprites.list gave it.")] int Index,
     [property: Description("The full path of the image file of the new sprite.")] string Path,
     [property: Description("The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the index may name another sprite.")] string? Fingerprint = null,
-    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, as the sprite editor replaces a sprite.")] string? Horizontal = null,
-    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, as the sprite editor replaces a sprite.")] string? Vertical = null,
+    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, as the sprite editor replaces a sprite.")] WadSprite.HorizontalAlignment? Horizontal = null,
+    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, as the sprite editor replaces a sprite.")] WadSprite.VerticalAlignment? Vertical = null,
     [property: Description(SpriteAlignmentText.Scale + " Left out: 5, as the sprite editor replaces a sprite.")] float? Scale = null);
 
 /// <summary>The arguments of <c>sprite.align</c>.</summary>
@@ -48,8 +49,8 @@ public sealed record AlignSpritesArguments(
     [property: Description("The sprite sequence of the destination wad.")] WadObjectIdArgument Id,
     [property: Description("The indices of the sprites to align, as sprites.list gave them.")] IReadOnlyList<int> Indices,
     [property: Description(SpriteAlignmentText.Scale + " The Scale box of the sprite editor starts at 1; a sprite that the editor adds has 5.")] float Scale,
-    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, the first choice of the sprite editor.")] string? Horizontal = null,
-    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, the first choice of the sprite editor.")] string? Vertical = null,
+    [property: Description(SpriteAlignmentText.Horizontal + " Left out: center, the first choice of the sprite editor.")] WadSprite.HorizontalAlignment? Horizontal = null,
+    [property: Description(SpriteAlignmentText.Vertical + " Left out: bottom, the first choice of the sprite editor.")] WadSprite.VerticalAlignment? Vertical = null,
     [property: Description("The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the indices may name other sprites.")] string? Fingerprint = null);
 
 /// <summary>The descriptions of the alignment arguments, which the sprite commands share.</summary>
@@ -77,5 +78,5 @@ public sealed record RemoveSpritesArguments(
 public sealed record SpriteList(
     [property: Description("The wad of the sequence: destination or source.")] string Area,
     [property: Description("The sprite sequence.")] WadObjectIdArgument Id,
-    [property: Description("The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites.")] string Fingerprint,
+    [property: Description("The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment.")] string Fingerprint,
     [property: Description("The sprites, in the order of their indices.")] IReadOnlyList<SpriteSummary> Sprites);
