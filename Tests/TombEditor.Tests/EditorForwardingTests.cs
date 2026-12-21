@@ -7,6 +7,7 @@ using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -358,7 +359,7 @@ public sealed class EditorForwardingTests
             configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
             configuration.AutoSave_Enable = false;
 
-            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
+            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, TestSettings.Quiet(), Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
             Editor.EditorEventRaised += Events.Add;
         }
 

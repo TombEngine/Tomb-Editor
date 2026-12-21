@@ -167,4 +167,24 @@ public sealed class LegacyConfigurationImporterTests
         for (int index = 0; index < expected.Count; index++)
             Assert.IsTrue(SettingValueComparer.AreEqual(expected[index].Value, actual[index].Value), expected[index].Descriptor.Id);
     }
+
+    [TestMethod]
+    public async Task TheRecentFilesOfTheApplicationSettings_AreImportedOnce_UnlessTheUserHasAList()
+    {
+        using var folder = new SettingsFolder();
+        string[] recent = [@"C:\Levels\one.prj2", @"C:\Levels\two.prj2"];
+
+        using (TombEditorSettingsHost first = await TombEditorSettingsHost.StartAsync(folder.Files, legacyRecentFiles: recent))
+            CollectionAssert.AreEqual(recent, first.Settings.Get(UiStateSettings.RecentLevelFiles).ToArray(), "There is no old file, and the recent files are imported all the same.");
+
+        using (TombEditorSettingsHost second = await TombEditorSettingsHost.StartAsync(folder.Files, legacyRecentFiles: [@"C:\Levels\three.prj2"]))
+            CollectionAssert.AreEqual(recent, second.Settings.Get(UiStateSettings.RecentLevelFiles).ToArray(), "The import ran once.");
+
+        using var other = new SettingsFolder();
+        File.WriteAllText(other.Files.StateFile, """{ "state.recentLevelFiles": [ "C:\\Mine.prj2" ] }""");
+
+        using TombEditorSettingsHost kept = await TombEditorSettingsHost.StartAsync(other.Files, legacyRecentFiles: recent);
+
+        CollectionAssert.AreEqual(new[] { @"C:\Mine.prj2" }, kept.Settings.Get(UiStateSettings.RecentLevelFiles).ToArray(), "A list that the settings hold is kept.");
+    }
 }

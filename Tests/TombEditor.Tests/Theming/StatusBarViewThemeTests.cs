@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using DarkUI.WPF;
 using TestSupport;
 using TombEditor.Features.StatusBar;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Theming;
@@ -24,7 +25,7 @@ public class StatusBarViewThemeTests
         {
             DarkUiTestApplication.Install(Application.Current);
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

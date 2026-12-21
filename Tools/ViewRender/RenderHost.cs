@@ -6,6 +6,7 @@ using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor;
+using TombEditor.Settings;
 using TombIDE.Hosting;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -114,7 +115,7 @@ internal static class RenderHost
             s_editor.Dispose();
         }
 
-        s_editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        s_editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TombEditorSettingsHost.CreateInMemory().Settings, Level.CreateSimpleLevel());
     }
 
     /// <summary>Lets the work that views started on their own (timers, delayed bindings) finish: the dispatcher runs for a short time, in several passes.</summary>

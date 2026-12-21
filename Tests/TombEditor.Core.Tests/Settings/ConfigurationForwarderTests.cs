@@ -123,6 +123,7 @@ public sealed class ConfigurationForwarderTests
         Assert.AreEqual(1, RunPosted(posted), "The notices wait for one call.");
         Assert.AreEqual(40, configuration.Editor_UndoDepth);
         Assert.AreEqual(30, host.Settings.Get(GeneralSettings.UndoDepth));
+        Assert.IsTrue((await host.FlushAsync()).Succeeded);
     }
 
     [TestMethod]
@@ -166,6 +167,7 @@ public sealed class ConfigurationForwarderTests
         Assert.AreEqual(folder.Files, host.Files);
 
         await host.Settings.SetAsync(GeneralSettings.UndoDepth, 33);
+        Assert.IsTrue((await host.FlushAsync()).Succeeded);
         Assert.IsTrue(File.ReadAllText(folder.Files.SettingsFile).Contains("33", StringComparison.Ordinal));
     }
 

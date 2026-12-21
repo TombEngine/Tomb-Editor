@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization;
@@ -25,7 +26,7 @@ public static class FixtureEditor
         configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
         configuration.AutoSave_Enable = false;
 
-        var editor = new Editor(new ImmediateSynchronizationContext(), configuration, level)
+        var editor = new Editor(new ImmediateSynchronizationContext(), configuration, TestSettings.Quiet(), level)
         {
             HasUnsavedChanges = false
         };

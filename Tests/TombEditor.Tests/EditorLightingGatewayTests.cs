@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -784,7 +785,7 @@ public class EditorLightingGatewayTests
 
     private static Editor CreateEditor()
     {
-        return new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        return new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
     }
 
     private sealed class ImmediateSynchronizationContext : SynchronizationContext

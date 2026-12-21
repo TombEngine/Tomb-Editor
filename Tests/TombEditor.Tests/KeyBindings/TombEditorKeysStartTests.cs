@@ -13,6 +13,7 @@ using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Notifications;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -82,7 +83,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 // A refused file: the defaults apply, and the user is told why and that changes are not saved.
@@ -167,7 +168,7 @@ public class TombEditorKeysStartTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var messages = new List<NotificationPostedMessage>();
 
                 var services = new ServiceCollection();

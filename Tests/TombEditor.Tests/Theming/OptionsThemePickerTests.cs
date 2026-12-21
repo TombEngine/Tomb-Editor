@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.Dialogs.Options;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Theming.Wpf;
 using TombLib.WPF.Services;
@@ -285,7 +286,7 @@ public class OptionsThemePickerTests
 
             themes.ApplyStored();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), configuration, TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

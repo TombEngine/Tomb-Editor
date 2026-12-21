@@ -29,6 +29,7 @@ using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -131,7 +132,7 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using (var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
+            using (var editor = new Editor(synchronizationContext, configuration, settingsHost.Settings, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
                 ServiceLocator.ResolveService<INotificationService>()))
             {
                 settingsBridge.Attach(editor);
@@ -146,6 +147,7 @@ public static class Program
                 {
                     RunEditor(application, editor, startFile, log, messages);
                     settingsBridge.Save();
+                    FlushSettings(settingsHost);
                 }
             }
 
@@ -192,6 +194,15 @@ public static class Program
             initialEvents.Add(new LogEventInfo(LogLevel.Info, nameof(TombEditorSettingsHost), $"The old configuration \"{files.LegacyConfigurationFile}\" was imported: {host.Import.Imported} settings."));
 
         return host;
+    }
+
+    // The settings are written behind the changes; what still waits is written before the program ends. A failure is logged, and the program ends with the values it had.
+    private static void FlushSettings(TombEditorSettingsHost settingsHost)
+    {
+        SettingsWriteResult result = Task.Run(settingsHost.FlushAsync).GetAwaiter().GetResult();
+
+        if (!result.Succeeded)
+            LogManager.GetCurrentClassLogger().Warn("The settings are not saved: " + result.Reason);
     }
 
     private static string? GetStartFile(string[] args)

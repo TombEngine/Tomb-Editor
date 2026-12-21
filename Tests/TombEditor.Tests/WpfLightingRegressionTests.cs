@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -229,7 +230,7 @@ public class WpfLightingRegressionTests
     }
 
     private static Editor CreateEditor() =>
-        new(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        new(new ImmediateSynchronizationContext(), new Configuration(), TestSettings.Create(), Level.CreateSimpleLevel());
 
     private static LightInstance AddLight(Editor editor)
     {
