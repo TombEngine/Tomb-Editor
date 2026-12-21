@@ -45,7 +45,13 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
     /// <param name="place">The place.</param>
     /// <returns><see langword="true"/> for a deadly place.</returns>
     public static bool IsDeadly(RoomCell place)
-        => (place.Sector.Flags & (SectorFlags.DeathFire | SectorFlags.DeathLava | SectorFlags.DeathElectricity)) != 0;
+        => IsDeadly(place.Sector);
+
+    /// <summary>Gets whether the floor of a sector kills Lara: it burns, is lava or is electrified.</summary>
+    /// <param name="sector">The sector.</param>
+    /// <returns><see langword="true"/> for a deadly sector.</returns>
+    public static bool IsDeadly(Sector sector)
+        => (sector.Flags & (SectorFlags.DeathFire | SectorFlags.DeathLava | SectorFlags.DeathElectricity)) != 0;
 
     /// <summary>Gets whether Lara slides on the floor of a place.</summary>
     /// <param name="place">The place.</param>
