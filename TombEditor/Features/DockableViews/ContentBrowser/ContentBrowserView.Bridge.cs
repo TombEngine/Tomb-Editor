@@ -61,7 +61,7 @@ public partial class ContentBrowserView
 
         _bridgeViewModel.TileWidth = (double)_bridgeEditor.Configuration.ContentBrowser_TileWidth;
 
-        // Batched thumbnail rendering on the UI thread (D3D11 cannot be touched off-thread).
+        // The shared viewport device belongs to the UI dispatcher.
         _bridgeThumbnailTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(50),
@@ -229,13 +229,12 @@ public partial class ContentBrowserView
             .Where(i => i.Thumbnail is null && !_bridgeViewModel.HasCachedThumbnail(i))
             .ToList();
 
-        if (visibleItems.Count == 0)
-            return;
-
+        // An empty queue lets the next tick release resources from the previous viewport.
         _bridgeThumbnailQueue = visibleItems;
         _bridgeThumbnailQueueIndex = 0;
-        _bridgeThumbnailTimer?.Stop();
-        _bridgeThumbnailTimer?.Start();
+
+        if (visibleItems.Count > 0)
+            _bridgeThumbnailTimer?.Start();
     }
 
     private void BridgeOnThumbnailTimerTick(object? sender, EventArgs e)
