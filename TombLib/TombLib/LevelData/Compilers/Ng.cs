@@ -280,11 +280,11 @@ namespace TombLib.LevelData.Compilers
                     var instance = _scriptingIdsTable[i];
                     if (instance is MoveableInstance && _moveablesTable.ContainsKey(instance as MoveableInstance))
                         writer.Write((short)_moveablesTable[instance as MoveableInstance]);
-                    else if (instance is CameraInstance && _cameraTable.ContainsKey(instance as CameraInstance))
-                        writer.Write((short)_cameraTable[instance as CameraInstance]);
-                    else if (instance is SinkInstance && _sinkTable.ContainsKey(instance as SinkInstance))
-                        writer.Write((short)_sinkTable[instance as SinkInstance]);
-                    else if (instance is FlybyCameraInstance && _flybyTable.ContainsKey(instance as FlybyCameraInstance))
+                    else if (instance is CameraInstance && _cameraTables.Cameras.ContainsKey(instance as CameraInstance))
+                        writer.Write((short)_cameraTables.Cameras[instance as CameraInstance]);
+                    else if (instance is SinkInstance && _cameraTables.Sinks.ContainsKey(instance as SinkInstance))
+                        writer.Write((short)_cameraTables.Sinks[instance as SinkInstance]);
+                    else if (instance is FlybyCameraInstance && _cameraTables.FlybyCameras.ContainsKey(instance as FlybyCameraInstance))
                         writer.Write((short)((instance as FlybyCameraInstance).Sequence));
                     else
                         writer.Write((short)-1);

@@ -34,11 +34,15 @@ public class CompiledObjectTablesGoldenTests
 
     private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "LevelData", "Compilers", "Goldens");
 
-    // The index tables of the compilers, by the title in the golden.
-    private static readonly (string Title, string Field)[] s_tables =
+    // The index tables of the compilers, by the title in the golden: the moveables and AI objects in fields of the compiler, the cameras in its camera
+    // tables.
+    private static readonly (string Title, Func<LevelCompiler, object?> Table)[] s_tables =
     [
-        ("moveables", "_moveablesTable"), ("ai objects", "_aiObjectsTable"), ("cameras", "_cameraTable"), ("flyby cameras", "_flybyTable"),
-        ("sinks", "_sinkTable")
+        ("moveables", compiler => CompilerStateText.Field(compiler, "_moveablesTable")),
+        ("ai objects", compiler => CompilerStateText.Field(compiler, "_aiObjectsTable")),
+        ("cameras", compiler => CameraTable(compiler, "Cameras")),
+        ("flyby cameras", compiler => CameraTable(compiler, "FlybyCameras")),
+        ("sinks", compiler => CameraTable(compiler, "Sinks"))
     ];
 
     [TestMethod]
@@ -79,9 +83,9 @@ public class CompiledObjectTablesGoldenTests
     {
         var text = new StringBuilder();
 
-        foreach ((string title, string field) in s_tables)
+        foreach ((string title, Func<LevelCompiler, object?> read) in s_tables)
         {
-            var table = (IDictionary?)CompilerStateText.Field(compiler, field);
+            var table = (IDictionary?)read(compiler);
             int count = table?.Count ?? 0;
 
             text.AppendLine(title + " table: " + Invariant.I(count));
@@ -115,6 +119,9 @@ public class CompiledObjectTablesGoldenTests
 
         return text.ToString();
     }
+
+    private static object? CameraTable(LevelCompiler compiler, string name)
+        => CompilerStateText.Property(CompilerStateText.RequiredField(compiler, "_cameraTables"), name);
 
     private static string Label(PositionBasedObjectInstance instance)
         => instance.GetType().Name + " in " + instance.Room.Name + " at " + Invariant.V(instance.Position, 0);

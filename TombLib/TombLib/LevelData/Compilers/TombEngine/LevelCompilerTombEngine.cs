@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using TombLib.LevelData.Compilers.Objects;
 using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -70,11 +71,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         // Temporary dictionaries for mapping editor IDs to level IDs
         private Dictionary<MoveableInstance, int> _moveablesTable;
-        private Dictionary<CameraInstance, int> _cameraTable;
-        private Dictionary<SinkInstance, int> _sinkTable;
         private Dictionary<MoveableInstance, int> _aiObjectsTable;
-        private Dictionary<SoundSourceInstance, int> _soundSourcesTable;
-        private Dictionary<FlybyCameraInstance, int> _flybyTable;
+        private CameraTables _cameraTables;
 
         // Collected game limits
         private Dictionary<Limit, int> _limits;
@@ -167,51 +165,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             ReportProgress(40, "Building sound sources");
 
-            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(ReferenceEqualityComparer.Instance);
-
-            foreach (var room in _level.ExistingRooms)
-                foreach (var obj in room.Objects.OfType<SoundSourceInstance>())
-                    _soundSourcesTable.Add(obj, _soundSourcesTable.Count);
-
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            foreach (var instance in _soundSourcesTable.Keys)
+            foreach (SoundSourceInstance instance in SoundSources.Collect(_level.ExistingRooms, _level.Settings, _progressReporter))
             {
-                if (instance.IsEmpty)
-                    continue;
+                EnginePosition position = EnginePosition.Of(instance);
 
-                WadSoundInfo soundInfo = _level.Settings.WadTryGetSoundInfo(instance.SoundId);
-                if (soundInfo == null)
-                {
-                    _progressReporter.ReportWarn("Sound (" + instance.SoundNameToDisplay + ") for sound source in room '" + instance.Room + "' at '" + instance.Position + "' is missing.");
-                    continue;
-                }
-
+                // The low bits hold the flip map of the room, the high bits the rooms of the pair the sound plays in.
                 int flags = 0;
                 if (instance.Room.AlternateGroup >= 0)
                     flags = instance.Room.AlternateGroup;
 
-                switch (instance.PlayMode)
-                {
-                    case SoundSourcePlayMode.Automatic:
-                        flags |= instance.Room.Alternated ? (instance.Room.IsAlternate ? (ushort)0x2000 : (ushort)0x4000) : (ushort)0x8000;
-                        break;
-                    case SoundSourcePlayMode.Always:
-                        flags |= 0x8000;
-                        break;
-                    case SoundSourcePlayMode.OnlyInBaseRoom:
-                        flags |= 0x4000;
-                        break;
-                    case SoundSourcePlayMode.OnlyInAlternateRoom:
-                        flags |= 0x2000;
-                        break;
-                }
+                flags |= SoundSourceFlags(SoundSources.PlaysIn(instance));
 
-                Vector3 position = instance.Room.WorldPos + instance.Position;
                 _soundSources.Add(new TombEngineSoundSource
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     SoundID = (ushort)instance.SoundId,
                     Flags = flags,
                     LuaName = instance.LuaName ?? string.Empty
@@ -221,33 +190,24 @@ namespace TombLib.LevelData.Compilers.TombEngine
             ReportProgress(41, "    Number of sound sources: " + _soundSources.Count);
         }
 
+        private static ushort SoundSourceFlags(SoundSourceRooms rooms)
+            => rooms switch
+            {
+                SoundSourceRooms.Base => 0x4000,
+                SoundSourceRooms.Alternate => 0x2000,
+                SoundSourceRooms.Both => 0x8000,
+                _ => 0
+            };
+
         private void BuildCamerasAndSinks()
         {
             ReportProgress(46, "Building cameras and sinks");
 
+            _cameraTables = CameraTables.Collect(_level.ExistingRooms, ObjectTableRules.TombEngine);
+
+            foreach (CameraInstance instance in _cameraTables.Cameras.Keys)
             {
-                int sinkID = 0;
-                int camID = 0;
-                int flybyID = 0;
-
-                _cameraTable = new Dictionary<CameraInstance, int>(ReferenceEqualityComparer.Instance);
-                _sinkTable = new Dictionary<SinkInstance, int>(ReferenceEqualityComparer.Instance);
-                _flybyTable = new Dictionary<FlybyCameraInstance, int>(ReferenceEqualityComparer.Instance);
-
-                foreach (var room in _level.ExistingRooms)
-                {
-                    foreach (var obj in room.Objects.OfType<CameraInstance>())
-                        _cameraTable.Add(obj, camID++);
-                    foreach (var obj in room.Objects.OfType<FlybyCameraInstance>())
-                        _flybyTable.Add(obj, flybyID++);
-                    foreach (var obj in room.Objects.OfType<SinkInstance>())
-                        _sinkTable.Add(obj, sinkID++);
-                }
-            }
-
-            foreach (var instance in _cameraTable.Keys)
-            {
-                Vector3 position = instance.Room.WorldPos + instance.Position;
+                EnginePosition position = EnginePosition.Of(instance);
 
                 int flags = 0;
 
@@ -259,9 +219,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 _cameras.Add(new TombEngineCamera
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     Room = (short)_roomRemapping[instance.Room],
                     Flags = flags,
                     Speed = instance.MoveTimer,
@@ -269,77 +229,56 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 });
             }
 
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            foreach (var instance in _sinkTable.Keys)
+            foreach (SinkInstance instance in _cameraTables.Sinks.Keys)
             {
-                int xSector = (int)Math.Floor(instance.Position.X / Level.SectorSizeUnit);
-                int zSector = (int)Math.Floor(instance.Position.Z / Level.SectorSizeUnit);
+                VectorInt2 sector = CameraTables.SectorOf(instance);
+                TombEngineRoom tempRoom = _tempRooms[instance.Room];
+                EnginePosition position = EnginePosition.Of(instance);
 
-                var tempRoom = _tempRooms[instance.Room];
-                Vector3 position = instance.Room.WorldPos + instance.Position;
-
-                int boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * xSector + zSector].BoxIndex;
-                
                 _sinks.Add(new TombEngineSink
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     Strength = instance.Strength,
-                    BoxIndex = boxIndex,
+                    BoxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex,
                     LuaName = instance.LuaName ?? string.Empty
                 });
             }
 
-            foreach (var instance in _flybyTable.Keys)
+            foreach (FlybyCameraInstance instance in _cameraTables.FlybyCameras.Keys)
             {
-                Vector3 direction = instance.GetDirection();
-                Vector3 position = instance.Room.WorldPos + instance.Position;
-                ushort rollTo65536 = (ushort)(65536 - Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Roll * (65536.0 / 360.0)))));
+                FlybyCameraEntry entry = FlybyCameraEntry.Of(instance, _roomRemapping[instance.Room]);
+
                 _flyByCameras.Add(new TombEngineFlybyCamera
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)Math.Round(-position.Y),
-                    Z = (int)Math.Round(position.Z),
-                    Room = _roomRemapping[instance.Room],
-                    FOV = (ushort)Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Fov * (65536.0 / 360.0)))),
-                    Roll = unchecked((short)rollTo65536),
-                    Timer = (ushort)instance.Timer,
-                    Speed = (ushort)Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Speed * 655.0f))),
-                    Sequence = instance.Sequence,
-                    Index = instance.Number,
-                    Flags = instance.Flags,
-                    DirectionX = (int) Math.Round(position.X + Level.SectorSizeUnit * direction.X),
-                    DirectionY = (int)-Math.Round(position.Y + Level.SectorSizeUnit * direction.Y),
-                    DirectionZ = (int) Math.Round(position.Z + Level.SectorSizeUnit * direction.Z),
-					DofMode = (int)instance.DofMode,
-					DofDistance = instance.DofDistance,
+                    X = entry.Position.X,
+                    Y = entry.Position.Y,
+                    Z = entry.Position.Z,
+                    Room = entry.Room,
+                    FOV = entry.Fov,
+                    Roll = entry.Roll,
+                    Timer = entry.Timer,
+                    Speed = entry.Speed,
+                    Sequence = entry.Sequence,
+                    Index = entry.Number,
+                    Flags = entry.Flags,
+                    DirectionX = entry.Target.X,
+                    DirectionY = entry.Target.Y,
+                    DirectionZ = entry.Target.Z,
+                    DofMode = (int)instance.DofMode,
+                    DofDistance = instance.DofDistance,
                     DofRange = instance.DofRange,
                     DofStrength = instance.DofStrength
                 });
             }
+
             _flyByCameras.Sort(new TombEngineFlybyCamera.ComparerFlyBy());
+            FlybyCameraEntry.ReportDuplicates(_flyByCameras.Select(camera => (camera.Sequence, camera.Index)), _progressReporter);
 
-            // Check camera duplicates
-            int lastSeq   = -1;
-            int lastIndex = -1;
-
-            for (int i = 0; i < _flyByCameras.Count; i++)
-            {
-                if(_flyByCameras[i].Sequence != lastSeq)
-                {
-                    lastSeq = _flyByCameras[i].Sequence;
-                    lastIndex = -1;
-                }
-
-                if (_flyByCameras[i].Index == lastIndex && _flyByCameras[i].Sequence == lastSeq)
-                    _progressReporter.ReportWarn("Warning: flyby sequence " + _flyByCameras[i].Sequence + " has duplicated camera with ID " + lastIndex);
-                lastIndex = _flyByCameras[i].Index;
-            }
-
-            ReportProgress(47, "    Number of cameras: " + _cameraTable.Count);
+            ReportProgress(47, "    Number of cameras: " + _cameraTables.Cameras.Count);
             ReportProgress(47, "    Number of flyby cameras: " + _flyByCameras.Count);
-            ReportProgress(47, "    Number of sinks: " + _sinkTable.Count);
+            ReportProgress(47, "    Number of sinks: " + _cameraTables.Sinks.Count);
         }
 
         private static TombEngineRoomSector GetSector(TombEngineRoom room, int x, int z)

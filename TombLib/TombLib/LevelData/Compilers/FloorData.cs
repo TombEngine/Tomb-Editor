@@ -778,11 +778,11 @@ namespace TombLib.LevelData.Compilers
                     }
                 }
                 else if (parameter is CameraInstance)
-                    index = _cameraTable[(CameraInstance)parameter];
+                    index = _cameraTables.Cameras[(CameraInstance)parameter];
                 else if (parameter is SinkInstance)
-                    index = _sinkTable[(SinkInstance)parameter];
+                    index = _cameraTables.Sinks[(SinkInstance)parameter];
                 else if (parameter is FlybyCameraInstance)
-                    index = _flybyTable[(FlybyCameraInstance)parameter];
+                    index = _cameraTables.FlybyCameras[(FlybyCameraInstance)parameter];
                 else if (parameter is StaticInstance)
                 {
                     StaticInstance @object = (StaticInstance)parameter;
