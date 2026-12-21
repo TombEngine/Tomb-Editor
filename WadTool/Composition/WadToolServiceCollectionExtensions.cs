@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Agent;
 using WadTool.Commands;
+using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Notifications;
@@ -55,9 +57,8 @@ public static class WadToolServiceCollectionExtensions
     /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program: the narrow
-    /// interfaces <see cref="IWadDocument"/> and <see cref="IWadSelection"/> that the commands read are views of it. The tool object needs a synchronization context on the thread
-    /// that raises its events, so the program resolves it after it has set one.
+    /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program; it needs a
+    /// synchronization context on the thread that raises the events of the editors, so the program resolves it after it has set one.
     /// </remarks>
     public static IServiceCollection AddWadTool(
         this IServiceCollection services,
@@ -112,8 +113,9 @@ public static class WadToolServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the messenger, the workspace with the session of each open wad, the configuration, the notifications of the main window, the tool object with its narrow views,
-    /// the history of a wad, the operations that the commands run and the two contributors of the wad commands.
+    /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the configuration, the notifications of the main window, the reference
+    /// level, the views of the open wads that the commands read, the tool object, the history of a wad, the operations that the commands run and the two contributors of the wad
+    /// commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
@@ -132,9 +134,11 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<NotificationService>();
         services.AddSingleton<INotificationService>(static provider => provider.GetRequiredService<NotificationService>());
 
-        services.AddSingleton(static provider => new WadToolClass(provider.GetRequiredService<Configuration>(), provider.GetRequiredService<IWadWorkspace>()));
-        services.AddSingleton<IWadDocument>(static provider => provider.GetRequiredService<WadToolClass>());
-        services.AddSingleton<IWadSelection>(static provider => provider.GetRequiredService<WadToolClass>());
+        services.AddSingleton<ReferenceLevelService>();
+        services.AddSingleton<IReferenceLevelService>(static provider => provider.GetRequiredService<ReferenceLevelService>());
+        services.AddSingleton<IWadDocument, WadWorkspaceDocument>();
+        services.AddSingleton<IWadSelection, WadWorkspaceSelection>();
+        services.AddSingleton<WadToolClass>();
 
         services.TryAddSingleton(new WadHistoryOptions());
         services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
@@ -142,7 +146,9 @@ public static class WadToolServiceCollectionExtensions
         // source session, a history would take the tracker from the destination's.
         services.AddScoped(static provider => new WadHistory(
             DestinationSession(provider),
-            provider.GetRequiredService<WadToolClass>(),
+            provider.GetRequiredService<WadDocumentState>(),
+            provider.GetRequiredService<IWadWorkspace>(),
+            provider.GetRequiredService<IMessenger>(),
             provider.GetRequiredService<UndoTracker>(),
             provider.GetRequiredService<WadHistoryOptions>(),
             provider.GetRequiredService<ILocalizationService>()));
@@ -151,7 +157,7 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<WadFileService>();
         services.AddSingleton<WadContentService>();
 
-        // One contributor serves the commands and the keys: two registrations would subscribe to the tool object twice.
+        // One contributor serves the commands and the keys: two registrations would follow the messenger twice.
         services.AddSingleton<WadToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<WadToolCommandContributor>());

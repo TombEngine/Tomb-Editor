@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -14,6 +15,7 @@ using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
 using WadTool.History;
 using WadTool.Notifications;
+using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -111,6 +113,12 @@ internal sealed class WadToolTestHost : IDisposable
     public WadHistory WadHistory => WadHistory.Of(Workspace.Destination ?? throw new InvalidOperationException("The test has not opened a destination wad."));
 
     public IWadWorkspace Workspace => Provider.GetRequiredService<IWadWorkspace>();
+
+    /// <summary>Selects objects in the tree of a wad, as the tree of the main window reports what the user selected; a test opens the wad first.</summary>
+    /// <param name="area">The tree.</param>
+    /// <param name="ids">The ids, in the order of the tree.</param>
+    public void SelectInTree(WadArea area, IEnumerable<IWadObjectId> ids)
+        => WadTreeSelection.Of(Workspace.Get(area) ?? throw new InvalidOperationException("The test has not opened a wad in the " + area + " role.")).Set(ids);
 
     public string KeyBindingsFile { get; }
 

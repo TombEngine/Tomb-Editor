@@ -223,7 +223,7 @@ public class WadToolCommandTests
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete), "Delete stays available and does nothing without a selection, as the button did.");
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
 
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete));
@@ -309,7 +309,7 @@ public class WadToolCommandTests
             var tool = host.Tool;
 
             tool.DestinationWad = WadFixture.Create();
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(37), new WadStaticId(5)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(37), new WadStaticId(5)]);
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
 
             host.Dialogs.DeleteAnswer = false;

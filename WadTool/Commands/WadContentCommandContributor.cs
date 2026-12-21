@@ -13,6 +13,7 @@ using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool.Commands;
 
@@ -35,19 +36,19 @@ namespace WadTool.Commands;
 /// </remarks>
 public sealed class WadContentCommandContributor : ICommandContributor
 {
-    private readonly WadToolClass _tool;
+    private readonly IWadDocument _document;
     private readonly WadFileService _files;
     private readonly WadContentService _content;
     private readonly ILocalizationService _text;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentCommandContributor"/> class.</summary>
-    /// <param name="tool">The tool object, whose wads the answers describe.</param>
+    /// <param name="document">The open wads, which the answers describe.</param>
     /// <param name="files">Creates, opens and saves the wads.</param>
     /// <param name="content">Changes the objects of the destination wad and exports their meshes and textures.</param>
     /// <param name="text">The texts of the titles, categories and descriptions.</param>
-    public WadContentCommandContributor(WadToolClass tool, WadFileService files, WadContentService content, ILocalizationService text)
+    public WadContentCommandContributor(IWadDocument document, WadFileService files, WadContentService content, ILocalizationService text)
     {
-        _tool = tool;
+        _document = document;
         _files = files;
         _content = content;
         _text = text;
@@ -412,7 +413,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
         => WadAnswers.Describe(_content.RequireWad(WadArea.Destination), WadArea.Destination, _content.RequireObject(WadArea.Destination, id));
 
     private WadSummary Summarize(WadArea area)
-        => WadAnswers.Summarize(_tool, area);
+        => WadAnswers.Summarize(_document, area);
 
     private static WadObjectSummary Summarize(Wad2 wad, IWadObjectId id)
         => new(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion));

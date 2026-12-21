@@ -135,7 +135,7 @@ public class WadToolShellStateTests
             Assert.IsInstanceOfType(command, typeof(SelectionActionCommand));
             Assert.IsFalse(command.CanExecute(null), "Nothing is selected.");
 
-            host.Tool.SetSelectedObjects(WadArea.Destination, [new WadStaticId(5)]);
+            host.SelectInTree(WadArea.Destination, [new WadStaticId(5)]);
 
             Assert.IsTrue(command.CanExecute(null));
 
@@ -159,7 +159,7 @@ public class WadToolShellStateTests
             _ = host.Provider.GetRequiredService<ConversionResultReporter>();
             host.Notifications.Posted += notification => messages.Add(notification.Type + ": " + notification.Text);
             host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.SetSelectedObjects(WadArea.Destination, [new WadStaticId(5), new WadStaticId(6)]);
+            host.SelectInTree(WadArea.Destination, [new WadStaticId(5), new WadStaticId(6)]);
 
             // A menu runs the command with the selection, through the host, and the reporter shows what it did.
             var command = host.Provider.GetRequiredService<WadToolCommandBindings>()[WadToolCommandIds.LightingToNormals];
@@ -200,7 +200,7 @@ public class WadToolShellStateTests
 
             Assert.IsFalse(command.CanExecute(null), "Nothing is selected.");
 
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
             tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(command.CanExecute(null));
@@ -209,7 +209,7 @@ public class WadToolShellStateTests
             int before = notices;
 
             // The user clicks an object of the source tree: the destination objects stay selected, but the main selection moves over, and the old menu did nothing then.
-            tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(41)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(41)]);
             tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadMoveableId(41) };
 
             Assert.IsFalse(command.CanExecute(null), "A conversion of objects that are not the visible target is a surprise, even though it can be undone.");

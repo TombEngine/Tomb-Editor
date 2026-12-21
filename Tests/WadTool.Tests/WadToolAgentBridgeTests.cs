@@ -232,7 +232,7 @@ public class WadToolAgentBridgeTests
             host.Tool.ToggleUnsavedChanges(false);
 
             // The user has selected other objects than the ones that the agent names.
-            host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
             host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
 
             controller.Start();

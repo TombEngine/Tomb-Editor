@@ -5,11 +5,14 @@ using MenuItem = System.Windows.Controls.MenuItem;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using Separator = System.Windows.Controls.Separator;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TombLib.Input;
 using TombLib.Wad;
 using TombLib.WPF.Input;
 using WadTool.Commands;
+using WadTool.Documents;
+using WadTool.Selection;
 
 namespace WadTool;
 
@@ -18,11 +21,11 @@ public partial class MainWindow
 {
     private void treeDestWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
-        _tool.SetSelectedObjects(WadArea.Destination, _treeDestWad.SelectedWadObjectIds);
+        SelectInTree(WadArea.Destination, _treeDestWad.SelectedWadObjectIds);
 
         var currentSelection = _treeDestWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
-            _tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = currentSelection };
+            _workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = currentSelection };
 
         // Update context menu
         if (currentSelection is WadMoveableId)
@@ -35,11 +38,18 @@ public partial class MainWindow
 
     private void treeSourceWad_SelectedWadObjectIdsChanged(object? sender, EventArgs e)
     {
-        _tool.SetSelectedObjects(WadArea.Source, _treeSourceWad.SelectedWadObjectIds);
+        SelectInTree(WadArea.Source, _treeSourceWad.SelectedWadObjectIds);
 
         var currentSelection = _treeSourceWad.SelectedWadObjectIds.FirstOrDefault();
         if (currentSelection is not null)
-            _tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = currentSelection };
+            _workspace.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = currentSelection };
+    }
+
+    // A tree shows the wad of its role, so what it reports is the selection of the session of that wad; a tree without a wad has nothing to report.
+    private void SelectInTree(WadArea area, IEnumerable<IWadObjectId> ids)
+    {
+        if (_workspace.Get(area) is { } session)
+            WadTreeSelection.Of(session).Set(ids);
     }
 
     private void treeDestWad_DoubleClick(object? sender, EventArgs e)
@@ -64,7 +74,8 @@ public partial class MainWindow
 
     private void treeDestWad_MetadataChanged(object? sender, EventArgs e)
     {
-        _tool.ToggleUnsavedChanges(true);
+        if (_workspace.Destination is { } destination)
+            WadDocumentState.Of(destination).MarkUnsaved();
     }
 
 }

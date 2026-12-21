@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Undo;
 using System;
@@ -9,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Documents;
 using WadTool.Sessions;
 
 namespace WadTool.History;
@@ -28,9 +30,9 @@ namespace WadTool.History;
 /// command host opens a group for every run, so all the steps of one run are one step of the history with the title of the command.
 /// </para>
 /// <para>
-/// The history and the unsaved mark of the tool object follow each other: a change that the history records makes it dirty, an undo back to the saved point makes it clean, the
-/// save and the load of a wad mark the saved point, and a change that the history cannot take back (an editor that commits into the wad) ends the history with a barrier, which
-/// also keeps the mark set.
+/// The history and the unsaved mark of the document state of the wad follow each other: a change that the history records makes it dirty, an undo back to the saved point makes it
+/// clean, the save and the load of a wad mark the saved point, and a change that the history cannot take back (an editor that commits into the wad) ends the history with a barrier,
+/// which also keeps the mark set.
 /// </para>
 /// <para>
 /// The undo of the editors themselves (the animation editor and the mesh editor) is not part of this history: it is a stack of their own, which lives inside the dialog.
@@ -39,25 +41,39 @@ namespace WadTool.History;
 public sealed class WadHistory : IDisposable
 {
     private readonly WadSession _session;
-    private readonly WadToolClass _tool;
+    private readonly WadDocumentState _document;
+    private readonly IWadWorkspace _workspace;
+    private readonly IMessenger _messenger;
     private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
     private int _recording;
     private int _suppressed;
+    private int _unsavedMarks;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="WadHistory"/> class, makes it the active history of the tracker and starts following the tool object. The history starts at the
-    /// unsaved state that the tool object has for the wad.
+    /// Initializes a new instance of the <see cref="WadHistory"/> class, makes it the active history of the tracker and starts following the unsaved mark of the wad. The history starts
+    /// at the unsaved state that the wad has.
     /// </summary>
     /// <param name="session">The session of the wad that the history belongs to.</param>
-    /// <param name="tool">The tool object, whose unsaved mark the history keeps in step and whose hub tells it of the changes that no step records.</param>
+    /// <param name="document">The document state of the wad, whose unsaved mark the history keeps in step and whose marks tell it of the changes that no step records.</param>
+    /// <param name="workspace">The open wads, whose main selection an undo or a redo repairs.</param>
+    /// <param name="messenger">The messenger of WadTool, on which the marks of the wad are announced.</param>
     /// <param name="tracker">The tracker that holds the history and the groups of the runs.</param>
     /// <param name="options">The limits of the history.</param>
     /// <param name="text">The texts of the steps, the barriers and the refusals.</param>
-    public WadHistory(WadSession session, WadToolClass tool, UndoTracker tracker, WadHistoryOptions options, ILocalizationService text)
+    public WadHistory(
+        WadSession session,
+        WadDocumentState document,
+        IWadWorkspace workspace,
+        IMessenger messenger,
+        UndoTracker tracker,
+        WadHistoryOptions options,
+        ILocalizationService text)
     {
         _session = session;
-        _tool = tool;
+        _document = document;
+        _workspace = workspace;
+        _messenger = messenger;
         _tracker = tracker;
         _text = text;
 
@@ -65,14 +81,14 @@ public sealed class WadHistory : IDisposable
 
         History = tracker.CreateHistory(session, limits);
 
-        if (_tool.HasUnsavedChanges)
+        if (_document.HasUnsavedChanges)
             History.MarkUnsaved();
         else
             History.MarkSaved();
 
         tracker.ActiveHistory = History;
         History.Changed += HandleHistoryChanged;
-        _tool.EditorEventRaised += HandleEditorEvent;
+        _messenger.Register<WadHistory, UnsavedChangesMarkedMessage>(this, static (history, message) => history.HandleUnsavedMark(message));
     }
 
     /// <summary>Gets the history of a wad session, which is made at the first call for the session.</summary>
@@ -148,20 +164,15 @@ public sealed class WadHistory : IDisposable
         }
     }
 
-    /// <summary>Runs an operation that may change the wad in a way that the history does not record (an editor), and ends the history when it did.</summary>
+    /// <summary>
+    /// Runs an operation that may change the wad in a way that the history does not record (an editor), and ends the history when it did: when the wad was marked unsaved while it ran,
+    /// which every change of the wad does (<see cref="WadDocumentState.NotifyChanged"/>).
+    /// </summary>
     /// <param name="barrier">The key of the text of the barrier in the localization file of the commands: what the operation is.</param>
     /// <param name="operation">The operation.</param>
     public void RunUnrecorded(string barrier, Action operation)
     {
-        bool changed = false;
-
-        void Watch(IEditorEvent editorEvent)
-        {
-            if (editorEvent is WadToolClass.DestinationWadChangedEvent or WadToolClass.UnsavedChangesEvent { UnsavedChanges: true })
-                changed = true;
-        }
-
-        _tool.EditorEventRaised += Watch;
+        int marks = _unsavedMarks;
 
         try
         {
@@ -169,18 +180,16 @@ public sealed class WadHistory : IDisposable
         }
         finally
         {
-            _tool.EditorEventRaised -= Watch;
-
-            if (changed)
+            if (_unsavedMarks != marks)
                 History.RecordBarrier(Text(barrier));
         }
     }
 
-    /// <summary>Stops following the tool object and takes the history out of the tracker, with its steps; the session of the wad ended.</summary>
+    /// <summary>Stops following the unsaved mark and takes the history out of the tracker, with its steps; the session of the wad ended.</summary>
     public void Dispose()
     {
         History.Changed -= HandleHistoryChanged;
-        _tool.EditorEventRaised -= HandleEditorEvent;
+        _messenger.UnregisterAll(this);
         _tracker.RemoveHistory(_session);
     }
 
@@ -217,10 +226,10 @@ public sealed class WadHistory : IDisposable
 
         try
         {
-            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && _session.Wad.TryGet(selection.Id) is null)
-                _tool.MainSelection = null;
+            if (_workspace.MainSelection is { WadArea: WadArea.Destination } selection && _session.Wad.TryGet(selection.Id) is null)
+                _workspace.MainSelection = null;
 
-            _tool.WadChanged(WadArea.Destination);
+            _document.NotifyChanged();
         }
         finally
         {
@@ -259,32 +268,42 @@ public sealed class WadHistory : IDisposable
         return result;
     }
 
-    private void HandleEditorEvent(IEditorEvent editorEvent)
+    private void HandleUnsavedMark(UnsavedChangesMarkedMessage message)
     {
-        switch (editorEvent)
-        {
-            case WadToolClass.UnsavedChangesEvent { UnsavedChanges: false } when _suppressed == 0:
-                History.MarkSaved();
-                break;
+        if (message.Session != _session)
+            return;
 
-            case WadToolClass.UnsavedChangesEvent { UnsavedChanges: true } when _suppressed == 0 && _recording == 0:
-                // Something changed the wad that no step records (the notes, the game version, the animated textures): the mark stays set whatever the history does, so an undo back
-                // to the saved point cannot clear it over those changes.
-                History.MarkUnsaved();
-                break;
+        if (message.HasUnsavedChanges)
+            _unsavedMarks++;
+
+        if (_suppressed > 0)
+            return;
+
+        if (!message.HasUnsavedChanges)
+        {
+            History.MarkSaved();
+        }
+        else if (_recording == 0)
+        {
+            // Something changed the wad that no step records (the notes, the game version, the animated textures): the mark stays set whatever the history does, so an undo back
+            // to the saved point cannot clear it over those changes.
+            History.MarkUnsaved();
         }
     }
 
     private void HandleHistoryChanged(object? sender, EventArgs e)
     {
-        if (_tool.HasUnsavedChanges == History.IsDirty)
+        if (_document.HasUnsavedChanges == History.IsDirty)
             return;
 
         _suppressed++;
 
         try
         {
-            _tool.ToggleUnsavedChanges(History.IsDirty);
+            if (History.IsDirty)
+                _document.MarkUnsaved();
+            else
+                _document.MarkSaved();
         }
         finally
         {

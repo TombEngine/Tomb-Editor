@@ -46,7 +46,7 @@ public class WadToolActionTests
                     if (withWad)
                     {
                         host.Tool.DestinationWad = WadFixture.Create();
-                        host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+                        host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
                     }
 
                     host.Notifications.Posted += _ => toasts++;
@@ -126,7 +126,7 @@ public class WadToolActionTests
 
             tool.DestinationWad = WadFixture.Create();
             tool.ToggleUnsavedChanges(false);
-            tool.SetSelectedObjects(WadArea.Destination, [new WadStaticId(5)]);
+            host.SelectInTree(WadArea.Destination, [new WadStaticId(5)]);
 
             foreach (string id in new[] { WadToolCommandIds.LightingToVertexColors, WadToolCommandIds.LightingToNormals, WadToolCommandIds.UvToTiled, WadToolCommandIds.UvToUvMapped, WadToolCommandIds.TexturesConsolidate })
             {
