@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,10 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Editors;
 using WadTool.Notifications;
+using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool
 {
@@ -33,7 +37,11 @@ namespace WadTool
         public int CurrentFrameIndex;
         public VectorInt2 Selection;
 
-        public WadToolClass Tool { get; private set; }
+        // The editor session of the window: the moveable of its target, its undo stack and its messenger
+        public EditorSession Session { get; }
+        public WadToolUndoManager UndoManager { get; }
+        public IMessenger Messenger { get; }
+        public IReferenceLevelService ReferenceLevel { get; }
         public Configuration Configuration { get; }
         public Wad2 Wad { get; private set; }
         public WadMoveable Moveable { get; private set; }
@@ -115,12 +123,15 @@ namespace WadTool
             }
         }
 
-        public AnimationEditor(WadToolClass tool, Configuration configuration, INotificationService notifications, Wad2 wad, WadMoveableId idToEdit)
+        public AnimationEditor(EditorSession session, Configuration configuration, IReferenceLevelService referenceLevel, INotificationService notifications, WadMoveableId idToEdit)
         {
-            Tool = tool;
+            Session = session;
+            UndoManager = WadToolUndoManager.Of(session);
+            Messenger = session.Messenger;
+            ReferenceLevel = referenceLevel;
             Configuration = configuration;
             _notifications = notifications;
-            Wad = wad;
+            Wad = session.Target.Wad;
             Moveable = Wad.Moveables.ContainsKey(idToEdit) ? Wad.Moveables[idToEdit] : null;
 
             // NOTE: we work with a pair WadAnimation - Animation. All changes to animation data like name,
@@ -210,7 +221,7 @@ namespace WadTool
                 Moveable.Animations.Add(GetSavedAnimation(animation));
 
             Moveable.Version = DataVersion.GetNext();
-            Tool.ToggleUnsavedChanges();
+            Session.Target.Document.MarkUnsaved();
             return true;
         }
 
@@ -239,7 +250,7 @@ namespace WadTool
                     _backupPos.Add(f.Translations[0]);
                 });
 
-                Tool.UndoManager.PushAnimationChanged(this, CurrentAnim);
+                UndoManager.PushAnimationChanged(this, CurrentAnim);
                 MadeChanges = true;
             }
 
@@ -355,7 +366,7 @@ namespace WadTool
             if (changed.Count == 0)
                 return 0;
 
-            Tool.UndoManager.PushAnimationChanged(this, changed);
+            UndoManager.PushAnimationChanged(this, changed);
 
             int count = 0;
 
@@ -379,9 +390,17 @@ namespace WadTool
             }
 
             foreach (var anim in changed)
-                Tool.AnimationEditorAnimationChanged(anim, false);
+                AnimationChanged(anim, false);
 
             return count;
         }
+
+        /// <summary>Tells the parts of the editor, on the messenger of its session, that an animation changed and whether the list of animations selects it.</summary>
+        public void AnimationChanged(AnimationNode animation, bool focus)
+            => Messenger.Send(new AnimationChangedMessage(animation, focus));
+
+        /// <summary>Tells the parts of the editor, on the messenger of its session, that the playback started or stopped.</summary>
+        public void PlaybackToggled(bool playing, bool chained)
+            => Messenger.Send(new PlaybackToggledMessage(playing, chained));
     }
 }

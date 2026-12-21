@@ -21,21 +21,23 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Documents;
 using WadTool.Operations;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
 /// <summary>
 /// Edits the sprites of a <see cref="WadSpriteSequence"/>
 /// (add/remove/reorder/replace/export, alignment fields). All edits happen on a working copy;
-/// on OK they are written back to <see cref="SpriteSequence"/> and unsaved changes are flagged
-/// on the tool. The caller raises <c>WadChanged</c> afterwards.
+/// on OK they are written back to <see cref="SpriteSequence"/> and the wad is marked unsaved.
+/// The caller reports the change of the wad afterwards.
 /// </summary>
 public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-    private readonly WadToolClass _tool;
+    private readonly WadDocumentState _document;
     private readonly ILocalizationService _localization;
     private string _currentPath;
 
@@ -69,18 +71,22 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
     public bool HasSelection => SelectedSprite is not null;
 
-    public SpriteSequenceEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadSpriteSequence spriteSequence,
+    /// <summary>Initializes a new instance of the <see cref="SpriteSequenceEditorWindowViewModel"/> class.</summary>
+    /// <param name="target">The sprite sequence of a wad, whose wad is marked unsaved when the editor is accepted.</param>
+    /// <param name="spriteSequence">The sprite sequence of the target.</param>
+    /// <param name="localizationService">The language service, or <see langword="null"/> for the one of the program.</param>
+    public SpriteSequenceEditorWindowViewModel(WadObjectTarget target, WadSpriteSequence spriteSequence,
         ILocalizationService? localizationService = null)
     {
         _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         SpriteSequence = spriteSequence;
-        Wad = wad;
+        Wad = target.Wad;
 
-        _tool = tool;
-        _currentPath = wad.FileName;
+        _document = target.Document;
+        _currentPath = Wad.FileName;
 
-        Title = string.Format(_localization["Title"], spriteSequence.Id.ToString(wad.GameVersion));
+        Title = string.Format(_localization["Title"], spriteSequence.Id.ToString(Wad.GameVersion));
 
         foreach (WadSprite sprite in spriteSequence.Sprites)
             Sprites.Add(new SpriteRowViewModel(sprite, Sprites.Count, GetImage));
@@ -242,7 +248,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         SpriteSequence.Sprites.Clear();
         SpriteSequence.Sprites.AddRange(Sprites.Select(row => row.Sprite));
 
-        _tool.ToggleUnsavedChanges();
+        _document.MarkUnsaved();
 
         RequestClose(true);
     }

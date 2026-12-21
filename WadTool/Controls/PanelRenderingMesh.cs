@@ -23,6 +23,9 @@ namespace WadTool.Controls;
 
 public class PanelRenderingMesh : RenderingPanel
 {
+    /// <summary>Raised after the picked element (a face or a vertex, by the editing mode) was set, with its index, or <c>-1</c> for none.</summary>
+    public event EventHandler<int>? ElementChanged;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ArcBallCamera Camera { get; set; } = new ArcBallCamera(new Vector3(0.0f, 0.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 512.0f, 100, 1000000, (float)Math.PI / 4.0f);
 
@@ -112,11 +115,11 @@ public class PanelRenderingMesh : RenderingPanel
 
             if (engageUndo && !_actionStarted && value != -1)
             {
-                _tool.UndoManager.PushMeshChanged(this);
+                _undo.PushMeshChanged(this);
                 _actionStarted = true;
             }
 
-            _tool.MeshEditorElementChanged(_currentElement);
+            ElementChanged?.Invoke(this, _currentElement);
         }
     }
     private int _currentElement = -1;
@@ -213,7 +216,7 @@ public class PanelRenderingMesh : RenderingPanel
     {
         get
         {
-            if (_tool.DestinationWad?.GameVersion is null or TRVersion.Game.TombEngine)
+            if (_gameVersion is null or TRVersion.Game.TombEngine)
                 return int.MaxValue;
 
             return SkinJointVertexLimit.GetHighestSafeIndex(_mesh.VertexPositions.Count);
@@ -251,8 +254,9 @@ public class PanelRenderingMesh : RenderingPanel
         return count == 0 ? 0.0f : (float)total / count / 12.0f;
     }
 
-    // General state
-    private WadToolClass _tool;
+    // General state: the undo stack of the editor and the game version of its wad
+    private WadToolUndoManager _undo = null!;
+    private TRVersion.Game? _gameVersion;
     private Configuration _configuration = new();
 
     // Interaction state
@@ -288,12 +292,13 @@ public class PanelRenderingMesh : RenderingPanel
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
     }
 
-    public void InitializeRendering(WadToolClass tool, Configuration configuration)
+    public void InitializeRendering(WadToolUndoManager undo, Configuration configuration, TRVersion.Game gameVersion)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _tool = tool;
+        _undo = undo;
+        _gameVersion = gameVersion;
         _configuration = configuration;
 
         try
@@ -344,7 +349,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (!WireframeMode && !weights && !(faces && DrawExtraInfo))
         {
-            viewport.Objects.UseVertexLuminance = _tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+            viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
 
             if (_previewTimer.IsEnabled)
@@ -606,7 +611,7 @@ public class PanelRenderingMesh : RenderingPanel
                 Invalidate();
                 if (!_actionStarted)
                 {
-                    _tool.UndoManager.PushMeshChanged(this);
+                    _undo.PushMeshChanged(this);
                     _actionStarted = true;
                 }
             }

@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
@@ -47,7 +48,7 @@ public sealed class PanelRenderingSkeletonTests
             var first = new WadMeshBoneNode(mesh, new WadBone { Name = "Root", Mesh = mesh });
             var second = new WadMeshBoneNode(mesh, new WadBone { Name = "Child", Mesh = mesh });
             using var panel = new PanelRenderingSkeleton();
-            panel.InitializeRendering(scope.Tool, scope.Configuration);
+            panel.InitializeRendering(scope.Configuration, TRVersion.Game.TombEngine);
             first.GlobalTransform = Matrix4x4.CreateTranslation(-128, 0, 0);
             panel.Skeleton = [first, second];
             panel.SelectedNode = first;

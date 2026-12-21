@@ -50,6 +50,7 @@ public static class WadToolAgentReference
         services.AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish()));
         services.AddSingleton(WadToolSettingsSession.CreateDetached(new Configuration()));
         services.AddSingleton(DescribeOnlyService.For<IWadToolDialogs>());
+        services.AddSingleton(DescribeOnlyService.For<IEditorLauncher>());
         services.AddSingleton<UserRunActivity>();
         services.AddWorkbenchCommands();
         services.AddWadToolCommandContributors();

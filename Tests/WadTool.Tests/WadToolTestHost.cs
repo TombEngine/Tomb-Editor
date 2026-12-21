@@ -65,7 +65,11 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
         if (!realDialogs)
+        {
             services.AddSingleton<IWadToolDialogs>(Dialogs);
+            services.AddSingleton<IEditorLauncher>(Editors);
+        }
+
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
         if (!useRealPrompt)
@@ -94,6 +98,9 @@ internal sealed class WadToolTestHost : IDisposable
 
     public TestWadToolDialogs Dialogs { get; } = new();
 
+    /// <summary>Gets the launcher of the editors, which plays the editors that a test opens (the real one with <c>realDialogs</c>).</summary>
+    public TestEditorLauncher Editors { get; } = new();
+
     public TestMessages Messages { get; } = new();
 
     public WadToolSettingsSession Session { get; }
@@ -113,6 +120,14 @@ internal sealed class WadToolTestHost : IDisposable
     public WadHistory WadHistory => WadHistory.Of(Workspace.Destination ?? throw new InvalidOperationException("The test has not opened a destination wad."));
 
     public IWadWorkspace Workspace => Provider.GetRequiredService<IWadWorkspace>();
+
+    /// <summary>Opens an editor session on an object of the destination wad, as the launcher opens one for the editor of the object; a test opens the wad first.</summary>
+    public EditorSession OpenEditor(IWadObjectId id)
+    {
+        var destination = Workspace.Destination ?? throw new InvalidOperationException("The test has not opened a destination wad.");
+
+        return WadEditorSessions.Of(destination).Open(new WadObjectTarget(destination, id));
+    }
 
     /// <summary>Selects objects in the tree of a wad, as the tree of the main window reports what the user selected; a test opens the wad first.</summary>
     /// <param name="area">The tree.</param>

@@ -16,8 +16,9 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
-using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Notifications;
+using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
 
@@ -30,8 +31,11 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
+    private readonly EditorSession _session;
     private readonly WadToolClass _tool;
     private readonly Configuration _configuration;
+    private readonly IReferenceLevelService _referenceLevel;
+    private readonly IEditorLauncher _editors;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly Wad2 _wad;
     private readonly WadStatic _static;
@@ -85,11 +89,18 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
     public NotificationService Notifications { get; } = new();
 
-    public StaticEditorWindowViewModel(WadToolClass tool, Configuration configuration, Wad2 wad, WadStatic staticMesh)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StaticEditorWindowViewModel"/> class over an editor session whose target is the static of a wad. The tool object serves the mesh
+    /// file prompts, and the launcher opens the mesh editor on the mesh of the static.
+    /// </summary>
+    public StaticEditorWindowViewModel(EditorSession session, WadToolClass tool, Configuration configuration, IReferenceLevelService referenceLevel, IEditorLauncher editors, WadStatic staticMesh)
     {
+        _session = session;
         _tool = tool;
         _configuration = configuration;
-        _wad = wad;
+        _referenceLevel = referenceLevel;
+        _editors = editors;
+        _wad = session.Target.Wad;
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
@@ -99,7 +110,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         Title = "Static editor";
 
         SoundIds.Add("Default");
-        foreach (var entry in WadSounds.GetFormattedList(_tool.ReferenceLevel, _wad.GameVersion))
+        foreach (var entry in WadSounds.GetFormattedList(_referenceLevel.Level, _wad.GameVersion))
             SoundIds.Add(entry);
     }
 
@@ -108,7 +119,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     {
         _panel = panel;
 
-        panel.InitializeRendering(_tool, _configuration);
+        panel.InitializeRendering(_configuration, _wad.GameVersion);
         panel.Static = _static;
         panel.DrawGrid = true;
         panel.DrawGizmo = true;
@@ -124,29 +135,31 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         Ambient = _static.AmbientLight;
         _initializing = false;
 
-        _tool.EditorEventRaised += OnEditorEventRaised;
+        panel.SelectedLightChanged += OnSelectedLightChanged;
+        panel.LightsChanged += OnLightsChanged;
     }
 
-    public void Detach() => _tool.EditorEventRaised -= OnEditorEventRaised;
+    public void Detach()
+    {
+        if (_panel is null)
+            return;
+
+        _panel.SelectedLightChanged -= OnSelectedLightChanged;
+        _panel.LightsChanged -= OnLightsChanged;
+    }
 
     /// <summary>Called when the 3D view moved the static (gizmo drag); refreshes the position fields.</summary>
     public void RefreshPositionFromPanel() => SyncPositionFromPanel();
 
-    private void OnEditorEventRaised(IEditorEvent obj)
-    {
-        switch (obj)
-        {
-            case WadToolClass.StaticSelectedLightChangedEvent:
-                UpdateLightUI();
-                break;
+    private void OnSelectedLightChanged(object? sender, EventArgs e)
+        => UpdateLightUI();
 
-            case WadToolClass.StaticLightsChangedEvent:
-                RefreshLightsList();
-                UpdateLightUI();
-                _static.Version = DataVersion.GetNext();
-                _panel?.Invalidate();
-                break;
-        }
+    private void OnLightsChanged(object? sender, EventArgs e)
+    {
+        RefreshLightsList();
+        UpdateLightUI();
+        _static.Version = DataVersion.GetNext();
+        _panel?.Invalidate();
     }
 
     // ---- Transform ----
@@ -431,7 +444,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         {
             ShatterControlsEnabled = true;
             SoundEnabled = _static.Shatter;
-            PlayEnabled = _tool.ReferenceLevel is not null && _static.Shatter;
+            PlayEnabled = _referenceLevel.Level is not null && _static.Shatter;
         }
 
         Shatter = _static.Shatter;
@@ -499,7 +512,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _wad.Statics.Add(_static.Id, _static);
         _static.Version = DataVersion.GetNext();
 
-        _tool.ToggleUnsavedChanges();
+        _session.Target.Document.MarkUnsaved();
 
         RequestClose(true);
     }
@@ -612,12 +625,11 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel?.Static?.Mesh is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad, _static.Mesh.Clone());
-        DialogHost.Show(meshViewModel, Owner);
-        if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
+        WadMesh? edited = _editors.EditMesh(_session, _static.Mesh.Clone(), Owner);
+        if (edited is null)
             return;
 
-        _static.Mesh = meshViewModel.SelectedMesh.Clone();
+        _static.Mesh = edited.Clone();
         _panel.UpdateMesh();
         _panel.Invalidate();
         UpdateLightUI();
@@ -659,15 +671,15 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void PlaySound()
     {
-        if (_tool.ReferenceLevel is null || _tool.ReferenceLevel.Settings.GlobalSoundMap.Count == 0)
+        if (_referenceLevel.Level is null || _referenceLevel.Level.Settings.GlobalSoundMap.Count == 0)
             return;
 
         // HACK: Old shatter sound is hardcoded in both original engines and TEN.
         int soundID = SoundIdIndex > 0 ? SoundIdIndex - 1 : 347;
 
-        var soundInfo = _tool.ReferenceLevel.Settings.GlobalSoundMap.FirstOrDefault(info => info.Id == soundID);
+        var soundInfo = _referenceLevel.Level.Settings.GlobalSoundMap.FirstOrDefault(info => info.Id == soundID);
         if (soundInfo is not null)
-            try { WadSoundPlayer.PlaySoundInfo(_tool.ReferenceLevel, soundInfo); }
+            try { WadSoundPlayer.PlaySoundInfo(_referenceLevel.Level, soundInfo); }
             catch (Exception exc)
             {
                 _logger.Warn(exc, "Unable to play shatter sound {Id}.", soundID);

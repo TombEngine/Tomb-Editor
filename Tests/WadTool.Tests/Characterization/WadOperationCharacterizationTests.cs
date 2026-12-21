@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
@@ -9,6 +10,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Editors;
 using WadTool.Notifications;
 using WadTool.Operations;
 
@@ -303,7 +305,7 @@ public class WadOperationCharacterizationTests
     {
         // The animation editor keeps the key frames as radians in its own animation and writes them back as degrees on save.
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35));
 
         Assert.IsTrue(editor.SaveChanges(null));
 
@@ -314,7 +316,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformOneFrame()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 2;
         editor.Selection = new VectorInt2(-1, -1);
@@ -330,7 +332,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformSelectionSmooth()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 3;
         editor.Selection = new VectorInt2(1, 4);
@@ -474,7 +476,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformSelectionWithAQuaternion()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 1;
         editor.Selection = new VectorInt2(0, 2);
@@ -493,7 +495,7 @@ public class WadOperationCharacterizationTests
         var editorNotifications = new NotificationService();
         var editorMessages = new List<string>();
         editorNotifications.Posted += notification => editorMessages.Add(notification.Type + ": " + notification.Text);
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, editorNotifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35), editorNotifications);
 
         // Frame rate times (key frames - 1) plus one: Stand has 4 key frames at rate 2, Walk 6 at rate 1, Jump 3 at rate 3.
         Assert.AreEqual(7, editor.GetRealNumberOfFrames(0));
@@ -524,15 +526,9 @@ public class WadOperationCharacterizationTests
         // frame-based command keeps its frame, as in the Replace anim commands dialog. This was a bug: the clone was assigned to the
         // local variable of a lambda, so nothing was replaced. The animations that change are pushed to undo and reported.
         using var scope = Begin();
-        var changeEvents = new List<WadToolClass.AnimationEditorAnimationChangedEvent>();
-
-        scope.Tool.EditorEventRaised += editorEvent =>
-        {
-            if (editorEvent is WadToolClass.AnimationEditorAnimationChangedEvent changed)
-                changeEvents.Add(changed);
-        };
-
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
+        var editor = scope.EditAnimations(Mov(35));
+        var changeEvents = new List<AnimationChangedMessage>();
+        editor.Messenger.Register<List<AnimationChangedMessage>, AnimationChangedMessage>(changeEvents, static (list, message) => list.Add(message));
         var commands = editor.Animations[1].WadAnimation.AnimCommands;
         var oldCommand = commands[1];
         var newCommand = new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 9, Parameter2 = 8, Parameter3 = 2 };
@@ -574,14 +570,14 @@ public class WadOperationCharacterizationTests
         // The editor was told about both animations, and the change can be undone.
         CollectionAssert.AreEqual(new[] { editor.Animations[1], editor.Animations[2] }, changeEvents.Select(e => e.Animation).ToList());
         Assert.IsTrue(changeEvents.All(e => !e.Focus));
-        Assert.IsTrue(scope.Tool.UndoManager.UndoPossible);
+        Assert.IsTrue(editor.UndoManager.UndoPossible);
 
         // Saving hands the replaced commands to the moveable of the wad.
         editor.SaveChanges(null);
 
         Verify(nameof(AnimationEditor_ReplaceAnimCommands), scope);
 
-        scope.Tool.UndoManager.Undo();
+        editor.UndoManager.Undo();
         Assert.AreEqual(5, editor.Animations[1].WadAnimation.AnimCommands[1].Parameter2);
         Assert.AreEqual(3, editor.Animations[1].WadAnimation.AnimCommands[1].Parameter1);
         Assert.AreEqual(7, editor.Animations[2].WadAnimation.AnimCommands[1].Parameter1);

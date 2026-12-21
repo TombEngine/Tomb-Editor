@@ -83,9 +83,7 @@ public class WadActionsCoverageTests
         [nameof(WadActions.LoadWadOpenFileDialog)] = "File picker",
         [nameof(WadActions.CreateNewWad)] = "Dialog (game version); the result is an empty Wad2 of that game version, with nothing to characterize",
         [nameof(WadActions.LoadReferenceLevel)] = "File picker; the reference level service loads the project (ReferenceLevelServiceTests); it does not change wad data",
-        [nameof(WadActions.EditObject)] = "Opens the static, animation or sprite sequence editor window",
         [nameof(WadActions.EditLuaProperties)] = "Opens the Lua properties window",
-        [nameof(WadActions.EditSkeleton)] = "Opens the skeleton editor window (needs a rendering device)",
         [nameof(WadActions.ImportAnimationFromTrw)] = "Needs a TRW file written by Tomb Raider tools; there is no in-code way to build one that means anything",
         [nameof(WadActions.ImportAnimationFromModel)] = "Import settings dialog and an animation picker; the animation comes from an external 3D model",
         [nameof(WadActions.ExportMesh)] = "File picker and the export settings dialog; writes a 3D model file, not wad data"
@@ -113,11 +111,15 @@ public class WadActionsCoverageTests
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionSmooth),
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionWithAQuaternion)
         ],
-        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)]
+        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)],
+        [nameof(AnimationEditor.AnimationChanged)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)]
     };
 
-    /// <summary>The public methods of the animation editor model without a case, with the reason. None at the moment.</summary>
-    private static readonly Dictionary<string, string> s_animationEditorSkipped = [];
+    /// <summary>The public methods of the animation editor model without a case, with the reason.</summary>
+    private static readonly Dictionary<string, string> s_animationEditorSkipped = new()
+    {
+        [nameof(AnimationEditor.PlaybackToggled)] = "Tells the parts of the editor that the playback started or stopped; it does not change wad data"
+    };
 
     [TestMethod]
     public void EveryPublicWadActionIsInExactlyOneList()

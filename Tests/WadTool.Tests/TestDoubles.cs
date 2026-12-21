@@ -10,6 +10,7 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Tests;
 
@@ -41,9 +42,6 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
     public Queue<MessageBoxOutcome> ReplaceAnswers { get; } = new();
-
-    /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
-    public Action? OnShowMeshEditor { get; set; }
 
     public List<string> Requests { get; } = [];
 
@@ -121,12 +119,6 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     public void ShowAnimatedTextures()
         => Count(nameof(ShowAnimatedTextures));
 
-    public void ShowMeshEditor(IWadObjectId? focusObjectId)
-    {
-        Count(nameof(ShowMeshEditor));
-        OnShowMeshEditor?.Invoke();
-    }
-
     private void Count(string request)
     {
         Calls++;
@@ -140,6 +132,54 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     private sealed class NoOwner : IWindowOwner
     {
         public nint Handle => 0;
+    }
+}
+
+/// <summary>
+/// The launcher of the item editors with what a test plays while an editor is open, and a count of the requests. A strict instance fails on every request, which is how a test
+/// proves that a command of the kind Action or Query never opens an editor.
+/// </summary>
+internal sealed class TestEditorLauncher : IEditorLauncher
+{
+    public bool Strict { get; set; }
+
+    /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
+    public Action? OnShowMeshEditor { get; set; }
+
+    public List<string> Requests { get; } = [];
+
+    public void EditObject()
+        => Count(nameof(EditObject));
+
+    public void EditSkeleton()
+        => Count(nameof(EditSkeleton));
+
+    public void ShowMeshEditor(IWadObjectId? focusObjectId)
+    {
+        Count(nameof(ShowMeshEditor));
+        OnShowMeshEditor?.Invoke();
+    }
+
+    public WadMesh? EditMesh(EditorSession parent, WadMesh mesh, IWindowOwner owner)
+    {
+        Count(nameof(EditMesh));
+
+        return null;
+    }
+
+    public WadMesh? ChooseMesh(EditorSession parent, IWindowOwner owner)
+    {
+        Count(nameof(ChooseMesh));
+
+        return null;
+    }
+
+    private void Count(string request)
+    {
+        Requests.Add(request);
+
+        if (Strict)
+            throw new InvalidOperationException("An editor was asked for: " + request);
     }
 }
 

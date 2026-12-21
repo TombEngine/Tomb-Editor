@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -9,12 +10,13 @@ using System.Linq;
 using TombLib.Graphics;
 using TombLib.Wad;
 using TombLib.WPF.Dialogs;
+using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 
 /// <summary>
 /// Edits the anim commands of one animation as a flat row list with a live preview: the animation's
-/// command list is kept in sync with the grid on every change (raising <c>AnimationEditorAnimcommandChanged</c>),
+/// command list is kept in sync with the grid on every change (sending <see cref="AnimCommandsPreviewedMessage"/>),
 /// a backup is taken on open and restored on Cancel, and OK/Apply commit through the undo manager.
 /// </summary>
 public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
@@ -50,7 +52,8 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         _editor = editor;
         Initialize(animation);
 
-        _editor.Tool.EditorEventRaised += OnEditorEventRaised;
+        _editor.Messenger.Register<AnimCommandsEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, message) => vm.OnCurrentAnimationChanged(message));
+        _editor.Messenger.Register<AnimCommandsEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
 
         if (commandToSelect is not null)
             SelectCommand(commandToSelect);
@@ -58,11 +61,11 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             SelectedRow = Rows.FirstOrDefault();
     }
 
-    /// <summary>Unhooks the editor events; called by the window on <c>Closed</c>.</summary>
+    /// <summary>Stops following the messenger of the editor; called by the window on <c>Closed</c>.</summary>
     public void Detach()
     {
         _closed = true;
-        _editor.Tool.EditorEventRaised -= OnEditorEventRaised;
+        _editor.Messenger.UnregisterAll(this);
     }
 
     private void Initialize(AnimationNode animation)
@@ -85,23 +88,19 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         _initializing = false;
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void OnCurrentAnimationChanged(CurrentAnimationChangedMessage message)
     {
-        if (_closed)
+        if (_closed || message.Current == _animation)
             return;
 
-        if (obj is WadToolClass.AnimationEditorCurrentAnimationChangedEvent currentChanged &&
-            currentChanged.Current != _animation)
-        {
-            ApplyAnimCommands(_backupCommands);
-            Initialize(currentChanged.Current);
-        }
+        ApplyAnimCommands(_backupCommands);
+        Initialize(message.Current);
+    }
 
-        if (obj is WadToolClass.AnimationEditorAnimationChangedEvent animationChanged &&
-            animationChanged.Animation == _animation && animationChanged.Focus)
-        {
-            Initialize(animationChanged.Animation);
-        }
+    private void OnAnimationChanged(AnimationChangedMessage message)
+    {
+        if (!_closed && message.Animation == _animation && message.Focus)
+            Initialize(message.Animation);
     }
 
     private bool HasSelection() => SelectedRow is not null;
@@ -236,16 +235,16 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         // Bounce to old animcommands for undo.
         var newCommands = Rows.Select(r => r.Command).ToList();
         ApplyAnimCommands(_backupCommands);
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _animation);
+        _editor.UndoManager.PushAnimationChanged(_editor, _animation);
 
         ApplyAnimCommands(newCommands);
-        _editor.Tool.AnimationEditorAnimationChanged(_animation, false);
+        _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
     }
 
     private void DiscardChanges()
     {
         ApplyAnimCommands(_backupCommands);
-        _editor.Tool.AnimationEditorAnimationChanged(_animation, false);
+        _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
     }
 
     private void ApplyAnimCommands(List<WadAnimCommand> newCommands)
@@ -264,7 +263,7 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
             return;
 
         ApplyAnimCommands(Rows.Select(r => r.Command).ToList());
-        _editor.Tool.AnimationEditorAnimcommandChanged();
+        _editor.Messenger.Send(new AnimCommandsPreviewedMessage());
     }
 
     /// <summary>Selects the given command (appending it when missing) in an already open window; null is ignored.</summary>

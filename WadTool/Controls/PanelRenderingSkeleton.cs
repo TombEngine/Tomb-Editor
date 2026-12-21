@@ -22,6 +22,12 @@ namespace WadTool.Controls;
 
 public class PanelRenderingSkeleton : RenderingPanel
 {
+    /// <summary>Raised when a click in the view selected another bone, or none.</summary>
+    public event EventHandler? BonePicked;
+
+    /// <summary>Raised after the gizmo moved the offset of the selected bone.</summary>
+    public event EventHandler? BoneOffsetMoved;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ArcBallCamera Camera { get; set; } = new ArcBallCamera(new Vector3(0.0f, 256.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 2048.0f, 100, 1000000, (float)Math.PI / 4.0f);
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -89,8 +95,8 @@ public class PanelRenderingSkeleton : RenderingPanel
         }
     }
 
-    // General state
-    private WadToolClass? _tool;
+    // General state: the game version of the wad of the moveable, which decides how the vertex colours are lit
+    private TRVersion.Game? _gameVersion;
     private readonly WadMeshPicker _picker = new();
     private WadViewportRenderer? _viewport;
 
@@ -100,12 +106,12 @@ public class PanelRenderingSkeleton : RenderingPanel
     private WadMeshBoneNode? _selectedNode;
     private GizmoSkeletonEditor? _gizmo;
 
-    public void InitializeRendering(WadToolClass tool, Configuration configuration)
+    public void InitializeRendering(Configuration configuration, TRVersion.Game gameVersion)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _tool = tool;
+        _gameVersion = gameVersion;
         Configuration = configuration;
 
         try
@@ -113,7 +119,7 @@ public class PanelRenderingSkeleton : RenderingPanel
             var device = SharedGraphicsDevice;
             var viewport = new WadViewportRenderer(device);
             _viewport = viewport;
-            _gizmo = new GizmoSkeletonEditor(tool, this);
+            _gizmo = new GizmoSkeletonEditor(this);
             InitializeSurface(device, commands => DrawSkeleton(commands, viewport));
         }
         catch
@@ -142,7 +148,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         var size = ClientSize;
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         viewport.Begin();
-        viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+        viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
 
         foreach (var node in Skeleton)
         {
@@ -185,12 +191,16 @@ public class PanelRenderingSkeleton : RenderingPanel
         Invalidate();
     }
 
+    internal void OnBoneOffsetMoved()
+        => BoneOffsetMoved?.Invoke(this, EventArgs.Empty);
+
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
         _lastMousePosition = e.Location;
 
-        if (e.Button != PointerButtons.Left || _tool is null)
+        // Nothing is picked before the panel is initialized for the wad of its moveable.
+        if (e.Button != PointerButtons.Left || _gameVersion is null)
             return;
 
         var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
@@ -212,7 +222,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         }
 
         SelectedNode = nearest;
-        _tool.BonePicked();
+        BonePicked?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
 

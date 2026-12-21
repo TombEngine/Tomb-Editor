@@ -281,7 +281,7 @@ public class WadToolAgentBridgeTests
             host.Tool.ToggleUnsavedChanges(false);
 
             // The user has an editor open (the fake dialog of the mesh editor): the agent asks for a removal meanwhile.
-            host.Dialogs.OnShowMeshEditor = () =>
+            host.Editors.OnShowMeshEditor = () =>
                 during = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, arguments)).GetAwaiter().GetResult();
 
             WadToolCommandTests.Run(host, WadToolCommandIds.ToolsMeshEditor);
