@@ -4,6 +4,7 @@ using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 using TombLib.Rendering.Graphics.Rhi;
 using SwapchainDesc = TombLib.Rendering.Graphics.Rhi.SwapchainDesc;
+using VkFormat = Silk.NET.Vulkan.Format;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 
@@ -77,24 +78,72 @@ public unsafe sealed partial class VkDevice
         return extent.Width != 0 && extent.Height != 0;
     }
 
-    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain, in SurfaceCapabilitiesKHR surfaceCaps, Extent2D extent)
+    internal static SurfaceFormatKHR SelectSurfaceFormat(ReadOnlySpan<SurfaceFormatKHR> formats, VkFormat requested)
     {
-        // ---- Surface format: prefer the requested ColorFormat, else fall
-        // back to the surface's first supported format. ----
-        uint formatCount = 0;
-        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, swapchain.Surface, ref formatCount, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
-
-        if (formatCount == 0)
+        if (formats.IsEmpty)
             throw new InvalidOperationException("The selected device exposes no formats for the window surface.");
 
-        var formats = new SurfaceFormatKHR[formatCount];
-        fixed (SurfaceFormatKHR* pFormats = formats)
-            CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, swapchain.Surface, ref formatCount, pFormats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+        // Editor shaders already output display values. An sRGB attachment would encode them again.
+        VkFormat alternate = requested switch
+        {
+            VkFormat.B8G8R8A8Unorm => VkFormat.R8G8B8A8Unorm,
+            VkFormat.R8G8B8A8Unorm => VkFormat.B8G8R8A8Unorm,
+            _ => requested
+        };
 
-        var preferredFormat = VkMapping.ToVk(swapchain.ColorFormat);
-        SurfaceFormatKHR chosenFormat = formats[0];
-        for (int i = 0; i < formats.Length; i++)
-            if (formats[i].Format == preferredFormat) { chosenFormat = formats[i]; break; }
+        SurfaceFormatKHR? standard = null;
+        SurfaceFormatKHR? fallback = null;
+
+        foreach (var candidate in formats)
+        {
+            if (candidate.Format != requested && candidate.Format != alternate)
+                continue;
+
+            if (candidate.ColorSpace == ColorSpaceKHR.SpaceSrgbNonlinearKhr)
+            {
+                if (candidate.Format == requested)
+                    return candidate;
+
+                standard = candidate;
+            }
+            else if (fallback is null || candidate.Format == requested)
+            {
+                fallback = candidate;
+            }
+        }
+
+        return standard ?? fallback ?? formats[0];
+    }
+
+    private SurfaceFormatKHR GetSurfaceFormat(SurfaceKHR surface, VkFormat requested)
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            uint count = 0;
+            CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, surface, ref count, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+            var formats = new SurfaceFormatKHR[count];
+            Result result;
+
+            fixed (SurfaceFormatKHR* data = formats)
+                result = KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, surface, ref count, data);
+
+            if (result == Result.Incomplete)
+                continue;
+
+            CheckResult(result, "vkGetPhysicalDeviceSurfaceFormatsKHR");
+
+            if (count > formats.Length)
+                continue;
+
+            return SelectSurfaceFormat(formats.AsSpan(0, (int)count), requested);
+        }
+
+        throw new InvalidOperationException("The Vulkan surface format list kept changing during enumeration.");
+    }
+
+    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain, in SurfaceCapabilitiesKHR surfaceCaps, Extent2D extent)
+    {
+        var chosenFormat = GetSurfaceFormat(swapchain.Surface, VkMapping.ToVk(swapchain.ColorFormat));
         swapchain.SwapchainFormat = chosenFormat.Format;
 
         uint desiredImageCount = surfaceCaps.MinImageCount + 1;

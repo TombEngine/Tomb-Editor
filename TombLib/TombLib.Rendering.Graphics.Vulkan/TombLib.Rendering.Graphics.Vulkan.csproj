@@ -6,6 +6,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Rendering.Graphics.Tests" />
     <ProjectReference Include="../TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj" />
     <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
