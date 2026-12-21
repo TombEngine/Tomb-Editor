@@ -242,7 +242,7 @@ public partial class AnimationEditorWindowViewModel
         }
 
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        _toolWindows.Show(vm, Owner, () => _editor.AnimationChanged(_editor.CurrentAnim, false));
+        _toolWindows.Show(vm, Owner);
     }
 
     [RelayCommand]

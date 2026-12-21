@@ -60,6 +60,9 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
     private AnimationNode _animation;
     private List<WadStateChange> _backupStates = new();
+
+    // Whether rows were saved into the animation since the backup was taken.
+    private bool _hasSaved;
     private bool _initializing;
     private bool _isDeletingFromButton;
     private bool _isDeleteSavePending;
@@ -93,6 +96,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
         _animation = animation;
 
+        _hasSaved = false;
         _backupStates = new List<WadStateChange>();
         foreach (var sc in animation.WadAnimation.StateChanges)
             _backupStates.Add(sc.Clone());
@@ -178,6 +182,7 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
 
         // Undo
         _editor.UndoManager.PushAnimationChanged(_editor, _animation);
+        _hasSaved = true;
 
         // Add the new state changes
         _animation.WadAnimation.StateChanges.Clear();
@@ -188,9 +193,10 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         _initializing = false;
     }
 
+    // The rows reach the animation only when they are saved, so without a save there is nothing to take back and the animation is not changed.
     private void DiscardChanges()
     {
-        if (_initializing)
+        if (_initializing || !_hasSaved)
             return;
 
         _initializing = true;

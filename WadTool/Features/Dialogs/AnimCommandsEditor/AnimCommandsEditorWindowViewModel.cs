@@ -241,10 +241,14 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
     }
 
+    // Takes the live preview back. The animation is then as it was, so the editor redraws it and does not mark it changed; a list that the preview did not change is left alone.
     private void DiscardChanges()
     {
+        if (_animation.WadAnimation.AnimCommands.SequenceEqual(_backupCommands))
+            return;
+
         ApplyAnimCommands(_backupCommands);
-        _editor.Messenger.Send(new AnimationChangedMessage(_animation, false));
+        _editor.Messenger.Send(new AnimCommandsPreviewedMessage());
     }
 
     private void ApplyAnimCommands(List<WadAnimCommand> newCommands)

@@ -52,15 +52,10 @@ public sealed class EditorToolWindows : IDisposable
     /// <summary>Shows a tool window beside the editor and returns at once.</summary>
     /// <param name="viewModel">The view model of the window.</param>
     /// <param name="owner">The window or the owner handle that owns it.</param>
-    /// <param name="closed">Runs once the window has closed, or when it fails to show.</param>
-    public void Show(IDialogViewModel<bool> viewModel, object? owner, Action? closed = null)
+    public void Show(IDialogViewModel<bool> viewModel, object? owner)
     {
         _open.Add(viewModel);
-        _dialogs.ShowTool(viewModel, owner, () =>
-        {
-            _ = _open.Remove(viewModel);
-            closed?.Invoke();
-        });
+        _dialogs.ShowTool(viewModel, owner, () => _open.Remove(viewModel));
     }
 
     /// <summary>Closes every tool window of the editor that is still open.</summary>
