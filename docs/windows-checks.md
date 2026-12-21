@@ -1058,3 +1058,20 @@ do not regenerate any.
   and the Textures menu: Add, Remove all, Unload all, Reload all, Convert all to PNG, Remap, Texture floor, walls and
   ceiling, Clear all in room and in level, Search textures, Edit animation ranges.
 - By hand, the toolbar's three portal opacity buttons on a selected portal (one Ctrl+Z each).
+
+## WadTool mesh editor parts and animation editor parts (WT-GOD-6)
+- NOTES-WT-GOD-6.md, "Check on Windows". The mesh editor view model owns a part per area (`MeshEditorTree`,
+  `MeshEditorTextureList`, `MeshEditorVertexTools`, `MeshEditorFaceAttributes`, `MeshEditorSphere`,
+  `MeshEditorChanges`) and the window binds to them by path; its editing rules are in `TombLib.Data`
+  (`TombLib.Wad.MeshEditing`). The animation editor's sound preview (`AnimationSoundPreview`) and keyframe edits
+  (`KeyFrameEdits`) left its partials.
+- Run `WadTool.Tests` in full, especially `MeshEditorWindowViewModelTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
+  `MeshEditorSwatchTests`, the mesh editor style tests, `WadToolUndoSafetyTests` and `WadToolWindowBindingTests`;
+  watch the debug output of the mesh editor for binding errors.
+- Run `DarkUI.WPF.Tests` `HostCSharpColorTests`: its allow-list names `MeshEditorVertexTools.cs` for the white
+  starting vertex color, which moved there from the view model.
+- By hand in WadTool (Debug): the mesh editor of the Tools menu, every mode (paint and Alt to read, apply to all),
+  search and Find texture, the texture buttons (add, replace, delete, export, rotate, mirror, materials, animated
+  textures), import, export and rename, undo and redo, OK (the unsaved mark only after an edit); the mesh editor of an
+  object and of the static and skeleton editors (Cancel, accept). In the animation editor: Interpolate, Reverse,
+  Mirror, Delete every nth frame, both Resample commands, and the sound preview under each condition.

@@ -38,7 +38,7 @@ public partial class MeshEditorWindow : DialogView
                 TombLib.WPF.WindowConfiguration.ConfigureWindow(this, _vm.Configuration, key: "FormMeshEditor");
 
             // The texture was first fitted while the map still had no size; fit it again once laid out.
-            Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
+            Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.TextureList.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
         };
         PreviewKeyDown += OnPreviewKeyDown;
         Closed += OnClosed;
@@ -49,7 +49,7 @@ public partial class MeshEditorWindow : DialogView
         if (_vm is not null)
         {
             _vm.Notifications.Posted -= OnNotificationPosted;
-            _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
+            _vm.Tree.EnsureSelectionVisible -= OnEnsureSelectionVisible;
         }
 
         _vm = e.NewValue as MeshEditorWindowViewModel;
@@ -57,7 +57,7 @@ public partial class MeshEditorWindow : DialogView
             return;
 
         _vm.Notifications.Posted += OnNotificationPosted;
-        _vm.EnsureSelectionVisible += OnEnsureSelectionVisible;
+        _vm.Tree.EnsureSelectionVisible += OnEnsureSelectionVisible;
         _vm.AttachPanels(_panelMesh, _panelTextureMap);
 
         // Columns of hidden panels collapse so the 3D view takes the room.
@@ -88,7 +88,7 @@ public partial class MeshEditorWindow : DialogView
         if (_vm is not null)
         {
             _vm.Notifications.Posted -= OnNotificationPosted;
-            _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
+            _vm.Tree.EnsureSelectionVisible -= OnEnsureSelectionVisible;
             _vm.Detach();
         }
     }
@@ -139,7 +139,7 @@ public partial class MeshEditorWindow : DialogView
             Key.Y when control && _vm.RedoEnabled => _vm.RedoCommand,
             Key.F when control && _vm.IsFaceMode => _vm.FindTextureCommand,
             Key.OemMinus or Key.OemPlus or Key.OemTilde or Key.OemBackslash when _panelTextureMap.VisibleTexture is { IsAvailable: true } =>
-                shift ? _vm.MirrorTextureCommand : _vm.RotateTextureCommand,
+                shift ? _vm.TextureList.MirrorTextureCommand : _vm.TextureList.RotateTextureCommand,
             _ => null
         };
         if (command?.CanExecute(null) != true)

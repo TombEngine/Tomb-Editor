@@ -77,10 +77,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        var keyFrames = _editor.CurrentAnim.DirectXAnimation.KeyFrames;
-
-        for (int i = keyFrames.Count - 1; i >= 0; i -= step)
-            keyFrames.RemoveAt(i);
+        KeyFrameEdits.DeleteEveryNth(_editor.CurrentAnim.DirectXAnimation.KeyFrames, step);
 
         SetSaved(false);
         RefreshAfterResample();
@@ -162,10 +159,7 @@ public partial class AnimationEditorWindowViewModel
         }
 
         if (fixAnimCommands)
-        {
-            foreach (var command in animation.AnimCommands.Where(command => command.Type >= WadAnimCommandType.PlaySound))
-                command.Parameter1 *= (short)(numFrames + 1);
-        }
+            KeyFrameEdits.ScaleCommandFrames(animation, numFrames + 1);
     }
 
     private void RefreshAfterResample()
