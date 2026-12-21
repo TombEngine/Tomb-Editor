@@ -100,6 +100,53 @@ public sealed class LevelRendererTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WadVertexLightingUsesClassicLuminanceWithoutChangingTombEngineColors(bool moveable)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var mesh = CreateMesh();
+        mesh.VertexPositions = [new(-400, 0, -400), new(400, 0, -400), new(0, 0, 400)];
+        mesh.VertexColors = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
+        mesh.LightingType = WadMeshLightingType.VertexColors;
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        wad.Statics.Add(item.Id, item);
+        var actor = new WadMoveable(new WadMoveableId(1));
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        wad.Moveables.Add(actor.Id, actor);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var position = camera.Target - room.WorldPos + Vector3.UnitY * 128.0f;
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = position });
+        room.AddObject(level, new MoveableInstance { WadObjectId = actor.Id, Position = position });
+        var colors = new SectorColoringInfo(new ColorScheme());
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample(TRVersion.Game version)
+        {
+            level.Settings.GameVersion = version;
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, true, moveable, !moveable, false, false,
+                false, false, false, EditorMode.Lighting, 10.0f, showRealTintForObjects: true);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0u, Sample(TRVersion.Game.TombEngine));
+        AssertRedIntensity(182, Sample(TRVersion.Game.TR4));
+        AssertRedIntensity(182, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void PosedSkinReplacesHiddenBoneGeometry()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

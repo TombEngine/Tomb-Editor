@@ -80,21 +80,20 @@ VsOut vs_main(VsIn input)
     float4x4 model = float4x4(input.InstMat0, input.InstMat1, input.InstMat2, input.InstMat3);
     float4 worldPos = mul(model, position);
 
-
-    // InstTint.a is a 0..1 *replace* factor - same trick the legacy Model.fx
-    // uses, where selecting a mesh sets output.Color = Color (full replace
-    // of the per-vertex contribution). With a=0 we keep the vertex-colour *
-    // tint multiply (lighting / per-instance tint), with a=1 we throw the
-    // vertex colour away so the selection red shows through even on dark
-    // meshes that would otherwise multiply to near-black.
     float4 tint = input.InstTint;
 #ifdef LEVEL_OBJECT
     // A moveable can mix normal-lit and vertex-lit bones in the same batch.
     if (input.Color.a >= 0.5)
         tint = input.NormalTint;
+
+    // Negative alpha selects classic WAD luminance before the instance tint.
+    float3 vertexColor = input.Color.rgb;
+    if (tint.a < 0.0)
+        vertexColor = dot(vertexColor, float3(0.2126, 0.7152, 0.0722)).xxx;
+    o.Color.rgb = tint.a > 0.0 ? tint.rgb : vertexColor * tint.rgb;
+#else
+    o.Color.rgb = lerp(input.Color.rgb * tint.rgb, tint.rgb, tint.a);
 #endif
-    float3 mul3 = input.Color.rgb * tint.rgb;
-    o.Color.rgb   = lerp(mul3, tint.rgb, tint.a);
 #endif
 #ifdef LEVEL_OVERLAYS
     o.WorldPosition = worldPos.xyz;

@@ -211,7 +211,7 @@ internal sealed class ObjectRenderer : IDisposable
         _imported.Clear();
     }
 
-    private static Vector4 ObjectTint(Vector3 color, TRVersion.Game version, bool vertexColors)
+    private static Vector4 ObjectTint(Vector3 color, TRVersion.Game version, bool vertexColors, bool imported = false)
     {
         color = version switch
         {
@@ -219,7 +219,12 @@ internal sealed class ObjectRenderer : IDisposable
             TRVersion.Game.TombEngine => color,
             _ => new Vector3(MathF.Floor(color.X * 32.0f), MathF.Floor(color.Y * 32.0f), MathF.Floor(color.Z * 32.0f)) / 32.0f
         };
-        return new Vector4(color, vertexColors ? 0.0f : 1.0f);
+
+        // The tint alpha selects replacement, RGB multiplication or classic WAD luminance.
+        if (!vertexColors)
+            return new Vector4(color, 1.0f);
+
+        return new Vector4(color, imported || version == TRVersion.Game.TombEngine ? 0.0f : -1.0f);
     }
 
     private static Vector4 StaticTint(in RenderScene scene, StaticInstance instance, WadMesh mesh)
@@ -255,7 +260,8 @@ internal sealed class ObjectRenderer : IDisposable
         if (instance.LightingModel is ImportedGeometryLightingModel.NoLighting or ImportedGeometryLightingModel.CalculateFromLightsInRoom)
             color *= instance.Room.Properties.AmbientLight;
 
-        return ObjectTint(color, scene.Level.Settings.GameVersion.Native(), instance.LightingModel == ImportedGeometryLightingModel.VertexColors);
+        return ObjectTint(color, scene.Level.Settings.GameVersion.Native(),
+            instance.LightingModel == ImportedGeometryLightingModel.VertexColors, imported: true);
     }
 
     private static InstanceData MoveableData(in RenderScene scene, MoveableInstance instance, Vector4? selection)
