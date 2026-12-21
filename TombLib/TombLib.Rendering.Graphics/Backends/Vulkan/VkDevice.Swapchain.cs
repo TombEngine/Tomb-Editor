@@ -201,6 +201,16 @@ public unsafe sealed partial class VkDevice
         var depthFormatVk = AttachmentFormat(swapchain.DepthFormat);
         swapchain.Samples = swapchain.RequestedSamples;
 
+        // A compositor can require a different color format from the offscreen targets.
+        if (swapchain.Samples > 1)
+        {
+            var supported = AttachmentSamples(PhysicalDevice, chosenFormat.Format, ImageUsageFlags.ColorAttachmentBit) &
+                            AttachmentSamples(PhysicalDevice, depthFormatVk, ImageUsageFlags.DepthStencilAttachmentBit);
+
+            if ((supported & VkMapping.ToSampleCount(swapchain.Samples)) == 0)
+                swapchain.Samples = 1;
+        }
+
         try
         {
             CreateAttachments(swapchain, extent, depthFormatVk);

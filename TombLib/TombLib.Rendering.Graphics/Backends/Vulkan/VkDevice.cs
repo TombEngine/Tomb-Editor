@@ -81,6 +81,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     internal bool           FrameRecording;   // true between BeginCommandList and Submit
 
     public int SampleCount { get; private set; }
+    private const ImageUsageFlags TextureTransfers = ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
     private VkFormat _depthStencilFormat;
 
     private VkFormat AttachmentFormat(Rhi.Format format)
@@ -325,7 +326,14 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                 PhysicalDeviceType.VirtualGpu    => 100,
                 _                                => 10,
             };
-            if (score > bestScore) { best = candidate; bestScore = score; }
+
+            if (score <= bestScore || !TrySelectAttachments(candidate, properties.Limits, out var depth, out int samples))
+                continue;
+
+            best = candidate;
+            bestScore = score;
+            _depthStencilFormat = depth;
+            SampleCount = samples;
         }
         if (bestScore < 0)
             throw new InvalidOperationException("No Vulkan 1.1 or newer graphics device supports the requested configuration.");
@@ -336,17 +344,54 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         string name = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName) ?? "Unknown";
         System.Diagnostics.Trace.WriteLine($"Vulkan selected {name} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
         Limits = deviceProperties.Limits;
-        var samples = Limits.FramebufferColorSampleCounts & Limits.FramebufferDepthSampleCounts & Limits.FramebufferStencilSampleCounts;
-        SampleCount = (samples & SampleCountFlags.Count4Bit) != 0 ? 4 : 1;
-
-        // Some Metal devices only expose packed depth/stencil with a 32-bit depth component.
-        _depthStencilFormat = VkFormat.D24UnormS8Uint;
-        Api.GetPhysicalDeviceFormatProperties(PhysicalDevice, _depthStencilFormat, out var properties24);
-
-        if ((properties24.OptimalTilingFeatures & FormatFeatureFlags.DepthStencilAttachmentBit) == 0)
-            _depthStencilFormat = VkFormat.D32SfloatS8Uint;
-
         Api.GetPhysicalDeviceFeatures(PhysicalDevice, out Features);
+    }
+
+    private bool TrySelectAttachments(PhysicalDevice device, in PhysicalDeviceLimits limits, out VkFormat depth, out int samples)
+    {
+        depth = VkFormat.Undefined;
+        samples = 1;
+
+        var supported = limits.FramebufferColorSampleCounts & limits.FramebufferDepthSampleCounts & limits.FramebufferStencilSampleCounts;
+        supported &= AttachmentSamples(device, VkFormat.B8G8R8A8Unorm, ImageUsageFlags.ColorAttachmentBit | TextureTransfers);
+
+        if ((supported & SampleCountFlags.Count1Bit) == 0)
+            return false;
+
+        // Some Metal devices only support packed depth/stencil with a 32-bit depth component.
+        ReadOnlySpan<VkFormat> formats = [VkFormat.D24UnormS8Uint, VkFormat.D32SfloatS8Uint];
+
+        foreach (var format in formats)
+        {
+            var common = supported & AttachmentSamples(device, format, ImageUsageFlags.DepthStencilAttachmentBit | TextureTransfers);
+
+            if ((common & SampleCountFlags.Count1Bit) == 0)
+                continue;
+
+            if ((common & SampleCountFlags.Count4Bit) != 0)
+            {
+                depth = format;
+                samples = 4;
+                return true;
+            }
+
+            if (depth == VkFormat.Undefined)
+                depth = format;
+        }
+
+        return depth != VkFormat.Undefined;
+    }
+
+    private SampleCountFlags AttachmentSamples(PhysicalDevice device, VkFormat format, ImageUsageFlags usage)
+    {
+        var result = Api.GetPhysicalDeviceImageFormatProperties(device, format, ImageType.Type2D, ImageTiling.Optimal,
+            usage, 0, out var properties);
+
+        if (result == Result.ErrorFormatNotSupported)
+            return 0;
+
+        CheckResult(result, "vkGetPhysicalDeviceImageFormatProperties");
+        return properties.SampleCounts;
     }
 
     private bool HasGraphicsQueue(PhysicalDevice device)
@@ -805,19 +850,9 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         if (hasShader) imageUsage |= ImageUsageFlags.SampledBit;
         if (hasColor)  imageUsage |= ImageUsageFlags.ColorAttachmentBit;
         if (hasDepth)  imageUsage |= ImageUsageFlags.DepthStencilAttachmentBit;
-        // Always allow TransferDst. It is needed for create-time uploads
-        // (below) AND for every later UpdateTexture call -- and UpdateTexture
-        // routinely targets a texture created with no initial data (the
-        // preview / WAD-thumbnail atlases create empty on purpose, then fill
-        // regions incrementally). Gating this on initialData made
-        // vkCmdCopyBufferToImage fail validation (VUID-...-dstImage-00177) on
-        // those atlases, which on a strict driver loses the device and hangs
-        // the next frame's WaitForFences. It is free on a texture that is
-        // never copied into -- exactly like TransferSrc just below.
-        imageUsage |= ImageUsageFlags.TransferDstBit;
-        // Always allow TransferSrc so ReadTexture (thumbnail capture) can copy
-        // out of any texture; vkCmdCopyImageToBuffer needs it.
-        imageUsage |= ImageUsageFlags.TransferSrcBit;
+
+        // Atlases receive incremental uploads and thumbnail capture reads back render targets.
+        imageUsage |= TextureTransfers;
 
         int mipLevels = Math.Max(1, desc.MipLevels);
         var imageInfo = new ImageCreateInfo
