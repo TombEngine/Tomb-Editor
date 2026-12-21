@@ -71,8 +71,23 @@ public sealed class PanelRenderingAnimationEditorTests
                 Click();
                 Assert.AreEqual(0, picks);
                 Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
+                panel.Invalidate();
                 Click();
                 Assert.AreEqual(1, picks);
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreEqual(1, picks);
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Camera.MoveCameraLinear(new Vector3(-4096, 0, 0));
+                panel.Update();
+                Click();
+                Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
                 tool.Configuration.AnimationEditor_ShowGizmo = false;
                 Click();
                 Assert.AreEqual(1, picks);

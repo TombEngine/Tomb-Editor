@@ -284,6 +284,14 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             ResetCamera();
     }
 
+    private Ray GetPointerRay(PointerEventArgs e, out Matrix4x4 viewProjection)
+    {
+        // Camera updates can precede the next draw. Use the same projection for the gizmo and the visible pose.
+        var size = ClientSize;
+        viewProjection = _displayedViewProjection ?? Camera.GetViewProjectionMatrix(size.Width, size.Height);
+        return Ray.GetPickRay(new Vector2(e.X, e.Y), viewProjection, size.Width, size.Height);
+    }
+
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
@@ -295,12 +303,11 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             if (_editor.ValidAnimationAndFrames && !DisablePicking)
             {
-                var size = ClientSize;
-                var pointer = new Vector2(e.X, e.Y);
+                var ray = GetPointerRay(e, out _);
 
                 if (CanPickGizmo)
                 {
-                    var result = _gizmo.DoPicking(Ray.GetPickRay(Camera, size, e.X, e.Y));
+                    var result = _gizmo.DoPicking(ray);
                     if (result is not null)
                     {
                         _gizmo.ActivateGizmo(result);
@@ -310,9 +317,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     }
                 }
 
-                // Animation and camera updates can precede the next draw.
-                var viewProjection = _displayedViewProjection ?? Camera.GetViewProjectionMatrix(size.Width, size.Height);
-                var ray = Ray.GetPickRay(pointer, viewProjection, size.Width, size.Height);
                 AnimationMesh? foundMesh = null;
                 float minDistance = float.PositiveInfinity;
 
@@ -364,12 +368,12 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
         if (!isNavigating && _gizmo is not null && CanPickGizmo)
         {
-            var clientSize = ClientSize;
-            var ray = Ray.GetPickRay(Camera, clientSize, e.X, e.Y);
+            var ray = GetPointerRay(e, out var viewProjection);
 
             if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
                 Invalidate();
-            if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(clientSize.Width, clientSize.Height), ray))
+
+            if (_gizmo.MouseMoved(viewProjection, ray))
                 Invalidate();
         }
 
