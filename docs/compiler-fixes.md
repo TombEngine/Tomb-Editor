@@ -77,6 +77,10 @@ engines it affects and what changes in an existing level when it is compiled aga
     each lying in the surface of its sectors.
   - TombEngine joins the quads of one opening into one flat quad, at the lowest point of a floor opening and the
     highest point of a ceiling opening. That quad now lies at the true lowest or highest point; before, it was taken
-    from the wrong heights. A classic mirror on such a portal gets one mirror plane per height instead of one.
+    from the wrong heights.
+  - TombEngine classic mirrors do not change. TombEngine draws every reflected object once for each mirror of the
+    camera's or Lara's room and does not clip a mirror to its area, so a mirror plane per height would show each
+    reflection once per height. A floor or ceiling mirror therefore still gets one mirror plane per tilt of its
+    sectors: the plane of the first sector with that tilt, as before.
   - No level of the golden corpus has such a portal: every compile, room vertex, collision and pathfinding golden is
     byte-identical.

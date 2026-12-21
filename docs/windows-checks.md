@@ -143,4 +143,5 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   of `TombLib.Tests`; they must be unchanged (no corpus level has a portal the fix changes), do not regenerate them.
   Run `FloorCeilingPortalPlaneTests`. By hand: a floor portal with a two-click step inside the opening (matching
   ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
-  two heights: the room beyond is drawn whole, no flicker or cut-off.
+  two heights: the room beyond is drawn whole, no flicker or cut-off. Then make that TombEngine floor portal a classic
+  mirror and stand Lara on it: she is reflected once, not once per height.

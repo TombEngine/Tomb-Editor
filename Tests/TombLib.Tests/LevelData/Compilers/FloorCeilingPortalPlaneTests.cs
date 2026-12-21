@@ -9,7 +9,8 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// A floor or ceiling portal is compiled as one or more quads, one per plane of the opening. Sectors of the opening that lie in one plane share a quad;
 /// sectors with the same tilt at another height lie in another plane and get their own quad. The engines clip the adjoining room to these quads, so a
 /// quad must lie in the surface of every sector it stands for. TombEngine then joins the quads of one opening into one flat quad: at the lowest point of
-/// a floor opening and at the highest point of a ceiling opening.
+/// a floor opening and at the highest point of a ceiling opening. A TombEngine mirror on the opening gets one mirror plane per tilt of its sectors, since the
+/// engine draws each reflected object once per mirror of the room.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -64,6 +65,25 @@ public class FloorCeilingPortalPlaneTests
         Assert.IsTrue(lower.Vertices.All(vertex => vertex.Y == -highest - 1), $"The ceiling portal is at {lower.Vertices[0].Y}, the highest point at {-highest}.");
     }
 
+    [TestMethod]
+    public void ATombEngineFloorMirrorWithAStepInItHasOneMirrorPlanePerTilt()
+    {
+        List<TombEngineMirror> mirrors = Compile(TRVersion.Game.TombEngine, (compiler, upperRoom, _) =>
+        {
+            var roomIndices = (Dictionary<Room, int>)CompilerStateText.RequiredField(compiler, "_roomRemapping");
+            var allMirrors = (List<TombEngineMirror>)CompilerStateText.RequiredField(compiler, "_mirrors");
+            return allMirrors.Where(mirror => mirror.Room == roomIndices[upperRoom]).ToList();
+        }, PortalEffectType.ClassicMirror);
+
+        // Row 1 of the opening rises toward positive X, row 2 is flat: two tilts, each at three heights.
+        Assert.AreEqual(2, mirrors.Count, $"Mirror planes: {string.Join("; ", mirrors.Select(mirror => mirror.Plane))}.");
+        Assert.AreEqual(2, mirrors.Select(mirror => mirror.Plane with { W = 0.0f }).Distinct().Count(), "The two mirror planes have the same tilt.");
+
+        // The flat mirror lies in the floor of the first flat sector of the opening (engine Y points down).
+        TombEngineMirror flat = mirrors.Single(mirror => mirror.Plane.X == 0.0f && mirror.Plane.Z == 0.0f);
+        Assert.AreEqual(-FloorHeight(s_opening.X0, s_opening.Y1, s_opening.X0), -flat.Plane.W / flat.Plane.Y);
+    }
+
     private static IEnumerable<(int X, int Z)> Sectors()
         => Enumerable.Range(s_opening.Y0, s_opening.Y1 - s_opening.Y0 + 1).SelectMany(z => Enumerable.Range(s_opening.X0, s_opening.X1 - s_opening.X0 + 1).Select(x => (x, z)));
 
@@ -71,7 +91,7 @@ public class FloorCeilingPortalPlaneTests
     private static int FloorHeight(int x, int z, int cornerX)
         => (s_baseClicks[z - s_opening.Y0, x - s_opening.X0] + (cornerX - x) * s_risePerSector[z - s_opening.Y0]) * Click;
 
-    private static (T Upper, T Lower) Compile<T>(TRVersion.Game version, Func<LevelCompiler, Room, Room, (T, T)> read)
+    private static T Compile<T>(TRVersion.Game version, Func<LevelCompiler, Room, Room, T> read, PortalEffectType floorPortalEffect = PortalEffectType.None)
     {
         Level level = CompileLevels.Build(builder =>
         {
@@ -89,20 +109,20 @@ public class FloorCeilingPortalPlaneTests
                 lower.CeilingCorners(x, z, Depth + low, Depth + high, Depth + high, Depth + low);
             }
 
-            upper.Portal(s_opening, PortalDirection.Floor, lower.Room);
+            upper.Portal(s_opening, PortalDirection.Floor, lower.Room).Effect = floorPortalEffect;
         }, version);
 
         Room upperRoom = level.ExistingRooms.Single(room => room.Name == "Upper");
         Room lowerRoom = level.ExistingRooms.Single(room => room.Name == "Lower");
-        (T, T)? result = null;
+        var results = new List<T>(1);
 
         CompiledLevel.Compile(level, compiler =>
         {
-            result = read(compiler, upperRoom, lowerRoom);
+            results.Add(read(compiler, upperRoom, lowerRoom));
             return string.Empty;
         });
 
-        return result ?? throw new InvalidOperationException("The compile did not reach the rooms.");
+        return results.Count == 1 ? results[0] : throw new InvalidOperationException("The compile did not reach the rooms.");
     }
 
     private static List<Quad> Quads(List<tr_room_portal> portals)

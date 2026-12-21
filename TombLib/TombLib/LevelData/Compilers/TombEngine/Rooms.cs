@@ -1421,47 +1421,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Add portals for all planes in the portal
             for (int i = 0; i < portalPlanes.Count; ++i)
             {
-                PortalPlane portalPlane = portalPlanes[i];
-                RectangleInt2 portalArea = portalAreas[i];
+                var (portalVertices, normal) = GetFloorCeilingPortalQuad(room, portalPlanes[i], portalAreas[i], isCeiling);
 
-                float xMin = portalArea.X0 * Level.SectorSizeUnit;
-                float xMax = (portalArea.X1 + 1) * Level.SectorSizeUnit;
-                float zMin = portalArea.Y0 * Level.SectorSizeUnit;
-                float zMax = (portalArea.Y1 + 1) * Level.SectorSizeUnit;
-
-                float yAtXMinZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y0);
-                float yAtXMaxZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y0);
-                float yAtXMinZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y1 + 1);
-                float yAtXMaxZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y1 + 1);
-
-                // Choose portal coordinates
-                VectorInt3[] portalVertices = new VectorInt3[4];
-                VectorInt3 normal = new VectorInt3((int)-portalPlane.SlopeX, 4, (int)-portalPlane.SlopeZ);
-                if (isCeiling)
-                {
-                    // TEST: this should solve flickering rooms when camera is on portal
-                    Vector3 n = Vector3.UnitY;
-
-                    portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin - 1), (int)zMin);
-                    portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin - 1), (int)zMin);
-                    portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax - 1), (int)zMax);
-                    portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax - 1), (int)zMax);
-                }
-                else
-                {
-                    normal = new VectorInt3((int)-portalPlane.SlopeX, -4, (int)-portalPlane.SlopeZ);
-
-                    portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax), (int)zMax);
-                    portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax), (int)zMax);
-                    portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin), (int)zMin);
-                    portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin), (int)zMin);
-                }
-
-                // Make the normal vector as short as possible
-                while (normal.X % 2 == 0 && normal.Y % 2 == 0 && normal.Z % 2 == 0)
-                    normal = new VectorInt3((int)(normal.X / 2), (int)(normal.Y / 2), (int)(normal.Z / 2));
-
-                // Add portal
                 var portalToAdd = new TombEnginePortal
                 {
                     AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
@@ -1472,29 +1433,91 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 _portalRemapping.TryAdd(portalToAdd, portal);
                 outPortals.Add(portalToAdd);
+            }
 
-				if (portal.Effect == PortalEffectType.ClassicMirror)
-				{
-					var mirror = new TombEngineMirror();
-					mirror.Room = (short)_roomRemapping[room];
+            if (portal.Effect == PortalEffectType.ClassicMirror)
+                AddFloorCeilingMirrors(room, portal, portalPlanes, portalAreas, isCeiling);
+        }
 
-                    mirror.Plane.X = normal.X;
-					mirror.Plane.Y = normal.Y;
-					mirror.Plane.Z = normal.Z;
-                    mirror.Plane.W = -normal.Y * portalVertices[0].Y;
+        // The quad of a floor or ceiling portal over an area of sectors in one plane, and its normal, in engine coordinates.
+        private static (VectorInt3[] Vertices, VectorInt3 Normal) GetFloorCeilingPortalQuad(Room room, PortalPlane portalPlane, RectangleInt2 portalArea, bool isCeiling)
+        {
+            float xMin = portalArea.X0 * Level.SectorSizeUnit;
+            float xMax = (portalArea.X1 + 1) * Level.SectorSizeUnit;
+            float zMin = portalArea.Y0 * Level.SectorSizeUnit;
+            float zMax = (portalArea.Y1 + 1) * Level.SectorSizeUnit;
 
-                    mirror.ReflectLara = portal.Properties.ReflectLara;
-                    mirror.ReflectMoveables = portal.Properties.ReflectMoveables;
-                    mirror.ReflectStatics = portal.Properties.ReflectStatics;
-                    mirror.ReflectSprites = portal.Properties.ReflectSprites;
-                    mirror.ReflectLights = portal.Properties.ReflectLights;
-                    
-                    if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
-					{
-						_mirrors.Add(mirror);
-					}
-				}
-			}
+            float yAtXMinZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y0);
+            float yAtXMaxZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y0);
+            float yAtXMinZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y1 + 1);
+            float yAtXMaxZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y1 + 1);
+
+            VectorInt3[] portalVertices = new VectorInt3[4];
+            VectorInt3 normal;
+
+            if (isCeiling)
+            {
+                normal = new VectorInt3(-portalPlane.SlopeX, 4, -portalPlane.SlopeZ);
+
+                portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin - 1), (int)zMin);
+                portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin - 1), (int)zMin);
+                portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax - 1), (int)zMax);
+                portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax - 1), (int)zMax);
+            }
+            else
+            {
+                normal = new VectorInt3(-portalPlane.SlopeX, -4, -portalPlane.SlopeZ);
+
+                portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax), (int)zMax);
+                portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax), (int)zMax);
+                portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin), (int)zMin);
+                portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin), (int)zMin);
+            }
+
+            // Make the normal vector as short as possible
+            while (normal.X % 2 == 0 && normal.Y % 2 == 0 && normal.Z % 2 == 0)
+                normal = new VectorInt3(normal.X / 2, normal.Y / 2, normal.Z / 2);
+
+            return (portalVertices, normal);
+        }
+
+        // TombEngine draws every reflected object once for each mirror of the room and does not clip a mirror to its area, so a
+        // floor or ceiling mirror gets one mirror plane per tilt of its sectors, not one per plane: sectors with the same tilt at
+        // another height would show every reflection once per height. The plane is the one of the first sector with that tilt,
+        // spread over all sectors with that tilt.
+        private void AddFloorCeilingMirrors(Room room, PortalInstance portal, List<PortalPlane> portalPlanes, List<RectangleInt2> portalAreas, bool isCeiling)
+        {
+            for (int i = 0; i < portalPlanes.Count; ++i)
+            {
+                PortalPlane portalPlane = portalPlanes[i];
+
+                if (portalPlanes.Take(i).Any(earlier => earlier.HasSameTilt(portalPlane)))
+                    continue;
+
+                RectangleInt2 tiltArea = portalAreas[i];
+
+                for (int j = i + 1; j < portalPlanes.Count; ++j)
+                {
+                    if (portalPlanes[j].HasSameTilt(portalPlane))
+                        tiltArea = tiltArea.Union(portalAreas[j]);
+                }
+
+                var (portalVertices, normal) = GetFloorCeilingPortalQuad(room, portalPlane, tiltArea, isCeiling);
+
+                var mirror = new TombEngineMirror
+                {
+                    Room = (short)_roomRemapping[room],
+                    Plane = new Vector4(normal.X, normal.Y, normal.Z, -normal.Y * portalVertices[0].Y),
+                    ReflectLara = portal.Properties.ReflectLara,
+                    ReflectMoveables = portal.Properties.ReflectMoveables,
+                    ReflectStatics = portal.Properties.ReflectStatics,
+                    ReflectSprites = portal.Properties.ReflectSprites,
+                    ReflectLights = portal.Properties.ReflectLights
+                };
+
+                if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
+                    _mirrors.Add(mirror);
+            }
         }
 
         private void MatchDoorShades(List<TombEngineRoom> roomList, TombEngineRoom room, bool grayscale, bool flipped)

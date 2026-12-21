@@ -35,4 +35,8 @@ internal readonly record struct PortalPlane
     /// <summary>Gets the height of the plane at a grid corner, in sectors of the room.</summary>
     public int EvaluateHeight(int x, int z)
         => Height + x * SlopeX + z * SlopeZ;
+
+    /// <summary>Gets whether another plane has the same slopes, at any height.</summary>
+    public bool HasSameTilt(PortalPlane other)
+        => SlopeX == other.SlopeX && SlopeZ == other.SlopeZ;
 }
