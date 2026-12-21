@@ -100,6 +100,20 @@ mention the fallback when it materially limits repository context.
 - Remove duplication when the duplicated behavior is genuinely the same. Use a
     shared helper or service when that reduces maintenance without creating a
     vague utility layer.
+- Reuse before writing. Before adding a control, style, service, helper,
+    converter or test rig, search the suite for one that already does the job
+    and use or extend it; do not write a second version of something that
+    exists. When a change meets two copies of the same thing, pull them into
+    one shared piece in the lowest project both can reference, in its own
+    commit.
+- Unify only what truly does the same job. A small option on a shared piece is
+    fine; reshaping a piece to serve several purposes is not, when it stops
+    having one clear job, its API becomes a set of special cases, or one tool's
+    behavior bends to match another's. Then keep two clear pieces.
+- TombIDE is the reference for architecture (the messenger, the settings
+    framework, composition and services, startup and shutdown). Adopt its
+    design where it suits the tool; Tomb Editor, WadTool and TombIDE are
+    different tools, so do not force a design that does not fit.
 - Prefer modern .NET and C# APIs when they are supported by the target framework
     and preserve the existing behavior.
 - Prefer dependency injection seams for new code. Use the temporary
