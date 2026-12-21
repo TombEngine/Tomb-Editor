@@ -137,30 +137,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             public bool HasNormalMap;
         }
 
-        // ChildTextureArea is a simple enclosed relative texture area with stripped down parameters
-        // which should be the same among all children of same parent.
-        // Stripped down parameters include BumpLevel and IsForTriangle, because if these are
-        // different, it automatically means we should assign new parent for this child.
-
-        public class ChildTextureArea
-        {
-            public int TextureId;
-            public Vector2[] RelCoord;  // Relative to parent!
-            public Vector2[] AbsCoord; // Absolute
-
-            public BlendMode BlendMode;
-            public bool IsForTriangle;
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public Rectangle2 GetRect()
-            {
-                if (AbsCoord.Length == 3)
-                    return Rectangle2.FromCoordinates(AbsCoord[0], AbsCoord[1], AbsCoord[2]);
-                else
-                    return Rectangle2.FromCoordinates(AbsCoord[0], AbsCoord[1], AbsCoord[2], AbsCoord[3]);
-            }
-        }
-
         // ParentTextureArea is a texture area which contains all other texture areas which are
         // completely inside current one. Bumpmapping parameter define that parent is different,
         // hence two TextureAreas with same UV coordinates but with different BumpLevel will be 
@@ -193,8 +169,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     {
                         var delta = _area.Start - value.Start;
                         foreach (var child in Children)
-                            for (int i = 0; i < child.RelCoord.Length; i++)
-                                child.RelCoord[i] += delta;
+                            child.Shift(delta);
                     }
 
                     _area = value;
@@ -460,23 +435,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Adds texture as a child to existing parent, with recalculating coordinates to relative.
             public void AddChild(TextureArea texture, int newTextureID, bool isForTriangle, BlendMode blendMode)
             {
-                var relative = new Vector2[isForTriangle ? 3 : 4];
-                var absolute = new Vector2[isForTriangle ? 3 : 4];
-
-                for (int i = 0; i < relative.Length; i++)
-                {
-                    absolute[i] = texture.GetTexCoord(i);
-                    relative[i] = absolute[i] - Area.Start;
-                }
-
-                Children.Add(new ChildTextureArea()
-                {
-                    TextureId = newTextureID,
-                    BlendMode = texture.BlendMode,
-                    IsForTriangle = isForTriangle,
-                    RelCoord = relative,
-                    AbsCoord = absolute
-                });
+                Children.Add(ChildTextureArea.Of(texture, newTextureID, isForTriangle, Area.Start));
 
                 IndexChild(Children.Count - 1);
 
@@ -496,18 +455,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 if (childIndex != last) Children[childIndex] = Children[last];
                 Children.RemoveAt(last);
 
-                var newRel = new Vector2[child.AbsCoord.Length];
-                for (int i = 0; i < newRel.Length; i++)
-                    newRel[i] = child.AbsCoord[i] - newParent.Area.Start;
-
-                newParent.Children.Add(new ChildTextureArea
-                {
-                    TextureId = child.TextureId,
-                    BlendMode = child.BlendMode,
-                    IsForTriangle = child.IsForTriangle,
-                    RelCoord = newRel,
-                    AbsCoord = child.AbsCoord
-                });
+                newParent.Children.Add(child.RelativeTo(newParent.Area.Start));
                 newParent.IndexChild(newParent.Children.Count - 1);
                 newParent.Version++;
                 Version++;
@@ -523,19 +471,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Moves child to another parent by absolute coordinate. This is intended to work between texture sets.
             public void MoveChildWithoutRepositioning(ChildTextureArea child, ParentTextureArea newParent)
             {
-                var newAbsCoord = new Vector2[child.AbsCoord.Length];
-                for (int i = 0; i < newAbsCoord.Length; i++)
-                    newAbsCoord[i] = child.RelCoord[i] + newParent.Area.Start;
-
-                newParent.Children.Add(new ChildTextureArea()
-                {
-                    TextureId = child.TextureId,
-                    BlendMode = child.BlendMode,
-                    IsForTriangle = child.IsForTriangle,
-                    RelCoord = child.RelCoord,
-                    AbsCoord = newAbsCoord
-                });
-
+                newParent.Children.Add(child.MovedTo(newParent.Area.Start));
                 newParent.IndexChild(newParent.Children.Count - 1);
                 newParent.Version++;
             }
@@ -603,25 +539,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     var newParent = new ParentTextureArea(parent.Area, parent.Texture, parent.Destination);
 
                     foreach (var child in parent.Children)
-                    {
-                        var newChild = new ChildTextureArea()
-                        {
-                            BlendMode = child.BlendMode,
-                            IsForTriangle = child.IsForTriangle,
-                            TextureId = child.TextureId
-                        };
+                        newParent.Children.Add(child.Clone());
 
-                        newChild.RelCoord = new Vector2[child.RelCoord.Length];
-                        newChild.AbsCoord = new Vector2[child.AbsCoord.Length];
-
-                        for (int i = 0; i < child.RelCoord.Length; i++)
-                        {
-                            newChild.RelCoord[i] = child.RelCoord[i];
-                            newChild.AbsCoord[i] = child.AbsCoord[i];
-                        }
-
-                        newParent.Children.Add(newChild);
-                    }
                     result.CompiledAnimation.Add(newParent);
                 }
                 return result;
@@ -992,7 +911,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                             // Return the matched TexInfo index and the rotation needed to align UVs.
                             return new Result
                             {
-                                TexInfoIndex = child.TextureId,
+                                TexInfoIndex = child.TexInfoIndex,
                                 Rotation = (byte)rot
                             };
                         }
@@ -1026,7 +945,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                         return new Result
                         {
-                            TexInfoIndex = child.TextureId,
+                            TexInfoIndex = child.TexInfoIndex,
                             Rotation = (byte)rot
                         };
                     }
@@ -1146,22 +1065,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         // alpha.
         private void SortOutAlpha(List<ParentTextureArea> parentList)
         {
-            Parallel.For(0, parentList.Count, i =>
-            {
-                var opaqueChildren = parentList[i].Children.Where(child => child.BlendMode < BlendMode.Additive);
-                if (opaqueChildren.Count() > 0)
-                {
-                    var realBlendMode = parentList[i].Texture.Image.HasAlpha(TRVersion.Game.TombEngine,
-                        (int)parentList[i].Area.X0,
-                        (int)parentList[i].Area.Y0,
-                        (int)parentList[i].Area.Width,
-                        (int)parentList[i].Area.Height);
-
-                    if (realBlendMode != BlendMode.Normal)
-                        foreach (var children in opaqueChildren)
-                            children.BlendMode = realBlendMode;
-                }
-            });
+            Parallel.For(0, parentList.Count, i => TextureAlpha.Resolve(parentList[i].Texture, parentList[i].Area, parentList[i].Children, TRVersion.Game.TombEngine));
         }
 
         // Generates list of dummy lookup animated textures.
@@ -1202,10 +1106,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
             }
 
             // Sort and assign TexInfo indices for frames by the order they were created in reference animation
-            var orderedFrameList = refCopy.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TextureId);
+            var orderedFrameList = refCopy.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex);
             foreach (var frame in orderedFrameList)
             {
-                frame.TextureId = GetNewTextureId();
+                frame.TexInfoIndex = GetNewTextureId();
             }
 
             _actualAnimTextures.Add(refCopy);
@@ -1752,7 +1656,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				{
 					foreach (var child in parent.Children)
 					{
-						if (_objectTextures.ContainsKey(child.TextureId))
+						if (_objectTextures.ContainsKey(child.TexInfoIndex))
 							continue;
 
 						var newObjectTexture = new ObjectTexture(parent, child, maxSize);
@@ -1769,10 +1673,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 							(!child.IsForTriangle && (newObjectTexture.TexCoord[3].X < 0 || newObjectTexture.TexCoord[3].Y < 0)))
 						{
 							_progressReporter.ReportWarn(
-								"Compiled TexInfo " + child.TextureId + " is broken, coordinates are invalid.");
+								"Compiled TexInfo " + child.TexInfoIndex + " is broken, coordinates are invalid.");
 						}
 #endif
-						_objectTextures.Add(child.TextureId, newObjectTexture);
+						_objectTextures.Add(child.TexInfoIndex, newObjectTexture);
 					}
 				}
 			}
@@ -1790,8 +1694,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 				{
 					foreach (var child in parent.Children)
 					{
-						if (!_objectTextures.ContainsKey(child.TextureId))
-							_objectTextures.Add(child.TextureId, new ObjectTexture(parent, child, maxSize));
+						if (!_objectTextures.ContainsKey(child.TexInfoIndex))
+							_objectTextures.Add(child.TexInfoIndex, new ObjectTexture(parent, child, maxSize));
 					}
 				}
 			}
@@ -1811,9 +1715,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             foreach (var compiledAnimatedTexture in _actualAnimTextures)
             {
                 var list = new List<int>();
-                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TextureId).ToList();
+                var orderedFrameList = compiledAnimatedTexture.CompiledAnimation.SelectMany(x => x.Children).OrderBy(c => c.TexInfoIndex).ToList();
                 foreach (var frame in orderedFrameList)
-                    list.Add(frame.TextureId);
+                    list.Add(frame.TexInfoIndex);
 
                 _animTextureIndices.Add(list);
             }
