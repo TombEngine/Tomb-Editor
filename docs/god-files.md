@@ -573,3 +573,14 @@ the lines of all of them.
 | Method | Line | Lines | Callers | Slices | UI | Wrapped by |
 |---|---|---|---|---|---|---|
 | `SwitchToolOrdered` | 5978 | 52 | 14 / 0 / 0 | D | - | - |
+
+## 9. WadTool
+
+WadTool has the same shape on a smaller scale. These are left for a later pass that reuses the patterns above (services
+per area, command groups, the ratchet tests):
+
+- `WadTool/WadToolClass.cs` (about 420 lines): the WadTool counterpart of `Editor`, an ambient object used about 190
+  times.
+- `WadTool/WadActions.cs` (about 1170 lines): the counterpart of `EditorActions.cs`.
+- `WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs` (about 1550 lines): the largest view model of the
+  suite; split by responsibility, not by line count.
