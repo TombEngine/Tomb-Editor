@@ -5,7 +5,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData.Compilers.TexturePacking;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Utils.ImageQuantizer;
 using TombLib.Wad;

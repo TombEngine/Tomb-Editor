@@ -11,7 +11,6 @@ using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;

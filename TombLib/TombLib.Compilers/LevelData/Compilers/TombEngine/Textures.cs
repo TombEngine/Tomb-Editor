@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using TombLib.IO;
 using TombLib.LevelData.Compilers.TexturePacking;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
