@@ -1100,3 +1100,21 @@ do not regenerate any.
   close; the wad is marked unsaved. Close without a change; it is not.
 - Selection menu: the conversions run on the objects selected in the destination tree and are unavailable while the
   main selection is in the source tree; Delete and copy from the source take the selected objects.
+
+## Agent gaps of WadTool and TombIDE (AG-GAPS-5)
+- NOTES-AG-GAPS-5.md, "Check on Windows". New commands: `wad.validate` (WadTool), `files.read` (Scripting Studio
+  bridge) and `levels.setStartupFile` (projects bridge, off by default in Auto); `wad.new` takes only one of TR1, TR2,
+  TR3, TR4, TR5 or TombEngine as its game version; the Animation Fixer reads its conditions from `WadAnimationRules`.
+- Run `WadTool.Tests` `WadToolValidateCommandTests`, `CommandNamesTests`, `WadToolCommandTests`,
+  `WadToolAgentBridgeTests` (the `AgentCommands` golden has `wad.validate`), `WadToolAnimationDetailTests` and
+  `WadToolAgentEndToEndTests`.
+- Run `TombIDE.ScriptingStudio.Tests` `Agent/AgentFileCommandsTests` (the three `files.read` tests),
+  `Agent/AgentBridgeTests` and `Agent/StudioAgentEndToEndTests` (the list of the studio has `files.read`).
+- Run `TombIDE.Tests` `Agent/LevelCommandsTests` (`TheStartupFileOfALevelIsAPrj2FileOfItsFolder_OrNoneForTheFileWrittenLast`)
+  and `Hosting/ProjectAgentBridgeTests`.
+- By hand in WadTool (Debug): Tools > Animation Fixer on a moveable with a broken next animation, end frame and state
+  change; each check box fixes what it did before.
+- By hand with an agent: `wad.validate` on a wad with a known broken animation lists it with its animation index;
+  `files.read` on a script with unsaved typing answers the typing (`isUnsaved` true) and opens no tab; and
+  `levels.setStartupFile` on a level with two `.prj2` files changes the file in the level details of the Level Manager
+  at once, and `levels.build` builds that file.
