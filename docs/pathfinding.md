@@ -189,8 +189,8 @@ Not engine disagreements, but places where the generator does not do what the le
 goldens pin the output; each is a candidate fix.
 
 1. **Ghost blocks are read as heights, not offsets.** The floor data adds a ghost block's corners to the sector's floor
-   and only for a valid ghost block (`FloorData.cs:845-851`, `TombEngine/FloorData.cs:413-419`). The generator takes the
-   ghost block's corners as the floor and its ceiling as the ceiling, valid or not
+   and only for a valid ghost block (`Collision/RoomSectorShape.cs:50-56`, which both compilers read). The generator
+   takes the ghost block's corners as the floor and its ceiling as the ceiling, valid or not
    (`Pathfinding/PathfindingGenerator.cs:413` and `:421`). The goldens do not show it because their ghost blocks stand
    on a floor at height 0.
 2. **Classic water depth mixes frames.** The classic test of a water surface takes the ceiling with the room's height
@@ -230,4 +230,4 @@ generator did, with golden tests first.
 | Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | `LevelCompilerClassicTR.cs:375-439` | `TombEngine/LevelCompilerTombEngine.cs:356-420` | room list and portal list used |
 | Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:187-363` | `TombEngine/LevelCompilerTombEngine.cs:167-344` | output structures |
 | Footstep sounds (`GetTextureSound`) | `Textures.cs:56-80` | `TombEngine/Textures.cs:20-44` | small |
-| Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | large: units, triangles, materials |
+| Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | the sector reading is shared (`Collision/RoomSectorShape.cs`); the encoders stay per engine: units, triangles, materials |
