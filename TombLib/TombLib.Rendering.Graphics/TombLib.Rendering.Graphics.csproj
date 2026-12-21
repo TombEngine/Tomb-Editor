@@ -6,21 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
-    <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Remove="Backends/Dx11/**/*.cs;Backends/OpenGL/**/*.cs" />
-  </ItemGroup>
-  <ItemGroup>
+    <Compile Remove="Backends/**/*.cs" />
     <ShaderSource Include="Shaders/*.hlsl" />
-    <EmbeddedResource Include="@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
-      <WithCulture>false</WithCulture>
-      <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
   </ItemGroup>
-
   <!-- Regenerate the embedded binaries with the Vulkan SDK using dotnet build -t:CompileShaders. -->
   <Target Name="CompileShaders">
     <PropertyGroup>

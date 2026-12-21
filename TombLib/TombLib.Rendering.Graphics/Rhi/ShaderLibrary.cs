@@ -23,7 +23,7 @@ public static class ShaderLibrary
         string prefix = $"Shaders.{name}.{suffix}.";
         return new ShaderBytecode(stage,
             new Lazy<byte[]>(() => Read(Assembly.Load("TombLib.Rendering.Graphics.DX11"), prefix + "dxbc")),
-            new Lazy<byte[]>(() => Read(typeof(ShaderLibrary).Assembly, prefix + "spv")),
+            new Lazy<byte[]>(() => Read(Assembly.Load("TombLib.Rendering.Graphics.Vulkan"), prefix + "spv")),
             new Lazy<string>(() => Encoding.UTF8.GetString(Read(Assembly.Load("TombLib.Rendering.Graphics.OpenGL"), prefix + "glsl"))),
             $"{suffix}_main");
     }

@@ -236,7 +236,8 @@ public readonly struct ShaderBytecode
 // once at creation; SetPipeline at draw time is a single state swap.
 public sealed class PipelineDesc
 {
-    internal PipelineDesc Snapshot()
+    /// <summary>Copies mutable layout arrays for backends that defer pipeline compilation.</summary>
+    public PipelineDesc Snapshot()
     {
         var copy = (PipelineDesc)MemberwiseClone();
         copy.VertexAttributes = [.. VertexAttributes];

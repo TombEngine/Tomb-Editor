@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TombLib.Rendering.Graphics.Backends.Vulkan</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TombLib.Rendering.Graphics/TombLib.Rendering.Graphics.csproj" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
+    <Compile Include="../TombLib.Rendering.Graphics/Backends/Vulkan/*.cs" Link="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../TombLib.Rendering.Graphics/Shaders/*.spv">
+      <WithCulture>false</WithCulture>
+      <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
