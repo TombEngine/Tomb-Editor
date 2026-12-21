@@ -35,12 +35,13 @@ public class TextureTransferTests
             const int stride = 8 * 8 * 4;
             var pixels = new byte[count * stride];
 
-            for (int batch = 0; batch < 2; batch++)
+            for (int batch = 0; batch < 3; batch++)
             {
                 surface.DrawBatch(Vector4.Zero, count, (commands, index) =>
                 {
                     int slot = (index + batch) % 2;
-                    renderer.RenderSprite(commands, sprites[slot], 8, 8, slot);
+                    // Only the middle batch reuses two views. The others span multiple pools.
+                    renderer.RenderSprite(commands, sprites[slot], 8, 8, batch == 1 ? slot : index);
                 }, pixels);
 
                 for (int i = 0; i < count; i++)

@@ -81,6 +81,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     private const int SetsPerPool = 1024;
     private readonly List<DescriptorPool> _descriptorPools = [];
     private int _descriptorSetCount;
+    internal readonly Dictionary<VkCommandList.DescriptorKey, DescriptorSet> FrameDescriptors = [];
 
     internal bool           FrameRecording;   // true between BeginCommandList and Submit
 
@@ -1136,6 +1137,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
         CheckResult(Api.ResetCommandBuffer(FrameCmd, 0), "vkResetCommandBuffer");
         _descriptorSetCount = 0;
+        FrameDescriptors.Clear();
         var beginInfo = new CommandBufferBeginInfo
         {
             SType = StructureType.CommandBufferBeginInfo,
