@@ -167,7 +167,7 @@ public sealed record TriggerDetails(
 /// <param name="GlideOut">Whether the camera glides out.</param>
 public sealed record CameraDetails(
     [property: Description("The mode of the camera: default, locked or sniper.")] CameraInstanceMode Mode,
-    [property: Description("The move timer of the camera, in the units of the game (0 to 255).")] int MoveTimer,
+    [property: Description("The move timer of the camera, in the units of the game (0 to 31).")] int MoveTimer,
     [property: Description("Whether the camera glides back to Lara when it ends.")] bool GlideOut);
 
 /// <summary>What a flyby camera holds.</summary>

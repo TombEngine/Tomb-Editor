@@ -2894,7 +2894,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 | `trigger.codeBits` | integer | The five activation code bits as a number from 0 to 31 (bit 0 is the first switch). |
 | `camera` | object or null | The mode and timer of a camera; otherwise null. |
 | `camera.mode` | one of: default, locked, sniper | The mode of the camera: default, locked or sniper. |
-| `camera.moveTimer` | integer | The move timer of the camera, in the units of the game (0 to 255). |
+| `camera.moveTimer` | integer | The move timer of the camera, in the units of the game (0 to 31). |
 | `camera.glideOut` | boolean | Whether the camera glides back to Lara when it ends. |
 | `flyby` | object or null | The sequence, number, timer, speed and field of view of a flyby camera; otherwise null. |
 | `flyby.sequence` | integer | The number of the flyby sequence. |
@@ -5806,7 +5806,7 @@ Changes a camera: its mode (default; locked from TR4; sniper in TR5 only), its m
 | `fingerprint` | string | The fingerprint of the object list of its room, for the next command. |
 | `values` | object | The mode, the move timer and the glide out of the camera after the change. |
 | `values.mode` | one of: default, locked, sniper | The mode of the camera: default, locked or sniper. |
-| `values.moveTimer` | integer | The move timer of the camera, in the units of the game (0 to 255). |
+| `values.moveTimer` | integer | The move timer of the camera, in the units of the game (0 to 31). |
 | `values.glideOut` | boolean | Whether the camera glides back to Lara when it ends. |
 | `modes` | array of (one of: default, locked, sniper) | The modes that a camera can have in the game version of the level. |
 | `changed` | array of string | The names of what changed (mode, moveTimer, glideOut); empty when the camera already had the values given, and then no undo step was made. |
