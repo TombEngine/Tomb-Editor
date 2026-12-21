@@ -123,10 +123,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
             else if (wadObject is ImportedGeometry geo)
             {
-                if (geo.DirectXModel != null)
+                if (geo.LoadedModel != null)
                 {
                     // HACK: Invert Y axis of the bounding box.
-                    var result = geo.DirectXModel.BoundingBox;
+                    var result = geo.LoadedModel.BoundingBox;
                     var min = result.Maximum.Y;
                     result.Maximum.Y = result.Minimum.Y;
                     result.Minimum.Y = min;

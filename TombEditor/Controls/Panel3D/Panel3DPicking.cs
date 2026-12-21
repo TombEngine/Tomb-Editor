@@ -112,7 +112,7 @@ namespace TombEditor.Controls.Panel3D
                         if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
                             continue;
 
-                        if (geometry.Hidden || geometry.Model?.DirectXModel is not { Meshes.Count: > 0 } model)
+                        if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
                         {
                             result = TryPickServiceObject(instance, ray, result, projection);
                             continue;

@@ -1089,7 +1089,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         if (_cache.TryGetValue(obj, out var existing))
         {
-            if (obj is not ImportedGeometry imported || ReferenceEquals(imported.DirectXModel, existing.ImportedModel))
+            if (obj is not ImportedGeometry imported || ReferenceEquals(imported.LoadedModel, existing.ImportedModel))
                 return existing;
 
             _cache.Remove(obj);
@@ -1163,14 +1163,14 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             Ranges = [.. ranges],
             Vb          = vb,
             VertexCount = verts.Count,
-            ImportedModel = (obj as ImportedGeometry)?.DirectXModel,
+            ImportedModel = (obj as ImportedGeometry)?.LoadedModel,
             Bounds      = boundsInit ? bounds : new BoundingBox(Vector3.Zero, Vector3.Zero),
         };
     }
 
     private void BuildImported(ImportedGeometry imp, List<ObjectVertex> verts, Action<Vector3> trackBounds, int material)
     {
-        var model = imp.DirectXModel;
+        var model = imp.LoadedModel;
         if (model?.Meshes is null)
             return;
 

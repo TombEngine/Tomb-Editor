@@ -627,10 +627,10 @@ namespace TombLib.LevelData.Compilers
 
                 foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
                 {
-                    if (geometry.Model?.DirectXModel == null)
+                    if (geometry.Model?.LoadedModel == null)
                         continue;
 
-                    var meshes = geometry.Model.DirectXModel.Meshes;
+                    var meshes = geometry.Model.LoadedModel.Meshes;
                     var worldTransform = geometry.RotationMatrix *
                                          Matrix4x4.CreateScale(geometry.Scale) *
                                          Matrix4x4.CreateTranslation(geometry.Position);

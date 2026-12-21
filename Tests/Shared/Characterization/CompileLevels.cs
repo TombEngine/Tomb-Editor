@@ -314,7 +314,7 @@ public static class CompileLevels
             folder.Delete(true);
         }
 
-        if (mapped.DirectXModel is null || unmapped.DirectXModel is null)
+        if (mapped.LoadedModel is null || unmapped.LoadedModel is null)
             throw new InvalidOperationException("The imported model of the compile level did not load: " + (mapped.LoadException ?? unmapped.LoadException));
 
         hall.Room.Properties.AmbientLight = new Vector3(0.3f, 0.3f, 0.35f);

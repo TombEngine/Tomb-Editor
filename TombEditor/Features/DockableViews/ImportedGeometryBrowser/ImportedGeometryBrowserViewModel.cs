@@ -129,7 +129,7 @@ public partial class ImportedGeometryBrowserViewModel : ObservableObject
 
             var gameVersion = settings.GameVersion;
             foreach (var geo in settings.ImportedGeometries
-                .Where(g => g.LoadException is null && g.DirectXModel is not null))
+                .Where(g => g.LoadException is null && g.LoadedModel is not null))
             {
                 Geometries.Add(new ImportedGeometryItem(geo, gameVersion));
             }

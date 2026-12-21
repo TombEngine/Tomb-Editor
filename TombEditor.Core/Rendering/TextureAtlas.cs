@@ -168,8 +168,8 @@ public sealed class TextureAtlas : IDisposable
         if (level.Settings?.ImportedGeometries != null)
             foreach (var ig in level.Settings.ImportedGeometries)
             {
-                if (ig?.DirectXModel?.Meshes == null) continue;
-                foreach (var mesh in ig.DirectXModel.Meshes)
+                if (ig?.LoadedModel?.Meshes == null) continue;
+                foreach (var mesh in ig.LoadedModel.Meshes)
                     foreach (var submesh in mesh.Submeshes.Values)
                         if (submesh.Material?.Texture is { IsAvailable: true } texture && texture.Image.Width > 0 && texture.Image.Height > 0)
                             regionSet.Add(new TexRegion(texture, 0, 0, texture.Image.Width, texture.Image.Height, Repeat: true));
