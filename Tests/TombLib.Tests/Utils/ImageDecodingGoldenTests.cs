@@ -47,8 +47,8 @@ public class ImageDecodingGoldenTests
         VerifyForPlatform("Platform", ImageCorpus.Dump(files, ImageC.FromStream));
     }
 
-    // The default font, sky and TR5 extra textures of a level come from embedded PNG files through System.Drawing bitmaps. A decoder that reads the
-    // same bytes without System.Drawing has to give these pixels, so the dump has both paths.
+    // The default font, sky and TR5 extra textures of a level come from embedded PNG files through the managed texture decoder. Reading the same bytes
+    // with the decoder of a platform must give these pixels too, so the dump has both paths.
     [TestMethod]
     public void TheEmbeddedTexturesDecodeToThePixelsOfThePlatformGolden()
     {

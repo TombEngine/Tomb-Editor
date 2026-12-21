@@ -597,7 +597,7 @@ namespace TombLib.LevelData
         {
             if (string.IsNullOrEmpty(path))
             {
-                return ImageC.FromSystemDrawingImage(ResourcesC.ResourcesC.Font_pc);
+                return ResourcesC.ResourcesC.LoadFontPage();
             }
 
             return LoadRawExtraTexture(path);
@@ -607,7 +607,7 @@ namespace TombLib.LevelData
         {
             if (string.IsNullOrEmpty(path))
             {
-                return ImageC.FromSystemDrawingImage(ResourcesC.ResourcesC.pcsky_raw);
+                return ResourcesC.ResourcesC.LoadSkyPage();
             }
 
             return LoadRawExtraTexture(path);
@@ -617,7 +617,7 @@ namespace TombLib.LevelData
         {
             if (string.IsNullOrEmpty(path))
             {
-                return ImageC.FromSystemDrawingImage(ResourcesC.ResourcesC.Extra_Tr5_pc);
+                return ResourcesC.ResourcesC.LoadTr5ExtraPage();
             }
 
             return LoadRawExtraTexture(path);

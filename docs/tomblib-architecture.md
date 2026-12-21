@@ -351,6 +351,13 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 | S15 | **Imported geometry without SharpDX in the model.** Today `ImportedGeometry.DirectXModel` is both the GPU model and the CPU mesh data the compilers read (`Rooms.cs`, `TombEngine/Rooms.cs`), and `Update` returns early when `ImportedGeometry.Device` is null, so a headless compile skips imported geometry. Proposal: an interface in LevelData (`IImportedGeometryModel`: meshes with vertices, indices and materials, bounding box, triangle count) plus a factory delegate that `DeviceManager` sets where it sets `Device` today; the SharpDX `Model`/`ImportedGeometryMesh` and the `DirectXTexture` part move to `TombLib` and implement it. With the factory unset the behavior equals `Device == null` today. `DirectXModel` has 32 references (TombLib 17, TombEditor 12, Rendering 3), `DirectXTexture` 10. | `ImportedGeometry.cs` + consumers | lean | **high**: rendering, picking and compile of imported geometry; needs a Windows smoke test |
 | S16 | `ResourcesC` returns `ImageC` decoded through `ImageC.FromStream` instead of a GDI+ `Bitmap` (LevelSettings converts the bitmap to `ImageC` today; `DeviceManager` uses the font bytes only) | 2 files | Linux use of LevelSettings defaults | low on Windows (same decoder); needs the codec golden |
 
+**Done (TL-20):** S10 and S11 needed no content change: the Vulkan renderer took the device code out of `Material` (it
+has no `SetStates`) and `IRenderableObject` has no members, and the layering map already places both in Core; they move
+with TL-22. S16: `ResourcesC.LoadFontPage`, `LoadSkyPage` and `LoadTr5ExtraPage` decode the embedded PNG with the
+managed texture decoder (`ImageC.DecodeTexture`, the same pixels on every platform) into a new `ImageC` on each call, so
+the level settings defaults need no System.Drawing. The pages state no gamma and their transparent pixels are black, so
+the pixels equal the GDI+ ones; the G7 goldens are unchanged.
+
 ### 4.5 Guards
 
 - A layering test (lane TL-00) keeps the map honest while the agent waves add code.
@@ -576,6 +583,7 @@ G6 needs no lane (AG-29). G8 is part of TL-22.
   `LevelData/Compilers/RoomGeometryStatistics.cs`.
 - Risk: low. Check: B, T-all goldens unchanged.
 - Depends on: TL-03, TL-11 to TL-13, TL-14.
+- Status: done (section 4.4).
 
 #### TL-21. Imported geometry seam (S15)
 

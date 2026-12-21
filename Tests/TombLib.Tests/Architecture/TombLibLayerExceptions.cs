@@ -57,7 +57,6 @@ internal static class TombLibLayerExceptions
     [
         new(PlatformApi.SystemDrawing, "Decodes and encodes images through GDI+.", "Utils/ImageC.cs"),
         new(PlatformApi.SystemDrawing, "The octree quantizer reads pixels through GDI+ bitmaps.", "Utils/ImageQuantizer.cs"),
-        new(PlatformApi.SystemDrawing, "The embedded images are decoded to GDI+ bitmaps.", "ResourcesC/ResourcesC.cs"),
         new(PlatformApi.SystemDrawing, "The TR1 to TR3 palette is quantized through a bitmap.", "LevelData/Compilers/Textures.cs"),
         new(PlatformApi.SystemDrawing, "Animated UV textures are resampled with GDI+ bicubic filtering, which compiled levels depend on byte for byte.",
             "LevelData/Compilers/Util/TexInfoManager.cs"),
