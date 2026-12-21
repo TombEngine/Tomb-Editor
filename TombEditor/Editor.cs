@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.FileWatching;
+using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Services;
 using TombEditor.Sessions;
@@ -862,16 +863,12 @@ namespace TombEditor
             RaiseEvent(new SelectedLevelTextureChangedSetEvent { Texture = texture });
         }
 
-        // Send message
+        // A message for the user, raised from the notifications (see Editor.Forwarding.cs); an empty message removes the one that is shown.
         public class MessageEvent : IEditorEvent
         {
             public bool ForceInMainWindow { get; internal set; }
             public string Message { get; internal set; }
             public PopupType Type { get; internal set; }
-        }
-        public void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false)
-        {
-            RaiseEvent(new MessageEvent { Message = message, Type = type, ForceInMainWindow = force });
         }
 
         // Init / quit editor events
@@ -1149,7 +1146,7 @@ namespace TombEditor
             if (_pendingBackgroundResourceChanges == 0)
                 return true;
 
-            SendMessage("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            _notifications.Notify("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
             return false;
         }
 
@@ -1307,7 +1304,7 @@ namespace TombEditor
             {
                 var @event = (ModeChangedEvent)obj;
                 if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
-                    SendMessage();
+                    _notifications.Clear();
                 if (Configuration.UI_DiscardSelectionOnModeSwitch)
                     Sectors.Clear();
 
@@ -1671,20 +1668,23 @@ namespace TombEditor
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
-        // The level session host holds the level and the state of the level; the messenger carries the changes of that state. The program passes the ones of its container, and an
-        // editor made without them (tests, tools) makes a small container of its own.
+        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, and the notifications post the messages for the user
+        // on it. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small container of its own.
         private readonly ILevelSessionHost _sessions;
         private readonly IMessenger _messenger;
+        private readonly INotificationService _notifications;
 
         public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level)
             : this(synchronizationContext, configuration, level, CreateOwnServices())
         { }
 
         private Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, IServiceProvider ownServices)
-            : this(synchronizationContext, configuration, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>())
+            : this(synchronizationContext, configuration, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>(),
+                ownServices.GetRequiredService<INotificationService>())
         { }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, ILevelSessionHost sessions, IMessenger messenger)
+        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, ILevelSessionHost sessions, IMessenger messenger,
+            INotificationService notifications)
         {
 
             if (synchronizationContext == null)
@@ -1693,7 +1693,8 @@ namespace TombEditor
             SynchronizationContext = synchronizationContext;
             _sessions = sessions;
             _messenger = messenger;
-            RegisterSessionMessages();
+            _notifications = notifications;
+            RegisterServiceMessages();
             Configuration = configuration;
             SectorColoringManager = new SectorColoringManager(this);
             UndoManager = new EditorUndoManager(this, configuration.Editor_UndoDepth);
@@ -1723,14 +1724,14 @@ namespace TombEditor
             _messenger.UnregisterAll(this);
         }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ILevelSessionHost sessions, IMessenger messenger)
-            : this(synchronizationContext, configuration, Level.CreateSimpleLevel(configuration.Editor_DefaultProjectGameVersion), sessions, messenger)
+        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ILevelSessionHost sessions, IMessenger messenger, INotificationService notifications)
+            : this(synchronizationContext, configuration, Level.CreateSimpleLevel(configuration.Editor_DefaultProjectGameVersion), sessions, messenger, notifications)
         { }
 
         // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no
         // resource besides the session.
         private static ServiceProvider CreateOwnServices()
-            => new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            => new ServiceCollection().AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         public static Editor Instance;
 

@@ -3,14 +3,17 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombLib.Utils;
 
 namespace TombEditor;
 
-// The state that moved out of the editor into the services of the level session. The members here forward to the service of the current session for the callers that still
-// reach the state through the editor, and the messages of the services are raised again as the events of EditorEventRaised for the subscribers that listen there. A message
-// type is only ever raised from the messenger to the events here, never the other way, so no change comes back as an echo.
+// The state and the notices that moved out of the editor into services: the ones of the level session and the notifications of the program. The members here forward to the
+// service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are raised again as the
+// events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change
+// comes back as an echo.
 public partial class Editor
 {
     private ISectorSelectionService? _sectors;
@@ -35,7 +38,19 @@ public partial class Editor
     private ISectorSelectionService Sectors
         => _sectors ?? throw new InvalidOperationException("The editor has no level yet.");
 
-    private void RegisterSessionMessages()
+    /// <summary>Shows the user a message in a popup, which is no dialog, through <see cref="INotificationService"/>.</summary>
+    /// <param name="message">The text, or an empty text to remove the message that is shown.</param>
+    /// <param name="type">The kind of the message.</param>
+    /// <param name="force">Whether the message is shown in the main window even when another window is active.</param>
+    public void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false)
+    {
+        if (string.IsNullOrEmpty(message))
+            _notifications.Clear();
+        else
+            _notifications.Notify(message, type, force);
+    }
+
+    private void RegisterServiceMessages()
     {
         _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message)
             => editor._sectors = message.Current.Services.GetRequiredService<ISectorSelectionService>());
@@ -45,6 +60,12 @@ public partial class Editor
 
         _messenger.Register<Editor, SectorHighlightChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new HighlightedSectorChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, NotificationPostedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }));
+
+        _messenger.Register<Editor, NotificationsClearedMessage>(this, static (editor, _)
+            => editor.RaiseBridgedEvent(new MessageEvent { Message = string.Empty, Type = PopupType.None }));
 
         // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the service of that
         // session now.

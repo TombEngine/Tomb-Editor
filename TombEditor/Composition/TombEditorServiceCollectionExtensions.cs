@@ -80,8 +80,9 @@ public static class TombEditorServiceCollectionExtensions
     /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
     /// </para>
     /// <para>
-    /// The messenger and the level session host (<c>AddTombEditorMessenger</c> and <c>AddLevelSessionServices</c> of <c>TombEditor.Core</c>) are what the program gives the editor when it
-    /// creates it; the editor opens a session for each level, and the state of a level (the sector selection) is made in the scope of that session, never in the root.
+    /// The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
+    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the sector selection) is
+    /// made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// </para>
     /// <para>
     /// The focus probe is registered before <c>AddWorkbenchWpf</c>, which keeps what is there (see <see cref="TombEditorEditingFocus"/>). Every command is declared Global (see
@@ -116,8 +117,9 @@ public static class TombEditorServiceCollectionExtensions
 
         services.AddSingleton(getEditor is null ? new EditorAccessor() : new EditorAccessor(getEditor));
 
-        // The messenger and the level session host, which the editor takes when the program creates it, and the state of a level, which each session makes for itself.
+        // The messenger, the notifications and the level session host, which the editor takes when the program creates it, and the state of a level, which each session makes for itself.
         services.AddTombEditorMessenger();
+        services.AddTombEditorNotifications();
         services.AddLevelSessionServices();
 
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();

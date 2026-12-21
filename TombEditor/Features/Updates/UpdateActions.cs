@@ -5,6 +5,7 @@ using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
 using System.Threading.Tasks;
+using TombEditor.Notifications;
 using TombLib.Services;
 using TombLib.Updates;
 using TombLib.Utils;
@@ -28,10 +29,10 @@ public static class UpdateActions
     /// Runs the check, and the update when the user agrees. A failure is shown to the user, never thrown.
     /// </summary>
     /// <param name="owner">The main window.</param>
-    /// <param name="editor">The editor, which shows the progress in its status messages.</param>
+    /// <param name="notifications">Shows the progress to the user.</param>
     /// <param name="closeForUpdate">Closes the main window without asking again, after the user saved or discarded the work.</param>
     /// <returns>The check.</returns>
-    public static async Task CheckForUpdatesAsync(IWindowOwner owner, Editor editor, Action closeForUpdate)
+    public static async Task CheckForUpdatesAsync(IWindowOwner owner, INotificationService notifications, Action closeForUpdate)
     {
         if (s_running)
             return;
@@ -40,7 +41,7 @@ public static class UpdateActions
 
         try
         {
-            await RunAsync(owner, editor, closeForUpdate);
+            await RunAsync(owner, notifications, closeForUpdate);
         }
         catch (Exception exception)
         {
@@ -54,7 +55,7 @@ public static class UpdateActions
         }
     }
 
-    private static async Task RunAsync(IWindowOwner owner, Editor editor, Action closeForUpdate)
+    private static async Task RunAsync(IWindowOwner owner, INotificationService notifications, Action closeForUpdate)
     {
         var updater = new SuiteUpdater();
         SuiteUpdateCheck check = await updater.CheckAsync();
@@ -85,7 +86,7 @@ public static class UpdateActions
             return;
         }
 
-        editor.SendMessage("Downloading Tomb Editor " + check.NewVersion + "...", PopupType.Info);
+        notifications.Notify("Downloading Tomb Editor " + check.NewVersion + "...", PopupType.Info);
         await updater.DownloadAsync(check.Update);
 
         // The own work first: a cancel here leaves the other tools open.

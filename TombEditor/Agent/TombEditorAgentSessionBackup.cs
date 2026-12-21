@@ -2,7 +2,7 @@
 
 using NLog;
 using System;
-using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
 
@@ -27,7 +27,7 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
 
     private readonly TombEditorAgentSession _session;
     private readonly LevelAgentBackup _backup;
-    private readonly EditorAccessor _editor;
+    private readonly INotificationService _notifications;
     private readonly ILocalizationService _text;
 
     private bool _isBackedUp;
@@ -35,13 +35,13 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
     /// <summary>Initializes a new instance of the <see cref="TombEditorAgentSessionBackup"/> class.</summary>
     /// <param name="session">Tells when an agent session starts and ends.</param>
     /// <param name="backup">Writes the backup of the level.</param>
-    /// <param name="editor">Gives the editor that tells the user of a failed backup.</param>
+    /// <param name="notifications">Tells the user of a failed backup.</param>
     /// <param name="text">The texts of the program.</param>
-    public TombEditorAgentSessionBackup(TombEditorAgentSession session, LevelAgentBackup backup, EditorAccessor editor, ILocalizationService text)
+    public TombEditorAgentSessionBackup(TombEditorAgentSession session, LevelAgentBackup backup, INotificationService notifications, ILocalizationService text)
     {
         _session = session;
         _backup = backup;
-        _editor = editor;
+        _notifications = notifications;
         _text = text;
 
         _session.Started += HandleStarted;
@@ -65,7 +65,7 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
         {
             // The backup is a courtesy copy: whatever stops it, the agent goes on and the user is warned.
             s_logger.Warn(exception, "The backup of the level for the agent session could not be saved.");
-            _editor.Current.SendMessage(_text.Format("~TombEditor.Agent.BackupFailed", exception.Message), PopupType.Warning);
+            _notifications.Notify(_text.Format("~TombEditor.Agent.BackupFailed", exception.Message), PopupType.Warning);
         }
     }
 

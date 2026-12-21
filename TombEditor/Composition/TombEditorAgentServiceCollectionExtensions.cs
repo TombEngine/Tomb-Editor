@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Windows.Interop;
 using TombEditor.Agent;
+using TombEditor.Notifications;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
@@ -83,7 +84,7 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
             provider.GetRequiredService<LevelAgentBackup>(),
-            provider.GetRequiredService<EditorAccessor>(),
+            provider.GetRequiredService<INotificationService>(),
             provider.GetRequiredService<ILocalizationService>()));
 
         // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.

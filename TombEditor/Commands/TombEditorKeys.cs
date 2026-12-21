@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
@@ -120,12 +121,7 @@ public static class TombEditorKeys
         }
     }
 
-    // A message in the area of the editor that does not stop the user; with no editor yet there is nobody to tell, and the log has it.
+    // A message in the area of the editor that does not stop the user; with no main window yet nothing shows it, and the log has it.
     private static void Notify(IServiceProvider provider, string message, PopupType type)
-    {
-        var accessor = provider.GetService<EditorAccessor>();
-
-        if (accessor is { IsAvailable: true })
-            accessor.Current.SendMessage(message, type);
-    }
+        => provider.GetRequiredService<INotificationService>().Notify(message, type);
 }

@@ -2,18 +2,20 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TombEditor.Composition;
+using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The sector selection, which the level session holds, as the editor still shows it to its callers: the members of the editor forward to the service of the current session,
-/// and the changes reach the subscribers of the legacy events as they did when the editor held the selection itself.
+/// The sector selection, which the level session holds, and the notifications, which the program holds, as the editor still shows them to its callers: the members of the editor
+/// forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -130,7 +132,69 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(0, rig.Events.OfType<Editor.SelectedSectorsChangedEvent>().Count());
     }
 
-    // An editor over the session host and the messenger of a container, as the program makes it, with the background work of the editor turned off.
+    [TestMethod]
+    public void AMessageSentThroughTheEditorIsPostedOnce_AndRaisesTheLegacyEventOnce()
+    {
+        using var rig = new Rig();
+        List<NotificationPostedMessage> posted = rig.Record<NotificationPostedMessage>();
+
+        rig.Editor.SendMessage("Select a camera first.", PopupType.Warning, force: true);
+
+        Editor.MessageEvent[] raised = [.. rig.Events.OfType<Editor.MessageEvent>()];
+
+        CollectionAssert.AreEqual(new[] { new NotificationPostedMessage("Select a camera first.", PopupType.Warning, true) }, posted);
+        Assert.AreEqual(1, raised.Length);
+        Assert.AreEqual("Select a camera first.", raised[0].Message);
+        Assert.AreEqual(PopupType.Warning, raised[0].Type);
+        Assert.IsTrue(raised[0].ForceInMainWindow);
+    }
+
+    [TestMethod]
+    public void AMessagePostedOnTheServiceReachesTheLegacySubscribers_EveryTime()
+    {
+        using var rig = new Rig();
+
+        rig.Notifications.Notify("Copied.", PopupType.Info);
+        rig.Notifications.Notify("Copied.", PopupType.Info);
+
+        Editor.MessageEvent[] raised = [.. rig.Events.OfType<Editor.MessageEvent>()];
+
+        Assert.AreEqual(2, raised.Length, "The same text again is shown again.");
+        Assert.IsTrue(raised.All(static message => message is { Message: "Copied.", Type: PopupType.Info, ForceInMainWindow: false }));
+    }
+
+    [TestMethod]
+    public void AnEmptyMessageClearsTheOneThatIsShown_AsTheLegacyEventWithNoText()
+    {
+        using var rig = new Rig();
+        List<NotificationsClearedMessage> cleared = rig.Record<NotificationsClearedMessage>();
+        List<NotificationPostedMessage> posted = rig.Record<NotificationPostedMessage>();
+
+        rig.Editor.SendMessage();
+
+        Assert.AreEqual(1, cleared.Count);
+        Assert.AreEqual(0, posted.Count);
+        Assert.AreEqual(string.Empty, rig.Events.OfType<Editor.MessageEvent>().Single().Message);
+    }
+
+    [TestMethod]
+    [DataRow(EditorMode.Geometry, EditorMode.Map2D, true)]
+    [DataRow(EditorMode.Map2D, EditorMode.FaceEdit, true)]
+    [DataRow(EditorMode.Geometry, EditorMode.FaceEdit, false)]
+    public void SwitchingBetweenTheMapAndThe3DViewClearsTheMessage(EditorMode from, EditorMode to, bool clears)
+    {
+        using var rig = new Rig();
+
+        rig.Editor.Mode = from;
+
+        List<NotificationsClearedMessage> cleared = rig.Record<NotificationsClearedMessage>();
+
+        rig.Editor.Mode = to;
+
+        Assert.AreEqual(clears ? 1 : 0, cleared.Count);
+    }
+
+    // An editor over the session host, the messenger and the notifications of a container, as the program makes it, with the background work of the editor turned off.
     private sealed class Rig : IDisposable
     {
         private readonly ServiceProvider _services;
@@ -138,8 +202,10 @@ public sealed class EditorForwardingTests
 
         public Rig()
         {
-            _services = new ServiceCollection().AddTombEditorMessenger().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            _services = new ServiceCollection().AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
+            Notifications = _services.GetRequiredService<INotificationService>();
 
             var configuration = new Configuration();
 
@@ -147,7 +213,7 @@ public sealed class EditorForwardingTests
             configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
             configuration.AutoSave_Enable = false;
 
-            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>());
+            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
             Editor.EditorEventRaised += Events.Add;
         }
 
@@ -155,7 +221,18 @@ public sealed class EditorForwardingTests
 
         public ILevelSessionHost Host { get; }
 
+        public INotificationService Notifications { get; }
+
         public EditorEventLog Events { get; } = new();
+
+        public List<TMessage> Record<TMessage>() where TMessage : class
+        {
+            var messages = new List<TMessage>();
+
+            _services.GetRequiredService<IMessenger>().Register<List<TMessage>, TMessage>(messages, static (log, message) => log.Add(message));
+
+            return messages;
+        }
 
         public ISectorSelectionService Selection
             => Host.Current!.Services.GetRequiredService<ISectorSelectionService>();

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using TombLib.LevelData;
-using TombLib.Utils;
 
 namespace TombEditor.Services;
 
@@ -105,10 +104,4 @@ public interface IEditorChanges
     /// <param name="updateToolbarLayout">Whether the buttons of the toolbar are laid out again.</param>
     /// <param name="save">Whether the configuration is written to its file.</param>
     void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false, bool save = false);
-
-    /// <summary>Shows the user a message in a popup, which is no dialog.</summary>
-    /// <param name="message">The text.</param>
-    /// <param name="type">The kind of the message.</param>
-    /// <param name="force">Whether the message is shown in the main window even when another window is active.</param>
-    void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false);
 }
