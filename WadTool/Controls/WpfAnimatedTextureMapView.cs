@@ -2,6 +2,7 @@
 
 using System.Windows.Media;
 using TombLib.LevelData;
+using TombLib.Wad;
 using TombLib.WPF.Features.AnimatedTextures;
 
 namespace WadTool.Controls;
@@ -9,15 +10,18 @@ namespace WadTool.Controls;
 /// <summary>
 /// Wad Tool flavor of the WPF texture-map view for the animated-textures editor: same
 /// configuration hooks as the shared <see cref="PanelTextureMap"/>, plus the animated-texture
-/// set outlines.
+/// set outlines of the wad whose sets the editor edits.
 /// </summary>
 public class WpfAnimatedTextureMapView : PanelTextureMap, IAnimatedTextureMap
 {
-    private readonly WadToolClass _tool;
+    private readonly Wad2 _wad;
 
-    public WpfAnimatedTextureMapView(WadToolClass tool, Configuration configuration)
+    /// <summary>Initializes a new instance of the <see cref="WpfAnimatedTextureMapView"/> class.</summary>
+    /// <param name="wad">The wad whose animated texture sets the view outlines.</param>
+    /// <param name="configuration">The configuration of the texture map.</param>
+    public WpfAnimatedTextureMapView(Wad2 wad, Configuration configuration)
     {
-        _tool = tool;
+        _wad = wad;
         Initialize(configuration);
     }
 
@@ -37,9 +41,7 @@ public class WpfAnimatedTextureMapView : PanelTextureMap, IAnimatedTextureMap
 
     protected override void OnPaintSelection(DrawingContext drawingContext)
     {
-        if (_tool.DestinationWad is not null)
-            AnimatedTextureSetsPainter.Paint(drawingContext, _tool.DestinationWad.AnimatedTextureSets, _selectedSet,
-                VisibleTexture, ToVisualCoord, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        AnimatedTextureSetsPainter.Paint(drawingContext, _wad.AnimatedTextureSets, _selectedSet, VisibleTexture, ToVisualCoord, VisualTreeHelper.GetDpi(this).PixelsPerDip);
 
         base.OnPaintSelection(drawingContext);
     }

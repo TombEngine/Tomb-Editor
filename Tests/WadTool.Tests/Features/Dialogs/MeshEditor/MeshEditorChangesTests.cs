@@ -17,7 +17,7 @@ public sealed class MeshEditorChangesTests
     public void AnEditorWhoseUndoStackOnlyForgotItsStepsLeavesTheWadSaved()
     {
         using var scope = new ToolScope();
-        scope.Destination = new Wad2();
+        scope.Wads.Destination = new Wad2();
         var document = WadDocumentState.Of(scope.Workspace.Destination!);
         var changes = new MeshEditorChanges();
         document.MarkSaved();
@@ -41,7 +41,7 @@ public sealed class MeshEditorChangesTests
     private static bool Commit(Action<MeshEditorChanges> change)
     {
         using var scope = new ToolScope();
-        scope.Destination = new Wad2();
+        scope.Wads.Destination = new Wad2();
         var document = WadDocumentState.Of(scope.Workspace.Destination!);
         var changes = new MeshEditorChanges();
         document.MarkSaved();

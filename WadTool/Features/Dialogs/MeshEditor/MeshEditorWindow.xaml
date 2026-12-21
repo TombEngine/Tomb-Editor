@@ -281,7 +281,7 @@
             <spaced:SpacedStackPanel Margin="0,4,0,4" DockPanel.Dock="Bottom" IsEnabled="{Binding EditingEnabled}" Orientation="Horizontal" Spacing="4">
                 <spaced:SpacedStackPanel Margin="0,4,0,0" Orientation="Horizontal" Spacing="4">
                             <Button Width="152" Command="{Binding TextureList.MaterialEditorCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.Materials}" IsEnabled="{Binding TextureList.MaterialEditorEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.EditMaterials}" Visibility="{Binding TextureList.ShowTextureTools, Converter={StaticResource BoolToVis}}" />
-                            <Button Width="152" Command="{Binding AnimationRangesCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.AnimatedTextures}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.EditAnimatedTextureSets}" Visibility="{Binding TextureList.ShowTextureTools, Converter={StaticResource BoolToVis}}" />
+                            <Button Width="152" Command="{Binding TextureList.AnimationRangesCommand}" Content="{tombLib:Localize ~WadTool.MeshEditor.AnimatedTextures}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.EditAnimatedTextureSets}" Visibility="{Binding TextureList.ShowTextureTools, Converter={StaticResource BoolToVis}}" />
                         </spaced:SpacedStackPanel>
             </spaced:SpacedStackPanel>
             <Border Margin="0,4,0,0" BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">

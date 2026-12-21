@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Win32;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
@@ -15,18 +16,20 @@ using TombLib.Wad;
 using TombLib.Wad.MeshEditing;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
 /// <summary>
 /// The texturing area of the mesh editor: the list of textures (those of the mesh or of the whole wad, and those the user loaded), the texture map, and the commands that add,
-/// replace, delete, export, rotate and mirror a texture and open the material editor.
+/// replace, delete, export, rotate and mirror a texture and open the material editor and the animated texture editor.
 /// </summary>
 public sealed partial class MeshEditorTextureList : ObservableObject
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly MeshEditorContext _context;
+    private readonly IMessenger _messenger;
     private readonly WadTool.Configuration _configuration;
 
     [ObservableProperty] private bool _allTextures;
@@ -37,10 +40,12 @@ public sealed partial class MeshEditorTextureList : ObservableObject
 
     /// <summary>Initializes the texturing area of an editor.</summary>
     /// <param name="context">What the parts of the editor share.</param>
-    /// <param name="configuration">The configuration, which places the material editor window.</param>
-    internal MeshEditorTextureList(MeshEditorContext context, WadTool.Configuration configuration)
+    /// <param name="messenger">The messenger of the program, on which the animated texture editor follows the wad.</param>
+    /// <param name="configuration">The configuration, which places the material editor and animated texture editor windows.</param>
+    internal MeshEditorTextureList(MeshEditorContext context, IMessenger messenger, WadTool.Configuration configuration)
     {
         _context = context;
+        _messenger = messenger;
         _configuration = configuration;
     }
 
@@ -361,4 +366,10 @@ public sealed partial class MeshEditorTextureList : ObservableObject
         if (result.MaterialChanged)
             _context.Notifications.Notify("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
     }
+
+    // Opens the animated texture editor on the wad of the editor, which offers the textures that the user loaded too. The mark is raised at once, whatever the outer editor does with
+    // its own window afterwards.
+    [RelayCommand]
+    private void AnimationRanges()
+        => AnimatedTextureChanges.Edit(_context.Session.Target.Session, _messenger, _configuration, UserTextures, _context.Owner);
 }

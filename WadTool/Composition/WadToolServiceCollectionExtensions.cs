@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Undo.Commands;
 using NLog;
@@ -45,7 +44,7 @@ public static class WadToolServiceCollectionExtensions
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    /// <summary>Registers the tool object, the dialogs, the command host of the workbench and the main window.</summary>
+    /// <summary>Registers the services of the open wads, the dialogs, the command host of the workbench and the main window.</summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings session of the program: the store of the settings and the live configuration.</param>
     /// <param name="keyBindingsFile">The full path of the file that holds the shortcuts that the user changed.</param>
@@ -119,8 +118,8 @@ public static class WadToolServiceCollectionExtensions
 
     /// <summary>
     /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the editor sessions with the undo stack of each editor, the
-    /// configuration, the notifications of the main window, the reference level, the views of the open wads that the commands read, the tool object, the history of a wad, the
-    /// operations that the commands run and the two contributors of the wad commands.
+    /// configuration, the notifications of the main window, the reference level, the history of a wad, the operations that the commands run and the two contributors of the wad
+    /// commands.
     /// </summary>
     /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the launcher of the editors, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
@@ -142,9 +141,6 @@ public static class WadToolServiceCollectionExtensions
 
         services.AddSingleton<ReferenceLevelService>();
         services.AddSingleton<IReferenceLevelService>(static provider => provider.GetRequiredService<ReferenceLevelService>());
-        services.AddSingleton<IWadDocument, WadWorkspaceDocument>();
-        services.AddSingleton<IWadSelection, WadWorkspaceSelection>();
-        services.AddSingleton<WadToolClass>();
 
         // Every editor has its own undo stack, which announces its changes on the messenger of the editor.
         services.TryAddScoped(static provider => new WadToolUndoManager(

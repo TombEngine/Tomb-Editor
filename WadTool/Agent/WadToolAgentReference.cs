@@ -22,7 +22,7 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// The catalog holds the two contributors of <see cref="WadToolServiceCollectionExtensions.AddWadToolCommandContributors"/> that declare every command that
-/// <see cref="WadToolAgentRules"/> lists, over a tool object with no wad and settings in memory; the undo commands, which no agent reaches, are left out. No command of it
+/// <see cref="WadToolAgentRules"/> lists, over a workspace with no wad and settings in memory; the undo commands, which no agent reaches, are left out. No command of it
 /// runs: the dialogs refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks fails <see cref="Create"/>.
 /// </remarks>
 public static class WadToolAgentReference
@@ -42,7 +42,7 @@ public static class WadToolAgentReference
             .RequireEvery(WadToolAgentRules.CommandIds);
     }
 
-    // The container of the catalog: the settings in memory, the dialogs that refuse every call, the command host and the contributors with the tool object and the
+    // The container of the catalog: the settings in memory, the dialogs that refuse every call, the command host and the contributors with the open wads and the
     // operations that the commands run.
     private static ServiceCollection CreateServices()
     {

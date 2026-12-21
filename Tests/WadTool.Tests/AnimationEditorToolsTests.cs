@@ -140,7 +140,7 @@ public class AnimationEditorToolsTests
             _ = catalog.Locator.Register<StateChangesEditorWindowViewModel>(() => Record(views), framed: false);
         });
 
-        host.Tool.DestinationWad = WadFixture.Create();
+        host.Wads.Destination = WadFixture.Create();
 
         return host;
     }

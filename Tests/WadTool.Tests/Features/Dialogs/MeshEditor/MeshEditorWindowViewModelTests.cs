@@ -24,7 +24,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var texture = WadFixture.CheckerTexture(32, 32);
             var first = WadFixture.Static(1, texture, default);
             var last = WadFixture.Static(2, texture, default);
@@ -32,7 +32,7 @@ public sealed class MeshEditorWindowViewModelTests
             wad.Statics.Add(new WadStaticId(2), last);
             using var panel = new PanelRenderingMesh();
             var map = new PanelTextureMap();
-            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration);
             editor.AttachPanels(panel, map);
 
             try
@@ -69,7 +69,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.UnitX],
@@ -81,7 +81,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -138,7 +138,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.UnitX],
@@ -150,7 +150,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -201,8 +201,8 @@ public sealed class MeshEditorWindowViewModelTests
             {
                 using var scope = new ToolScope();
                 var wad = new Wad2();
-                scope.Destination = wad;
-                var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration);
+                scope.Wads.Destination = wad;
+                var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration);
                 var messages = new List<(string Text, PopupType Type)>();
                 editor.Notifications.Posted += notification => messages.Add((notification.Text, notification.Type));
 

@@ -105,7 +105,7 @@ public class WadToolAgentBridgeTests
             var text = new StringBuilder();
             var wad = WadFixture.Create();
 
-            host.Tool.DestinationWad = wad;
+            host.Wads.Destination = wad;
 
             var everything = new ObjectIdsArguments(
             [
@@ -228,12 +228,12 @@ public class WadToolAgentBridgeTests
             var controller = host.Provider.GetRequiredService<AgentToolController>();
             var wad = WadFixture.Create();
 
-            host.Tool.DestinationWad = wad;
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = wad;
+            host.Wads.MarkSaved();
 
             // The user has selected other objects than the ones that the agent names.
             host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
-            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
 
             controller.Start();
 
@@ -243,7 +243,7 @@ public class WadToolAgentBridgeTests
 
             Pump(Task.Run(() => RunAgentAsync(host)));
 
-            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+            Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.AreEqual(1, host.History.UndoDescriptions.Count, "The change of the agent is one undo step, and the refused runs left none.");
             StringAssert.StartsWith(host.History.NextUndoDescription, "Agent: ", "The step says that an agent made it.");
 
@@ -277,8 +277,8 @@ public class WadToolAgentBridgeTests
             var arguments = new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]);
             CommandRunResult? during = null;
 
-            host.Tool.DestinationWad = wad;
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = wad;
+            host.Wads.MarkSaved();
 
             // The user has an editor open (the fake dialog of the mesh editor): the agent asks for a removal meanwhile.
             host.Editors.OnShowMeshEditor = () =>
@@ -339,13 +339,13 @@ public class WadToolAgentBridgeTests
 
         Assert.IsTrue(withoutIds.IsError ?? false, TextOf(withoutIds));
         StringAssert.StartsWith(TextOf(withoutIds), "InvalidArguments", "The run is invalid, and the selection is not a fallback.");
-        Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(5)].Mesh.LightingType, "The static that the user has selected was not touched.");
+        Assert.AreEqual(WadMeshLightingType.VertexColors, host.Wads.Destination.Statics[new WadStaticId(5)].Mesh.LightingType, "The static that the user has selected was not touched.");
 
         // With ids it acts on the objects that it names, and on those alone.
         var named = await CallAsync(client, "run_command", """{"id":"lighting.toVertexColors","arguments":{"ids":[{"kind":"static","typeId":6}]}}""", token);
 
         Assert.IsFalse(named.IsError ?? false, TextOf(named));
-        Assert.AreEqual(WadMeshLightingType.VertexColors, host.Tool.DestinationWad.Statics[new WadStaticId(6)].Mesh.LightingType);
+        Assert.AreEqual(WadMeshLightingType.VertexColors, host.Wads.Destination.Statics[new WadStaticId(6)].Mesh.LightingType);
         Assert.AreEqual(0, host.Prompt.Requests.Count, "The switch was just turned on, so the mode is Auto, which runs an edit that the user can undo without asking.");
 
         // Auto asks about a command that writes a file. The user refuses: nothing is written, and no undo step is made.

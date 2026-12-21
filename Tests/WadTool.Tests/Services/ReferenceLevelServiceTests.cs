@@ -57,7 +57,6 @@ public sealed class ReferenceLevelServiceTests
             scope.Shell.LoadReference(path);
 
             Assert.IsNotNull(service.Level);
-            Assert.AreSame(service.Level, scope.Tool.ReferenceLevel, "The editors read the level that the service loaded.");
             Assert.AreEqual(path, scope.Configuration.Tool_ReferenceProject, "The project is loaded again at the next start.");
 
             var loaded = service.Level;

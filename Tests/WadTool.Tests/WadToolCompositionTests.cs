@@ -5,7 +5,6 @@ using System.IO;
 using TestSupport;
 using TombLib.Services;
 using TombLib.Services.Abstract;
-using TombLib.Wad;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -25,15 +24,12 @@ namespace WadTool.Tests;
 public class WadToolCompositionTests
 {
     [TestMethod]
-    public void TheToolObjectAndTheReferenceLevelAreOneInstanceEach_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
+    public void TheReferenceLevelIsOneInstance_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
 
-            var tool = host.Tool;
-
-            Assert.AreSame(tool, host.Provider.GetRequiredService<WadToolClass>());
             Assert.AreSame(host.Provider.GetRequiredService<ReferenceLevelService>(), host.Provider.GetRequiredService<IReferenceLevelService>());
             Assert.AreSame(host.Session.Configuration, host.Provider.GetRequiredService<Configuration>(), "The readers work on the live configuration of the session.");
             Assert.AreSame(host.Notifications, host.Provider.GetRequiredService<INotificationService>(), "What the operations of the main window post is what the main window shows.");
@@ -87,38 +83,6 @@ public class WadToolCompositionTests
             Assert.AreSame(host.Dialogs, host.Provider.GetRequiredService<IWadToolDialogs>());
             Assert.IsNotNull(host.Provider.GetRequiredService<WadToolWindowSlot>());
             Assert.IsNotNull(host.Host, "The command host of the workbench is there.");
-        });
-    }
-
-    [TestMethod]
-    public void TheSelectionIsWhatTheTreesOfTheOpenWadsReport_AndTheDocumentIsTheStateOfTheDestination()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new WadToolTestHost();
-
-            var tool = host.Tool;
-            var selection = host.Provider.GetRequiredService<IWadSelection>();
-            var document = host.Provider.GetRequiredService<IWadDocument>();
-
-            Assert.AreEqual(0, selection.GetSelectedObjects(WadArea.Destination).Count);
-            Assert.IsNull(document.DestinationWad);
-            Assert.IsFalse(document.HasUnsavedChanges, "No destination has no changes.");
-
-            tool.DestinationWad = WadFixture.Create();
-            tool.SourceWad = WadFixture.CreateSource();
-            host.SelectInTree(WadArea.Destination, [new WadMoveableId(7)]);
-            host.SelectInTree(WadArea.Source, [new WadStaticId(3), new WadStaticId(4)]);
-
-            Assert.AreSame(tool.DestinationWad, document.DestinationWad);
-            Assert.AreSame(tool.SourceWad, document.SourceWad);
-            Assert.AreEqual(1, selection.GetSelectedObjects(WadArea.Destination).Count);
-            Assert.AreEqual(2, selection.GetSelectedObjects(WadArea.Source).Count);
-
-            tool.ToggleUnsavedChanges(false);
-            Assert.IsFalse(document.HasUnsavedChanges);
-            tool.ToggleUnsavedChanges();
-            Assert.IsTrue(document.HasUnsavedChanges);
         });
     }
 }

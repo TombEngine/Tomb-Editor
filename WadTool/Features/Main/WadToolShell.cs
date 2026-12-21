@@ -15,6 +15,7 @@ using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Operations;
+using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -55,7 +56,6 @@ public sealed class WadToolShell : IDisposable
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private readonly WadToolClass _tool;
     private readonly WadToolSettingsSession _settings;
     private readonly INotificationService _notifications;
     private readonly IWadToolDialogs _dialogs;
@@ -66,15 +66,12 @@ public sealed class WadToolShell : IDisposable
     private readonly TombEngineReferenceWad _referenceWad;
     private readonly IEditorLauncher _editors;
     private readonly IWadWorkspace _workspace;
-    private readonly IWadDocument _document;
-    private readonly IWadSelection _selection;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
-    /// <param name="tool">The tool object, which the editors take.</param>
     /// <param name="settings">The settings session: the configuration that the operations read and the list of the recent wads.</param>
     /// <param name="notifications">The notifications of the main window, which the interactive operations report to.</param>
     /// <param name="dialogs">The windows that the interactive operations open.</param>
@@ -85,15 +82,13 @@ public sealed class WadToolShell : IDisposable
     /// <param name="referenceWad">The reference wad of the newer engine, which the conversion of the destination reads.</param>
     /// <param name="editors">Opens the item editors, each in an editor session of its own.</param>
     /// <param name="workspace">
-    /// The open wads and the main selection; every operation that changes the destination records its step in the undo history of its session and reports the change to its document state.
+    /// The open wads, the main selection and the selection of the trees, which deleting and copying take; every operation that changes the destination records its step in the undo
+    /// history of its session and reports the change to its document state, whose unsaved mark Save and Save As follow.
     /// </param>
-    /// <param name="document">The open wads as the commands read them: the unsaved mark of the destination, which Save and Save As follow.</param>
-    /// <param name="selection">The objects selected in the trees, which deleting and copying take.</param>
     /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
     public WadToolShell(
-        WadToolClass tool,
         WadToolSettingsSession settings,
         INotificationService notifications,
         IWadToolDialogs dialogs,
@@ -104,13 +99,10 @@ public sealed class WadToolShell : IDisposable
         TombEngineReferenceWad referenceWad,
         IEditorLauncher editors,
         IWadWorkspace workspace,
-        IWadDocument document,
-        IWadSelection selection,
         IReferenceLevelService referenceLevel,
         IMessenger messenger,
         UserRunActivity activity)
     {
-        _tool = tool;
         _settings = settings;
         _notifications = notifications;
         _dialogs = dialogs;
@@ -121,8 +113,6 @@ public sealed class WadToolShell : IDisposable
         _referenceWad = referenceWad;
         _editors = editors;
         _workspace = workspace;
-        _document = document;
-        _selection = selection;
         _referenceLevel = referenceLevel;
         _messenger = messenger;
         _activity = activity;
@@ -135,7 +125,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Gets a value indicating whether the destination has changes that can be saved, or no file yet.</summary>
     public bool CanSave
-        => _document.DestinationWad is { } wad && (_document.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName));
+        => _workspace.Destination is { } destination && (WadDocumentState.Of(destination).HasUnsavedChanges || string.IsNullOrEmpty(destination.Wad.FileName));
 
     /// <summary>Gets a value indicating whether the destination can be saved under another file name.</summary>
     public bool CanSaveAs
@@ -313,7 +303,7 @@ public sealed class WadToolShell : IDisposable
     {
         var focus = focusSelected ? _workspace.Destination?.Wad.TryGet(_workspace.MainSelection?.Id)?.Id : null;
 
-        RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
+        RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_workspace.Destination, _notifications, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
@@ -377,7 +367,7 @@ public sealed class WadToolShell : IDisposable
     /// <remarks>The key Delete and the button of the toolbar are this operation.</remarks>
     public void DeleteSelected()
     {
-        var ids = _selection.GetSelectedObjects(WadArea.Destination);
+        var ids = WadTreeSelection.ObjectsOf(_workspace, WadArea.Destination);
 
         if (ids.Count == 0 || _workspace.Destination is null)
             return;
@@ -392,7 +382,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
     public void CopyFromSource(bool otherSlot)
     {
-        var result = CopyObjects(_selection.GetSelectedObjects(WadArea.Source), otherSlot, out bool failed);
+        var result = CopyObjects(WadTreeSelection.ObjectsOf(_workspace, WadArea.Source), otherSlot, out bool failed);
 
         // The popup of the main window shows the last message, so the error that stopped the copy is the one that stays.
         if (failed)
@@ -646,9 +636,9 @@ public sealed class WadToolShell : IDisposable
     // Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
     private void UpdateSaveAsLatch()
     {
-        if (_document.DestinationWad is not { } wad)
+        if (_workspace.Destination is not { } destination)
             _saveAsLatched = false;
-        else if (string.IsNullOrEmpty(wad.FileName) || _document.HasUnsavedChanges)
+        else if (string.IsNullOrEmpty(destination.Wad.FileName) || WadDocumentState.Of(destination).HasUnsavedChanges)
             _saveAsLatched = true;
     }
 }

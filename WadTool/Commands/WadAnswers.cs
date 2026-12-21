@@ -9,8 +9,9 @@ using TombLib;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using WadTool.Documents;
 using WadTool.Operations;
-using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Commands;
 
@@ -47,18 +48,18 @@ internal static class WadAnswers
         => area == WadArea.Source ? Source : Destination;
 
     /// <summary>Describes an open wad, as <c>wad.info</c> answers.</summary>
-    /// <param name="document">The open wads.</param>
+    /// <param name="workspace">The open wads.</param>
     /// <param name="area">The wad.</param>
-    /// <returns>The answer; a wad that is not open has zero objects.</returns>
-    public static WadSummary Summarize(IWadDocument document, WadArea area)
+    /// <returns>The answer; a wad that is not open has zero objects, and only the destination can have unsaved changes.</returns>
+    public static WadSummary Summarize(IWadWorkspace workspace, WadArea area)
     {
         string name = NameOf(area);
-        var wad = area == WadArea.Source ? document.SourceWad : document.DestinationWad;
 
-        if (wad is null)
+        if (workspace.Get(area) is not { } session)
             return new WadSummary(name, false, null, null, false, 0, 0, 0);
 
-        bool unsaved = area == WadArea.Destination && document.HasUnsavedChanges;
+        var wad = session.Wad;
+        bool unsaved = area == WadArea.Destination && WadDocumentState.Of(session).HasUnsavedChanges;
 
         return new WadSummary(name, true, wad.FileName, wad.GameVersion.ToString(), unsaved, wad.Moveables.Count, wad.Statics.Count, wad.SpriteSequences.Count);
     }

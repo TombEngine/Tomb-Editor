@@ -27,7 +27,7 @@ public class WadToolAnimationDetailTests
         {
             using var host = new WadToolTestHost();
 
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             host.Dialogs.Strict = true;
             host.Messages.Strict = true;
 
@@ -51,7 +51,7 @@ public class WadToolAnimationDetailTests
 
             var edited = Run(host, WadToolCommandIds.AnimationSetStateChanges, new SetStateChangesArguments(s_lara, 1, rows, walk.Fingerprint)).ReadValue<AnimationDetails>()
                 ?? throw new AssertFailedException("animation.setStateChanges answered nothing.");
-            var animation = host.Tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations[1];
+            var animation = host.Wads.Destination.Moveables[new WadMoveableId(35)].Animations[1];
 
             Assert.AreEqual(4, edited.StateChanges.Count);
             Assert.AreEqual(2, animation.StateChanges.Count);
@@ -72,7 +72,7 @@ public class WadToolAnimationDetailTests
             Assert.AreEqual(3, Get(host, 1).StateChanges.Count);
 
             // A wad of TombEngine has the next high frame and the blend, whose handles stay in the unit square as the curve editor keeps them.
-            host.Tool.DestinationWad.GameVersion = TRVersion.Game.TombEngine;
+            host.Wads.Destination.GameVersion = TRVersion.Game.TombEngine;
 
             var blend = new StateChangeArgument(2, 1, 3, 2, 0, NextHighFrame: 4, BlendFrames: 2, BlendCurve: new(0.5f, 0.0f, 0.5f, 1.0f));
             var blended = Run(host, WadToolCommandIds.AnimationSetStateChanges, new SetStateChangesArguments(s_lara, 1, [blend])).ReadValue<AnimationDetails>()
@@ -96,7 +96,7 @@ public class WadToolAnimationDetailTests
         {
             using var host = new WadToolTestHost();
 
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             host.Dialogs.Strict = true;
             host.Messages.Strict = true;
 
@@ -134,7 +134,7 @@ public class WadToolAnimationDetailTests
             Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, "A refusal changes nothing.");
 
             // A wad of TombEngine has them, and its effects have no foot condition.
-            host.Tool.DestinationWad.GameVersion = TRVersion.Game.TombEngine;
+            host.Wads.Destination.GameVersion = TRVersion.Game.TombEngine;
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.AnimationSetCommands, new SetAnimCommandsArguments(s_lara, 2, [new("disableInterpolation", Frame: 1)])).Outcome);
             AssertRefused(host, new AnimCommandArgument("flipEffect", Frame: 1, Effect: 3, Condition: "rightFoot"));

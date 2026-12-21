@@ -28,7 +28,7 @@ public sealed class PanelRenderingAnimationEditorTests
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
@@ -125,7 +125,7 @@ public sealed class PanelRenderingAnimationEditorTests
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();

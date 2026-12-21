@@ -77,7 +77,7 @@ public class WadToolWindowBindingTests
             Assert.AreEqual("Undo", undo.Header);
             Assert.IsFalse(undo.Command.CanExecute(null), "There is nothing to undo yet.");
 
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
             Pump();
 
