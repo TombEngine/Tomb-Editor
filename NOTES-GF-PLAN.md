@@ -69,3 +69,22 @@ No command or agent command was added; no command id changed.
 - No lane of the plan was started (by design of this item).
 - No guard on new callers of `EditorActions` outside the file (the method ceiling stops new methods, not new calls);
   the `Editor.Instance` ratchet covers the editor access of new code.
+
+## Review fixes
+
+- The plan put the tests of the pure rules in `Tests/TombLib.Tests`, but the rules go in TombLib.Data, which
+  `Tests/TombLib.Data.Tests` covers (`ConnectedHalvesPlanTests` is in `Tests/TombLib.Data.Tests/LevelData/SectorEditing/`).
+  Fixed in section 4 (layer 1: TombLib.Data.Tests, in the folder that mirrors the code's), in the GF-34 row, in the
+  section 6 bullet "New Linux tests" (which test project covers which code, and run each), and in checklist steps 2
+  and 5 (TombLib.Data.Tests added to the projects to run and compare with the Linux baseline).
+- Skipped, because the finding is wrong: section 4 says deleting EditorActions.cs drops `AmbientAccessRatchetTests` by
+  three uses of `Editor.Instance`. The review counted one (the `_editor` property at line 76), but the file has three:
+  line 76, and `Editor.Instance?.Configuration` at lines 4704 and 5638. `AmbientAccessScan.FindEditorInstanceUses`
+  matches each `Editor.Instance` member access, including those under a conditional access, so "three" stays.
+- Not changed here: the ceilings of `GodFileRatchetTests` fit this branch's base `768a00290`. On the integration head
+  with P3P-5 merged, the review measured Command.cs at 2210 lines and 337 `AddCommand` calls, EditorActions.cs at
+  6399 lines and 202 methods; set the ceilings to those (or to what the failing test names) when merging. The rows of
+  section 2 and the line numbers of section 8 drift the same way; the checklist already has each lane recheck them
+  against the tree.
+- Tests: the change is to docs/god-files.md and these notes only, so no test changed; the full solution build was run
+  again (0 errors).

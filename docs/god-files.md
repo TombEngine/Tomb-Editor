@@ -180,8 +180,9 @@ item, under the rules of agents.md, when an agent needs it.
    smoothed heights, grid walls and quads, the crop, merge and split of rooms, the faces of a texturing pass, the sound
    assignment, the statistics. They go in TombLib where tomblib-architecture.md section 7 puts them:
    `TombLib/TombLib.Data/LevelData/<Feature>/` beside `SectorEditing` (where `ConnectedHalvesPlan` lives),
-   `Analysis/` for read-only questions, as small classes with plain record results, tested in
-   `Tests/TombLib.Tests` on Linux.
+   `Analysis/` for read-only questions, as small classes with plain record results, tested on Linux in
+   `Tests/TombLib.Data.Tests`, the project that covers TombLib.Data, in the folder that mirrors the code's folder
+   (`ConnectedHalvesPlanTests` is in `Tests/TombLib.Data.Tests/LevelData/SectorEditing/`).
 2. *The service of the area* (reads the selection, the picks and the mode, pushes one undo step, raises the change
    notices): instance methods of the service of section 3's area, taking the narrow seams by constructor. The
    existing services take the methods: `SectorServices` (sector geometry, flags and portals), `RoomServices` (room
@@ -255,7 +256,7 @@ Dependencies on other work:
 | GF-31 | Texturing, the rest: pick, find, rotate, mirror, `TexturizeGroup`, `TexturizeAll`, the tile size, `ClearAllTexturesInLevel` | 8 methods, 294 lines | GF-30 |
 | GF-32 | Clipboard and selection guards; the clipboard service | 7 methods, 150 lines | GF-06 |
 | GF-33 | Resources: wads, textures, imported geometry; `IResourcePrompts` | 22 methods, 520 lines | GF-03, GF-05 |
-| GF-34 | Sounds: the assignment rules to TombLib (Linux tests), the service over them | 7 methods, 139 lines | none |
+| GF-34 | Sounds: the assignment rules to TombLib.Data (Linux tests in TombLib.Data.Tests), the service over them | 7 methods, 139 lines | none |
 | GF-35 | Level files and drops | 7 methods, 218 lines | GF-05 |
 | GF-36 | Level build | 7 methods, 131 lines | GF-05 |
 | GF-37 | Retire EditorActions.cs: the constants, the logger and `_editor`; delete the file and its measures | the rest | GF-09, GF-20 to GF-36 |
@@ -287,7 +288,10 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
   `AmbientAccessRatchetTests` (no new `Editor.Instance`, `EditorAccessor` or service locator use; a moved method that
   reads the editor through a service lowers the counts), both on Linux.
 - **New Linux tests** for what a lane moves to TombLib or TombEditor.Core: the pure rules against the old behavior on
-  small levels (the characterization fixture builders in `Tests/Shared` help), under the AGENTS.md test rule.
+  small levels (the characterization fixture builders in `Tests/Shared` help), under the AGENTS.md test rule. A test
+  goes in the project that covers the code it tests: `Tests/TombLib.Data.Tests` for TombLib.Data, `Tests/TombLib.Tests`
+  for TombLib, `Tests/TombEditor.Core.Tests` for TombEditor.Core; run each of them and compare with the Linux
+  baseline.
 - **Windows only**: the characterization tests, the group tests and the agent reference comparison of the program run
   only on Windows (`Tools/CloudSession/linux-test-baseline.txt` lists them), so a lane built on Linux lists them in its
   NOTES under "Check on Windows", with the UI it touched: the menu items and keys of the moved family, a dialog that
@@ -298,14 +302,14 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
 1. Only this family or area. List its entries or methods and their callers from the tables above, and check them
    against the tree (the numbers drift).
 2. Family lane: write the `<Family>LegacyCommands` block in the order of Command.cs, move the bodies, claim the family
-   in its group (section 4), register nothing new. Area lane: split the pure rules into TombLib with Linux tests, move
-   the methods into the service with constructor seams, put the dialogs behind the prompt interface, migrate every
-   caller, delete the methods from EditorActions.
+   in its group (section 4), register nothing new. Area lane: split the pure rules into TombLib.Data with tests in
+   TombLib.Data.Tests, move the methods into the service with constructor seams, put the dialogs behind the prompt
+   interface, migrate every caller, delete the methods from EditorActions.
 3. A move of a file is its own commit (AGENTS.md, Moving Files and Types).
 4. Lower the ceilings of `GodFileRatchetTests` (and of `AmbientAccessRatchetTests` where a count dropped).
 5. Comments state behavior, not plans (RepositoryHygieneTests). Build the solution with 0 errors and no new warnings
-   in the touched files; run TombLib.Tests, TombEditor.Core.Tests and TombEditor.Tests and compare with the Linux
-   baseline.
+   in the touched files; run TombLib.Data.Tests, TombLib.Tests, TombEditor.Core.Tests and TombEditor.Tests and
+   compare with the Linux baseline.
 6. NOTES: the Windows tests of section 6 to run, the UI to open, and what the lane left.
 
 ## 8. EditorActions.cs, method by method
