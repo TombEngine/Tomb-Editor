@@ -10,6 +10,7 @@ using TombLib.Graphics;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Notifications;
 using WadTool.Operations;
 
@@ -17,8 +18,9 @@ namespace WadTool.Tests.Characterization;
 
 /// <summary>
 /// Locks in what the main non-interactive wad operations of WadTool do to wad data. Every case starts from a fresh fixture
-/// (<see cref="WadFixture"/>), runs one operation and compares <see cref="WadTextDump"/> with a golden in Goldens\. The operations that
-/// need a dialog or a file picker are on the list of <see cref="WadActionsCoverageTests"/>, with the reason.
+/// (<see cref="WadFixture"/>), runs one operation and compares <see cref="WadTextDump"/> with a golden in Goldens\. The operations of the
+/// main window run through <c>WadToolShell</c> with prompts that fail when asked; a case of an operation that asks first runs the Wad2 call
+/// that does the work after the answer.
 /// </summary>
 [TestClass]
 public class WadOperationCharacterizationTests
@@ -82,7 +84,7 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ChangeSlot_Moveable()
     {
-        // WadActions.ChangeSlot asks for the slot and then calls Wad2.AssignNewId.
+        // The slot change of the main window asks for the slot and then calls Wad2.AssignNewId (through WadContentService.AssignId).
         using var scope = Begin();
         scope.Destination.AssignNewId(Mov(35), Mov(50));
         Verify(nameof(ChangeSlot_Moveable), scope);
@@ -119,7 +121,7 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void CreateObject_Moveable()
     {
-        // WadActions.CreateObject asks for the slot; then it gives a new moveable a "Root" bone with a fake cube mesh and adds it.
+        // The new object of the main window asks for the slot; then WadContentService.CreateObject gives a new moveable a "Root" bone with a fake cube mesh and adds it.
         using var scope = Begin();
         var moveable = new WadMoveable(new WadMoveableId());
         moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadPlaceholderMesh.Create("Root") });
@@ -139,7 +141,7 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void Add_CloneUnderANewId_WithinTheSameWad()
     {
-        // The last step of WadActions.CopyObject, with the destination being the source: the object is cloned under the new id.
+        // The last step of a copy, with the destination being the source: the object is cloned under the new id.
         // Wad2.Add stores the clone with the new Id and never changes the object that it is given, so the original keeps its key
         // and its Id (this was a bug: the original got the new Id and then disagreed with its key).
         using var scope = Begin();
@@ -215,10 +217,10 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId), Spr(WadFixture.SourceSpriteSequenceId));
 
-        var result = WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        var result = scope.Shell.CopyObjects(ids, otherSlot: false);
 
         Assert.IsNotNull(result);
-        CollectionAssert.AreEqual(ids, result);
+        CollectionAssert.AreEqual(ids.ToList(), result.ToList());
         Assert.IsTrue(scope.Messages.Contains("Info: Objects successfully copied."), string.Join("|", scope.Messages));
         Verify(nameof(CopyObject_BetweenWads_NoCollision), scope);
     }
@@ -230,7 +232,7 @@ public class WadOperationCharacterizationTests
         scope.Configuration.Tool_AutoConsolidateTexturesOnCopy = true;
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId));
 
-        WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        scope.Shell.CopyObjects(ids, otherSlot: false);
 
         Verify(nameof(CopyObject_BetweenWads_WithAutoConsolidate), scope);
     }
@@ -241,7 +243,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         string before = WadTextDump.Dump(scope.Source);
 
-        WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        scope.Shell.CopyObjects(Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), otherSlot: false);
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Source));
     }
@@ -355,7 +357,7 @@ public class WadOperationCharacterizationTests
             Assert.IsTrue(WadAnimationFiles.WriteXml(moveable.Animations[1], path));
 
             string xml = File.ReadAllText(path);
-            var imported = WadActions.ImportAnimationFromXml(scope.Notifications, path);
+            var imported = AnimationFilePrompts.ImportXml(scope.Notifications, path);
 
             Assert.IsNotNull(imported);
             WadGoldens.Verify(nameof(AnimationXml_ExportAndImport),
@@ -427,7 +429,7 @@ public class WadOperationCharacterizationTests
     public void ImportMesh_ObjFileAsStatic()
     {
         // The static that a 3D file becomes through WadContentService.ImportStatic, the core of the static.import command: the import step of
-        // WadActions.ImportMesh (WadMesh.ImportFromExternalModel with the untextured faces kept), the first free slot and boxes at the bounds of the mesh.
+        // the mesh import of the editors (WadMesh.ImportFromExternalModel with the untextured faces kept), the first free slot and boxes at the bounds of the mesh.
         // The preset keeps the scale of the file (1), so the case reads the same file as the import step at the default settings of the dialog: the
         // faces are untextured, so the V flip of the preset changes nothing.
         using var scope = Begin();

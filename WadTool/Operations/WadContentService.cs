@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,18 +34,23 @@ namespace WadTool.Operations;
 /// </remarks>
 public sealed class WadContentService
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
     private readonly IWadWorkspace _workspace;
     private readonly Configuration _configuration;
+    private readonly TombEngineReferenceWad _referenceWad;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentService"/> class.</summary>
     /// <param name="workspace">
     /// The open wads that the operations read and change; the undo history of the session of the destination records every change, and its document state is told of it.
     /// </param>
     /// <param name="configuration">The configuration, which gives the presets that were used last and the rules of a copy and of the state changes.</param>
-    public WadContentService(IWadWorkspace workspace, Configuration configuration)
+    /// <param name="referenceWad">The reference wad that a copy into a wad of the newer engine converts with.</param>
+    public WadContentService(IWadWorkspace workspace, Configuration configuration, TombEngineReferenceWad referenceWad)
     {
         _workspace = workspace;
         _configuration = configuration;
+        _referenceWad = referenceWad;
     }
 
     /// <summary>Gets an open wad.</summary>
@@ -122,30 +128,73 @@ public sealed class WadContentService
     /// <exception cref="ArgumentException">The plan is not possible (see <see cref="WadObjectCopy.Plan"/>).</exception>
     internal CopyPlan Copy(WadArea from, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara, out bool texturesConsolidated)
     {
-        var source = RequireWad(from);
-        var destination = RequireWad(WadArea.Destination);
-        var plan = WadObjectCopy.Plan(source, destination, requests, replace, useReferenceLara, WadActions.ReferenceWadPath);
-        bool consolidate = _configuration.Tool_AutoConsolidateTexturesOnCopy && plan.Items.Count > 0;
+        var plan = PlanCopy(from, requests, replace, useReferenceLara);
 
-        texturesConsolidated = false;
-
-        if (plan.Items.Count == 0)
-            return plan;
-
-        texturesConsolidated = Record("StepCopyObjects", () =>
-        {
-            WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
-
-            // The copies are new instances, so packing their textures in place is part of the step.
-            if (!consolidate)
-                return false;
-
-            var meshes = WadObjectOperations.GatherObjectMeshes(destination, plan.Items.Select(static item => item.To), out _);
-
-            return WadMesh.ConsolidateTextures(meshes, 0, WadObjectOperations.ConsolidateTexturePageSize);
-        });
+        texturesConsolidated = RunCopy(from, plan, useReferenceLara);
 
         return plan;
+    }
+
+    /// <summary>Checks a copy into the destination wad and chooses its slots; nothing changes. The copy of the window plans first and asks about the character object after.</summary>
+    /// <param name="from">The wad to copy from: the source, or the destination itself.</param>
+    /// <param name="requests">The objects and their slots.</param>
+    /// <param name="replace">Whether a copy may replace an object of the destination.</param>
+    /// <param name="useReferenceLara">Whether Lara of an older game is to be replaced by the Lara of the reference wad, which the reference wad must then have.</param>
+    /// <returns>The plan, with the reference wad of a conversion to the newer engine.</returns>
+    /// <exception cref="InvalidOperationException">A wad is not open, or the reference Lara is missing.</exception>
+    /// <exception cref="ArgumentException">The plan is not possible (see <see cref="WadObjectCopy.Plan"/>).</exception>
+    internal CopyPlan PlanCopy(WadArea from, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara)
+        => WadObjectCopy.Plan(RequireWad(from), RequireWad(WadArea.Destination), requests, replace, useReferenceLara, _referenceWad.Path);
+
+    /// <summary>
+    /// Carries out a plan of <see cref="PlanCopy"/> as one recorded step, and packs the textures of the copies when the options ask for it. The trees and the previews are told of the change
+    /// also when the copy fails halfway: the objects that were copied before the failure are in the wad, and the step holds them.
+    /// </summary>
+    /// <param name="from">The wad that the plan reads.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
+    /// <returns>Whether the textures of the copies were packed.</returns>
+    /// <exception cref="InvalidOperationException">A wad is not open.</exception>
+    internal bool RunCopy(WadArea from, CopyPlan plan, bool useReferenceLara)
+    {
+        var source = RequireWad(from);
+        var destination = RequireWad(WadArea.Destination);
+        bool consolidate = _configuration.Tool_AutoConsolidateTexturesOnCopy;
+
+        if (plan.Items.Count == 0)
+            return false;
+
+        return DestinationHistory.RunRecorded("StepCopyObjects", () =>
+        {
+            bool completed = false;
+
+            try
+            {
+                WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
+
+                // The copies are new instances, so packing their textures in place is part of the step.
+                bool packed = consolidate && WadMesh.ConsolidateTextures(
+                    WadObjectOperations.GatherObjectMeshes(destination, plan.Items.Select(static item => item.To), out _),
+                    0,
+                    WadObjectOperations.ConsolidateTexturePageSize);
+
+                completed = true;
+
+                return packed;
+            }
+            finally
+            {
+                try
+                {
+                    DestinationDocument.NotifyChanged();
+                }
+                catch (Exception exception) when (!completed)
+                {
+                    // The copy failed first, and that is the exception that the caller must see.
+                    s_logger.Warn(exception, "The trees could not be told of a copy that failed halfway.");
+                }
+            }
+        });
     }
 
     /// <summary>Sets or removes Lua property values of a moveable or a static of the destination wad.</summary>

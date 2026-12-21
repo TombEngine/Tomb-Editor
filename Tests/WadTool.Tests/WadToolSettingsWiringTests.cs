@@ -50,13 +50,13 @@ public class WadToolSettingsWiringTests
 
             using var scope = new ToolScope();
 
-            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, first);
-            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, second);
-            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, false, first);
+            scope.Shell.Load(WadArea.Destination, first);
+            scope.Shell.Load(WadArea.Destination, second);
+            scope.Shell.Load(WadArea.Source, first);
 
             CollectionAssert.AreEqual(new[] { second, first }, scope.Settings.RecentFiles.ToArray(), "The destination wads are recorded, the newest first; a source wad is not.");
 
-            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, first);
+            scope.Shell.Load(WadArea.Destination, first);
 
             CollectionAssert.AreEqual(new[] { first, second }, scope.Settings.RecentFiles.ToArray(), "A wad that is in the list moves to the top.");
         }

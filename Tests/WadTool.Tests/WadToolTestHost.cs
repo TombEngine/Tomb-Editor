@@ -13,8 +13,10 @@ using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
+using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
@@ -39,7 +41,8 @@ internal sealed class WadToolTestHost : IDisposable
         bool useRealPrompt = false,
         bool agentEnabled = false,
         string? agentSettingsFile = null,
-        bool realDialogs = false)
+        bool realDialogs = false,
+        TombEngineReferenceWad? referenceWad = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -65,7 +68,11 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
         if (!realDialogs)
+        {
             services.AddSingleton<IWadToolDialogs>(Dialogs);
+            services.AddSingleton<IWadFilePrompts>(Dialogs);
+            services.AddSingleton<IWadObjectPrompts>(Dialogs);
+        }
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
         if (!useRealPrompt)
@@ -75,6 +82,9 @@ internal sealed class WadToolTestHost : IDisposable
 
         if (history is not null)
             services.AddSingleton(history);
+
+        if (referenceWad is not null)
+            services.AddSingleton(referenceWad);
 
         services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 

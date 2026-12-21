@@ -9,6 +9,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -29,7 +30,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void ToggleSound()
     {
-        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
         Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
         SoundPreview = Configuration.AnimationEditor_SoundPreview;
     }
@@ -37,7 +38,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void CycleSoundCondition()
     {
-        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
+        if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
         var t = Configuration.AnimationEditor_SoundPreviewType;
         bool isTEN = IsTombEngine;
         Configuration.AnimationEditor_SoundPreviewType = t switch

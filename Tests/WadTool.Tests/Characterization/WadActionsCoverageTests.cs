@@ -8,10 +8,10 @@ using System.Reflection;
 namespace WadTool.Tests.Characterization;
 
 /// <summary>
-/// Guards the list of wad operations: every public static method of <see cref="WadActions"/> and every public method of
-/// <see cref="AnimationEditor"/> is in exactly one list: it runs in a characterization case, a case runs only the Wad2 call that sits
-/// under it (the method itself needs a dialog), or it is skipped with its reason. A method that is added, removed or renamed fails
-/// the guard until the lists are reviewed, so a rewrite of the commands or of the undo handling cannot drop an operation unnoticed.
+/// Guards the list of the operations of the animation editor model: every public method of <see cref="AnimationEditor"/> is in exactly one
+/// list: it runs in a characterization case, or it is skipped with its reason. A method that is added, removed or renamed fails the guard
+/// until the lists are reviewed. The operations of the main window run in the characterization cases through <c>WadToolShell</c> and the
+/// services of <c>WadTool/Operations</c>, with the prompts of a test.
 /// </summary>
 /// <remarks>
 /// Known out of scope: the editor forms (the windows and view models of the animation, skeleton, static, sprite sequence, mesh, Lua
@@ -20,66 +20,6 @@ namespace WadTool.Tests.Characterization;
 [TestClass]
 public class WadActionsCoverageTests
 {
-    /// <summary>The operations whose real method a characterization case runs, with the test methods that run it.</summary>
-    private static readonly Dictionary<string, string[]> s_runsTheAction = new()
-    {
-        [nameof(WadActions.CopyObject)] =
-        [
-            nameof(WadOperationCharacterizationTests.CopyObject_BetweenWads_NoCollision),
-            nameof(WadOperationCharacterizationTests.CopyObject_BetweenWads_WithAutoConsolidate),
-            nameof(WadOperationCharacterizationTests.CopyObject_LeavesTheSourceUntouched)
-        ],
-        [nameof(WadActions.ImportAnimationFromXml)] = [nameof(WadOperationCharacterizationTests.AnimationXml_ExportAndImport)]
-    };
-
-    /// <summary>The operations that need a dialog: a case runs only the Wad2 call that does the work after the dialog.</summary>
-    private static readonly Dictionary<string, (string Reason, string[] Tests)> s_runsOnlyTheWad2Call = new()
-    {
-        [nameof(WadActions.ChangeSlot)] =
-        (
-            "Asks for the new slot in a dialog (SelectSlotWindowViewModel, shown through DialogHost) and has no seam for a test. Case: Wad2.AssignNewId",
-            [
-                nameof(WadOperationCharacterizationTests.ChangeSlot_Moveable),
-                nameof(WadOperationCharacterizationTests.ChangeSlot_Static),
-                nameof(WadOperationCharacterizationTests.ChangeSlot_SpriteSequence),
-                nameof(WadOperationCharacterizationTests.ChangeSlot_ToAnOccupiedSlotThrowsAndChangesNothing)
-            ]
-        ),
-        [nameof(WadActions.CreateObject)] =
-        (
-            "Asks for the slot in a dialog (SelectSlotWindowViewModel) and has no seam for a test. Case: Wad2.Add of a moveable with a Root bone, a static, a sprite sequence",
-            [
-                nameof(WadOperationCharacterizationTests.CreateObject_Moveable),
-                nameof(WadOperationCharacterizationTests.CreateObject_StaticAndSpriteSequence)
-            ]
-        ),
-        [nameof(WadActions.ImportMesh)] =
-        (
-            "File picker and the import settings dialog. Case: WadContentService.ImportStatic, which runs the same import step (WadMesh.ImportFromExternalModel through WadMeshFiles.Import)",
-            [nameof(WadOperationCharacterizationTests.ImportMesh_ObjFileAsStatic)]
-        ),
-        [nameof(WadActions.SaveWad)] =
-        (
-            "Stamps the time, can open a file picker and records the file in the recent list of the user settings (Properties.Settings.Default.Save). Case: Wad2Writer.SaveToFile",
-            [nameof(WadSaveReloadCharacterizationTests.Fixture_RoundTripIsLossless)]
-        ),
-        [nameof(WadActions.LoadWad)] =
-        (
-            "Records the file in the recent list of the user settings (Properties.Settings.Default.Save) and reports through message boxes. Case: Wad2Loader.LoadFromFile",
-            [nameof(WadSaveReloadCharacterizationTests.Fixture_RoundTripIsLossless)]
-        )
-    };
-
-    /// <summary>The operations without a characterization case, with the reason.</summary>
-    private static readonly Dictionary<string, string> s_skipped = new()
-    {
-        [nameof(WadActions.LoadWadOpenFileDialog)] = "File picker",
-        [nameof(WadActions.CreateNewWad)] = "Dialog (game version); the result is an empty Wad2 of that game version, with nothing to characterize",
-        [nameof(WadActions.LoadReferenceLevel)] = "File picker; the reference level service loads the project (ReferenceLevelServiceTests); it does not change wad data",
-        [nameof(WadActions.ImportAnimationFromModel)] = "Import settings dialog and an animation picker; the animation comes from an external 3D model",
-        [nameof(WadActions.ExportMesh)] = "File picker and the export settings dialog; writes a 3D model file, not wad data"
-    };
-
     /// <summary>The public methods of the animation editor model that a case runs.</summary>
     private static readonly Dictionary<string, string[]> s_animationEditorCovered = new()
     {
@@ -109,16 +49,6 @@ public class WadActionsCoverageTests
     private static readonly Dictionary<string, string> s_animationEditorSkipped = [];
 
     [TestMethod]
-    public void EveryPublicWadActionIsInExactlyOneList()
-    {
-        AssertEveryMethodIsListed(
-            PublicMethodNames(typeof(WadActions), BindingFlags.Static),
-            s_runsTheAction.Keys,
-            s_runsOnlyTheWad2Call.Keys,
-            s_skipped.Keys);
-    }
-
-    [TestMethod]
     public void EveryPublicAnimationEditorMethodIsInExactlyOneList()
     {
         AssertEveryMethodIsListed(
@@ -126,7 +56,6 @@ public class WadActionsCoverageTests
             s_animationEditorCovered.Keys,
             s_animationEditorSkipped.Keys);
     }
-
 
     [TestMethod]
     public void ThereAreNoGoldensOfCasesThatDoNotExist()
@@ -144,20 +73,15 @@ public class WadActionsCoverageTests
 
         CollectionAssert.AreEqual(Array.Empty<string>(), orphans, "These golden files belong to no case. Delete them.");
     }
+
     [TestMethod]
     public void EveryNamedCaseExists()
     {
         // nameof() already fails the build for a renamed or removed test; this keeps the lists honest about empty cases and reasons.
-        foreach (var (name, tests) in s_runsTheAction.Concat(s_animationEditorCovered))
+        foreach (var (name, tests) in s_animationEditorCovered)
             Assert.IsTrue(tests.Length > 0, name + " has no case.");
 
-        foreach (var (name, entry) in s_runsOnlyTheWad2Call)
-        {
-            Assert.IsTrue(entry.Tests.Length > 0, name + " has no case.");
-            Assert.IsFalse(string.IsNullOrWhiteSpace(entry.Reason), name + " has no reason.");
-        }
-
-        foreach (var (name, reason) in s_skipped.Concat(s_animationEditorSkipped))
+        foreach (var (name, reason) in s_animationEditorSkipped)
             Assert.IsFalse(string.IsNullOrWhiteSpace(reason), name + " has no reason.");
     }
 

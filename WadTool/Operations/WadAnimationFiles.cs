@@ -3,9 +3,12 @@
 using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 using System.Xml.Serialization;
+using TombLib.GeometryIO;
+using TombLib.GeometryIO.Importers;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.AgentBridge;
@@ -89,9 +92,32 @@ internal static class WadAnimationFiles
         }
         catch (Exception exc)
         {
-            logger.Warn(exc, "'ExportAnimationToXml' failed.");
+            logger.Warn(exc, "Writing an animation to '" + fileName + "' failed.");
             return false;
         }
+    }
+
+    /// <summary>Reads the animation of an XML file of the animation editor.</summary>
+    /// <param name="fileName">The file.</param>
+    /// <returns>The animation.</returns>
+    /// <exception cref="Exception">The file could not be read, or it is not XML of an animation.</exception>
+    public static WadAnimation ReadXml(string fileName)
+    {
+        using var reader = new StreamReader(fileName);
+        return AnimationXmlReader.Read(reader);
+    }
+
+    /// <summary>Reads the animations of a model file with the 3D importer.</summary>
+    /// <param name="fileName">The file, whose extension chooses the importer.</param>
+    /// <param name="settings">The settings of the importer.</param>
+    /// <returns>The animations of the file, or <see langword="null"/> when its importer is the one of Metasequoia, which reads no animations.</returns>
+    /// <exception cref="Exception">The importer failed.</exception>
+    public static IReadOnlyList<IOAnimation>? ReadModelAnimations(string fileName, IOGeometrySettings settings)
+    {
+        var importer = BaseGeometryImporter.CreateForFile(fileName, settings, null);
+        var model = importer.ImportFromFile(fileName);
+
+        return importer is MetasequoiaImporter ? null : model.Animations;
     }
 
     /// <summary>Reads the animation of a TRW file of WadMerger.</summary>

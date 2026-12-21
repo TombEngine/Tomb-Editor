@@ -57,7 +57,7 @@ public static class WadToolServiceCollectionExtensions
     /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// The dialogs are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program; it needs a
+    /// The dialogs and the prompts are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program; it needs a
     /// synchronization context on the thread that raises the events of the editors, so the program resolves it after it has set one.
     /// </remarks>
     public static IServiceCollection AddWadTool(
@@ -74,6 +74,8 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton(settings);
         services.AddSingleton<WadToolWindowSlot>();
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
+        services.TryAddSingleton<IWadFilePrompts, WadFilePrompts>();
+        services.TryAddSingleton<IWadObjectPrompts, WadObjectPrompts>();
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         AddUndo(services);
         AddAgent(services, agentBridgeName ?? AgentInstance.CreateBridgeName(AgentTools.WadToolId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
@@ -117,14 +119,14 @@ public static class WadToolServiceCollectionExtensions
     /// level, the views of the open wads that the commands read, the tool object, the history of a wad, the operations that the commands run and the two contributors of the wad
     /// commands.
     /// </summary>
-    /// <param name="services">The service collection, which holds the settings session, the dialogs, the run activity of the user and the language service.</param>
+    /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <see cref="AddWadTool"/> registers them with the rest of the program, and the command reference for agents (<see cref="WadToolAgentReference"/>) registers them
     /// alone to describe their commands. The configuration is the live one of the settings session. The registered notifications are those of the main window, which shows
     /// what is posted to them; an editor window has notifications of its own. The history belongs to the session of the destination wad and is the active history of the
     /// tracker, which the undo commands follow. The history has no dispatcher: every change of the wad is made on the UI thread, where the commands and the bindings of the
-    /// views run. The options of the history are registered with TryAdd, so a test sets a small budget.
+    /// views run. The options of the history and the reference wad of the newer engine are registered with TryAdd, so a test sets a small budget and a reference wad of its own.
     /// </remarks>
     public static IServiceCollection AddWadToolCommandContributors(this IServiceCollection services)
     {
@@ -153,6 +155,7 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<WadHistoryOptions>(),
             provider.GetRequiredService<ILocalizationService>()));
 
+        services.TryAddSingleton(TombEngineReferenceWad.Shipped);
         services.AddSingleton<WadToolShell>();
         services.AddSingleton<WadFileService>();
         services.AddSingleton<WadContentService>();

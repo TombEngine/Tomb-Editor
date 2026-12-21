@@ -186,13 +186,13 @@ public partial class AnimationEditorWindowViewModel
         string? path = LevelFileDialog.BrowseFile(Owner, "Select a file with animations", BaseGeometryImporter.AnimationFileExtensions, false);
         if (path is null) return;
 
-        WadAnimation animation;
+        WadAnimation? animation;
         bool containsMetadata = false;
         try
         {
-            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = WadActions.ImportAnimationFromXml(Notifications, path); }
+            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = AnimationFilePrompts.ImportXml(Notifications, path); }
             else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadAnimationFiles.ReadTrw(path, _editor.CurrentAnim.Index); }
-            else animation = WadActions.ImportAnimationFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
+            else animation = AnimationFilePrompts.ImportFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
         }
         catch (Exception ex)
         {

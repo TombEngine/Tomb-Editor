@@ -33,7 +33,8 @@ internal sealed class ToolScope : IDisposable
 
     /// <param name="context">The synchronization context of the test thread while the scope lives, or <see langword="null"/> for one that runs
     /// every callback at once.</param>
-    public ToolScope(SynchronizationContext? context = null)
+    /// <param name="dialogs">The dialogs and prompts with the answers of the test, or <see langword="null"/> for ones that fail when asked.</param>
+    public ToolScope(SynchronizationContext? context = null, TestWadToolDialogs? dialogs = null)
     {
         SynchronizationContext.SetSynchronizationContext(context ?? new SynchronizationContext());
         Settings = WadToolSettingsSession.CreateDetached(new Configuration());
@@ -42,7 +43,11 @@ internal sealed class ToolScope : IDisposable
 
         services.AddSingleton<ILocalizationService>(new LocalizationService());
         services.AddSingleton(Settings);
-        services.AddSingleton<IWadToolDialogs>(new TestWadToolDialogs { Strict = true });
+        dialogs ??= new TestWadToolDialogs { Strict = true };
+
+        services.AddSingleton<IWadToolDialogs>(dialogs);
+        services.AddSingleton<IWadFilePrompts>(dialogs);
+        services.AddSingleton<IWadObjectPrompts>(dialogs);
         services.AddSingleton<UserRunActivity>();
         services.AddWadToolCommandContributors();
         Registrations = [.. services];

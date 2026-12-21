@@ -12,7 +12,7 @@ namespace WadTool.Operations;
 
 /// <summary>
 /// The changes that WadTool makes to the objects of a wad, without a window, a dialog or a message: the cores of the commands that an agent may run, and of the operations of
-/// <see cref="WadActions"/>, which keep their messages and their events around them.
+/// the main window, which ask and report around them.
 /// </summary>
 /// <remarks>The operations change the wad that they get and report what they did. Telling the tool object about the change (its events) is the job of the caller.</remarks>
 internal static class WadObjectOperations
