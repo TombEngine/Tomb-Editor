@@ -71,7 +71,7 @@ public partial class ContentBrowserView
         _bridgeThumbnailTimer.Tick += BridgeOnThumbnailTimerTick;
 
 
-        ViewportScrolled += BridgeOnViewportScrolled;
+        ViewportScrolled += BridgeOnThumbnailRenderRequested;
 
         _bridgeEditor.EditorEventRaised += BridgeOnEditorEventRaised;
     }
@@ -98,7 +98,7 @@ public partial class ContentBrowserView
             _bridgeViewModel = null;
         }
 
-        ViewportScrolled -= BridgeOnViewportScrolled;
+        ViewportScrolled -= BridgeOnThumbnailRenderRequested;
 
         BridgeResetThumbnailRenderer();
 
@@ -214,24 +214,13 @@ public partial class ContentBrowserView
     private void BridgeOnThumbnailRenderRequested(object? sender, EventArgs e)
         => BridgeQueueVisibleThumbnails();
 
-    private void BridgeOnViewportScrolled(object? sender, EventArgs e)
-        => BridgeQueueVisibleThumbnails();
-
     private void BridgeQueueVisibleThumbnails()
     {
-        if (_bridgeViewModel is null)
-            return;
-
-        var visibleItems = GetVisibleItems()
-            .Where(i => i.Thumbnail is null && !_bridgeViewModel.HasCachedThumbnail(i))
-            .ToList();
-
-        // An empty queue lets the next tick release resources from the previous viewport.
-        _bridgeThumbnailQueue = visibleItems;
+        // Scroll and filter events can arrive together before WPF arranges the new rows.
+        // Resolve the final viewport once when the next thumbnail batch is due.
+        _bridgeThumbnailQueue = null;
         _bridgeThumbnailQueueIndex = 0;
-
-        if (visibleItems.Count > 0)
-            _bridgeThumbnailTimer?.Start();
+        _bridgeThumbnailTimer?.Start();
     }
 
     private void BridgeResetThumbnailRenderer()
@@ -245,6 +234,12 @@ public partial class ContentBrowserView
 
     private void BridgeOnThumbnailTimerTick(object? sender, EventArgs e)
     {
+        if (_bridgeThumbnailQueue is null && _bridgeViewModel is { } model)
+        {
+            _bridgeThumbnailQueue = GetVisibleItems();
+            _bridgeThumbnailQueue.RemoveAll(item => item.Thumbnail is not null || model.HasCachedThumbnail(item));
+        }
+
         if (_bridgeThumbnailQueue is null || _bridgeThumbnailQueueIndex >= _bridgeThumbnailQueue.Count)
         {
             _bridgeThumbnailTimer?.Stop();

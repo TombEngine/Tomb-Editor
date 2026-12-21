@@ -126,6 +126,7 @@ public partial class ContentBrowserViewModel : ObservableObject
     {
         FilteredItems.Refresh();
         ItemCount = FilteredItems.Cast<object>().Count();
+        ThumbnailRenderRequested?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnSearchTextChanged(string value)
@@ -404,19 +405,11 @@ public partial class ContentBrowserViewModel : ObservableObject
                     && i.WadObject.Id.CompareTo(previousSelection.Id) == 0);
         }
 
-        // Apply cached thumbnails and request rendering for uncached items.
-        bool needsRender = false;
-
         foreach (var item in AllItems)
         {
             if (_thumbnailCache.TryGetValue(item.CacheKey, out var cached))
                 item.Thumbnail = cached;
-            else
-                needsRender = true;
         }
-
-        if (needsRender)
-            ThumbnailRenderRequested?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Tests.Characterization;
 using TombEditor.Features.DockableViews.ContentBrowser;
@@ -63,6 +64,73 @@ public sealed class ContentBrowserViewTests
             finally
             {
                 view.Cleanup();
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void RapidSearchChangesRenderTheFinalVisibleThumbnail()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            DarkUiTestApplication.Install(Application.Current);
+            using var services = new DialogServiceScope();
+            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            var view = new ContentBrowserView();
+            view.AttachToEditor(editor, _ => { });
+            var model = (ContentBrowserViewModel)view.DataContext;
+            var window = new Window { Content = view, Width = 600, Height = 400, ShowActivated = false, ShowInTaskbar = false, Left = -10000 };
+
+            try
+            {
+                foreach (string name in new[] { "Alpha", "Bravo", "Charlie" })
+                {
+                    var asset = new WadStatic(new WadStaticId((uint)model.AllItems.Count + 1));
+                    model.AllItems.Add(new AssetItemViewModel(asset, name, AssetCategory.Statics, "Statics", "Test", false));
+                }
+
+                model.SearchText = "Alpha";
+                window.Show();
+
+                void WaitForThumbnail(string name)
+                {
+                    window.UpdateLayout();
+                    var item = view.GetVisibleItems().Single();
+                    Assert.AreEqual(name, item.Name);
+
+                    if (item.Thumbnail is not null)
+                        return;
+
+                    var frame = new DispatcherFrame();
+                    var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                    timeout.Tick += (_, _) => frame.Continue = false;
+                    item.PropertyChanged += (_, _) =>
+                    {
+                        if (item.Thumbnail is not null)
+                            frame.Continue = false;
+                    };
+                    timeout.Start();
+                    Dispatcher.PushFrame(frame);
+                    timeout.Stop();
+                    Assert.IsNotNull(item.Thumbnail, name);
+                }
+
+                WaitForThumbnail("Alpha");
+                model.SearchText = string.Empty;
+                window.UpdateLayout();
+                model.SearchText = "Bravo";
+                WaitForThumbnail("Bravo");
+                Assert.IsNotNull(model.AllItems[0].Thumbnail);
+                Assert.IsNull(model.AllItems[2].Thumbnail);
+            }
+            finally
+            {
+                view.Cleanup();
+                window.Close();
             }
         });
     }
