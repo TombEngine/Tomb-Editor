@@ -27,8 +27,12 @@ in every way tried (2.1 to 2.6, 6.25); window places on the second monitor (2.9 
 change (4); agent references current (5); the WadTool open, save, copy, new wad and editor window checks, and the
 Tomb Editor menu, undo, hotkey and palette samples (6).
 
-Not run (for the owner, listed in 6.3): the checks that need two monitors at different scales (2.12), Save As in
-WadTool (6.9), the portal, Texture sounds and Bump maps windows (6.27 to 6.29), a level build and play (6.30).
+Later the same evening the owner set the primary monitor to 100 percent (the second stays at 125). Then the
+two-scale checks passed: run 2 item 22 is fixed (2.12, section 7), the scale tests of run 2 all pass at 100 percent,
+the three `ToolBarSeparatorTests` of 3.3.10 included (7.2), and WadTool Save As passed (6.9).
+
+Not run (for the owner, listed in 6.3): the portal, Texture sounds and Bump maps windows (6.27 to 6.29), a level build
+and play (6.30), and a few smaller items.
 
 ## Machine and commit
 
@@ -39,8 +43,8 @@ WadTool (6.9), the portal, Texture sounds and Bump maps windows (6.27 to 6.29), 
   `claude/optimistic-cray-u36w42`. It already held the run 2 commits of `claude/windows-checks`, so the merge was a
   fast-forward; the results are on `claude/windows-checks`.
 - Two monitors, both 1920x1080 at 125 percent: the primary, and a second one to its left (virtual desktop from X
-  -1920). Run 2's two-monitor checks had the primary at 100 percent; this run could not change the scale (nobody at
-  the machine), so the checks that need two different scales are not run (item 2.12).
+  -1920). Run 2's two-monitor checks had the primary at 100 percent. Later in the evening the owner set the primary
+  to 100 percent (work area to 1032) and the machine restarted; section 7 and items 2.12 and 6.9 were run then.
 - Every test run with `TOMBEDITOR_VK_VALIDATION=1`.
 
 ## Builds
@@ -77,12 +81,12 @@ commands" button (log line `ShowCommandPalette`); it shows inside the main windo
 | 2.4 | UI Automation `WindowPattern.Close`, palette closed by a menu, and palette left open | passed: closed both times |
 | 2.5 | A real Alt+F4 (key events to the foreground editor) with the palette open | passed: closed; the log ends "Tomb Editor has exited cleanly." |
 | 2.6 | Alt+F4 with the modal Options dialog in front | passed: only the dialog closed, the editor kept running |
-| 2.7 | The unsaved changes prompt on these closes (Cancel keeps the editor) | passed in part (item 6.9): SC_CLOSE on an edited level with the palette opened once asks "Your unsaved changes will be lost. Do you want to save?" (Yes / No / Cancel); No closes cleanly. Cancel not tried; for the owner |
+| 2.7 | The unsaved changes prompt on these closes (Cancel keeps the editor) | passed in part (item 6.25): SC_CLOSE on an edited level with the palette opened once asks "Your unsaved changes will be lost. Do you want to save?" (Yes / No / Cancel); No closes cleanly. Cancel not tried; for the owner |
 | 2.8 | "Close window" on the taskbar | not run (it sends the same SC_CLOSE as 2.2 and 2.3) |
 | 2.9 | Options keeps its place (run 2 item 5): moved and sized, closed by the Close button, OK and Cancel | passed: reopens at the same place and size each time; after a restart too; `state.windowPlacements` has `Options` |
 | 2.10 | Main window moved to the second monitor (-1800,60, 1500x900), restart | passed: opens there; closed maximized there, opens maximized there and restores to that place |
 | 2.11 | Level settings kept on the primary monitor while the main window is on the second, reopened after a restart and after the main window moved down 100 pixels | passed: opens on the primary at X 300; Y fitted to the work area (145 + 875 = 1020, the bottom of the work area) |
-| 2.12 | WIN3-B: the same with the two monitors at different scales (the 33-pixel jump of run 2 item 22) | not run: both monitors were at 125 percent and nobody could change the scale; for the owner |
+| 2.12 | WIN3-B: the same with the two monitors at different scales (the 33-pixel jump of run 2 item 22) | passed, see 7.1 (run later, with the primary at 100 percent) |
 
 ## 3. Tests
 
@@ -194,7 +198,8 @@ Each with its message. "Guess" marks a cause that was not proven.
    runs the search, as the key binding did." Cause (close to certain): WT-GOD-6 moved the mesh list to the
    `MeshEditorTree` part and the window now binds `Tree.SearchCommand`; the test still expects the old path.
 10. **WadTool `ToolBarSeparatorTests`**, three tests (still failing at 125 percent, run 2 item 21): "Assert.AreEqual
-    failed. Expected:<7>. Actual:<7.2>." They passed at 100 percent in run 2.
+    failed. Expected:<7>. Actual:<7.2>." They passed at 100 percent in run 2, and pass at 100 percent in this run
+    too (7.2), so they depend on the display scale only.
 11. **TombIDE.ScriptingStudio `DockPanelMenuIconTests.TheHideItem_DrawsTheCloseImageOfTheHost_BeforeAndAfterAPaletteSwitch`**
     (passed in run 2; failed in the full run, passed in the rerun): "Assert.IsTrue failed. The template of the Hide
     item draws its icon." Flaky; guess: timing of the template after the palette switch while the machine was busy.
@@ -231,7 +236,7 @@ Editor Debug on its own user data folder, on the new level it starts with.
 | 6.6 | Copy a moveable into a taken slot ((1) LARA_EXTRA_ANIMS) | passed: "Occupied slot" asks "replace it (Yes) or select another Id (No)", with Cancel. No opens "Select slot" listing free slots only; its Cancel copies nothing. Yes replaces: title gets `*`, Save Wad2 on, Edit menu "Undo Copy selected source objects" |
 | 6.7 | The same copy a second time | passed: asks "Occupied slot" again; Cancel changes nothing |
 | 6.8 | Save | passed: file written, `*` and Save Wad2 go off |
-| 6.9 | Save As | not run: my driver could not type the name into the Save dialog (the dialog's name box is not exposed to UI Automation, and a text set by message did not reach it). On the way, two Save dialogs were answered "No" to "already exists, replace?"; nothing was written, but the title then read "WadTool - dest.wad2" (file name only) instead of the full path, and Open recent turned on. Probably normal (the title follows the last file dialog), but worth a glance by the owner |
+| 6.9 | Save As | passed (run later, after a restart): Save Wad2 as..., name typed into the file name box (Alt+N, real keys), Enter: the new file is written, the title shows its path, the old file is untouched. Save As onto an existing file, No to "already exists, replace?": back in the file dialog; Esc: nothing written, the title unchanged. (In the first attempt my driver posted messages to the dialogs instead of keys; the title then showed the file name only. That did not happen with real keys, so I put it down to the driver.) |
 | 6.10 | New Wad2 | passed: asks the game version, OK gives "WadTool - Untitled"; copying into a free slot asks nothing (Moveables 1) |
 | 6.11 | New Wad2 on the changed untitled wad, "Save changes? Yes", then Cancel the file prompt | passed: the wad stays as it was (title "Untitled*", Moveables 1) |
 | 6.12 | Errors in the log | failed (no popup, log only): each wad open logged `ERROR ... A command or a surface of WadTool failed. System.Text.Json.JsonException: The JSON property 'area' could not be mapped to any .NET member contained in type 'WadTool.Commands.ConversionResult'.` at `ConversionResultReporter.HandleCommandRunCompleted` (ConversionResultReporter.cs line 36). Cause (close to certain): the reporter reads the value of every completed run as a `ConversionResult` before it checks the command id, and a value with other members (the open answer has `area`) throws. Two such errors in this session |
@@ -263,5 +268,41 @@ Editor Debug on its own user data folder, on the new level it starts with.
 
 ### 6.3 For the owner
 
-Items 2.7 (Cancel), 2.12, 6.9, 6.19, 6.26 to 6.31: they need a person at the machine, a different scale on one
-monitor, a real level, or a game folder.
+Items 2.7 (Cancel), 6.19, 6.26 to 6.31: they need a person at the machine, a real level, or a game folder.
+
+## 7. Two monitors at different scales
+
+Run later the same evening, after the owner set the primary monitor to 100 percent and the machine restarted: the
+primary 1920x1080 at 100 percent (work area to 1032), the second 1920x1080 at 125 percent to its left (X from -1920,
+work area to 1020). Same build; Debug for the by-hand checks, Release for the tests; validation on.
+
+### 7.1 Dialog places (WIN3-B, run 2 item 22)
+
+Tomb Editor on a fresh user data folder. Level settings is 800x540 DIPs (1000x675 pixels at 125 percent). Windows
+moved by script (`SetWindowPos` in physical pixels, at the size a drag gives on that monitor), so whether the dialog
+jumps visibly as it opens could not be judged.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 7.1.1 | Main window on the 125 percent monitor (-1800,60, 1500x900); Level settings kept on the 100 percent monitor at 300,380 (800x540) and closed; main window moved down 40; Level settings reopened | passed: at 300,420, 800x540 (40 lower). Y 380 was chosen so the dialog fits at its 100 percent size but not at its 125 percent size (380 + 675 > 1032): with the fault of run 2 it would have opened at Y 357 |
+| 7.1.2 | The same, main window moved down 100 | passed: at 300,480, 800x540 (bottom 1020, inside the work area) |
+| 7.1.3 | The other way round: main window on the 100 percent monitor (100,60); Level settings kept on the 125 percent monitor at -1700,300 (1000x675); main window down 40 | passed: at -1700,340, 1000x675 |
+| 7.1.4 | The same, main window down 100 (300 + 100 + 675 = 1075 would pass the end of the work area, 1020) | passed: fitted at -1700,345 (bottom 1020), with its size at 125 percent |
+| 7.1.5 | Level settings moved from the 125 percent monitor to the 100 percent one, closed and reopened with the main window where it was | passed: reopens where it was left, with the size it was left at |
+
+Tomb Editor then closed cleanly.
+
+### 7.2 Tests that depend on the display scale
+
+The tests of run 2's sections "At 100 percent" and "Two monitors", with the primary at 100 percent:
+
+| Tests | Result |
+| --- | --- |
+| DarkUI.WPF.Tests, the whole project (`DialogCenteringTests`, `TemplatePixelTests` included) | 608 passed |
+| TombEditor.Tests `EditorViewsThemeTests` | 1 passed |
+| TombIDE.Tests `ShellViewsTests`, `StartPageViewTests`, `ButtonOutlineTests`, `NewProjectViewTests` | 38 passed |
+| WadTool.Tests `ToolBarSeparatorTests`, `WadToolWindowBindingTests` | 6 passed (so 3.3.10 fails at 125 percent only) |
+| SoundTool.Tests `MainWindowStyleTests` | 6 passed |
+| TombIDE.ScriptingStudio.Tests `ArgumentHintSlideTests`, `FindInFilesViewLayoutTests`, `TextRenderingPageTests`, `ExplorerEditBoxTests`, `ScriptCatalogViewTests`, `ExplorerOperationsTests`, `DockPanelMenuIconTests` | 92 passed (3.3.11 included) |
+| TombLib.Workbench.Tests `WorkbenchDialogCenteringTests` | 12 passed |
+| TombLib.Tests `RememberedWindowPositionTests` | 5 passed |
