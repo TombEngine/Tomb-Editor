@@ -63,7 +63,7 @@
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <!-- Resizes images and encodes BMP, JPEG and GIF files. -->
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.8" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     <!-- The image decoders (Imaging/ImageDecoders.cs): the Toolkit reads PNG, BMP, PCX, PSD and TGA and Pfim reads DDS, all in managed code. The decoders that call a native
          library are added by TombLib. -->
     <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
