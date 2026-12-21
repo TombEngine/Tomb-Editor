@@ -115,6 +115,40 @@ public sealed class WadToolShellFileAndCopyTests
     }
 
     [TestMethod]
+    public void ChangeSlotWithNothingSelected_SaysSo_AndAsksNothing()
+    {
+        var dialogs = new TestWadToolDialogs();
+
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Wads.Destination = WadFixture.Create();
+        scope.Workspace.MainSelection = null;
+
+        scope.Shell.ChangeSlot();
+
+        Assert.AreEqual(0, dialogs.Calls, "No slot is asked for.");
+        Assert.AreEqual("Error: You must have an object selected", scope.Messages[^1]);
+    }
+
+    [TestMethod]
+    public void AYesToSaveChangesWhoseSaveDidNotHappen_KeepsTheWad()
+    {
+        var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Yes, SavePath = null };
+
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Wads.Destination = WadFixture.Create();
+        scope.Wads.Destination.FileName = string.Empty;
+
+        Assert.IsFalse(scope.Shell.CanDiscardChanges(), "The canceled file prompt of the save keeps the untitled wad.");
+        CollectionAssert.Contains(dialogs.Requests, nameof(IWadFilePrompts.AskToSaveChanges));
+
+        dialogs.SaveAnswer = MessageBoxOutcome.No;
+
+        Assert.IsTrue(scope.Shell.CanDiscardChanges(), "A no lets the wad go.");
+    }
+
+    [TestMethod]
     public void ACopyOntoAnOccupiedSlotAsksFirst_ACancelChangesNothing_AndAYesIsOneStepThatUndoTakesBack()
     {
         var dialogs = new TestWadToolDialogs();

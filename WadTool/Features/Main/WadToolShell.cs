@@ -145,7 +145,7 @@ public sealed class WadToolShell : IDisposable
     // Interactive operations.
 
     /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
-    /// <returns><see langword="false"/> when the user cancels; otherwise <see langword="true"/>, after a save if the user asked for one (its outcome does not block the follow-up).</returns>
+    /// <returns><see langword="false"/> when the user cancels, or asked for a save that did not happen (its file prompt was canceled or the write failed); otherwise <see langword="true"/>.</returns>
     /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open.</remarks>
     public bool CanDiscardChanges()
     {
@@ -159,10 +159,7 @@ public sealed class WadToolShell : IDisposable
         if (choice == MessageBoxOutcome.Cancel)
             return false;
 
-        if (choice == MessageBoxOutcome.Yes)
-            SaveWad(wad, ask: false);
-
-        return true;
+        return choice != MessageBoxOutcome.Yes || SaveWad(wad, ask: false);
     }
 
     /// <summary>Makes a new destination wad of the game version that the user chooses, after the user decided what happens to the unsaved changes of the old one.</summary>
@@ -301,7 +298,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
     public void EditProperties(bool focusSelected)
     {
-        var focus = focusSelected ? _workspace.Destination?.Wad.TryGet(_workspace.MainSelection?.Id)?.Id : null;
+        var focus = focusSelected && _workspace.MainSelection?.Id is { } selectedId ? _workspace.Destination?.Wad.TryGet(selectedId)?.Id : null;
 
         RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_workspace.Destination, _notifications, _dialogs.Owner, focus));
     }
@@ -342,7 +339,7 @@ public sealed class WadToolShell : IDisposable
 
         var wad = _workspace.Destination?.Wad;
 
-        if (wad?.TryGet(_workspace.MainSelection?.Id) is not { } wadObject)
+        if (_workspace.MainSelection?.Id is not { } selectedId || wad?.TryGet(selectedId) is not { } wadObject)
         {
             _notifications.Notify("You must have an object selected", PopupType.Error);
             return;
