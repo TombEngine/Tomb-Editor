@@ -44,6 +44,7 @@ public sealed class GlyphAtlas : IDisposable
     private OverlayFont _style;
     private float _rasterSize;
     private int _restoreThreshold;
+    private HashSet<int>? _visibleGlyphs;
     internal bool Overflowed { get; private set; }
     internal float Scale { get; private set; } = 1.0f;
 
@@ -110,14 +111,27 @@ public sealed class GlyphAtlas : IDisposable
         if (_restoreThreshold == 0)
             return;
 
-        int remaining = _restoreThreshold;
+        // Atlas pressure depends on distinct glyphs, even when many labels repeat the same text.
+        _visibleGlyphs ??= [];
+        _visibleGlyphs.Clear();
+        _visibleGlyphs.Add(' ');
 
         for (int i = 0; i < labels.Count; i++)
         {
-            remaining -= labels[i].Text?.Length ?? 0;
+            var lines = labels[i].Text.AsSpan().EnumerateLines();
 
-            if (remaining < 0)
-                return;
+            while (lines.MoveNext())
+            {
+                var runes = lines.Current.EnumerateRunes();
+
+                while (runes.MoveNext())
+                {
+                    int codepoint = runes.Current.Value;
+
+                    if (codepoint != '\t' && _visibleGlyphs.Add(codepoint) && _visibleGlyphs.Count > _restoreThreshold)
+                        return;
+                }
+            }
         }
 
         RestoreResolution();

@@ -95,6 +95,9 @@ public class TextRendererTests
             var single = TextLabel.Screen("M", Vector2.Zero, Vector4.One, false, Vector2.Zero);
             labels = [single];
             var originalGlyph = Draw(largeFont);
+            var repeated = TextLabel.Screen(new string('M', 1024), Vector2.Zero, Vector4.One, false, Vector2.Zero);
+            labels = [repeated];
+            var originalRepeated = Draw(largeFont);
 
             var alphabet = string.Concat(Enumerable.Range(33, 700).Select(value => (char)value));
             labels = [TextLabel.Screen("M" + alphabet, Vector2.Zero, Vector4.One, false, Vector2.Zero)];
@@ -102,6 +105,8 @@ public class TextRendererTests
             Assert.IsTrue(crowded.Any(value => value != 0));
             CollectionAssert.AreEqual(crowded, Draw(largeFont));
 
+            labels = [repeated];
+            CollectionAssert.AreEqual(originalRepeated, Draw(largeFont));
             labels = [single];
             CollectionAssert.AreEqual(originalGlyph, Draw(largeFont));
         }
