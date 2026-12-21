@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.WadConversion;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -485,31 +486,7 @@ namespace TombLib.LevelData.Compilers
                         oldMoveable.Id.IsWaterfall(_level.Settings.GameVersion), oldMoveable.Id.IsOptics(_level.Settings.GameVersion));
                 }
 
-                var meshTrees = new List<tr_meshtree>();
-
-                for (int b = 1; b < oldMoveable.Bones.Count; b++)
-                {
-                    var tree = new tr_meshtree();
-                    var bone = oldMoveable.Bones[b];
-
-                    if (skin != null && skin.Bones.Count == oldMoveable.Bones.Count && IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, b))
-                        bone = skin.Bones[b];
-
-                    tree.Opcode = (int)oldMoveable.Bones[b].OpCode;
-                    tree.X = (int) bone.Translation.X;
-                    tree.Y = (int)-bone.Translation.Y;
-                    tree.Z = (int) bone.Translation.Z;
-
-                    meshTrees.Add(tree);
-                }
-
-                foreach (var meshTree in meshTrees)
-                {
-                    _meshTrees.Add(meshTree.Opcode);
-                    _meshTrees.Add(meshTree.X);
-                    _meshTrees.Add(meshTree.Y);
-                    _meshTrees.Add(meshTree.Z);
-                }
+                MeshTrees.Append(_meshTrees, oldMoveable, skin, boneIndex => IsSkinBoneValid(_level.Settings.GameVersion, oldMoveable.Id.TypeId, boneIndex));
 
                 _moveables.Add(newMoveable);
             }
@@ -598,26 +575,7 @@ namespace TombLib.LevelData.Compilers
         {
             // Step 1: create the real list of sounds and indices to compile
 
-            _finalSoundInfosList = new List<WadSoundInfo>();
-
-            if (_level.Settings.GameVersion.UsesMainSfx())
-                _finalSelectedSoundsList = new List<int>(_level.Settings.SelectedSounds);
-            else
-                _finalSelectedSoundsList = new List<int>(_level.Settings.SelectedAndAvailableSounds);
-
-            foreach (var soundInfo in _level.Settings.GlobalSoundMap)
-                if (_finalSelectedSoundsList.Contains(soundInfo.Id))
-                {
-                    // Check if sound is marked as indexed. If not, exclude it from processing.
-                    if (_level.Settings.GameVersion.UsesMainSfx() && !soundInfo.Indexed)
-                    {
-                        _progressReporter.ReportWarn("Sound info #" + soundInfo.Id +
-                            " was selected but was not set as included for TR2-3 MAIN.SFX in SoundTool. It was removed.");
-                        _finalSelectedSoundsList.Remove(soundInfo.Id);
-                    }
-                    else
-                        _finalSoundInfosList.Add(soundInfo);
-                }
+            (_finalSelectedSoundsList, _finalSoundInfosList) = SoundSelection.Of(_level.Settings, _progressReporter);
 
             // Step 2: Prepare indices list to be written (needed only for TR2-3).
             // For that, we iterate through ALL sound infos available and count how many samples
