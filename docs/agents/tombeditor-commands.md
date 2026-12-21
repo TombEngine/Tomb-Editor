@@ -2352,7 +2352,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 |---|---|---|
 | `total` | integer | The number of T-junctions found in the checked rooms (and area), on every page. |
 | `offset` | integer | The number of findings skipped before this page. |
-| `left` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
+| `remaining` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
 | `rooms` | array of object | The checked rooms that have findings, in the order of their slots, each with its count, at most 100. |
 | `rooms[].room` | integer | The slot of the room in the level. |
 | `rooms[].name` | string | The name of the room. |
@@ -3442,6 +3442,51 @@ Takes back your own newest undo steps, newest first, and never a step of the use
 | `nextUndo` | string or null | The name of the step that an undo would take back now, or null when the undo list is empty. |
 | `nextUndoIsAgentStep` | boolean | Whether the step that an undo would take back now is one of your steps. When it is false, the newest step is the user's and edit.undo-own refuses. |
 
+### `edit.session-summary`
+
+**Summarize agent session**. Query: it reads and never asks.
+
+Lists the undo steps that agents made in this session, oldest first, for the user to review what changed: each step with its number, its name as the Edit menu shows it, the command that made it, what it changed (the rooms by slot and name, and counts by kind: geometry, room properties, rooms added, moved or restructured, objects added, deleted, moved or changed, level settings, event sets, Lua names), and whether it is still applied or was undone since (by the user or by an agent, how many times, and whether it can still be undone or redone). A session starts when the first agent connects and ends when the last one leaves; the steps of the user are not listed, and the changes are read as each step was made, so a later step does not change what an earlier one lists. Filter by state (applied or undone) or by the slot of a room; the answer is paged (at most 200 steps, 50 by default) and counts the applied and undone steps of the whole session. Use it to tell the user what you did before they review the level, or to find the steps to take back with edit.undo-own. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `state` | one of: applied, undone, null | no |  | Only the steps in this state: applied (their changes are in the level) or undone (taken back by an undo); without it every step. |
+| `room` | integer or null | no |  | Only the steps that changed the room in this slot (the slot it had when the step was made); without it every step. |
+| `offset` | integer | no | `0` | The number of matching steps to skip, to read the next page: the offset of the answer plus the steps it listed. |
+| `limit` | integer | no | `50` | The most steps to answer, 1 to 200. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `sessionOpen` | boolean | Whether an agent session is open now. A session starts when the first agent connects and ends when the last one leaves; the steps of the session that ended stay listed until the next one starts. |
+| `stepCount` | integer | The number of undo steps that agents made in this session and that the journal keeps, whatever the filter. |
+| `appliedCount` | integer | How many steps of the session are applied: their changes are in the level now. |
+| `undoneCount` | integer | How many steps of the session are undone: an undo took their changes back. |
+| `droppedCount` | integer | The number of older steps of the session that are not listed any more, because the journal keeps the newest 1000; their numbers come before the first listed number. |
+| `total` | integer | The number of steps that match the filter, on every page. |
+| `offset` | integer | The number of matching steps skipped before this page. |
+| `remaining` | integer | The number of matching steps after this page; pass offset plus the listed count to read them. |
+| `steps` | array of object | The steps of this page, oldest first, in the order they were made. |
+| `steps[].number` | integer | The place of the step in the session: 1 for the first step an agent made in it, then 2 and on, in the order they were made. |
+| `steps[].title` | string | The name of the step as the Edit menu of the user shows it: "Agent: " and the title of its command, or of its batch. |
+| `steps[].command` | string or null | The id of the command that made the step, such as rooms.add; run_batch for a batch, which holds the edits of every command of the batch; null when it is not known. |
+| `steps[].state` | one of: applied, undone | applied when the changes of the step are in the level now (never undone, or redone after its last undo), undone when an undo took them back. |
+| `steps[].inUndoHistory` | boolean | Whether the step is still in the undo history: an applied step can then be undone (edit.undo-own takes it back while it and the steps after it are yours), an undone one redone by the user. False when it left the history: the level was replaced or its history cleared, the step became older than the undo depth, a newer step ended the redo list that held it, or the level changed so that it could not be played back. |
+| `steps[].undoCount` | integer | How many times the step was undone since it was made, by the user or by an agent. |
+| `steps[].redoCount` | integer | How many times the step was redone since it was made. |
+| `steps[].lastPlayedBy` | string or null | Who undid or redid the step last: user or agent; null when it was never undone. |
+| `steps[].changes` | array of object | What the step changed, by kind, as it was made: geometry (rooms whose floors, ceilings, walls or face textures changed), roomProperties (rooms whose flags, light, name, flip group or portal opacity changed), roomsAdded, roomsMoved, roomsRestructured (rooms deleted, split, merged, cropped, transformed or flipped), objectsAdded, objectsDeleted (objects and triggers), objectsMoved, objectsChanged, levelSettings, eventSets, luaNames and other. Kinds that the step did not change are left out. |
+| `steps[].changes[].kind` | one of: geometry, roomProperties, roomsAdded, roomsMoved, roomsRestructured, objectsAdded, objectsDeleted, objectsMoved, objectsChanged, levelSettings, eventSets, luaNames, other | The kind of change. |
+| `steps[].changes[].count` | integer | How many things the step changed of this kind: rooms for the kinds of rooms, objects and triggers for the kinds of objects (one per change the step recorded), 1 for levelSettings, eventSets and luaNames. |
+| `steps[].rooms` | array of object | The rooms that the step changed, in the order of their slots, at most 20. |
+| `steps[].rooms[].slot` | integer or null | The slot of the room when the step was made, or null when the room was not in the level after the step (the step deleted it or merged it away). A later step can move rooms to other slots: read rooms.list for the slots of now. |
+| `steps[].rooms[].name` | string | The name of the room when the step was made. |
+| `steps[].roomsLeft` | integer | The number of rooms that the step changed and that rooms does not list. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes, such as when a step is undone. |
+
 ### `edit.undo`
 
 **Undo**. Action, Full control only: an agent sees it in Full control alone, where nothing asks.
@@ -3483,53 +3528,6 @@ None.
 | `author` | string or null |  |
 | `blockingDescription` | string or null |  |
 | `blockingEntryCount` | integer |  |
-
-## Agent
-
-### `edit.session-summary`
-
-**Summarize agent session**. Query: it reads and never asks.
-
-Lists the undo steps that agents made in this session, oldest first, for the user to review what changed: each step with its number, its name as the Edit menu shows it, the command that made it, what it changed (the rooms by slot and name, and counts by kind: geometry, room properties, rooms added, moved or restructured, objects added, deleted, moved or changed, level settings, event sets, Lua names), and whether it is still applied or was undone since (by the user or by an agent, how many times, and whether it can still be undone or redone). A session starts when the first agent connects and ends when the last one leaves; the steps of the user are not listed, and the changes are read as each step was made, so a later step does not change what an earlier one lists. Filter by state (applied or undone) or by the slot of a room; the answer is paged (at most 200 steps, 50 by default) and counts the applied and undone steps of the whole session. Use it to tell the user what you did before they review the level, or to find the steps to take back with edit.undo-own. The answer has a fingerprint of its values. Changes nothing.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `state` | one of: applied, undone, null | no |  | Only the steps in this state: applied (their changes are in the level) or undone (taken back by an undo); without it every step. |
-| `room` | integer or null | no |  | Only the steps that changed the room in this slot (the slot it had when the step was made); without it every step. |
-| `offset` | integer | no | `0` | The number of matching steps to skip, to read the next page: the offset of the answer plus the steps it listed. |
-| `limit` | integer | no | `50` | The most steps to answer, 1 to 200. |
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `sessionOpen` | boolean | Whether an agent session is open now. A session starts when the first agent connects and ends when the last one leaves; the steps of the session that ended stay listed until the next one starts. |
-| `stepCount` | integer | The number of undo steps that agents made in this session and that the journal keeps, whatever the filter. |
-| `appliedCount` | integer | How many steps of the session are applied: their changes are in the level now. |
-| `undoneCount` | integer | How many steps of the session are undone: an undo took their changes back. |
-| `droppedCount` | integer | The number of older steps of the session that are not listed any more, because the journal keeps the newest 1000; their numbers come before the first listed number. |
-| `total` | integer | The number of steps that match the filter, on every page. |
-| `offset` | integer | The number of matching steps skipped before this page. |
-| `left` | integer | The number of matching steps after this page; pass offset plus the listed count to read them. |
-| `steps` | array of object | The steps of this page, oldest first, in the order they were made. |
-| `steps[].number` | integer | The place of the step in the session: 1 for the first step an agent made in it, then 2 and on, in the order they were made. |
-| `steps[].title` | string | The name of the step as the Edit menu of the user shows it: "Agent: " and the title of its command, or of its batch. |
-| `steps[].command` | string or null | The id of the command that made the step, such as rooms.add; run_batch for a batch, which holds the edits of every command of the batch; null when it is not known. |
-| `steps[].state` | one of: applied, undone | applied when the changes of the step are in the level now (never undone, or redone after its last undo), undone when an undo took them back. |
-| `steps[].inUndoHistory` | boolean | Whether the step is still in the undo history: an applied step can then be undone (edit.undo-own takes it back while it and the steps after it are yours), an undone one redone by the user. False when it left the history: the level was replaced or its history cleared, the step became older than the undo depth, a newer step ended the redo list that held it, or the level changed so that it could not be played back. |
-| `steps[].undoCount` | integer | How many times the step was undone since it was made, by the user or by an agent. |
-| `steps[].redoCount` | integer | How many times the step was redone since it was made. |
-| `steps[].lastPlayedBy` | string or null | Who undid or redid the step last: user or agent; null when it was never undone. |
-| `steps[].changes` | array of object | What the step changed, by kind, as it was made: geometry (rooms whose floors, ceilings, walls or face textures changed), roomProperties (rooms whose flags, light, name, flip group or portal opacity changed), roomsAdded, roomsMoved, roomsRestructured (rooms deleted, split, merged, cropped, transformed or flipped), objectsAdded, objectsDeleted (objects and triggers), objectsMoved, objectsChanged, levelSettings, eventSets, luaNames and other. Kinds that the step did not change are left out. |
-| `steps[].changes[].kind` | one of: geometry, roomProperties, roomsAdded, roomsMoved, roomsRestructured, objectsAdded, objectsDeleted, objectsMoved, objectsChanged, levelSettings, eventSets, luaNames, other | The kind of change. |
-| `steps[].changes[].count` | integer | How many things the step changed of this kind: rooms for the kinds of rooms, objects and triggers for the kinds of objects (one per change the step recorded), 1 for levelSettings, eventSets and luaNames. |
-| `steps[].rooms` | array of object | The rooms that the step changed, in the order of their slots, at most 20. |
-| `steps[].rooms[].slot` | integer or null | The slot of the room when the step was made, or null when the room was not in the level after the step (the step deleted it or merged it away). A later step can move rooms to other slots: read rooms.list for the slots of now. |
-| `steps[].rooms[].name` | string | The name of the room when the step was made. |
-| `steps[].roomsLeft` | integer | The number of rooms that the step changed and that rooms does not list. |
-| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes, such as when a step is undone. |
 
 ## View
 
@@ -4129,7 +4127,7 @@ Removes an animated texture set by its index, checked with the fingerprint of te
 
 **Analyze texture tiles**. Query: it reads and never asks.
 
-Finds the tiles of a level texture and how their edges join, for choosing tiles that run on without seams. Without a tile size it finds the size in the picture (64, 128 or an odd size such as 48; the answer says whether it was detected, taken as the whole texture or assumed). For each asked tile: whether it is blank, whether copies repeat seamlessly across and down, the orientations (quarter turns and mirror, as textures.apply takes them) in which a copy joins it on the right or below, and the other tiles that join it on the right or below in an orientation, best first, with the color jump across the join and the typical color step next to it (0 to 255). Pages through the tiles with first and count, or answers a list of tiles. The analysis of a texture is kept until the texture is reloaded. Reads only. Answers the fingerprint of textures.list.
+Finds the tiles of a level texture and how their edges join, for choosing tiles that run on without seams. Without a tile size it finds the size in the picture (64, 128 or an odd size such as 48; the answer says whether it was detected, taken as the whole texture or assumed). For each asked tile: whether it is blank, whether copies repeat seamlessly across and down, the orientations (quarter turns and mirror, as textures.apply takes them) in which a copy joins it on the right or below, and the other tiles that join it on the right or below in an orientation, best first, with the color jump across the join and the typical color step next to it (0 to 255). Pages through the tiles with offset and limit, or answers a list of tiles. The analysis of a texture is kept until the texture is reloaded. Reads only. Answers the fingerprint of textures.list.
 
 **Arguments**
 
@@ -4137,9 +4135,9 @@ Finds the tiles of a level texture and how their edges join, for choosing tiles 
 |---|---|---|---|---|
 | `texture` | integer | yes |  | The index of the level texture, as textures.list gives it. |
 | `tileSize` | integer or null | no |  | The edge of a tile in pixels, from 8 to 1024. Leave it out to find it in the picture: the lines between unrelated tiles change color much more than the inside of the tiles, which finds 64, 128 and odd sizes such as 48; the answer says how the size was found. |
-| `tiles` | array of integer or null | no |  | The tiles to answer, at most 64, by the indexes that textures.sheet writes on them. Leave it out to page through the tiles with first and count. |
-| `first` | integer | no | `0` | The first tile to answer when tiles is left out, from 0. |
-| `count` | integer | no | `16` | How many tiles to answer when tiles is left out, from 1 to 64; 16 by default. |
+| `tiles` | array of integer or null | no |  | The tiles to answer, at most 64, by the indexes that textures.sheet writes on them. Leave it out to page through the tiles with offset and limit. |
+| `offset` | integer | no | `0` | How many tiles to skip when tiles is left out, from 0: the index of the first tile of the page. For the next page, pass the offset of the previous answer plus the number of its tiles. |
+| `limit` | integer | no | `16` | The most tiles to answer when tiles is left out, from 1 to 64; 16 by default. |
 | `joins` | boolean | no | `true` | Whether to answer, for each tile, the other tiles that join it seamlessly (true by default). Reading the joins compares the tile with every other tile of the texture in all eight orientations; the result is kept until the texture is reloaded. |
 | `maxJoins` | integer | no | `8` | The most joins with other tiles to answer per tile, the best first, from 1 to 32; 8 by default. |
 
@@ -4179,14 +4177,14 @@ Finds the tiles of a level texture and how their edges join, for choosing tiles 
 | `tiles[].selfJoins[].typical` | number | The mean color step between the edge pixels and the pixels one step inside, in both tiles: how much the texture changes from pixel to pixel there. A join is seamless when the difference is at most 1.5 times this plus 6. |
 | `tiles[].joins` | array of (same shape as tiles[].selfJoins[]) or null | The other tiles that join this tile seamlessly when laid to its right or below it, in the orientation given, best first; null when joins were not asked for. A tile can appear more than once, with another side or orientation. |
 | `tiles[].moreJoins` | integer | The number of joins with other tiles that are not listed (beyond maxJoins). |
-| `more` | integer | The number of tiles after the last answered one, when paging with first and count; ask again with a higher first to read them. 0 with a list of tiles. |
+| `remaining` | integer | The number of tiles after this page, when paging with offset and limit; pass offset plus the listed count to read them. 0 with a list of tiles. |
 | `fingerprint` | string | The fingerprint that textures.list answers now, for the texture indexes this answer was read with. |
 
 ### `textures.check`
 
 **Check texturing**. Query: it reads and never asks.
 
-Checks the texturing of rooms (every room, a list of rooms, or an area of one room) and reports what looks wrong: stretched faces (a face that squeezes its texture), faces that show their texture much larger or smaller than most faces with it, and edges where a texture that should run on (grass along a path, a trim around a corner) breaks because one face has it turned, mirrored or shifted. Faces are compared where they meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side, walls at a corner, within a room and across portals. An edge that breaks is a finding only when a change of one face makes it join: each finding names the face, its neighbors, the color jump now and with the fix, and the fix as a texture for textures.apply-faces (uvMode raw) when one exists. Seams can be part of the design, so the check only reports and suggests: it never changes the texturing, and the agent decides which fixes to apply. Bounded: one check takes at most 16000 textured faces (a larger level is refused with the first rooms that fit, so check it in groups of rooms); the editor waits while it runs, up to about a second for that many faces when textures break at most edges, since every broken edge is read again in each turn and mirror of both faces (kinds stretched and scale alone compare no edges and are much faster). Answers at most 100 findings at a time (first and count) with the counts of each kind and of the seams it leaves alone. Answers a fingerprint of the face textures of the checked rooms.
+Checks the texturing of rooms (every room, a list of rooms, or an area of one room) and reports what looks wrong: stretched faces (a face that squeezes its texture), faces that show their texture much larger or smaller than most faces with it, and edges where a texture that should run on (grass along a path, a trim around a corner) breaks because one face has it turned, mirrored or shifted. Faces are compared where they meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side, walls at a corner, within a room and across portals. An edge that breaks is a finding only when a change of one face makes it join: each finding names the face, its neighbors, the color jump now and with the fix, and the fix as a texture for textures.apply-faces (uvMode raw) when one exists. Seams can be part of the design, so the check only reports and suggests: it never changes the texturing, and the agent decides which fixes to apply. Bounded: one check takes at most 16000 textured faces (a larger level is refused with the first rooms that fit, so check it in groups of rooms); the editor waits while it runs, up to about a second for that many faces when textures break at most edges, since every broken edge is read again in each turn and mirror of both faces (kinds stretched and scale alone compare no edges and are much faster). Answers at most 100 findings at a time (offset and limit) with the counts of each kind and of the seams it leaves alone. Answers a fingerprint of the face textures of the checked rooms.
 
 **Arguments**
 
@@ -4201,8 +4199,8 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `kinds` | array of (one of: stretched, scale, turned, misaligned) or null | no |  | What to look for, all of them when left out: stretched (a face squeezes its texture: one direction shows many more pixels per world unit than the other), scale (a face shows its texture much larger or smaller than most faces with the same texture), turned (a texture breaks at an edge and runs on when the texture of one face is turned or mirrored) and misaligned (a texture breaks at an edge and runs on when one face shows it shifted to continue its neighbor). |
 | `stretchRatio` | number | no | `1.5` | How many times denser one direction of a face must show its texture than the other to count as stretched, from 1.1 to 100; 1.5 by default. |
 | `scaleRatio` | number | no | `2` | How many times larger or smaller than the middle value of the faces with the same texture a face must show it to count, from 1.1 to 100; 2 by default. Needs at least 4 checked faces with that texture. |
-| `first` | integer | no | `0` | The first finding to answer, from 0; the findings are in the order of the rooms, then the sectors and faces. |
-| `count` | integer | no | `32` | How many findings to answer, from 1 to 100; 32 by default. |
+| `offset` | integer | no | `0` | How many findings to skip, from 0; the findings are in the order of the rooms, then the sectors and faces. For the next page, pass the offset of the previous answer plus the number of its findings. |
+| `limit` | integer | no | `32` | The most findings to answer, from 1 to 100; 32 by default. |
 
 **Answer**
 
@@ -4221,9 +4219,9 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `counts.scale` | integer | The number of faces that show their texture at another scale than most faces with it. |
 | `counts.turned` | integer | The number of faces whose texture runs on when turned or mirrored. |
 | `counts.misaligned` | integer | The number of faces whose texture runs on when shifted. |
-| `findingsTotal` | integer | The number of findings. |
-| `first` | integer | The index of the first answered finding. |
-| `findings` | array of object | The findings from first, at most count. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on. |
+| `total` | integer | The number of findings, on every page. |
+| `offset` | integer | The number of findings skipped before this page. |
+| `findings` | array of object | The findings of this page, at most limit. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on. |
 | `findings[].kind` | one of: stretched, scale, turned, misaligned | stretched, scale, turned or misaligned, as the kinds argument describes them. |
 | `findings[].face` | object | The face. |
 | `findings[].face.room` | integer | The slot of the room. |
@@ -4263,7 +4261,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `findings[].fix.corners[].u` | number | The column, in pixels of the texture from its left edge. |
 | `findings[].fix.corners[].v` | number | The row, in pixels of the texture from its top edge. |
 | `findings[].advice` | string | What the finding means and how to fix it, in words. A seam can be meant, so apply a fix only when the texture should run on. |
-| `more` | integer | The number of findings after the answered ones; ask again with a higher first to read them. |
+| `remaining` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the textures of the faces of the checked rooms (or area): it changes when any of them changes. |
 
 ## Lights
@@ -6459,7 +6457,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version: tr1, tr2, tr3, tr4, trng, trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG), tr5, tombEngine, tr1x, tr2x or tr3x. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG) or tombEngine. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
 | `gameDirectory` | string or null | no |  | The folder of the game; it may use the variables of the level settings window such as $(EditorDirectory). |
 | `gameLevelFilePath` | string or null | no |  | The compiled level file, which may start with $(GameDirectory). |
 | `gameExecutableFilePath` | string or null | no |  | The game executable that the editor starts, which may start with $(GameDirectory). |

@@ -57,7 +57,7 @@ public sealed record TileInfo(
 /// <param name="TileCount">The number of tiles.</param>
 /// <param name="BlankTiles">The number of blank tiles.</param>
 /// <param name="Tiles">The tiles answered.</param>
-/// <param name="More">The tiles after the answered ones.</param>
+/// <param name="Remaining">The number of tiles after the page.</param>
 /// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
 public sealed record TextureTilesResult(
     [property: Description("The index of the level texture.")] int Texture,
@@ -72,5 +72,5 @@ public sealed record TextureTilesResult(
     [property: Description("The number of tiles of the texture.")] int TileCount,
     [property: Description("The number of blank tiles of the texture.")] int BlankTiles,
     [property: Description("The tiles that were asked for, in the order asked.")] IReadOnlyList<TileInfo> Tiles,
-    [property: Description("The number of tiles after the last answered one, when paging with first and count; ask again with a higher first to read them. 0 with a list of tiles.")] int More,
+    [property: Description("The number of tiles after this page, when paging with offset and limit; pass offset plus the listed count to read them. 0 with a list of tiles.")] int Remaining,
     [property: Description("The fingerprint that textures.list answers now, for the texture indexes this answer was read with.")] string Fingerprint);
