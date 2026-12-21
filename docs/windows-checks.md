@@ -292,3 +292,35 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   show the same hint; with a texture the hint is gone and selection, panning and zooming work as before.
 - WadTool: the source and destination wad trees with no wad show "Click here to load a WAD file." with the hand cursor
   and open the file dialog on a click; the mesh editor texture map is unchanged.
+
+## Tomb Editor settings part 2: the configuration object is gone (slice H part 2)
+- Tests (NOTES-P35-H2.md, "Check on Windows"): `Characterization/CommandEffectsTests` without `TE_UPDATE_GOLDENS`
+  (the configuration changes of the goldens now come from the settings only; no golden may change), the
+  `Characterization/CommandCatalogTests` golden (`CommandCatalog.txt`: the toolbar flags are setting ids now), every
+  `Surfaces/*` test, `Theming/OptionsThemePickerTests`, `KeyBindings/*`, `Characterization/HotkeyLoaderTests` and
+  `HotkeyMigrationTests`, `Composition/*`, `EditorForwardingTests`, `LevelViewportTests`, `EraserBrushUndoTests`.
+  The part 1 tests `Settings/ConfigurationSettingsTests` and `ColorThemeMigrationTests` were deleted with the classes
+  they covered.
+- Old XML import: with no `TombEditorSettings.json`, `TombEditorState.json` and `LegacyImport.txt`, an old
+  `TombEditorConfiguration.xml` and an old recent files list in the application settings, the first start shows the
+  old options, layouts, window places, theme and recent files; the second start imports nothing.
+- Options dialog: same look and pages; change a value on every page (including a view color and a color preset),
+  Apply and OK apply at once; Page defaults resets the page; a restart keeps the values; the JSON holds only the
+  values that differ from the defaults.
+- Window places: move and resize the main window and several dialogs (Search, Level settings, Options, Material
+  editor, Event set editor); close and reopen them and restart: each opens where it was.
+- Layouts: switch, save as, delete and restore layouts; toolbox positions, Statistics and the flyby timeline follow
+  the layout; restart keeps the current layout.
+- 3D view: every toggle of the View menu and the toolbar redraws at once and survives a restart; the object brush
+  (radius, density, rotation by the wheel, shape, textures) is kept; field of view, mouse sensitivity and the
+  high-quality light preview apply at once from Options.
+- Autosave: enable it with a short interval in Options; it saves on the interval and stops when disabled.
+- Undo depth: lower it in Options; the undo list is cut to the new depth.
+- Last tool per mode: pick a tool in geometry, face edit and object placement mode, switch modes and restart: each
+  mode gets its tool back.
+- Recent files: open and save levels; File, Open recent lists them newest first (at most 10), "Clear recent file
+  list" empties it, a missing file is taken off the list when it fails to open, and "open last project on startup"
+  opens the newest one.
+- Settings file watcher: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the
+  editor runs; it applies within a second or two.
+- Color picker: the custom colors are kept between picks and across a restart.
