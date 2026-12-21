@@ -19,16 +19,15 @@ internal static class TombLibLayerMap
         ("Utils/Configuration.cs", TargetLibrary.TombLib),
         ("Utils/DirectoryUtils.cs", TargetLibrary.TombLib),
         ("Utils/FileSystemWatcherManager.cs", TargetLibrary.TombLib),
-        ("Utils/LegacyInstallLocator.cs", TargetLibrary.TombLib),
         ("Utils/Logging.cs", TargetLibrary.TombLib),
-        ("Utils/OldInstallScanner.cs", TargetLibrary.TombLib),
         ("Utils/PopupEnums.cs", TargetLibrary.TombLib),
         ("Utils/RecentFileList.cs", TargetLibrary.TombLib),
         ("Utils/ShellLauncher.cs", TargetLibrary.TombLib),
         ("Utils/SingleInstanceManagement.cs", TargetLibrary.TombLib),
-        ("Utils/SuiteDataMigration.cs", TargetLibrary.TombLib),
-        ("Utils/SuiteUserData.cs", TargetLibrary.TombLib),
         ("Utils/Undo.cs", TargetLibrary.TombLib),
+
+        // Where each tool keeps its user data, and how the data of an old install is found and carried over.
+        ("UserData/", TargetLibrary.TombLib),
 
         // The image decoders that read in managed code sit with the image buffer; those that call a native library form the image layer on top.
         ("Imaging/", TargetLibrary.Core),
