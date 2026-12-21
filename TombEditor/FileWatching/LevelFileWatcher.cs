@@ -18,8 +18,8 @@ namespace TombEditor.FileWatching;
 /// </summary>
 /// <remarks>
 /// It is a service of the level session: the scope of a session makes one, which watches the files of its level from then on, and it ends with the session, which drops a reload
-/// that was still on its way. It follows the lists of the settings when new settings are applied (<see cref="LevelSettingsAppliedMessage"/>) and when <see cref="Watch"/> is called
-/// after a change of a list.
+/// that was still on its way. It follows the lists of the settings when new settings are applied (<see cref="LevelSettingsAppliedMessage"/>) and when the level document announces
+/// a change of a list that asks for its files to be watched (<see cref="LoadedTexturesChangedMessage.WatchFiles"/> and the like, heard on the channel of the session).
 /// </remarks>
 public sealed class LevelFileWatcher : IDisposable
 {
@@ -45,18 +45,16 @@ public sealed class LevelFileWatcher : IDisposable
         _uiThread = dispatcher is null ? null : new UiDispatcherContext(dispatcher);
 
         _messenger.Register<LevelFileWatcher, LevelSettingsAppliedMessage>(this, static (watcher, message) => watcher.FollowAppliedSettings(message));
+        _messenger.RegisterInSession<LevelFileWatcher, LoadedTexturesChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
+        _messenger.RegisterInSession<LevelFileWatcher, LoadedWadsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
+        _messenger.RegisterInSession<LevelFileWatcher, LoadedSoundCatalogsChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
+        _messenger.RegisterInSession<LevelFileWatcher, LoadedImportedGeometriesChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
         _settingSubscription = settings.Subscribe(GeneralSettings.ReloadFilesAutomaticallyWhenChanged, Switch);
         Switch(settings.Get(GeneralSettings.ReloadFilesAutomaticallyWhenChanged));
     }
 
     /// <summary>Gets a value that tells whether the files of the level are watched now.</summary>
     public bool IsWatching => _watcher is not null;
-
-    /// <summary>
-    /// Watches the files that the settings of the level name now, after a list of them changed; does nothing while the settings ask for no reload.
-    /// </summary>
-    public void Watch()
-        => _watcher?.WatchLevelSettings(_session.Level.Settings);
 
     /// <summary>
     /// Ends the watching with the session: no file is watched any more, and a reload that is still on its way is dropped.
@@ -92,6 +90,16 @@ public sealed class LevelFileWatcher : IDisposable
             (_, _) => Reloaded(LevelFileKind.ImportedGeometry),
             _uiThread);
         Watch();
+    }
+
+    // Watches the files that the settings of the level name now; does nothing while the settings ask for no reload.
+    private void Watch()
+        => _watcher?.WatchLevelSettings(_session.Level.Settings);
+
+    private void FollowList(bool watchFiles)
+    {
+        if (watchFiles)
+            Watch();
     }
 
     private void FollowAppliedSettings(LevelSettingsAppliedMessage message)

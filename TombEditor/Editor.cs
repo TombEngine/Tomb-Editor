@@ -38,20 +38,9 @@ namespace TombEditor
 
     public interface IEditorCameraEvent : IEditorEvent { }
 
-    public interface IEditorEventCausesUnsavedChanges : IEditorEvent { }
-
     public interface IEditorRoomEvent : IEditorEvent
     {
         Room Room { get; }
-    }
-
-    public interface IEditorRoomChangedEvent : IEditorEventCausesUnsavedChanges, IEditorRoomEvent { }
-
-    public interface IEditorObjectChangedEvent : IEditorEventCausesUnsavedChanges
-    {
-        Room Room { get; }
-        ObjectInstance Object { get; }
-        ObjectChangeType ChangeType { get; }
     }
 
     public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
@@ -154,7 +143,7 @@ namespace TombEditor
         {
             if (eventObj == null)
                 return false;
-            var roomEvent = eventObj as IEditorRoomChangedEvent;
+            var roomEvent = eventObj as IEditorRoomEvent;
             if (roomEvent == null)
                 return true;
             return SelectedRoom != null && roomEvent.Room == SelectedRoom;
@@ -205,45 +194,44 @@ namespace TombEditor
         }
 
         // This is invoked if the loaded wads changed for the level.
-        public interface IUpdateLevelSettingsFileWatcher { bool UpdateLevelSettingsFileWatcher { get; set; } }
-        public class LoadedWadsChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public bool UpdateLevelSettingsFileWatcher { get; set; } }
+        public class LoadedWadsChangedEvent : IEditorEvent { }
         public void LoadedWadsChange(bool updateLevelSettingsFileWatcher = true)
         {
-            RaiseEvent(new LoadedWadsChangedEvent { UpdateLevelSettingsFileWatcher = updateLevelSettingsFileWatcher });
+            AnnounceChange(new LoadedWadsChangedMessage(updateLevelSettingsFileWatcher));
         }
 
-        public class LoadedSoundsCatalogsChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public bool UpdateLevelSettingsFileWatcher { get; set; } }
+        public class LoadedSoundsCatalogsChangedEvent : IEditorEvent { }
         public void LoadedSoundsCatalogsChange(bool updateLevelSettingsFileWatcher = true)
         {
-            RaiseEvent(new LoadedSoundsCatalogsChangedEvent { UpdateLevelSettingsFileWatcher = updateLevelSettingsFileWatcher });
+            AnnounceChange(new LoadedSoundCatalogsChangedMessage(updateLevelSettingsFileWatcher));
         }
 
         // This is invoked if the loaded textures changed for the level.
-        public class LoadedTexturesChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public LevelTexture NewToSelect { get; set; } = null; public bool UpdateLevelSettingsFileWatcher { get; set; } }
+        public class LoadedTexturesChangedEvent : IEditorEvent { public LevelTexture NewToSelect { get; set; } = null; }
         public void LoadedTexturesChange(LevelTexture newToSelect = null, bool updateLevelSettingsFileWatcher = true)
         {
-            RaiseEvent(new LoadedTexturesChangedEvent { NewToSelect = newToSelect, UpdateLevelSettingsFileWatcher = updateLevelSettingsFileWatcher });
+            AnnounceChange(new LoadedTexturesChangedMessage(newToSelect, updateLevelSettingsFileWatcher));
         }
 
         // This is invoked if the loaded imported geometries changed for the level.
-        public class LoadedImportedGeometriesChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public bool UpdateLevelSettingsFileWatcher { get; set; } }
+        public class LoadedImportedGeometriesChangedEvent : IEditorEvent { }
         public void LoadedImportedGeometriesChange(bool updateLevelSettingsFileWatcher = true)
         {
-            RaiseEvent(new LoadedImportedGeometriesChangedEvent { UpdateLevelSettingsFileWatcher = updateLevelSettingsFileWatcher });
+            AnnounceChange(new LoadedImportedGeometriesChangedMessage(updateLevelSettingsFileWatcher));
         }
 
         // This is invoked if the loaded script has changed for the level.
-        public class LoadedScriptsChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class LoadedScriptsChangedEvent : IEditorEvent { }
         public void LoadedScriptsChange()
         {
-            RaiseEvent(new LoadedScriptsChangedEvent());
+            AnnounceChange(new LoadedScriptsChangedMessage());
         }
 
         // This is invoked if the animated texture sets changed for the level.
-        public class AnimatedTexturesChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class AnimatedTexturesChangedEvent : IEditorEvent { }
         public void AnimatedTexturesChange()
         {
-            RaiseEvent(new AnimatedTexturesChangedEvent());
+            AnnounceChange(new AnimatedTexturesChangedMessage());
         }
 
         // This is invoked when the settings object of the level was replaced by another one, for example by an undo, by the level
@@ -256,38 +244,38 @@ namespace TombEditor
         }
 
         // This is invoked if volume triggers were changed for the level.
-        public class EventSetsChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class EventSetsChangedEvent : IEditorEvent { }
         public void EventSetsChange()
         {
-            RaiseEvent(new EventSetsChangedEvent());
+            AnnounceChange(new EventSetsChangedMessage());
         }
 
         // This is invoked if merged static list was changed for the level.
-        public class MergedStaticsChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class MergedStaticsChangedEvent : IEditorEvent { }
         public void MergedStaticsChange()
         {
-            RaiseEvent(new MergedStaticsChangedEvent());
+            AnnounceChange(new MergedStaticsChangedMessage());
         }
 
         // This is invoked if the animated texture sets changed for the level.
-        public class TextureSoundsChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class TextureSoundsChangedEvent : IEditorEvent { }
         public void TextureSoundsChange()
         {
-            RaiseEvent(new TextureSoundsChangedEvent());
+            AnnounceChange(new TextureSoundsChangedMessage());
         }
 
         // This is invoked if the animated texture sets changed for the level.
-        public class BumpmapsChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class BumpmapsChangedEvent : IEditorEvent { }
         public void BumpmapsChange()
         {
-            RaiseEvent(new BumpmapsChangedEvent());
+            AnnounceChange(new BumpmapsChangedMessage());
         }
 
         // This is invoked if game version is changed for the level.
-        public class GameVersionChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class GameVersionChangedEvent : IEditorEvent { }
         public void GameVersionChange()
         {
-            RaiseEvent(new GameVersionChangedEvent());
+            AnnounceChange(new GameVersionChangedMessage());
         }
 
         // This is invoked after an autosave
@@ -300,25 +288,25 @@ namespace TombEditor
 
         // This is invoked when ever the applied textures in a room change.
         // "null" can be passed, if it is not determinable what room changed.
-        public class RoomTextureChangedEvent : IEditorRoomChangedEvent
+        public class RoomTextureChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
         }
         public void RoomTextureChange(Room room)
         {
-            RaiseEvent(new RoomTextureChangedEvent { Room = room });
+            AnnounceChange(new RoomTextureChangedMessage(room));
         }
 
         // This is invoked when ever the geometry of the room changed. (eg the room is moved, individual sectors are moved up or down, ...)
         // This is not invoked when other the properties of the room change
         // Textures, room properties like reverbration, objects changed, ...
-        public class RoomGeometryChangedEvent : IEditorRoomChangedEvent
+        public class RoomGeometryChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
         }
         public void RoomGeometryChange(Room room)
         {
-            RaiseEvent(new RoomGeometryChangedEvent { Room = room });
+            AnnounceChange(new RoomGeometryChangedMessage(room));
         }
 
         public class RoomLightingChangedEvent : IEditorRoomEvent
@@ -385,13 +373,13 @@ namespace TombEditor
         }
 
         // This is invoked when room pos is changed.
-        public class RoomPositionChangedEvent : IEditorRoomChangedEvent
+        public class RoomPositionChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
         }
         public void RoomPositionChange(Room room)
         {
-            RaiseEvent(new RoomPositionChangedEvent { Room = room });
+            AnnounceChange(new RoomPositionChangedMessage(room));
         }
 
         // This is invoked when the level is saved an the file name changed.
@@ -403,15 +391,15 @@ namespace TombEditor
 
         // This is invoked when the amount of rooms is changed. (Rooms have been added or removed)
         // "null" can be passed, if it is not determinable what room changed.
-        public class RoomListChangedEvent : IEditorEventCausesUnsavedChanges { }
+        public class RoomListChangedEvent : IEditorEvent { }
         public void RoomListChange()
         {
-            RaiseEvent(new RoomListChangedEvent());
+            AnnounceChange(new RoomListChangedMessage());
         }
 
         // This is invoked for all changes to room flags, "Reverbration", ...
         // "null" can be passed, if it is not determinable what room changed.
-        public class RoomPropertiesChangedEvent : IEditorRoomChangedEvent
+        public class RoomPropertiesChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
         }
@@ -419,12 +407,12 @@ namespace TombEditor
         {
             if (room == null)
                 throw new ArgumentNullException();
-            RaiseEvent(new RoomPropertiesChangedEvent { Room = room });
+            AnnounceChange(new RoomPropertiesChangedMessage(room));
         }
 
         // This is invoked for all changes to sectors. (eg setting a trigger, adding a portal, setting a sector to monkey, ...)
         // "null" can be passed, if it is not determinable what room changed.
-        public class RoomSectorPropertiesChangedEvent : IEditorRoomChangedEvent
+        public class RoomSectorPropertiesChangedEvent : IEditorRoomEvent
         {
             public Room Room { get; internal set; }
         }
@@ -432,12 +420,12 @@ namespace TombEditor
         {
             if (room == null)
                 throw new ArgumentNullException();
-            RaiseEvent(new RoomSectorPropertiesChangedEvent { Room = room });
+            AnnounceChange(new RoomSectorPropertiesChangedMessage(room));
         }
 
         // This is invoked for all changes to objects. (eg changing a light, changing a moveable, moving a static, ...)
         // "null" can be passed, if it is not determinable what object changed.
-        public class ObjectChangedEvent : IEditorObjectChangedEvent
+        public class ObjectChangedEvent : IEditorEvent
         {
             public Room Room { get; internal set; }
             public ObjectInstance Object { get; internal set; }
@@ -454,9 +442,9 @@ namespace TombEditor
 
             if (@object is ObjectGroup)
                 foreach (var o in ((ObjectGroup)@object).ToList())
-                    RaiseEvent(new ObjectChangedEvent { Room = room, Object = o, ChangeType = changeType });
+                    AnnounceChange(new ObjectChangedMessage(room, o, changeType));
             else
-                RaiseEvent(new ObjectChangedEvent { Room = room, Object = @object, ChangeType = changeType });
+                AnnounceChange(new ObjectChangedMessage(room, @object, changeType));
         }
         public void ObjectChange(IEnumerable<ObjectInstance> objects, ObjectChangeType changeType)
         {
@@ -689,25 +677,15 @@ namespace TombEditor
                     SelectedObject = null;
             }
 
-            // Count the statistics of the level again (see Editor.Forwarding.cs); after the repair of the selection, which they count.
+            // Count the statistics of the level again after a compile or a change of the configuration (see Editor.Forwarding.cs).
             RecountStatistics(obj);
 
-            // Update unsaved changes state
-            if (obj is IEditorEventCausesUnsavedChanges)
-            {
-                _document?.MarkChanged();
-            }
-
             // Make sure an object that was removed is neither selected nor bookmarked
-            if (obj is IEditorObjectChangedEvent { ChangeType: ObjectChangeType.Remove } removal)
+            if (obj is ObjectChangedEvent { ChangeType: ObjectChangeType.Remove } removal)
             {
                 Selection.Forget(removal.Object);
                 Picks.Forget(removal.Object);
             }
-
-            // Update level settings watcher
-            if (obj is IUpdateLevelSettingsFileWatcher && ((IUpdateLevelSettingsFileWatcher)obj).UpdateLevelSettingsFileWatcher)
-                _files?.Watch();
         }
 
         public class LevelCompilationCompletedEvent : IEditorEvent

@@ -221,7 +221,7 @@ internal static partial class CommandRunner
             Editor.HasUnsavedChangesChangedEvent unsaved => unsaved.Current.ToString(),
             Editor.UndoStackChangedEvent stack => $"undo={stack.UndoPossible} redo={stack.RedoPossible}",
             Editor.ConfigurationChangedEvent configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout}",
-            IEditorObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
+            Editor.ObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
             IEditorRoomEvent roomEvent => "room " + Slot(roomEvent.Room),
             _ => string.Empty
         };

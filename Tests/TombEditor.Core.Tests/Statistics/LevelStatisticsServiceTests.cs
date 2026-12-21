@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -14,8 +15,9 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests.Statistics;
 
 /// <summary>
-/// The statistics of a level session: counted when the session starts and when the selected rooms change, on the pool from what the level held when the count was asked
-/// for, announced on the thread that asked, merged while a count runs, kept with what the last compile made, and silent while the bar is hidden or once the session ended.
+/// The statistics of a level session: counted when the session starts, when the selected rooms change and when the level document announces a change of what they count,
+/// on the pool from what the level held when the count was asked for, announced on the thread that asked, merged while a count runs, kept with what the last compile made,
+/// and silent while the bar is hidden or once the session ended.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -144,6 +146,38 @@ public sealed class LevelStatisticsServiceTests
     }
 
     [TestMethod]
+    public void AChangeAnnouncedByTheDocumentCountsAgain_AndAChangeOfARoomCountsItOnlyWhenItIsTheSelectedRoom()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room other = AddRoom(level);
+        ILevelStatistics statistics = rig.OpenAndCount(level);
+        var mesh = new StaticInstance { Position = Center(1, 1) };
+
+        level.Rooms[0].AddObject(level, mesh);
+        rig.Document.Announce(new ObjectChangedMessage(level.Rooms[0], mesh, ObjectChangeType.Add));
+        rig.PumpUntil(() => rig.Announced.Count == 2);
+
+        Assert.AreEqual(1, statistics.Current.LevelObjects.Statics);
+        Assert.AreEqual(1, statistics.Current.RoomObjects.Statics);
+
+        rig.Document.Announce(new RoomGeometryChangedMessage(other));
+        rig.PumpIdle();
+
+        Assert.AreEqual(2, rig.Announced.Count, "A change of a room that is not selected counts nothing.");
+
+        rig.Document.Announce(new RoomGeometryChangedMessage(level.Rooms[0]));
+        rig.PumpUntil(() => rig.Announced.Count == 3);
+
+        Assert.AreEqual(rig.Announced[2].Previous, rig.Announced[2].Current, "A count of the selected room is announced even when it is the same.");
+
+        rig.Document.Announce(new EventSetsChangedMessage());
+        rig.PumpIdle();
+
+        Assert.AreEqual(3, rig.Announced.Count, "A change that the statistics do not count asks for no count.");
+    }
+
+    [TestMethod]
     public void TheStatisticsOfASessionThatEnded_AnnounceNothing_EvenForACountThatWasRunning()
     {
         using var rig = new Rig();
@@ -188,7 +222,8 @@ public sealed class LevelStatisticsServiceTests
             var services = new ServiceCollection();
 
             services.AddSingleton(_settingsHost.Settings);
-            _services = services.AddTombEditorMessenger().AddLevelSessionServices().AddTombEditorStatistics()
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorDocuments()
+                .AddTombEditorStatistics()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             _services.GetRequiredService<IMessenger>().Register<Rig, LevelStatisticsChangedMessage>(this, static (rig, message) =>
@@ -208,6 +243,9 @@ public sealed class LevelStatisticsServiceTests
 
         public ISelectionService Selection
             => Host.Current!.Services.GetRequiredService<ISelectionService>();
+
+        public ILevelDocument Document
+            => Host.Current!.Services.GetRequiredService<ILevelDocument>();
 
         public void ShowStatistics(bool show)
             => _ = _settingsHost.Settings.SetAsync(UiStateSettings.CurrentLayout, LayoutState.Default with { ShowStats = show }).Result;

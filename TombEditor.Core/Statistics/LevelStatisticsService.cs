@@ -3,6 +3,7 @@ using NLog;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.Documents;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -53,6 +54,7 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
         _messenger = messenger;
 
         _messenger.Register<LevelStatisticsService, RoomSelectionChangedMessage>(this, static (service, _) => service.Recount());
+        RegisterChanges();
         Recount();
     }
 
@@ -82,6 +84,23 @@ public sealed class LevelStatisticsService : ILevelStatistics, IDisposable
     {
         _isDisposed = true;
         _messenger.UnregisterAll(this);
+    }
+
+    // The changes of the level that change what the statistics count, heard on the channel of the session, so the count is asked for before the views hear of the change: the
+    // objects, the rooms, the resources and the game version count the whole level, and a change of the geometry, the textures or the properties of a room counts the selected
+    // room when it is that room.
+    private void RegisterChanges()
+    {
+        _messenger.RegisterInSession<LevelStatisticsService, ObjectChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, RoomListChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, MergedStaticsChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, LoadedImportedGeometriesChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, LoadedWadsChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, LoadedTexturesChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, GameVersionChangedMessage>(this, _session, static (service, _) => service.Recount());
+        _messenger.RegisterInSession<LevelStatisticsService, RoomGeometryChangedMessage>(this, _session, static (service, message) => service.RecountRoom(message.Room));
+        _messenger.RegisterInSession<LevelStatisticsService, RoomTextureChangedMessage>(this, _session, static (service, message) => service.RecountRoom(message.Room));
+        _messenger.RegisterInSession<LevelStatisticsService, RoomPropertiesChangedMessage>(this, _session, static (service, message) => service.RecountRoom(message.Room));
     }
 
     private void Ask(Request request)

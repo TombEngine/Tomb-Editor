@@ -28,9 +28,9 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session (the level document, the watcher of the level files, the selection, the
-// picks, the undo history and the statistics), and the opener of levels, the notifications, the mode and tool, the state of the 3D view and the autosave of the program; and
-// the requests to the 3D view and the main window, which the views carry out through request services. The members here forward to the service (of the current session, for
+// The state and the notices that moved out of the editor into services: the ones of the level session (the level document with the change notices of the level, the watcher of
+// the level files, the selection, the picks, the undo history and the statistics), and the opener of levels, the notifications, the mode and tool, the state of the 3D view and
+// the autosave of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The members here forward to the service (of the current session, for
 // the state of a level) for the callers that still reach it through the editor, and the messages of the services are raised again as the events of EditorEventRaised for the
 // subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change comes back as an echo. A request
 // made through the editor is also raised as its legacy event, for the subscribers that still hear it there; a request made on its service is not.
@@ -92,6 +92,12 @@ public partial class Editor
                 Document.MarkSaved();
         }
     }
+
+    // The change notices of the editor (RoomGeometryChange and the others) announce their change through the level document of the current level session, which marks the level
+    // and sends the message; the message comes back here as the legacy event. A notice from another thread is announced on the thread of the editor, where the legacy events
+    // were raised. Nothing is announced before the first level.
+    private void AnnounceChange<TChange>(TChange change) where TChange : class
+        => SynchronizationContext.Send(_ => _document?.Announce(change), null);
 
     /// <summary>Applies new settings to the level (<see cref="ILevelDocument.UpdateLevelSettings"/> of the current level session); nothing happens before the first level.</summary>
     /// <param name="newSettings">The settings, or <see langword="null"/> to apply nothing.</param>
@@ -420,6 +426,8 @@ public partial class Editor
 
         _messenger.Register<Editor, LevelFileReloadedMessage>(this, static (editor, message) => editor.RaiseLevelFileReloadedEvent(message.Kind));
 
+        RegisterChangeMessages();
+
         _messenger.Register<Editor, RoomSelectionChangedMessage>(this, static (editor, message) => editor.RaiseRoomSelectionEvent(message.Previous, message.Current));
 
         _messenger.Register<Editor, ObjectSelectionChangedMessage>(this, static (editor, message)
@@ -477,6 +485,38 @@ public partial class Editor
             TakeSession(session);
     }
 
+    // The changes of the level that the level document announces, raised as their legacy events. The services of the session heard each of them on its channel before.
+    private void RegisterChangeMessages()
+    {
+        _messenger.Register<Editor, RoomGeometryChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomGeometryChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomTextureChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomTextureChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomPositionChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomPositionChangedEvent { Room = message.Room }));
+        _messenger.Register<Editor, RoomPropertiesChangedMessage>(this, static (editor, message) => editor.RaiseBridgedEvent(new RoomPropertiesChangedEvent { Room = message.Room }));
+
+        _messenger.Register<Editor, RoomSectorPropertiesChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new RoomSectorPropertiesChangedEvent { Room = message.Room }));
+
+        _messenger.Register<Editor, RoomListChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new RoomListChangedEvent()));
+
+        _messenger.Register<Editor, ObjectChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new ObjectChangedEvent { Room = message.Room, Object = message.Object, ChangeType = message.ChangeType }));
+
+        _messenger.Register<Editor, LoadedWadsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedWadsChangedEvent()));
+        _messenger.Register<Editor, LoadedSoundCatalogsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedSoundsCatalogsChangedEvent()));
+
+        _messenger.Register<Editor, LoadedTexturesChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new LoadedTexturesChangedEvent { NewToSelect = message.TextureToSelect }));
+
+        _messenger.Register<Editor, LoadedImportedGeometriesChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedImportedGeometriesChangedEvent()));
+        _messenger.Register<Editor, LoadedScriptsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new LoadedScriptsChangedEvent()));
+        _messenger.Register<Editor, AnimatedTexturesChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new AnimatedTexturesChangedEvent()));
+        _messenger.Register<Editor, EventSetsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EventSetsChangedEvent()));
+        _messenger.Register<Editor, MergedStaticsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new MergedStaticsChangedEvent()));
+        _messenger.Register<Editor, TextureSoundsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new TextureSoundsChangedEvent()));
+        _messenger.Register<Editor, BumpmapsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new BumpmapsChangedEvent()));
+        _messenger.Register<Editor, GameVersionChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new GameVersionChangedEvent()));
+    }
+
     // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, and then the
     // one of the undo history of the new session, as the editor did when it reset them for a new level. The level and the rooms are announced when the level was opened, after the
     // previous session ended. The watcher of the level files starts to watch the files of the new level. The undo history announces what it restored through the change notices of
@@ -517,8 +557,8 @@ public partial class Editor
     }
 
     // Raises the legacy events of a new level in their order: the level (raised at once, not through the synchronization context), the selected room, the room list, the camera
-    // that frames the new room, the resource lists and the file name. Views rebuild their room lists on the event of the level, before they hear of the selected room. The
-    // opener marks the document of the new level as saved after them.
+    // that frames the new room, the resource lists and the file name. Views rebuild their room lists on the event of the level, before they hear of the selected room. The room
+    // list and the resource lists are announced as changes through the document of the new level, which the opener marks as saved after them.
     private void RaiseLevelOpenedEvents(LevelOpenedMessage message)
     {
         EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level });
@@ -532,8 +572,9 @@ public partial class Editor
         LevelFileNameChange();
     }
 
-    // Raises the legacy events of what an apply of level settings changed, in their order: the objects that the apply changed, then the resource lists, the animated textures,
-    // the merged statics, the file name and the game version. A change of the light quality relights the rooms when the light preview is of high quality.
+    // Announces what an apply of level settings changed, in its order: the objects that the apply changed, then the resource lists, the animated textures, the merged statics
+    // (through the level document, as changes of the level), the file name and the game version. A change of the light quality relights the rooms when the light preview is
+    // of high quality.
     private void RaiseLevelSettingsAppliedEvents(LevelSettingsAppliedMessage message)
     {
         LevelSettingsChanges changes = message.Changes;
@@ -569,7 +610,8 @@ public partial class Editor
             UpdateRoomsLighting(level.ExistingRooms);
     }
 
-    // Raises the legacy event of a reloaded file of the level. A reload of imported geometry also makes the watcher follow the files of the level again, as its textures may differ.
+    // Announces the change of the list of a reloaded file of the level. A reload of imported geometry also makes the watcher follow the files of the level again, as its textures
+    // may differ.
     private void RaiseLevelFileReloadedEvent(LevelFileKind kind)
     {
         switch (kind)
@@ -589,9 +631,8 @@ public partial class Editor
         }
     }
 
-    // Asks the statistics of the session to count again after a legacy event that changed what they count: the content of the level, its rooms, its resources, its game
-    // version or the configuration (which shows the statistics bar) count the whole level, a change of the geometry, the textures or the properties of a room counts the
-    // selected room, and a compile brings what it made. The statistics follow the selected rooms themselves.
+    // Asks the statistics of the session to count again after a legacy event that is no message of the level: a change of the configuration (which shows the statistics bar)
+    // counts the whole level, and a compile brings what it made. The statistics follow the changes of the level and the selected rooms themselves.
     private void RecountStatistics(IEditorEvent change)
     {
         if (_statistics is not { } statistics)
@@ -603,12 +644,7 @@ public partial class Editor
                 statistics.CompilationCompleted(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount));
                 break;
 
-            case RoomGeometryChangedEvent or RoomTextureChangedEvent or RoomPropertiesChangedEvent:
-                statistics.RecountRoom(((IEditorRoomEvent)change).Room);
-                break;
-
-            case IEditorObjectChangedEvent or MergedStaticsChangedEvent or LoadedImportedGeometriesChangedEvent or LoadedWadsChangedEvent or LoadedTexturesChangedEvent
-                or GameVersionChangedEvent or ConfigurationChangedEvent or RoomListChangedEvent:
+            case ConfigurationChangedEvent:
                 statistics.Recount();
                 break;
         }

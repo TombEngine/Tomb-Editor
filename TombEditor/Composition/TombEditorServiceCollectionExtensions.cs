@@ -140,7 +140,7 @@ public static class TombEditorServiceCollectionExtensions
 
     /// <summary>
     /// Registers the autosave (one for the program, <see cref="LevelAutoSave"/>): its timer outlives a level and saves the level of the current session. Its timer runs on the
-    /// UI thread that first resolves it, and it saves nothing until the program attaches the editor to it.
+    /// UI thread that first resolves it, and it waits for the program to start it or for the level to get unsaved changes.
     /// </summary>
     /// <param name="services">The service collection, with the messenger, the level session host and the settings.</param>
     /// <returns>The service collection.</returns>
