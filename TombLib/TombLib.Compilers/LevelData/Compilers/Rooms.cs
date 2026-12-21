@@ -137,26 +137,7 @@ namespace TombLib.LevelData.Compilers
         };
 
         private Vector3 CalculateLightForCustomVertex(Room room, Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
-        {
-            Vector3 output = ambientColor;
-
-            if (position.X >= 0 && position.Z >= 0 &&
-                position.X < room.NumXSectors * Level.SectorSizeUnit && position.Z < room.NumZSectors * Level.SectorSizeUnit)
-                foreach (var obj in room.Objects)
-                    if (obj is LightInstance light)
-                    {
-                        // Disable this light for imported geometry, if IsUsedForImportedGeometry flag is not set,
-                        // or for static meshes, if IsStaticallyUsed is not set
-
-                        if ((!light.IsUsedForImportedGeometry && forImportedGeometry) ||
-                            (!light.IsStaticallyUsed && !forImportedGeometry))
-                            continue;
-
-                        output += RoomGeometry.CalculateLightForVertex(room, light, position, normal, false, false);
-                    }
-
-            return Vector3.Max(output, new Vector3()) * (1.0f / 128.0f);
-        }
+            => MergedGeometryLight.Sum(room, position, normal, forImportedGeometry, ambientColor) * (1.0f / 128.0f);
 
         private tr_room BuildRoom(Room room)
         {
@@ -172,13 +153,7 @@ namespace TombLib.LevelData.Compilers
                 Lights = new List<tr4_room_light>(),
                 StaticMeshes = new List<tr_room_staticmesh>(),
                 Portals = new List<tr_room_portal>(),
-                Info = new tr_room_info
-                {
-                    X = room.WorldPos.X,
-                    Z = room.WorldPos.Z,
-                    YTop = -(room.WorldPos.Y + room.GetHighestCorner()),
-                    YBottom = -(room.WorldPos.Y + room.GetLowestCorner())
-                },
+                Info = CompiledRoomHeader.InfoOf(room),
                 NumXSectors = checked((ushort)room.NumXSectors),
                 NumZSectors = checked((ushort)room.NumZSectors),
                 AlternateRoom = room.Alternated && room.AlternateRoom != null ? (short)_roomRemapping[room.AlternateRoom] : (short)-1,
@@ -186,16 +161,10 @@ namespace TombLib.LevelData.Compilers
                 Flipped = room.Alternated,
                 FlippedRoom = room.AlternateRoom,
                 BaseRoom = room.AlternateBaseRoom,
+                AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
                 ReverbInfo = room.Properties.Reverberation,
                 Flags = 0x40
             };
-
-            if (!room.Alternated)
-                newRoom.AlternateKind = AlternateKind.NotAlternated;
-            else if (room.AlternateBaseRoom != null)
-                newRoom.AlternateKind = AlternateKind.AlternateRoom;
-            else if (room.AlternateRoom != null)
-                newRoom.AlternateKind = AlternateKind.BaseRoom;
 
             // Store ambient intensity
             if (_level.Settings.GameVersion.Native() <= TRVersion.Game.TR3)
@@ -819,27 +788,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Build portals
-
-            var tempIdPortals = new List<PortalInstance>();
-
-            for (var z = 0; z < room.NumZSectors; z++)
-            {
-                for (var x = 0; x < room.NumXSectors; x++)
-                {
-                    if (room.Sectors[x, z].WallPortal != null && !tempIdPortals.Contains(room.Sectors[x, z].WallPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].WallPortal);
-
-                    if (room.Sectors[x, z].FloorPortal != null &&
-                        !tempIdPortals.Contains(room.Sectors[x, z].FloorPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].FloorPortal);
-
-                    if (room.Sectors[x, z].CeilingPortal != null &&
-                        !tempIdPortals.Contains(room.Sectors[x, z].CeilingPortal))
-                        tempIdPortals.Add(room.Sectors[x, z].CeilingPortal);
-                }
-            }
-
-            ConvertPortals(room, tempIdPortals, newRoom);
+            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
             ConvertSectors(room, newRoom);
 
             foreach (var instance in room.Objects.OfType<StaticInstance>())

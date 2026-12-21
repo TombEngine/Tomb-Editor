@@ -32,6 +32,35 @@ internal sealed class PortalBuilder
     public PortalBuilder(PortalRules rules)
         => _rules = rules;
 
+    /// <summary>
+    /// Gets the portals of a room in the order the compilers write them: by sector, along X within each row of Z, and for each sector its wall, floor
+    /// and ceiling portal, each portal once.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    public static List<PortalInstance> PortalsInSectorOrder(Room room)
+    {
+        var portals = new List<PortalInstance>();
+
+        for (int z = 0; z < room.NumZSectors; z++)
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                Sector sector = room.Sectors[x, z];
+
+                if (sector.WallPortal is not null && !portals.Contains(sector.WallPortal))
+                    portals.Add(sector.WallPortal);
+
+                if (sector.FloorPortal is not null && !portals.Contains(sector.FloorPortal))
+                    portals.Add(sector.FloorPortal);
+
+                if (sector.CeilingPortal is not null && !portals.Contains(sector.CeilingPortal))
+                    portals.Add(sector.CeilingPortal);
+            }
+        }
+
+        return portals;
+    }
+
     /// <summary>Gets the quads of a portal of a room: one for a wall portal, one per plane of its open sectors for a floor or ceiling portal.</summary>
     /// <param name="room">The room that owns the portal.</param>
     /// <param name="portal">The portal.</param>
