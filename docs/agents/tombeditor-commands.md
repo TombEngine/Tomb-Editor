@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make is one undo step named "Agent: " and the title of its command. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. edit.undo-own, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -29,6 +29,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`level.compile`](#levelcompile) | Action | asks | Compile level |
 | [`level.compile-log`](#levelcompile-log) | Query | runs | Read the compile log |
 | [`level.check`](#levelcheck) | Query | runs | Check the level |
+| [`level.playability`](#levelplayability) | Query | runs | Check playability |
 | [`space.at`](#spaceat) | Query | runs | What is at a point |
 | [`space.sector`](#spacesector) | Query | runs | Headroom and steps at a sector |
 | [`space.connection`](#spaceconnection) | Query | runs | How two rooms connect |
@@ -85,10 +86,15 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`objects.delete`](#objectsdelete) | Action | runs | Delete object |
 | [`objects.color-static-meshes`](#objectscolor-static-meshes) | Action | runs | Color static meshes |
 | [`edit.undo-own`](#editundo-own) | Action | runs | Undo agent steps |
+| [`edit.session-summary`](#editsession-summary) | Query | runs | Summarize agent session |
 | [`view.focus`](#viewfocus) | Action | runs | Focus view |
 | [`view.look`](#viewlook) | Query | runs | Look at the level |
 | [`rooms.map`](#roomsmap) | Query | runs | Draw room map |
 | [`rooms.section`](#roomssection) | Query | runs | Draw room section |
+| [`pathfinding.summary`](#pathfindingsummary) | Query | runs | Sum up enemy pathfinding |
+| [`pathfinding.map`](#pathfindingmap) | Query | runs | Draw enemy zones of room |
+| [`pathfinding.sector`](#pathfindingsector) | Query | runs | Read enemy pathfinding at sector |
+| [`pathfinding.reach`](#pathfindingreach) | Query | runs | Check enemy reach |
 | [`textures.preview`](#texturespreview) | Query | runs | Preview texture tile |
 | [`textures.sheet`](#texturessheet) | Query | runs | Texture contact sheet |
 | [`textures.apply`](#texturesapply) | Action | runs | Apply texture to faces |
@@ -742,7 +748,7 @@ Reads a page of the log of the last level.compile that an agent ran in this sess
 
 **Check the level**. Query: it reads and never asks.
 
-Runs the checks of the level and lists what they find, each finding with its check, its severity (error: the level does not play as built; warning: probably not as meant), the room by slot and name, the sector by X and Z in the room when it has one, what is wrong and how to fix it. The checks, which the answer lists with what each looks for, include lara (no Lara placed, Lara missing from the loaded wads, several Laras), portals (a portal to a room that is gone or to its own room, a disjointed portal whose sectors fall outside the other room, a one-sided portal that the other room has no portal back for, a recursive wall portal that leads into a wall portal straight back), reachability (rooms that no chain of portals that can be passed joins to the room where Lara starts; it follows portals and does not test whether Lara can walk, climb or jump there) and seams (T-junctions of the room geometry, where a corner of a face lies inside a wall edge of another face and the light can jump or a crack show, as seams.list lists them per room). Choose checks by id, and filter by room and severity. The answer lists every check that ran with what it looks for and its numbers of errors and warnings, and is paged (50 findings by default, at most 200). The answer has a fingerprint of its values. Changes nothing.
+Runs the checks of the level and lists what they find, each finding with its check, its severity (error: the level does not play as built; warning: probably not as meant), the room by slot and name, the sector by X and Z in the room when it has one, what is wrong and how to fix it. The checks, which the answer lists with what each looks for, include lara (no Lara placed, Lara missing from the loaded wads, several Laras), portals (a portal to a room that is gone or to its own room, a disjointed portal whose sectors fall outside the other room, a one-sided portal that the other room has no portal back for, a recursive wall portal that leads into a wall portal straight back), reachability (rooms that no chain of portals that can be passed joins to the room where Lara starts; it follows portals and does not test whether Lara can walk, climb or jump there) and seams (T-junctions of the room geometry, where a corner of a face lies inside a wall edge of another face and the light can jump or a crack show, as seams.list lists them per room) and playability (from Lara's start by her moves: doors, key holes and puzzle holes whose switch, trigger or item she cannot reach before them, holes that take more items than the level has, a finish she cannot reach, keys, puzzle items and secrets she does not get, and rooms that portals join to hers but that she cannot get into; level.playability answers the details). Choose checks by id, and filter by room and severity. The answer lists every check that ran with what it looks for and its numbers of errors and warnings, and is paged (50 findings by default, at most 200). The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -775,6 +781,107 @@ Runs the checks of the level and lists what they find, each finding with its che
 | `total` | integer | The number of findings that match the filters, on all pages. |
 | `offset` | integer | The position of the first finding of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching findings after this page; ask again with a larger offset to read them. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `level.playability`
+
+**Check playability**. Query: it reads and never asks.
+
+Plays the level through from Lara's start and answers what she reaches and what keeps the level from being finished, so an agent can fix it. Lara's moves are those of space.route (walking, crawling, climbing, ladders, safe drops, swimming and running jumps along the axes, by the movement setting of the level that rules.get shows). A door that triggers open (the door slots; not trapdoors, and not the push, pull, kick, double and underwater doors that Lara opens herself, nor a door whose five code bits are set, which starts open) shuts its doorway as the engines do: the sector one step behind it against the way it faces (turned 0 degrees the -Z side, 180 the +Z side, 90 the -X side, 270 the +X side), and when that sector is a wall portal, also the sector under the door in the room beyond. The check goes in steps: in step 0 Lara reaches what she can from her start; every trigger sector she reaches then fires (a switch trigger when she reaches its switch, a key trigger only when she holds the item its hole takes, a plain trigger or pad when she gets there, a heavy trigger is taken to fire when she gets there, anti triggers and dummies open nothing), picks up the items she reaches (an invisible item once a trigger names it), and opens the doors whose code bits are then all set; the places behind them are step 1, and so on until nothing more opens. Key holes take the key of the same number and puzzle holes the puzzle item of the same number, by the slot names of the catalogs (KEY_HOLE2 takes KEY_ITEM2; PUZZLE_ITEM3_COMBO1 and _COMBO2 make PUZZLE_ITEM3). A key is taken as kept after use; shortages lists the items that more holes take than the level has. The answer gives Lara's start, allOpen (every door opens and every hole with a key trigger is used), finishable (she reaches a finish trigger; null when there is none), the number of steps, counts of every kind (reached and total), the shortages, and a page of entries: locks, doors, finish triggers, key items, puzzle items, pickups, secrets and rooms by default, and sectors when asked (kinds), each with its room slot and sector, its object address for the objects commands, whether Lara reaches, opens or uses it and in which step, the problem when she does not (notReached, noTrigger, triggerNotReached, itemMissing, itemNotReached, codeBitsMissing, notJudged) with a message and a suggestion, the item a hole takes, and the triggers that open a door or use a hole with whether she reaches them. Problems come first. Filter by kinds, reached and room; the page holds 50 entries by default and at most 200. Not followed: flip maps (the level is read with every flip map off, so flip rooms and their objects and triggers are left out), monkey swings, ropes, poles, pushable blocks, bridges and other moveables that change where Lara can go, volumes, event sets and scripts that open doors, crowbar doors, timers that close a door again, and enemies that carry items. The check stops after 100000 places and then says exhausted; a large level takes a few seconds. The level check playability (level.check) reports the same problems as findings. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kinds` | array of (one of: lock, door, finish, keyItem, puzzleItem, pickup, secret, room, sector) or null | no |  | Only entries of these kinds: lock (key and puzzle holes), door, finish (finish triggers), keyItem, puzzleItem, pickup, secret, room, sector (every sector Lara can stand or swim in; many, so ask for them with a room). Without it every kind but sector. |
+| `reached` | boolean or null | no |  | Only entries that Lara reaches, opens or uses (true), or only those she does not (false). Without it both. |
+| `room` | integer or null | no |  | Only entries in the room of this slot, as rooms.list numbers them. A flip room is refused: the check reads the level with every flip map off. Without it every room. |
+| `offset` | integer | no | `0` | How many matching entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries. |
+| `limit` | integer | no | `50` | The most entries to answer, from 1 to 200; 50 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `start` | object or null | The place where Lara starts, or null when the level has no Lara (place one with objects.add) or she stands in a wall; then nothing is reached. |
+| `start.room` | integer | The slot of the room. |
+| `start.x` | integer | The sector on X, in the room. |
+| `start.z` | integer | The sector on Z, in the room. |
+| `start.floor` | integer | The world height of the floor in the middle of the sector, in world units (Y up, 256 per click); in water, the floor under the water. |
+| `start.water` | boolean | Whether the place is in a water room. |
+| `allOpen` | boolean | Whether every door that stands in a doorway opens and every key hole and puzzle hole with a key trigger is used, so nothing stays shut. A hole that the catalogs pair with no item counts as used; its entry says notJudged. |
+| `finishable` | boolean or null | Whether Lara reaches a trigger that finishes the level; null when the level has none (a Tomb Engine level may end from a level script). |
+| `steps` | integer | The number of the last step. Step 0 is what Lara reaches from her start without opening anything; each later step is what she reaches once the doors that opened in the step before are open. |
+| `counts` | array of object | For each kind of entry, how many the level has and how many Lara reaches, opens or uses, over the whole level whatever the filters. |
+| `counts[].kind` | one of: lock, door, finish, keyItem, puzzleItem, pickup, secret, room, sector | The kind of entry. |
+| `counts[].total` | integer | The number of entries of the kind in the level (for sector, the sectors Lara can stand or swim in). |
+| `counts[].reached` | integer | The number of them that Lara reaches, opens or uses. |
+| `shortages` | array of object | The key and puzzle items that more holes with key triggers take than the level has (each use spends one), at most 50. |
+| `shortages[].item` | string | The item as its Tomb Engine slot names it, for example KEY_ITEM1 or PUZZLE_ITEM2. |
+| `shortages[].holes` | integer | The number of key holes or puzzle holes with key triggers that take it. |
+| `shortages[].count` | integer | The number of the items in the level: those placed, and those that two pieces make. |
+| `shortages[].message` | string | What is wrong. |
+| `shortages[].suggestion` | string | How to fix it. |
+| `entries` | array of object | The entries of this page: the problems of each kind first (what Lara does not reach, open or use), then by room slot and sector, kinds in the order lock, door, finish, keyItem, puzzleItem, pickup, secret, room, sector. |
+| `entries[].kind` | one of: lock, door, finish, keyItem, puzzleItem, pickup, secret, room, sector | What the entry is about: lock (a key or puzzle hole), door, finish (a finish trigger), keyItem, puzzleItem, pickup, secret (a secret trigger), room or sector. |
+| `entries[].room` | integer | The slot of the room. |
+| `entries[].roomName` | string | The name of the room. |
+| `entries[].x` | integer or null | The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0); null for a room. For a trigger, the sector where Lara first sets it off, or its first sector. |
+| `entries[].z` | integer or null | The sector on Z, in the room; null for a room. |
+| `entries[].name` | string | What it is called: the catalog name of an object, "secret 2", "finish", the name of a room, or "sector". |
+| `entries[].object` | object or null | For a hole, a door or an item, the object as objects.list shows it (room, index, position); pass room, index and objectListFingerprint to the objects commands. Null for the other kinds. |
+| `entries[].object.room` | integer | The slot of the room of the object. |
+| `entries[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `entries[].object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `entries[].object.description` | string | The words that the editor uses for the object. |
+| `entries[].object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `entries[].object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `entries[].object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `entries[].object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `entries[].object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `entries[].object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `entries[].object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `entries[].object.area.x1` | integer | The last sector column, included. |
+| `entries[].object.area.z1` | integer | The last sector row, included. |
+| `entries[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `entries[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `entries[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `entries[].objectListFingerprint` | string or null | For an object, the fingerprint of the object list of its room, which the objects commands take with the room and the index. Null for the other kinds. |
+| `entries[].reached` | boolean | Whether Lara reaches it (a room: any of its sectors), opens it (a door) or uses it (a hole: she reaches its key trigger holding the item it takes), from her start. |
+| `entries[].step` | integer or null | The step at which she does: 0 from her start without opening anything, 1 once the doors that the first round of switches, keys and triggers opens are open, and so on. Null when she does not. |
+| `entries[].problem` | one of: none, notReached, noTrigger, triggerNotReached, itemMissing, itemNotReached, codeBitsMissing, notJudged | Why she does not: notReached (out of her reach with the doors she can open, or an item in a wall), noTrigger (no trigger opens the door, or no key trigger names the hole, so it never works), triggerNotReached (she gets to no sector of the switch, hole or trigger that opens it), itemMissing (the level has no item the hole takes), itemNotReached (the item lies where she cannot get, or behind what it opens), codeBitsMissing (the triggers she sets off do not set all five code bits of the door), notJudged (the check cannot tell: it stopped at its limit of places before it got this far, or the catalogs pair the hole with no item, so it is taken as usable once Lara gets to its key trigger). none when she does. |
+| `entries[].item` | string or null | The key or puzzle item, as its Tomb Engine slot names it: for a hole the item it takes (KEY_ITEM1 for KEY_HOLE1, PUZZLE_ITEM2 for PUZZLE_HOLE2; two pieces, PUZZLE_ITEM2_COMBO1 and _COMBO2, make one), for an item what it is. Null otherwise, or for a hole that the catalogs pair with no item. |
+| `entries[].sectors` | integer or null | For a room, the number of its sectors that Lara can stand or swim in; null for the other kinds. |
+| `entries[].reachedSectors` | integer or null | For a room, how many of those sectors she reaches; null for the other kinds. |
+| `entries[].openers` | array of object or null | For a door, the triggers that name it; for a hole, its key triggers; at most 10. Null for the other kinds. |
+| `entries[].openers[].room` | integer | The slot of the room of the trigger. |
+| `entries[].openers[].area` | object | The sectors of the trigger, in the room. |
+| `entries[].openers[].area.x0` | integer | The first sector column, in the sectors of the room. |
+| `entries[].openers[].area.z0` | integer | The first sector row, in the sectors of the room. |
+| `entries[].openers[].area.x1` | integer | The last sector column, included. |
+| `entries[].openers[].area.z1` | integer | The last sector row, included. |
+| `entries[].openers[].type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger that sets up its sectors, which decides when they fire: switch (when Lara uses the switch), key (when she uses the hole with its item), pickup, trigger (when she gets there), pad, heavy (an object such as a pushed block sets it off; taken to fire when Lara gets there), and so on. |
+| `entries[].openers[].device` | string or null | The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector. |
+| `entries[].openers[].reachedSectors` | integer | How many of its sectors Lara reaches. |
+| `entries[].openers[].step` | integer or null | The step at which it first fires, or null when it never does. |
+| `entries[].message` | string or null | What is wrong, with the place of the cause, or null when nothing is. |
+| `entries[].suggestion` | string or null | How to fix it, or null. |
+| `total` | integer | The number of entries that match the filters, on every page. |
+| `offset` | integer | The number of matching entries skipped before this page. |
+| `remaining` | integer | The number of matching entries after this page; pass offset plus the listed count to read them. |
+| `exhausted` | boolean | Whether the check stopped at its limit of 100000 places before it followed the whole level; the reach is then incomplete, and what Lara does not reach, open or use by then is notJudged. |
+| `limits` | object | The movement limits of the level (rules.get) that Lara's moves were judged by. |
+| `limits.stepHeight` | integer | The highest step Lara walks up or down, in world units (256 per click); the engines have 384, so one click is a step and two are a climb. |
+| `limits.climbHeight` | integer | The highest ledge Lara climbs from the floor, by pulling up or jumping up and grabbing it, in world units; the engines have seven clicks. |
+| `limits.crawlHeight` | integer or null | The least room between floor and ceiling that Lara crawls through, in world units, or null when the engine has no crawling (TR1, TR2). |
+| `limits.headroom` | integer | The least room between floor and ceiling that Lara stands and walks in, in world units; the engines have 762, so three clicks are enough. |
+| `limits.swimHeight` | integer | The least room in water that Lara swims through, in world units. |
+| `limits.safeDropHeight` | integer | The longest fall that does not hurt Lara, in world units; ten clicks in the engines. |
+| `limits.waterExitHeight` | integer | The highest floor above the water surface that Lara climbs out onto, in world units; just under two clicks in the engines. |
+| `limits.landingGap` | number | The longest gap, in sectors, that Lara clears with a running jump and lands on her feet. A setting of the level (rules.get); the default is the builders' rule of thumb of 2. |
+| `limits.grabGap` | number | The longest gap, in sectors, that Lara clears with a running jump by grabbing the far edge. A setting of the level (rules.get); the default is the builders' rule of thumb of 3, and the exact reach from Lara's animations is slightly longer. |
+| `limits.jumpLandingRise` | integer | How much higher than the take-off a floor may be for a running jump to land on it, in world units. A rule of thumb. |
+| `limits.jumpGrabRise` | integer | How much higher than the take-off an edge may be for a running jump to grab it, in world units. A rule of thumb. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ## Space
@@ -1725,6 +1832,246 @@ Draws a vertical cut through one row (axis x) or one column (axis z) of a room a
 | `portals[].x1` | integer | The highest x of the sectors of the portal. |
 | `portals[].z1` | integer | The highest z of the sectors of the portal. |
 | `portals[].traversable` | boolean | Whether the player can pass the portal; false when its faces are solid. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `pathfinding.summary`
+
+**Sum up enemy pathfinding**. Query: it reads and never asks.
+
+Builds the enemy pathfinding data of the level as the compiler of its engine would, without a compile (boxes: rectangles of sectors with one floor height that enemies walk on; overlaps: the boxes an enemy can step to from a box; zones: groups of boxes that one kind of enemy can reach from each other), and sums it up: the numbers of boxes and overlaps, whether the limits of the engine are reached, the warnings of the generator, Lara's sector, and for each kind of enemy of the engine (skeleton, basic, human and flyer; crocodile in the classic engines; water and amphibious in TombEngine) the rule its zones are built with, which enemies the engine gives the zone and what its search checks on top (their own step up and drop, jumps, monkey swings), the number of zones, Lara's zone and the largest zones (at most 10, Lara's always) with their boxes, sectors and rooms. Each kind says how the engine searches for it: zone (two sectors in different zones of the kind are out of reach of each other for that kind of enemy), everyBox (the engine ignores the zone, as for the flyers of TR3 and later and of TombEngine) or noEnemy (no enemy of the engine searches the zone). The data is kept until the level changes, so the other pathfinding queries that follow are quick. Pass kinds to sum up fewer kinds, and flipped to read the level with the flip maps on. Heights are in world units (256 per click). The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kinds` | array of (one of: skeleton, basic, crocodile, water, amphibious, human, flyer) or null | no |  | The kinds of enemy to sum up: skeleton, basic, human and flyer in every engine, crocodile in the classic engines (TR1 to TR5), water and amphibious in TombEngine; without it every kind of the engine of the level. |
+| `flipped` | boolean | no | `false` | Whether to read the level with the flip maps on: the flip rooms stand in place of their base rooms, and the zones of that state count. Without it, false. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `gameVersion` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine | The game version the data was built for; it decides the kinds of enemy and the rules of their zones. |
+| `flipped` | boolean | Whether the level was read with the flip maps on. |
+| `boxes` | integer | The number of boxes: rectangles of sectors with one floor height that enemies walk on. |
+| `overlaps` | integer | The number of overlaps: the links from one box to the boxes an enemy can step to. |
+| `boxLimitReached` | boolean | Whether the boxes reached the box limit of the engine; the generator then stops and builds no overlaps, so no enemy moves. Reduce the level or split it. |
+| `overlapLimitReached` | boolean | Whether the overlaps reached the overlap limit of the engine; the generator then stops adding them. |
+| `warnings` | array of string | The warnings of the generator, such as portals it cannot follow; at most 20. |
+| `warningsLeft` | integer | The number of warnings after the listed ones. |
+| `lara` | object or null | The sector Lara stands in (the first Lara of the level), or null when none is placed. |
+| `lara.room` | integer | The slot of the room; with the flip maps on, the flip room that stands in place of a base room. |
+| `lara.x` | integer | The sector on X, in the room. |
+| `lara.z` | integer | The sector on Z, in the room. |
+| `kinds` | array of object | For each kind of enemy that was asked for: what its zones mean and the largest of them. |
+| `kinds[].kind` | one of: skeleton, basic, crocodile, water, amphibious, human, flyer | The kind of enemy. |
+| `kinds[].search` | one of: zone, everyBox, noEnemy | How the engine searches the boxes for this kind: zone (only the boxes of the zone of the enemy), everyBox (the engine ignores the zone and searches every box over the overlaps that are not jumps, so the zones do not limit such an enemy) or noEnemy (no enemy of the engine searches this zone; it says nothing about where an enemy goes). |
+| `kinds[].rule` | string | The rule the generator joins two boxes into one zone of this kind with, heights in world units (256 per click). |
+| `kinds[].engine` | string | Which enemies the engine gives this zone and what its search checks on top of the zone (their own step up and drop, jumps, monkey swings), from the engine sources. |
+| `kinds[].zoneCount` | integer | The number of zones of this kind: groups of boxes that such an enemy can reach from each other where search is zone. |
+| `kinds[].laraZone` | integer or null | The zone of the box of Lara's sector, or null when no Lara is placed or her sector is in no box. |
+| `kinds[].zones` | array of object | The zones with the most sectors, largest first, at most 10; Lara's zone is always listed. |
+| `kinds[].zones[].zone` | integer | The zone number, from 1; it is the same for every box of the zone. |
+| `kinds[].zones[].boxes` | integer | The number of boxes of the zone. |
+| `kinds[].zones[].sectors` | integer | The number of sectors whose box is in the zone, in every room. |
+| `kinds[].zones[].rooms` | array of integer | The slots of the rooms that have sectors of the zone, at most 20, in the order the engine numbers the rooms. |
+| `kinds[].zones[].roomsLeft` | integer | The number of rooms after the listed ones. |
+| `kinds[].zones[].lara` | boolean | Whether Lara's sector is in the zone. |
+| `kinds[].zonesLeft` | integer | The number of zones after the listed ones. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `pathfinding.map`
+
+**Draw enemy zones of room**. Query: it reads and never asks.
+
+Draws where each kind of enemy can walk in a room, one grid per kind, as grids of the text map of rooms.map (one cell per sector, north (+z) up and east (+x) right, the same rows and columns), from the enemy pathfinding data built as the compiler would: # wall, : a wall portal (its sectors are boxes of the room beyond), - a floor in no box where no enemy stands (a border sector, a floor not walkable for enemies, a room without pathfinding, a dry floor too steep for the engine), and a letter for each zone, A for the lowest zone number in the grid: where the engine searches by the zone (the search of the grid is zone), sectors with the same letter are reachable from each other by that kind of enemy and sectors with different letters are not, and ? marks zones after the 52nd letter. The answer has the plan grid of rooms.map over the same area to read the grids against, and for each grid its legend and its zones: their sectors as rectangles in the coordinates of the room, the lowest and highest floor of their boxes (world units, Y up, 256 per click), whether they hold slope or water boxes, which is Lara's zone, and the size and rooms of each zone in the whole level. At most 32 by 32 sectors; pass an area for a part of a larger room, kinds for fewer grids (skeleton, basic, human and flyer; crocodile in the classic engines; water and amphibious in TombEngine), and flipped to draw the flip room in place of the room. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `room` | integer | yes |  | The slot of the room in the level. A flip room is drawn with the flip maps on. |
+| `kinds` | array of (one of: skeleton, basic, crocodile, water, amphibious, human, flyer) or null | no |  | The kinds of enemy to draw, one grid each: skeleton, basic, human and flyer in every engine, crocodile in the classic engines (TR1 to TR5), water and amphibious in TombEngine; without it every kind of the engine of the level. |
+| `area` | object or null | no |  | The sectors to draw, in the coordinates of the room, as rooms.map takes them; without it the whole room. A grid draws at most 32 by 32 sectors: a larger area is cut from its lowest corner, and the answer says so in cut. |
+| `area.x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
+| `flipped` | boolean or null | no |  | Whether to read the room with the flip maps on: true draws the flip room of a base room in its place. Without it, false for a room and true for a flip room; false is refused for a flip room, whose sectors exist only with the flip maps on. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | integer | The slot of the room asked for. |
+| `readRoom` | integer | The slot of the room whose sectors were drawn: the flip room of the room when it was read with the flip maps on. |
+| `name` | string | The name of the room that was drawn. |
+| `flipped` | boolean | Whether the room was read with the flip maps on. |
+| `area` | object | The sectors that the grids show, in the coordinates of the room. |
+| `area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `area.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `cut` | string or null | Why the grids show less than the asked area, with the way to see the rest; null when they show all of it. |
+| `reading` | string | How to read the grids: the orientation, the labels and the units. |
+| `plan` | object | The plan grid of rooms.map over the same area (walls, diagonal walls, floor and portal letters), to read the grids of zones against. |
+| `plan.name` | string | The name of the grid: plan, floor, ceiling, objects or flags for a map, section for a section. |
+| `plan.rows` | array of string | The rows of the grid as text, top first. The first row names the columns (x or z in sectors) after the label of the label column; each other row starts with its label and holds one cell per column, aligned under the column names. |
+| `plan.legend` | array of object | Every symbol that the rows hold, with its meaning; a symbol that is not used is left out. |
+| `plan.legend[].symbol` | string | The symbol, or the pattern of a height cell such as a>b. |
+| `plan.legend[].meaning` | string | What the symbol means. |
+| `layers` | array of object | One grid of zones for each kind of enemy that was asked for, in the order of the kinds of the engine. |
+| `layers[].kind` | one of: skeleton, basic, crocodile, water, amphibious, human, flyer | The kind of enemy. |
+| `layers[].search` | one of: zone, everyBox, noEnemy | How the engine searches the boxes for this kind: zone (only the boxes of the zone of the enemy), everyBox (the engine ignores the zone and searches every box over the overlaps that are not jumps, so the zones do not limit such an enemy) or noEnemy (no enemy of the engine searches this zone; it says nothing about where an enemy goes). |
+| `layers[].grid` | object | The grid, named after the kind (for example basicZones): # wall, : wall portal (its sectors are boxes of the room beyond), - a floor in no box where no enemy stands, and a letter for each zone, A for the lowest zone number in the grid; where search is zone, sectors with the same letter are reachable from each other by such an enemy and sectors with different letters are not. ? marks the zones after the 52nd letter. |
+| `layers[].grid.name` | string | The name of the grid: plan, floor, ceiling, objects or flags for a map, section for a section. |
+| `layers[].grid.rows` | same shape as plan.rows | The rows of the grid as text, top first. The first row names the columns (x or z in sectors) after the label of the label column; each other row starts with its label and holds one cell per column, aligned under the column names. |
+| `layers[].grid.legend` | same shape as plan.legend | Every symbol that the rows hold, with its meaning; a symbol that is not used is left out. |
+| `layers[].zones` | array of object | The zones that the grid shows, in the order of their letters, at most 52. |
+| `layers[].zones[].symbol` | string | The letter of the zone in the grid. |
+| `layers[].zones[].zone` | integer | The zone number, as pathfinding.summary and pathfinding.reach give it. |
+| `layers[].zones[].sectors` | array of object | Rectangles of sectors, in the coordinates of the room, that together cover exactly the sectors of the zone in the grid. |
+| `layers[].zones[].sectors[].x0` | integer | The lowest X of the rectangle, in sectors. |
+| `layers[].zones[].sectors[].z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `layers[].zones[].sectors[].x1` | integer | The highest X of the rectangle, in sectors. |
+| `layers[].zones[].sectors[].z1` | integer | The highest Z of the rectangle, in sectors. |
+| `layers[].zones[].sectorCount` | integer | The number of sectors of the zone in the grid. |
+| `layers[].zones[].lowestFloor` | integer | The lowest floor of the boxes of these sectors, in world units (Y up, 256 per click); a box below a floor portal has the floor of the room below. |
+| `layers[].zones[].highestFloor` | integer | The highest floor of the boxes of these sectors, in world units (Y up). |
+| `layers[].zones[].slope` | boolean | Whether one of the boxes is a slope, which the enemies that walk do not enter. |
+| `layers[].zones[].water` | boolean | Whether one of the boxes is under water. |
+| `layers[].zones[].lara` | boolean | Whether Lara's sector is in the zone. |
+| `layers[].zones[].levelSectors` | integer | The number of sectors of the zone in the whole level. |
+| `layers[].zones[].levelRooms` | array of integer | The slots of the rooms that have sectors of the zone, at most 20, in the order the engine numbers the rooms. |
+| `layers[].zones[].levelRoomsLeft` | integer | The number of rooms of the zone after the listed ones. |
+| `layers[].zonesLeft` | integer | The number of zones of the grid after the listed ones (drawn as ?). |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `pathfinding.sector`
+
+**Read enemy pathfinding at sector**. Query: it reads and never asks.
+
+Reads the enemy pathfinding data at one sector, built as the compiler would: its box (index, room, sectors, floor in world units with Y up, and whether it is a slope, under water, in shallow water, under a monkey swing or blockable), its zone for each kind of enemy of the engine, and the boxes an enemy can step to from it (at most 50), each with the rise of its floor in world units, whether it is a jump or a monkey swing, and the kinds of enemy whose zone joins the two boxes. Use it to find out why an enemy stops at a step, a slope or the edge of water. A sector in no box (no enemy stands there) answers no box and no zones. Pass flipped to read the flip room in place of the room. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `room` | integer | yes |  | The slot of the room in the level. |
+| `x` | integer | yes |  | The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `z` | integer | yes |  | The sector on Z, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `flipped` | boolean or null | no |  | Whether to read the room with the flip maps on: true reads the flip room of a base room in its place. Without it, false for a room and true for a flip room; false is refused for a flip room. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | integer | The slot of the room asked for. |
+| `readRoom` | integer | The slot of the room that was read: the flip room of the room with the flip maps on. |
+| `x` | integer | The sector on X, in the room. |
+| `z` | integer | The sector on Z, in the room. |
+| `flipped` | boolean | Whether the room was read with the flip maps on. |
+| `box` | object or null | The box of the sector, or null when the sector is in no box and no enemy stands there (a wall, a border sector, a floor not walkable for enemies, a room without pathfinding, a dry floor too steep for the engine). |
+| `box.index` | integer | The index of the box in the level, as the compiler numbers the boxes. |
+| `box.room` | integer | The slot of the room the box was found in: the room of the floor below a floor portal. |
+| `box.sectors` | object | The sectors of the box, in the coordinates of that room; a box can run on through a wall portal past the edge of the room. |
+| `box.sectors.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `box.sectors.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `box.sectors.x1` | integer | The highest X of the rectangle, in sectors. |
+| `box.sectors.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `box.floor` | integer | The floor of the box in world units (Y up, 256 per click): the average of the corners of the sector it grew from. |
+| `box.slope` | boolean | Whether the box is a slope: a dry floor too steep to walk on, which the enemies that walk do not enter (TR1, TR2 and TombEngine). |
+| `box.water` | boolean | Whether the box is under water. |
+| `box.shallow` | boolean | Whether the box is in water shallow enough to wade (TombEngine only). |
+| `box.monkey` | boolean | Whether the sectors of the box have a monkey swing (TR3 and later). |
+| `box.blockable` | boolean | Whether the box is the one sector of a sector with the box flag, which doors and other objects can block. |
+| `zones` | array of object | The zone of the box for each kind of enemy of the engine; empty when the sector is in no box. |
+| `zones[].kind` | one of: skeleton, basic, crocodile, water, amphibious, human, flyer | The kind of enemy. |
+| `zones[].zone` | integer | The zone of the box for this kind; boxes with the same zone are reachable from each other by such an enemy. |
+| `overlaps` | array of object | The boxes an enemy can step to from this box that exist in this flip state, in the order the data lists them, at most 50. |
+| `overlaps[].box` | object | The box the overlap leads to. |
+| `overlaps[].box.index` | integer | The index of the box in the level, as the compiler numbers the boxes. |
+| `overlaps[].box.room` | integer | The slot of the room the box was found in: the room of the floor below a floor portal. |
+| `overlaps[].box.sectors` | same shape as box.sectors | The sectors of the box, in the coordinates of that room; a box can run on through a wall portal past the edge of the room. |
+| `overlaps[].box.floor` | integer | The floor of the box in world units (Y up, 256 per click): the average of the corners of the sector it grew from. |
+| `overlaps[].box.slope` | boolean | Whether the box is a slope: a dry floor too steep to walk on, which the enemies that walk do not enter (TR1, TR2 and TombEngine). |
+| `overlaps[].box.water` | boolean | Whether the box is under water. |
+| `overlaps[].box.shallow` | boolean | Whether the box is in water shallow enough to wade (TombEngine only). |
+| `overlaps[].box.monkey` | boolean | Whether the sectors of the box have a monkey swing (TR3 and later). |
+| `overlaps[].box.blockable` | boolean | Whether the box is the one sector of a sector with the box flag, which doors and other objects can block. |
+| `overlaps[].rise` | integer | Its floor less the floor of the box of the sector, in world units: positive up, negative down. |
+| `overlaps[].jump` | boolean | Whether the overlap is a jump over a gap of one or two sectors (TR4 and later). |
+| `overlaps[].monkey` | boolean | Whether the overlap counts as a monkey swing. |
+| `overlaps[].sameZone` | array of (one of: skeleton, basic, crocodile, water, amphibious, human, flyer) | The kinds of enemy whose zone joins the two boxes. |
+| `overlapsLeft` | integer | The number of overlaps after the listed ones. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `pathfinding.reach`
+
+**Check enemy reach**. Query: it reads and never asks.
+
+Tells whether an enemy of one kind standing in a sector can reach another sector, or Lara's sector (the first Lara of the level) when to is left out, from the enemy pathfinding data built as the compiler would, searched as the engine searches for the kind: it can when both sectors are in one zone of that kind, or, for the flyers whose zone the engine ignores (TR3 and later, TombEngine), when a chain of overlaps without jumps joins their boxes. A kind whose zone no enemy of the engine searches is refused. When it can, the answer gives a shortest chain of boxes from one sector to the other with the rise of each step (world units, 256 per click), the highest step up and the deepest step down, and the jumps and monkey swings it takes; the engine still checks each step against the enemy's own step up and drop and lets only the enemies that can jump or swing take jumps and monkey swings, which the engine field describes for the kind. When it cannot, the answer says why: a sector in no box, where no enemy stands, two different zones (with their numbers; pathfinding.map shows where each runs), or no chain of overlaps for a kind that searches every box. Kinds: skeleton, basic, human and flyer; crocodile in the classic engines; water and amphibious in TombEngine; pathfinding.summary says which enemies use each. Pass flipped to read the level with the flip maps on; a flip room as from or to needs it. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kind` | one of: skeleton, basic, crocodile, water, amphibious, human, flyer | yes |  | The kind of enemy: skeleton, basic, human and flyer in every engine, crocodile in the classic engines (TR1 to TR5), water and amphibious in TombEngine. pathfinding.summary says which enemies of the engine search each kind's zone; a kind whose zone no enemy of the engine searches (search noEnemy) is refused. |
+| `from` | object | yes |  | The sector the enemy stands in. |
+| `from.room` | integer | yes |  | The slot of the room. With the flip maps on, a base room is read as its flip room. A flip room is refused unless flipped is true, because its sectors exist only with the flip maps on. |
+| `from.x` | integer | yes |  | The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `from.z` | integer | yes |  | The sector on Z, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `to` | object or null | no |  | The sector it should reach; without it the sector Lara stands in (the first Lara of the level). |
+| `to.room` | integer | yes |  | The slot of the room. With the flip maps on, a base room is read as its flip room. A flip room is refused unless flipped is true, because its sectors exist only with the flip maps on. |
+| `to.x` | integer | yes |  | The sector on X, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `to.z` | integer | yes |  | The sector on Z, in sectors from the corner of the room with the lowest X and Z (the border wall is 0). |
+| `flipped` | boolean | no | `false` | Whether to read the level with the flip maps on: the flip rooms stand in place of their base rooms. Without it, false. Pass true when from or to names a flip room; with false such a place is refused. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `kind` | one of: skeleton, basic, crocodile, water, amphibious, human, flyer | The kind of enemy. |
+| `flipped` | boolean | Whether the level was read with the flip maps on. |
+| `search` | one of: zone, everyBox, noEnemy | How the engine searches the boxes for this kind, which decides the answer: zone (the two sectors must be in one zone of the kind) or everyBox (the engine ignores the zone, and a chain of overlaps without jumps must join the boxes of the two sectors). A kind whose zone no enemy searches is refused. |
+| `reachable` | boolean | Whether such an enemy can get from one sector to the other as far as the pathfinding data goes, searched as the engine searches for the kind (see search). The engine still checks each step against the enemy's own step up and drop (see engine, maxRise and maxDrop). |
+| `outcome` | one of: reachable, startInNoBox, goalInNoBox, otherZone, notConnected | What was found: reachable, startInNoBox (no enemy stands at from), goalInNoBox (no enemy stands at to), otherZone (the sectors are in different zones; search zone) or notConnected (no chain of overlaps without jumps joins the boxes; search everyBox). |
+| `message` | string | What was found, in words, with what to change when the enemy cannot get there. |
+| `from` | object | The place of the enemy, with its box and zone. |
+| `from.room` | integer | The slot of the room that was read: the flip room of a base room with the flip maps on. |
+| `from.x` | integer | The sector on X, in the room. |
+| `from.z` | integer | The sector on Z, in the room. |
+| `from.box` | integer or null | The index of the box of the sector, or null when the sector is in no box. |
+| `from.zone` | integer or null | The zone of the box for the kind of enemy, or null when the sector is in no box. For search everyBox the engine does not read it. |
+| `from.floor` | integer or null | The floor of the box in world units (Y up), or null when the sector is in no box. |
+| `to` | object | The place to reach, with its box and zone. |
+| `to.room` | integer | The slot of the room that was read: the flip room of a base room with the flip maps on. |
+| `to.x` | integer | The sector on X, in the room. |
+| `to.z` | integer | The sector on Z, in the room. |
+| `to.box` | integer or null | The index of the box of the sector, or null when the sector is in no box. |
+| `to.zone` | integer or null | The zone of the box for the kind of enemy, or null when the sector is in no box. For search everyBox the engine does not read it. |
+| `to.floor` | integer or null | The floor of the box in world units (Y up), or null when the sector is in no box. |
+| `toIsLara` | boolean | Whether the place to reach is the sector Lara stands in. |
+| `path` | array of object | When reachable, a shortest chain of boxes that the search takes (the boxes of the zone, or every box for search everyBox) from the box of the enemy to the box of the goal, both included, at most 200; empty otherwise. |
+| `path[].box` | integer | The index of the box. |
+| `path[].room` | integer | The slot of the room the box was found in. |
+| `path[].sectors` | object | The sectors of the box, in the coordinates of that room. |
+| `path[].sectors.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `path[].sectors.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `path[].sectors.x1` | integer | The highest X of the rectangle, in sectors. |
+| `path[].sectors.z1` | integer | The highest Z of the rectangle, in sectors. |
+| `path[].floor` | integer | The floor of the box in world units (Y up, 256 per click). |
+| `path[].rise` | integer | Its floor less the floor of the box before, in world units: positive up, negative down; 0 for the first box. |
+| `path[].jump` | boolean | Whether the step into the box is a jump over a gap. |
+| `path[].monkey` | boolean | Whether the step into the box counts as a monkey swing. |
+| `pathLeft` | integer | The number of boxes of the path after the listed ones. |
+| `pathKeepsToZoneRule` | boolean or null | Whether every step of the path passes the rule the zone was built with (see rule); when false, the zone joins the boxes but this path only keeps to the boxes of the zone. Null for search everyBox, where the zone does not apply. |
+| `maxRise` | integer | The highest step up of the path, in world units (256 per click). |
+| `maxDrop` | integer | The deepest step down of the path, in world units, as a positive number. |
+| `jumps` | integer | The number of jumps over a gap that the path takes. |
+| `monkeySwings` | integer | The number of steps of the path that count as monkey swings. |
+| `rule` | string | The rule the generator joins two boxes into one zone of this kind with. |
+| `engine` | string | Which enemies the engine gives this zone and what its search checks on top of the zone, from the engine sources. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ### `rooms.build`
@@ -3077,7 +3424,7 @@ Lists what the loaded wads of the level offer to place, as opposed to objects.li
 
 **Undo agent steps**. Action, recommended: Auto runs it without asking.
 
-Takes back your own newest undo steps, newest first, and never a step of the user: each step records who made it, and the undo stops at the first step that is not yours. When the newest step is the user's, nothing is undone and the command refuses; ask the user, who can undo it with Undo. Every step that an edit of yours made is one step named "Agent: " and the title of its command. Answers the steps that were undone, why it stopped early, how many of your steps are left on top of the undo list, and the step that an undo would take back now.
+Takes back your own newest undo steps, newest first, and never a step of the user: each step records who made it, and the undo stops at the first step that is not yours. When the newest step is the user's, nothing is undone and the command refuses; ask the user, who can undo it with Undo. Every edit of yours outside a batch is one step named "Agent: " and the title of its command; a run_batch is one step named "Agent: " and the title of the batch, which holds every edit of the batch and which this command takes back as one step. This command, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. Answers the steps that were undone, why it stopped early, how many of your steps are left on top of the undo list, and the step that an undo would take back now.
 
 **Arguments**
 
@@ -3109,7 +3456,7 @@ None.
 
 | Field | Type | Description |
 |---|---|---|
-| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor |  |
+| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
 | `description` | string or null |  |
 | `message` | string or null |  |
 | `author` | string or null |  |
@@ -3130,12 +3477,59 @@ None.
 
 | Field | Type | Description |
 |---|---|---|
-| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor |  |
+| `outcome` | one of: unknown, applied, nothingToApply, refused, failed, canceled, notByAuthor, incomplete |  |
 | `description` | string or null |  |
 | `message` | string or null |  |
 | `author` | string or null |  |
 | `blockingDescription` | string or null |  |
 | `blockingEntryCount` | integer |  |
+
+## Agent
+
+### `edit.session-summary`
+
+**Summarize agent session**. Query: it reads and never asks.
+
+Lists the undo steps that agents made in this session, oldest first, for the user to review what changed: each step with its number, its name as the Edit menu shows it, the command that made it, what it changed (the rooms by slot and name, and counts by kind: geometry, room properties, rooms added, moved or restructured, objects added, deleted, moved or changed, level settings, event sets, Lua names), and whether it is still applied or was undone since (by the user or by an agent, how many times, and whether it can still be undone or redone). A session starts when the first agent connects and ends when the last one leaves; the steps of the user are not listed, and the changes are read as each step was made, so a later step does not change what an earlier one lists. Filter by state (applied or undone) or by the slot of a room; the answer is paged (at most 200 steps, 50 by default) and counts the applied and undone steps of the whole session. Use it to tell the user what you did before they review the level, or to find the steps to take back with edit.undo-own. The answer has a fingerprint of its values. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `state` | one of: applied, undone, null | no |  | Only the steps in this state: applied (their changes are in the level) or undone (taken back by an undo); without it every step. |
+| `room` | integer or null | no |  | Only the steps that changed the room in this slot (the slot it had when the step was made); without it every step. |
+| `offset` | integer | no | `0` | The number of matching steps to skip, to read the next page: the offset of the answer plus the steps it listed. |
+| `limit` | integer | no | `50` | The most steps to answer, 1 to 200. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `sessionOpen` | boolean | Whether an agent session is open now. A session starts when the first agent connects and ends when the last one leaves; the steps of the session that ended stay listed until the next one starts. |
+| `stepCount` | integer | The number of undo steps that agents made in this session and that the journal keeps, whatever the filter. |
+| `appliedCount` | integer | How many steps of the session are applied: their changes are in the level now. |
+| `undoneCount` | integer | How many steps of the session are undone: an undo took their changes back. |
+| `droppedCount` | integer | The number of older steps of the session that are not listed any more, because the journal keeps the newest 1000; their numbers come before the first listed number. |
+| `total` | integer | The number of steps that match the filter, on every page. |
+| `offset` | integer | The number of matching steps skipped before this page. |
+| `left` | integer | The number of matching steps after this page; pass offset plus the listed count to read them. |
+| `steps` | array of object | The steps of this page, oldest first, in the order they were made. |
+| `steps[].number` | integer | The place of the step in the session: 1 for the first step an agent made in it, then 2 and on, in the order they were made. |
+| `steps[].title` | string | The name of the step as the Edit menu of the user shows it: "Agent: " and the title of its command, or of its batch. |
+| `steps[].command` | string or null | The id of the command that made the step, such as rooms.add; run_batch for a batch, which holds the edits of every command of the batch; null when it is not known. |
+| `steps[].state` | one of: applied, undone | applied when the changes of the step are in the level now (never undone, or redone after its last undo), undone when an undo took them back. |
+| `steps[].inUndoHistory` | boolean | Whether the step is still in the undo history: an applied step can then be undone (edit.undo-own takes it back while it and the steps after it are yours), an undone one redone by the user. False when it left the history: the level was replaced or its history cleared, the step became older than the undo depth, a newer step ended the redo list that held it, or the level changed so that it could not be played back. |
+| `steps[].undoCount` | integer | How many times the step was undone since it was made, by the user or by an agent. |
+| `steps[].redoCount` | integer | How many times the step was redone since it was made. |
+| `steps[].lastPlayedBy` | string or null | Who undid or redid the step last: user or agent; null when it was never undone. |
+| `steps[].changes` | array of object | What the step changed, by kind, as it was made: geometry (rooms whose floors, ceilings, walls or face textures changed), roomProperties (rooms whose flags, light, name, flip group or portal opacity changed), roomsAdded, roomsMoved, roomsRestructured (rooms deleted, split, merged, cropped, transformed or flipped), objectsAdded, objectsDeleted (objects and triggers), objectsMoved, objectsChanged, levelSettings, eventSets, luaNames and other. Kinds that the step did not change are left out. |
+| `steps[].changes[].kind` | one of: geometry, roomProperties, roomsAdded, roomsMoved, roomsRestructured, objectsAdded, objectsDeleted, objectsMoved, objectsChanged, levelSettings, eventSets, luaNames, other | The kind of change. |
+| `steps[].changes[].count` | integer | How many things the step changed of this kind: rooms for the kinds of rooms, objects and triggers for the kinds of objects (one per change the step recorded), 1 for levelSettings, eventSets and luaNames. |
+| `steps[].rooms` | array of object | The rooms that the step changed, in the order of their slots, at most 20. |
+| `steps[].rooms[].slot` | integer or null | The slot of the room when the step was made, or null when the room was not in the level after the step (the step deleted it or merged it away). A later step can move rooms to other slots: read rooms.list for the slots of now. |
+| `steps[].rooms[].name` | string | The name of the room when the step was made. |
+| `steps[].roomsLeft` | integer | The number of rooms that the step changed and that rooms does not list. |
+| `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes, such as when a step is undone. |
 
 ## View
 
