@@ -74,6 +74,13 @@ public partial class RenderingPanel
 
     protected override IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // Input queued before a parent was disabled can still reach the child HWND.
+        if (message is >= 0x0100 and <= 0x0107 or >= 0x0200 and <= 0x020A && !IsEnabled)
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
+
         switch (message)
         {
             case 0x000F:

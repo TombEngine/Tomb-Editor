@@ -420,6 +420,36 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void DisablingTheViewportStopsNavigationAndDiscardsPendingInput()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            nint point = (100 << 16) | 100;
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            Assert.IsTrue(panel.Capture);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            var position = panel.Camera.GetPosition();
+
+            panel.IsEnabled = false;
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0200, 2, point + 24);
+            SendMessage(panel.Handle, 0x0205, 0, point + 24);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Right, 0);
+            PumpViewport(panel);
+            panel.IsEnabled = true;
+            PumpViewport(panel);
+            Assert.AreEqual(position, panel.Camera.GetPosition());
+
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            SendMessage(panel.Handle, 0x0200, 2, point + 24);
+            SendMessage(panel.Handle, 0x0205, 0, point + 24);
+            Assert.AreNotEqual(position, panel.Camera.GetPosition());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void HidingTheViewportStopsHeldKeysAndReleasesMouseCapture()
     {
         WithViewport((_, panel, _) =>
