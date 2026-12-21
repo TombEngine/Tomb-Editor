@@ -176,3 +176,15 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (it takes the color); pick a
   palette cell, New/Open level, place a light (it takes the color of the cell the palette panel shows selected); New
   level with a light placement armed (cursor resets, no exception).
+
+## Compiling detached diagonal halves
+- Compilers (NOTES-P3P-34.md, "Check on Windows"): a bare machine needs git and the .NET SDK of `global.json` (10.0.100
+  or a later 10.0 feature band). Run the `WindowsGolden` tests of `TombLib.Tests`: the new `DetachedHalves` compile
+  level gets its Windows goldens written for the first time (`TE_UPDATE_GOLDENS=1`), every other row must stay as it
+  is. `TombEngineCollisionGoldenTests` and `RoomVertexGoldenTests` for `DetachedHalves` were written on Linux; if they
+  differ, compare another level at the base commit first. Run `TransformedRoomsFloorDataTests` of `TombEditor.Tests`.
+- In a game (no UI makes a detached half yet; use a test level): TR4/TRNG, a detached step with the same step at both
+  ends and a twisted one (warning, average step), a diagonal wall with a tilted floor half; TR2, the warning and the
+  tilt; TombEngine, both halves collide where drawn, Lara's deflection off a twisted step, enemies near a detached half
+  (pathfinding reads it as the flat step at its apex); a floor portal through tilted open halves of stacked diagonal
+  walls keeps both rooms visible.

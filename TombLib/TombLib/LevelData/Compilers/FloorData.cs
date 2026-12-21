@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
@@ -18,7 +20,6 @@ namespace TombLib.LevelData.Compilers
         // sectors to reference same floordata entry, which in turn DRASTICALLY
         // reduces floordata size (up to 4-5 times).
 
-#nullable enable
         internal class FloordataSequence
         {
             public List<ushort> FDList { get; private set; } = new List<ushort>();
@@ -74,7 +75,6 @@ namespace TombLib.LevelData.Compilers
                        other.PluginList.SequenceEqual(PluginList);
             }
         }
-#nullable restore
 
         private bool IsWallSurroundedByWalls(int x, int z, Room room)
         {
@@ -152,7 +152,7 @@ namespace TombLib.LevelData.Compilers
                         // It must be checked before if on the neighbor sector if there's a ceiling portal
                         // because eventually a vertical portal will be added.
 
-                        Room isWallWithCeilingPortal = null;
+                        Room? isWallWithCeilingPortal = null;
                         foreach (var portal in ceilingPortals)
                         {
                             // Check if x, z is inside the portal
@@ -305,12 +305,11 @@ namespace TombLib.LevelData.Compilers
                                 _progressReporter.ReportWarn("Floor height in room '" + room + "' at " + new VectorInt2(x, z) + " is out of range.");
                             }
                             compiledSector.Floor = (sbyte)floorHeight;
-                            if (floorShape.HasPortal)
+                            if (floorShape.HasPortal && sector.FloorPortal is PortalInstance floorPortal)
                             {
-                                var portal = sector.FloorPortal;
-                                int roomIndex = _roomRemapping[portal.AdjoiningRoom];
+                                int roomIndex = _roomRemapping[floorPortal.AdjoiningRoom];
                                 if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + portal + " can't be added.");
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + floorPortal + " can't be added.");
                                 else
                                     compiledSector.RoomBelow = (byte)roomIndex;
                             }
@@ -323,12 +322,11 @@ namespace TombLib.LevelData.Compilers
                                 _progressReporter.ReportWarn("Ceiling height in room '" + room + "' at " + new VectorInt2(x, z) + " is out of range.");
                             }
                             compiledSector.Ceiling = (sbyte)ceilingHeight;
-                            if (ceilingShape.HasPortal)
+                            if (ceilingShape.HasPortal && sector.CeilingPortal is PortalInstance ceilingPortal)
                             {
-                                var portal = sector.CeilingPortal;
-                                int roomIndex = _roomRemapping[portal.AdjoiningRoom];
+                                int roomIndex = _roomRemapping[ceilingPortal.AdjoiningRoom];
                                 if (roomIndex >= roomLimit)
-                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + portal + " can't be added.");
+                                    _progressReporter.ReportWarn("Passable floor and ceiling portals are only possible in the first " + roomLimit + " rooms. Portal " + ceilingPortal + " can't be added.");
                                 else
                                     compiledSector.RoomAbove = (byte)roomIndex;
                             }
@@ -605,9 +603,7 @@ namespace TombLib.LevelData.Compilers
                             trigger3 |= TriggerParameters.Encode(trigger.Timer, trigger, 0xff);
                             trigger3 |= (ushort)(trigger.OneShot ? 0x100 : 0);
 
-                            CameraInstance camera = trigger.Target as CameraInstance;
-
-                            if (camera != null && camera.CameraMode != CameraInstanceMode.Sniper)
+                            if (trigger.Target is CameraInstance camera && camera.CameraMode != CameraInstanceMode.Sniper)
                                 trigger3 |= (ushort)(camera.MoveTimer << 9);
 
                             outFloorData.Add(trigger3);
@@ -759,7 +755,7 @@ namespace TombLib.LevelData.Compilers
         }
 
         // The numbers of the trigger parameters, made on first use: the floor data is built after the item and camera tables.
-        private TriggerParameterEncoder _triggerParameters;
+        private TriggerParameterEncoder? _triggerParameters;
 
         private TriggerParameterEncoder TriggerParameters => _triggerParameters ??= new TriggerParameterEncoder
         {
@@ -790,7 +786,6 @@ namespace TombLib.LevelData.Compilers
             return Result;
         }
 
-#nullable enable
         // A corner value of a triangulated surface is a 4-bit unsigned number of clicks (0 to 15).
         internal ushort TriangleCollisionGetUnsigned(int Value, Room reportRoom, VectorInt2 reportPos)
         {
@@ -801,7 +796,6 @@ namespace TombLib.LevelData.Compilers
             }
             return (ushort)Value;
         }
-#nullable restore
 
         // The classic rules give both corners on the diagonal the same step: the triangle encoding has one offset per triangle.
         private static int DiagonalStep(RoomSectorShape shape)
@@ -810,11 +804,7 @@ namespace TombLib.LevelData.Compilers
         internal void BuildFloorDataCollision(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, List<ushort> outFloorData, ref int lastFloorDataFunction,
             Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            if (shape.StepHalfIsApproximated && game.SupportsSplits())
-            {
-                _progressReporter.ReportWarn("Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos +
-                    " is on a sector that slopes along the diagonal. The engine can't keep the flat half flat, so its collision follows the slope of the other half.");
-            }
+            ReportStepHalfApproximation(shape, isCeiling, reportRoom, reportPos, game);
 
             if (shape.IsSplit && game.SupportsSplits())
             { // Build a triangulated slope
@@ -915,6 +905,33 @@ namespace TombLib.LevelData.Compilers
                 outFloorData.Add((ushort)(isCeiling ? 0x03 : 0x02));
                 outFloorData.Add(result);
             }
+        }
+
+        // Warns when the collision of a diagonal step's step half cannot have the shape the editor draws. The games with triangles have one step for both
+        // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
+        private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
+        {
+            if (game.SupportsSplits())
+            {
+                if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
+                {
+                    _progressReporter.ReportWarn(Step() + " is on a sector that slopes along the diagonal. The engine can't keep the flat half flat, so its collision " +
+                        "follows the slope of the other half.");
+                }
+                else if (shape.StepHalfApproximation == StepHalfApproximation.AverageStep)
+                {
+                    _progressReporter.ReportWarn(Step() + " has a step half that is not the same height above or below the other half at both ends of the diagonal. " +
+                        "The engine writes one step for both ends, so its collision uses the average step.");
+                }
+            }
+            else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.GameVersion.SupportsSplits())
+            {
+                _progressReporter.ReportWarn(Step() + " has a step half with heights of its own. The game writes one slope for the whole " +
+                    (isCeiling ? "ceiling" : "floor") + ", so the collision of both halves is approximated.");
+            }
+
+            // Built only when a warning fires, since this runs for every floor and ceiling of every compile.
+            string Step() => "Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos;
         }
 
         private void BuildRoomSectorShape_t00_t01(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, out int out_t00, out int out_t01)

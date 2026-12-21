@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -1409,20 +1410,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                     AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XnZp - s.XnZn));
                                     break;
 
-                                case DiagonalSplit.XnZn:
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XpZp, z, 0, 0));
-                                    break;
-
-                                case DiagonalSplit.XnZp:
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XpZn, z, 0, 0));
-                                    break;
-
-                                case DiagonalSplit.XpZn:
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZp, z, 0, 0));
-                                    break;
-
-                                case DiagonalSplit.XpZp:
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, 0, 0));
+                                // The step half of a diagonal step or wall
+                                default:
+                                    var (heightAtXnZn, riseAlongX, riseAlongZ) = StepHalfShape.Plane(s);
+                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, heightAtXnZn, z, riseAlongX, riseAlongZ));
                                     break;
                             }
                         }
