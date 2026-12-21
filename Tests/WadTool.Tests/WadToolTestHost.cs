@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using TestSupport;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -77,6 +78,9 @@ internal sealed class WadToolTestHost : IDisposable
             services.AddSingleton(history);
 
         services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
+
+        // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.
+        services.GuardFactoryCycles();
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

@@ -201,7 +201,7 @@ public class TombEditorCompositionTests
         Assert.AreEqual(folder, Path.GetDirectoryName(TombEditorUserData.KeyBindingsFile));
     }
 
-    // The container of the program over an editor of the test, checked as a debug build checks it, with no file of the user.
+    // The container of the program over an editor of the test, checked as a debug build checks it and for cycles through its factories, with no file of the user.
     private static ServiceProvider CreateProgramProvider(Editor editor, string folder, string agentSettingsFile)
     {
         var services = new ServiceCollection();
@@ -217,6 +217,9 @@ public class TombEditorCompositionTests
             keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
             paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
             agentSettingsFile: agentSettingsFile);
+
+        // A dependency cycle through the factories throws with its path instead of hanging the test run, as it would hang the start of the program.
+        services.GuardFactoryCycles();
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
