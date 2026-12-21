@@ -20,6 +20,11 @@ public class WadToolAgentReferenceTests
     public void TheCommittedReferenceIsCurrent()
         => AgentReferenceFiles.AssertCurrent(WadToolAgentReference.Create());
 
+    // The value of a Lua property is sent as null to remove it, so a value that was left out by mistake never removes one.
+    [TestMethod]
+    public void EveryArgumentThatMayBeNullCanBeLeftOut()
+        => AgentReferenceFiles.AssertEveryArgumentThatMayBeNullCanBeLeftOut(WadToolAgentReference.Create(), "object.setLuaProperties $.values[].value");
+
     [TestMethod]
     public void TheReferenceDescribesTheCommandsAsTheProgramDoes()
     {

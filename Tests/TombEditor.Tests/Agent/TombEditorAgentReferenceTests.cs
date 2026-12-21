@@ -38,15 +38,7 @@ public partial class TombEditorAgentReferenceTests
 
     [TestMethod]
     public void EveryArgumentThatMayBeNullCanBeLeftOut()
-    {
-        string[] required =
-        [
-            .. TombEditorAgentReference.Create().Catalog.SelectMany(static descriptor =>
-                JsonSchemaCheck.FindRequiredNullableMembers(descriptor.ParameterSchema).Select(member => descriptor.Id + " " + member))
-        ];
-
-        Assert.AreEqual(0, required.Length, "These arguments may be null but have no default, so a call that leaves them out is refused: " + string.Join(", ", required));
-    }
+        => AgentReferenceFiles.AssertEveryArgumentThatMayBeNullCanBeLeftOut(TombEditorAgentReference.Create());
 
     [TestMethod]
     public void EveryCommandHasItsEnglishTitleDescriptionAndCategory()
