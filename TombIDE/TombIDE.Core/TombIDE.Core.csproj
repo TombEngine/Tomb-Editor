@@ -10,16 +10,17 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Decodes the pictures of the Game page: SkiaSharp reads BMP, JPEG and WEBP, Pfim reads TGA (the library that Tomb Editor reads it with), the Toolkit reads PNG. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
-    <PackageReference Include="Pfim" Version="$(PfimVersion)" />
+    <!-- Decodes the pictures of the Game page: the Toolkit reads PNG, BMP, PCX and TGA (as Tomb Editor does), SkiaSharp reads JPEG and WEBP. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
     <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
     <PackageReference Include="Nickelony.Toolkit.ArchiveExtraction" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Bmp" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging.Pcx" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging.Png" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Tga" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.RecycleBin" Version="$(NickelonyVersion)" />
