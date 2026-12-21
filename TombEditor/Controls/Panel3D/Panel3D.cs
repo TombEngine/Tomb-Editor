@@ -71,7 +71,7 @@ namespace TombEditor.Controls.Panel3D
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool BilinearFilter { get; set; }
 
-        // These options require explicit setters because they probe into room cache.
+        // Slide directions and illegal slopes affect the cached sector colors.
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowSlideDirections
@@ -107,9 +107,16 @@ namespace TombEditor.Controls.Panel3D
         public bool DisablePickingForHiddenRooms
         {
             get { return _disablePickingForHiddenRooms; }
-            set { if (value == _disablePickingForHiddenRooms) return; _disablePickingForHiddenRooms = value; InvalidateLevel(); }
+            set
+            {
+                if (value == _disablePickingForHiddenRooms)
+                    return;
+
+                _disablePickingForHiddenRooms = value;
+                Invalidate();
+            }
         }
-        private bool _disablePickingForHiddenRooms = false;
+        private bool _disablePickingForHiddenRooms;
 
         // Overall state
         private readonly Editor _editor;

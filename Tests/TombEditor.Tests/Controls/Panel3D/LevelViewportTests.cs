@@ -137,6 +137,14 @@ public sealed class LevelViewportTests
 
             sprite.Frame = 0;
             SampleCamera(panel);
+
+            // The displayed sprite must remain pickable while a room visibility change awaits redraw.
+            panel.DisablePickingForHiddenRooms = !panel.DisablePickingForHiddenRooms;
+            ClickCenter(panel);
+            Assert.AreSame(sprite, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            SampleCamera(panel);
             panel.Camera.MoveCameraLinear(Vector3.UnitX * 4096);
             panel.Invalidate();
             ClickCenter(panel);
