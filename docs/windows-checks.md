@@ -231,3 +231,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
   two heights: the room beyond is drawn whole, no flicker or cut-off. Then make that TombEngine floor portal a classic
   mirror and stand Lara on it: she is reflected once, not once per height.
+
+## Portals checked against the engines
+- PORT (NOTES-PORT.md, "Check on Windows"): portal builder shared by both compilers, four compiler fixes (sloped
+  TombEngine portal normal, sloped ceiling portal normal, joined TombEngine portal normal, twisted portal sector). Run
+  the `WindowsGolden` tests of `TombLib.Tests`: the `Portals` level is new, write its goldens
+  (`Portals.classic.windows.txt`, `Portals.tombengine.windows.txt`) with `TE_UPDATE_GOLDENS=1`, review and commit them;
+  `DetachedHalves` Windows goldens written before this change differ in their sloped ceiling portal normals (classic
+  and TombEngine) and TombEngine portal normals and mirror, regenerate and review them; no other level may change.
+  Run `PortalOracleTests`. By hand: compile a level with a floor portal and a ceiling portal over sloped sectors (one
+  slope along X, one along both axes, a triangle, a twisted sector) and look through each opening from above, below
+  and the side at a shallow angle. In TRX the room beyond is drawn whole, no flicker or cut-off, and the log has no
+  "Fixed room ..., portal normal ..." warning; the same in the original TR4 (and TR3) engine, in particular the sloped
+  ceiling portal seen from below; the same in TombEngine, also for an opening that mixes flat and sloped sectors. In
+  TombEngine make a sloped floor portal and a sloped ceiling portal classic mirrors and stand Lara on and under them:
+  the reflection lies in the plane of the slope and is drawn once.
