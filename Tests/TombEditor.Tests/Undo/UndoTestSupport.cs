@@ -34,37 +34,6 @@ internal static class UndoTestSupport
         public nint Handle => 0;
     }
 
-    /// <summary>
-    /// Runs sent callbacks at once and keeps posted callbacks until <see cref="RunPending"/> runs them on the calling thread, like the
-    /// UI thread of the editor does, so that the state of the editor is only touched by the test thread.
-    /// </summary>
-    internal sealed class QueuedSynchronizationContext : SynchronizationContext
-    {
-        private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback Callback, object? State)> _posted = [];
-
-        public override void Send(SendOrPostCallback callback, object? state)
-            => callback(state);
-
-        public override void Post(SendOrPostCallback callback, object? state)
-            => _posted.Add((callback, state));
-
-        /// <summary>
-        /// Runs the posted callbacks, waiting up to the timeout for the first one. Returns whether any ran.
-        /// </summary>
-        public bool RunPending(TimeSpan timeout)
-        {
-            bool ran = false;
-
-            while (_posted.TryTake(out var item, ran ? TimeSpan.Zero : timeout))
-            {
-                item.Callback(item.State);
-                ran = true;
-            }
-
-            return ran;
-        }
-    }
-
     private sealed class ImmediateSynchronizationContext : SynchronizationContext
     {
         public override void Send(SendOrPostCallback callback, object? state)
