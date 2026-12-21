@@ -29,8 +29,8 @@ public sealed class GodFileRatchetTests
     {
         ["TombEditor/Command.cs: lines"] = 420,
         ["TombEditor/Command.cs: AddCommand entries"] = 115,
-        ["TombEditor/EditorActions.cs: lines"] = 4291,
-        ["TombEditor/EditorActions.cs: methods"] = 157,
+        ["TombEditor/EditorActions.cs: lines"] = 4238,
+        ["TombEditor/EditorActions.cs: methods"] = 156,
     };
 
     /// <summary>Gets the measures, each with the file it reads and the count it takes. An entry of the legacy table is a call of <c>AddCommand</c>.</summary>

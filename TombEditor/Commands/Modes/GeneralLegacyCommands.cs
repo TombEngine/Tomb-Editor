@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombEditor.Commands.View;
+using TombEditor.Modes;
 using TombEditor.Settings;
 
 namespace TombEditor.Commands.Modes;
@@ -30,20 +31,20 @@ internal static class GeneralLegacyCommands
         table.Add("SwitchObjectPlacementMode", "Switch to Object Placement mode", CommandType.General, args => args.Editor.Mode = EditorMode.ObjectPlacement);
         table.Add("Redo", "Redo", CommandType.General, args => args.Editor.UndoManager.Redo());
         table.Add("Undo", "Undo", CommandType.General, args => args.Editor.UndoManager.Undo());
-        table.Add("SwitchTool1", "Switch tool 1", CommandType.General, args => EditorActions.SwitchToolOrdered(0));
-        table.Add("SwitchTool2", "Switch tool 2", CommandType.General, args => EditorActions.SwitchToolOrdered(1));
-        table.Add("SwitchTool3", "Switch tool 3", CommandType.General, args => EditorActions.SwitchToolOrdered(2));
-        table.Add("SwitchTool4", "Switch tool 4", CommandType.General, args => EditorActions.SwitchToolOrdered(3));
-        table.Add("SwitchTool5", "Switch tool 5", CommandType.General, args => EditorActions.SwitchToolOrdered(4));
-        table.Add("SwitchTool6", "Switch tool 6", CommandType.General, args => EditorActions.SwitchToolOrdered(5));
-        table.Add("SwitchTool7", "Switch tool 7", CommandType.General, args => EditorActions.SwitchToolOrdered(6));
-        table.Add("SwitchTool8", "Switch tool 8", CommandType.General, args => EditorActions.SwitchToolOrdered(7));
-        table.Add("SwitchTool9", "Switch tool 9", CommandType.General, args => EditorActions.SwitchToolOrdered(8));
-        table.Add("SwitchTool10", "Switch tool 10", CommandType.General, args => EditorActions.SwitchToolOrdered(9));
-        table.Add("SwitchTool11", "Switch tool 11", CommandType.General, args => EditorActions.SwitchToolOrdered(10));
-        table.Add("SwitchTool12", "Switch tool 12", CommandType.General, args => EditorActions.SwitchToolOrdered(11));
-        table.Add("SwitchTool13", "Switch tool 13", CommandType.General, args => EditorActions.SwitchToolOrdered(12));
-        table.Add("SwitchTool14", "Switch tool 14", CommandType.General, args => EditorActions.SwitchToolOrdered(13));
+        table.Add("SwitchTool1", "Switch tool 1", CommandType.General, args => SwitchTool(args.Editor, 0));
+        table.Add("SwitchTool2", "Switch tool 2", CommandType.General, args => SwitchTool(args.Editor, 1));
+        table.Add("SwitchTool3", "Switch tool 3", CommandType.General, args => SwitchTool(args.Editor, 2));
+        table.Add("SwitchTool4", "Switch tool 4", CommandType.General, args => SwitchTool(args.Editor, 3));
+        table.Add("SwitchTool5", "Switch tool 5", CommandType.General, args => SwitchTool(args.Editor, 4));
+        table.Add("SwitchTool6", "Switch tool 6", CommandType.General, args => SwitchTool(args.Editor, 5));
+        table.Add("SwitchTool7", "Switch tool 7", CommandType.General, args => SwitchTool(args.Editor, 6));
+        table.Add("SwitchTool8", "Switch tool 8", CommandType.General, args => SwitchTool(args.Editor, 7));
+        table.Add("SwitchTool9", "Switch tool 9", CommandType.General, args => SwitchTool(args.Editor, 8));
+        table.Add("SwitchTool10", "Switch tool 10", CommandType.General, args => SwitchTool(args.Editor, 9));
+        table.Add("SwitchTool11", "Switch tool 11", CommandType.General, args => SwitchTool(args.Editor, 10));
+        table.Add("SwitchTool12", "Switch tool 12", CommandType.General, args => SwitchTool(args.Editor, 11));
+        table.Add("SwitchTool13", "Switch tool 13", CommandType.General, args => SwitchTool(args.Editor, 12));
+        table.Add("SwitchTool14", "Switch tool 14", CommandType.General, args => SwitchTool(args.Editor, 13));
         table.Add("QuitEditor", "Quit editor", CommandType.General, args => args.Editor.Quit());
         table.Add("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, args => SettingToggle.Toggle(args.Editor, UiStateSettings.PaletteTextureSamplingMode));
         table.Add("ResetPalette", "Reset palette to defaults", CommandType.General, args => args.Editor.RaiseEvent(new Editor.ResetPaletteEvent()));
@@ -84,6 +85,18 @@ internal static class GeneralLegacyCommands
             editor.SelectedRooms = new[] { editor.SelectedRoom };
             editor.HighlightedSplit = 0;
         }
+    }
+
+    /// <summary>
+    /// Selects the tool at a place of the tool palette of the mode (<see cref="ToolOrder"/>), with the grid size and the texture fixer of the selected tool; a place that selects nothing in the
+    /// mode, and any place on the 2D map, changes nothing.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <param name="position">The place in the palette, from 0 for the first.</param>
+    private static void SwitchTool(Editor editor, int position)
+    {
+        if (ToolOrder.ToolAt(editor.Mode, editor.Tool, position) is { } tool)
+            editor.Tool = tool;
     }
 
     /// <summary>
