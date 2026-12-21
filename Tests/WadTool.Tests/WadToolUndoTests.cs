@@ -57,6 +57,7 @@ public class WadToolUndoTests
         string imageFile = Path.Combine(folder, "image.png");
         string animationFile = Path.Combine(folder, "animation.anim");
         var fan = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 470);
+        var sequence = new WadObjectIdArgument(WadObjectIdArgument.SpriteSequence, WadFixture.SpriteSequenceId);
 
         var cases = new (string Id, Action<WadToolTestHost> Arrange, object Arguments)[]
         {
@@ -71,6 +72,12 @@ public class WadToolUndoTests
             (WadToolCommandIds.AnimationDelete, _ => { }, new DeleteAnimationArguments(new(WadObjectIdArgument.Moveable, 35), 0)),
             (WadToolCommandIds.AnimationSetProperties, _ => { }, new SetAnimationPropertiesArguments(new(WadObjectIdArgument.Moveable, 35), 0, Name: "Renamed", FrameRate: 2, StateId: 3)),
             (WadToolCommandIds.AnimationImport, host => ExportAnimation(host, animationFile), new ImportAnimationArguments(new(WadObjectIdArgument.Moveable, 35), animationFile, Replace: 0)),
+            (WadToolCommandIds.AnimationSetStateChanges, _ => { }, new SetStateChangesArguments(new(WadObjectIdArgument.Moveable, 35), 1, [new StateChangeArgument(2, 5, 6, 2, 7)])),
+            (WadToolCommandIds.AnimationSetCommands, _ => { }, new SetAnimCommandsArguments(new(WadObjectIdArgument.Moveable, 35), 1, [new AnimCommandArgument("playSound", Frame: 4, SoundId: 12)])),
+            (WadToolCommandIds.SpriteAdd, _ => WriteImage(imageFile), new AddSpritesArguments(sequence, [imageFile])),
+            (WadToolCommandIds.SpriteReplace, _ => WriteImage(imageFile), new ReplaceSpriteArguments(sequence, 0, imageFile)),
+            (WadToolCommandIds.SpriteRemove, _ => { }, new RemoveSpritesArguments(sequence, [0])),
+            (WadToolCommandIds.SpriteAlign, _ => { }, new AlignSpritesArguments(sequence, [0, 1], 2.0f, WadSprite.HorizontalAlignment.Left, WadSprite.VerticalAlignment.Top)),
             (WadToolCommandIds.LightingToVertexColors, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.LightingToNormals, _ => { }, new ObjectIdsArguments(s_everything)),
             (WadToolCommandIds.UvToUvMapped, _ => { }, new ObjectIdsArguments(s_everything)),
@@ -508,6 +515,12 @@ public class WadToolUndoTests
             DeleteAnimationArguments deleteAnimation => Run(host, id, deleteAnimation),
             SetAnimationPropertiesArguments animationProperties => Run(host, id, animationProperties),
             ImportAnimationArguments importAnimation => Run(host, id, importAnimation),
+            SetStateChangesArguments stateChanges => Run(host, id, stateChanges),
+            SetAnimCommandsArguments animCommands => Run(host, id, animCommands),
+            AddSpritesArguments addSprites => Run(host, id, addSprites),
+            ReplaceSpriteArguments replaceSprite => Run(host, id, replaceSprite),
+            RemoveSpritesArguments removeSprites => Run(host, id, removeSprites),
+            AlignSpritesArguments alignSprites => Run(host, id, alignSprites),
             _ => throw new AssertFailedException("The case has arguments of a type that the test does not know.")
         };
 
