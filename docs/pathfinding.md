@@ -1,7 +1,7 @@
 # Enemy pathfinding data: the generator against the engines
 
 Tomb Editor builds the enemy pathfinding data of a level (boxes, overlaps and zones) with one generator for every
-engine: `TombLib/TombLib/LevelData/Compilers/Pathfinding/PathfindingGenerator.cs`. What the engines do differently is
+engine: `TombLib/TombLib.Compilers/LevelData/Compilers/Pathfinding/PathfindingGenerator.cs`. What the engines do differently is
 in `ClassicPathfindingRules.cs` (TR1 to TR5, TRNG and TRX) and `TombEnginePathfindingRules.cs` next to it. The
 compilers turn the result into the level format in `Compilers/Pathfinding.cs` and `Compilers/TombEngine/Pathfinding.cs`.
 
@@ -16,7 +16,7 @@ classic engines and TombEngine for TEN. None of it is fixed in the generator: ea
 existing levels, so it is a deliberate change of its own. The golden tests in
 `Tests/TombLib.Tests/LevelData/Compilers/Pathfinding/` hold the current output; a fix updates them on purpose.
 
-Paths: Tomb Editor paths are relative to `TombLib/TombLib/LevelData/Compilers/`. TRX paths are relative to
+Paths: Tomb Editor paths are relative to `TombLib/TombLib.Compilers/LevelData/Compilers/`. TRX paths are relative to
 `src/trx/game/` of the TRX repository, TombEngine paths to `TombEngine/` of the TombEngine repository. Line numbers refer
 to TRX commit 674c77e and TombEngine commit ca19e7d; the function names are stable.
 

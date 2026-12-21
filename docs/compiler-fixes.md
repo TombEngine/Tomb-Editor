@@ -2,8 +2,8 @@
 
 Fixes to the level compilers that change what a recompiled level contains. Each entry names the cause, the fix, the
 engines it affects and what changes in an existing level when it is compiled again. The classic compiler is
-`TombLib/TombLib/LevelData/Compilers` (TR1 to TR5, TRNG and the TRX targets); the TombEngine compiler is
-`TombLib/TombLib/LevelData/Compilers/TombEngine`.
+`TombLib/TombLib.Compilers/LevelData/Compilers` (TR1 to TR5, TRNG and the TRX targets); the TombEngine compiler is
+`TombLib/TombLib.Compilers/LevelData/Compilers/TombEngine`.
 
 ## Corner values of triangulated floors and ceilings are clamped to 0..15
 

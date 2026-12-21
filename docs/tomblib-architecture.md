@@ -643,6 +643,11 @@ G6 needs no lane (AG-29). G8 is part of TL-21.
   (each a `git mv` out of `TombLib.Data`, which then disappears); TL-34 `TombLib.LevelData.Compilers`
   (`RootNamespace` `TombLib.LevelData.Compilers`, contents at project root). Same checks as TL-22, plus G4 and G5
   unchanged.
+- Status of TL-34: done as `TombLib.Compilers` (TL-SPLIT), on `TombLib.Data` alone, with the folder
+  `LevelData/Compilers/` and the namespaces kept (root namespace `TombLib`); the namespace rename and the flattening
+  of the folder are a separate scripted change. `TombLib` no longer references the compilers, so `TombLib.Rendering`,
+  `TombLib.WPF` and the workbench do not link them; `Tests/TombLib.Tests/Architecture/TombLibProjectGraph.cs` pins the
+  project graph.
 
 ## 7. Placing new code during the agent waves
 
