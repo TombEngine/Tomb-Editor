@@ -44,6 +44,9 @@ public class BrowseFolderDialog : IDisposable
         try
         {
             Configure(dialog);
+
+            using var block = new ThreadWindowsBlock(owner?.Handle ?? IntPtr.Zero);
+
             return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK && ReadSelection(dialog);
         }
         finally

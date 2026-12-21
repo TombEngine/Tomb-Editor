@@ -1250,3 +1250,23 @@ docs/windows-report-4.md. Short run: only what the fixes touch.
 7. `TombEditorPostedKeyTests`, `WpfTextureMapViewTests`, `ContentBrowserViewTests`, `ImportedGeometryBrowserViewTests`
    (with `TOMBEDITOR_VK_VALIDATION=1`), `PortalWindowViewModelTests`, `DockCaptionTests`
    and `WadToolKeyBindingTests`, each project once.
+
+## Run 6: the fixes of run 5
+
+docs/windows-report-5.md. Short run: only what the fixes touch.
+
+1. By hand, Tomb Editor: maximize an undocked panel, on the monitor with 100 percent and on the one with 125 percent. The
+   whole title bar and the edges of the panel are on the screen. A drag of the bar, also at its lower edge, takes the window
+   out of the maximized state. After restore the title bar is as before. Maximize once more after a restart with the panel
+   maximized.
+2. By hand, TombIDE: float the Script Catalog, click a row and press Ctrl+PageDown three times: the category changes each
+   time and the tab stays. The same docked. Then an arrow key moves in the grid, and Ctrl+C copies the same column as after
+   a change of the category with the box.
+3. By hand, Tomb Editor: load a wad and press "+" in the Items panel without choosing an item: LARA is placed.
+4. By hand, Tomb Editor: float the Items panel. With a file dialog open from it, the main window takes no input, and with
+   one open from the main window the floating panel takes none. Close the dialog with OK and with Cancel: every window takes
+   input again and Tomb Editor stays in front. Once with the folder dialog of the level settings too.
+5. By hand, Tomb Editor: replace a missing texture with a file of another name through the message on the map: the list shows
+   the new name.
+6. `DockCaptionTests`, `ThreadWindowsBlockTests`, `ItemBrowserViewTests`, `WpfTextureMapViewTests` and
+   `ScriptCatalogViewTests`, each class once.

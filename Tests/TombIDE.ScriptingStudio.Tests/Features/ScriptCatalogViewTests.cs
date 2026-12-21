@@ -1221,6 +1221,38 @@ public class ScriptCatalogViewTests
 		Assert.AreSame(shown, documents.Layout.ActiveTab, "The tab stayed.");
 	});
 
+	// The change of the category removes the cell that has the focus. The focus must stay in the pane, or the next key goes to the window and switches the tab.
+	[TestMethod]
+	public void CtrlPageDownInACellOfTheGrid_KeepsTheFocusInTheGrid_SoThatTheNextKeySwitchesTheCategoryToo() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+
+		studio.Show();
+		catalog.SelectedCategory = catalog.Categories[0];
+		await SettleAsync(studio);
+
+		ScriptCatalogView view = Descendants<ScriptCatalogView>(studio.View).Single();
+		DataGrid grid = view.RowGrid;
+
+		Assert.IsTrue(grid.Focus(), "The grid takes the focus.");
+		grid.CurrentCell = new DataGridCellInfo(grid.Items[0], grid.Columns.First(static column => column.Visibility == Visibility.Visible));
+		Assert.IsInstanceOfType(Keyboard.FocusedElement, typeof(DataGridCell), "A cell has the keyboard focus, as after a click.");
+
+		for (int press = 1; press <= 3; press++)
+		{
+			CatalogCategory expected = catalog.Categories[press % catalog.Categories.Count];
+
+			Assert.IsTrue(RoutedKey.Preview((FrameworkElement)Keyboard.FocusedElement, Key.PageDown, control: true), $"Press {press}: the catalog takes the key.");
+			Assert.IsTrue(grid.IsKeyboardFocusWithin, $"Press {press}: the focus is in the grid at once.");
+			await SettleAsync(studio);
+
+			Assert.AreSame(expected, catalog.SelectedCategory, $"Press {press}: the category changed.");
+			Assert.IsTrue(grid.IsKeyboardFocusWithin, $"Press {press}: the focus is in the grid when it has its new rows.");
+		}
+	});
+
 	[TestMethod]
 	public void CtrlPageDownInTheEditor_SwitchesTheTab() => WpfTestHost.RunAsync(async () =>
 	{

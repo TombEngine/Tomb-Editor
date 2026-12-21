@@ -101,7 +101,9 @@ public partial class ItemBrowserViewModel : ObservableObject
         Preview = new ResourcePreviewViewModel(editor, importedGeometry: false);
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddCommand = HostedCommands.GetCommand("AddItem", _editor);
+        ICommand place = HostedCommands.GetCommand("AddItem", _editor);
+
+        AddCommand = new RelayCommand(() => PlaceSelected(place));
 
         LocateCommand = HostedCommands.GetCommand("LocateItem", _editor);
 
@@ -239,6 +241,16 @@ public partial class ItemBrowserViewModel : ObservableObject
         FromWadTooltip = (multiple
             ? "This object exists in several wads.\nUsed one is: "
             : "From: ") + settings.MakeAbsolute(wad.Path);
+    }
+
+    // The command places the chosen item of the editor. The list also selects an item that nobody chose (the first one after a wad is loaded), and an imported geometry chosen in another browser
+    // leaves the selection of the list as it is, so the item that the panel shows is chosen first.
+    private void PlaceSelected(ICommand place)
+    {
+        if (SelectedItem?.WadObject is { } wadObject && !_editor.ChosenItems.Contains(wadObject))
+            _editor.ChosenItems = new[] { wadObject };
+
+        place.Execute(null);
     }
 
     private void SelectPrevious()

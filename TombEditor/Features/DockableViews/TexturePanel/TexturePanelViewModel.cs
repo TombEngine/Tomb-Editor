@@ -19,6 +19,22 @@ using TombLib.WPF.Services;
 
 namespace TombEditor.Features.DockableViews.TexturePanel;
 
+/// <summary>
+/// A texture in the list of the panel. A <see cref="LevelTexture"/> compares by its file, which a replacement changes, and a WPF list then no longer finds its selected item and keeps showing the
+/// old name. An entry keeps the name that it was made with, and a change of the textures makes new entries.
+/// </summary>
+/// <param name="texture">The texture.</param>
+public sealed class TextureListEntry(LevelTexture texture)
+{
+    private readonly string _name = texture.ToString();
+
+    /// <summary>Gets the texture.</summary>
+    public LevelTexture Texture { get; } = texture;
+
+    /// <inheritdoc/>
+    public override string ToString() => _name;
+}
+
 public partial class TexturePanelViewModel : ObservableObject
 {
     private static readonly float[] _tileSizes = { 2, 4, 8, 16, 32, 64, 128, 256 };
@@ -27,7 +43,7 @@ public partial class TexturePanelViewModel : ObservableObject
     private bool _suppressEditorSync;
     private bool _disposed;
 
-    public ObservableCollection<LevelTexture> Textures { get; } = new();
+    public ObservableCollection<TextureListEntry> Textures { get; } = new();
     public ObservableCollection<string> BlendModeNames { get; } = new();
     public IReadOnlyList<float> TileSizes => _tileSizes;
 
@@ -40,12 +56,26 @@ public partial class TexturePanelViewModel : ObservableObject
             if (!SetProperty(ref _selectedTexture, value))
                 return;
 
+            SelectEntryOfTexture();
             UpdateButtonStates();
             RequestResetVisibleTexture?.Invoke(this, value);
 
             // Every change of the visible level texture is announced to the editor,
             // including list rebuilds and selection changes coming from the editor itself.
             _editor.SelectedLevelTextureChanged(value);
+        }
+    }
+
+    private TextureListEntry? _selectedEntry;
+
+    /// <summary>Gets or sets the entry of <see cref="SelectedTexture"/> in the list.</summary>
+    public TextureListEntry? SelectedEntry
+    {
+        get => _selectedEntry;
+        set
+        {
+            if (SetProperty(ref _selectedEntry, value))
+                SelectedTexture = value?.Texture;
         }
     }
 
@@ -229,7 +259,7 @@ public partial class TexturePanelViewModel : ObservableObject
             RebuildTextureList(preserveSelection: true);
 
             if (loaded.NewToSelect is LevelTexture nts)
-                SelectedTexture = Textures.FirstOrDefault(t => t == nts);
+                SelectedTexture = Textures.FirstOrDefault(entry => entry.Texture == nts)?.Texture;
 
             RequestInvalidate?.Invoke(this, EventArgs.Empty);
         }
@@ -279,17 +309,29 @@ public partial class TexturePanelViewModel : ObservableObject
         {
             Textures.Clear();
             foreach (var tex in settings.Textures)
-                Textures.Add(tex);
+                Textures.Add(new TextureListEntry(tex));
 
             // A texture that disappeared on a reload leaves nothing selected; only a fresh list picks the first.
             SelectedTexture = previous is null
-                ? Textures.FirstOrDefault()
-                : (Textures.Contains(previous) ? previous : null);
+                ? Textures.FirstOrDefault()?.Texture
+                : Textures.FirstOrDefault(entry => entry.Texture.Equals(previous))?.Texture;
+
+            // The entries are new also when the texture is the same as before.
+            SelectEntryOfTexture();
         }
         finally
         {
             _suppressEditorSync = false;
         }
+    }
+
+    // The entry follows the texture and does not set it: a texture that is not in the list stays selected with no entry.
+    private void SelectEntryOfTexture()
+    {
+        TextureListEntry? selected = Textures.FirstOrDefault(entry => ReferenceEquals(entry.Texture, SelectedTexture))
+            ?? Textures.FirstOrDefault(entry => entry.Texture.Equals((object?)SelectedTexture));
+
+        SetProperty(ref _selectedEntry, selected, nameof(SelectedEntry));
     }
 
     private void RebuildBlendModes()
@@ -380,7 +422,7 @@ public partial class TexturePanelViewModel : ObservableObject
         if (_editor.Level?.Settings is not { } settings)
             return;
 
-        var list = Textures.Cast<Texture>();
+        var list = Textures.Select(entry => (Texture)entry.Texture);
         var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {

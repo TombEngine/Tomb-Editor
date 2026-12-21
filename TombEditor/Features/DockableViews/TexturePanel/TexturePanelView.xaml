@@ -25,7 +25,7 @@
 			<controls:SearchableComboBox
 				x:Name="TexturesCombo"
 				ItemsSource="{Binding Textures}"
-				SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
+				SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" />
 
 			<Button
 				Grid.Column="1"

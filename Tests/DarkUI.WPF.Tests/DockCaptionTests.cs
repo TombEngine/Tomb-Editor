@@ -19,6 +19,8 @@ public class DockCaptionTests
     // Layout rounding moves an edge by at most half a pixel.
     private const double Tolerance = 0.5;
 
+    private const double MaximizedFrame = 8.0;
+
     [TestMethod]
     public void TheCaptionOfAFloatingToolWindow_HasTheSizesOfTheDockedOne()
         => DarkUiTestHost.WithTheme(Theme.Dark, () =>
@@ -79,6 +81,21 @@ public class DockCaptionTests
                 WindowChrome chrome = WindowChrome.GetWindowChrome(floating);
 
                 Assert.AreEqual(caption.ActualHeight, chrome.ResizeBorderThickness.Top + chrome.CaptionHeight, Tolerance, "the part that moves the window");
+
+                // Windows places the frame of a maximized window outside of the screen: the caption and the content start inside of it.
+                floating.WindowState = WindowState.Maximized;
+                Update(floating);
+
+                Rect bounds = caption.TransformToAncestor(floating).TransformBounds(new Rect(caption.RenderSize));
+
+                Assert.AreEqual(MaximizedFrame, bounds.Left, Tolerance, "left edge, maximized");
+                Assert.AreEqual(MaximizedFrame, bounds.Top, Tolerance, "top edge, maximized");
+                Assert.AreEqual(MaximizedFrame, floating.ActualWidth - bounds.Right, Tolerance, "right edge, maximized");
+                Assert.AreEqual(title.ActualHeight, bounds.Height, Tolerance, "height of the caption, maximized");
+
+                chrome = WindowChrome.GetWindowChrome(floating);
+
+                Assert.AreEqual(bounds.Bottom, chrome.ResizeBorderThickness.Top + chrome.CaptionHeight, Tolerance, "the part that moves the window, maximized");
             }
             finally
             {

@@ -3572,7 +3572,7 @@ namespace TombEditor
             saveFileDialog.DefaultExt = "dae";
             saveFileDialog.FileName = _editor.SelectedRoom.Name;
 
-            if (saveFileDialog.ShowDialog() != true)
+            if (saveFileDialog.ShowDialog(owner) != true)
                 return;
 
             if (!saveFileDialog.FileName.IsANSI())
@@ -3652,7 +3652,7 @@ namespace TombEditor
             openFileDialog.Title = "Import rooms";
             openFileDialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
             openFileDialog.FileName = _editor.SelectedRoom.Name;
-            if (openFileDialog.ShowDialog() != true)
+            if (openFileDialog.ShowDialog(owner) != true)
                 return;
             importedGeometryPath = openFileDialog.FileName;
 

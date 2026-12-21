@@ -139,6 +139,7 @@
 	<sys:Double x:Key="Metric_Dock_Caption_MinHeight">23</sys:Double>
 	<!--  The part of the caption of a floating tool window under its resize border of 5, which the window chrome adds  -->
 	<sys:Double x:Key="Metric_Dock_FloatingCaption_ChromeHeight">18</sys:Double>
+	<sys:Double x:Key="Metric_Dock_FloatingCaption_MaximizedChromeHeight">26</sys:Double>
 	<sys:Double x:Key="Metric_Dock_CaptionButton_Size">18</sys:Double>
 	<sys:Double x:Key="Metric_Dock_CaptionGlyph_IdleOpacity">0.5</sys:Double>
 

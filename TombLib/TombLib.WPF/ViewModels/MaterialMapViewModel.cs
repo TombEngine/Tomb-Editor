@@ -75,9 +75,7 @@ public partial class MaterialMapViewModel : ObservableObject
     private void Browse()
     {
         var dialog = new OpenFileDialog { Filter = ImageC.FileExtensions.GetFilter(), CheckFileExists = true, Title = Label };
-        var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive);
-        bool? accepted = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
-        if (accepted is true)
+        if (dialog.ShowDialog(WPFUtils.GetWindowOwner()) is true)
             Path = dialog.FileName;
     }
 

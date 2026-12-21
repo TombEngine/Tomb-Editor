@@ -1927,7 +1927,7 @@
                             BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.TabBackground}}"
                             BorderThickness="5">
                         </Border>
-                        <Grid>
+                        <Grid x:Name="WindowContent">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <!--  https://github.com/xceedsoftware/wpftoolkit/issues/1203  -->
@@ -2107,7 +2107,8 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="WindowState" Value="Maximized">
-                            <Setter TargetName="WindowBorder" Property="Padding" Value="8" />
+                            <!--  Windows places the frame of a maximized window, 8 px, outside of the screen (a system constant, as in the style of the other windows)  -->
+                            <Setter TargetName="WindowContent" Property="Margin" Value="8" />
                             <Setter TargetName="WindowBorder" Property="BorderThickness" Value="0" />
                         </Trigger>
                         <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Model.SinglePane.SelectedContent.IsActive}" Value="True">
@@ -2308,6 +2309,20 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <!--  The caption of a maximized window is 8 px lower, and the part that moves the window with it  -->
+            <Trigger Property="WindowState" Value="Maximized">
+                <Setter Property="shell:WindowChrome.WindowChrome">
+                    <Setter.Value>
+                        <shell:WindowChrome
+                            CaptionHeight="{StaticResource Metric_Dock_FloatingCaption_MaximizedChromeHeight}"
+                            CornerRadius="0"
+                            GlassFrameThickness="0"
+                            ResizeBorderThickness="5" />
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="{x:Type avalonDockControls:LayoutAutoHideWindowControl}" TargetType="{x:Type avalonDockControls:LayoutAutoHideWindowControl}">

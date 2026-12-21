@@ -88,6 +88,32 @@ public class WpfTextureMapViewTests
         });
     }
 
+    [TestMethod]
+    public void TheListShowsTheNewNameOfATextureWhoseFileWasReplaced()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var view = (TexturePanelView)rig.Window.FindName("texturePanelView");
+            var model = (TexturePanelViewModel)view.DataContext;
+            var list = (SearchableComboBox)view.FindName("TexturesCombo");
+            var settings = rig.Editor.Level.Settings;
+            var texture = new LevelTexture(settings, Path.Combine(Path.GetTempPath(), "missing", "old.png"));
+
+            settings.Textures.Add(texture);
+            rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+            Assert.AreSame(texture, model.SelectedTexture);
+            StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "old (at ");
+
+            texture.SetPath(settings, Path.Combine(Path.GetTempPath(), "missing", "new.png"));
+            rig.Editor.LoadedTexturesChange(updateLevelSettingsFileWatcher: false);
+
+            Assert.AreSame(texture, model.SelectedTexture, "The replaced texture stays selected.");
+            StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "new (at ");
+            Assert.AreEqual(1, model.Textures.Count(entry => entry.Texture == texture));
+        });
+    }
+
     private sealed class MissingTextureView : WpfTextureMapView
     {
         protected override string GetMissingTextureMessage() =>

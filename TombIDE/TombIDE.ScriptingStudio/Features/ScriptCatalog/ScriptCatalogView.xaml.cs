@@ -1,10 +1,12 @@
 using DarkUI.WPF.Extensions;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Workbench;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -34,6 +36,7 @@ internal sealed partial class ScriptCatalogView : UserControl
 		_viewModel = viewModel;
 		DataContext = viewModel;
 
+		viewModel.PropertyChanging += HandleViewModelPropertyChanging;
 		viewModel.PropertyChanged += HandleViewModelPropertyChanged;
 
 		Loaded += async (_, _) =>
@@ -49,6 +52,29 @@ internal sealed partial class ScriptCatalogView : UserControl
 	/// Gets the grid of the rows.
 	/// </summary>
 	internal DataGrid RowGrid => Grid;
+
+	private void HandleViewModelPropertyChanging(object? sender, PropertyChangingEventArgs e)
+	{
+		if (e.PropertyName != nameof(ScriptCatalogViewModel.SelectedCategory) || !Grid.IsKeyboardFocusWithin)
+			return;
+
+		// The change of the category removes the cell that has the focus, and the focus would leave the pane with it: the next key would go to the window. The grid itself stays, so it takes the focus
+		// first, and a cell of the new category takes it over when the grid has made its rows.
+		Grid.Focus();
+		Dispatcher.BeginInvoke(DispatcherPriority.Loaded, FocusCurrentColumn);
+	}
+
+	private void FocusCurrentColumn()
+	{
+		if (!Grid.IsKeyboardFocused || Grid.Items.Count == 0)
+			return;
+
+		// The current cell names the column that Ctrl+C copies, so it is the column of the view model. The grid hides the columns that do not fit; it keeps the focus itself when that one is hidden.
+		DataGridColumn? column = _indexes.FirstOrDefault(pair => pair.Value == _viewModel.CurrentColumnIndex).Key;
+
+		if (column is { Visibility: Visibility.Visible })
+			Grid.CurrentCell = new DataGridCellInfo(Grid.SelectedItem ?? Grid.Items[0], column);
+	}
 
 	private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{

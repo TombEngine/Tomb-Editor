@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using System.IO;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -42,7 +43,7 @@ internal sealed class WindowsFileDialogs : IFileDialogs
 			Multiselect = false
 		};
 
-		return dialog.ShowDialog() == true ? dialog.FileName : null;
+		return dialog.ShowDialog(WPFUtils.GetWindowOwner()) == true ? dialog.FileName : null;
 	}
 
 	/// <inheritdoc/>
@@ -56,6 +57,6 @@ internal sealed class WindowsFileDialogs : IFileDialogs
 			OverwritePrompt = false
 		};
 
-		return dialog.ShowDialog() == true ? dialog.FileName : null;
+		return dialog.ShowDialog(WPFUtils.GetWindowOwner()) == true ? dialog.FileName : null;
 	}
 }
