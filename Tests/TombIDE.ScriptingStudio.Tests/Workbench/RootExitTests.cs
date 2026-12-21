@@ -6,6 +6,7 @@ using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 

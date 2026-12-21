@@ -4,13 +4,13 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace TombIDE.ScriptingStudio.Composition;
+namespace TombLib.Workbench.DependencyInjection;
 
 /// <summary>
 /// Ends the root service provider of an application, so the services that hold something unwritten flush it and the services that watch or serve something stop before the
 /// process exits.
 /// </summary>
-public static class StudioRootExit
+public static class ServiceProviderExit
 {
 	private static readonly TimeSpan s_defaultTimeout = TimeSpan.FromSeconds(10);
 
@@ -36,7 +36,7 @@ public static class StudioRootExit
 	public static bool DisposeAtExit<TProvider>(this TProvider provider, TimeSpan? timeout = null)
 		where TProvider : IServiceProvider, IAsyncDisposable
 	{
-		ILogger? logger = provider.GetService<ILoggerFactory>()?.CreateLogger(typeof(StudioRootExit));
+		ILogger? logger = provider.GetService<ILoggerFactory>()?.CreateLogger(typeof(ServiceProviderExit));
 		SynchronizationContext? context = SynchronizationContext.Current;
 
 		SynchronizationContext.SetSynchronizationContext(null);
