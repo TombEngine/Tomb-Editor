@@ -1,4 +1,5 @@
 using AvalonDock.Layout;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -8,6 +9,8 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Picks;
+using TombEditor.Sessions;
 using TombEditor.Tests.KeyBindings;
 using TombLib.Rendering;
 
@@ -80,8 +83,12 @@ public class SurfaceTriggerTests
 
                 CollectionAssert.AreEqual(new[] { "SelectBookmarkedObject" }, completed, "The invoke runs the command while it is enabled, so the test below can tell a refusal.");
 
-                // The bookmark goes away behind the back of the editor events, so no notice comes: the item still looks enabled, and WPF asks the command again at the click.
-                (typeof(Editor).GetField("_bookmarkedObject", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The editor has no field _bookmarkedObject.")).SetValue(rig.Editor, null);
+                // The bookmark goes away behind the back of the editor events: the editor stops listening to the changes of the bookmark, and the pick service of the level drops it. No
+                // notice comes, so the item still looks enabled, and WPF asks the command again at the click.
+                LevelSession session = rig.Provider.GetRequiredService<ILevelSessionHost>().Current ?? throw new InvalidOperationException("The editor has no level.");
+
+                rig.Provider.GetRequiredService<IMessenger>().Unregister<BookmarkChangedMessage>(rig.Editor);
+                session.Services.GetRequiredService<IPickService>().SetBookmark(null);
                 completed.Clear();
 
                 Assert.IsTrue(select.IsEnabled, "No notice came, so the item is stale.");

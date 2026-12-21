@@ -679,20 +679,23 @@ public sealed class EditorForwardingTests
         ILevelDocument previousDocument = rig.Document;
         Level level = Level.CreateSimpleLevel();
 
+        // A texture is selected, as in the fixture of the NewLevel golden, so the new level resets it.
+        rig.Editor.SelectedTexture = new TextureArea { Texture = TextureInvisible.Instance };
         rig.Events.Clear();
         rig.Editor.Level = level;
 
-        Type[] order = [.. rig.EventTypes().Where(static type => type != typeof(Editor.UndoStackChangedEvent))];
         bool[] unsaved = [.. rig.Events.OfType<Editor.HasUnsavedChangesChangedEvent>().Select(static change => change.Current)];
 
+        // Every event, the one of the undo history too: the picks of the old level are reset first, then the empty history of the new level is announced, then the level.
         CollectionAssert.AreEqual(
             new[]
             {
-                typeof(Editor.LevelChangedEvent), typeof(Editor.SelectedRoomChangedEvent), typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.RoomListChangedEvent),
-                typeof(Editor.ResetCameraEvent), typeof(Editor.LoadedWadsChangedEvent), typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedTexturesChangedEvent),
-                typeof(Editor.LoadedImportedGeometriesChangedEvent), typeof(Editor.LevelFileNameChangedEvent), typeof(Editor.HasUnsavedChangesChangedEvent)
+                typeof(Editor.SelectedTexturesChangedEvent), typeof(Editor.UndoStackChangedEvent), typeof(Editor.LevelChangedEvent), typeof(Editor.SelectedRoomChangedEvent),
+                typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.RoomListChangedEvent), typeof(Editor.ResetCameraEvent), typeof(Editor.LoadedWadsChangedEvent),
+                typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent),
+                typeof(Editor.LevelFileNameChangedEvent), typeof(Editor.HasUnsavedChangesChangedEvent)
             },
-            order,
+            rig.EventTypes(),
             "The order of the NewLevel golden.");
         CollectionAssert.AreEqual(new[] { true, false }, unsaved);
         Assert.AreSame(previous.Level, rig.Events.OfType<Editor.LevelChangedEvent>().Single().Previous);

@@ -3,9 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
@@ -13,6 +11,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
@@ -135,9 +134,7 @@ public partial class LegacyCommandContributorTests
     [TestMethod]
     public void DisposingTheContainerDoesNotDisposeTheEditor()
     {
-        // Editor.Dispose stops the timer of the autosave, so a timer that is running is the trace of a dispose.
-        FieldInfo timerField = typeof(Editor).GetField("_autoSavingTimer", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException("The editor has no autosave timer field; the test has to follow the editor.");
-
+        // A disposed editor stops raising the events of the changes of its services, so a change of a pick that raises no event is the trace of a dispose.
         StaUiThread.Run(() =>
         {
             Editor? previous = Editor.Instance;
@@ -145,17 +142,21 @@ public partial class LegacyCommandContributorTests
             try
             {
                 using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
-                var timer = timerField.GetValue(editor) as DispatcherTimer ?? throw new InvalidOperationException("The autosave timer is not a DispatcherTimer.");
+                var raised = new List<IEditorEvent>();
 
-                timer.IsEnabled = true;
+                editor.EditorEventRaised += raised.Add;
 
                 RunThroughHost(editor, "SwitchTool3");
+                raised.Clear();
+                editor.SelectedTexture = new TextureArea { Texture = TextureInvisible.Instance };
 
-                Assert.IsTrue(timer.IsEnabled, "The container disposed the editor.");
+                Assert.AreEqual(1, raised.OfType<Editor.SelectedTexturesChangedEvent>().Count(), "The container disposed the editor.");
 
                 editor.Dispose();
+                raised.Clear();
+                editor.SelectedTexture = TextureArea.None;
 
-                Assert.IsFalse(timer.IsEnabled, "The timer is the trace of a dispose, so the test would not notice one.");
+                Assert.AreEqual(0, raised.Count, "A disposed editor raises nothing, so the test would notice a dispose.");
             }
             finally
             {

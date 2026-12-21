@@ -12,6 +12,7 @@ using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Composition;
 
@@ -306,6 +307,43 @@ public class SectorGroupTests
         Assert.AreEqual(0, runs[2].Steps);
     }
 
+    private sealed record StepHeightRun(SettingsWriteResult? Write, int StepHeight, Exception? Thrown, int Steps, int Toasts, string DumpBefore, string DumpAfter);
+
+    // Runs a legacy command on the selected sectors of a fresh fixture after a write of the step height (none when it is null), and tells how the write ended, the step height in force
+    // when the command ran, what it threw, the undo steps it made, its toasts and the level before and after.
+    private static StepHeightRun RunAfterAStepHeightWrite(Action<CommandArgs> run, int? stepHeight)
+    {
+        SettingsWriteResult? write = null;
+        int inForce = 0;
+        int steps = -1;
+        Exception? thrown = null;
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        {
+            if (stepHeight is { } value)
+                write = editor.Settings.SetAsync(GeneralSettings.StepHeight, value).Result;
+
+            inForce = editor.IncrementReference;
+
+            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            try
+            {
+                run(new CommandArgs { Editor = editor, Window = null });
+            }
+            catch (Exception exception)
+            {
+                thrown = exception;
+            }
+
+            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+        });
+
+        (string before, string after, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore, execution.DumpAfter, execution.Messages.Count));
+
+        return new StepHeightRun(write, inForce, thrown, steps, toasts, before, after);
+    }
+
     private sealed record CoreRun(CommandRunResult Result, int Steps, bool Changed);
 
     // Runs cores one after another on the fixture as an agent, with the sectors selected, and answers each run with the undo steps that it recorded and whether it changed the level.
@@ -485,36 +523,23 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void ARaiseCommandWithAStepHeightOfZeroDoesNothing_NoStepAndNoToast()
+    public void AStepHeightOfZeroIsRefused_SoTheRaiseCommandRaisesByTheStepHeightInForce_AsWithoutTheWrite()
     {
-        // A hand-edited option: the legacy command skips a change of nothing instead of failing.
-        int steps = -1;
-        Exception? thrown = null;
+        // A step height of zero cannot be set: the setting takes 1 to 1024, a write of zero is refused and a zero hand-edited into the file is not read. So the step height in force
+        // stays, and the command raises by it, as it does when nothing was written.
+        static void Raise(CommandArgs args)
+            => GeometryLegacyCommands.Raise(args, SectorVerticalPart.QA, 1, false, false);
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
-        {
-            editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
+        StepHeightRun plain = RunAfterAStepHeightWrite(Raise, null);
+        StepHeightRun zero = RunAfterAStepHeightWrite(Raise, 0);
 
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-
-            try
-            {
-                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
-            }
-            catch (Exception exception)
-            {
-                thrown = exception;
-            }
-
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-        });
-
-        (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
-
-        Assert.IsNull(thrown, thrown?.ToString());
-        Assert.IsFalse(changed);
-        Assert.AreEqual(0, steps);
-        Assert.AreEqual(0, toasts);
+        Assert.AreEqual(SettingsWriteOutcome.Invalid, zero.Write?.Outcome, "The setting refuses zero.");
+        Assert.AreEqual(plain.StepHeight, zero.StepHeight, "The step height in force stays.");
+        Assert.IsNull(zero.Thrown, zero.Thrown?.ToString());
+        Assert.AreNotEqual(zero.DumpBefore, zero.DumpAfter, "The raise moves the sectors.");
+        Assert.AreEqual(plain.DumpAfter, zero.DumpAfter, "By the step height in force.");
+        Assert.AreEqual(plain.Steps, zero.Steps);
+        Assert.AreEqual(plain.Toasts, zero.Toasts);
     }
 
     [TestMethod]
@@ -545,47 +570,32 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
+    public void AStepHeightOfZeroIsRefused_SoTheCommandsThatTakeTheStepHeightOfTheEditorRunAsWithoutTheWrite()
     {
-        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the legacy commands skip the change as the raise does.
-        (string Name, Action<CommandArgs> Run)[] commands =
+        // These commands pass the step height of the editor to their cores, which refuse zero. The setting refuses zero itself, so the cores get the step height in force. The random
+        // heights of the randomize differ from run to run, so only its steps and toasts are compared.
+        (string Name, bool SameLevel, Action<CommandArgs> Run)[] commands =
         [
-            ("randomize", static args => GeometryLegacyCommands.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
-            ("realign", static args => GeometryLegacyCommands.Realign(args, SectorLayer.Floor)),
-            ("convert to quads", static args => GeometryLegacyCommands.ConvertToQuads(args, SectorLayer.Floor)),
-            ("smooth", static args => GeometryLegacyCommands.Smooth(args, SectorLayer.Floor)),
-            ("average", static args => GeometryLegacyCommands.Average(args, SectorLayer.Floor))
+            ("randomize", false, static args => GeometryLegacyCommands.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
+            ("realign", true, static args => GeometryLegacyCommands.Realign(args, SectorLayer.Floor)),
+            ("convert to quads", true, static args => GeometryLegacyCommands.ConvertToQuads(args, SectorLayer.Floor)),
+            ("smooth", true, static args => GeometryLegacyCommands.Smooth(args, SectorLayer.Floor)),
+            ("average", true, static args => GeometryLegacyCommands.Average(args, SectorLayer.Floor))
         ];
 
-        foreach ((string name, Action<CommandArgs> run) in commands)
+        foreach ((string name, bool sameLevel, Action<CommandArgs> run) in commands)
         {
-            int steps = -1;
-            Exception? thrown = null;
+            StepHeightRun plain = RunAfterAStepHeightWrite(run, null);
+            StepHeightRun zero = RunAfterAStepHeightWrite(run, 0);
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
-            {
-                editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
+            Assert.AreEqual(SettingsWriteOutcome.Invalid, zero.Write?.Outcome, name);
+            Assert.AreEqual(plain.StepHeight, zero.StepHeight, name);
+            Assert.IsNull(zero.Thrown, name + ": " + zero.Thrown);
+            Assert.AreEqual(plain.Steps, zero.Steps, name);
+            Assert.AreEqual(plain.Toasts, zero.Toasts, name);
 
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-
-                try
-                {
-                    run(new CommandArgs { Editor = editor, Window = null });
-                }
-                catch (Exception exception)
-                {
-                    thrown = exception;
-                }
-
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-            });
-
-            (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
-
-            Assert.IsNull(thrown, name + ": " + thrown);
-            Assert.IsFalse(changed, name);
-            Assert.AreEqual(0, steps, name);
-            Assert.AreEqual(0, toasts, name);
+            if (sameLevel)
+                Assert.AreEqual(plain.DumpAfter, zero.DumpAfter, name);
         }
     }
 
