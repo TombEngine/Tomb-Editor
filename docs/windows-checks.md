@@ -235,7 +235,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 ## Textures commands in the Texturing group
 - The Textures commands in the Texturing command group (NOTES-CMD-TEX.md, "Check on Windows"): run
   `Composition/TexturingCommandTests` (a new claim test), `Composition/CommandGroupSeamTests`,
-  `Composition/LegacyCommandContributorTests`, `Characterization/CommandCatalogTests` (`CommandCatalog.txt`
+  `Composition/InteractiveCommandHostTests`, `Characterization/CommandCatalogTests` (`CommandCatalog.txt`
   unchanged), `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (the Textures goldens unchanged; 17 new
   host cases of the claimed ids), `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
   `DialogSkippedCommandTests` (`DialogSkips.txt` unchanged), `Undo/ResourceUndoTests`, `Undo/ClearAllTexturesUndoTests`,
@@ -354,8 +354,8 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the reflection lies in the plane of the slope and is drawn once.
 
 ## Geometry and Sectors commands out of Command.cs and EditorActions
-- CMD-GEO (NOTES-CMD-GEO.md, "Check on Windows"): the legacy commands moved to `GeometryLegacyCommands` and
-  `SectorLegacyCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
+- CMD-GEO (NOTES-CMD-GEO.md, "Check on Windows"): the legacy commands moved to `GeometryInteractiveCommands` and
+  `SectorInteractiveCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
   cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens:
   - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests`;
@@ -497,14 +497,14 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 
 ## Rooms commands out of Command.cs
 - GF-02 (NOTES-GF-02.md, "Check on Windows"): the 47 entries of the type Rooms moved from Command.cs to
-  `RoomLegacyCommands.AddTo`; the Rooms group claims them all but two, Lights claims `EditAmbientLight` and Sectors
+  `RoomInteractiveCommands.AddTo`; the Rooms group claims them all but two, Lights claims `EditAmbientLight` and Sectors
   claims `ToggleClassicPortalMirror`. Ids, titles, keys, menu entries and the table order are unchanged.
 - Run these with no golden change, and do not regenerate the goldens:
   - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (new host case: `ToggleClassicPortalMirror`);
   - `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests`;
   - `CommandCatalogTests`, `DialogSkippedCommandTests` and `HotkeyLoaderTests`.
 - Run `RoomGroupTests`, `SectorGroupTests`, `LightsCommandTests`, `CommandGroupSeamTests`,
-  `LegacyCommandContributorTests` and `TombEditorAgentRulesTests`.
+  `InteractiveCommandHostTests` and `TombEditorAgentRulesTests`.
 - Keyboard layout dialog: the Rooms commands are listed in the same order, with the same titles and keys.
 - By hand, the Rooms menu and its keys: New room (up Ctrl+Shift+U, down Ctrl+Shift+D, left, right, front, back),
   Duplicate rooms (Ctrl+Shift+Alt+U), Crop room (Ctrl+Shift+Alt+O), Split room (Ctrl+Shift+Alt+S), Merge rooms
@@ -518,13 +518,13 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   portal selected.
 
 ## Objects commands out of Command.cs
-- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectLegacyCommands` (a
+- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectInteractiveCommands` (a
   body that is one call of `EditorActions` is that call in its entry), and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
   and cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
   `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
-- Run `ObjectsCommandTests`, `LevelDataCommandTests`, `CommandGroupSeamTests`, `LegacyCommandContributorTests` and
+- Run `ObjectsCommandTests`, `LevelDataCommandTests`, `CommandGroupSeamTests`, `InteractiveCommandHostTests` and
   `TombEditorAgentRulesTests`.
 - Keyboard layout dialog: the Objects commands are listed in the same order, with the same titles and keys.
 - By hand, the keys: T and Shift+T (add trigger, with the bookmarked object), N (rename), O (properties), Ctrl+T
@@ -676,20 +676,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 
 ## Objects entries, Lighting, File and Edit commands out of Command.cs
 - GF-04, GF-05, GF-06 and the follow-up of GF-03 (NOTES-GF-04-06.md, "Check on Windows"): the entries of the types
-  Objects, Lighting, File and Edit moved from Command.cs to `ObjectLegacyCommands.AddTo`, `LightLegacyCommands.AddTo`,
-  `LevelFileLegacyCommands.AddTo` and `EditLegacyCommands.AddTo`. Lights claims the Add light commands, LevelFiles the
+  Objects, Lighting, File and Edit moved from Command.cs to `ObjectInteractiveCommands.AddTo`, `LightInteractiveCommands.AddTo`,
+  `LevelFileInteractiveCommands.AddTo` and `EditInteractiveCommands.AddTo`. Lights claims the Add light commands, LevelFiles the
   File commands but the three builds, LevelBuild the builds, a new Clipboard group Cut, Copy and Paste, Objects the
   object commands of the Edit menu, Volumes the two event set editors, and Navigation Search and Widen half selection.
   Ids, titles, keys, menu entries and the table order are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests` (its last section names
-  `Commands/CopyPaste/ClipboardLegacyCommands.cs: Copy`, edited by hand on Linux; that line is the only change),
+  `Commands/CopyPaste/ClipboardInteractiveCommands.cs: Copy`, edited by hand on Linux; that line is the only change),
   `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` (new host cases: `AddPointLight`, `AddShadow`,
   `AddSunLight`, `AddSpotLight`, `AddEffectLight`, `AddFogBulb`, `NewLevel` and `WidenHalfSelection`),
   `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests` and
   `KeyBindings/*`.
 - Run `ClipboardCommandTests`, `ObjectsCommandTests`, `LightsCommandTests`, `LevelFileCommandTests`,
   `LevelBuildCommandTests`, `NavigationCommandTests`, `LevelDataCommandTests`, `TexturingCommandTests`,
-  `CommandGroupSeamTests`, `LegacyCommandContributorTests` and `TombEditorAgentRulesTests`.
+  `CommandGroupSeamTests`, `InteractiveCommandHostTests` and `TombEditorAgentRulesTests`.
 - Keyboard layout dialog: the Objects, Lighting, File and Edit commands are listed in the same order, with the same
   titles and keys.
 - By hand, the File menu and its keys: New level (Ctrl+Shift+N, with the question about unsaved changes), Open
@@ -768,14 +768,14 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 
 ## View, Windows and Settings commands out of Command.cs (GF-07, GF-08)
 - NOTES-GF-07-08.md, "Check on Windows": the entries of the types View, Windows and Settings moved to
-  `ViewLegacyCommands`, `WindowLegacyCommands` and `SettingsLegacyCommands`, claimed by the new View and Shell groups.
+  `ViewInteractiveCommands`, `WindowInteractiveCommands` and `SettingsInteractiveCommands`, claimed by the new View and Shell groups.
   Ids, titles, table order, keys and bodies are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests` (it now runs the View, Windows and Settings cases through the host),
   `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests` and
   `KeyBindings/*`.
 - Run `ViewGroupTests`, `ShellGroupTests`, `CommandGroupSeamTests` (its stand-in groups now replace the Shell and View
-  groups in the container), `LegacyCommandContributorTests`, `TombEditorAgentRulesTests`, `Surfaces/*` and
+  groups in the container), `InteractiveCommandHostTests`, `TombEditorAgentRulesTests`, `Surfaces/*` and
   `Agent/TombEditorAgentReferenceTests`.
 - Keyboard layout dialog: the View, Windows and Settings commands are listed in the same order, with the same titles
   and keys.
@@ -945,7 +945,7 @@ do not regenerate any.
   level with the golden's order, the undo event included.
 - TombEditor.Tests: `TombEditorAgentRulesTests` (the run of `geometry.join-halves` detaches the floor halves of its area
   first), `SurfaceParityTests` (the old menu gives the four Detach/Join halves items the rule of the sector commands),
-  `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
+  `InteractiveCommandHostTests.DisposingTheContainerDoesNotDisposeTheEditor`,
   `SurfaceTriggerTests.AClickOnAnItemWhoseRuleChangedWithoutANoticeDoesNotRunTheCommand`,
   `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_...` and
   `ObjectsCommandTests.TheEditOfAnObjectIsReadBackByGet_...`.
@@ -959,7 +959,7 @@ do not regenerate any.
   as it opens.
 
 ## General commands out of Command.cs, the Modes group, the tool keys and the portal opacity claims (GF-09)
-- NOTES-GF-09.md, "Check on Windows": the 42 entries of the type General moved to `GeneralLegacyCommands`
+- NOTES-GF-09.md, "Check on Windows": the 42 entries of the type General moved to `GeneralInteractiveCommands`
   (`Commands/Modes`), claimed by the new Modes group, the View group (`ToggleFlyMode`), the Shell group (the quit, the
   palette panel, the in-place searches, the command palette) and the undo contributor (`Undo`, `Redo`); the Sectors
   group claims the three portal opacity toggles. Ids, titles, table order, keys and bodies are unchanged; the tool
@@ -970,8 +970,8 @@ do not regenerate any.
   `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests`, `KeyBindings/*` and
   `EditorForwardingTests`.
 - Run `ModesGroupTests`, `ViewGroupTests`, `ShellGroupTests`, `SectorGroupTests`, `TexturingCommandTests`,
-  `CommandGroupSeamTests`, `LegacyCommandContributorTests` (the new
-  `EveryLegacyCommandIsClaimedByAGroup_SoTheLegacyContributorDeclaresNone`), `Undo/UndoBridgeHostTests` (the new
+  `CommandGroupSeamTests`, `InteractiveCommandHostTests` (the new
+  `EveryInteractiveCommandIsClaimedByExactlyOneGroup`), `Undo/UndoBridgeHostTests` (the new
   `TheContributorClaimsTheLegacyUndoAndRedo_...`), `Undo/AgentUndoTests`, `TombEditorAgentRulesTests`, `Surfaces/*` and
   `Agent/TombEditorAgentReferenceTests`.
 - Keyboard layout dialog: the General commands are listed in the same order, with the same titles and keys.
@@ -1034,16 +1034,16 @@ do not regenerate any.
 
 ## Geometry, Sectors and Textures commands out of Command.cs (GF-10A)
 - NOTES-GF-10A.md, "Check on Windows": the 70 entries of the type Geometry moved to
-  `GeometryLegacyCommands.AddTo`, the 17 of the type Sectors to `SectorLegacyCommands.AddTo` (both in `Commands/`,
-  beside their groups) and the 28 of the type Textures to `TexturingLegacyCommands.AddTo` (`Commands/Texturing`);
+  `GeometryInteractiveCommands.AddTo`, the 17 of the type Sectors to `SectorInteractiveCommands.AddTo` (both in `Commands/`,
+  beside their groups) and the 28 of the type Textures to `TexturingInteractiveCommands.AddTo` (`Commands/Texturing`);
   Command.cs declares no entry now. Ids, titles, table order, keys, claims and bodies are unchanged; the remap and the
   search of textures get their bodies from Command.cs.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
   `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
-- Run `SectorGroupTests` (its claim test now checks each group with `LegacyClaim.Verify`), `TexturingCommandTests`,
-  `LegacyCommandFamilyTests` (three new rows: Geometry, Sectors, Textures), `CommandGroupSeamTests`,
-  `LegacyCommandContributorTests`, `Surfaces/*` and `Agent/TombEditorAgentReferenceTests`.
+- Run `SectorGroupTests` (its claim test now checks each group with `InteractiveClaim.Verify`), `TexturingCommandTests`,
+  `InteractiveCommandFamilyTests` (three new rows: Geometry, Sectors, Textures), `CommandGroupSeamTests`,
+  `InteractiveCommandHostTests`, `Surfaces/*` and `Agent/TombEditorAgentReferenceTests`.
 - Keyboard layout dialog: the Geometry, Sectors and Textures commands are listed in the same order, with the same titles
   and keys.
 - By hand (QWERTY defaults), geometry mode with sectors selected: Q, A, W, S, E, D, R, F with and without Shift and Alt
@@ -1058,3 +1058,27 @@ do not regenerate any.
   and the Textures menu: Add, Remove all, Unload all, Reload all, Convert all to PNG, Remap, Texture floor, walls and
   ceiling, Clear all in room and in level, Search textures, Edit animation ranges.
 - By hand, the toolbar's three portal opacity buttons on a selected portal (one Ctrl+Z each).
+
+## Command.cs retired, the command table classes renamed to Interactive (GF-10B)
+- NOTES-GF-10B.md, "Check on Windows": Command.cs is gone. `CommandHandler` (the lookup, the static constructor and the
+  bodies that open windows of feature slices) is `TombEditor/CommandHandler.cs`; `CommandType`, `CommandObj` and
+  `CommandArgs` are in `TombEditor/Commands` (namespace `TombEditor.Commands`). `LegacyCommandContributor` is deleted:
+  every entry of the table is declared by the group that claims it. The classes of the table are renamed from `Legacy*`
+  to `Interactive*` (`InteractiveCommandTable`, `InteractiveCommandDescriptors`, `InteractiveCommandStates`, the
+  `<Family>InteractiveCommands` blocks). Ids, titles, table order, keys, menus and settings are unchanged.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests` (only the last,
+  path-keyed line `Commands/CopyPaste/ClipboardInteractiveCommands.cs: Copy` changed, by a script that reproduces the
+  scan), `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`,
+  `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
+- Run `Composition/*`, in particular `InteractiveCommandHostTests` (the renamed `LegacyCommandContributorTests`; the
+  guard `EveryInteractiveCommandIsClaimedByExactlyOneGroup` replaces the check that the legacy contributor declared
+  nothing), `CommandGroupSeamTests` (the stand-in groups now claim everything that the Shell and View groups claim,
+  and `AGroupClaimsByTypeAndByName_SoALaneCanTakeACommandOfAnotherType` checks that the excluded `DrawPortals` is in
+  no catalog), `InteractiveCommandFamilyTests`, the group tests, `Undo/UndoBridgeHostTests`, `Surfaces/*`,
+  `CommandPalette/*` and `Agent/TombEditorAgentReferenceTests`.
+- By hand: start Tomb Editor and open a level. Every menu of the main window shows its items with their shortcut
+  texts, and the items run; the toolbar buttons run and their toggles show their state; a few keys of each family (Q/A
+  raise and lower, Ctrl+Z/Ctrl+Y, F1 to F4 the modes, Ctrl+S save, Delete). The keyboard layout dialog lists the commands in the same order with the same titles and keys. The command
+  palette (Ctrl+Shift+P by default) lists the commands with their shortcuts and runs one. The Level settings and
+  Options windows, Remap texture, Search textures, Search (Ctrl+F), Room properties and the object transform open
+  from the menu (their bodies are passed in by `CommandHandler`).

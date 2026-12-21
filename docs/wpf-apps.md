@@ -41,7 +41,7 @@ exposes their commands to an agent.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
-(`PaletteCommands`), the same as in TombIDE. The palette lists the legacy command table (`CommandHandler.Commands`) with the shortcut
+(`PaletteCommands`), the same as in TombIDE. The palette lists the interactive command table (`CommandHandler.Commands`) with the shortcut
 of each command, recently used first, and nothing else of the command host. It follows the rules of the main menu: a command the
 menu hides is not listed and one the menu dims is dimmed. It opens with `>` typed, and a text with no prefix lists the commands
 too, because Tomb Editor has no files mode; `?` lists the modes. The other palette modes of the workbench (files, symbols, line)

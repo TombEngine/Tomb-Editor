@@ -24,7 +24,7 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 ## 1. Where the selection is used today (non-test), and what a mask means for each group
 
 **A. Per-sector edits** (each sector handled on its own; a mask = "iterate the cells")
-- Keyboard/menu geometry: GeometryLegacyCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
+- Keyboard/menu geometry: GeometryInteractiveCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
   SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs -> the edits of
   TombEditor.Core/SectorEditing (SectorRegionRaise, SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid),
   which were these methods of EditorActions when this was written:
@@ -55,10 +55,10 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 - Copy sectors: Command.cs:725 -> TryCopySectors 5341, SectorsClipboardData.cs:23-37 (Width/Height of Area).
   Paste (5366-5390) anchors at Area.X0/Y0 and already clips by `Area.Contains` (5385-5387).
 - Room: CropRoom Command.cs:978 / SelectedGeometryWpfContextMenu.cs:60 -> 2713; crop cleanup translates the
-  selection via the Area setter (2773-2777); Split RoomLegacyCommands.cs:117-134 -> SplitRoom 4216; create adjoining
-  room RoomLegacyCommands.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
+  selection via the Area setter (2773-2777); Split RoomInteractiveCommands.cs:117-134 -> SplitRoom 4216; create adjoining
+  room RoomInteractiveCommands.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
   (`ClampToRoom` EditorState.cs:119, `Inflate`); Portal digger Panel3DMouseDown.cs:123-150.
-- Sector objects (rectangular in the data): AddPortal GeometryLegacyCommands.cs -> CreatePortal 3263;
+- Sector objects (rectangular in the data): AddPortal GeometryInteractiveCommands.cs -> CreatePortal 3263;
   AddTrigger Command.cs:193-206, 745-748 -> 717-760; SplitSectorObjectOnSelection 5941-5950.
 - Box volume over the area 867-885; Select All Command.cs:865; MoveLara uses `Start` Command.cs:1161.
 - With a mask: see section 3 (refuse vs bounds, per operation).
@@ -66,7 +66,7 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 **D. Readers that only test membership** (mask-ready once they call `Contains`): SelectObjectsInArea 2530-2561,
 ObjectBrush/Actions.cs:40,147 (constraint rect), TriggerList/TriggerListViewModel.cs:119-122, context menu
 choice Panel3DMouseUp.cs:119-121, StatusBarViewModel.cs:107-125 (min/max height + "Size = w x h"),
-LegacyCommandStates.cs:190-197 (`Valid`), setters NavigationServices.cs:58, FindTexturesWindowViewModel.cs:144,
+InteractiveCommandStates.cs:190-197 (`Valid`), setters NavigationServices.cs:58, FindTexturesWindowViewModel.cs:144,
 MaterialObjectWpfContextMenu.cs:181, EditorActions 5433. Status bar should show bounds plus "N sectors".
 
 **E. Rendering**
@@ -144,7 +144,7 @@ No overload enumerates "sectors" without choosing: tools call `Cells` (half-awar
 widening) or `TryGetRectangle` (rectangle-only). Per group:
 - Raise Q/A, W/S, drag tool (EntireFace arrow): **half-aware**. A half maps onto the existing `diagonalStep` flag of
   `Room.RaiseSectorStepWise` (Room.cs:1962-1991), the same flag the opposite-diagonal keys set today
-  (GeometryLegacyCommands.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
+  (GeometryInteractiveCommands.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
   half. Whole cells behave exactly as today, so Q/A stays predictable.
 - Edge/corner arrows: a selected half keeps its half; the arrow names the corners of that half (its two cardinal edges, its diagonal edge and its three corners; diagonal-halves.md section 8).
 - Floor/ceiling texturing (TexturizeAll, fill, pencil): **half-aware** - only that triangle's face (today both, 2370-2385).
@@ -161,7 +161,7 @@ widening) or `TryGetRectangle` (rectangle-only). Per group:
   Selection changes are not undo steps today; unchanged.
 - Event: `Editor.SelectedSectors` (Editor.cs:385-399) raises `SelectedSectorsChangedEvent` only when `!=`; equality must
   include region content (cached hash makes it cheap). Listeners (Panel3D.cs:305, Panel2DGrid.cs:117, StatusBar 76,
-  TriggerList 94, LegacyCommandStates 57) need no change beyond reading the region.
+  TriggerList 94, InteractiveCommandStates 57) need no change beyond reading the region.
 - Serialization: the selection is not persisted (no config/project use found). Clipboard sector data is (phase 3).
 - Memory: plain rectangle = two null references (+16 bytes in the struct). Mask = 1 bit per bounds cell: 32x32 = 128 B;
   256x256 (cap used by RoomServices.cs:295-297 for new rooms) = 8 KB. Halves only when used. One small allocation per

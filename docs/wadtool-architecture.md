@@ -346,7 +346,7 @@ deleted with the tool object.
   session from the workspace at its entry point and passes it down; nothing app-wide keeps a field of a session type.
 - **Cores and prompts.** A service of `WadTool/Operations` shows nothing and reports by exception or result; a
   prompt interface per area (`IWadFilePrompts`, `IWadObjectPrompts`, ...) asks; the interactive command asks first and
-  passes the answers to the core, as `RoomLegacyCommands` does in Tomb Editor. `IWadToolDialogs` is split along
+  passes the answers to the core, as `RoomInteractiveCommands` does in Tomb Editor. `IWadToolDialogs` is split along
   those lines.
 - **Pure wad logic** that needs no tool state (`WadObjectCopy.Plan`, `WadObjectEdits`, `WadObjectOperations`) belongs
   in `TombLib.Data` beside the wad model (tomblib.md, "Where new code goes"), tested in `Tests/TombLib.Data.Tests`;

@@ -59,7 +59,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 
 | Slice | What (Editor.cs lines) | Users (occ / files) |
 |---|---|---|
-| A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by GeometryLegacyCommands.cs) | 132/22 (Command.cs 25, Panel3DMouseUp 22, EditorActions 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
+| A. Sector selection | `SelectedSectors` 384-400, `HighlightedSectors` 402-419, `LastSelection` 256 (set also by Panel3DMouseDown.cs:292, read by GeometryInteractiveCommands.cs) | 132/22 (Command.cs 25, Panel3DMouseUp 22, EditorActions 19, Panel3DMouseMove 14, Panel3DMouseDown 13, StatusBarViewModel 7); highlight 19/5, all Panel3D |
 | B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088; moved: `ISelectionService` (rooms, object and the sectors of A in one state, the room selected before by its place in the level, and the write of `LastSelectedRoom` on each change of the rooms and when the session starts), Editor forwards; the level checks stay in the forwarders | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
 | C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `LastUsedPaletteColor` 862; moved: `IPickService`, Editor forwards; the level check of the bookmark stays in the forwarder | 53/10, 21/8, 7/3, 23/6 |
 | D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level); moved: `IModeService` (app-wide: mode, tool, action, split; the reactions of a mode switch and a tool change run in it before its message), Editor forwards; the relight of a switch to the lighting mode stays in the bridge (K), the `Level` setter ends the action before the session changes; `ObjectBrushSettingsChange` stays (a notice of settings, not state) | Mode 50/14, Tool 182/27, Action 19/8 |
@@ -218,7 +218,7 @@ Consumers:
   constructor.
 - App-wide entry points (command groups, agent bridge commands, `CommandStateRelay`, Panel3D) resolve it from the
   current session at the entry point only (section 4). `NavigationServices.cs:58` becomes `SelectSectors(...)`;
-  `GeometryLegacyCommands`, `SectorSelectionArguments` and `LegacyCommandStates` (190-197) read it.
+  `GeometryInteractiveCommands`, `SectorSelectionArguments` and `InteractiveCommandStates` (190-197) read it.
 - View models: views that do `new StatusBarViewModel(Editor.Instance)` (StatusBarView.xaml.cs:14) get the view model
   from a session view-model factory; the view model sees neither Editor nor the locator.
 - Panel3D (Panel3D.cs:171-178) rebinds `_sectors` on session change; its MouseHandler partials (49 uses),
