@@ -1,4 +1,6 @@
-﻿using NLog;
+﻿#nullable enable
+
+using NLog;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -21,11 +23,11 @@ namespace TombLib.LevelData.IO
 
         public class Filter
         {
-            public Predicate<Room> RoomPredicate;
+            public required Predicate<Room> RoomPredicate;
             public bool FilterLevelSettings;
         }
 
-        public static void SaveToPrj2(string filename, Level level, Filter filter = null)
+        public static void SaveToPrj2(string filename, Level level, Filter? filter = null)
         {
             // We save first to a temporary memory stream
             using (var stream = new MemoryStream())
@@ -49,7 +51,7 @@ namespace TombLib.LevelData.IO
             }
         }
 
-        public static void SaveToPrj2(Stream stream, Level level, Filter filter = null)
+        public static void SaveToPrj2(Stream stream, Level level, Filter? filter = null)
         {
             using (var chunkIO = new ChunkWriter(Prj2Chunks.MagicNumber, stream, ChunkWriter.Compression.None))
             {
@@ -255,7 +257,7 @@ namespace TombLib.LevelData.IO
 
                     if (settings.DefaultTexture.Texture is LevelTexture t)
                     {
-                        if (t != null && levelSettingIds.LevelTextures.ContainsKey(t))
+                        if (levelSettingIds.LevelTextures.ContainsKey(t))
                             textureIndex = levelSettingIds.LevelTextures[t];
                     }
 
@@ -342,7 +344,7 @@ namespace TombLib.LevelData.IO
                                 chunkIO.WriteChunkInt(Prj2Chunks.EventSetLastUsedEventIndex, (int)set.LastUsedEvent);
 
                                 if (!global)
-                                    chunkIO.WriteChunkInt(Prj2Chunks.EventSetActivators, (int)(set as VolumeEventSet).Activators);
+                                    chunkIO.WriteChunkInt(Prj2Chunks.EventSetActivators, (int)((VolumeEventSet)set).Activators);
 
                                 foreach (var evt in set.Events)
                                 {
@@ -365,7 +367,7 @@ namespace TombLib.LevelData.IO
                             }
 
                             if (!global)
-                                levelSettingIds.VolumeEventSets.TryAdd((set as VolumeEventSet), index++);
+                                levelSettingIds.VolumeEventSets.TryAdd((VolumeEventSet)set, index++);
                             else
                                 index++;
                         }
@@ -505,7 +507,7 @@ namespace TombLib.LevelData.IO
 
                                             if (texture.Texture is LevelTexture t)
                                             {
-                                                if (t != null && levelSettingIds.LevelTextures.ContainsKey(t))
+                                                if (levelSettingIds.LevelTextures.ContainsKey(t))
                                                     using (var chunkTextureLevelTexture = chunkIO.WriteChunk(Prj2Chunks.TextureLevelTexture2, LEB128.MaximumSize1Byte))
                                                     {
                                                         int textureIndex = levelSettingIds.LevelTextures[t];
@@ -893,7 +895,7 @@ namespace TombLib.LevelData.IO
                             {
                                 case VolumeShape.Box:
                                     {
-                                        var bv = instance as BoxVolumeInstance;
+                                        var bv = (BoxVolumeInstance)instance;
                                         chunkIO.Raw.Write(bv.Size);
                                         chunkIO.Raw.Write(bv.RotationY);
                                         chunkIO.Raw.Write(bv.RotationX);
@@ -901,7 +903,7 @@ namespace TombLib.LevelData.IO
                                     }
                                     break;
                                 case VolumeShape.Sphere:
-                                    chunkIO.Raw.Write((instance as SphereVolumeInstance).Scale);
+                                    chunkIO.Raw.Write(((SphereVolumeInstance)instance).Scale);
                                     break;
                             }
                             chunkIO.Raw.Write(instance.Position);
@@ -911,7 +913,7 @@ namespace TombLib.LevelData.IO
 
                             int eventSetIndex = -1;
                             if (instance.EventSet != null)
-                                levelSettingIds.VolumeEventSets.TryGetValue(instance.EventSet as VolumeEventSet, out eventSetIndex);
+                                levelSettingIds.VolumeEventSets.TryGetValue((VolumeEventSet)instance.EventSet, out eventSetIndex);
                             chunkIO.Raw.Write(eventSetIndex);
 
                             chunkIO.Raw.WriteStringUTF8(instance.LuaName != null ? instance.LuaName : string.Empty);
@@ -919,7 +921,7 @@ namespace TombLib.LevelData.IO
                     else if (o is TriggerInstance)
                         using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectTrigger3, LEB128.MaximumSize2Byte))
                         {
-                            Action<ITriggerParameter> writeTriggerParameter = (ITriggerParameter parameter) =>
+                            Action<ITriggerParameter?> writeTriggerParameter = (ITriggerParameter? parameter) =>
                             {
                                 if (parameter is TriggerParameterUshort)
                                 {
@@ -1020,8 +1022,8 @@ namespace TombLib.LevelData.IO
                 if (node.Next != null)
                     WriteNode(chunkIO, node.Next, Prj2Chunks.EventNodeNext);
 
-                if ((node as TriggerNodeCondition)?.Else != null)
-                    WriteNode(chunkIO, (node as TriggerNodeCondition).Else, Prj2Chunks.EventNodeElse);
+                if (node is TriggerNodeCondition { Else: { } elseNode })
+                    WriteNode(chunkIO, elseNode, Prj2Chunks.EventNodeElse);
             });
         }
 

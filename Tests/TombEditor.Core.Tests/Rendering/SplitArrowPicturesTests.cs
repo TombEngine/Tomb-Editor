@@ -1,5 +1,4 @@
 using TombEditor.Rendering;
-using TombEditor.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 
@@ -25,8 +24,8 @@ public sealed class SplitArrowPicturesTests
     [DataRow(ArrowType.CornerSW, SectorTexture.cross, SectorTexture.cross, SectorTexture.cross)]
     public void EachHalfShowsWhatTheArrowMovesInIt(ArrowType arrow, SectorTexture stepFlat, SectorTexture stepSloped, SectorTexture wallFlat)
     {
-        Assert.AreEqual(stepFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SplitHalf.Flat, isWall: false));
-        Assert.AreEqual(stepSloped, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SplitHalf.Sloped, isWall: false));
-        Assert.AreEqual(wallFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SplitHalf.Flat, isWall: true));
+        Assert.AreEqual(stepFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Step, isWall: false));
+        Assert.AreEqual(stepSloped, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Main, isWall: false));
+        Assert.AreEqual(wallFlat, SplitArrowPictures.Get(arrow, DiagonalSplit.XnZp, SurfaceHalf.Step, isWall: true));
     }
 }

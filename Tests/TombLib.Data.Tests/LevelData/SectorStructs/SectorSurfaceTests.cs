@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
@@ -26,6 +27,15 @@ public class SectorSurfaceTests
         [DiagonalSplit.XpZp] = SectorEdge.XnZn,
         [DiagonalSplit.XpZn] = SectorEdge.XnZp,
         [DiagonalSplit.XnZn] = SectorEdge.XpZp
+    };
+
+    // The corner a split is named after: the only corner of the main half that is not on the diagonal.
+    private static readonly Dictionary<DiagonalSplit, SectorEdge> s_named = new()
+    {
+        [DiagonalSplit.XnZp] = SectorEdge.XnZp,
+        [DiagonalSplit.XpZp] = SectorEdge.XpZp,
+        [DiagonalSplit.XpZn] = SectorEdge.XpZn,
+        [DiagonalSplit.XnZn] = SectorEdge.XnZn
     };
 
     // The two corners on the diagonal, the corner with the lower X first.
@@ -233,6 +243,64 @@ public class SectorSurfaceTests
 
         Assert.IsFalse(surface.StepHalfDetached);
         Assert.AreEqual(flat, surface, "A joined surface is the surface it was before the step half got heights of its own.");
+    }
+
+    [TestMethod]
+    public void MovingASurfaceMovesItsDetachedStepHalfWithIt()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            SectorSurface surface = Distinct(split);
+            surface.SetStepDiagonal(-Click, -2 * Click);
+            SectorSurface before = surface;
+
+            surface.Offset(3 * Click);
+
+            Assert.IsTrue(surface.StepHalfDetached, $"{split}: the step half stays detached.");
+
+            foreach (SectorEdge corner in s_corners)
+            {
+                Assert.AreEqual(before.GetHeight(corner, SurfaceHalf.Main) + 3 * Click, surface.GetHeight(corner, SurfaceHalf.Main), $"{split}: the main half at {corner}.");
+
+                if (corner != s_named[split])
+                    Assert.AreEqual(before.GetHeight(corner, SurfaceHalf.Step) + 3 * Click, surface.GetHeight(corner, SurfaceHalf.Step), $"{split}: the step half at {corner}.");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void MovingASurfaceKeepsAFlatStepFlatAndMovingItBackGivesTheSurfaceBack()
+    {
+        SectorSurface surface = Distinct(DiagonalSplit.XpZn);
+        SectorSurface before = surface;
+
+        surface.Offset(-2 * Click);
+
+        Assert.IsFalse(surface.StepHalfDetached);
+        Assert.AreEqual((2 * Click, 2 * Click), surface.GetStepDiagonal(), "The flat step follows its apex, which moved from 4 clicks to 2.");
+
+        surface.Offset(2 * Click);
+
+        Assert.AreEqual(before, surface);
+    }
+
+    [TestMethod]
+    public void TheCornerOfEachHalfAndTheHalfOfEachFaceDependOnlyOnTheSplit()
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            Assert.AreEqual(s_apex[split], split.GetOwnCorner(SurfaceHalf.Step), $"{split}: the step half's own corner is the apex.");
+            Assert.AreEqual(s_named[split], split.GetOwnCorner(SurfaceHalf.Main), $"{split}: the main half's own corner is the one the split names.");
+
+            SectorSurface surface = Distinct(split);
+
+            foreach (SectorFace face in new[] { SectorFace.Floor, SectorFace.Floor_Triangle2, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2 })
+                Assert.AreEqual(surface.HalfOf(face), split.GetHalfOf(face), $"{split}, {face}.");
+        }
+
+        Assert.AreEqual(SurfaceHalf.Main, new SectorSurface().HalfOf(SectorFace.Floor_Triangle2), "Both faces of a surface without a split are the main half.");
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => DiagonalSplit.None.GetHalfOf(SectorFace.Floor));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => new SectorSurface().HalfOf(SectorFace.Wall_PositiveX_QA));
     }
 
     [TestMethod]

@@ -23,7 +23,7 @@ public static class SplitArrowPictures
     /// <param name="half">The half.</param>
     /// <param name="isWall">Whether the sector is a diagonal wall.</param>
     /// <returns>The picture, in the orientation of the sector (north up); <see cref="SectorTexture.None"/> for the plain selection colour.</returns>
-    public static SectorTexture Get(ArrowType arrow, DiagonalSplit split, SplitHalf half, bool isWall)
+    public static SectorTexture Get(ArrowType arrow, DiagonalSplit split, SurfaceHalf half, bool isWall)
     {
         if (arrow == ArrowType.EntireFace)
             return SectorTexture.None;

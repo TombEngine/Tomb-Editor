@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -179,7 +181,7 @@ namespace TombLib.LevelData
             if (vertical.IsExtraFloorSplit())
             {
                 int index = vertical.GetExtraSplitIndex();
-                SectorSplit split = ExtraFloorSplits.ElementAtOrDefault(index);
+                SectorSplit? split = ExtraFloorSplits.ElementAtOrDefault(index);
 
                 if (split is null)
                     return int.MinValue;
@@ -190,7 +192,7 @@ namespace TombLib.LevelData
             if (vertical.IsExtraCeilingSplit())
             {
                 int index = vertical.GetExtraSplitIndex();
-                SectorSplit split = ExtraCeilingSplits.ElementAtOrDefault(index);
+                SectorSplit? split = ExtraCeilingSplits.ElementAtOrDefault(index);
 
                 if (split is null)
                     return int.MaxValue;
@@ -218,7 +220,7 @@ namespace TombLib.LevelData
 
             if (vertical.IsExtraFloorSplit())
             {
-                SectorSplit existingSplit = ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+                SectorSplit? existingSplit = ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
 
                 if (existingSplit is null)
                 {
@@ -232,7 +234,7 @@ namespace TombLib.LevelData
             }
             else if (vertical.IsExtraCeilingSplit())
             {
-                SectorSplit existingSplit = ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+                SectorSplit? existingSplit = ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
 
                 if (existingSplit is null)
                 {
@@ -266,10 +268,13 @@ namespace TombLib.LevelData
                 return false;
         }
 
-        private void MirrorWallTexture(SectorFace oldFace, Func<SectorFace, FaceShape> oldFaceIsTriangle)
+        private void MirrorWallTexture(SectorFace oldFace, Func<SectorFace, FaceShape>? oldFaceIsTriangle)
         {
             if (!_faceTextures.TryGetValue(oldFace, out TextureArea area))
                 return;
+
+            if (oldFaceIsTriangle is null)
+                throw new ArgumentNullException(nameof(oldFaceIsTriangle), "Mirroring a sector with wall textures needs the old shapes of its faces.");
 
             switch (oldFaceIsTriangle(oldFace))
             {
@@ -291,7 +296,7 @@ namespace TombLib.LevelData
         // When mirroring is done, a oldFaceIsTriangle must be provided that can return the previous shape of texture faces.
         // Set "onlyFloor" to true, to only modify the floor.
         // Set "onlyFloor" to false, to only modify the ceiling.
-        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape> oldFaceIsTriangle = null)
+        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null)
         {
             // Rotate sector flags
             if (transformation.MirrorX)
@@ -316,7 +321,7 @@ namespace TombLib.LevelData
 
                 for (int i = 0; i < ExtraFloorSplits.Count; i++)
                 {
-                    SectorSplit split = ExtraFloorSplits[i];
+                    SectorSplit? split = ExtraFloorSplits[i];
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
 
@@ -332,7 +337,7 @@ namespace TombLib.LevelData
 
                 for (int i = 0; i < ExtraCeilingSplits.Count; i++)
                 {
-                    SectorSplit split = ExtraCeilingSplits[i];
+                    SectorSplit? split = ExtraCeilingSplits[i];
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
 

@@ -32,6 +32,43 @@ public static class DiagonalSplitExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(split), split, "The surface has no diagonal split.")
     };
 
+    /// <summary>
+    /// Gets the corner that only one half has, away from the diagonal: <see cref="GetMainCorner"/> for the main half, <see cref="GetApex"/> for the step
+    /// half.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="split"/> is <see cref="DiagonalSplit.None"/> or not a defined split.</exception>
+    public static SectorEdge GetOwnCorner(this DiagonalSplit split, SurfaceHalf half)
+        => half == SurfaceHalf.Main ? split.GetMainCorner() : split.GetApex();
+
+    /// <summary>
+    /// Gets the half that a floor or ceiling face of a split surface shows, as the room geometry draws them: the first face (<see cref="SectorFace.Floor"/>,
+    /// <see cref="SectorFace.Ceiling"/>) is the step half of the splits <see cref="DiagonalSplit.XpZn"/> and <see cref="DiagonalSplit.XnZn"/> and the main
+    /// half of the other two; the second face (<see cref="SectorFace.Floor_Triangle2"/>, <see cref="SectorFace.Ceiling_Triangle2"/>) is the other half.
+    /// </summary>
+    /// <param name="split">The split of the face's surface.</param>
+    /// <param name="face">One of <see cref="SectorFace.Floor"/>, <see cref="SectorFace.Floor_Triangle2"/>, <see cref="SectorFace.Ceiling"/> and
+    /// <see cref="SectorFace.Ceiling_Triangle2"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="split"/> is <see cref="DiagonalSplit.None"/> or not a defined split, or
+    /// <paramref name="face"/> is not a floor or ceiling face.</exception>
+    public static SurfaceHalf GetHalfOf(this DiagonalSplit split, SectorFace face)
+    {
+        bool isFirstTriangle = face switch
+        {
+            SectorFace.Floor or SectorFace.Ceiling => true,
+            SectorFace.Floor_Triangle2 or SectorFace.Ceiling_Triangle2 => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(face), face, "Not a floor or ceiling face.")
+        };
+
+        bool stepIsFirst = split switch
+        {
+            DiagonalSplit.XpZn or DiagonalSplit.XnZn => true,
+            DiagonalSplit.XnZp or DiagonalSplit.XpZp => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(split), split, "The surface has no diagonal split.")
+        };
+
+        return isFirstTriangle == stepIsFirst ? SurfaceHalf.Step : SurfaceHalf.Main;
+    }
+
     /// <summary>Gets the two corners on the diagonal that both halves share, the corner with the lower X first.</summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="split"/> is <see cref="DiagonalSplit.None"/> or not a defined split.</exception>
     public static (SectorEdge AtLowXEnd, SectorEdge AtHighXEnd) GetDiagonalCorners(this DiagonalSplit split) => split switch

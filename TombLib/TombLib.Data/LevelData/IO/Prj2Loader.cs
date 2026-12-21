@@ -1,4 +1,6 @@
-﻿using NLog;
+﻿#nullable enable
+
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -71,7 +73,7 @@ namespace TombLib.LevelData.IO
 
         public static LevelSettings LoadFromPrj2OnlySettings(string filename, Stream stream) =>
             LoadFromPrj2OnlyObjects(filename, null, stream, new Settings()).Settings;
-        public static LoadedObjects LoadFromPrj2OnlyObjects(string filename, Level level, Stream stream, Settings loadSettings)
+        public static LoadedObjects LoadFromPrj2OnlyObjects(string filename, Level? level, Stream stream, Settings loadSettings)
         {
             var roomLinkActions     = new List<KeyValuePair<long, Action<Room>>>();
             var objectLinkActions   = new List<KeyValuePair<long, Action<ObjectInstance>>>();
@@ -156,7 +158,7 @@ namespace TombLib.LevelData.IO
             public Dictionary<long, EventSet> VolumeEventSets { get; set; } = new Dictionary<long, EventSet>();
         }
 
-        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter progressReporter = null)
+        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter? progressReporter = null)
         {
             if (idOuter != Prj2Chunks.Settings)
                 return false;
@@ -280,7 +282,7 @@ namespace TombLib.LevelData.IO
                     textureArea.TexCoord1 = chunkIO.Raw.ReadVector2();
                     textureArea.TexCoord2 = chunkIO.Raw.ReadVector2();
                     textureArea.TexCoord3 = chunkIO.Raw.ReadVector2();
-                    textureArea.Texture   = levelSettingsIds.LevelTextures.TryGetOrDefault(LEB128.ReadLong(chunkIO.Raw));
+                    textureArea.Texture   = levelSettingsIds.LevelTextures.GetValueOrDefault(LEB128.ReadLong(chunkIO.Raw));
 
                     if (textureArea.Texture != null)
                         settings.DefaultTexture = textureArea;
@@ -545,8 +547,8 @@ namespace TombLib.LevelData.IO
                             {
                                 var activators = (VolumeActivators)chunkIO.ReadChunkInt(chunkSize3);
 
-                                if (eventSet is VolumeEventSet)
-                                    (eventSet as VolumeEventSet).Activators = activators;
+                                if (eventSet is VolumeEventSet volumeEventSet)
+                                    volumeEventSet.Activators = activators;
                             }
                             else if (id3 == Prj2Chunks.EventSetOnEnter  ||
                                      id3 == Prj2Chunks.EventSetOnInside ||
@@ -1016,7 +1018,7 @@ namespace TombLib.LevelData.IO
                                         if (level.Settings.GameEnableExtraBlendingModes == null && textureArea.BlendMode > BlendMode.Additive)
                                             level.Settings.GameEnableExtraBlendingModes = true;
                                         textureArea.DoubleSided = (blendFlag & 1) != 0;
-                                        textureArea.Texture = levelSettingsIds.LevelTextures.TryGetOrDefault(LEB128.ReadLong(chunkIO.Raw));
+                                        textureArea.Texture = levelSettingsIds.LevelTextures.GetValueOrDefault(LEB128.ReadLong(chunkIO.Raw));
 
                                         sector.SetFaceTexture(face, textureArea);
                                     }
@@ -1198,7 +1200,7 @@ namespace TombLib.LevelData.IO
 
                 try
                 {
-                    roomLinkAction.Value(newRooms.TryGetOrDefault(roomLinkAction.Key));
+                    roomLinkAction.Value(newRooms.GetValueOrDefault(roomLinkAction.Key));
                 }
                 catch (Exception exc)
                 {
@@ -1214,7 +1216,7 @@ namespace TombLib.LevelData.IO
 
                 try
                 {
-                    objectLinkAction.Value(newObjects.TryGetOrDefault(objectLinkAction.Key));
+                    objectLinkAction.Value(newObjects.GetValueOrDefault(objectLinkAction.Key));
                 }
                 catch (Exception exc)
                 {
@@ -1833,7 +1835,7 @@ namespace TombLib.LevelData.IO
                     var area = new RectangleInt2(LEB128.ReadInt(chunkIO.Raw), LEB128.ReadInt(chunkIO.Raw), LEB128.ReadInt(chunkIO.Raw), LEB128.ReadInt(chunkIO.Raw));
                     var instance = new TriggerInstance(area);
 
-                    Action<Action<ITriggerParameter>> readParameter = setTriggerParameter =>
+                    Action<Action<ITriggerParameter?>> readParameter = setTriggerParameter =>
                     {
                         long type = LEB128.ReadLong(chunkIO.Raw);
                         switch (type)
@@ -1902,7 +1904,7 @@ namespace TombLib.LevelData.IO
                     if (!(id3 == Prj2Chunks.ObjectImportedGeometry && chunkSize3 == 30))
                         chunkIO.Raw.ReadStringUTF8(); // DEPRECATED: MeshFilter
 
-                    instance.Model = levelSettingsIds.ImportedGeometries.TryGetOrDefault(LEB128.ReadLong(chunkIO.Raw));
+                    instance.Model = levelSettingsIds.ImportedGeometries.GetValueOrDefault(LEB128.ReadLong(chunkIO.Raw));
                     addObject(instance);
                     newObjects.TryAdd(objectID, instance);
                 }
@@ -1919,7 +1921,7 @@ namespace TombLib.LevelData.IO
                     if (id3 == Prj2Chunks.ObjectImportedGeometry4)
                         instance.Color = chunkIO.Raw.ReadVector3();
 
-                    instance.Model = levelSettingsIds.ImportedGeometries.TryGetOrDefault(LEB128.ReadLong(chunkIO.Raw));
+                    instance.Model = levelSettingsIds.ImportedGeometries.GetValueOrDefault(LEB128.ReadLong(chunkIO.Raw));
 
                     chunkIO.ReadChunks((id4, chunkSize4) =>
                     {
@@ -1955,8 +1957,8 @@ namespace TombLib.LevelData.IO
                     {
                         case VolumeShape.Box:
                             {
-                                instance = new BoxVolumeInstance();
-                                var bv = instance as BoxVolumeInstance;
+                                var bv = new BoxVolumeInstance();
+                                instance = bv;
                                 bv.Size = chunkIO.Raw.ReadVector3();
                                 bv.RotationY = chunkIO.Raw.ReadSingle();
                                 bv.RotationX = chunkIO.Raw.ReadSingle();
@@ -1970,8 +1972,8 @@ namespace TombLib.LevelData.IO
                             break;
                         case VolumeShape.Sphere:
                             {
-                                instance = new SphereVolumeInstance();
-                                var sv = instance as SphereVolumeInstance;
+                                var sv = new SphereVolumeInstance();
+                                instance = sv;
                                 sv.Scale = chunkIO.Raw.ReadSingle();
                             }
                             break;
@@ -2001,7 +2003,7 @@ namespace TombLib.LevelData.IO
                     {
                         int eventSetIndex = chunkIO.Raw.ReadInt32();
                         if (eventSetIndex != -1)
-                            instance.EventSet = levelSettingsIds.VolumeEventSets.TryGetOrDefault(eventSetIndex);
+                            instance.EventSet = levelSettingsIds.VolumeEventSets.GetValueOrDefault(eventSetIndex);
                         else
                             instance.EventSet = null;
 
@@ -2023,7 +2025,7 @@ namespace TombLib.LevelData.IO
             return true;
         }
 
-        private static TriggerNode LoadNode(ChunkReader chunkIO, TriggerNode previous = null)
+        private static TriggerNode LoadNode(ChunkReader chunkIO, TriggerNode? previous = null)
         {
             bool restoreArgumentNames = false;
             TriggerNode node = new TriggerNodeAction();
@@ -2073,7 +2075,7 @@ namespace TombLib.LevelData.IO
                 else if (id == Prj2Chunks.EventNodeNext)
                     node.Next = LoadNode(chunkIO, node);
                 else if (id == Prj2Chunks.EventNodeElse)
-                    (node as TriggerNodeCondition).Else = LoadNode(chunkIO, node);
+                    ((TriggerNodeCondition)node).Else = LoadNode(chunkIO, node);
                 else
                     return false;
                 return true;
@@ -2125,7 +2127,7 @@ namespace TombLib.LevelData.IO
             }
         }
 
-        private static void TryAdd<K, T>(this Dictionary<K, T> this_, K key, T value)
+        private static void TryAdd<K, T>(this Dictionary<K, T> this_, K key, T value) where K : notnull
         {
             if (!this_.ContainsKey(key))
                 this_.Add(key, value);

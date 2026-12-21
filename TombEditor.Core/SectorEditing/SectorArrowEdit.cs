@@ -15,7 +15,7 @@ public static class SectorArrowEdit
 {
     /// <summary>
     /// Gets the corners of the floor (Q/A) or the ceiling (W/S) of a sector that an edit by an arrow moves when the heights do not stop it. Heights stop an edit of a diagonal step in
-    /// two cases: the whole face does not move the sloped half past the level of the flat half, and a corner arrow does not move its corner outward (a floor down, a ceiling up) while
+    /// two cases: the whole face does not move the main half past the step half, and a corner arrow does not move its corner outward (a floor down, a ceiling up) while
     /// that corner is level with the other end of its side.
     /// </summary>
     /// <param name="arrow">The arrow; <see cref="ArrowType.EntireFace"/> is the step-wise raise of the whole face, without the key for the other diagonal half.</param>
@@ -25,7 +25,7 @@ public static class SectorArrowEdit
     public static SectorCorners MovedCorners(ArrowType arrow, DiagonalSplit split, bool isWall)
     {
         if (arrow == ArrowType.EntireFace)
-            return split == DiagonalSplit.None ? SectorCorners.All : SplitHalves.ReadCorners(split, SplitHalf.Sloped);
+            return split == DiagonalSplit.None ? SectorCorners.All : SplitHalves.ReadCorners(split, SurfaceHalf.Main);
 
         return Moved(Corners(arrow), split, isStep: !isWall && split != DiagonalSplit.None);
     }

@@ -112,6 +112,26 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Moves the whole surface up or down: the four stored corners and, while it is detached, the step half's own heights at the diagonal corners, so both
+    /// halves keep their shape and their place relative to each other. Heights are relative to the room, so an edit that moves a sector into the height
+    /// frame of another room uses this.
+    /// </summary>
+    /// <param name="delta">The distance to add to every height, in world units.</param>
+    public void Offset(int delta)
+    {
+        XnZp += delta;
+        XpZp += delta;
+        XpZn += delta;
+        XnZn += delta;
+
+        if (_stepHalfDetached)
+        {
+            _stepAtLowXEnd += delta;
+            _stepAtHighXEnd += delta;
+        }
+    }
+
+    /// <summary>
     /// Gets the half that a cardinal edge of the sector belongs to: the step half has the two edges at the apex, the main half the other two. Every edge of
     /// a surface with no diagonal split belongs to the main half.
     /// </summary>
@@ -136,20 +156,13 @@ public partial struct SectorSurface
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="face"/> is not a floor or ceiling face.</exception>
     public readonly SurfaceHalf HalfOf(SectorFace face)
     {
-        bool isFirstTriangle = face switch
-        {
-            SectorFace.Floor or SectorFace.Ceiling => true,
-            SectorFace.Floor_Triangle2 or SectorFace.Ceiling_Triangle2 => false,
-            _ => throw new ArgumentOutOfRangeException(nameof(face), face, "Not a floor or ceiling face.")
-        };
+        if (DiagonalSplit != DiagonalSplit.None)
+            return DiagonalSplit.GetHalfOf(face);
 
-        // The room geometry draws the step half as the first triangle when the split is on positive X and negative Z or on negative X and negative Z.
-        return DiagonalSplit switch
-        {
-            DiagonalSplit.None => SurfaceHalf.Main,
-            DiagonalSplit.XpZn or DiagonalSplit.XnZn => isFirstTriangle ? SurfaceHalf.Step : SurfaceHalf.Main,
-            _ => isFirstTriangle ? SurfaceHalf.Main : SurfaceHalf.Step
-        };
+        if (face is not (SectorFace.Floor or SectorFace.Floor_Triangle2 or SectorFace.Ceiling or SectorFace.Ceiling_Triangle2))
+            throw new ArgumentOutOfRangeException(nameof(face), face, "Not a floor or ceiling face.");
+
+        return SurfaceHalf.Main;
     }
 
     /// <summary>
@@ -182,7 +195,7 @@ public partial struct SectorSurface
         if (DiagonalSplit == DiagonalSplit.None)
             throw new InvalidOperationException("A surface with no diagonal split has no halves.");
 
-        SectorEdge missing = half == SurfaceHalf.Main ? DiagonalSplit.GetApex() : DiagonalSplit.GetMainCorner();
+        SectorEdge missing = DiagonalSplit.GetOwnCorner(half == SurfaceHalf.Main ? SurfaceHalf.Step : SurfaceHalf.Main);
         var triangle = new (SectorEdge Corner, int Height)[3];
         int index = 0;
 
