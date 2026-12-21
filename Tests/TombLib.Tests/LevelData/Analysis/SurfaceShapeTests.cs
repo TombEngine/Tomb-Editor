@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Tests.LevelData.Analysis;
@@ -67,6 +68,96 @@ public class SurfaceShapeTests
     }
 
     [TestMethod]
+    public void EveryTriangleOfDetachedStepHalves_OfEverySplitOnFloorsAndCeilings_LiesOnTheSurfaceThatTheShapeReads()
+    {
+        // Each split as a floor and a ceiling step whose step half keeps its step, is twisted, is the open half of a diagonal wall, or is flat at its apex.
+        Level level = CompileLevels.Build("DetachedHalves", TRVersion.Game.TombEngine);
+        var tiltedStepHalves = new HashSet<(Room, int, int, bool)>();
+
+        foreach (Room room in level.ExistingRooms)
+        {
+            foreach ((SectorFaceIdentity face, VertexRange range) in room.RoomGeometry.VertexRangeLookup)
+            {
+                bool floor = s_floorFaces.Contains(face.Face);
+
+                if (!floor && !s_ceilingFaces.Contains(face.Face))
+                    continue;
+
+                SectorSurface surface = floor ? room.Sectors[face.Position.X, face.Position.Y].Floor : room.Sectors[face.Position.X, face.Position.Y].Ceiling;
+                SurfaceShape shape = SurfaceShape.Of(surface);
+
+                for (int index = 0; index < range.Count; index += 3)
+                {
+                    Vector3 centroid = (room.RoomGeometry.VertexPositions[range.Start + index]
+                        + room.RoomGeometry.VertexPositions[range.Start + index + 1]
+                        + room.RoomGeometry.VertexPositions[range.Start + index + 2]) / 3.0f;
+
+                    float u = centroid.X / Level.SectorSizeUnit - face.Position.X;
+                    float v = centroid.Z / Level.SectorSizeUnit - face.Position.Y;
+
+                    Assert.AreEqual(centroid.Y, shape.HeightAt(u, v), 0.5f, $"{room.Name}: {face.Face} of sector ({face.Position.X}, {face.Position.Y}) at ({u:0.00}, {v:0.00}).");
+
+                    if (surface.StepHalfDetached && surface.HalfOf(face.Face) == SurfaceHalf.Step && Math.Abs(centroid.Y - shape.FlatPartHeight) > 1.0f)
+                        tiltedStepHalves.Add((room, face.Position.X, face.Position.Y, floor));
+                }
+            }
+        }
+
+        // For each split, the floor and the ceiling of a kept step, a twisted step and a diagonal wall, and the floor under a ghost block, are tilted.
+        Assert.IsTrue(tiltedStepHalves.Count >= 4 * 7, "The level has step halves that are not flat at their apex: " + tiltedStepHalves.Count);
+    }
+
+    [TestMethod]
+    public void ADetachedStepHalfIsSteepWhenItTiltsByMoreThanTwoClicks_OnFloorsAndCeilingsOfEverySplit()
+    {
+        foreach (DiagonalSplit split in new[] { DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn })
+        {
+            foreach (int sign in new[] { -1, 1 })
+            {
+                string name = $"{split} {(sign < 0 ? "floor" : "ceiling")}";
+
+                // The main half and the apex are level at 0; the step half falls (a floor) or rises (a ceiling) toward its diagonal corner of the higher X.
+                var surface = new SectorSurface { DiagonalSplit = split };
+                SurfaceShape level = SurfaceShape.Of(surface);
+
+                surface.SetStepDiagonal(0, sign * 2 * Level.FullClickHeight);
+                SurfaceShape twoClicks = SurfaceShape.Of(surface);
+
+                surface.SetStepDiagonal(0, sign * 3 * Level.FullClickHeight);
+                SurfaceShape threeClicks = SurfaceShape.Of(surface);
+
+                Assert.IsFalse(level.IsSteep, name);
+                Assert.IsFalse(twoClicks.IsSteep, name + ": two clicks is walkable.");
+                Assert.IsTrue(threeClicks.IsSteep, name + ": three clicks slides, although the main half is level.");
+                Assert.IsTrue(surface.HasSlope(), name + ", as the editor shows it.");
+                Assert.AreEqual(sign < 0 ? -768 : 0, threeClicks.Min, name);
+                Assert.AreEqual(sign < 0 ? 0 : 768, threeClicks.Max, name);
+            }
+        }
+    }
+
+    [TestMethod]
+    public void AGhostBlockMovesBothCopiesOfADiagonalCorner_SoTheDetachedStepHalfThatLaraCollidesWithTiltsWithIt()
+    {
+        const int Click = Level.FullClickHeight;
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+
+        // The main half is at two clicks with its corner of the higher X and lower Z, the apex (the corner of the lower X and higher Z) at 0, and the
+        // step half at -1 click at its diagonal corner of the lower X and 0 at the one of the higher X.
+        RoomBuilder room = builder.AddRoom("Ghost", 4, 4)
+            .FloorCorners(1, 1, xnZp: 0, xpZp: 2 * Click, xpZn: 2 * Click, xnZn: 2 * Click, split: DiagonalSplit.XpZn)
+            .StepHalf(1, 1, floor: true, atLowXEnd: -Click, atHighXEnd: 0);
+        room.GhostBlock(1, 1, new SectorSurface { XnZp = Click, XpZp = 2 * Click, XpZn = 0, XnZn = Click }, default);
+        builder.Build();
+
+        var cell = new RoomCell(room.Room, 1, 1);
+
+        Assert.AreEqual(new StepHalfHeights(0, 2 * Click), cell.Floor.StepHalf, "The offsets of the corners of the lower X and Z and of the higher X and Z.");
+        Assert.AreEqual(Click, cell.Floor.FlatPartHeight, "The apex is offset by its own corner.");
+        Assert.AreEqual(Click, cell.FloorAt(0.25f, 0.75f) - room.Room.Position.Y, 0.01f, "The step half is the plane through its three offset corners.");
+    }
+
+    [TestMethod]
     public void APointOnTheDiagonalOfADiagonalStepIsReadOnTheStepWhenAsked_AndOtherwiseOnTheTriangleOfTheHigherZ()
     {
         // The step corner is 1024, the two corners on the diagonal 512 and the opposite corner, the flat triangle, 0; the middle of the sector is on the diagonal.
@@ -84,7 +175,7 @@ public class SurfaceShapeTests
             string split = surface.DiagonalSplit.ToString();
 
             Assert.AreEqual(0, shape.FlatPartHeight, split);
-            Assert.AreEqual(512.0f, shape.HeightAt(0.5f, 0.5f, diagonalOnStep: true), split + ": the step, asked for.");
+            Assert.AreEqual(512.0f, shape.HeightAt(0.5f, 0.5f, diagonalOnMainHalf: true), split + ": the step, asked for.");
             Assert.AreEqual(expected, shape.HeightAt(0.5f, 0.5f), split + ": the triangle of the higher Z holds the diagonal.");
         }
     }

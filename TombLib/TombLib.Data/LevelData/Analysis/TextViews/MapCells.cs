@@ -63,7 +63,30 @@ internal static class MapCells
 
         SurfaceShape shape = SurfaceShape.Of(floor ? sector.Floor : sector.Ceiling);
 
-        return sector.Type == SectorType.Wall ? ClickText.Format(shape.FlatPartHeight) : ClickText.HeightCell(shape);
+        if (sector.Type != SectorType.Wall)
+            return ClickText.HeightCell(shape);
+
+        // A diagonal wall shows the floor or the ceiling of its step half, the half that is not wall.
+        (int lowest, int highest) = shape.StepHalfRange;
+        return ClickText.Range(lowest, highest);
+    }
+
+    /// <summary>
+    /// Gets the note of a sector on the floor or the ceiling grid when its surface has a detached step half, whose own heights a height cell cannot show.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="x">The x of the sector.</param>
+    /// <param name="z">The z of the sector.</param>
+    /// <param name="floor"><see langword="true"/> for the floor grid, <see langword="false"/> for the ceiling grid.</param>
+    /// <returns>The note, for example <c>x 3, z 2: step half: 1/2</c>, or <see langword="null"/> when the cell is no height cell or the step half is not detached.</returns>
+    public static string? StepHalfNote(Room room, int x, int z, bool floor)
+    {
+        Sector sector = room.Sectors[x, z];
+
+        if (sector.WallPortal is not null || sector.IsFullWall || (floor ? FloorOpening(room, x, z) : CeilingOpening(room, x, z)) is not null)
+            return null;
+
+        return StepHalfHeights.Of(floor ? sector.Floor : sector.Ceiling) is { } step ? $"x {x}, z {z}: {ClickText.StepHalf(step)}" : null;
     }
 
     /// <summary>Gets the symbol of a diagonal wall on the plan grid.</summary>
