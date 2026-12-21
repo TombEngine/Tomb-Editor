@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System;
 using TombEditor.Notifications;
+using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 
@@ -43,14 +45,19 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the sector selection.
+    /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the session itself, which the services of the
+    /// session take for its level, the selection and the picks.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
+        services.TryAddScoped<LevelSessionSlot>();
+        services.TryAddScoped(static provider => provider.GetRequiredService<LevelSessionSlot>().Session
+            ?? throw new InvalidOperationException("The scope belongs to no level session: the services of a level are resolved from LevelSession.Services."));
         services.TryAddScoped<ISelectionService, SelectionService>();
+        services.TryAddScoped<IPickService, PickService>();
 
         return services;
     }

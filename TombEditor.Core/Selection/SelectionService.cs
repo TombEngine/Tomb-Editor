@@ -1,71 +1,132 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
+using TombEditor.Sessions;
+using TombLib.LevelData;
 
 namespace TombEditor.Selection;
 
 /// <summary>
-/// The sector selection of one level session, kept as one immutable state that a change replaces, so a reader on another thread always sees a selection, a highlight and a last kind
-/// that belong together.
+/// The selection of one level session, kept as one immutable state that a change replaces, so a reader on another thread always sees rooms, an object, sectors and a last kind
+/// that belong together, and a change of the rooms clears the sectors in the same step.
 /// </summary>
 public sealed class SelectionService : ISelectionService, IDisposable
 {
-    private readonly IMessenger _messenger;
+    private static readonly IReadOnlyList<Room> s_noRooms = Array.Empty<Room>();
 
-    private State _state = State.Initial;
+    private readonly IMessenger _messenger;
+    private readonly Level _level;
+
+    private State _state;
     private bool _isDisposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SelectionService"/> class with nothing selected.
+    /// Initializes a new instance of the <see cref="SelectionService"/> class with the room that the level of the session opens with selected (<see cref="SelectStartRoom"/>) and
+    /// nothing else.
     /// </summary>
     /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
-    public SelectionService(IMessenger messenger)
-        => _messenger = messenger;
+    /// <param name="session">The level session that the selection belongs to.</param>
+    public SelectionService(IMessenger messenger, LevelSession session)
+    {
+        _messenger = messenger;
+        _level = session.Level;
+        _state = State.Initial with { Rooms = FindStartRoom(_level) is { } room ? Array.AsReadOnly(new[] { room }) : s_noRooms };
+    }
 
     /// <inheritdoc/>
-    public SectorSelection Selected => Volatile.Read(ref _state).Selected;
+    public IReadOnlyList<Room> Rooms => Volatile.Read(ref _state).Rooms;
 
     /// <inheritdoc/>
-    public SectorSelection Highlighted => Volatile.Read(ref _state).Highlighted;
+    public Room? Room => Volatile.Read(ref _state).Rooms.FirstOrDefault();
+
+    /// <inheritdoc/>
+    public ObjectInstance? Object => Volatile.Read(ref _state).Object;
+
+    /// <inheritdoc/>
+    public SectorSelection Sectors => Volatile.Read(ref _state).Sectors;
+
+    /// <inheritdoc/>
+    public SectorSelection HighlightedSectors => Volatile.Read(ref _state).HighlightedSectors;
 
     /// <inheritdoc/>
     public LastSelectionType LastKind => Volatile.Read(ref _state).LastKind;
 
     /// <inheritdoc/>
-    public void Select(SectorSelection selection)
+    public void SelectRooms(IReadOnlyList<Room> rooms)
     {
+        if (rooms.Count == 0)
+            throw new ArgumentException("The selected room list must contain at least one room.", nameof(rooms));
+
+        if (rooms.Any(static room => room is null))
+            throw new ArgumentException("The selected room list may not contain null.", nameof(rooms));
+
+        if (rooms.Distinct().Count() != rooms.Count)
+            throw new ArgumentException("The selected room list may not contain a room twice.", nameof(rooms));
+
         if (_isDisposed)
             return;
 
         State previous = _state;
-        LastSelectionType lastKind = selection != SectorSelection.None ? LastSelectionType.Sector : previous.LastKind;
 
-        if (selection == previous.Selected && lastKind == previous.LastKind)
+        if (previous.Rooms.SequenceEqual(rooms))
             return;
 
-        Volatile.Write(ref _state, previous with { Selected = selection, LastKind = lastKind });
+        State current = previous with { Rooms = Array.AsReadOnly(rooms.ToArray()), Sectors = SectorSelection.None };
 
-        if (selection != previous.Selected)
-            _messenger.Send(new SectorSelectionChangedMessage(previous.Selected, selection));
+        Volatile.Write(ref _state, current);
+        _messenger.Send(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms));
+
+        if (previous.Sectors != SectorSelection.None)
+            _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, SectorSelection.None));
     }
 
     /// <inheritdoc/>
-    public void Clear()
-        => Select(SectorSelection.None);
+    public void SelectStartRoom()
+    {
+        if (FindStartRoom(_level) is { } room)
+            SelectRooms([room]);
+    }
 
     /// <inheritdoc/>
-    public void Highlight(SectorSelection highlight)
+    public void SelectObject(ObjectInstance? instance)
     {
+        if (instance is { Room: null })
+            throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
+
         if (_isDisposed)
             return;
 
         State previous = _state;
+        LastSelectionType lastKind = instance is ISpatial ? LastSelectionType.SpatialObject : previous.LastKind;
 
-        if (highlight == previous.Highlighted)
+        if (ReferenceEquals(instance, previous.Object) && lastKind == previous.LastKind)
             return;
 
-        Volatile.Write(ref _state, previous with { Highlighted = highlight });
-        _messenger.Send(new SectorHighlightChangedMessage(previous.Highlighted, highlight));
+        Volatile.Write(ref _state, previous with { Object = instance, LastKind = lastKind });
+
+        if (!ReferenceEquals(instance, previous.Object))
+            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+    }
+
+    /// <inheritdoc/>
+    public void Forget(ObjectInstance removed)
+    {
+        ObjectInstance? selected = _state.Object;
+
+        if (ReferenceEquals(removed, selected))
+        {
+            SelectObject(null);
+        }
+        else if (selected is ObjectGroup group && removed is ItemInstance item && !_isDisposed)
+        {
+            // Only an item leaves a group here. A group that holds a removed object of another kind keeps it; the deletion that removes such an object clears the selection itself.
+            group.Remove(item);
+
+            if (!group.Any())
+                SelectObject(null);
+        }
     }
 
     /// <inheritdoc/>
@@ -77,6 +138,43 @@ public sealed class SelectionService : ISelectionService, IDisposable
         Volatile.Write(ref _state, _state with { LastKind = LastSelectionType.SpatialObject });
     }
 
+    /// <inheritdoc/>
+    public void SelectSectors(SectorSelection selection)
+    {
+        if (_isDisposed)
+            return;
+
+        State previous = _state;
+        LastSelectionType lastKind = selection != SectorSelection.None ? LastSelectionType.Sector : previous.LastKind;
+
+        if (selection == previous.Sectors && lastKind == previous.LastKind)
+            return;
+
+        Volatile.Write(ref _state, previous with { Sectors = selection, LastKind = lastKind });
+
+        if (selection != previous.Sectors)
+            _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, selection));
+    }
+
+    /// <inheritdoc/>
+    public void ClearSectors()
+        => SelectSectors(SectorSelection.None);
+
+    /// <inheritdoc/>
+    public void HighlightSectors(SectorSelection highlight)
+    {
+        if (_isDisposed)
+            return;
+
+        State previous = _state;
+
+        if (highlight == previous.HighlightedSectors)
+            return;
+
+        Volatile.Write(ref _state, previous with { HighlightedSectors = highlight });
+        _messenger.Send(new SectorHighlightChangedMessage(previous.HighlightedSectors, highlight));
+    }
+
     /// <summary>
     /// Ends the service with its level session: from now on it ignores every change and sends nothing, so a late caller that still holds it cannot announce a selection of a level
     /// that is gone.
@@ -84,8 +182,19 @@ public sealed class SelectionService : ISelectionService, IDisposable
     public void Dispose()
         => _isDisposed = true;
 
-    private sealed record State(SectorSelection Selected, SectorSelection Highlighted, LastSelectionType LastKind)
+    // The room that the level keeps as the last selected one when it is still there, else the first room.
+    private static Room? FindStartRoom(Level level)
     {
-        public static State Initial { get; } = new(SectorSelection.None, SectorSelection.None, LastSelectionType.None);
+        int last = level.Settings.LastSelectedRoom;
+
+        if (last >= 0 && last < level.Rooms.Length && level.Rooms[last] is { } lastRoom)
+            return lastRoom;
+
+        return level.Rooms.FirstOrDefault(static room => room is not null);
+    }
+
+    private sealed record State(IReadOnlyList<Room> Rooms, ObjectInstance? Object, SectorSelection Sectors, SectorSelection HighlightedSectors, LastSelectionType LastKind)
+    {
+        public static State Initial { get; } = new(s_noRooms, null, SectorSelection.None, SectorSelection.None, LastSelectionType.None);
     }
 }
