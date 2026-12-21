@@ -6,7 +6,7 @@ using System.Threading;
 using TombLib.LevelData;
 using TombLib.Utils;
 
-namespace TombEditor
+namespace TombEditor.FileWatching
 {
     public class LevelSettingsWatcher : IDisposable
     {
