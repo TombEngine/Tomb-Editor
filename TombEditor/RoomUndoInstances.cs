@@ -28,8 +28,8 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
             Room.AlternateGroup = _group;
             _alternateOpposite.AlternateGroup = _oppositeGroup;
 
-            Parent.Document.RoomPropertiesChange(Room);
-            Parent.Document.RoomPropertiesChange(_alternateOpposite);
+            Parent.Changes.RoomPropertiesChange(Room);
+            Parent.Changes.RoomPropertiesChange(_alternateOpposite);
         };
 
         RedoInstance = () => new AlternateGroupUndoInstance(Parent, Room, _alternateOpposite);
@@ -67,10 +67,10 @@ public class PortalPropertyUndoInstance : EditorUndoRedoInstance
             if (opacityChanged)
             {
                 Room.Rebuild(Parent.ShouldRelight, Parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                Parent.Document.RoomGeometryChange(Room);
+                Parent.Changes.RoomGeometryChange(Room);
             }
 
-            Parent.Document.ObjectChange(_portal, ObjectChangeType.Change);
+            Parent.Changes.ObjectChange(_portal, ObjectChangeType.Change);
         };
 
         RedoInstance = () => new PortalPropertyUndoInstance(Parent, _portal);
@@ -103,8 +103,8 @@ public class RoomNameUndoInstance : EditorUndoRedoInstance
         {
             Room.Name = _name;
 
-            Parent.Document.RoomPropertiesChange(Room);
-            Parent.Document.RoomListChange();
+            Parent.Changes.RoomPropertiesChange(Room);
+            Parent.Changes.RoomListChange();
         };
 
         RedoInstance = () => new RoomNameUndoInstance(Parent, Room);

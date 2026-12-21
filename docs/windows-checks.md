@@ -719,3 +719,25 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the logo (fit and roundAlpha), use the blank, reset; on a TR1X project, add a 4:3 version of the legal screen from
   a 16:9 picture (cropToShape and saveBothAsPng) and see the shape menu of the page list it, then remove it; and
   complete a launcher icon that lacks 32 and 16 pixels.
+
+## Level document per level session
+
+- The level document, the opener of levels and the watcher of the level files as services (NOTES-P35-J1.md, "Check
+  on Windows"): run `EditorForwardingTests` (5 new methods, written on Linux and never run) and
+  `FileWatching/LevelFileWatcherTests`. Run `Characterization/*`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` without
+  regenerating: no golden may change (`NewLevel` keeps `LevelChangedEvent`, `SelectedRoomChangedEvent`,
+  `HasUnsavedChangesChangedEvent True`, `RoomListChangedEvent`, `ResetCameraEvent`, the four `Loaded*ChangedEvent`,
+  `LevelFileNameChangedEvent`, `HasUnsavedChangesChangedEvent False` in that order). Run `Undo/*` (in particular
+  `LevelSettingsUndoTests`, `ResourceUndoTests`, `EventSetUndoTests`), `RoomStructureUndo/*`, `Composition/*` (the
+  Debug container builds `LevelDocument`, `LevelFileWatcher` and `EditorUndoManager` with `ValidateOnBuild`;
+  `LevelFileCommandTests`), `BatchBuild/*`, `Surfaces/*` and `Agent/*`.
+- By hand: the title bar shows the asterisk after an edit and loses it after a save; New, Open and Import of a level
+  clear it, and the room list, the texture panel, the item browser and the 3D view show the new level. Level settings:
+  add and remove a wad, a texture and imported geometry (an object of the removed geometry loses its model and the
+  view redraws it), change the game version and the light quality with the high-quality light preview on; undo and
+  redo each. With "Reload resources automatically when changed" on, change a texture, a wad and an imported geometry
+  file on disk: the editor loads them again; turn the option off and on in the options and change a file again (it is
+  watched again at once); open another level and change a file of the old one (nothing happens). Undo a geometry
+  change and a room structure change: the 3D view pauses and draws again. Move a room up with the step height option
+  on and off in a TR4 and a TombEngine level.

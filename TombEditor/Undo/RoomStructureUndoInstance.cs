@@ -140,10 +140,10 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     private void Restore()
     {
-        var document = Parent.Document;
+        var changes = Parent.Changes;
         var level = Parent.Level;
 
-        document.SuspendRendering();
+        Parent.SuspendRendering();
 
         try
         {
@@ -156,14 +156,14 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
             Parallel.ForEach(rooms, room => room.Rebuild(relight: false));
 
-            RaiseObjectEvents(document, objectsBefore, objectsAfter);
-            document.RoomListChange();
+            RaiseObjectEvents(changes, objectsBefore, objectsAfter);
+            changes.RoomListChange();
 
             foreach (var room in rooms)
             {
-                document.RoomGeometryChange(room);
-                document.RoomPropertiesChange(room);
-                document.RoomSectorPropertiesChange(room);
+                changes.RoomGeometryChange(room);
+                changes.RoomPropertiesChange(room);
+                changes.RoomSectorPropertiesChange(room);
             }
 
             RestoreSelection(level, Parent.Selection);
@@ -171,7 +171,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         }
         finally
         {
-            document.ResumeRendering();
+            Parent.ResumeRendering();
         }
     }
 
@@ -194,20 +194,20 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     // Lets the object list and other views see what disappeared, appeared or moved to another room.
     private static void RaiseObjectEvents(
-        ILevelDocument document,
+        IEditorChanges changes,
         Dictionary<ObjectInstance, Room> before,
         Dictionary<ObjectInstance, Room> after)
     {
         foreach (var (instance, room) in before)
         {
             if (!after.TryGetValue(instance, out var restoredRoom) || restoredRoom != room)
-                document.ObjectChange(instance, ObjectChangeType.Remove, room);
+                changes.ObjectChange(instance, ObjectChangeType.Remove, room);
         }
 
         foreach (var (instance, room) in after)
         {
             if (!before.TryGetValue(instance, out var previousRoom) || previousRoom != room)
-                document.ObjectChange(instance, ObjectChangeType.Add, room);
+                changes.ObjectChange(instance, ObjectChangeType.Add, room);
         }
     }
 

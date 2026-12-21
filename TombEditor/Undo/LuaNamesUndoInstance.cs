@@ -92,6 +92,6 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         for (int index = 0; index < _objects.Count; index++)
             _objects[index].LuaName = _undoneNames[index];
 
-        Parent.Document.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
     }
 }

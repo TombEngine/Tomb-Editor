@@ -12,8 +12,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Composition;
+using TombEditor.Documents;
 using TombEditor.Features.FlybyTimeline.Preview;
-using TombEditor.FileWatching;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Services;
@@ -63,7 +63,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ILevelDocument, ISelection, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -84,51 +84,6 @@ namespace TombEditor
         {
             public Level Previous { get; internal set; }
             public Level Current { get; internal set; }
-        }
-
-        public Level Level
-        {
-            get { return _sessions.Current?.Level; }
-            set
-            {
-                if (value == Level)
-                    return;
-
-                // Validate level
-                int roomCount = value.Rooms.Count(room => room != null);
-                if (roomCount <= 0)
-                    value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
-                                              Level.Settings.DefaultAmbientLight, "Room 0");
-
-                // End the action under way before the session changes, so the subscribers of the action still see the old level. The action belongs to the program's mode
-                // service, which outlives the level, so it is ended here.
-                _levelSettingsWatcher?.StopReloading();
-                _modes.SetAction(null);
-
-                // The new level gets a session of its own, whose state (the selection, the picks and the undo history) starts clean with the room that the level opens with,
-                // and the session of the old level ends with its history. The bridge raises the legacy events of the picks, the object and the history that changed with the
-                // session; the one of the rooms follows the event of the level, because views rebuild their room lists on that event first.
-                var previousLevel = Level;
-                var previousRooms = SelectedRooms;
-                _sessions.Open(value);
-
-                EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = previousLevel, Current = value });
-                RaiseRoomSelectionEvent(previousRooms, SelectedRooms);
-                RoomListChange();
-                ResetCamera(true);
-                LoadedWadsChange(false);
-                LoadedSoundsCatalogsChange(false);
-                LoadedTexturesChange(null, false);
-                LoadedImportedGeometriesChange(false);
-                LevelFileNameChange();
-
-                // Start watching for file changes
-                _levelSettingsWatcher?.WatchLevelSettings(value.Settings);
-                _levelSettingsWatcher?.RestartReloading();
-
-                // Reset unsaved changes flag (needed to be last cause certain events override it)
-                HasUnsavedChanges = false;
-            }
         }
 
         public class StepHeightChangedEvent : IEditorEvent
@@ -257,20 +212,6 @@ namespace TombEditor
         {
             public bool Previous { get; internal set; }
             public bool Current { get; internal set; }
-        }
-
-        private bool _hasUnsavedChanges;
-        public bool HasUnsavedChanges
-        {
-            get { return _hasUnsavedChanges; }
-            set
-            {
-                if (value == _hasUnsavedChanges)
-                    return;
-                var previous = _hasUnsavedChanges;
-                _hasUnsavedChanges = value;
-                RaiseEvent(new HasUnsavedChangesChangedEvent { Previous = previous, Current = value });
-            }
         }
 
         // This is invoked if the loaded wads changed for the level.
@@ -742,97 +683,12 @@ namespace TombEditor
             SelectedObject = objectInstance;
         }
 
-        // Call this methode to easily change the settings of the level.
-        // All required update methods will be invoked automatically.
-        public void UpdateLevelSettings(LevelSettings newSettings)
-        {
-            if (Level == null || newSettings == null)
-                return;
-
-            // Determine what will change when the new settings are applied
-            // This has to be done now, because the old state will be lost after the new settings are applied
-            bool importedGeometryChanged = !newSettings.ImportedGeometries.SequenceEqual(Level.Settings.ImportedGeometries);
-            bool texturesChanged = !newSettings.Textures.SequenceEqual(Level.Settings.Textures);
-            bool wadsChanged = !newSettings.Wads.SequenceEqual(Level.Settings.Wads);
-            bool soundsChanged = !newSettings.SoundCatalogs.SequenceEqual(Level.Settings.SoundCatalogs);
-            bool animatedTexturesChanged = !newSettings.AnimatedTextureSets.SequenceEqual(Level.Settings.AnimatedTextureSets);
-            bool mergedStaticsChanged = !newSettings.AutoStaticMeshMerges.SequenceEqual(Level.Settings.AutoStaticMeshMerges);
-            bool levelFilenameChanged = newSettings.MakeAbsolute(newSettings.LevelFilePath) != Level.Settings.MakeAbsolute(Level.Settings.LevelFilePath);
-            bool gameVersionChanged = newSettings.GameVersion != Level.Settings.GameVersion ||
-                                      newSettings.GameEnableExtraBlendingModes != Level.Settings.GameEnableExtraBlendingModes ||
-                                      newSettings.GameEnableExtraReverbPresets != Level.Settings.GameEnableExtraReverbPresets;
-            bool lightQualityChanged = newSettings.DefaultLightQuality != Level.Settings.DefaultLightQuality ||
-                                       newSettings.OverrideIndividualLightQualitySettings != Level.Settings.OverrideIndividualLightQualitySettings;
-
-            // Update the current settings
-            var previousSettings = Level.Settings;
-
-            Level.ApplyNewLevelSettings(newSettings, instance => ObjectChange(instance, ObjectChangeType.Change));
-
-            // Update state
-            if (importedGeometryChanged)
-                LoadedImportedGeometriesChange(false);
-
-            if (texturesChanged)
-                LoadedTexturesChange(null, false);
-
-            if (wadsChanged)
-                LoadedWadsChange(false);
-
-            if (soundsChanged)
-                LoadedSoundsCatalogsChange(false);
-
-            if (animatedTexturesChanged)
-                AnimatedTexturesChange();
-
-            if (mergedStaticsChanged)
-                MergedStaticsChange();
-
-            if (levelFilenameChanged)
-                LevelFileNameChange();
-
-            if (gameVersionChanged)
-                GameVersionChange();
-
-            if (lightQualityChanged && Settings.Get(ViewportSettings.HighQualityLightPreview))
-                UpdateRoomsLighting(Level.ExistingRooms);
-
-            _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
-
-            HasUnsavedChanges = true;
-
-            // Last, so that tools that react to it see the state that the events above announced.
-            if (!ReferenceEquals(previousSettings, Level.Settings))
-                RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = Level.Settings });
-        }
-
-        // The watcher of the files of the level, which the settings switch on and off
-        private LevelSettingsWatcher _levelSettingsWatcher;
-
         private void Editor_EditorEventRaised(IEditorEvent obj)
         {
-            // Apply the settings to the timers and the watchers of the editor
+            // Apply the settings to the timer of the autosave
             if (obj is ConfigurationChangedEvent)
             {
                 _autoSave.ApplySettings();
-
-                bool reloadFiles = Settings.Get(GeneralSettings.ReloadFilesAutomaticallyWhenChanged);
-
-                if (reloadFiles != (_levelSettingsWatcher != null))
-                    if (reloadFiles)
-                    {
-                        _levelSettingsWatcher = new LevelSettingsWatcher(
-                            (sender, e) => LoadedTexturesChange(null, false),
-                            (sender, e) => LoadedWadsChange(false),
-                            (sender, e) => LoadedSoundsCatalogsChange(false),
-                            (sender, e) => LoadedImportedGeometriesChange(true),
-                            SynchronizationContext);
-                    }
-                    else
-                    {
-                        _levelSettingsWatcher?.Dispose();
-                        _levelSettingsWatcher = null;
-                    }
 
                 // The tool of the geometry mode, or of the texturing modes for every other mode.
                 _modes.RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
@@ -895,7 +751,7 @@ namespace TombEditor
             // Update unsaved changes state
             if (obj is IEditorEventCausesUnsavedChanges)
             {
-                HasUnsavedChanges = true;
+                _document?.MarkChanged();
                 _autoSave.LevelChanged();
             }
 
@@ -908,7 +764,7 @@ namespace TombEditor
 
             // Update level settings watcher
             if (obj is IUpdateLevelSettingsFileWatcher && ((IUpdateLevelSettingsFileWatcher)obj).UpdateLevelSettingsFileWatcher)
-                _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
+                _files?.Watch();
         }
 
         private void UpdateLevelStatistics(bool onlyRoom, bool resetCompilationStats = false, bool force = false)
@@ -1088,11 +944,12 @@ namespace TombEditor
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
-        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, the notifications post the messages for the user
-        // on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D view; the camera requests and the shell
-        // commands reach the 3D view and the main window that attached themselves. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
-        // container of its own, to which no view attaches.
+        // The level session host holds the level and the state of the level, and the opener makes a level the open one; the messenger carries the changes of that state, the
+        // notifications post the messages for the user on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D
+        // view; the camera requests and the shell commands reach the 3D view and the main window that attached themselves. The program passes the ones of its container, and an
+        // editor made without them (tests, tools) makes a small container of its own, to which no view attaches.
         private readonly ILevelSessionHost _sessions;
+        private readonly ILevelOpener _opener;
         private readonly IMessenger _messenger;
         private readonly INotificationService _notifications;
         private readonly IModeService _modes;
@@ -1112,6 +969,7 @@ namespace TombEditor
             Editor.Instance = this;
             SynchronizationContext = synchronizationContext;
             _sessions = services.Sessions;
+            _opener = services.Opener;
             _messenger = services.Messenger;
             _notifications = services.Notifications;
             _modes = services.Modes;
@@ -1137,7 +995,9 @@ namespace TombEditor
         public void Dispose()
         {
             _autoSave.Dispose();
-            _levelSettingsWatcher?.Dispose();
+
+            // The watcher of the level files ends with the editor too: the small container of an editor made without services never ends its session.
+            _files?.Dispose();
             _messenger.UnregisterAll(this);
         }
 
@@ -1158,12 +1018,5 @@ namespace TombEditor
         }
 
         public static Editor Instance;
-
-        public bool IsPreciseGeometryAllowed
-            => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
-
-        public int IncrementReference => IsPreciseGeometryAllowed ? Settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
-
-        public bool ShouldRelight => _modes.ShouldRelight();
     }
 }

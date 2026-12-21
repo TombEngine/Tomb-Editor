@@ -6,11 +6,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.FileWatching;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Undo;
 using TombEditor.Viewport;
@@ -23,14 +26,16 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks and the undo history), and the notifications, the
-// mode and tool and the state of the 3D view of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The members
-// here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
-// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
-// other way, so no change comes back as an echo. A request made through the editor is also raised as its legacy event, for the subscribers that still hear it there; a request
-// made on its service is not.
+// The state and the notices that moved out of the editor into services: the ones of the level session (the level document, the watcher of the level files, the selection, the
+// picks and the undo history), and the opener of levels, the notifications, the mode and tool and the state of the 3D view of the program; and the requests to the 3D view and
+// the main window, which the views carry out through request services. The members here forward to the service (of the current session, for the state of a level) for the
+// callers that still reach it through the editor, and the messages of the services are raised again as the events of EditorEventRaised for the subscribers that listen there.
+// A message type is only ever raised from the messenger to the events here, never the other way, so no change comes back as an echo. A request made through the editor is also
+// raised as its legacy event, for the subscribers that still hear it there; a request made on its service is not.
 public partial class Editor
 {
+    private ILevelDocument? _document;
+    private LevelFileWatcher? _files;
     private ISelectionService? _selection;
     private IPickService? _picks;
     private EditorUndoManager? _undo;
@@ -58,6 +63,40 @@ public partial class Editor
     // The members of the selected rooms and object, of the picks and of the undo history are not annotated, as the editor's own members are not, so that their callers get no new nullable
     // warnings; the services that they forward to state which values may be null.
 #nullable disable annotations
+
+    /// <summary>
+    /// Gets the level of the current level session, or <see langword="null"/> before the first level; setting another level makes it the open level (<see cref="ILevelOpener.Open"/>),
+    /// which raises the legacy events of a new level.
+    /// </summary>
+    public Level Level
+    {
+        get => _sessions.Current?.Level;
+        set => _opener.Open(value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether the level has changes that were not saved (<see cref="ILevelDocument.HasUnsavedChanges"/> of the current level session); setting it marks the level as
+    /// changed (<see cref="ILevelDocument.MarkChanged"/>) or as saved (<see cref="ILevelDocument.MarkSaved"/>).
+    /// </summary>
+    public bool HasUnsavedChanges
+    {
+        get => _document?.HasUnsavedChanges ?? false;
+        set
+        {
+            if (value)
+                Document.MarkChanged();
+            else
+                Document.MarkSaved();
+        }
+    }
+
+    /// <summary>Applies new settings to the level (<see cref="ILevelDocument.UpdateLevelSettings"/> of the current level session); nothing happens before the first level.</summary>
+    /// <param name="newSettings">The settings, or <see langword="null"/> to apply nothing.</param>
+    public void UpdateLevelSettings(LevelSettings newSettings)
+    {
+        if (newSettings is not null)
+            _document?.UpdateLevelSettings(newSettings);
+    }
 
     /// <summary>
     /// Gets or sets the selected rooms of the current level session (<see cref="ISelectionService.Rooms"/>), the selected room first. Another list also selects no sectors.
@@ -153,6 +192,18 @@ public partial class Editor
         => _undo;
 
 #nullable enable annotations
+
+    /// <summary>Gets a value that tells whether the step height of the settings applies to the level (<see cref="ILevelDocument.IsPreciseGeometryAllowed"/> of the current level session).</summary>
+    public bool IsPreciseGeometryAllowed
+        => Document.IsPreciseGeometryAllowed;
+
+    /// <summary>Gets the height of one step of a move, a raise or a lower, in level units (<see cref="ILevelDocument.IncrementReference"/> of the current level session).</summary>
+    public int IncrementReference
+        => Document.IncrementReference;
+
+    /// <summary>Gets a value that tells whether a change of a room asks for its lighting to be computed at once: the lighting mode (<see cref="ModeServiceExtensions.ShouldRelight"/>).</summary>
+    public bool ShouldRelight
+        => _modes.ShouldRelight();
 
     /// <summary>Gets or sets the mode of the editor (<see cref="IModeService.Mode"/>); another mode runs the reactions of <see cref="IModeService.SwitchMode"/>.</summary>
     public EditorMode Mode
@@ -284,17 +335,11 @@ public partial class Editor
 
     /// <summary>Raises <see cref="SuspendRenderingEvent"/>, then stops drawing the 3D view while its geometry is rebuilt (<see cref="IShellCommands.SuspendRendering"/>).</summary>
     public void SuspendRendering()
-    {
-        RaiseEvent(new SuspendRenderingEvent());
-        _shell.SuspendRendering();
-    }
+        => _shell.SuspendRendering(this);
 
     /// <summary>Raises <see cref="ResumeRenderingEvent"/>, then draws the 3D view again (<see cref="IShellCommands.ResumeRendering"/>).</summary>
     public void ResumeRendering()
-    {
-        RaiseEvent(new ResumeRenderingEvent());
-        _shell.ResumeRendering();
-    }
+        => _shell.ResumeRendering(this);
 
     /// <summary>Shows a texture area in the texture panel and brings the panel forward (<see cref="IShellCommands.ShowTexture"/>).</summary>
     /// <param name="texture">The texture area.</param>
@@ -333,6 +378,9 @@ public partial class Editor
     public bool SelectedRoomsContains(Room room)
         => SelectedRooms.Contains(room);
 
+    private ILevelDocument Document
+        => _document ?? throw new InvalidOperationException("The editor has no level yet.");
+
     private ISelectionService Selection
         => _selection ?? throw new InvalidOperationException("The editor has no level yet.");
 
@@ -352,6 +400,18 @@ public partial class Editor
     private void RegisterServiceMessages()
     {
         _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message) => editor.TakeSession(message.Current));
+
+        _messenger.Register<Editor, LevelOpenedMessage>(this, static (editor, message) => editor.RaiseLevelOpenedEvents(message));
+
+        _messenger.Register<Editor, UnsavedChangesChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new HasUnsavedChangesChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, LevelSettingsAppliedMessage>(this, static (editor, message) => editor.RaiseLevelSettingsAppliedEvents(message));
+
+        _messenger.Register<Editor, LevelSettingsReplacedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new LevelSettingsReplacedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, LevelFileReloadedMessage>(this, static (editor, message) => editor.RaiseLevelFileReloadedEvent(message.Kind));
 
         _messenger.Register<Editor, RoomSelectionChangedMessage>(this, static (editor, message) => editor.RaiseRoomSelectionEvent(message.Previous, message.Current));
 
@@ -406,8 +466,9 @@ public partial class Editor
     }
 
     // Binds the forwarders to the services of the session, and raises the legacy events of the object and the picks that differ from those of the previous session, and then the
-    // one of the undo history of the new session, as the editor did when it reset them for a new level. The rooms are announced by the level setter, after the event of the
-    // level. The undo history restores through the level document of the editor, which the editor binds to the session before the history is made.
+    // one of the undo history of the new session, as the editor did when it reset them for a new level. The level and the rooms are announced when the level was opened, after the
+    // previous session ended. The watcher of the level files starts to watch the files of the new level. The undo history announces what it restored through the change notices of
+    // the editor, which the editor binds to the session before the history is made.
     private void TakeSession(LevelSession session)
     {
         ISelectionService? previousSelection = _selection;
@@ -415,8 +476,10 @@ public partial class Editor
         var selection = session.Services.GetRequiredService<ISelectionService>();
         var picks = session.Services.GetRequiredService<IPickService>();
 
-        session.Services.GetRequiredService<LevelDocumentSlot>().Bind(this);
+        session.Services.GetRequiredService<EditorChangesSlot>().Bind(this);
 
+        _document = session.Services.GetRequiredService<ILevelDocument>();
+        _files = session.Services.GetRequiredService<LevelFileWatcher>();
         _selection = selection;
         _picks = picks;
         _undo = session.Services.GetRequiredService<EditorUndoManager>();
@@ -438,6 +501,79 @@ public partial class Editor
 
         // The history of the new level is empty, as the clear of the history of the old level left it.
         RaiseUndoStackEvent(_undo.CreateStackMessage());
+    }
+
+    // Raises the legacy events of a new level in their order: the level (raised at once, not through the synchronization context), the selected room, the room list, the camera
+    // that frames the new room, the resource lists and the file name. Views rebuild their room lists on the event of the level, before they hear of the selected room. The
+    // opener marks the document of the new level as saved after them.
+    private void RaiseLevelOpenedEvents(LevelOpenedMessage message)
+    {
+        EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = message.PreviousLevel, Current = message.Session.Level });
+        RaiseRoomSelectionEvent(message.PreviousRooms, SelectedRooms);
+        RoomListChange();
+        ResetCamera(true);
+        LoadedWadsChange(false);
+        LoadedSoundsCatalogsChange(false);
+        LoadedTexturesChange(null, false);
+        LoadedImportedGeometriesChange(false);
+        LevelFileNameChange();
+    }
+
+    // Raises the legacy events of what an apply of level settings changed, in their order: the objects that the apply changed, then the resource lists, the animated textures,
+    // the merged statics, the file name and the game version. A change of the light quality relights the rooms when the light preview is of high quality.
+    private void RaiseLevelSettingsAppliedEvents(LevelSettingsAppliedMessage message)
+    {
+        LevelSettingsChanges changes = message.Changes;
+
+        foreach (ObjectInstance instance in message.ChangedObjects)
+            ObjectChange(instance, ObjectChangeType.Change);
+
+        if (changes.ImportedGeometries)
+            LoadedImportedGeometriesChange(false);
+
+        if (changes.Textures)
+            LoadedTexturesChange(null, false);
+
+        if (changes.Wads)
+            LoadedWadsChange(false);
+
+        if (changes.SoundCatalogs)
+            LoadedSoundsCatalogsChange(false);
+
+        if (changes.AnimatedTextures)
+            AnimatedTexturesChange();
+
+        if (changes.MergedStatics)
+            MergedStaticsChange();
+
+        if (changes.LevelFile)
+            LevelFileNameChange();
+
+        if (changes.GameVersion)
+            GameVersionChange();
+
+        if (changes.LightQuality && Settings.Get(ViewportSettings.HighQualityLightPreview) && Level is { } level)
+            UpdateRoomsLighting(level.ExistingRooms);
+    }
+
+    // Raises the legacy event of a reloaded file of the level. A reload of imported geometry also makes the watcher follow the files of the level again, as its textures may differ.
+    private void RaiseLevelFileReloadedEvent(LevelFileKind kind)
+    {
+        switch (kind)
+        {
+            case LevelFileKind.Texture:
+                LoadedTexturesChange(null, false);
+                break;
+            case LevelFileKind.Wad:
+                LoadedWadsChange(false);
+                break;
+            case LevelFileKind.SoundCatalog:
+                LoadedSoundsCatalogsChange(false);
+                break;
+            case LevelFileKind.ImportedGeometry:
+                LoadedImportedGeometriesChange(true);
+                break;
+        }
     }
 
     private void RaiseUndoStackEvent(UndoStackChangedMessage stack)
