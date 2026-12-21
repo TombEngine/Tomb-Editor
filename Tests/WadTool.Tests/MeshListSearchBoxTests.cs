@@ -25,7 +25,7 @@ public class MeshListSearchBoxTests
 
             Binding? text = BindingOperations.GetBinding(search, TextBox.TextProperty);
 
-            Assert.AreEqual("SearchText", text?.Path.Path);
+            Assert.AreEqual("Tree.SearchText", text?.Path.Path);
             Assert.AreEqual(UpdateSourceTrigger.PropertyChanged, text?.UpdateSourceTrigger);
         });
 }

@@ -45,6 +45,10 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
     private const int MaxWatcherRestarts = 5;
     private const long WatcherRestartWindowMilliseconds = 5 * 60 * 1000;
 
+    // A file that is in use when a change of it is noticed is tried again for a few seconds: what holds it may be done without another notice.
+    private const int MaxWatchedReads = 25;
+    private static readonly TimeSpan s_watchedReadInterval = TimeSpan.FromMilliseconds(200);
+
     private static readonly JsonSerializerOptions s_serializerOptions = new()
     {
         WriteIndented = true,
@@ -130,12 +134,17 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
 
     /// <summary>
     /// Reads the file again when it can be read now, as <see cref="Reload"/> does. A file that is in use for a moment (another process is replacing it) changes nothing,
-    /// instead of turning every tool off until the next read; the write that holds it raises another event of the watcher.
+    /// instead of turning every tool off until the next read.
     /// </summary>
-    public void ReloadIfReadable()
+    /// <returns>Whether the file could be read.</returns>
+    public bool ReloadIfReadable()
     {
-        if (TryReadDocument(out _))
-            Reload();
+        if (!TryReadDocument(out _))
+            return false;
+
+        Reload();
+
+        return true;
     }
 
     /// <summary>
@@ -391,17 +400,24 @@ public sealed partial class SuiteAgentSettingsStore : IDisposable
             _ = Task.Run(ReloadFromWatcher);
     }
 
-    private void ReloadFromWatcher()
+    // A change that comes while the file is tried again starts a read of its own, so the older one may stop at any time.
+    private async Task ReloadFromWatcher()
     {
         _ = Interlocked.Exchange(ref _reloadPending, 0);
 
-        lock (_gate)
+        for (int read = 1; read <= MaxWatchedReads; read++)
         {
-            if (_isDisposed)
-                return;
-        }
+            lock (_gate)
+            {
+                if (_isDisposed)
+                    return;
+            }
 
-        ReloadIfReadable();
+            if (ReloadIfReadable())
+                return;
+
+            await Task.Delay(s_watchedReadInterval).ConfigureAwait(false);
+        }
     }
 
     // A buffer overflow or a removed folder ends the watching silently: it is logged, the watcher is made again, and the file is read once, because the events in between are lost.

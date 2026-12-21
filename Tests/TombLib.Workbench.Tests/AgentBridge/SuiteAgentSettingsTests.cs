@@ -47,6 +47,39 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
+    public async Task AChangeWhoseFileIsStillInUseWhenItIsNoticed_IsReadOnceTheFileIsFree()
+    {
+        using var store = Open();
+        using var watching = Open();
+
+        Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = true }).IsSaved);
+
+        string on = await File.ReadAllTextAsync(FilePath);
+
+        Assert.IsTrue(store.Update(AgentTools.WadToolId, static current => current with { Enabled = false }).IsSaved);
+        watching.Reload();
+        Assert.IsFalse(watching.Get(AgentTools.WadToolId).Enabled);
+
+        var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        watching.Changed += (_, _) => read.TrySetResult();
+        watching.StartWatching();
+
+        // The file is written and then held, as a program that checks new files holds it: the notice of the write finds it in use, and no other notice follows.
+        using (var file = new FileStream(FilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await file.WriteAsync(System.Text.Encoding.UTF8.GetBytes(on));
+            await file.FlushAsync();
+            await Task.Delay(400);
+            Assert.IsFalse(read.Task.IsCompleted, "The file cannot be read yet.");
+        }
+
+        await read.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.IsTrue(watching.Get(AgentTools.WadToolId).Enabled);
+    }
+
+    [TestMethod]
     public void TheSwitchIsReadFresh_AndOnlyAClearOnIsOn()
     {
         using var store = Open();

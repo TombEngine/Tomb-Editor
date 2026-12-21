@@ -300,8 +300,15 @@ public class WadToolAgentSwitchTests
             host.AgentSettings.StartWatching();
             controller.Start();
 
+            // The change is the only one of the test, so the event says that the watcher read it.
+            var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            host.AgentSettings.Changed += (_, _) => read.TrySetResult();
             _ = other.Update(AgentTools.SoundToolId, static current => current with { Enabled = true, Mode = AgentMode.FullControl });
-            Pump(Task.Delay(1500));
+            Pump(read.Task);
+
+            // The controller hears the same change; whatever it does about it is on its way by then and is given time to show.
+            Pump(Task.Delay(300));
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The file still says on for WadTool.");
             Assert.AreEqual(AgentMode.FullControl, host.AgentSettings.Get(AgentTools.SoundToolId).Mode, "The watcher read the change of the other tool.");
