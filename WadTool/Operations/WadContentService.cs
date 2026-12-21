@@ -10,6 +10,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.AgentBridge;
+using WadTool.Documents;
 using WadTool.History;
 using WadTool.Sessions;
 
@@ -32,17 +33,16 @@ namespace WadTool.Operations;
 /// </remarks>
 public sealed class WadContentService
 {
-    private readonly WadToolClass _tool;
     private readonly IWadWorkspace _workspace;
     private readonly Configuration _configuration;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentService"/> class.</summary>
-    /// <param name="tool">The tool object whose wads the operations read and change.</param>
-    /// <param name="workspace">The open wads; the undo history of the session of the destination records every change.</param>
+    /// <param name="workspace">
+    /// The open wads that the operations read and change; the undo history of the session of the destination records every change, and its document state is told of it.
+    /// </param>
     /// <param name="configuration">The configuration, which gives the presets that were used last and the rules of a copy and of the state changes.</param>
-    public WadContentService(WadToolClass tool, IWadWorkspace workspace, Configuration configuration)
+    public WadContentService(IWadWorkspace workspace, Configuration configuration)
     {
-        _tool = tool;
         _workspace = workspace;
         _configuration = configuration;
     }
@@ -52,7 +52,7 @@ public sealed class WadContentService
     /// <returns>The wad.</returns>
     /// <exception cref="InvalidOperationException">The wad is not open.</exception>
     public Wad2 RequireWad(WadArea area)
-        => _tool.GetWad(area) ?? throw new InvalidOperationException(area == WadArea.Source ? "No source wad is open." : "No destination wad is open.");
+        => _workspace.Get(area)?.Wad ?? throw new InvalidOperationException(area == WadArea.Source ? "No source wad is open." : "No destination wad is open.");
 
     /// <summary>Gets an object of an open wad.</summary>
     /// <param name="area">The wad.</param>
@@ -313,7 +313,7 @@ public sealed class WadContentService
                 int changed = WadObjectEdits.ReplaceTexture(wadObject, texture, replacement);
 
                 if (changed > 0)
-                    _tool.WadChanged(WadArea.Destination);
+                    DestinationDocument.NotifyChanged();
 
                 return changed;
             },
@@ -596,9 +596,15 @@ public sealed class WadContentService
         return true;
     }
 
-    // Every change checks that the destination is open before it begins, so its history is there.
+    // Every change checks that the destination is open before it begins, so its history and its document state are there.
+    private WadSession Destination
+        => _workspace.Destination ?? throw new InvalidOperationException("No destination wad is open.");
+
     private WadHistory DestinationHistory
-        => WadHistory.Of(_workspace.Destination ?? throw new InvalidOperationException("No destination wad is open."));
+        => WadHistory.Of(Destination);
+
+    private WadDocumentState DestinationDocument
+        => WadDocumentState.Of(Destination);
 
     private void Record(string step, Action change)
         => Record(step, () =>
@@ -613,7 +619,7 @@ public sealed class WadContentService
         {
             T result = change();
 
-            _tool.WadChanged(WadArea.Destination);
+            DestinationDocument.NotifyChanged();
 
             return result;
         });

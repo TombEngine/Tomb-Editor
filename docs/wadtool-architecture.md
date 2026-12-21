@@ -313,10 +313,10 @@ boundary where nothing begins or ends; B pays now for a list of documents that t
 |---|---|---|
 | `Configuration`, `Settings` | `Configuration` and `WadToolSettingsSession` by constructor | app |
 | `DestinationWad`, `SourceWad`, `GetWad` | `IWadWorkspace` slots; code inside a session takes its `WadSession` | app / wad |
-| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project) | app |
+| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project); the one loader, which `WadActions.LoadReferenceLevel` calls after its file dialog | app |
 | `MainSelection` | the workspace (repaired by `Open` and `Close`) | app |
-| `Get/SetSelectedObjects` | `IWadTreeSelection` | wad |
-| `HasUnsavedChanges`, `ToggleUnsavedChanges`, `WadChanged` | the wad session's document state beside its history; `WadChangedMessage(Session)` | wad |
+| `Get/SetSelectedObjects` | `WadTreeSelection`, a service of the wad session (`WadTreeSelection.Of(session)`); `TreeSelectionChangedMessage` | wad |
+| `HasUnsavedChanges`, `ToggleUnsavedChanges`, `WadChanged` | `WadDocumentState`, the wad session's document state beside its history (`WadDocumentState.Of(session)`); `WadChangedMessage(Session)`, `UnsavedChangesMarkedMessage` | wad |
 | `SendMessage` | cores throw or return; the interactive layer reports to the notifications of its window (main window: app; editor: its session) | app / editor |
 | `EditorEventRaised`, 23 event types | messages on the app messenger (workspace, wads), messages on the editor's messenger (editor state), plain events of a control (a panel telling its view model what was picked) | |
 | `UndoManager` | one stack per editor session | editor |
@@ -388,7 +388,7 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 | WT-GOD-0 (done) | Guards: the shared scans to `Tests/Shared` (own commit), the WadTool ratchets of 4.6, scope validation and `DisposeAtExit` in `Program`; delete the dead members and the test-only `WadActions` methods, moving their characterization onto the live path (`WadToolShell`, `WadObjectOperations`) | none |
 | WT-GOD-1 (done) | Sessions: `WadTool.Core` (net10.0, no WPF) with `WadSession`, `IWadWorkspace`, `WadSessionChangedMessage`, the messenger; `SessionSlot<T>` in `TombLib.Workbench` with Tomb Editor's slot on it (own commit); the tool object's wad setters forward to `Open`; `WadHistory` per wad session (its clearing on replace goes); the Linux tests of 4.4 for wad sessions | 0 |
 | WT-GOD-2 (done) | Fan-out, beside 1: configuration and settings by constructor (119 uses); the notification service and the reporting of cores (41 uses), messages shown only by the window that posted them | 0 |
-| WT-GOD-3 | Wad state: document state and `WadChangedMessage`, tree selection, the main selection read from the workspace (which holds it and sends `MainSelectionChangedMessage`), `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
+| WT-GOD-3 (done) | Wad state: document state and `WadChangedMessage`, tree selection, the main selection read from the workspace (which holds it and sends `MainSelectionChangedMessage`), `IReferenceLevelService`; `IWadDocument`/`IWadSelection` over them; the hub subscribers move to messages (`WadToolCommandContributor`, `WadToolShell`, `MainWindow`, `WadToolStartup`, `WadHistory.RunUnrecorded`) | 1, 2 |
 | WT-GOD-4 | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
 | WT-GOD-5 | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
 | WT-GOD-6 | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor's partials where a partial is a separate responsibility | 5 |

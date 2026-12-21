@@ -195,7 +195,7 @@ public class WadToolUndoTests
             string before = WadTextDump.Dump(tool.DestinationWad);
 
             // Copy from the source wad: no slot is taken, so nothing is asked.
-            tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(41), new WadStaticId(7)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(41), new WadStaticId(7)]);
             Run(host, WadToolCommandIds.ObjectCopyFromSource);
 
             Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(41)));
@@ -205,7 +205,7 @@ public class WadToolUndoTests
             Assert.AreEqual("Copy selected source objects", host.History.NextUndoDescription);
 
             // Delete the objects that are selected in the destination tree, after the confirmation.
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(41)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(41)]);
             Run(host, WadToolCommandIds.ObjectDelete);
 
             Assert.IsFalse(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(41)));

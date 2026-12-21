@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
 using System;
@@ -9,6 +10,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.Commands;
+using WadTool.Services;
 
 namespace WadTool.Tests;
 
@@ -46,7 +48,7 @@ public class WadToolActionTests
                     if (withWad)
                     {
                         host.Tool.DestinationWad = WadFixture.Create();
-                        host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+                        host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
                     }
 
                     host.Notifications.Posted += _ => toasts++;
@@ -126,7 +128,7 @@ public class WadToolActionTests
 
             tool.DestinationWad = WadFixture.Create();
             tool.ToggleUnsavedChanges(false);
-            tool.SetSelectedObjects(WadArea.Destination, [new WadStaticId(5)]);
+            host.SelectInTree(WadArea.Destination, [new WadStaticId(5)]);
 
             foreach (string id in new[] { WadToolCommandIds.LightingToVertexColors, WadToolCommandIds.LightingToNormals, WadToolCommandIds.UvToTiled, WadToolCommandIds.UvToUvMapped, WadToolCommandIds.TexturesConsolidate })
             {
@@ -290,7 +292,7 @@ public class WadToolActionTests
             using var host = new WadToolTestHost();
             var tool = host.Tool;
 
-            tool.ReferenceLevel = Level.CreateSimpleLevel();
+            host.Provider.GetRequiredService<ReferenceLevelService>().Replace(Level.CreateSimpleLevel());
             host.Session.Configuration.Tool_ReferenceProject = @"C:\Levels\reference.prj2";
             host.Session.AddRecentFile(@"C:\Wads\a.wad2");
             host.Dialogs.Strict = true;

@@ -500,7 +500,7 @@ public class WadToolAgentSwitchTests
             host.Tool.DestinationWad = wad;
             host.Tool.SourceWad = source;
             host.Tool.ToggleUnsavedChanges(false);
-            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(37)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(37)]);
             host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             host.Dialogs.OnAsked = request =>
             {

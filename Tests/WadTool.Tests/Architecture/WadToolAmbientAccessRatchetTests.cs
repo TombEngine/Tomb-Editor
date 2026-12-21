@@ -24,8 +24,8 @@ public sealed class WadToolAmbientAccessRatchetTests
     // The ceilings, keyed "project: rule". Lower one when its count drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["WadTool: WadToolClass"] = 112,
-        ["WadTool: EditorEventRaised subscriptions"] = 13,
+        ["WadTool: WadToolClass"] = 78,
+        ["WadTool: EditorEventRaised subscriptions"] = 7,
         ["WadTool: ServiceLocator"] = 13,
         ["WadTool: DialogHost.Current"] = 3,
         ["WadTool: Mutable static state"] = 3,

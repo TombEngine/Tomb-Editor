@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
@@ -7,6 +8,7 @@ using System.Linq;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using WadTool.Documents;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Operations;
@@ -37,11 +39,12 @@ public enum WadObjectKind
 /// <para>
 /// The methods of the first group open dialogs (through <see cref="IWadToolDialogs"/>, also the pickers of the files, and the operations of <see cref="WadActions"/>, which keep the other dialogs of their own) and
 /// report to the user through the notifications of the main window. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
-/// the destination wad, tell the tool object about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
+/// the destination wad, tell its document state about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
 /// </para>
 /// <para>
 /// <see cref="CanSave"/> and <see cref="CanSaveAs"/> keep the rules that the main window view model had before the shell took them over: the second becomes available with the
-/// first change (or for a wad that has no file) and stays available while a destination exists.
+/// first change (or for a wad that has no file) and stays available while a destination exists. The shell follows the changes on the messenger and reads the state again when it is
+/// asked, so the answer does not depend on which recipient of a change runs first.
 /// </para>
 /// </remarks>
 public sealed class WadToolShell : IDisposable
@@ -51,39 +54,73 @@ public sealed class WadToolShell : IDisposable
     private readonly INotificationService _notifications;
     private readonly IWadToolDialogs _dialogs;
     private readonly IWadWorkspace _workspace;
+    private readonly IWadDocument _document;
+    private readonly IWadSelection _selection;
+    private readonly IReferenceLevelService _referenceLevel;
+    private readonly IMessenger _messenger;
     private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
-    /// <param name="tool">The tool object whose wads the operations change.</param>
+    /// <param name="tool">The tool object, which the interactive operations of <see cref="WadActions"/> take.</param>
     /// <param name="settings">The settings session: the configuration that the operations read and the list of the recent wads.</param>
     /// <param name="notifications">The notifications of the main window, which the interactive operations report to.</param>
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
-    /// <param name="workspace">The open wads; every operation that changes the destination records its step in the undo history of its session.</param>
+    /// <param name="workspace">
+    /// The open wads and the main selection; every operation that changes the destination records its step in the undo history of its session and reports the change to its document state.
+    /// </param>
+    /// <param name="document">The open wads as the commands read them: the unsaved mark of the destination, which Save and Save As follow.</param>
+    /// <param name="selection">The objects selected in the trees, which deleting and copying take.</param>
+    /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
+    /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
-    public WadToolShell(WadToolClass tool, WadToolSettingsSession settings, INotificationService notifications, IWadToolDialogs dialogs, IWadWorkspace workspace, UserRunActivity activity)
+    public WadToolShell(
+        WadToolClass tool,
+        WadToolSettingsSession settings,
+        INotificationService notifications,
+        IWadToolDialogs dialogs,
+        IWadWorkspace workspace,
+        IWadDocument document,
+        IWadSelection selection,
+        IReferenceLevelService referenceLevel,
+        IMessenger messenger,
+        UserRunActivity activity)
     {
         _tool = tool;
         _settings = settings;
         _notifications = notifications;
         _dialogs = dialogs;
         _workspace = workspace;
+        _document = document;
+        _selection = selection;
+        _referenceLevel = referenceLevel;
+        _messenger = messenger;
         _activity = activity;
-        _tool.EditorEventRaised += OnEditorEvent;
+
+        _messenger.Register<WadToolShell, WadSessionChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
+        _messenger.Register<WadToolShell, WadChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
+        _messenger.Register<WadToolShell, UnsavedChangesMarkedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
         UpdateSaveAsLatch();
     }
 
     /// <summary>Gets a value indicating whether the destination has changes that can be saved, or no file yet.</summary>
     public bool CanSave
-        => _tool.DestinationWad is { } wad && (_tool.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName));
+        => _document.DestinationWad is { } wad && (_document.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName));
 
     /// <summary>Gets a value indicating whether the destination can be saved under another file name.</summary>
     public bool CanSaveAs
-        => _tool.DestinationWad is not null && _saveAsLatched;
+    {
+        get
+        {
+            UpdateSaveAsLatch();
 
-    /// <summary>Stops following the tool object.</summary>
+            return _saveAsLatched;
+        }
+    }
+
+    /// <summary>Stops following the messenger.</summary>
     public void Dispose()
-        => _tool.EditorEventRaised -= OnEditorEvent;
+        => _messenger.UnregisterAll(this);
 
     // Interactive operations.
 
@@ -94,13 +131,16 @@ public sealed class WadToolShell : IDisposable
     {
         using var userRun = _activity.BeginUserRun();
 
-        var choice = CanSave && _tool.DestinationWad is { WadIsEmpty: false } ? _dialogs.AskToSaveChanges() : MessageBoxOutcome.OK;
+        if (!CanSave || _workspace.Destination?.Wad is not { WadIsEmpty: false } wad)
+            return true;
+
+        var choice = _dialogs.AskToSaveChanges();
 
         if (choice == MessageBoxOutcome.Cancel)
             return false;
 
         if (choice == MessageBoxOutcome.Yes)
-            WadActions.SaveWad(_tool, _settings, _notifications, _dialogs.Owner, _tool.DestinationWad, false, _dialogs);
+            WadActions.SaveWad(_tool, _settings, _notifications, _dialogs.Owner, wad, false, _dialogs);
 
         return true;
     }
@@ -148,14 +188,14 @@ public sealed class WadToolShell : IDisposable
     public void Exit()
         => _dialogs.RequestClose();
 
-    /// <summary>Loads the reference level.</summary>
+    /// <summary>Loads the reference level, which is remembered for the next start.</summary>
     /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>
     public void LoadReference(string? path = null)
-        => WadActions.LoadReferenceLevel(_tool, _settings.Configuration, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
+        => WadActions.LoadReferenceLevel(_referenceLevel, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
 
-    /// <summary>Unloads the reference level.</summary>
+    /// <summary>Unloads the reference level, so the next start loads none.</summary>
     public void UnloadReference()
-        => WadActions.UnloadReferenceLevel(_tool, _settings.Configuration);
+        => _referenceLevel.Unload();
 
     /// <summary>Creates a new object in a slot that the user chooses, and selects it.</summary>
     /// <param name="kind">The kind of the object.</param>
@@ -185,7 +225,7 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _notifications, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _referenceLevel, _notifications, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
@@ -195,14 +235,14 @@ public sealed class WadToolShell : IDisposable
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
     public void EditProperties(bool focusSelected)
     {
-        var focus = focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null;
+        var focus = focusSelected ? _workspace.Destination?.Wad.TryGet(_workspace.MainSelection?.Id)?.Id : null;
 
         RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
     public void ShowMeshEditor()
-        => RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id));
+        => RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(_workspace.MainSelection?.Id));
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
@@ -244,9 +284,9 @@ public sealed class WadToolShell : IDisposable
     /// <remarks>The key Delete and the button of the toolbar are this operation.</remarks>
     public void DeleteSelected()
     {
-        var ids = _tool.GetSelectedObjects(WadArea.Destination);
+        var ids = _selection.GetSelectedObjects(WadArea.Destination);
 
-        if (ids.Count == 0 || _tool.DestinationWad is null)
+        if (ids.Count == 0 || _workspace.Destination is null)
             return;
 
         if (!_dialogs.ConfirmDeleteObjects())
@@ -259,7 +299,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
     public void CopyFromSource(bool otherSlot)
     {
-        var ids = _tool.GetSelectedObjects(WadArea.Source);
+        var ids = _selection.GetSelectedObjects(WadArea.Source);
         var result = RunRecordedAfterAsking(
             "StepCopyObjects",
             begin => WadActions.CopyObject(_tool, _settings.Configuration, _notifications, [.. ids], otherSlot, _dialogs, begin));
@@ -301,14 +341,14 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertLighting(IReadOnlyList<IWadObjectId> ids, WadMeshLightingType type)
     {
-        var (wad, history) = RequireDestination();
+        var (wad, history, document) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
         return history.RunRecorded(
             "StepConvertLighting",
-            () => Changed(WadObjectOperations.ConvertLighting(wad, objects, type)),
+            () => Changed(document, WadObjectOperations.ConvertLighting(wad, objects, type)),
             meshes,
             WadMeshParts.Lighting);
     }
@@ -321,14 +361,14 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertUvMapping(IReadOnlyList<IWadObjectId> ids, bool uvMapped)
     {
-        var (wad, history) = RequireDestination();
+        var (wad, history, document) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
         return history.RunRecorded(
             "StepConvertTextureMapping",
-            () => Changed(WadObjectOperations.ConvertUvMapping(wad, objects, uvMapped)),
+            () => Changed(document, WadObjectOperations.ConvertUvMapping(wad, objects, uvMapped)),
             meshes,
             WadMeshParts.Polygons);
     }
@@ -340,14 +380,14 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConsolidateTextures(IReadOnlyList<IWadObjectId> ids)
     {
-        var (wad, history) = RequireDestination();
+        var (wad, history, document) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
         return history.RunRecorded(
             "StepConsolidateTextures",
-            () => WadObjectOperations.ConsolidateTextures(wad, objects, out int packed) ? Changed(packed) : 0,
+            () => WadObjectOperations.ConsolidateTextures(wad, objects, out int packed) ? Changed(document, packed) : 0,
             meshes,
             WadMeshParts.Polygons);
     }
@@ -359,7 +399,7 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has been removed.</exception>
     public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)
     {
-        var (wad, history) = RequireDestination();
+        var (wad, history, document) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         if (objects.Count == 0)
@@ -370,10 +410,10 @@ public sealed class WadToolShell : IDisposable
             WadObjectOperations.RemoveObjects(wad, objects);
 
             // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected (what an agent removes does not move the user's selection).
-            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && objects.Contains(selection.Id))
-                _tool.MainSelection = null;
+            if (_workspace.MainSelection is { WadArea: WadArea.Destination } selection && objects.Contains(selection.Id))
+                _workspace.MainSelection = null;
 
-            _tool.WadChanged(WadArea.Destination);
+            document.NotifyChanged();
 
             return objects.Count;
         });
@@ -386,27 +426,27 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">The object is not there, the new slot is of another kind or is occupied; nothing has changed.</exception>
     public void AssignId(IWadObjectId oldId, IWadObjectId newId)
     {
-        var (wad, history) = RequireDestination();
+        var (wad, history, document) = RequireDestination();
 
         history.RunRecorded("StepChangeSlot", () =>
         {
             WadObjectOperations.AssignId(wad, oldId, newId);
 
             // The selected object moved with its slot: the selection follows it.
-            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && selection.Id.Equals(oldId))
-                _tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = newId };
+            if (_workspace.MainSelection is { WadArea: WadArea.Destination } selection && selection.Id.Equals(oldId))
+                _workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = newId };
 
-            _tool.WadChanged(WadArea.Destination);
+            document.NotifyChanged();
 
             return 0;
         });
     }
 
-    private (Wad2 Wad, WadHistory History) RequireDestination()
+    private (Wad2 Wad, WadHistory History, WadDocumentState Document) RequireDestination()
     {
         var destination = _workspace.Destination ?? throw new InvalidOperationException("No destination wad is open.");
 
-        return (destination.Wad, WadHistory.Of(destination));
+        return (destination.Wad, WadHistory.Of(destination), WadDocumentState.Of(destination));
     }
 
     // An operation that asks first changes nothing while no destination is open (it tells the user and stops before the action that begins the change), so there is no history to record in.
@@ -422,26 +462,20 @@ public sealed class WadToolShell : IDisposable
             operation();
     }
 
-    private int Changed(int count)
+    private static int Changed(WadDocumentState document, int count)
     {
         if (count > 0)
-            _tool.WadChanged(WadArea.Destination);
+            document.NotifyChanged();
 
         return count;
-    }
-
-    private void OnEditorEvent(IEditorEvent editorEvent)
-    {
-        if (editorEvent is IWadChangedEvent or WadToolClass.UnsavedChangesEvent)
-            UpdateSaveAsLatch();
     }
 
     // Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
     private void UpdateSaveAsLatch()
     {
-        if (_tool.DestinationWad is not { } wad)
+        if (_document.DestinationWad is not { } wad)
             _saveAsLatched = false;
-        else if (string.IsNullOrEmpty(wad.FileName) || _tool.HasUnsavedChanges)
+        else if (string.IsNullOrEmpty(wad.FileName) || _document.HasUnsavedChanges)
             _saveAsLatched = true;
     }
 }

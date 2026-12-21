@@ -592,7 +592,7 @@ public class WadToolUndoSafetyTests
             host.Tool.DestinationWad = wad;
             host.Tool.SourceWad = source;
             host.Tool.ToggleUnsavedChanges(false);
-            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(37)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(37)]);
 
             var original = wad.Moveables[new WadMoveableId(37)];
             string before = WadTextDump.Dump(wad);
@@ -849,7 +849,7 @@ public class WadToolUndoSafetyTests
             host.Tool.DestinationWad = wad;
             host.Tool.SourceWad = source;
             host.Tool.ToggleUnsavedChanges(false);
-            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(37), new WadMoveableId(39)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(37), new WadMoveableId(39)]);
 
             string before = WadTextDump.Dump(wad);
             var recordingAtQuestions = new List<bool>();
@@ -973,7 +973,7 @@ public class WadToolUndoSafetyTests
         host.Tool.DestinationWad = wad;
         host.Tool.SourceWad = source;
         host.Tool.ToggleUnsavedChanges(false);
-        host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(0)]);
+        host.SelectInTree(WadArea.Source, [new WadMoveableId(0)]);
 
         return (wad, wad.Moveables.Count);
     }
@@ -1015,7 +1015,7 @@ public class WadToolUndoSafetyTests
             host.Tool.DestinationWad = wad;
             host.Tool.SourceWad = WadFixture.CreateSource();
             host.Tool.ToggleUnsavedChanges(false);
-            host.Tool.SetSelectedObjects(WadArea.Source, [new WadMoveableId(41)]);
+            host.SelectInTree(WadArea.Source, [new WadMoveableId(41)]);
 
             string before = WadTextDump.Dump(wad);
 

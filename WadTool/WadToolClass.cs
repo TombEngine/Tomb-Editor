@@ -1,21 +1,20 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Wad;
+using WadTool.Documents;
 using WadTool.Services;
 using WadTool.Sessions;
 
 namespace WadTool
 {
     public interface IEditorEvent { }
-    public interface IWadChangedEvent : IEditorEvent { }
 
     public enum SoundPreviewType
     {
@@ -37,7 +36,7 @@ namespace WadTool
         Sphere
     }
 
-    public class WadToolClass : IWadDocument, IWadSelection
+    public class WadToolClass
     {
         // The editor event
         public event Action<IEditorEvent> EditorEventRaised;
@@ -47,8 +46,11 @@ namespace WadTool
             SynchronizationContext.Current.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
         }
 
-        // Open wads: the workspace holds the session of each wad, and these members raise the events of the hub that the views follow. A role without a wad reads null.
+        // The state of the open wads lives in the workspace and in the services of each wad session, and the reference level in its service; these members forward to them. A role
+        // without a wad reads null. The two events of the hub that the editors still follow are raised from the messages of those services.
         private readonly IWadWorkspace _workspace;
+        private readonly IReferenceLevelService _referenceLevel;
+        private readonly IWadDocument _document;
 
         public Wad2 DestinationWad
         {
@@ -62,41 +64,27 @@ namespace WadTool
             set => ReplaceWad(WadArea.Source, value);
         }
 
-        // The workspace keeps a main selection in the role or clears it; either way it is announced again after the change of the wad.
+        // A destination that another wad replaces is marked unsaved, as a change of the destination is; the callers that load a file clear the mark after.
         private void ReplaceWad(WadArea area, Wad2? wad)
         {
             if (_workspace.Get(area)?.Wad == wad)
                 return;
 
-            bool selected = MainSelection?.WadArea == area;
-
             if (wad is null)
+            {
                 _workspace.Close(area);
-            else
-                _workspace.Open(area, wad);
+                return;
+            }
+
+            WadSession session = _workspace.Open(area, wad);
 
             if (area == WadArea.Destination)
-                RaiseEvent(new DestinationWadReplacedEvent());
-
-            WadChanged(area);
-
-            if (selected)
-                RaiseEvent(new MainSelectionChangedEvent());
+                WadDocumentState.Of(session).MarkUnsaved();
         }
 
-        private Level _referenceLevel;
-        public Level ReferenceLevel
-        {
-            get { return _referenceLevel; }
-            set
-            {
-                if (value == _referenceLevel)
-                    return;
-
-                _referenceLevel = value;
-                RaiseEvent(new ReferenceLevelChangedEvent());
-            }
-        }
+        // Loaded and unloaded through the reference level service only, which remembers the project for the next start.
+        public Level? ReferenceLevel
+            => _referenceLevel.Level;
 
         public Wad2 GetWad(WadArea? wadArea)
         {
@@ -110,66 +98,20 @@ namespace WadTool
             }
         }
 
-        public class DestinationWadChangedEvent : IWadChangedEvent { }
+        // Raised when the destination wad changed or another wad (or none) became the destination.
+        public class DestinationWadChangedEvent : IEditorEvent { }
 
-        // Raised when another wad (or none) becomes the destination, after the session of the old wad ended and before the change event.
-        public class DestinationWadReplacedEvent : IEditorEvent { }
-        public class SourceWadChangedEvent : IWadChangedEvent { }
         public void WadChanged(WadArea wadArea)
         {
-            switch (wadArea)
-            {
-                case WadArea.Source:
-                    RaiseEvent(new SourceWadChangedEvent());
-                    break;
-                case WadArea.Destination:
-                    RaiseEvent(new DestinationWadChangedEvent());
-                    ToggleUnsavedChanges(true);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
+            if (_workspace.Get(wadArea) is { } session)
+                WadDocumentState.Of(session).NotifyChanged();
         }
 
         // Selection
-        public class MainSelectionChangedEvent : IWadChangedEvent
-        { }
         public MainSelection? MainSelection
         {
             get => _workspace.MainSelection;
-            set
-            {
-                if (Nullable.Equals(_workspace.MainSelection, value))
-                    return;
-
-                _workspace.MainSelection = value;
-                RaiseEvent(new MainSelectionChangedEvent());
-            }
-        }
-
-        // The objects that are selected in the two trees, which the trees report and the commands read.
-        public class SelectedObjectsChangedEvent : IEditorEvent
-        {
-            public WadArea WadArea { get; set; }
-        }
-        private IReadOnlyList<IWadObjectId> _selectedDestination = [];
-        private IReadOnlyList<IWadObjectId> _selectedSource = [];
-        public IReadOnlyList<IWadObjectId> GetSelectedObjects(WadArea area)
-            => area == WadArea.Destination ? _selectedDestination : _selectedSource;
-        public void SetSelectedObjects(WadArea area, IEnumerable<IWadObjectId> ids)
-        {
-            var selected = ids.ToList();
-
-            // The trees report on every refresh of their content, and most of those leave the selection as it was.
-            if (GetSelectedObjects(area).SequenceEqual(selected))
-                return;
-
-            if (area == WadArea.Destination)
-                _selectedDestination = selected;
-            else
-                _selectedSource = selected;
-
-            RaiseEvent(new SelectedObjectsChangedEvent { WadArea = area });
+            set => _workspace.MainSelection = value;
         }
 
         public class ReferenceLevelChangedEvent : IEditorEvent
@@ -309,16 +251,21 @@ namespace WadTool
             RaiseEvent(new MeshEditorElementChangedEvent() { ElementIndex = number });
         }
 
-        // Update unsaved changes
-        public class UnsavedChangesEvent : IEditorEvent 
-        {
-            public bool UnsavedChanges { get; set; }
-        }
-        public bool HasUnsavedChanges { get; private set; }
+        // The unsaved mark of the destination wad; false when no destination is open.
+        public bool HasUnsavedChanges
+            => _document.HasUnsavedChanges;
+
         public void ToggleUnsavedChanges(bool unsaved = true)
         {
-            HasUnsavedChanges = unsaved;
-            RaiseEvent(new UnsavedChangesEvent { UnsavedChanges = unsaved });
+            if (_workspace.Destination is not { } destination)
+                return;
+
+            var state = WadDocumentState.Of(destination);
+
+            if (unsaved)
+                state.MarkUnsaved();
+            else
+                state.MarkSaved();
         }
 
         // Undo-redo manager
@@ -343,10 +290,25 @@ namespace WadTool
         }
 
         // The configuration gives the depth of the undo stack of the editors.
-        public WadToolClass(Configuration configuration, IWadWorkspace workspace)
+        public WadToolClass(Configuration configuration, IWadWorkspace workspace, IReferenceLevelService referenceLevel, IWadDocument document, IMessenger messenger)
         {
             _workspace = workspace;
+            _referenceLevel = referenceLevel;
+            _document = document;
             UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);
+
+            // The messages are sent on the UI thread, where the editors run, so the events are raised at once.
+            messenger.Register<WadToolClass, WadSessionChangedMessage>(this, static (tool, message) =>
+            {
+                if (message.Area == WadArea.Destination)
+                    tool.EditorEventRaised?.Invoke(new DestinationWadChangedEvent());
+            });
+            messenger.Register<WadToolClass, WadChangedMessage>(this, static (tool, message) =>
+            {
+                if (message.Session == tool._workspace.Destination)
+                    tool.EditorEventRaised?.Invoke(new DestinationWadChangedEvent());
+            });
+            messenger.Register<WadToolClass, ReferenceLevelChangedMessage>(this, static (tool, _) => tool.EditorEventRaised?.Invoke(new ReferenceLevelChangedEvent()));
         }
     }
 }

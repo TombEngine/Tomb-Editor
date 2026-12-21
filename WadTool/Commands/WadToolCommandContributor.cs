@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using System;
@@ -10,8 +11,11 @@ using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Documents;
 using WadTool.Features.Main;
+using WadTool.Selection;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Commands;
 
@@ -33,11 +37,12 @@ namespace WadTool.Commands;
 /// file.
 /// </para>
 /// </remarks>
-public sealed class WadToolCommandContributor : ICommandContributor, IKeyBindingContributor
+public sealed class WadToolCommandContributor : ICommandContributor, IKeyBindingContributor, IDisposable
 {
     private readonly WadToolShell _shell;
     private readonly IWadDocument _document;
     private readonly IWadSelection _selection;
+    private readonly IMessenger _messenger;
     private readonly ILocalizationService _text;
     private readonly List<WeakReference<ICommandStateNotifier>> _notifiers = [];
 
@@ -47,12 +52,14 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
     /// <param name="shell">The operations that the commands run.</param>
     /// <param name="document">The open wads, which the availability of the commands reads.</param>
     /// <param name="selection">The selection of the trees, which the commands without ids and the availability read.</param>
+    /// <param name="messenger">The messenger of WadTool, whose changes of the wads, the selections and the reference level make the surfaces read the availability again.</param>
     /// <param name="text">The texts of the titles, categories and reasons.</param>
-    public WadToolCommandContributor(WadToolShell shell, IWadDocument document, IWadSelection selection, ILocalizationService text)
+    public WadToolCommandContributor(WadToolShell shell, IWadDocument document, IWadSelection selection, IMessenger messenger, ILocalizationService text)
     {
         _shell = shell;
         _document = document;
         _selection = selection;
+        _messenger = messenger;
         _text = text;
     }
 
@@ -80,24 +87,32 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         ];
     }
 
-    // The availability checks are polled, so the surfaces read them again whenever the state they look at changes. The tool object is followed once, however many hosts ask,
+    /// <summary>Stops following the messenger.</summary>
+    public void Dispose()
+        => _messenger.UnregisterAll(this);
+
+    // The availability checks are polled, so the surfaces read them again whenever the state they look at changes. The messenger is followed once, however many hosts ask,
     // and the hosts are held weakly, so a host that was disposed and dropped is not kept alive by this singleton. One notice for any change is enough at this size.
     private void Follow(ICommandStateNotifier state)
     {
         lock (_notifiers)
         {
             if (_notifiers.Count == 0)
-                _document.EditorEventRaised += HandleEditorEvent;
+            {
+                _messenger.Register<WadToolCommandContributor, WadSessionChangedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+                _messenger.Register<WadToolCommandContributor, WadChangedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+                _messenger.Register<WadToolCommandContributor, UnsavedChangesMarkedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+                _messenger.Register<WadToolCommandContributor, MainSelectionChangedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+                _messenger.Register<WadToolCommandContributor, TreeSelectionChangedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+                _messenger.Register<WadToolCommandContributor, ReferenceLevelChangedMessage>(this, static (contributor, _) => contributor.NotifyStateChanged());
+            }
 
             _notifiers.Add(new WeakReference<ICommandStateNotifier>(state));
         }
     }
 
-    private void HandleEditorEvent(IEditorEvent editorEvent)
+    private void NotifyStateChanged()
     {
-        if (editorEvent is not (IWadChangedEvent or WadToolClass.ReferenceLevelChangedEvent or WadToolClass.UnsavedChangesEvent or WadToolClass.SelectedObjectsChangedEvent))
-            return;
-
         ICommandStateNotifier[] alive;
 
         lock (_notifiers)

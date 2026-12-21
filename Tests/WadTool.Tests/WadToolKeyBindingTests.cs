@@ -129,7 +129,7 @@ public class WadToolKeyBindingTests
         {
             using var host = new WadToolTestHost();
             host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
 
             var tree = new StackPanel();
             var insideTree = new Button();

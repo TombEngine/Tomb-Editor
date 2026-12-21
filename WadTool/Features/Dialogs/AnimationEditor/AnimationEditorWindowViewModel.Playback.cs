@@ -29,7 +29,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void ToggleSound()
     {
-        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Configuration, Owner)) return;
+        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
         Configuration.AnimationEditor_SoundPreview = !Configuration.AnimationEditor_SoundPreview;
         SoundPreview = Configuration.AnimationEditor_SoundPreview;
     }
@@ -37,7 +37,7 @@ public partial class AnimationEditorWindowViewModel
     [RelayCommand]
     private void CycleSoundCondition()
     {
-        if (_editor.Tool.ReferenceLevel is null && !WadActions.LoadReferenceLevel(_editor.Tool, Configuration, Owner)) return;
+        if (_referenceLevel.Level is null && !WadActions.LoadReferenceLevel(_referenceLevel, Owner)) return;
         var t = Configuration.AnimationEditor_SoundPreviewType;
         bool isTEN = IsTombEngine;
         Configuration.AnimationEditor_SoundPreviewType = t switch

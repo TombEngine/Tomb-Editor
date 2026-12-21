@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
@@ -8,18 +9,20 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
+using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool.Tests.Characterization;
 
 /// <summary>
 /// A <see cref="WadToolClass"/> without a window: the synchronization context that <c>WadToolClass.RaiseEvent</c> needs, a default
-/// configuration (never loaded from or saved to the user settings), and the events that the operations raise and the messages posted to the notifications of the main
-/// window, collected for assertions. The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it
+/// configuration (never loaded from or saved to the user settings), and the changes of the destination that the operations report and the messages posted to the notifications
+/// of the main window, collected for assertions. The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it
 /// as the commands run them, from the registrations of the program, with dialogs that fail when asked; each change of the destination is recorded in the history of its
 /// session.
 /// </summary>
@@ -47,7 +50,8 @@ internal sealed class ToolScope : IDisposable
 
         Tool = _services.GetRequiredService<WadToolClass>();
         Notifications = _services.GetRequiredService<NotificationService>();
-        Tool.EditorEventRaised += OnEditorEvent;
+        Messenger = _services.GetRequiredService<IMessenger>();
+        Messenger.Register<ToolScope, WadChangedMessage>(this, static (scope, message) => scope.OnWadChanged(message));
         Notifications.Posted += OnNotificationPosted;
     }
 
@@ -58,6 +62,12 @@ internal sealed class ToolScope : IDisposable
 
     /// <summary>Gets the services of the scope: the registrations of the program without its window.</summary>
     public IServiceProvider Services => _services;
+
+    /// <summary>Gets the messenger of the scope, on which the services announce what changed.</summary>
+    public IMessenger Messenger { get; }
+
+    /// <summary>Gets the open wads of the scope.</summary>
+    public IWadWorkspace Workspace => _services.GetRequiredService<IWadWorkspace>();
 
     /// <summary>Gets the settings session of the scope, which keeps its configuration in memory only.</summary>
     public WadToolSettingsSession Settings { get; }
@@ -80,7 +90,7 @@ internal sealed class ToolScope : IDisposable
     /// <summary>Gets the messages that the operations posted to the notifications of the main window, as "Type: text".</summary>
     public List<string> Messages { get; } = [];
 
-    /// <summary>Gets the number of times that an operation reported a change of the destination wad.</summary>
+    /// <summary>Gets the number of times that an operation reported a change of the content of the destination wad.</summary>
     public int DestinationChanges { get; private set; }
 
     public Wad2 Destination
@@ -97,15 +107,15 @@ internal sealed class ToolScope : IDisposable
 
     public void Dispose()
     {
+        Messenger.UnregisterAll(this);
         _services.Dispose();
-        Tool.EditorEventRaised -= OnEditorEvent;
         Notifications.Posted -= OnNotificationPosted;
         SynchronizationContext.SetSynchronizationContext(_previousContext);
     }
 
-    private void OnEditorEvent(IEditorEvent editorEvent)
+    private void OnWadChanged(WadChangedMessage message)
     {
-        if (editorEvent is WadToolClass.DestinationWadChangedEvent)
+        if (message.Session == Workspace.Destination)
             DestinationChanges++;
     }
 

@@ -23,7 +23,7 @@ namespace WadTool.Tests;
 public class WadToolCompositionTests
 {
     [TestMethod]
-    public void TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
+    public void TheToolObjectAndTheReferenceLevelAreOneInstanceEach_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
     {
         StaUiThread.Run(() =>
         {
@@ -32,8 +32,7 @@ public class WadToolCompositionTests
             var tool = host.Tool;
 
             Assert.AreSame(tool, host.Provider.GetRequiredService<WadToolClass>());
-            Assert.AreSame(tool, host.Provider.GetRequiredService<IWadDocument>());
-            Assert.AreSame(tool, host.Provider.GetRequiredService<IWadSelection>());
+            Assert.AreSame(host.Provider.GetRequiredService<ReferenceLevelService>(), host.Provider.GetRequiredService<IReferenceLevelService>());
             Assert.AreSame(host.Session.Configuration, host.Provider.GetRequiredService<Configuration>(), "The readers work on the live configuration of the session.");
             Assert.AreSame(host.Notifications, host.Provider.GetRequiredService<INotificationService>(), "What the operations of the main window post is what the main window shows.");
         });
@@ -88,7 +87,7 @@ public class WadToolCompositionTests
     }
 
     [TestMethod]
-    public void TheSelectionIsWhatTheTreesReport_AndTheDocumentFollowsTheTool()
+    public void TheSelectionIsWhatTheTreesOfTheOpenWadsReport_AndTheDocumentIsTheStateOfTheDestination()
     {
         StaUiThread.Run(() =>
         {
@@ -97,20 +96,22 @@ public class WadToolCompositionTests
             var tool = host.Tool;
             var selection = host.Provider.GetRequiredService<IWadSelection>();
             var document = host.Provider.GetRequiredService<IWadDocument>();
-            var events = 0;
-
-            document.EditorEventRaised += _ => events++;
 
             Assert.AreEqual(0, selection.GetSelectedObjects(WadArea.Destination).Count);
             Assert.IsNull(document.DestinationWad);
+            Assert.IsFalse(document.HasUnsavedChanges, "No destination has no changes.");
 
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(7)]);
-            tool.SetSelectedObjects(WadArea.Source, [new WadStaticId(3), new WadStaticId(4)]);
+            tool.DestinationWad = WadFixture.Create();
+            tool.SourceWad = WadFixture.CreateSource();
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(7)]);
+            host.SelectInTree(WadArea.Source, [new WadStaticId(3), new WadStaticId(4)]);
 
+            Assert.AreSame(tool.DestinationWad, document.DestinationWad);
+            Assert.AreSame(tool.SourceWad, document.SourceWad);
             Assert.AreEqual(1, selection.GetSelectedObjects(WadArea.Destination).Count);
             Assert.AreEqual(2, selection.GetSelectedObjects(WadArea.Source).Count);
-            Assert.AreEqual(2, events, "Each report of a tree is an event, which the availability of the commands follows.");
 
+            tool.ToggleUnsavedChanges(false);
             Assert.IsFalse(document.HasUnsavedChanges);
             tool.ToggleUnsavedChanges();
             Assert.IsTrue(document.HasUnsavedChanges);

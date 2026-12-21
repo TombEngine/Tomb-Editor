@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using Image = System.Windows.Controls.Image;
 using MenuItem = System.Windows.Controls.MenuItem;
@@ -23,9 +24,11 @@ using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
+using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool;
@@ -36,7 +39,9 @@ namespace WadTool;
 public partial class MainWindow : Window, IWadToolWindow
 {
     private readonly MainWindowViewModel _viewModel;
-    private readonly WadToolClass _tool;
+    private readonly IWadWorkspace _workspace;
+    private readonly IReferenceLevelService _referenceLevel;
+    private readonly IMessenger _messenger;
     private readonly WadToolSettingsSession _settings;
     private readonly Configuration _configuration;
     private readonly NotificationService _notifications;
@@ -54,7 +59,9 @@ public partial class MainWindow : Window, IWadToolWindow
 
 
     public MainWindow(
-        WadToolClass tool,
+        IWadWorkspace workspace,
+        IReferenceLevelService referenceLevel,
+        IMessenger messenger,
         WadToolSettingsSession settings,
         NotificationService notifications,
         WadToolShell shell,
@@ -66,7 +73,9 @@ public partial class MainWindow : Window, IWadToolWindow
         AgentSwitchViewModel agentSwitch,
         AgentStatusViewModel agentStatus)
     {
-        _tool = tool;
+        _workspace = workspace;
+        _referenceLevel = referenceLevel;
+        _messenger = messenger;
         _settings = settings;
         _configuration = settings.Configuration;
         _notifications = notifications;
@@ -104,18 +113,20 @@ public partial class MainWindow : Window, IWadToolWindow
         _contextMenuMoveableItem = BuildMoveableContextMenu();
         _contextMenuStatics = BuildStaticsContextMenu();
 
-        _tool.EditorEventRaised += Tool_EditorEventRaised;
+        _messenger.Register<MainWindow, WadSessionChangedMessage>(this, static (window, message) => window.OnWadSessionChanged(message));
+        _messenger.Register<MainWindow, WadChangedMessage>(this, static (window, message) => window.OnWadChanged(message));
+        _messenger.Register<MainWindow, MainSelectionChangedMessage>(this, static (window, _) => window.ShowMainSelection());
+        _messenger.Register<MainWindow, ReferenceLevelChangedMessage>(this, static (window, _) => window.ShowReferenceLevel());
+        _messenger.Register<MainWindow, UnsavedChangesMarkedMessage>(this, static (window, message) => window.OnUnsavedChangesMarked(message));
         _notifications.Posted += OnNotificationPosted;
 
-        Tool_EditorEventRaised(new InitEvent());
+        ShowInitialState();
 
         // The key FormMain is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _configuration, key: "FormMain");
 
-        // Try to load reference project on start-up, if specified in config
-        if (!string.IsNullOrEmpty(_configuration.Tool_ReferenceProject) &&
-            File.Exists(_configuration.Tool_ReferenceProject))
-            WadActions.LoadReferenceLevel(tool, _configuration, this.GetWin32Window(), _configuration.Tool_ReferenceProject);
+        // The reference project of the last run is loaded again, when its file is still there.
+        _referenceLevel.LoadRememberedProject();
 
         // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
@@ -157,8 +168,6 @@ public partial class MainWindow : Window, IWadToolWindow
     /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
     public AgentStatusViewModel AgentStatus { get; }
 
-    private class InitEvent : IEditorEvent { };
-
     private ContextMenu BuildMoveableContextMenu()
     {
         var menu = new ContextMenu();
@@ -187,127 +196,155 @@ public partial class MainWindow : Window, IWadToolWindow
     private MenuItem NewContextMenuItem(string text, string iconId, string commandId)
         => new() { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
 
-    private void Tool_EditorEventRaised(IEditorEvent obj)
+    // A new empty wad becomes the destination at the start when the options ask for one; it has no file, so it starts unsaved.
+    private void ShowInitialState()
     {
-        if (obj is InitEvent)
-        {
-            // At startup initialize a new Wad2
-            if (_configuration.Tool_MakeEmptyWadAtStartup)
-            {
-                _tool.DestinationWad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
-                _tool.RaiseEvent(new WadToolClass.DestinationWadChangedEvent());
-            }
+        if (_configuration.Tool_MakeEmptyWadAtStartup)
+            WadDocumentState.Of(_workspace.Open(WadArea.Destination, new Wad2 { GameVersion = TRVersion.Game.TR4 })).MarkUnsaved();
 
-            _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
+        _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
+
+        ShowDestinationTree();
+        ShowSourceTree();
+        ShowMainSelection();
+    }
+
+    private void OnWadSessionChanged(WadSessionChangedMessage message)
+    {
+        if (message.Area == WadArea.Destination)
+        {
+            ShowDestination();
+            UpdateSaveUI(message.Current is { } current && WadDocumentState.Of(current).HasUnsavedChanges);
         }
-
-        // The wad that is open is not offered in the list of the recent wads.
-        if (obj is WadToolClass.DestinationWadChangedEvent)
-            RefreshRecentWadsList();
-
-        if (obj is WadToolClass.DestinationWadChangedEvent || obj is InitEvent)
+        else
         {
-            _treeDestWad.Wad = _tool.DestinationWad;
-            _treeDestWad.UpdateContent();
-
-            _panel3D.Invalidate();
-
-            bool isWadLoaded = _tool.DestinationWad is not null;
-            if (isWadLoaded)
-            {
-                _viewModel.Statistics = "Moveables: " + _tool.DestinationWad.Moveables.Count + " | " +
-                                       "Statics: " + _tool.DestinationWad.Statics.Count + " | " +
-                                       "Sprite sequences: " + _tool.DestinationWad.SpriteSequences.Count + " | " +
-                                       "Textures: " + _tool.DestinationWad.MeshTexturesUnique.Count + " | " +
-                                       "Texture infos: " + _tool.DestinationWad.MeshTexInfosUnique.Count;
-            }
-            else
-            {
-                _viewModel.Statistics = "";
-            }
-
+            ShowSource();
         }
+    }
 
-        if (obj is WadToolClass.SourceWadChangedEvent || obj is InitEvent)
+    private void OnWadChanged(WadChangedMessage message)
+    {
+        if (message.Session == _workspace.Destination)
+            ShowDestination();
+        else if (message.Session == _workspace.Source)
+            ShowSource();
+    }
+
+    private void OnUnsavedChangesMarked(UnsavedChangesMarkedMessage message)
+    {
+        if (message.Session == _workspace.Destination)
+            UpdateSaveUI(message.HasUnsavedChanges);
+    }
+
+    // The wad that is open is not offered in the list of the recent wads.
+    private void ShowDestination()
+    {
+        RefreshRecentWadsList();
+        ShowDestinationTree();
+        ShowMainSelection();
+        _panel3D.GarbageCollect();
+    }
+
+    private void ShowSource()
+    {
+        ShowSourceTree();
+        ShowMainSelection();
+        _panel3D.GarbageCollect();
+    }
+
+    private void ShowDestinationTree()
+    {
+        var wad = _workspace.Destination?.Wad;
+
+        _treeDestWad.Wad = wad;
+        _treeDestWad.UpdateContent();
+
+        _panel3D.Invalidate();
+
+        if (wad is not null)
         {
-            var header = "Source";
-            if (_tool?.SourceWad is not null)
-                header += (String.IsNullOrEmpty(_tool.SourceWad.FileName) ? " (Imported)" : " (" + Path.GetFileName(_tool.SourceWad.FileName) + ")");
-            _viewModel.SourceHeader = header;
-
-            _treeSourceWad.Wad = _tool.SourceWad;
-            _treeSourceWad.UpdateContent();
-
-            _panel3D.Invalidate();
+            _viewModel.Statistics = "Moveables: " + wad.Moveables.Count + " | " +
+                                   "Statics: " + wad.Statics.Count + " | " +
+                                   "Sprite sequences: " + wad.SpriteSequences.Count + " | " +
+                                   "Textures: " + wad.MeshTexturesUnique.Count + " | " +
+                                   "Texture infos: " + wad.MeshTexInfosUnique.Count;
         }
-
-        if (obj is WadToolClass.MainSelectionChangedEvent ||
-            obj is WadToolClass.DestinationWadChangedEvent ||
-            obj is WadToolClass.SourceWadChangedEvent ||
-            obj is InitEvent)
+        else
         {
-            var mainSelection = _tool.MainSelection;
-            if (mainSelection is null)
-            {
-                _panel3D.CurrentObject = null;
+            _viewModel.Statistics = "";
+        }
+    }
 
-                butEditAnimations.Visibility = Visibility.Collapsed;
-                butEditSkeleton.Visibility = Visibility.Collapsed;
-                butEditStaticModel.Visibility = Visibility.Collapsed;
-                butEditSpriteSequence.Visibility = Visibility.Collapsed;
-            }
-            else
-            {
-                Wad2 wad = _tool.GetWad(mainSelection.Value.WadArea);
+    private void ShowSourceTree()
+    {
+        var wad = _workspace.Source?.Wad;
+        var header = "Source";
 
-                // Display the object (or set it to Lara's skin instead if it's Lara)
-                if (mainSelection.Value.Id is WadMoveableId)
-                {
-                    var skin = wad.TryGet(new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, ((WadMoveableId)mainSelection.Value.Id).TypeId)));
-                    var msh = wad.TryGet(mainSelection.Value.Id);
-                    if (skin is not null && skin != msh)
-                        _panel3D.CurrentObject = (msh as WadMoveable)?.ReplaceDummyMeshes((WadMoveable)skin);
-                    else
-                        _panel3D.CurrentObject = msh;
-                }
+        if (wad is not null)
+            header += (String.IsNullOrEmpty(wad.FileName) ? " (Imported)" : " (" + Path.GetFileName(wad.FileName) + ")");
+
+        _viewModel.SourceHeader = header;
+
+        _treeSourceWad.Wad = wad;
+        _treeSourceWad.UpdateContent();
+
+        _panel3D.Invalidate();
+    }
+
+    private void ShowMainSelection()
+    {
+        var mainSelection = _workspace.MainSelection;
+        if (mainSelection is null || _workspace.Get(mainSelection.Value.WadArea)?.Wad is not { } wad)
+        {
+            _panel3D.CurrentObject = null;
+
+            butEditAnimations.Visibility = Visibility.Collapsed;
+            butEditSkeleton.Visibility = Visibility.Collapsed;
+            butEditStaticModel.Visibility = Visibility.Collapsed;
+            butEditSpriteSequence.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            // Display the object (or set it to Lara's skin instead if it's Lara)
+            if (mainSelection.Value.Id is WadMoveableId)
+            {
+                var skin = wad.TryGet(new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, ((WadMoveableId)mainSelection.Value.Id).TypeId)));
+                var msh = wad.TryGet(mainSelection.Value.Id);
+                if (skin is not null && skin != msh)
+                    _panel3D.CurrentObject = (msh as WadMoveable)?.ReplaceDummyMeshes((WadMoveable)skin);
                 else
-                    _panel3D.CurrentObject = wad.TryGet(mainSelection.Value.Id);
-
-                // Update the toolbar below the rendering area
-                butEditAnimations.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
-                butEditSkeleton.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
-                butEditStaticModel.Visibility = (mainSelection.Value.Id is WadStaticId) ? Visibility.Visible : Visibility.Collapsed;
-                butEditSpriteSequence.Visibility = (mainSelection.Value.Id is WadSpriteSequenceId) ? Visibility.Visible : Visibility.Collapsed;
-
-                _panel3D.ResetCamera();
-                _panel3D.Invalidate();
+                    _panel3D.CurrentObject = msh;
             }
+            else
+                _panel3D.CurrentObject = wad.TryGet(mainSelection.Value.Id);
 
+            // Update the toolbar below the rendering area
+            butEditAnimations.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
+            butEditSkeleton.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
+            butEditStaticModel.Visibility = (mainSelection.Value.Id is WadStaticId) ? Visibility.Visible : Visibility.Collapsed;
+            butEditSpriteSequence.Visibility = (mainSelection.Value.Id is WadSpriteSequenceId) ? Visibility.Visible : Visibility.Collapsed;
+
+            _panel3D.ResetCamera();
             _panel3D.Invalidate();
         }
 
-        if (obj is WadToolClass.ReferenceLevelChangedEvent)
+        _panel3D.Invalidate();
+    }
+
+    private void ShowReferenceLevel()
+    {
+        if (_referenceLevel.Level is { } level)
         {
-            if (_tool.ReferenceLevel is not null)
-            {
-                lblRefLevel.IsEnabled = true;
-                lblRefLevel.Opacity = 1.0;
-                lblRefLevel.Content = Path.GetFileNameWithoutExtension(_tool.ReferenceLevel.Settings.LevelFilePath);
-            }
-            else
-            {
-                lblRefLevel.IsEnabled = false;
-                lblRefLevel.Opacity = 0.6;
-                lblRefLevel.Content = "(project not loaded)";
-            }
+            lblRefLevel.IsEnabled = true;
+            lblRefLevel.Opacity = 1.0;
+            lblRefLevel.Content = Path.GetFileNameWithoutExtension(level.Settings.LevelFilePath);
         }
-
-        if (obj is WadToolClass.UnsavedChangesEvent)
-            UpdateSaveUI(((WadToolClass.UnsavedChangesEvent)obj).UnsavedChanges);
-
-        if (obj is WadToolClass.SourceWadChangedEvent ||
-            obj is WadToolClass.DestinationWadChangedEvent)
-            _panel3D.GarbageCollect();
+        else
+        {
+            lblRefLevel.IsEnabled = false;
+            lblRefLevel.Opacity = 0.6;
+            lblRefLevel.Content = "(project not loaded)";
+        }
     }
 
     private void OnNotificationPosted(Notification notification)
@@ -316,12 +353,12 @@ public partial class MainWindow : Window, IWadToolWindow
     private void UpdateSaveUI(bool hasUnsavedChanges)
     {
         var title = "WadTool";
-        if (_tool?.DestinationWad is not null)
+        if (_workspace.Destination is { } destination)
         {
-            var newOrImported = String.IsNullOrEmpty(_tool.DestinationWad.FileName);
+            var fileName = WadDocumentState.Of(destination).FileName;
 
             title += " - ";
-            title += newOrImported ? "Untitled" : _tool.DestinationWad.FileName;
+            title += fileName ?? "Untitled";
             title += hasUnsavedChanges ? "*" : "";
 
             if (!hasUnsavedChanges)
@@ -340,7 +377,7 @@ public partial class MainWindow : Window, IWadToolWindow
         // The loop works on a copy: a click loads a wad, which changes the list.
         foreach (var fileName in _settings.RecentFiles.ToList())
         {
-            if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
+            if (fileName == _workspace.Destination?.Wad.FileName)   // Skip currently loaded wad
                 continue;
 
             if (!File.Exists(fileName)) // Skip nonexistent wads
@@ -392,7 +429,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
     protected override void OnClosed(EventArgs e)
     {
-        _tool.EditorEventRaised -= Tool_EditorEventRaised;
+        _messenger.UnregisterAll(this);
         _notifications.Posted -= OnNotificationPosted;
         _settings.Store.Changed -= OnRecentFilesChanged;
 

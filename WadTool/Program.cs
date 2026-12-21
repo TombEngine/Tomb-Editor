@@ -25,6 +25,7 @@ using Velopack;
 using WadTool.Composition;
 using WadTool.Features.Dialogs;
 using WadTool.Notifications;
+using WadTool.Services;
 using WadTool.Settings;
 
 namespace WadTool;
@@ -132,7 +133,7 @@ internal static class Program
                 using (provider.GetRequiredService<UserRunActivity>().BeginUserRun())
                 {
                     if (startup.ReferenceLevel is not null)
-                        WadActions.LoadReferenceLevel(tool, settings.Configuration, mainWindow.GetWin32Window(), startup.ReferenceLevel);
+                        provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
                     if (startup.Wad is not null)
                         WadActions.LoadWad(tool, settings, notifications, mainWindow.GetWin32Window(), true, startup.Wad);
                 }

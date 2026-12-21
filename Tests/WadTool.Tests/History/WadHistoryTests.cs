@@ -11,7 +11,8 @@ namespace WadTool.Tests.History;
 
 /// <summary>
 /// The undo history of a wad belongs to the session of the wad: it ends with the session when another wad becomes the destination, the history of the new wad starts empty and is
-/// the one that the undo commands follow, and a history that starts after the wad was marked unsaved keeps the mark over an undo.
+/// the one that the undo commands follow, a history that starts after the wad was marked unsaved keeps the mark over an undo, and so does a change that no step holds; an editor
+/// that marks the wad ends the history with a barrier.
 /// </summary>
 [TestClass]
 public sealed class WadHistoryTests
@@ -84,5 +85,47 @@ public sealed class WadHistoryTests
         _ = tracker.ActiveHistory!.UndoAsync().AsTask().GetAwaiter().GetResult();
 
         Assert.IsFalse(scope.Tool.HasUnsavedChanges, "The undo went back to the saved point.");
+    }
+
+    [TestMethod]
+    public void AChangeThatNoStepHoldsKeepsTheMarkOverAnUndo_AlsoWhenTheWadWasUnsavedAlready()
+    {
+        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        var tracker = scope.Services.GetRequiredService<UndoTracker>();
+
+        scope.Tool.ToggleUnsavedChanges(false);
+        scope.Shell.RemoveObjects(s_static);
+
+        Assert.IsTrue(scope.Tool.HasUnsavedChanges);
+
+        // The notes of the wad change while it is unsaved already: the mark is set again, and the history hears it.
+        scope.Tool.ToggleUnsavedChanges();
+        _ = tracker.ActiveHistory!.UndoAsync().AsTask().GetAwaiter().GetResult();
+
+        Assert.IsTrue(scope.Tool.HasUnsavedChanges, "The undo took back the step, and the change that no step holds is still in the wad.");
+    }
+
+    [TestMethod]
+    public void AnEditorThatMarksTheWadEndsTheHistoryWithABarrier_AndOneThatChangesNothingKeepsIt()
+    {
+        using var scope = new ToolScope { Destination = WadFixture.Create(), Source = WadFixture.CreateSource() };
+        WadSession destination = scope.Workspace.Destination!;
+
+        scope.Shell.RemoveObjects(s_static);
+
+        WadHistory history = WadHistory.Of(destination);
+
+        history.RunUnrecorded("BarrierEditObject", static () => { });
+
+        Assert.IsTrue(history.History.CanUndo, "An editor that was closed without a change leaves the history.");
+
+        history.RunUnrecorded("BarrierEditObject", () => scope.Tool.WadChanged(WadArea.Source));
+
+        Assert.IsTrue(history.History.CanUndo, "A change of the source is no change of the destination.");
+
+        history.RunUnrecorded("BarrierEditObject", () => scope.Tool.ToggleUnsavedChanges());
+
+        Assert.IsFalse(history.History.CanUndo);
+        Assert.IsNotNull(history.History.BarrierDescription);
     }
 }
