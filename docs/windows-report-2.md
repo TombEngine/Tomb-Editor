@@ -27,6 +27,8 @@ Second run of the checks of `docs/windows-checks.md` on the same Windows laptop,
   `CommandEffectsTests.NewLevel` differs from its golden (two events swap places); it was not regenerated (item 6).
 - Goldens: 25 written on Windows (kind b) and the three hotkey fixtures regenerated (kind c, four missing lines each).
 - The agent references are current; `Pack-Suite.ps1 -SkipPack` passes its required-files check.
+- At 100 percent every display scale test of the checklist passes, also the two that fail at 125 percent (items 8
+  and 21).
 
 ## Machine and commit
 
@@ -37,8 +39,8 @@ Second run of the checks of `docs/windows-checks.md` on the same Windows laptop,
   Objects family out of Command.cs"). It was merged into `claude/windows-checks` without conflicts as `01df1f418`;
   every build and test of this report ran on that merge or on the commits after it, which change only `.spv` files,
   goldens and this report.
-- Display scale 125 percent for all tests and app starts, as in run 1. The WPF pixel tests were not run again at 100
-  percent in this run.
+- Display scale 125 percent for all tests and app starts, as in run 1. At the end the display was set to 100 percent
+  and the display scale tests of the checklist ran once more (see "At 100 percent").
 
 ## How the checks were run
 
@@ -293,7 +295,8 @@ The first two depend on the keyboard focus, and Tomb Editor was used by hand on 
    program starts, so the test host with `realDialogs: true` probably lacks a registration that the program has.
 8. **`DialogCenteringTests.ASavedPositionSetWhenTheViewLoads_IsLeftWhereItIs`** (DarkUI.WPF.Tests, passed in run 1,
    fails in all three runs): "Expected a difference no greater than <2> between expected value <40> and actual value
-   <50>. The saved left is kept; dialog (50,75 403x265)."
+   <50>. The saved left is kept; dialog (50,75 403x265)." It passes at 100 percent, so it depends on the display
+   scale, like the tests that the DPI-unaware test process fixed.
 9. **`ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens (trng,True)`**, Microsoft Defender on: now a
    clear message, still a failure: "ProjectSetupException: A file of the project was blocked by another program: The
    file '...\projects\Shipped\Engine\tomb4.exe' could not be written ... System.IO.IOException: Operation did not
@@ -334,7 +337,24 @@ The first two depend on the keyboard focus, and Tomb Editor was used by hand on 
 20. **`TombLibWpfViewTests.ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap`** (new):
     "A click on the hint is a click on the map, which loads a texture." (`Assert.AreSame` failed.)
 21. **WadTool `ToolBarSeparatorTests`** (3, still failing at 125 percent): the separators measure 7.2 against 7; the
-    DPI-unaware test process does not cover them.
+    DPI-unaware test process does not cover them. They pass at 100 percent.
+
+### At 100 percent
+
+After the run above, with the display at 100 percent (same build, validation on), the tests that section "The tool
+failures of the first Windows run and the display scale" names:
+
+| Tests | Result |
+| --- | --- |
+| DarkUI.WPF.Tests `TemplatePixelTests.TheHost_RendersAt96Dpi` (first) | 1 passed |
+| DarkUI.WPF.Tests, the whole project | 608 passed (`DialogCenteringTests` included) |
+| TombEditor.Tests `EditorViewsThemeTests` | 1 passed |
+| TombIDE.Tests `ShellViewsTests`, `StartPageViewTests`, `ButtonOutlineTests`, `NewProjectViewTests` | 38 passed |
+| WadTool.Tests `ToolBarSeparatorTests`, `WadToolWindowBindingTests` | 6 passed |
+| SoundTool.Tests `MainWindowStyleTests` | 6 passed |
+| TombIDE.ScriptingStudio.Tests `ArgumentHintSlideTests`, `FindInFilesViewLayoutTests`, `TextRenderingPageTests`, `ExplorerEditBoxTests`, `ScriptCatalogViewTests`, `ExplorerOperationsTests` | 88 passed |
+
+So at 125 percent only items 8 and 21 still depend on the display scale.
 
 ## Status per section of windows-checks.md
 
@@ -353,7 +373,7 @@ The first two depend on the keyboard focus, and Tomb Editor was used by hand on 
 | Arrows on split halves | dxc shader committed; split arrow tests pass | by hand |
 | One empty state | `EditorViewsThemeTests`, `LocalizationKeyTests`, `SpacingRatchetTests` pass; item 20 | by hand |
 | Fixes of run 1 (TE and TombLib) | `TombEditorAgentEndToEndTests`, `TriggerAddUndoTests`, `TombLibDataReferenceTests`, `WorkbenchArchitectureTests` pass; items 12, 18, 19; goldens written | by hand |
-| Tool failures and display scale | at 125 percent all pass except items 8, 9, 21 (`TemplatePixelTests` 8, `ShellViewsTests` 14, `StartPageViewTests` 12, `ButtonOutlineTests` 7, `TokenConsumersTests` 3 and the others pass) | the run at 100 percent and the dialog placement on two monitors were not done |
+| Tool failures and display scale | at 125 percent all pass except items 8, 9, 21 (`TemplatePixelTests` 8, `ShellViewsTests` 14, `StartPageViewTests` 12, `ButtonOutlineTests` 7, `TokenConsumersTests` 3 and the others pass) | at 100 percent all pass; the dialog placement on two monitors was not done (one monitor) |
 | Portals checked against the engines | Portals goldens written; `PortalOracleTests` 68 pass | in a game, by hand |
 | Geometry and Sectors commands | goldens unchanged except `NewLevel`; `RoomGroupTests` 73 pass; item 14 | keyboard layout dialog and Ctrl+Z checks by hand |
 | WadTool and SoundTool start | `WadToolStartupGraphTests` passes, `SoundToolStartupGraphTests` item 7 | both start in Debug and Release, Options > AI agents opens |
@@ -368,13 +388,12 @@ The first two depend on the keyboard focus, and Tomb Editor was used by hand on 
 
 ## Checks by hand, for the owner
 
-Not done in this run (they need a person, a game, a level with content or the display at 100 percent):
+Not done in this run (they need a person, a game, a level with content or a second monitor):
 
 1. TombIDE, once item 1 is fixed: start it, close it with a project and a script open (named layouts written), the
    Rename Level dialog, launcher name, icon and splash picture through an agent, a TRNG project with FLEP with the
    virus scanner on.
-2. The pixel and size tests of "The tool failures of the first Windows run" once at 100 percent, and the dialog
-   placement tests on two monitors.
+2. The dialog placement tests on two monitors.
 3. Tomb Editor: a second instance with a `.prj2` file while one runs, and a batch build with a batch list `.xml`.
 4. Settings part 2: a view color and a color preset in Options, Page defaults, layouts (switch, save as, delete,
    restore), every View menu and toolbar toggle across a restart, the object brush settings, autosave on a short
