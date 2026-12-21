@@ -377,3 +377,11 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
     are no candidates.
   - New, adjoining and new-level rooms get their walls gridded as before.
+
+## WadTool and SoundTool start (fix of report item 16)
+
+- WadTool and SoundTool hung at start: the dialogs took the agent controller, whose bridge needs the command host, whose
+  contributors need the dialogs. The dialogs now get the controller when Options opens (`Func<AgentToolController>`).
+- Run `WadToolStartupGraphTests` and `SoundToolStartupGraphTests` (they build the real dialogs, which the other tests
+  replace), then start both tools in Debug and Release: the main window opens; open Options > AI agents in each.
+- Then the by-hand checks that item 16 blocked (report "Checks by hand", step 1 and the WadTool/SoundTool parts of 2).

@@ -34,7 +34,8 @@ internal sealed class WadToolTestHost : IDisposable
         string? agentBridgeName = null,
         bool useRealPrompt = false,
         bool agentEnabled = false,
-        string? agentSettingsFile = null)
+        string? agentSettingsFile = null,
+        bool realDialogs = false)
     {
         Directory.CreateDirectory(_folder);
 
@@ -59,7 +60,8 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
-        services.AddSingleton<IWadToolDialogs>(Dialogs);
+        if (!realDialogs)
+            services.AddSingleton<IWadToolDialogs>(Dialogs);
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
         if (!useRealPrompt)
