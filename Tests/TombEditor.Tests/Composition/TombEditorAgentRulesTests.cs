@@ -36,6 +36,8 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEditing;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 
@@ -614,6 +616,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(SectorCommandIds.Get, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}"));
         runs.TryAdd(SectorCommandIds.Randomize, (Characterization.Selection.InSectors, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\", \"direction\": \"up\", \"seed\": 12345}"));
         runs.TryAdd(SectorCommandIds.AddPortal, (CommandCases.Find("AddPortal").Selection, (_, _) => "{\"room\": 0, \"area\": {\"x0\": 6, \"z0\": 4, \"x1\": 6, \"z1\": 5}}"));
+        runs.TryAdd(SectorCommandIds.JoinHalves, (Characterization.Selection.InSectors, static (editor, _) => DetachFloorHalvesToJoin(editor)));
         runs.TryAdd(LevelFileCommandIds.New, (Characterization.Selection.InRoom, (_, _) => "{\"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
@@ -653,6 +656,20 @@ public class TombEditorAgentRulesTests
         settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
 
         return "{}";
+    }
+
+    // The fixture has no detached halves, so the run of the join detaches the floor halves of its area first, in the level data alone, which leaves the selection of the user as it is.
+    private static string DetachFloorHalvesToJoin(Editor editor)
+    {
+        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot];
+
+        for (int x = 2; x <= 5; x++)
+        {
+            for (int z = 2; z <= 4; z++)
+                DiagonalHalves.Detach(hall.Sectors[x, z], SectorVerticalPart.QA, null);
+        }
+
+        return "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, \"surface\": \"floor\"}";
     }
 
     // A path in the folder of the files of the runs where no file is yet.

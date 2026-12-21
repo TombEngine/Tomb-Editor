@@ -936,3 +936,24 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   toggle, accept), a sprite sequence, the skeleton editor (pick a bone, move its offset, Choose mesh, Edit mesh), the
   mesh editor of the Tools menu and the debug one. Accept: the history ends with the barrier and the title shows the
   unsaved mark; cancel: neither. Reopen the animation editor: its undo is empty and its tool windows are closed.
+
+## Windows run 2 report fixes (WIN3-B)
+(NOTES-WIN3-B.md, "Check on Windows"; items 6, 8, 12 to 17 and 22 of `docs/windows-report-2.md`.) No golden changed;
+do not regenerate any.
+- TombEditor.Tests: `CommandEffectsTests.TheCommandDoesWhatTheGoldenSays` with the `NewLevel` golden as it is, and
+  `EditorForwardingTests.ANewLevelSetOnTheEditorIsOpenedThroughTheOpener_...`, which now compares every event of a new
+  level with the golden's order, the undo event included.
+- TombEditor.Tests: `TombEditorAgentRulesTests` (the run of `geometry.join-halves` detaches the floor halves of its area
+  first), `SurfaceParityTests` (the old menu gives the four Detach/Join halves items the rule of the sector commands),
+  `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
+  `SurfaceTriggerTests.AClickOnAnItemWhoseRuleChangedWithoutANoticeDoesNotRunTheCommand`,
+  `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_...` and
+  `ObjectsCommandTests.TheEditOfAnObjectIsReadBackByGet_...`.
+- DarkUI.WPF.Tests: `DialogCenteringTests` at 125 percent and at 100 percent, `ASavedPositionSetWhenTheViewLoads_...`
+  especially; TombLib.Workbench.Tests `WorkbenchDialogCenteringTests` (the placement kit of the tests changed).
+- By hand, two monitors (primary at 100 percent, a second at 125 percent): Tomb Editor on the 125 percent monitor, Level
+  settings moved to the 100 percent monitor and closed; move the main window down by 40 pixels, then by 100, and open
+  Level settings each time: it opens at the same offset from the main window (40 and 100 pixels lower), with its size
+  of 100 percent, not pushed up to the bottom of the work area. The other way round (main window at 100 percent, Level
+  settings kept low on the 125 percent monitor): it opens inside the work area. Note whether the dialog jumps visibly
+  as it opens.

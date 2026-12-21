@@ -7,6 +7,7 @@ using Size = System.Drawing.Size;
 using System;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace TombLib.WPF;
 
@@ -148,7 +149,8 @@ public static class WindowConfiguration
             // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
             // size is known after Loaded, which would override the position restored here.
             window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.FitToScreens(RememberedWindowPosition.Restore(position, window.GetBounds(), ownerFrame));
+
+            RememberedWindowPosition.Place(position, ownerFrame, window.GetBounds, () => VisualTreeHelper.GetDpi(window).PixelsPerDip, bounds => window.FitToScreens(bounds));
         }
 
         // A maximized window is maximized on the monitor it was moved to.

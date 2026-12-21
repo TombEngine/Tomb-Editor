@@ -16,6 +16,9 @@ namespace TombEditor.Tests.Surfaces;
 /// that are not rules: it works on menu items of its own that are keyed by the name of the command (the original collected the items of the window), the clipboard is a seam
 /// (<see cref="IClipboardQuery"/>, where the original read the clipboard of the system), and the Window menu reads the panels through a function that the test gives.
 /// </para>
+/// <para>
+/// A menu item that the old program did not have gets the rule of the old items of its kind, kept apart from the frozen lists (<see cref="NewSectorCommands"/>), so the walk compares it too.
+/// </para>
 /// </remarks>
 internal sealed class LegacyMenuStateOracle : IDisposable
 {
@@ -27,6 +30,9 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         "ConvertCeilingToQuads", "AverageCeiling", "AverageFloor", "GridWallsIn3", "GridWallsIn5",
         "GridWallsIn3Squares", "GridWallsIn5Squares"
     ];
+
+    // The detach and join of the diagonal halves came after the old program. They act on the selected area, as the sector commands above do, so they follow the same rule.
+    private static readonly string[] NewSectorCommands = ["DetachFloorHalves", "DetachCeilingHalves", "JoinFloorHalves", "JoinCeilingHalves"];
 
     private static readonly string[] TextureCommands = ["RemapTexture", "RemoveTextures", "UnloadTextures", "ReloadTextures", "ConvertTexturesToPNG"];
     private static readonly string[] WadCommands = ["RemoveWads", "ReloadWads"];
@@ -73,7 +79,10 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         }
 
         if (obj is Editor.SelectedSectorsChangedEvent)
+        {
             SetEnabled(_editor.SelectedSectors.Valid, SectorCommands);
+            SetEnabled(_editor.SelectedSectors.Valid, NewSectorCommands);
+        }
 
         if (obj is Editor.HasUnsavedChangesChangedEvent or Editor.InitEvent)
             SetEnabled(_editor.HasUnsavedChanges, "SaveLevel");
@@ -120,6 +129,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
 
         SetEnabled(false, "Undo", "Redo");
         SetEnabled(_editor.SelectedSectors.Valid, SectorCommands);
+        SetEnabled(_editor.SelectedSectors.Valid, NewSectorCommands);
         SetEnabled(_editor.HasUnsavedChanges, "SaveLevel");
         SetEnabled(_editor.Level.Settings.Textures.Count > 0, TextureCommands);
         SetEnabled(_editor.Level.Settings.Wads.Count > 0, WadCommands);

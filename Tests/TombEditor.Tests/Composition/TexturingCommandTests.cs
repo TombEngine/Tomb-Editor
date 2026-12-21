@@ -160,10 +160,12 @@ public class TexturingCommandTests
 
             TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
             int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-            CommandRunResult elsewhere = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [" + FixtureLevel.IslandSlot + "]}", asAgent: true);
+            // The water set of the fixture has a frame of tile 0, and the frames of the animated sets belong to the level, not to a room: they stay out of this replace.
+            CommandRunResult elsewhere = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [" + FixtureLevel.IslandSlot + "], \"animatedSets\": false}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Completed, elsewhere.Outcome, elsewhere.Message);
             Assert.AreEqual(0, elsewhere.ReadValue<ReplaceTextureResult>()!.FacesChanged, "The island has no face of tile 0.");
+            Assert.AreEqual(0, elsewhere.ReadValue<ReplaceTextureResult>()!.FramesChanged, "The frames of the animated sets were left out.");
             Assert.AreEqual(steps, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A replace that changes nothing makes no step.");
 
             CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [0]}", asAgent: true);
@@ -174,6 +176,7 @@ public class TexturingCommandTests
 
             Assert.IsTrue(result.FacesChanged > 0);
             Assert.AreEqual(result.FacesChanged, result.Rooms.Single(static room => room.Room == 0).Faces);
+            Assert.AreEqual(1, result.FramesChanged, "The frame of tile 0 of the water set moves with the faces.");
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), result.To);
             Assert.AreEqual(Fingerprint(editor), result.Fingerprint, "The answer carries the new fingerprint of textures.list, which the animatedSets commands check.");
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), ToRect(hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).GetRect()), "The floor shows tile 3.");
