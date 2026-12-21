@@ -28,7 +28,8 @@ public unsafe sealed class VkCommandList : ICommandList
     private RenderPass _renderPass;
     private bool _measuring;
     internal bool TimingRecorded { get; private set; }
-    private VkPipelineRes?  _boundPipeline;
+    private PipelineHandle _boundPipeline;
+    private VertexBufferBinding _firstVertexBuffer;
     private bool            _passActive;
 
     /// <summary>
@@ -139,7 +140,7 @@ public unsafe sealed class VkCommandList : ICommandList
         }
 
         _passActive    = false;
-        _boundPipeline = null;
+        _boundPipeline = default;
     }
 
     // =================================================== Pipeline / bindings
@@ -148,9 +149,14 @@ public unsafe sealed class VkCommandList : ICommandList
     {
         if (Disowned)
             return;
-        var pipelineRes = _device.Pipelines[pipeline.Id];
-        _boundPipeline  = pipelineRes;
-        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, _device.GetPipeline(pipelineRes, _renderPass, _passSamples));
+
+        if (_boundPipeline == pipeline && pipeline.IsValid)
+            return;
+
+        var resource = _device.Pipelines[pipeline.Id];
+        var handle = _device.GetPipeline(resource, _renderPass, _passSamples);
+        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, handle);
+        _boundPipeline = pipeline;
     }
 
     public void SetBindings(in Bindings bindings)
@@ -166,7 +172,7 @@ public unsafe sealed class VkCommandList : ICommandList
 
     private void EnsureDescriptorSet()
     {
-        if (_boundPipeline is null || _boundDescriptors == _bindings)
+        if (!_boundPipeline.IsValid || _boundDescriptors == _bindings)
             return;
 
         if (!_device.FrameDescriptors.TryGetValue(_bindings, out var set))
@@ -242,18 +248,29 @@ public unsafe sealed class VkCommandList : ICommandList
 
     public void SetVertexBuffers(ReadOnlySpan<VertexBufferBinding> buffers)
     {
-        if (Disowned || buffers.IsEmpty || _boundPipeline == null)
+        if (Disowned || buffers.IsEmpty || !_boundPipeline.IsValid)
             return;
 
-        int count = Math.Min(buffers.Length, RhiLimits.MaxVertexBuffers);
+        // Instanced draws often change only the instance range in slot one.
+        var first = buffers[0];
+        int start = first.Buffer == _firstVertexBuffer.Buffer && first.OffsetBytes == _firstVertexBuffer.OffsetBytes ? 1 : 0;
+        int count = Math.Min(buffers.Length, RhiLimits.MaxVertexBuffers) - start;
+
+        if (count == 0)
+            return;
+
         var vertexBuffers = stackalloc VkBuffer[RhiLimits.MaxVertexBuffers];
-        var offsets       = stackalloc ulong[RhiLimits.MaxVertexBuffers];
+        var offsets = stackalloc ulong[RhiLimits.MaxVertexBuffers];
+
         for (int i = 0; i < count; i++)
         {
-            vertexBuffers[i] = buffers[i].Buffer.IsValid ? _device.Buffers[buffers[i].Buffer.Id].Handle : default;
-            offsets[i]       = (ulong)buffers[i].OffsetBytes;
+            var binding = buffers[start + i];
+            vertexBuffers[i] = binding.Buffer.IsValid ? _device.Buffers[binding.Buffer.Id].Handle : default;
+            offsets[i] = (ulong)binding.OffsetBytes;
         }
-        _device.Api.CmdBindVertexBuffers(_commandBuffer, 0, (uint)count, vertexBuffers, offsets);
+
+        _device.Api.CmdBindVertexBuffers(_commandBuffer, (uint)start, (uint)count, vertexBuffers, offsets);
+        _firstVertexBuffer = first;
     }
 
     public void SetIndexBuffer(BufferHandle buffer, IndexFormat format, int offsetBytes = 0)
@@ -267,7 +284,7 @@ public unsafe sealed class VkCommandList : ICommandList
 
     public void PushConstants(ReadOnlySpan<byte> data)
     {
-        if (Disowned || data.IsEmpty || _boundPipeline == null)
+        if (Disowned || data.IsEmpty || !_boundPipeline.IsValid)
             return;
         fixed (byte* pData = data)
             _device.Api.CmdPushConstants(_commandBuffer, _device.SharedPipelineLayout,

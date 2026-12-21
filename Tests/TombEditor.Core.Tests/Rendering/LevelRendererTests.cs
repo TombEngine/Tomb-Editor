@@ -78,6 +78,46 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void SelectingTheMiddleStaticPreservesBothInstanceRangesOfTheSameMesh()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateMesh() };
+        var face = item.Mesh.Polys[0];
+        face.Texture.BlendMode = BlendMode.Additive;
+        item.Mesh.Polys[0] = face;
+        wad.Statics.Add(item.Id, item);
+
+        var center = room.GetLocalCenter();
+        var middle = new StaticInstance { WadObjectId = item.Id, Position = center };
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center - Vector3.UnitX * 340 });
+        room.AddObject(level, middle);
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center + Vector3.UnitX * 340 });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, true,
+            false, false, false, false, false, EditorMode.FaceEdit, 10, highlighted: HighlightedObjects.Create(middle),
+            selectionTint: Vector4.One, hideTransparentFaces: true);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var pixels = surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
+        uint Pixel(int x) => BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
+
+        Assert.AreEqual(0xFF00FFu, Pixel(10));
+        Assert.AreEqual(0xFF0000u, Pixel(32));
+        Assert.AreEqual(0xFF00FFu, Pixel(54));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void AdditiveRoomFaceBlendsOverObjectsBehindItButNotInFront()
     {
         var level = Level.CreateSimpleLevel();
