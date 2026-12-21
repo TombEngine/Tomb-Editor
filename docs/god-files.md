@@ -20,7 +20,7 @@ passes in. The Lighting family (GF-04, `LightInteractiveCommands`, claimed by Li
 (GF-06, `EditInteractiveCommands` in `Commands/Objects`, split among a new Clipboard group, Objects, Volumes and Navigation)
 have moved the same way. The View, Windows and Settings families have moved (GF-07, GF-08): `ViewInteractiveCommands`
 (`Commands/View`), `WindowInteractiveCommands` and `SettingsInteractiveCommands` (`Commands/Shell`) declare their entries through
-the same `InteractiveCommandTable`, claimed by the View and Shell groups, which have no cores; Command.cs passes in the bodies
+the same `InteractiveCommandTable`, claimed by the View and Shell groups, which have no cores; `CommandHandler` passes in the bodies
 of `EditLevelSettings` and `EditOptions`, which open windows of feature slices. The General family has moved (GF-09):
 `GeneralInteractiveCommands` (`Commands/Modes`) declares its 42 entries, claimed by a new Modes group (the mode switches,
 the tool keys, the highlighted split, the step height, `CancelAnyAction`), the View group (`ToggleFlyMode`), the Shell
@@ -29,7 +29,7 @@ group (the quit, the palette panel, the in-place searches, the command palette) 
 of the 346 entries is claimed by a group and the contributor of the unclaimed entries declares none. The Geometry, Sectors and Textures
 families have moved (GF-10A): `GeometryInteractiveCommands` and `SectorInteractiveCommands` (in `Commands/`, beside the Geometry
 and Sectors groups) and `TexturingInteractiveCommands` (`Commands/Texturing`) declare their entries through the same table;
-Command.cs passes in the bodies of `RemapTexture` and `SearchTextures`, which open windows of feature slices. With
+`CommandHandler` passes in the bodies of `RemapTexture` and `SearchTextures`, which open windows of feature slices. With
 every family out, Command.cs went from 1,286 lines to 194 and declares no entry: it keeps the static constructor of
 `CommandHandler`, which makes the table and passes it to each family, the passed-in bodies, the types (`CommandType`,
 `CommandObj`, `CommandArgs`) and the lookup. GF-10B moved those to files of their own and deleted Command.cs and
@@ -111,8 +111,9 @@ be that instance; it is in production and in every test of the editor.
 over the editor they are given (`SectorServices.For(editor)`, `ObjectServices.For(editor)`). Every family declares its
 entries in a block of its own (`<Family>InteractiveCommands.AddTo`), one line each. `ObjectInteractiveCommands` is the pattern to follow: the body lives
 in the folder of its group, and both drivers of the characterization (the command table and the host) run that one body.
-A body that opens a window of a feature slice stays in `CommandHandler` and the table passes it to the block, because
-the command folders do not reference the feature slices; that is why `CommandHandler` sits at the root of the project
+A body that opens a window of a feature slice stays in `CommandHandler` and the table passes it to the block, so that
+the command folders gain no new reference to the feature slices (AGENTS.md; three files of `Commands/` already name one:
+`InteractiveCommandStates`, `KeyboardDialogLauncher` and `TombEditorKeyGate`); that is why `CommandHandler` sits at the root of the project
 and not in `Commands/`.
 
 **EditorActions.** A static class of 202 methods (186 names), most of them public, that the interactive bodies, the services,
@@ -201,7 +202,7 @@ and `SelectAll` stay in the Edit block and stay claimed by Objects. The first fa
 `InteractiveCommandTable` with an `Add(name, friendlyName, type, body)` that `CommandHandler` passes to each family); the
 others copy it. Once the last family had moved, `CommandObj`, `CommandArgs` and `CommandType` moved to files of their
 own under `Commands/` and `CommandHandler` to `TombEditor/CommandHandler.cs` (it passes in the bodies that open windows
-of feature slices, which `Commands/` does not reference), Command.cs was deleted, and so were its measures in the
+of feature slices, so that `Commands/` gains no new reference to `Features/`, AGENTS.md), Command.cs was deleted, and so were its measures in the
 ratchet (GF-10B).
 
 Every family ends claimed by a group, so that no interactive id is left unclaimed; `LegacyCommandContributor`, which

@@ -18,8 +18,6 @@ using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF;
 
-#nullable restore
-
 namespace TombEditor
 {
     public static class CommandHandler
@@ -30,7 +28,7 @@ namespace TombEditor
 
         public static CommandObj GetCommand(string name)
         {
-            CommandObj command = _commands.FirstOrDefault(cmd => cmd.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase));
+            CommandObj? command = _commands.FirstOrDefault(cmd => cmd.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase));
             if (command is null)
                 throw new KeyNotFoundException("Command with name '" + name + "' not found.");
 

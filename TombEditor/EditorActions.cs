@@ -3999,7 +3999,7 @@ namespace TombEditor
             => ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], null);
 
 #nullable enable
-        public static void SetStaticMeshesColor(IWindowOwner owner)
+        public static void SetStaticMeshesColor(IWindowOwner? owner)
         {
             var picker = ServiceLocator.ResolveService<IColorPickerService>();
 

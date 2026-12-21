@@ -84,11 +84,23 @@ names feature slices; `docs/god-files.md` section 1 says so. The three data type
 
 ## Nullability
 
-`CommandObj` and `CommandArgs` keep the project's oblivious context (TombEditor has `Nullable` disabled; Command.cs
-had `#nullable restore` after its usings). Enabling nullable on them would annotate `Editor`, `Window` and the
-properties as nullable or required and raise warnings in their many callers (the families, the view models, the
-tests), which is a reshape, not a move. `CommandType.cs` (an enum) has `#nullable enable`; `CommandHandler.cs` keeps
-its original header.
+`CommandType.cs`, `CommandObj.cs`, `CommandArgs.cs` and `CommandHandler.cs` have `#nullable enable` at the top
+(TombEditor has `Nullable` disabled). Command.cs only had a `#nullable enable` ... `#nullable restore` pair around its
+usings; `CommandHandler.cs` now has the single directive. Enabling it on the moved files raised these warnings, all
+fixed in a commit after the move (an earlier draft of this note said it would spread warnings to many callers; the
+compiler reports only these):
+
+- CS8618 on `Name`, `FriendlyName` and `Execute` of `CommandObj`: they are `required` (`AddCommand` sets all three).
+- CS8618 on `CommandArgs.Editor`: it is a `required` field, and the two-argument constructor has
+  `[SetsRequiredMembers]`. Every `new CommandArgs` of the suite and the tests already sets `Editor`.
+- CS8601 at `InteractiveCommandDescriptors.Run`, which stores an owner that is `null` on purpose: `CommandArgs.Window`
+  is `IWindowOwner?` (no owner is a real case: the tests and the characterization run without one).
+- The two callers that then passed a maybe-null window to a non-null parameter: `KeyboardDialogLauncher.ShowAsync`
+  takes `IWindowOwner?` (it hands the owner to `DialogHost.Show`, which accepts `null`), and
+  `EditorActions.SetStaticMeshesColor` takes `IWindowOwner?` (it does not use the owner).
+- CS8600 at `CommandHandler.GetCommand`: the `FirstOrDefault` result is `CommandObj?`, checked just after.
+
+No new warning is left in a touched file.
 
 ## Tests run on Linux
 
@@ -135,8 +147,9 @@ its original header.
 - Kept, ambiguous: the test-only ids `standin.legacy-caught` and `standin.legacy-escaped` of
   `RefusingInteractiveContributor` (strings of a stand-in, not names of the table); the words "legacy table" in
   `docs/wadtool-architecture.md` (lines 115, 204, 367, about Tomb Editor's table; left so this lane does not touch
-  WadTool's doc beyond one class name while the WadTool lanes edit it); the stale baseline line
-  `TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupGroupClaimsLegacyCommands` (no test has that name).
+  WadTool's doc beyond one class name while the WadTool lanes edit it). The stale baseline line
+  `TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupGroupClaimsLegacyCommands` (no test had that name) is
+  deleted.
 - Historical references are not rewritten: the `NOTES-*.md` files of earlier lanes, `docs/windows-report*.md`, the
   line references to Command.cs in `docs/diagonal-halves.md`, `docs/selection-mask.md`, `docs/editor-state.md` and
   `docs/work-plan.md`, and the Command.cs tables of `docs/god-files.md` section 2, which now say the file is retired.
