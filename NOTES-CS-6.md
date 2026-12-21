@@ -79,6 +79,11 @@ the first commit.
    `docs/pathfinding.md` (reachable rooms deleted; sound sources, cameras and sinks shared; a new row for the trigger
    parameters), this file.
 
+6. **Review fix**: the remarks of `TriggerSlots` (`TombLib/TombLib.Data/LevelData/Triggers/TriggerSlots.cs`) named
+   the deleted `GetTriggerParameter` as the place where the classic compiler masks the parameters; they now name
+   `TriggerParameterEncoder.Encode`, which the classic floor data calls with `0x3ff` and `0xff`. No other C# file names
+   the old method (`git grep GetTriggerParameter -- '*.cs'`).
+
 ## The order of the steps: not shared, and why
 
 Both drivers run the same six steps in the middle (pathfinding, sound sources, items, cameras and sinks, floor data), but
