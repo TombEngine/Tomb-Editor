@@ -38,7 +38,7 @@ public class PanelRenderingMesh : RenderingPanel
             _viewport?.Objects.InvalidateAll();
             _displayedGizmoCenter = null;
             _mesh = value;
-            _previewMesh = _mesh is null ? null : _mesh.Clone();
+            _previewMesh = _previewTimer.IsEnabled ? _mesh?.Clone() : null;
             InitializeVertexBuffer();
 
             if (ResetCameraOnMeshChange)
