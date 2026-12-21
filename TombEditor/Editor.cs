@@ -47,13 +47,6 @@ namespace TombEditor
 
     public interface IEditorRoomChangedEvent : IEditorEventCausesUnsavedChanges, IEditorRoomEvent { }
 
-    public enum ObjectChangeType
-    {
-        Add,
-        Remove,
-        Change
-    }
-
     public interface IEditorObjectChangedEvent : IEditorEventCausesUnsavedChanges
     {
         Room Room { get; }
