@@ -497,8 +497,7 @@ namespace TombEditor
 
             AddCommand("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, delegate (CommandArgs args)
             {
-                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.PaletteTextureSamplingMode, !args.Editor.Settings.Get(Settings.UiStateSettings.PaletteTextureSamplingMode));
-                args.Editor.ConfigurationChange();
+                SettingToggle.Toggle(args.Editor, Settings.UiStateSettings.PaletteTextureSamplingMode);
             });
 
             AddCommand("ResetPalette", "Reset palette to defaults", CommandType.General, delegate (CommandArgs args)
