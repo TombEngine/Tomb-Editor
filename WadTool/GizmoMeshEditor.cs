@@ -45,11 +45,11 @@ namespace WadTool
         protected override float RotationX => 0.0f;
         protected override float RotationZ => 0.0f;
 
-        protected override float CenterCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
-        protected override float TranslationConeSize => _UIscale * _configuration.GizmoStatic_TranslationConeSize;
-        protected override float Size => _UIscale * _configuration.GizmoStatic_Size;
-        protected override float ScaleCubeSize => _UIscale * _configuration.GizmoStatic_ScaleCubeSize;
-        protected override float LineThickness => _UIscale * _configuration.GizmoStatic_LineThickness;
+        protected override float CenterCubeSize => GizmoScale * _configuration.GizmoStatic_CenterCubeSize;
+        protected override float TranslationConeSize => GizmoScale * _configuration.GizmoStatic_TranslationConeSize;
+        protected override float Size => GizmoScale * _configuration.GizmoStatic_Size;
+        protected override float ScaleCubeSize => GizmoScale * _configuration.GizmoStatic_ScaleCubeSize;
+        protected override float LineThickness => GizmoScale * _configuration.GizmoStatic_LineThickness;
 
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
@@ -61,6 +61,6 @@ namespace WadTool
         protected override bool SupportRotationX => false;
         protected override bool SupportRotationZ => false;
 
-        private float _UIscale => Math.Max(_control.Mesh.CalculateBoundingSphere().Radius / (Level.SectorSizeUnit * 2), 0.1f);
+        private float GizmoScale => Math.Max(_control.GeometryBounds.Radius / (Level.SectorSizeUnit * 2), 0.1f);
     }
 }

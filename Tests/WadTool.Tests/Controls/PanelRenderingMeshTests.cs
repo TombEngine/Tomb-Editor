@@ -17,6 +17,32 @@ public sealed class PanelRenderingMeshTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SphereHandlesFollowGeometryChangesIndependentlyOfTheEditableRadius()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingMesh();
+            panel.InitializeRendering(scope.Tool);
+            panel.Mesh = new WadMesh { VertexPositions = [new(-512.0f), new(512.0f)] };
+            panel.EditingMode = MeshEditingMode.Sphere;
+            var gizmo = new SphereGizmo(scope.Tool.Configuration, panel);
+            float size = gizmo.GetPublicState().Size;
+
+            gizmo.Resize(4096.0f);
+            Assert.AreEqual(size, gizmo.GetPublicState().Size);
+
+            panel.Mesh.VertexPositions[1] = new Vector3(1536.0f);
+            panel.InvalidateMesh();
+            Assert.AreEqual(size * 2.0f, gizmo.GetPublicState().Size, 0.001f);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SphereDragUndoRestoresTheStateBeforeTheFirstMovement()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

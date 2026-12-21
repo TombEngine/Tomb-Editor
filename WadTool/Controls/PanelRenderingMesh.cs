@@ -51,6 +51,10 @@ public class PanelRenderingMesh : RenderingPanel
         }
     }
     private WadMesh _mesh;
+    private BoundingSphere? _geometryBounds;
+
+    // Camera framing and gizmo size follow the vertices, independently of the editable collision sphere.
+    internal BoundingSphere GeometryBounds => _geometryBounds ??= Mesh.CalculateBoundingSphere();
 
     public WadMesh VisibleMesh => ((_editingMode == MeshEditingMode.VertexWeights || _previewTimer.IsEnabled) && _previewMesh is not null) ? _previewMesh : _mesh;
     private WadMesh? _previewMesh;
@@ -714,7 +718,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (Mesh is not null)
         {
-            var bs = Mesh.CalculateBoundingSphere();
+            var bs = GeometryBounds;
             center = bs.Center;
             radius = bs.Radius * 1.15f; // Zoom out a bit
         }
@@ -815,6 +819,7 @@ public class PanelRenderingMesh : RenderingPanel
 
     public void InvalidateMesh()
     {
+        _geometryBounds = null;
         _vertexColorsDirty = false;
 
         if (_mesh is not null)
