@@ -9,7 +9,8 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// </summary>
 /// <remarks>
 /// A control claims the two keys with <see cref="SetKeepsPageKeys"/> on itself or on a parent, which its children inherit; the Script Catalog does, because the category box cycles
-/// the categories on them. The rule reads the element that the key came from, which is the one that has the keyboard focus.
+/// the categories on them. The rule reads the element that the key came from and the one that has the keyboard focus: for a floating dock window, WPF first raises the key on the
+/// element that hosts the window, which is above the control.
 /// </remarks>
 internal sealed class StudioKeyGate : IWorkbenchKeyGate
 {
@@ -44,6 +45,9 @@ internal sealed class StudioKeyGate : IWorkbenchKeyGate
 		if (e.Key is not (Key.PageUp or Key.PageDown) || Keyboard.Modifiers != ModifierKeys.Control)
 			return KeyGateDecision.Dispatch;
 
-		return e.OriginalSource is DependencyObject source && GetKeepsPageKeys(source) ? KeyGateDecision.Ignore : KeyGateDecision.Dispatch;
+		return KeepsPageKeys(e.OriginalSource) || KeepsPageKeys(Keyboard.FocusedElement) ? KeyGateDecision.Ignore : KeyGateDecision.Dispatch;
 	}
+
+	private static bool KeepsPageKeys(object? element)
+		=> element is DependencyObject target && GetKeepsPageKeys(target);
 }

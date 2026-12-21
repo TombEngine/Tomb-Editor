@@ -194,6 +194,7 @@ public abstract class TextureMapBase : Control
 
         ViewPosition = new Vector2(centerX, centerY);
         ViewScale = scale;
+        UpdateEmptyState();
         InvalidateVisual();
     }
 
@@ -650,7 +651,8 @@ public abstract class TextureMapBase : Control
         return default;
     }
 
-    // InvalidateVisual arranges the map again, so the empty state follows the visible texture and the message here.
+    // The empty state follows the visible texture and its content where they change, before the layout: a text that changes during the arrange keeps the size of the old text.
+    // This call is for a message that changed on its own, such as the path in the settings of the level.
     protected override Size ArrangeOverride(Size arrangeBounds)
     {
         UpdateEmptyState();
@@ -798,12 +800,14 @@ public abstract class TextureMapBase : Control
     public void InvalidateBitmapCache(Texture texture)
     {
         _bitmapCache.Remove(texture);
+        UpdateEmptyState();
         InvalidateVisual();
     }
 
     public void InvalidateBitmapCache()
     {
         _bitmapCache.Clear();
+        UpdateEmptyState();
         InvalidateVisual();
     }
 

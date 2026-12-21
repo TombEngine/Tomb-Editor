@@ -91,6 +91,23 @@ public class WriteBehindSettingsStoreTests
     }
 
     [TestMethod]
+    public async Task ARemovalWhoseWriteEndsWhileTheValuesAreRead_DoesNotShowTheOldValueAgain()
+    {
+        Directory.CreateDirectory(_folder);
+        System.IO.File.WriteAllText(File, """{ "editor.depth": 9, "other": 1 }""");
+        var inner = new SlowReadStore(new WorkbenchSettingsStore(File));
+        var store = new WriteBehindSettingsStore(inner);
+        await store.LoadAsync();
+
+        await store.SetValueAsync("editor.depth", null);
+
+        // The write of the removal ends after the values of the file were taken and before the reader has them.
+        inner.WhileRead = () => Assert.IsTrue(store.FlushAsync().Wait(TimeSpan.FromSeconds(20)));
+
+        CollectionAssert.AreEquivalent(new[] { "other" }, store.Values.Keys.ToList());
+    }
+
+    [TestMethod]
     public async Task AWriteThatFails_KeepsTheValueInForce_AndTheNextFlushWritesIt()
     {
         var inner = new FailingStore(new WorkbenchSettingsStore(File));
@@ -166,6 +183,40 @@ public class WriteBehindSettingsStoreTests
         }
     }
 
+    // A store that lets a step run once between taking its values and handing them out. Its writes wait for that step.
+    private sealed class SlowReadStore(ISettingsStore inner) : DelegatingStore(inner)
+    {
+        private readonly TaskCompletionSource _isRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Action? WhileRead { get; set; }
+
+        public override IReadOnlyDictionary<string, JsonElement> Values
+        {
+            get
+            {
+                IReadOnlyDictionary<string, JsonElement> values = base.Values;
+                Action? step = WhileRead;
+
+                WhileRead = null;
+
+                if (step is not null)
+                {
+                    _isRead.TrySetResult();
+                    step();
+                }
+
+                return values;
+            }
+        }
+
+        public override async Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
+        {
+            await _isRead.Task;
+
+            return await base.SetValuesAsync(values, cancellationToken);
+        }
+    }
+
     // A store whose writes fail while Fails is set, as a full disk does.
     private sealed class FailingStore(ISettingsStore inner) : DelegatingStore(inner)
     {
@@ -185,7 +236,7 @@ public class WriteBehindSettingsStoreTests
 
         public string FilePath => inner.FilePath;
 
-        public IReadOnlyDictionary<string, JsonElement> Values => inner.Values;
+        public virtual IReadOnlyDictionary<string, JsonElement> Values => inner.Values;
 
         public string? RejectionReason => inner.RejectionReason;
 

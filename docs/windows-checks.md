@@ -1225,3 +1225,24 @@ NOTES-MERGE-RENDERER.md.
 8. By hand, WadTool, once per graphics API: the title names the API; picking and the gizmos in the mesh, skeleton, static
    and animation editors; undo of a drag of the bounding sphere; the field of view in the options.
 9. An old `TombEditorConfiguration.xml` with `Rendering3D_Backend` set to `OpenGL` imports as OpenGL.
+
+## Run 5: the fixes of run 4
+docs/windows-report-4.md. Short run: only what the fixes touch.
+
+1. By hand, Tomb Editor, on Vulkan and on one other API, with the 3D view focused (click into it): Q raises the floor by one
+   click, one Ctrl+Z takes one step back, and the log has each command once. Also Ctrl+Y, F2, F3 and Escape, and Q held
+   for a second (one run for each repeat of the keyboard). With a command that opens a dialog, the dialog opens once.
+   The arrow keys, PageUp and PageDown still move the camera and stop on release; fly mode still starts and ends.
+   The same three ways where the key travelled twice by another path, each time Q or Ctrl+R once and one Undo step: click a tool
+   in the floating tool palette and press the key without clicking the 3D view again; select an object, Shift+F1 (search in
+   place) and Ctrl+R in its box, where typing, Backspace and Enter still work; float the Items panel, click its preview, and
+   then its list, and press the key.
+2. The same in WadTool: a shortcut in the 3D view of the animation editor runs once, and one Ctrl+Z takes back one step.
+3. By hand, Tomb Editor: load an imported geometry and press "+" in its panel without clicking the geometry: the placed
+   object has the model. Again after choosing an item in the Items panel.
+4. By hand, Tomb Editor: open a level whose wad and texture are gone. The Content Browser names the wad and a click on it
+   opens the file dialog; the texture panel shows the whole message at once. Reload a texture whose file has just gone and
+   cancel the file dialog: the message stays.
+5. WadTool, static editor: the "Rotation:" line shows all three angles.
+6. `TombEditorPostedKeyTests`, `WpfTextureMapViewTests`, `ContentBrowserViewTests`, `ImportedGeometryBrowserViewTests`
+   (with `TOMBEDITOR_VK_VALIDATION=1`) and `PortalWindowViewModelTests`, each project once.

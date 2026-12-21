@@ -78,7 +78,9 @@ public class WpfTextureMapViewTests
                 Assert.IsTrue(new Rect(size).Contains(bounds), $"bounds={bounds}, map={size}");
             }
 
+            // The message changes with the texture, not in the next layout pass, which would keep the size of the old text.
             model.SelectedTexture = available;
+            Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
             LayOut(new Size(480, 180));
             Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
             Assert.IsNull(map.ToolTip);

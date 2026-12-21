@@ -168,6 +168,15 @@ public partial class ContentBrowserView
 
     private void BridgeOnAddWadRequested(object? sender, EventArgs e)
     {
+        // An empty browser names the wad that could not be loaded, so the click on it looks for that file.
+        if (_bridgeViewModel is { HasLoadedWads: false }
+            && _bridgeEditor?.Level?.Settings is { } settings
+            && settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null) is { } failed)
+        {
+            EditorActions.ReloadResource(WPFUtils.GetWindowOwner(), settings, failed);
+            return;
+        }
+
         EditorActions.AddWad(WPFUtils.GetWindowOwner(), null);
     }
 

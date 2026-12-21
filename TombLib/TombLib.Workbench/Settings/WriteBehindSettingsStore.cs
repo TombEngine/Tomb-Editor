@@ -196,17 +196,20 @@ public sealed class WriteBehindSettingsStore : ISettingsStore
 
     private Dictionary<string, JsonElement> Snapshot()
     {
+        KeyValuePair<string, PendingValue>[] waiting;
+
+        // The waiting values are taken first: a value that is written after this is in both, while the other order would miss a value that is written in between and show the old one again.
+        lock (_gate)
+            waiting = [.. _pending];
+
         var snapshot = new Dictionary<string, JsonElement>(_inner.Values, StringComparer.Ordinal);
 
-        lock (_gate)
+        foreach ((string id, PendingValue pending) in waiting)
         {
-            foreach ((string id, PendingValue pending) in _pending)
-            {
-                if (pending.Value is { } value)
-                    snapshot[id] = value;
-                else
-                    snapshot.Remove(id);
-            }
+            if (pending.Value is { } value)
+                snapshot[id] = value;
+            else
+                snapshot.Remove(id);
         }
 
         return snapshot;

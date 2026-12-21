@@ -71,6 +71,28 @@ public sealed class ContentBrowserViewTests
     }
 
     [TestMethod]
+    public void AnEmptyBrowserNamesTheWadThatCouldNotBeLoaded()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var services = new DialogServiceScope();
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            var model = new ContentBrowserViewModel();
+            LevelSettings settings = editor.Level.Settings;
+
+            settings.Wads.Clear();
+            model.RefreshAssets(settings);
+            Assert.AreEqual("Click here to load a WAD file.", model.EmptyMessage);
+
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "te-missing-" + Guid.NewGuid().ToString("N"), "lost.wad2");
+            settings.Wads.Add(new ReferencedWad(settings, path));
+            model.RefreshAssets(settings);
+            Assert.IsFalse(model.HasLoadedWads);
+            StringAssert.Contains(model.EmptyMessage, path);
+        });
+    }
+
+    [TestMethod]
     [TestCategory("Vulkan")]
     public void RapidSearchChangesRenderTheFinalVisibleThumbnail()
     {

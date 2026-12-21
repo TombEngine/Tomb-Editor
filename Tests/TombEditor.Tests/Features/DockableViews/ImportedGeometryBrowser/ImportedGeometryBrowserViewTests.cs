@@ -65,6 +65,14 @@ public sealed class ImportedGeometryBrowserViewTests
                 rig.Editor.ChosenItems = [selected];
                 Assert.AreSame(selected, preview.CurrentObject);
                 Assert.IsNotNull(selected.LoadedModel);
+
+                // The list still shows the geometry after an item of another browser is chosen, and the button places what the list shows.
+                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                ((ImportedGeometryBrowserViewModel)view.DataContext).AddCommand.Execute(null);
+                var placed = (ImportedGeometryInstance)((EditorActionPlace)rig.Editor.Action).CreateInstance(rig.Editor.Level, rig.Editor.SelectedRoom);
+                Assert.AreSame(selected, placed.Model);
+                rig.Editor.Action = null;
+
                 var center = selected.LoadedModel.Meshes.Single().BoundingBox.Center;
                 Assert.AreEqual(center, preview.Camera.GetTarget());
 

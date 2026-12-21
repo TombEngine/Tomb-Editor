@@ -83,5 +83,7 @@ public class WpfTextureMapView : TextureMapBase
     }
 
     protected override string GetMissingTextureMessage()
-        => ResourceLoadHint.For(_localization, ReloadableResourceType.Texture, base.VisibleTexture as LevelTexture, _editor.Level.Settings);
+        => _editor.Level is { } level
+            ? ResourceLoadHint.For(_localization, ReloadableResourceType.Texture, base.VisibleTexture as LevelTexture, level.Settings)
+            : string.Empty;
 }

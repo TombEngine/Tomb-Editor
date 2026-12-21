@@ -17,6 +17,7 @@ using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -92,6 +93,7 @@ public partial class ContentBrowserViewModel : ObservableObject
         _localizationService = ServiceLocator.ResolveService(localizationService)
             .WithKeysFor(this);
 
+        _emptyMessage = _localizationService["~TombLib.LoadHint.Wad"];
         _allFilter = FilterOption.CreateTypeFilter(AssetCategory.All, _localizationService["FilterAll"]);
 
         FilteredItems = CollectionViewSource.GetDefaultView(AllItems);
@@ -217,6 +219,10 @@ public partial class ContentBrowserViewModel : ObservableObject
     // Whether any WADs are loaded in the level.
     [ObservableProperty]
     private bool _hasLoadedWads;
+
+    // What the browser says while it has nothing to show: load a wad, or which wad of the level could not be loaded.
+    [ObservableProperty]
+    private string _emptyMessage;
 
     /// <summary>
     /// Refreshes all assets from the current level settings.
@@ -355,6 +361,7 @@ public partial class ContentBrowserViewModel : ObservableObject
 
         // Track whether any WADs are loaded.
         HasLoadedWads = AllItems.Count > 0;
+        EmptyMessage = ResourceLoadHint.For(_localizationService, ReloadableResourceType.Wad, settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null), settings);
 
         // Apply favorite state from saved settings.
         foreach (var item in AllItems)

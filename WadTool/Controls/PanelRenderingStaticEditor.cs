@@ -270,7 +270,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     private string GetTransformText()
     {
-        return $"Position: {StaticPosition}\nRotation: {StaticRotation.X * (180 / Math.PI)}\nScale: {StaticScale}";
+        return $"Position: {StaticPosition}\nRotation: {StaticRotation * (float)(180 / Math.PI)}\nScale: {StaticScale}";
     }
 
     protected override void OnMouseLeave(EventArgs e)
