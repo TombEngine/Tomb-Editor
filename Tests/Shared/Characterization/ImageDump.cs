@@ -1,9 +1,8 @@
 using System.Globalization;
 using System.Text;
-using TestSupport;
 using TombLib.Utils;
 
-namespace TombLib.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>
 /// Deterministic text forms of a decoded <see cref="ImageC"/>: its size and a checksum of its pixels, with every pixel for a small image and a

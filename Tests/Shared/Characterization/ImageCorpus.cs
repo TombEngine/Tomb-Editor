@@ -1,11 +1,10 @@
 using System.Text;
-using TestSupport;
 using TombLib.Utils;
 
-namespace TombLib.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>
-/// The committed corpus of small pictures that the image decoding goldens read (<c>Tests/TombLib.Tests/Utils/ImageCorpus</c>): one pattern of 13 by
+/// The committed corpus of small pictures that the image decoding goldens read (<c>Tests/TombLib.Data.Tests/Utils/ImageCorpus</c>): one pattern of 13 by
 /// 10 pixels (16 by 12 for the block-compressed DDS files) in each format and variant that the suite reads textures from. The run-length encoded
 /// files (<c>tga-rgba32-rle.tga</c>, <c>psd-rgba8-rle.psd</c>) hold a variant of the pattern with runs of equal pixels, so their pixels differ
 /// from the other files on purpose. The goldens hold the pixels that each decoder gives for every file, so another decoder can be run over the
@@ -14,7 +13,7 @@ namespace TombLib.Tests.Infrastructure;
 internal static class ImageCorpus
 {
     /// <summary>Gets the folder of the corpus in the source tree.</summary>
-    public static string Folder { get; } = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "Utils", "ImageCorpus");
+    public static string Folder { get; } = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "Utils", "ImageCorpus");
 
     /// <summary>Gets the PNG files: 8-bit RGBA and RGB, with and without a gamma chunk, gray, gray with alpha, 16-bit RGB, and a palette with transparency.</summary>
     public static IReadOnlyList<string> Png { get; } =

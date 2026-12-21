@@ -2,10 +2,9 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
 using TestSupport;
-using TombLib.Tests.Infrastructure;
 using TombLib.Utils;
 
-namespace TombLib.Tests.Utils;
+namespace TombLib.Data.Tests.Utils;
 
 /// <summary>
 /// The PNG files that <see cref="ImageC.SavePngToStreamFast"/> writes for pictures made in code, compared with a golden, and decoded again with a decoder that is
@@ -20,7 +19,7 @@ namespace TombLib.Tests.Utils;
 [TestClass]
 public class PngWriterGoldenTests
 {
-    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "Utils", "Goldens", "ImageCodecs");
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "Utils", "Goldens", "ImageCodecs");
 
     [TestMethod]
     public void TheFilesOfFixedPicturesAreWhatTheGoldenSaysAndDecodeToThePictures()

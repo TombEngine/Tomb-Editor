@@ -1,6 +1,5 @@
 using TestSupport;
 using TombLib.Imaging;
-using TombLib.Tests.Infrastructure;
 using TombLib.Utils;
 
 namespace TombLib.Tests.Utils;
@@ -8,7 +7,7 @@ namespace TombLib.Tests.Utils;
 /// <summary>
 /// The pixels that the image decoders which call a native library give for the committed corpus of <see cref="ImageCorpus"/>, compared with
 /// goldens: SkiaSharp for JPEG and GIF, and the decoders of the platform that <see cref="ImageC.FromStream"/> falls back to. The managed decoders
-/// are compared in <see cref="ImageDecodingGoldenTests"/>.
+/// are compared in <c>ImageDecodingGoldenTests</c> of TombLib.Data.Tests.
 /// </summary>
 /// <remarks>
 /// <see cref="ImageC.DecodeTexture"/> reads JPEG and GIF with <see cref="SkiaImageDecoder"/>, which gives the same pixels everywhere, so that golden is

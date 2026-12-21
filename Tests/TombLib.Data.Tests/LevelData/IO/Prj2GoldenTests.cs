@@ -5,7 +5,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 
-namespace TombLib.Tests.LevelData.IO;
+namespace TombLib.Data.Tests.LevelData.IO;
 
 /// <summary>
 /// The PRJ2 file of the fixture level in every game version, compared with goldens: the bytes the writer makes (length, checksum and the chunk tree),
@@ -33,7 +33,7 @@ public class Prj2GoldenTests
     // The sectors and the objects of a room are the deepest chunks shown, one line each; deeper chunks are part of their checksum.
     private const int TreeDepth = 3;
 
-    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "LevelData", "IO", "Goldens");
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "LevelData", "IO", "Goldens");
 
     private static readonly MovementProfile s_measuredProfile = new(
         StepHeight: 320,

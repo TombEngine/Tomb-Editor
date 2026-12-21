@@ -20,6 +20,7 @@
        the quantizer (QuantizationHelper.ConvertAlpha), both internal to this library. -->
   <ItemGroup>
     <InternalsVisibleTo Include="TombLib" />
+    <InternalsVisibleTo Include="TombLib.Data.Tests" />
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
   <!-- The catalog files stay in the catalog folder of TombLib, which an external team curates, and are copied next to the executable from here, so that every program that reads

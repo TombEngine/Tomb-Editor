@@ -4,7 +4,7 @@ using TestSupport;
 using TombLib.IO;
 using TombLib.Wad;
 
-namespace TombLib.Tests.Wad;
+namespace TombLib.Data.Tests.Wad;
 
 /// <summary>
 /// The WAD2 files of the fixture wad and of the TombEngine wad that ships with the editors, compared with goldens: what a load gives (the text dump of the
@@ -27,7 +27,7 @@ namespace TombLib.Tests.Wad;
 [TestClass]
 public class Wad2GoldenTests
 {
-    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "Wad", "Goldens");
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "Wad", "Goldens");
     private static readonly string s_tombEngineWad = Path.Combine(Golden.RepositoryRoot, "TombEditor", "Resources", "assets", "Wads", "TombEngine.wad2");
     private static readonly DateTime s_pinnedTimestamp = new(2024, 5, 17, 13, 45, 30);
     private static readonly IReadOnlySet<ChunkId> s_knownIds = ChunkTreeDump.IdsOf(typeof(Wad2Chunks));

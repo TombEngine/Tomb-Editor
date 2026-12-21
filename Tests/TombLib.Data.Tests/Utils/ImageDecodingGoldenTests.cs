@@ -2,16 +2,15 @@ using System.Text;
 using TestSupport;
 using TombLib.Imaging;
 using TombLib.LevelData;
-using TombLib.Tests.Infrastructure;
 using TombLib.Utils;
 
-namespace TombLib.Tests.Utils;
+namespace TombLib.Data.Tests.Utils;
 
 /// <summary>
 /// The pixels that the managed image decoders give for a committed corpus of small pictures in every format and variant they read, and for the
 /// textures embedded in TombLib, compared with goldens. They say whether another decoder gives the same pixels: run it over the same files with
 /// <see cref="ImageCorpus.Dump"/> and compare with the golden of the decoder it replaces. The formats that a native library reads are compared in
-/// <see cref="NativeImageDecodingGoldenTests"/>.
+/// <c>NativeImageDecodingGoldenTests</c> of TombLib.Tests, as they need the image layer of TombLib.
 /// </summary>
 /// <remarks>
 /// <see cref="ImageC.DecodeTexture"/> reads with <see cref="ImageDecoders"/> alone: the managed decoders of the Toolkit for PNG, BMP, PCX, PSD and TGA
@@ -22,7 +21,7 @@ namespace TombLib.Tests.Utils;
 [TestClass]
 public class ImageDecodingGoldenTests
 {
-    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "Utils", "Goldens", "ImageCodecs");
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "Utils", "Goldens", "ImageCodecs");
 
     private static readonly string[] s_embeddedTextures = ["Extra.Tr5.pc.png", "Font.pc.png", "pcsky.raw.png"];
 
@@ -85,7 +84,7 @@ public class ImageDecodingGoldenTests
 
     private static Stream OpenEmbedded(string name)
         => typeof(ImageC).Assembly.GetManifestResourceStream("TombLib.ResourcesC." + name)
-            ?? throw new InvalidOperationException($"TombLib has no embedded resource {name}.");
+            ?? throw new InvalidOperationException($"TombLib.Data has no embedded resource {name}.");
 
     private static byte[] ReadEmbedded(string name)
     {
