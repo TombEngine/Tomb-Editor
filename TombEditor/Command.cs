@@ -14,6 +14,7 @@ using System.Text;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Texturing;
 using TombEditor.Features.ColorEditing;
 using TombLib;
 using TombLib.LevelData;
@@ -235,79 +236,52 @@ namespace TombEditor
 
             AddCommand("SwitchBlendMode", "Switch blending mode", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                if (texture.BlendMode == BlendMode.Normal)
-                    texture.BlendMode = BlendMode.Additive;
-                else if (texture.BlendMode == BlendMode.Additive)
-                    texture.BlendMode = BlendMode.Subtract;
-                else if (texture.BlendMode == BlendMode.Subtract)
-                    texture.BlendMode = BlendMode.Exclude;
-                else if (texture.BlendMode == BlendMode.Exclude)
-                    texture.BlendMode = BlendMode.Screen;
-                else if (texture.BlendMode == BlendMode.Screen)
-                    texture.BlendMode = BlendMode.Lighten;
-                else if (texture.BlendMode == BlendMode.Lighten)
-                    texture.BlendMode = BlendMode.Normal;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.CycleBlendMode(args.Editor);
             });
 
             AddCommand("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Normal;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Normal);
             });
 
             AddCommand("SetBlendModeAdd", "Set blending mode: Add", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Additive;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Additive);
             });
 
             AddCommand("SetBlendModeSubtract", "Set blending mode: Subtract", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Subtract;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Subtract);
             });
 
             AddCommand("SetBlendModeExclude", "Set blending mode: Exclude", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Exclude;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Exclude);
             });
 
             AddCommand("SetBlendModeScreen", "Set blending mode: Screen", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Screen;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Screen);
             });
 
             AddCommand("SetBlendModeLighten", "Set blending mode: Lighten", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.BlendMode = BlendMode.Lighten;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Lighten);
             });
 
             AddCommand("SetTextureDoubleSided", "Set double-sided attribute", CommandType.Textures, delegate (CommandArgs args)
             {
-                var texture = args.Editor.SelectedTexture;
-                texture.DoubleSided = !texture.DoubleSided;
-                args.Editor.SelectedTexture = texture;
+                TexturingLegacyCommands.ToggleDoubleSided(args.Editor);
             });
 
             AddCommand("SetTextureInvisible", "Set invisibility attribute", CommandType.Textures, delegate (CommandArgs args)
             {
-                args.Editor.SelectedTexture = TextureArea.Invisible;
+                TexturingLegacyCommands.SelectInvisible(args.Editor);
             });
 
             AddCommand("ChangeTextureSelectionTileSize", "Change texture selection tile size", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.SetSelectionTileSize(args.Editor.Configuration.TextureMap_TileSelectionSize * 2);
+                TexturingLegacyCommands.ChangeTileSelectionSize(args.Editor);
             });
 
             AddCommand("RotateObjectLeft", "Rotate object left", CommandType.Objects, delegate (CommandArgs args)
@@ -636,17 +610,12 @@ namespace TombEditor
 
             AddCommand("RotateTexture", "Rotate selected texture", CommandType.Textures, delegate (CommandArgs args)
             {
-                TextureArea newTexture = args.Editor.SelectedTexture;
-                newTexture.Rotate(1, newTexture.TextureIsTriangle);
-                args.Editor.SelectedTexture = newTexture;
+                TexturingLegacyCommands.RotateSelected(args.Editor);
             });
 
             AddCommand("MirrorTexture", "Mirror selected texture", CommandType.Textures, delegate (CommandArgs args)
             {
-                TextureArea newTexture = args.Editor.SelectedTexture;
-                Swap.Do(ref newTexture.TexCoord0, ref newTexture.TexCoord3);
-                Swap.Do(ref newTexture.TexCoord1, ref newTexture.TexCoord2);
-                args.Editor.SelectedTexture = newTexture;
+                TexturingLegacyCommands.MirrorSelected(args.Editor);
             });
 
             AddCommand("NewLevel", "New level", CommandType.File, delegate (CommandArgs args)
@@ -1193,68 +1162,27 @@ namespace TombEditor
 
             AddCommand("AddTexture", "Add texture...", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.AddTexture(args.Window);
+                TexturingLegacyCommands.Add(args.Editor, args.Window);
             });
 
             AddCommand("RemoveTextures", "Remove all textures", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.RemoveTextures(args.Window);
+                TexturingLegacyCommands.RemoveAll(args.Editor, args.Window);
             });
 
             AddCommand("UnloadTextures", "Unload all textures", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.UnloadTextures(args.Window);
+                TexturingLegacyCommands.UnloadAll(args.Editor, args.Window);
             });
 
             AddCommand("ReloadTextures", "Reload all textures", CommandType.Textures, delegate (CommandArgs args)
             {
-                // No undo step: only the content of the files is read again, and an undo could not bring back the old content.
-                foreach (var texture in args.Editor.Level.Settings.Textures)
-                    texture.Reload(args.Editor.Level.Settings);
-                args.Editor.LoadedTexturesChange();
+                TexturingLegacyCommands.ReloadAll(args.Editor);
             });
 
             AddCommand("ConvertTexturesToPNG", "Convert all textures to PNG", CommandType.Textures, delegate (CommandArgs args)
             {
-                if (args.Editor.Level == null || args.Editor.Level.Settings.Textures.Count == 0)
-                {
-                    args.Editor.SendMessage("No texture loaded. Nothing to convert.", PopupType.Error);
-                    return;
-                }
-
-                if (!args.Editor.EnsureNoResourceChangePending())
-                    return;
-
-                // One undo step for all converted textures, also when the conversion stops half way. The new PNG files stay on disk,
-                // and the undo points the textures at their old files again. Two limits: an old file that was deleted since shows the
-                // image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.
-                using var undo = args.Editor.BeginResourceChange();
-
-                foreach (LevelTexture texture in args.Editor.Level.Settings.Textures)
-                {
-                    if (texture.LoadException != null)
-                    {
-                        args.Editor.SendMessage("The texture that should be converted to *.png could not be loaded. " + texture.LoadException?.Message, PopupType.Error);
-                        return;
-                    }
-
-                    string currentTexturePath = args.Editor.Level.Settings.MakeAbsolute(texture.Path);
-                    string pngFilePath = Path.Combine(Path.GetDirectoryName(currentTexturePath), Path.GetFileNameWithoutExtension(currentTexturePath) + ".png");
-
-                    if (File.Exists(pngFilePath))
-                    {
-                        if (UserDialogs.Show(args.Window,
-                                "There is already a file at \"" + pngFilePath + "\". Continue and overwrite the file?",
-                                "File already exists", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != MessageBoxOutcome.Yes)
-                            return;
-                    }
-
-                    texture.Image.SaveToFile(pngFilePath);
-
-                    args.Editor.SendMessage("TGA texture map was converted to PNG without errors and saved at \"" + pngFilePath + "\".", PopupType.Info);
-                    texture.SetPath(args.Editor.Level.Settings, pngFilePath);
-                }
-                args.Editor.LoadedTexturesChange();
+                TexturingLegacyCommands.ConvertAllToPng(args.Editor, args.Window);
             });
 
             AddCommand("RemapTexture", "Remap texture...", CommandType.Textures, delegate (CommandArgs args)
@@ -1272,47 +1200,32 @@ namespace TombEditor
 
             AddCommand("TextureFloor", "Texture floor", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, args.Editor.SelectedTexture, SectorFaceType.Floor);
+                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Floor);
             });
 
             AddCommand("TextureCeiling", "Texture ceiling", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, args.Editor.SelectedTexture, SectorFaceType.Ceiling);
+                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Ceiling);
             });
 
             AddCommand("TextureWalls", "Texture walls", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, args.Editor.SelectedTexture, SectorFaceType.Wall);
+                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Wall);
             });
 
             AddCommand("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, delegate (CommandArgs args)
             {
-                var emptyTexture = new TextureArea() { Texture = null };
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, emptyTexture, SectorFaceType.Floor);
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, emptyTexture, SectorFaceType.Ceiling);
-                EditorActions.TexturizeAll(args.Editor.SelectedRoom, args.Editor.SelectedSectors, emptyTexture, SectorFaceType.Wall);
+                TexturingLegacyCommands.ClearSelection(args.Editor);
             });
 
             AddCommand("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, delegate (CommandArgs args)
             {
-                EditorActions.ClearAllTexturesInLevel(args.Editor.Level);
+                TexturingLegacyCommands.ClearLevel(args.Editor);
             });
 
             AddCommand("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, delegate (CommandArgs args)
             {
-                TombEditorAnimatedTexturesContext context = null;
-
-                DialogHost.Current.ShowOrActivateTool(() =>
-                {
-                    context = new TombEditorAnimatedTexturesContext(args.Editor);
-
-                    var textureMap = new Controls.WpfAnimatedTextureMapView();
-
-                    return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-                },
-                System.Windows.Application.Current.MainWindow,
-                // The window is modeless; the context listens to editor events and must be released on close.
-                closed: () => context?.Dispose());
+                TexturingLegacyCommands.EditAnimationRanges(args.Editor);
             });
 
             AddCommand("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, delegate (CommandArgs args)

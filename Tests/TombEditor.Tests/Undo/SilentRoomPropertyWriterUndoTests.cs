@@ -1,3 +1,4 @@
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -62,7 +63,7 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        EditorActions.ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
+        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
 
@@ -94,7 +95,7 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        EditorActions.TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
+        new FaceTexturing(editor).TexturizeAll(room, SectorSelection.None, texture, SectorFaceType.Floor);
 
         Assert.IsTrue(room.Properties.FlagHorizon);
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -119,7 +120,7 @@ public class SilentRoomPropertyWriterUndoTests
         editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
         room.Properties.FlagHorizon = true;
 
-        EditorActions.ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
+        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
         editor.UndoManager.Undo();
 
         Assert.IsTrue(room.Properties.FlagHorizon);
@@ -136,8 +137,8 @@ public class SilentRoomPropertyWriterUndoTests
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
-        EditorActions.ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
-        EditorActions.ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
+        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, texture, disableUndo: true);
+        new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(4, 3), SectorFace.Floor, texture, disableUndo: true);
 
         editor.UndoManager.Undo();
 

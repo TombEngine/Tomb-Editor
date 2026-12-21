@@ -8,6 +8,7 @@ using System.Numerics;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -203,7 +204,7 @@ namespace TombEditor.Controls.Panel3D
                         }
                         else if (_editor.Tool.Tool == EditorToolType.GridPaint && !_editor.HighlightedSectors.Empty)
                         {
-                            EditorActions.TexturizeGroup(_editor.SelectedRoom,
+                            new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
                                 _editor.HighlightedSectors,
                                 _editor.SelectedSectors,
                                 _editor.SelectedTexture,
@@ -218,16 +219,16 @@ namespace TombEditor.Controls.Panel3D
                             {
                                 case EditorToolType.Fill:
                                     if (newSectorPicking.IsFloorHorizontalPlane)
-                                        EditorActions.TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Floor);
+                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Floor);
                                     else if (newSectorPicking.IsCeilingHorizontalPlane)
-                                        EditorActions.TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Ceiling);
+                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Ceiling);
                                     else if (newSectorPicking.IsVerticalPlane)
-                                        EditorActions.TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Wall);
+                                        new FaceTexturing(_editor).TexturizeAll(_editor.SelectedRoom, _editor.SelectedSectors, _editor.SelectedTexture, SectorFaceType.Wall);
                                     break;
 
                                 case EditorToolType.Group:
                                     if (_editor.SelectedSectors.Valid)
-                                        EditorActions.TexturizeGroup(_editor.SelectedRoom,
+                                        new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
                                             _editor.SelectedSectors,
                                             _editor.SelectedSectors,
                                             _editor.SelectedTexture,
@@ -238,7 +239,7 @@ namespace TombEditor.Controls.Panel3D
 
                                 case EditorToolType.Brush:
                                 case EditorToolType.Pencil:
-                                    EditorActions.ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture);
+                                    new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture);
                                     _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                                     break;
 

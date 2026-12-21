@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Composition;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -22,7 +23,7 @@ namespace TombEditor.Commands.Texturing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The faces are textured through the texturing of the editor (<see cref="EditorActions"/>), so a face looks as it does when the user textures it: <c>perFace</c> is the Fill tool and
+/// The faces are textured through the texturing of the editor (<see cref="FaceTexturing"/>), so a face looks as it does when the user textures it: <c>perFace</c> is the Fill tool and
 /// the Texture floor, Texture ceiling and Texture walls commands, <c>stretch</c> the Group tool. The UV fixer comes from the arguments instead of the toolbar, and the toast about a
 /// double-sided texture on a face that is not a portal is left out.
 /// </para>
@@ -56,6 +57,9 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private Editor Current
         => editor.Current;
+
+    private FaceTexturing Faces
+        => new(Current);
 
     private Level Level
         => Current.Level;
@@ -166,7 +170,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             var selection = new SectorSelection { Region = area };
 
             foreach (Direction direction in s_wallDirections)
-                EditorActions.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
+                Faces.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
         });
     }
 
@@ -284,7 +288,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
 
         CommandResources.EnsureNoChangePending(Current);
-        EditorActions.RemoveTexture(texture);
+        new LevelTextureFiles(Current).Remove(texture);
 
         return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
     }
@@ -382,7 +386,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
                 if (face.Face.IsCeiling())
                     faceTexture.Mirror();
 
-                EditorActions.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
+                Faces.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
             }
         });
     }
@@ -395,7 +399,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         if (matched > 0)
         {
-            EditorActions.PushTextureUndo(room, texture);
+            Faces.PushTextureUndo(room, texture);
             apply();
             Current.RoomTextureChange(room);
         }
@@ -408,7 +412,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     // Textures a floor or ceiling face with its part of the texture, as the Group tool does.
-    private static void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
+    private void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
     {
         bool ceiling = face.Face.IsCeiling();
         TextureArea spread = texture;
@@ -416,7 +420,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (ceiling)
             spread.Mirror();
 
-        EditorActions.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
+        Faces.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
     }
 
     // The wall faces that the Group tool stretches a texture over on one side of an area: every wall face of a wall sector, and the middle face of a floor sector.

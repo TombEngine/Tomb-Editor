@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -327,7 +328,7 @@ namespace TombEditor.Controls.Panel3D
                             {
                                 if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) ||
                                     _editor.SelectedSectors.Empty)
-                                    return EditorActions.ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture, true);
+                                    return new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture, true);
                             }
                             else if (_editor.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
                             {
@@ -345,7 +346,7 @@ namespace TombEditor.Controls.Panel3D
                                 if (_editor.HighlightedSectors != newSelection)
                                 {
                                     _editor.HighlightedSectors = newSelection;
-                                    EditorActions.TexturizeGroup(_editor.SelectedRoom,
+                                    new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
                                         _editor.HighlightedSectors,
                                         _editor.SelectedSectors,
                                         _editor.SelectedTexture,
