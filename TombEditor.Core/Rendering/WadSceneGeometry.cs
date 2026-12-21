@@ -52,6 +52,9 @@ public sealed class WadSceneGeometry
     internal ReadOnlySpan<WadMoveablePose.Part> GetPose(WadMoveable moveable, LevelSettings settings)
         => GetOrCreatePose(moveable, settings).Parts;
 
+    internal BoundingBox GetPoseBounds(WadMoveable moveable, LevelSettings settings)
+        => GetOrCreatePose(moveable, settings).Bounds;
+
     internal bool TryPick(WadMoveable moveable, LevelSettings settings, Matrix4x4 transform, Ray ray, ref float nearest)
     {
         var pose = GetOrCreatePose(moveable, settings);

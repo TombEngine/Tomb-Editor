@@ -78,6 +78,56 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void OffscreenWadObjectsAppearWhenTheirVerticesEnterTheViewBeforeTheirOrigins()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var mesh = CreateMesh();
+
+        for (int i = 0; i < mesh.VertexPositions.Count; i++)
+            mesh.VertexPositions[i] += Vector3.UnitX * 2048.0f;
+
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var actor = new WadMoveable(new WadMoveableId(1));
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        wad.Statics.Add(item.Id, item);
+        wad.Moveables.Add(actor.Id, actor);
+
+        var center = room.GetLocalCenter();
+        var left = new StaticInstance { WadObjectId = item.Id, Position = center };
+        var right = new MoveableInstance { WadObjectId = actor.Id, Position = center };
+        room.AddObject(level, left);
+        room.AddObject(level, right);
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true,
+            false, false, false, false, false, EditorMode.FaceEdit, 10);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        void Check(uint expected)
+        {
+            var pixels = surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(expected, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+            Assert.AreEqual(expected, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
+        }
+
+        Check(0x0000FFu);
+        left.Position -= Vector3.UnitX * 2304.0f;
+        right.Position -= Vector3.UnitX * 1792.0f;
+        Check(0xFF0000u);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void SelectingTheMiddleStaticPreservesBothInstanceRangesOfTheSameMesh()
     {
         var level = Level.CreateSimpleLevel();

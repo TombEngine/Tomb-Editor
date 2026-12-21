@@ -157,7 +157,9 @@ internal sealed class ObjectRenderer : IDisposable
         var horizon = level.Settings.WadTryGetMoveable(horizonId.Value);
         if (horizon == null) return;
 
-        var mesh = GetOrBuildMoveable(horizon, level.Settings);
+        var mesh = GetMoveable(horizon, level.Settings);
+        EnsureMoveableUploaded(mesh, horizon, level.Settings);
+
         if (mesh.VertexCount == 0) return;
 
         // Scale x Translate(camPos). Matches the legacy DrawSkybox transform.
@@ -341,11 +343,18 @@ internal sealed class ObjectRenderer : IDisposable
                             var s = level.Settings.WadTryGetStatic(si.WadObjectId);
                             if (s?.Mesh == null) continue;
 
-                            var mesh = GetOrBuildStatic(s);
+                            var mesh = GetStatic(s);
                             var model = si.ObjectMatrix;
 
                             if (!IsVisible(mesh.Bounds, model, si.Scale))
                                 continue;
+
+                            if (mesh.Ranges.Length == 0)
+                            {
+                                BeginMesh();
+                                AppendWadMesh(s.Mesh, Matrix4x4.Identity);
+                                UploadMesh(mesh, "Static:" + s.Id);
+                            }
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
                             AddInstance(mesh.Instances, obj, new InstanceData
@@ -360,11 +369,13 @@ internal sealed class ObjectRenderer : IDisposable
                             var mv = level.Settings.WadTryGetMoveable(mi.WadObjectId);
                             if (mv == null) continue;
 
-                            var mesh = GetOrBuildMoveable(mv, level.Settings);
+                            var mesh = GetMoveable(mv, level.Settings);
                             var model = mi.ObjectMatrix;
 
                             if (!IsVisible(mesh.Bounds, model))
                                 continue;
+
+                            EnsureMoveableUploaded(mesh, mv, level.Settings);
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
                             AddInstance(mesh.Instances, obj, MoveableData(scene, mi, model, isSelected ? selTint : null));
@@ -534,20 +545,36 @@ internal sealed class ObjectRenderer : IDisposable
     }
     // ----------------------------------------------------------- Mesh cache
 
-    private GpuMesh GetOrBuildStatic(WadStatic s)
+    private static BoundingSphere EnclosingSphere(BoundingBox bounds)
     {
-        if (_statics.TryGetValue(s, out var m)) return m;
-        m = BuildStaticMesh(s);
-        _statics[s] = m;
-        return m;
+        if (bounds.Minimum.X > bounds.Maximum.X)
+            return default;
+
+        return new BoundingSphere(bounds.Center, bounds.Size.Length() * 0.5f);
     }
-    private GpuMesh GetOrBuildMoveable(WadMoveable mv, LevelSettings settings)
+
+    private GpuMesh GetStatic(WadStatic item)
     {
-        if (_moveables.TryGetValue(mv, out var m)) return m;
-        m = BuildMoveableMesh(mv, settings);
-        _moveables[mv] = m;
-        return m;
+        if (!_statics.TryGetValue(item, out var mesh))
+        {
+            mesh = new GpuMesh { Bounds = EnclosingSphere(item.Mesh.CalculateBoundingBox()) };
+            _statics.Add(item, mesh);
+        }
+
+        return mesh;
     }
+
+    private GpuMesh GetMoveable(WadMoveable item, LevelSettings settings)
+    {
+        if (!_moveables.TryGetValue(item, out var mesh))
+        {
+            mesh = new GpuMesh { Bounds = EnclosingSphere(_geometry.GetPoseBounds(item, settings)) };
+            _moveables.Add(item, mesh);
+        }
+
+        return mesh;
+    }
+
     private GpuMesh GetOrBuildImported(ImportedGeometry imp)
     {
         if (_imported.TryGetValue(imp, out var m)) return m;
@@ -558,20 +585,17 @@ internal sealed class ObjectRenderer : IDisposable
 
     // ------------------------------------------------------------ Mesh build
 
-    private GpuMesh BuildStaticMesh(WadStatic stat)
+    private void EnsureMoveableUploaded(GpuMesh mesh, WadMoveable item, LevelSettings settings)
     {
-        BeginMesh();
-        AppendWadMesh(stat.Mesh, Matrix4x4.Identity);
-        return UploadMesh("Static:" + stat.Id);
-    }
+        if (mesh.Ranges.Length != 0)
+            return;
 
-    private GpuMesh BuildMoveableMesh(WadMoveable mv, LevelSettings settings)
-    {
         BeginMesh();
-        foreach (var part in _geometry.GetPose(mv, settings))
+
+        foreach (var part in _geometry.GetPose(item, settings))
             AppendWadMesh(part.Mesh, part.Transform, part.IsSkin || part.Mesh.LightingType == WadMeshLightingType.Normals);
 
-        return UploadMesh("Moveable:" + mv.Id);
+        UploadMesh(mesh, "Moveable:" + item.Id);
     }
 
     private GpuMesh BuildImportedMesh(ImportedGeometry imp)
@@ -600,7 +624,10 @@ internal sealed class ObjectRenderer : IDisposable
                 }
             }
         }
-        return UploadMesh("Imported:" + (imp.ToString() ?? "?"), imp.DirectXModel?.RenderBounds);
+
+        var result = new GpuMesh();
+        UploadMesh(result, "Imported:" + (imp.ToString() ?? "?"));
+        return result;
     }
 
     private static void PushImported(List<ObjectVertex> list, ImportedGeometryVertex v,
@@ -686,7 +713,7 @@ internal sealed class ObjectRenderer : IDisposable
         return _frustum.Contains(new BoundingSphere(center, bounds.Radius * MathF.Abs(scale)));
     }
 
-    private GpuMesh UploadMesh(string debugName, BoundingSphere? bounds = null)
+    private void UploadMesh(GpuMesh mesh, string debugName)
     {
         _combined.Clear();
         var ranges = new DrawRange[_vertices.Length];
@@ -699,7 +726,10 @@ internal sealed class ObjectRenderer : IDisposable
         }
 
         if (_combined.Count == 0)
-            return new GpuMesh();
+        {
+            mesh.Ranges = ranges;
+            return;
+        }
 
         var span = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(_combined));
         var vb = _device.CreateBuffer(
@@ -710,28 +740,9 @@ internal sealed class ObjectRenderer : IDisposable
                 debugName: debugName),
             span);
 
-        return new GpuMesh
-        {
-            Vb = vb,
-            VertexCount = _combined.Count,
-            Ranges = ranges,
-            Bounds = bounds ?? GetPoseBounds(CollectionsMarshal.AsSpan(_combined))
-        };
-    }
-
-    // Use the rendered pose, including bone transforms, instead of stored collision bounds.
-    private static BoundingSphere GetPoseBounds(ReadOnlySpan<ObjectVertex> vertices)
-    {
-        var min = vertices[0].Position;
-        var max = min;
-
-        foreach (ref readonly var vertex in vertices)
-        {
-            min = Vector3.Min(min, vertex.Position);
-            max = Vector3.Max(max, vertex.Position);
-        }
-
-        return new BoundingSphere((min + max) * 0.5f, Vector3.Distance(max, min) * 0.5f);
+        mesh.Vb = vb;
+        mesh.VertexCount = _combined.Count;
+        mesh.Ranges = ranges;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
