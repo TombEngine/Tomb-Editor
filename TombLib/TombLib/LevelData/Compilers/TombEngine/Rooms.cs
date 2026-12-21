@@ -17,6 +17,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 {
     public sealed partial class LevelCompilerTombEngine
     {
+        private static readonly PortalBuilder s_portalBuilder = new(TombEnginePortalRules.Instance);
+
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<TombEnginePortal, PortalInstance> _portalRemapping = new Dictionary<TombEnginePortal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
@@ -1038,215 +1040,37 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             foreach (var portal in portals)
             {
-                switch (portal.Direction)
-                {
-                    case PortalDirection.WallNegativeZ:
-                        ConvertWallPortal(room, portal, newRoom.Portals, new SectorEdge[] { SectorEdge.XnZn, SectorEdge.XpZn },
-                            new SectorEdge[] { SectorEdge.XnZp, SectorEdge.XpZp });
-                        break;
-                    case PortalDirection.WallNegativeX:
-                        ConvertWallPortal(room, portal, newRoom.Portals, new SectorEdge[] { SectorEdge.XnZn, SectorEdge.XnZp },
-                             new SectorEdge[] { SectorEdge.XpZn, SectorEdge.XpZp });
-                        break;
-                    case PortalDirection.WallPositiveZ:
-                        ConvertWallPortal(room, portal, newRoom.Portals, new SectorEdge[] { SectorEdge.XpZp, SectorEdge.XnZp },
-                            new SectorEdge[] { SectorEdge.XpZn, SectorEdge.XnZn });
-                        break;
-                    case PortalDirection.WallPositiveX:
-                        ConvertWallPortal(room, portal, newRoom.Portals, new SectorEdge[] { SectorEdge.XpZp, SectorEdge.XpZn },
-                            new SectorEdge[] { SectorEdge.XnZp, SectorEdge.XnZn });
-                        break;
-                    case PortalDirection.Floor:
-                        ConvertFloorCeilingPortal(room, portal, newRoom.Portals, false);
-                        break;
-                    case PortalDirection.Ceiling:
-                        ConvertFloorCeilingPortal(room, portal, newRoom.Portals, true);
-                        break;
-                    default:
-                        throw new ApplicationException("Unknown PortalDirection");
-                }
+                if (portal.Direction is PortalDirection.Floor or PortalDirection.Ceiling)
+                    ConvertFloorCeilingPortal(room, portal, newRoom.Portals);
+                else
+                    ConvertWallPortal(room, portal, newRoom.Portals);
             }
 
             MergePortals(newRoom);
         }
 
-        private void ConvertWallPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals, SectorEdge[] relevantEdges, SectorEdge[] oppositeRelevantEdges)
+        private void ConvertWallPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
         {
-            // Calculate dimensions of portal
-            var yMin = float.MaxValue;
-            var yMax = float.MinValue;
-
-            var startX = 0;
-            var endX = 0;
-            var startZ = 0;
-            var endZ = 0;
-
-            var oppositeStartX = 0;
-            var oppositeEndX = 0;
-            var oppositeStartZ = 0;
-            var oppositeEndZ = 0;
-
-            switch (portal.Direction)
-            {
-                case PortalDirection.WallNegativeX:
-                    startX = 1;
-                    endX = 1;
-                    startZ = Math.Min(portal.Area.Y0, portal.Area.Y1);
-                    endZ = Math.Max(portal.Area.Y0, portal.Area.Y1);
-
-                    oppositeStartX = portal.AdjoiningRoom.NumXSectors - 2;
-                    oppositeEndX = portal.AdjoiningRoom.NumXSectors - 2;
-                    oppositeStartZ = Math.Min(portal.Area.Y0, portal.Area.Y1) +
-                        portal.Room.Position.Z - portal.AdjoiningRoom.Position.Z;
-                    oppositeEndZ = Math.Max(portal.Area.Y0, portal.Area.Y1) +
-                        portal.Room.Position.Z - portal.AdjoiningRoom.Position.Z;
-
-                    break;
-
-                case PortalDirection.WallPositiveX:
-                    startX = room.NumXSectors - 2;
-                    endX = room.NumXSectors - 2;
-                    startZ = Math.Min(portal.Area.Y0, portal.Area.Y1);
-                    endZ = Math.Max(portal.Area.Y0, portal.Area.Y1);
-
-                    oppositeStartX = 1;
-                    oppositeEndX = 1;
-                    oppositeStartZ = Math.Min(portal.Area.Y0, portal.Area.Y1) +
-                        portal.Room.Position.Z - portal.AdjoiningRoom.Position.Z;
-                    oppositeEndZ = Math.Max(portal.Area.Y0, portal.Area.Y1) +
-                        portal.Room.Position.Z - portal.AdjoiningRoom.Position.Z;
-
-                    break;
-
-                case PortalDirection.WallNegativeZ:
-                    startX = Math.Min(portal.Area.X0, portal.Area.X1);
-                    endX = Math.Max(portal.Area.X0, portal.Area.X1);
-                    startZ = 1;
-                    endZ = 1;
-
-                    oppositeStartX = Math.Min(portal.Area.X0, portal.Area.X1) +
-                        portal.Room.Position.X - portal.AdjoiningRoom.Position.X;
-                    oppositeEndX = Math.Max(portal.Area.X0, portal.Area.X1) +
-                        portal.Room.Position.X - portal.AdjoiningRoom.Position.X;
-                    oppositeStartZ = portal.AdjoiningRoom.NumZSectors - 2;
-                    oppositeEndZ = portal.AdjoiningRoom.NumZSectors - 2;
-
-                    break;
-
-                case PortalDirection.WallPositiveZ:
-                    startX = Math.Min(portal.Area.X0, portal.Area.X1);
-                    endX = Math.Max(portal.Area.X0, portal.Area.X1);
-                    startZ = room.NumZSectors - 2;
-                    endZ = room.NumZSectors - 2;
-
-                    oppositeStartX = Math.Min(portal.Area.X0, portal.Area.X1) +
-                       portal.Room.Position.X - portal.AdjoiningRoom.Position.X;
-                    oppositeEndX = Math.Max(portal.Area.X0, portal.Area.X1) +
-                        portal.Room.Position.X - portal.AdjoiningRoom.Position.X;
-                    oppositeStartZ = 1;
-                    oppositeEndZ = 1;
-
-                    break;
-            }
-
-            for (var z = 0; z <= endZ - startZ; ++z)
-                for (var x = 0; x <= endX - startX; ++x)
-                {
-                    Sector sector = room.Sectors[x + startX, z + startZ];
-                    Sector oppositeSector = portal.AdjoiningRoom.Sectors[x + oppositeStartX, z + oppositeStartZ];
-
-                    for (int i = 0; i < relevantEdges.Length; i++)
-                    {
-                        // We need to check both the current sector and the opposite sector and choose
-                        // the largest area possible for avoiding strange rendering bugs
-                        var relevantDirection = relevantEdges[i];
-                        var oppositeRelevantDirection = oppositeRelevantEdges[i];
-
-                        var floor   = sector.Floor.GetHeight(relevantDirection) + room.WorldPos.Y;
-                        var ceiling = sector.Ceiling.GetHeight(relevantDirection) + room.WorldPos.Y;
-
-                        var floorOpposite   = oppositeSector.Floor.GetHeight(oppositeRelevantDirection) + portal.AdjoiningRoom.WorldPos.Y;
-                        var ceilingOpposite = oppositeSector.Ceiling.GetHeight(oppositeRelevantDirection) + portal.AdjoiningRoom.WorldPos.Y;
-
-                        floor = Math.Min(floor, floorOpposite);
-                        ceiling = Math.Max(ceiling, ceilingOpposite);
-
-                        yMin = Math.Min(yMin, Math.Min(floor, ceiling));
-                        yMax = Math.Max(yMax, Math.Max(floor, ceiling));
-                    }
-                }
-            yMin = (float)Math.Floor(yMin);
-            yMax = (float)Math.Ceiling(yMax);
-
-            var xMin = portal.Area.X0 * Level.SectorSizeUnit;
-            var xMax = (portal.Area.X1 + 1) * Level.SectorSizeUnit;
-            var zMin = portal.Area.Y0 * Level.SectorSizeUnit;
-            var zMax = (portal.Area.Y1 + 1) * Level.SectorSizeUnit;
-
-            // Determine normal and portal vertices
-            VectorInt3[] portalVertices = new VectorInt3[4];
-            VectorInt3 normal;
-            switch (portal.Direction)
-            {
-                case PortalDirection.WallPositiveZ:
-                    normal = new VectorInt3(0, 0, -1);
-                    portalVertices[0] = new VectorInt3((int)xMin, (int)-yMax, (int)(zMax - Level.SectorSizeUnit));
-                    portalVertices[1] = new VectorInt3((int)xMax, (int)-yMax, (int)(zMax - Level.SectorSizeUnit));
-                    portalVertices[2] = new VectorInt3((int)xMax, (int)-yMin, (int)(zMax - Level.SectorSizeUnit));
-                    portalVertices[3] = new VectorInt3((int)xMin, (int)-yMin, (int)(zMax - Level.SectorSizeUnit));
-                    break;
-                case PortalDirection.WallPositiveX:
-                    normal = new VectorInt3(-1, 0, 0);
-                    portalVertices[0] = new VectorInt3((int)(xMax - Level.SectorSizeUnit), (int)-yMin, (int)zMax);
-                    portalVertices[1] = new VectorInt3((int)(xMax - Level.SectorSizeUnit), (int)-yMax, (int)zMax);
-                    portalVertices[2] = new VectorInt3((int)(xMax - Level.SectorSizeUnit), (int)-yMax, (int)zMin);
-                    portalVertices[3] = new VectorInt3((int)(xMax - Level.SectorSizeUnit), (int)-yMin, (int)zMin);
-                    break;
-                case PortalDirection.WallNegativeZ:
-                    normal = new VectorInt3(0, 0, 1);
-                    portalVertices[0] = new VectorInt3((int)xMax, (int)-yMax, (int)(zMin + Level.SectorSizeUnit - 1));
-                    portalVertices[1] = new VectorInt3((int)xMin, (int)-yMax, (int)(zMin + Level.SectorSizeUnit - 1));
-                    portalVertices[2] = new VectorInt3((int)xMin, (int)-yMin, (int)(zMin + Level.SectorSizeUnit - 1));
-                    portalVertices[3] = new VectorInt3((int)xMax, (int)-yMin, (int)(zMin + Level.SectorSizeUnit - 1));
-                    break;
-                case PortalDirection.WallNegativeX:
-                    normal = new VectorInt3(1, 0, 0);
-                    portalVertices[0] = new VectorInt3((int)(xMin + Level.SectorSizeUnit - 1), (int)-yMin, (int)zMin);
-                    portalVertices[1] = new VectorInt3((int)(xMin + Level.SectorSizeUnit - 1), (int)-yMax, (int)zMin);
-                    portalVertices[2] = new VectorInt3((int)(xMin + Level.SectorSizeUnit - 1), (int)-yMax, (int)zMax);
-                    portalVertices[3] = new VectorInt3((int)(xMin + Level.SectorSizeUnit - 1), (int)-yMin, (int)zMax);
-                    break;
-                default:
-                    throw new ApplicationException("Unknown PortalDirection");
-            }
-
-            // Create portal
-            var portalToAdd = new TombEnginePortal
-            {
-                AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
-                Vertices = portalVertices,
-                Normal = normal,
-                Direction = portal.Direction
-            };
-
-            _portalRemapping.TryAdd(portalToAdd, portal);
-            outPortals.Add(portalToAdd);
+            PortalQuad quad = PortalBuilder.WallQuad(room, portal);
+            AddPortal(portal, quad, outPortals);
 
             if (portal.Effect == PortalEffectType.ClassicMirror)
             {
                 var room2DPosition = new Vector3(
                     room.Position.X * Level.SectorSizeUnit, 0, room.Position.Z * Level.SectorSizeUnit);
-                
+                VectorInt3 normal = quad.Normal;
+                VectorInt3 corner = quad.Vertices[0];
+
                 var mirror = new TombEngineMirror();
                 mirror.Room = (short)_roomRemapping[room];
 
-				mirror.Plane.X = normal.X;
+                mirror.Plane.X = normal.X;
                 mirror.Plane.Y = normal.Y;
                 mirror.Plane.Z = normal.Z;
                 mirror.Plane.W = -(
-                    normal.X * (portalVertices[0].X + room2DPosition.X) +
-                    normal.Y * (portalVertices[0].Y) +
-                    normal.Z * (portalVertices[0].Z + room2DPosition.Z));
+                    normal.X * (corner.X + room2DPosition.X) +
+                    normal.Y * (corner.Y) +
+                    normal.Z * (corner.Z + room2DPosition.Z));
 
                 mirror.ReflectLara = portal.Properties.ReflectLara;
                 mirror.ReflectMoveables = portal.Properties.ReflectMoveables;
@@ -1254,31 +1078,23 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 mirror.ReflectSprites = portal.Properties.ReflectSprites;
                 mirror.ReflectLights = portal.Properties.ReflectLights;
 
-				if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
-                {
+                if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
                     _mirrors.Add(mirror);
-                }
             }
         }
 
-        private void AddPortalPlane(List<PortalPlane> portalPlanes, List<RectangleInt2> portalAreas, int x, int z, PortalPlane portalPlane)
+        private void AddPortal(PortalInstance portal, PortalQuad quad, List<TombEnginePortal> outPortals)
         {
-            // Try to extend an existing portal plane
-            for (int i = 0; i < portalPlanes.Count; ++i)
-                if (portalPlanes[i] == portalPlane)
-                {
-                    var area = portalAreas[i];
-                    area.X0 = Math.Min(area.X0, x);
-                    area.X1 = Math.Max(area.X1, x);
-                    area.Y0 = Math.Min(area.Y0, z);
-                    area.Y1 = Math.Max(area.Y1, z);
-                    portalAreas[i] = area;
-                    return;
-                }
+            var portalToAdd = new TombEnginePortal
+            {
+                AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
+                Vertices = quad.Vertices,
+                Normal = quad.Normal,
+                Direction = portal.Direction
+            };
 
-            // Add new portal plane
-            portalPlanes.Add(portalPlane);
-            portalAreas.Add(new RectangleInt2(x, z, x, z));
+            _portalRemapping.TryAdd(portalToAdd, portal);
+            outPortals.Add(portalToAdd);
         }
 
         private void MergePortals(TombEngineRoom room)
@@ -1359,146 +1175,46 @@ namespace TombLib.LevelData.Compilers.TombEngine
             room.Portals = mergedPortals;
         }
 
-        private void ConvertFloorCeilingPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals, bool isCeiling)
+        private void ConvertFloorCeilingPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
         {
-            // Construct planes that contain all portal sectors
-            List<PortalPlane> portalPlanes = new List<PortalPlane>();
-            List<RectangleInt2> portalAreas = new List<RectangleInt2>();
-            for (int z = portal.Area.Y0; z <= portal.Area.Y1; ++z)
-                for (int x = portal.Area.X0; x <= portal.Area.X1; ++x)
-                {
-                    Sector sector = room.Sectors[x, z];
-                    Room.RoomConnectionInfo roomConnectionInfo = isCeiling ?
-                        room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), false) :
-                        room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), false);
+            bool isCeiling = portal.Direction == PortalDirection.Ceiling;
+            List<PortalPlaneArea> planes = s_portalBuilder.FloorCeilingPlanes(room, portal);
 
-                    if (roomConnectionInfo.AnyType != Room.RoomConnectionType.NoPortal)
-                    {
-                        SectorSurface s = isCeiling ? sector.Ceiling : sector.Floor;
-
-                        if (s.DiagonalSplit != DiagonalSplit.None || SectorSurface.IsQuad2(s.XnZn, s.XpZn, s.XnZp, s.XpZp))
-                        {
-                            switch (s.DiagonalSplit)
-                            {
-                                // Ordinary quad
-                                case DiagonalSplit.None:
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XnZp - s.XnZn));
-                                    break;
-
-                                // The step half of a diagonal step or wall
-                                default:
-                                    var (heightAtXnZn, riseAlongX, riseAlongZ) = StepHalfShape.Plane(s);
-                                    AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, heightAtXnZn, z, riseAlongX, riseAlongZ));
-                                    break;
-                            }
-                        }
-                        else if (s.SplitDirectionIsXEqualsZ)
-                        { // Diagonal is split X = Y
-                            if (roomConnectionInfo.AnyType == Room.RoomConnectionType.FullPortal || roomConnectionInfo.AnyType == Room.RoomConnectionType.TriangularPortalXnZp)
-                                AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, s.XpZp - s.XnZp, s.XnZp - s.XnZn));
-                            if (roomConnectionInfo.AnyType == Room.RoomConnectionType.FullPortal || roomConnectionInfo.AnyType == Room.RoomConnectionType.TriangularPortalXpZn)
-                                AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XpZp - s.XpZn));
-                        }
-                        else
-                        { // Diagonal is split X = -Y
-                            if (roomConnectionInfo.AnyType == Room.RoomConnectionType.FullPortal || roomConnectionInfo.AnyType == Room.RoomConnectionType.TriangularPortalXnZn)
-                                AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x, s.XnZn, z, s.XpZn - s.XnZn, s.XnZp - s.XnZn));
-                            if (roomConnectionInfo.AnyType == Room.RoomConnectionType.FullPortal || roomConnectionInfo.AnyType == Room.RoomConnectionType.TriangularPortalXpZp)
-                                AddPortalPlane(portalPlanes, portalAreas, x, z, new PortalPlane(x + 1, s.XpZp, z + 1, s.XpZp - s.XnZp, s.XpZp - s.XpZn));
-                        }
-                    }
-                }
-
-            // Add portals for all planes in the portal
-            for (int i = 0; i < portalPlanes.Count; ++i)
-            {
-                var (portalVertices, normal) = GetFloorCeilingPortalQuad(room, portalPlanes[i], portalAreas[i], isCeiling);
-
-                var portalToAdd = new TombEnginePortal
-                {
-                    AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
-                    Vertices = portalVertices,
-                    Normal = normal,
-                    Direction = isCeiling ? PortalDirection.Ceiling : PortalDirection.Floor
-                };
-
-                _portalRemapping.TryAdd(portalToAdd, portal);
-                outPortals.Add(portalToAdd);
-            }
+            foreach (PortalPlaneArea planeArea in planes)
+                AddPortal(portal, s_portalBuilder.FloorCeilingQuad(room, planeArea, isCeiling), outPortals);
 
             if (portal.Effect == PortalEffectType.ClassicMirror)
-                AddFloorCeilingMirrors(room, portal, portalPlanes, portalAreas, isCeiling);
-        }
-
-        // The quad of a floor or ceiling portal over an area of sectors in one plane, and its normal, in engine coordinates.
-        private static (VectorInt3[] Vertices, VectorInt3 Normal) GetFloorCeilingPortalQuad(Room room, PortalPlane portalPlane, RectangleInt2 portalArea, bool isCeiling)
-        {
-            float xMin = portalArea.X0 * Level.SectorSizeUnit;
-            float xMax = (portalArea.X1 + 1) * Level.SectorSizeUnit;
-            float zMin = portalArea.Y0 * Level.SectorSizeUnit;
-            float zMax = (portalArea.Y1 + 1) * Level.SectorSizeUnit;
-
-            float yAtXMinZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y0);
-            float yAtXMaxZMin = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y0);
-            float yAtXMinZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X0, portalArea.Y1 + 1);
-            float yAtXMaxZMax = room.Position.Y + portalPlane.EvaluateHeight(portalArea.X1 + 1, portalArea.Y1 + 1);
-
-            VectorInt3[] portalVertices = new VectorInt3[4];
-            VectorInt3 normal;
-
-            if (isCeiling)
-            {
-                normal = new VectorInt3(-portalPlane.SlopeX, 4, -portalPlane.SlopeZ);
-
-                portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin - 1), (int)zMin);
-                portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin - 1), (int)zMin);
-                portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax - 1), (int)zMax);
-                portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax - 1), (int)zMax);
-            }
-            else
-            {
-                normal = new VectorInt3(-portalPlane.SlopeX, -4, -portalPlane.SlopeZ);
-
-                portalVertices[0] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMax), (int)zMax);
-                portalVertices[1] = new VectorInt3((int)xMin, (int)(-yAtXMinZMax), (int)zMax);
-                portalVertices[2] = new VectorInt3((int)xMin, (int)(-yAtXMinZMin), (int)zMin);
-                portalVertices[3] = new VectorInt3((int)xMax, (int)(-yAtXMaxZMin), (int)zMin);
-            }
-
-            // Make the normal vector as short as possible
-            while (normal.X % 2 == 0 && normal.Y % 2 == 0 && normal.Z % 2 == 0)
-                normal = new VectorInt3(normal.X / 2, normal.Y / 2, normal.Z / 2);
-
-            return (portalVertices, normal);
+                AddFloorCeilingMirrors(room, portal, planes, isCeiling);
         }
 
         // TombEngine draws every reflected object once for each mirror of the room and does not clip a mirror to its area, so a
         // floor or ceiling mirror gets one mirror plane per tilt of its sectors, not one per plane: sectors with the same tilt at
         // another height would show every reflection once per height. The plane is the one of the first sector with that tilt,
         // spread over all sectors with that tilt.
-        private void AddFloorCeilingMirrors(Room room, PortalInstance portal, List<PortalPlane> portalPlanes, List<RectangleInt2> portalAreas, bool isCeiling)
+        private void AddFloorCeilingMirrors(Room room, PortalInstance portal, List<PortalPlaneArea> planes, bool isCeiling)
         {
-            for (int i = 0; i < portalPlanes.Count; ++i)
+            for (int i = 0; i < planes.Count; ++i)
             {
-                PortalPlane portalPlane = portalPlanes[i];
+                PortalPlane portalPlane = planes[i].Plane;
 
-                if (portalPlanes.Take(i).Any(earlier => earlier.HasSameTilt(portalPlane)))
+                if (planes.Take(i).Any(earlier => earlier.Plane.HasSameTilt(portalPlane)))
                     continue;
 
-                RectangleInt2 tiltArea = portalAreas[i];
+                RectangleInt2 tiltArea = planes[i].Area;
 
-                for (int j = i + 1; j < portalPlanes.Count; ++j)
+                for (int j = i + 1; j < planes.Count; ++j)
                 {
-                    if (portalPlanes[j].HasSameTilt(portalPlane))
-                        tiltArea = tiltArea.Union(portalAreas[j]);
+                    if (planes[j].Plane.HasSameTilt(portalPlane))
+                        tiltArea = tiltArea.Union(planes[j].Area);
                 }
 
-                var (portalVertices, normal) = GetFloorCeilingPortalQuad(room, portalPlane, tiltArea, isCeiling);
+                PortalQuad quad = s_portalBuilder.FloorCeilingQuad(room, new PortalPlaneArea(portalPlane, tiltArea), isCeiling);
+                VectorInt3 normal = quad.Normal;
 
                 var mirror = new TombEngineMirror
                 {
                     Room = (short)_roomRemapping[room],
-                    Plane = new Vector4(normal.X, normal.Y, normal.Z, -normal.Y * portalVertices[0].Y),
+                    Plane = new Vector4(normal.X, normal.Y, normal.Z, -normal.Y * quad.Vertices[0].Y),
                     ReflectLara = portal.Properties.ReflectLara,
                     ReflectMoveables = portal.Properties.ReflectMoveables,
                     ReflectStatics = portal.Properties.ReflectStatics,
