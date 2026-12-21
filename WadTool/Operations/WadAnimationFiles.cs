@@ -1,7 +1,12 @@
 #nullable enable
 
 using Nickelony.Toolkit.Commands;
+using NLog;
 using System;
+using System.IO;
+using System.Xml;
+using System.Xml.Serialization;
+using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
 using TombLib.Workbench.AgentBridge;
 
@@ -12,6 +17,8 @@ namespace WadTool.Operations;
 /// </summary>
 internal static class WadAnimationFiles
 {
+    private static readonly Logger logger = LogManager.GetCurrentClassLogger();
+
     /// <summary>Reads the animations of a file.</summary>
     /// <param name="path">The file.</param>
     /// <param name="preset">The animation preset of the 3D importer for a model file, or <see langword="null"/> for the default.</param>
@@ -40,5 +47,65 @@ internal static class WadAnimationFiles
         {
             throw new InvalidOperationException("The animation file could not be read: " + exception.Message, exception);
         }
+    }
+
+    /// <summary>Writes an animation to an XML file of the animation editor, replacing the file.</summary>
+    /// <param name="animation">The animation.</param>
+    /// <param name="fileName">The file.</param>
+    /// <returns><see langword="false"/> when the file could not be written; the failure is logged.</returns>
+    public static bool WriteXml(WadAnimation animation, string fileName)
+    {
+        try
+        {
+            if (File.Exists(fileName))
+                File.Delete(fileName);
+
+            // Serialize the animation to XML
+            var xmlSerializer = new XmlSerializer(typeof(WadAnimation));
+            string xml = "";
+
+            using (var sww = new StringWriter())
+            {
+                using (var tw = new XmlTextWriter(sww))
+                {
+                    tw.Formatting = Formatting.Indented;
+                    tw.Indentation = 4;
+
+                    using (XmlWriter writer = XmlWriter.Create(tw))
+                    {
+                        xmlSerializer.Serialize(writer, animation);
+                        xml = sww.ToString();
+                    }
+                }
+            }
+
+            // Write XML to file
+            using (var writer = new StreamWriter(File.OpenWrite(fileName)))
+            {
+                writer.Write(xml);
+            }
+
+            return true;
+        }
+        catch (Exception exc)
+        {
+            logger.Warn(exc, "'ExportAnimationToXml' failed.");
+            return false;
+        }
+    }
+
+    /// <summary>Reads the animation of a TRW file of WadMerger.</summary>
+    /// <param name="fileName">The file.</param>
+    /// <param name="sourceAnimIndex">The index that the animation will have in its moveable, which the next animations of the file are relative to.</param>
+    /// <returns>The animation; state changes that could not be read are logged and left out.</returns>
+    public static WadAnimation ReadTrw(string fileName, int sourceAnimIndex)
+    {
+        using var stream = File.OpenRead(fileName);
+        var read = TrwAnimationReader.Read(stream, sourceAnimIndex);
+
+        if (read.StateChangesDropped)
+            logger.Warn(".trw file has incorrect state changes data block");
+
+        return read.Animation;
     }
 }

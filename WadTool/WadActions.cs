@@ -232,50 +232,6 @@ namespace WadTool
             return newId;
         }
 
-        public static Wad2 ConvertWad2ToTombEngine(WadToolClass tool, IWindowOwner owner, Wad2 src)
-        {
-            Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
-            Wad2 referenceWad = Wad2Loader.LoadFromFile(TombEngineConverter.ReferenceWadPath, true);
-
-            foreach (var moveable in src.Moveables)
-            {
-                var compatibleSlots = TrCatalog.GetMoveableTombEngineSlots(src.GameVersion, moveable.Key.TypeId);
-                if (compatibleSlots.Count == 0)
-                    continue;
-
-                var newId = new WadMoveableId(compatibleSlots[0]);
-
-                WadMoveable mov;
-                if (newId.TypeId == 0) // Copy Lara object directly from reference wad.
-                {
-                    mov = referenceWad.Moveables[new WadMoveableId(0)].Clone();
-                }
-                else
-                {
-                    mov = moveable.Value.Clone();
-                    mov.ConvertMoveable(src.GameVersion, referenceWad);
-                }
-
-                dest.Add(newId, mov);
-            }
-
-            foreach (var sequence in src.SpriteSequences)
-            {
-                uint? compatibleSlot = TrCatalog.GetSpriteSequenceTombEngineSlot(src.GameVersion, sequence.Key.TypeId);
-                if (!compatibleSlot.HasValue)
-                    continue;
-
-                var newId = new WadSpriteSequenceId(compatibleSlot.Value);
-
-                dest.Add(newId, sequence.Value);
-            }
-
-            foreach (var staticObject in src.Statics)
-                dest.Add(staticObject.Key, staticObject.Value);
-
-            return dest;
-        }
-
         /// <summary>The wad with the compatible character object that a copy into a wad of the newer engine offers; a test points it at a file of its own.</summary>
         internal static string ReferenceWadPath { get; set; } = TombEngineConverter.ReferenceWadPath;
 
@@ -548,7 +504,7 @@ namespace WadTool
                 WadBone bone = new WadBone
                 {
                     Name = "Root",
-                    Mesh = CreateFakeMesh("Root")
+                    Mesh = WadPlaceholderMesh.Create("Root")
                 };
                 moveable.Bones.Add(bone);
             }
@@ -560,137 +516,6 @@ namespace WadTool
             tool.ToggleUnsavedChanges();
 
             return result;
-        }
-
-        public static WadMesh CreateFakeMesh(string name)
-        {
-            WadMesh mesh = new WadMesh
-            {
-                Name = name
-            };
-
-            mesh.VertexPositions.Add(new Vector3(-1, 1, 1)); // 0
-            mesh.VertexPositions.Add(new Vector3(1, 1, 1)); // 1
-            mesh.VertexPositions.Add(new Vector3(1, 1, -1)); // 2
-            mesh.VertexPositions.Add(new Vector3(-1, 1, -1)); // 3
-            mesh.VertexPositions.Add(new Vector3(-1, -1, 1)); // 4
-            mesh.VertexPositions.Add(new Vector3(1, -1, 1)); // 5
-            mesh.VertexPositions.Add(new Vector3(1, -1, -1)); // 6
-            mesh.VertexPositions.Add(new Vector3(-1, -1, -1)); // 7
-
-            for (int i = 0; i < 8; i++)
-                mesh.VertexNormals.Add(Vector3.Zero);
-
-            var texture = new TextureArea();
-            var image = ImageC.Magenta;
-            texture.Texture = new WadTexture(image);
-            texture.TexCoord0 = new Vector2(0, 0);
-            texture.TexCoord1 = new Vector2(1, 0);
-            texture.TexCoord2 = new Vector2(1, 1);
-            texture.TexCoord3 = new Vector2(0, 1);
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 0,
-                Index1 = 1,
-                Index2 = 2,
-                Index3 = 3,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 2,
-                Index1 = 1,
-                Index2 = 5,
-                Index3 = 6,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 1,
-                Index1 = 0,
-                Index2 = 4,
-                Index3 = 5,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 0,
-                Index1 = 3,
-                Index2 = 7,
-                Index3 = 4,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 3,
-                Index1 = 2,
-                Index2 = 6,
-                Index3 = 7,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            mesh.Polys.Add(new WadPolygon
-            {
-                Index0 = 7,
-                Index1 = 6,
-                Index2 = 5,
-                Index3 = 4,
-                Shape = WadPolygonShape.Quad,
-                Texture = texture
-            });
-
-            return mesh;
-        }
-
-        public static bool ExportAnimationToXml(WadMoveable moveable, WadAnimation animation, string fileName)
-        {
-            try
-            {
-                if (File.Exists(fileName))
-                    File.Delete(fileName);
-
-                // Serialize the animation to XML
-                var xmlSerializer = new XmlSerializer(typeof(WadAnimation));
-                string xml = "";
-
-                using (var sww = new StringWriter())
-                {
-                    using (var tw = new XmlTextWriter(sww))
-                    {
-                        tw.Formatting = Formatting.Indented;
-                        tw.Indentation = 4;
-
-                        using (XmlWriter writer = XmlWriter.Create(tw))
-                        {
-                            xmlSerializer.Serialize(writer, animation);
-                            xml = sww.ToString();
-                        }
-                    }
-                }
-
-                // Write XML to file
-                using (var writer = new StreamWriter(File.OpenWrite(fileName)))
-                {
-                    writer.Write(xml);
-                }
-
-                return true;
-            }
-            catch (Exception exc)
-            {
-                logger.Warn(exc, "'ExportAnimationToXml' failed.");
-                return false;
-            }
         }
 
         public static WadAnimation ImportAnimationFromXml(INotificationService notifications, string fileName)
@@ -706,17 +531,6 @@ namespace WadTool
                 logger.Warn(exc, "'ImportAnimationFromXml' failed.");
                 return null;
             }
-        }
-
-        public static WadAnimation ImportAnimationFromTrw(string fileName, int sourceAnimIndex)
-        {
-            using var stream = File.OpenRead(fileName);
-            var read = TrwAnimationReader.Read(stream, sourceAnimIndex);
-
-            if (read.StateChangesDropped)
-                logger.Warn(".trw file has incorrect state changes data block");
-
-            return read.Animation;
         }
 
         public static WadAnimation ImportAnimationFromModel(Configuration configuration, INotificationService notifications, IWindowOwner owner, int nodeCount, string fileName)

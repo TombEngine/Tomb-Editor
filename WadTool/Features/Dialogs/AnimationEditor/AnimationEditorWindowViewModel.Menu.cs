@@ -16,6 +16,7 @@ using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimationFixer;
 using WadTool.Features.Dialogs.ReplaceAnimCommands;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -336,7 +337,7 @@ public partial class AnimationEditorWindowViewModel
             {
                 var fileName = Path.Combine(path, animation.Index.ToString("D4") + "_" + animation.WadAnimation.Name + ".anim");
 
-                if (!WadActions.ExportAnimationToXml(_editor.Moveable, animation.WadAnimation, fileName))
+                if (!WadAnimationFiles.WriteXml(animation.WadAnimation, fileName))
                     throw new IOException("There was an error batch-exporting animation " + animation.WadAnimation.Name + ".");
 
                 exportCount++;

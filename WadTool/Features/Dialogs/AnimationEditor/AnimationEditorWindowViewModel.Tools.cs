@@ -9,6 +9,7 @@ using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -190,7 +191,7 @@ public partial class AnimationEditorWindowViewModel
         try
         {
             if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = WadActions.ImportAnimationFromXml(Notifications, path); }
-            else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadActions.ImportAnimationFromTrw(path, _editor.CurrentAnim.Index); }
+            else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadAnimationFiles.ReadTrw(path, _editor.CurrentAnim.Index); }
             else animation = WadActions.ImportAnimationFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
         }
         catch (Exception ex)
@@ -233,7 +234,7 @@ public partial class AnimationEditorWindowViewModel
         if (path is null) return;
 
         var animationToSave = _editor.GetSavedAnimation(_editor.CurrentAnim);
-        if (!WadActions.ExportAnimationToXml(_editor.Moveable, animationToSave, path))
+        if (!WadAnimationFiles.WriteXml(animationToSave, path))
             ShowPopup(L("MsgExportXmlFailed"), PopupType.Error);
     }
 }

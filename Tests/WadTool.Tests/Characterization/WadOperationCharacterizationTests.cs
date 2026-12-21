@@ -7,6 +7,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.Graphics;
+using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Notifications;
@@ -121,7 +122,7 @@ public class WadOperationCharacterizationTests
         // WadActions.CreateObject asks for the slot; then it gives a new moveable a "Root" bone with a fake cube mesh and adds it.
         using var scope = Begin();
         var moveable = new WadMoveable(new WadMoveableId());
-        moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadActions.CreateFakeMesh("Root") });
+        moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadPlaceholderMesh.Create("Root") });
         scope.Destination.Add(Mov(60), moveable);
         Verify(nameof(CreateObject_Moveable), scope);
     }
@@ -351,7 +352,7 @@ public class WadOperationCharacterizationTests
 
         try
         {
-            Assert.IsTrue(WadActions.ExportAnimationToXml(moveable, moveable.Animations[1], path));
+            Assert.IsTrue(WadAnimationFiles.WriteXml(moveable.Animations[1], path));
 
             string xml = File.ReadAllText(path);
             var imported = WadActions.ImportAnimationFromXml(scope.Notifications, path);
@@ -372,7 +373,7 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var converted = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
 
         WadGoldens.Verify(nameof(ConvertToTombEngine), WadTextDump.Dump(converted));
     }
@@ -457,7 +458,7 @@ public class WadOperationCharacterizationTests
         // with the new Id and leaves the object of the source wad alone, so each source object still agrees with its key.
         using var scope = Begin();
 
-        var target = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var target = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
 
         foreach (var sequence in scope.Destination.SpriteSequences)
             Assert.AreEqual(sequence.Key, sequence.Value.Id);

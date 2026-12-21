@@ -2,7 +2,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using TestSupport;
+using TombLib.LevelData.IO;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool.Tests.Characterization;
 
@@ -76,7 +78,7 @@ public class WadSaveReloadCharacterizationTests
     public void AfterTombEngineConversion_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var converted = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
 
         AssertRoundTrip(converted);
     }

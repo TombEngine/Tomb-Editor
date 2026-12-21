@@ -17,6 +17,7 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Keys;
 using WadTool.Commands;
 using WadTool.History;
+using WadTool.Operations;
 
 namespace WadTool.Tests;
 
@@ -527,7 +528,7 @@ public class WadToolUndoTests
     {
         var moveable = host.Tool.DestinationWad.Moveables[new WadMoveableId(35)];
 
-        Assert.IsTrue(WadActions.ExportAnimationToXml(moveable, moveable.Animations[2], path));
+        Assert.IsTrue(WadAnimationFiles.WriteXml(moveable.Animations[2], path));
     }
 
     private static void WriteImage(string path)

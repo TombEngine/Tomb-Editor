@@ -29,13 +29,6 @@ public class WadActionsCoverageTests
             nameof(WadOperationCharacterizationTests.CopyObject_BetweenWads_WithAutoConsolidate),
             nameof(WadOperationCharacterizationTests.CopyObject_LeavesTheSourceUntouched)
         ],
-        [nameof(WadActions.CreateFakeMesh)] = [nameof(WadOperationCharacterizationTests.CreateObject_Moveable)],
-        [nameof(WadActions.ConvertWad2ToTombEngine)] =
-        [
-            nameof(WadOperationCharacterizationTests.ConvertToTombEngine),
-            nameof(WadOperationCharacterizationTests.ConvertToTombEngine_SourceWadAfterwards)
-        ],
-        [nameof(WadActions.ExportAnimationToXml)] = [nameof(WadOperationCharacterizationTests.AnimationXml_ExportAndImport)],
         [nameof(WadActions.ImportAnimationFromXml)] = [nameof(WadOperationCharacterizationTests.AnimationXml_ExportAndImport)]
     };
 
@@ -83,7 +76,6 @@ public class WadActionsCoverageTests
         [nameof(WadActions.LoadWadOpenFileDialog)] = "File picker",
         [nameof(WadActions.CreateNewWad)] = "Dialog (game version); the result is an empty Wad2 of that game version, with nothing to characterize",
         [nameof(WadActions.LoadReferenceLevel)] = "File picker; the reference level service loads the project (ReferenceLevelServiceTests); it does not change wad data",
-        [nameof(WadActions.ImportAnimationFromTrw)] = "Needs a TRW file written by Tomb Raider tools; there is no in-code way to build one that means anything",
         [nameof(WadActions.ImportAnimationFromModel)] = "Import settings dialog and an animation picker; the animation comes from an external 3D model",
         [nameof(WadActions.ExportMesh)] = "File picker and the export settings dialog; writes a 3D model file, not wad data"
     };

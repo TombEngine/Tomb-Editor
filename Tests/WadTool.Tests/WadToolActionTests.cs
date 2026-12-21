@@ -10,6 +10,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.Commands;
+using WadTool.Operations;
 using WadTool.Services;
 
 namespace WadTool.Tests;
@@ -430,7 +431,7 @@ public class WadToolActionTests
                 var lara = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 35);
                 var laraMoveable = tool.DestinationWad.Moveables[new WadMoveableId(35)];
 
-                Assert.IsTrue(WadActions.ExportAnimationToXml(laraMoveable, laraMoveable.Animations[1], file));
+                Assert.IsTrue(WadAnimationFiles.WriteXml(laraMoveable.Animations[1], file));
 
                 var contents = Run(host, WadToolCommandIds.AnimationFileList, new ListAnimationFileArguments(file)).ReadValue<AnimationFileList>()
                     ?? throw new AssertFailedException("animationFile.list answered nothing.");

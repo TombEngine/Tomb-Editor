@@ -5,6 +5,7 @@ using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
@@ -323,7 +324,7 @@ public sealed class WadToolShell : IDisposable
     public void ConvertToTombEngine()
     {
         var owner = _dialogs.Owner;
-        var converted = WadActions.ConvertWad2ToTombEngine(_tool, owner, _tool.DestinationWad);
+        var converted = WadEngineConversion.ToTombEngine(_tool.DestinationWad, TombEngineConverter.ReferenceWadPath);
 
         if (WadActions.SaveWad(_tool, _settings, _notifications, owner, converted, true, _dialogs))
         {
