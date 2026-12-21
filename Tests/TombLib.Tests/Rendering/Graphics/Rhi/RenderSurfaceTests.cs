@@ -112,27 +112,44 @@ public class RenderSurfaceTests
         using (device)
         {
             Assert.IsTrue(device.ValidationEnabled);
-            using var single = new OffscreenSurface(device, 64, 64, antialias: false);
-            using var smooth = new OffscreenSurface(device, 64, 64, antialias: true);
-            using var triangles = new TrianglePrimitiveRenderer(device);
-
-            void Draw(ICommandList commands)
-            {
-                triangles.Begin();
-                const uint white = 0xFFFFFFFF;
-                triangles.AddTriangle(new(-1, -1, 0.5f), new(1, -1, 0.5f), new(-1, 1, 0.5f), white, white, white);
-                triangles.Flush(commands, Matrix4x4.Identity);
-            }
-
-            var sharp = single.Draw(Vector4.Zero, Draw);
-            var resolved = smooth.Draw(Vector4.Zero, Draw);
-            Assert.IsTrue(sharp.Contains((byte)255));
-            Assert.IsFalse(sharp.Any(value => value is > 0 and < 255));
-            Assert.AreEqual(device.SampleCount > 1, resolved.Any(value => value is > 0 and < 255));
-            CollectionAssert.AreEqual(sharp, single.Draw(Vector4.Zero, Draw));
+            VerifyEdges(device);
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    public void OpenGLResolvesOnlyMultisampledEdges()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using var device = new GLDevice();
+        Assert.IsTrue(device.SampleCount > 1);
+        VerifyEdges(device);
+    }
+
+    private static void VerifyEdges(IRhiDevice device)
+    {
+        using var single = new OffscreenSurface(device, 64, 64, antialias: false);
+        using var smooth = new OffscreenSurface(device, 64, 64, antialias: true);
+        using var triangles = new TrianglePrimitiveRenderer(device);
+
+        void Draw(ICommandList commands)
+        {
+            triangles.Begin();
+            const uint white = 0xFFFFFFFF;
+            triangles.AddTriangle(new(-1, -1, 0.5f), new(1, -1, 0.5f), new(-1, 1, 0.5f), white, white, white);
+            triangles.Flush(commands, Matrix4x4.Identity);
+        }
+
+        var sharp = single.Draw(Vector4.Zero, Draw);
+        var resolved = smooth.Draw(Vector4.Zero, Draw);
+        Assert.IsTrue(sharp.Contains((byte)255));
+        Assert.IsFalse(sharp.Any(value => value is > 0 and < 255));
+        Assert.AreEqual(device.SampleCount > 1, resolved.Any(value => value is > 0 and < 255));
+        CollectionAssert.AreEqual(sharp, single.Draw(Vector4.Zero, Draw));
     }
 
     [TestMethod]
@@ -215,7 +232,7 @@ public class RenderSurfaceTests
 
             for (int i = 0; i < 2; i++)
             {
-                using (var other = CreateSurface(device, second.Handle, module.BaseAddress, 1))
+                using (var other = CreateSurface(device, second.Handle, module.BaseAddress, device.SampleCount))
                 {
                     other.Draw(Vector4.Zero, Draw);
                     other.Resize(192, 128);

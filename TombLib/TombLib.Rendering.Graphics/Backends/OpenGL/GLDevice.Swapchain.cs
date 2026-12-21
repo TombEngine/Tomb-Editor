@@ -4,9 +4,6 @@ using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombLib.Rendering.Graphics.Backends.OpenGL;
 
-// Swapchain management for the OpenGL backend. A "swapchain" here is just a
-// per-HWND WGL surface -- OpenGL renders into the WGL context's default
-// framebuffer (FBO 0) and Present is wglSwapBuffers.
 public unsafe sealed partial class GLDevice
 {
     public SwapchainHandle CreateSwapchain(in SwapchainDesc desc)
@@ -61,6 +58,9 @@ public unsafe sealed partial class GLDevice
             DepthFormat = desc.DepthFormat,
             VSync       = desc.VSync,
         };
+        if (desc.Samples > 1 && SampleCount > 1)
+            CreateAttachments(swapchain);
+
         uint id = AllocHandle();
         Swapchains[id] = swapchain;
         return new SwapchainHandle(id);
@@ -68,19 +68,33 @@ public unsafe sealed partial class GLDevice
 
     public void ResizeSwapchain(SwapchainHandle handle, int width, int height)
     {
-        // GL needs no explicit resize of the default framebuffer -- it follows
-        // the window automatically. Just record the new size for the viewport
-        // calculation in BeginPass.
         var swapchain = Swapchains[handle.Id];
-        swapchain.Width  = width;
+        swapchain.Width = width;
         swapchain.Height = height;
+
+        if (swapchain.Color.IsValid)
+        {
+            Destroy(swapchain.Color);
+            Destroy(swapchain.Depth);
+            CreateAttachments(swapchain);
+        }
     }
 
+    private void CreateAttachments(GLSwapchainRes surface)
+    {
+        surface.Color = CreateTexture(new TextureDesc(TextureKind.Texture2D, surface.Width, surface.Height,
+            surface.ColorFormat, TextureBindFlags.RenderTarget, samples: SampleCount), []);
+        surface.Depth = CreateTexture(new TextureDesc(TextureKind.Texture2D, surface.Width, surface.Height,
+            surface.DepthFormat, TextureBindFlags.DepthStencil, samples: SampleCount), []);
+    }
     public void Destroy(SwapchainHandle handle)
     {
         if (!Swapchains.Remove(handle.Id, out var swapchain))
             return;
         WglMakeCurrent(Hdc, Hglrc);
+
+        Destroy(swapchain.Color);
+        Destroy(swapchain.Depth);
 
         if (swapchain.Hdc != IntPtr.Zero && swapchain.Hwnd != IntPtr.Zero)
             ReleaseDC(swapchain.Hwnd, swapchain.Hdc);

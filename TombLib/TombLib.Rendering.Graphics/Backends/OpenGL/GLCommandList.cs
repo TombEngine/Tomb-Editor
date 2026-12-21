@@ -14,7 +14,8 @@ public unsafe sealed class GLCommandList : ICommandList
 {
     private readonly GLDevice _device;
     private GLPipelineRes?  _boundPipeline;
-    private GLSwapchainRes? _passSwapchain;
+    private GLTextureRes? _resolveSource;
+    private uint _resolveDestination;
 
     // Index-buffer state captured by SetIndexBuffer, consumed by DrawIndexed.
     private int _height;
@@ -29,35 +30,51 @@ public unsafe sealed class GLCommandList : ICommandList
         int height = desc.ViewportHeight;
         var gl = _device.Gl;
 
+        TextureHandle color;
+        TextureHandle depth;
+
         if (desc.UseSwapchain)
         {
-            _passSwapchain = _device.Swapchains[desc.Swapchain.Id];
+            var surface = _device.Swapchains[desc.Swapchain.Id];
 
-            if (!GLDevice.WglMakeCurrentExt(_passSwapchain.Hdc, _device.Hglrc))
+            if (!GLDevice.WglMakeCurrentExt(surface.Hdc, _device.Hglrc))
                 throw new InvalidOperationException("Unable to activate the OpenGL viewport.");
 
-            gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
-            _height = _passSwapchain.Height;
-            width = width > 0 ? width : _passSwapchain.Width;
+            color = surface.Color;
+            depth = surface.Depth;
+            _height = surface.Height;
+            width = width > 0 ? width : surface.Width;
         }
         else
         {
-            var color = _device.Textures[desc.ColorAttachments[0].Id];
-            _height = color.Height;
-            width = width > 0 ? width : color.Width;
+            color = desc.ColorAttachments[0];
+            depth = desc.DepthAttachment;
+            var target = _device.Textures[color.Id];
+            _height = target.Height;
+            width = width > 0 ? width : target.Width;
+        }
 
-            if (color.FramebufferHandle == 0)
-                color.FramebufferHandle = gl.GenFramebuffer();
-
-            gl.BindFramebuffer(FramebufferTarget.Framebuffer, color.FramebufferHandle);
-            gl.FramebufferTexture(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment0, color.Handle, 0);
-            uint depth = desc.DepthAttachment.IsValid ? _device.Textures[desc.DepthAttachment.Id].Handle : 0;
-            gl.FramebufferTexture(FramebufferTarget.Framebuffer, FramebufferAttachment.DepthStencilAttachment, depth, 0);
+        if (color.IsValid)
+        {
+            var target = _device.Textures[color.Id];
+            uint framebuffer = GetFramebuffer(target);
+            uint depthTexture = depth.IsValid ? _device.Textures[depth.Id].Handle : 0;
+            gl.NamedFramebufferTexture(framebuffer, FramebufferAttachment.DepthStencilAttachment, depthTexture, 0);
+            gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
 
             if (gl.CheckFramebufferStatus(FramebufferTarget.Framebuffer) != GLEnum.FramebufferComplete)
                 throw new InvalidOperationException("Incomplete OpenGL framebuffer.");
-        }
 
+            if (desc.UseSwapchain || desc.ResolveAttachment.IsValid)
+            {
+                _resolveSource = target;
+                _resolveDestination = desc.UseSwapchain ? 0 : GetFramebuffer(_device.Textures[desc.ResolveAttachment.Id]);
+            }
+        }
+        else
+        {
+            gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+        }
         height = height > 0 ? height : _height;
         SetViewport(desc.ViewportX, desc.ViewportY, width, height);
         SetScissor(desc.ViewportX, desc.ViewportY, width, height);
@@ -67,8 +84,8 @@ public unsafe sealed class GLCommandList : ICommandList
         bool clearColor = desc.ColorLoadOps is { Length: > 0 } && desc.ColorLoadOps[0] == LoadOp.Clear;
         if (clearColor)
         {
-            Vector4 color = desc.ClearColors is { Length: > 0 } ? desc.ClearColors[0] : default;
-            _device.Gl.ClearColor(color.X, color.Y, color.Z, color.W);
+            Vector4 clearValue = desc.ClearColors is { Length: > 0 } ? desc.ClearColors[0] : default;
+            _device.Gl.ClearColor(clearValue.X, clearValue.Y, clearValue.Z, clearValue.W);
         }
 
         ClearBufferMask clearMask = 0;
@@ -90,9 +107,30 @@ public unsafe sealed class GLCommandList : ICommandList
         return true;
     }
 
+    private uint GetFramebuffer(GLTextureRes color)
+    {
+        if (color.FramebufferHandle == 0)
+        {
+            _device.Gl.CreateFramebuffers(1, out uint framebuffer);
+            _device.Gl.NamedFramebufferTexture(framebuffer, FramebufferAttachment.ColorAttachment0, color.Handle, 0);
+            color.FramebufferHandle = framebuffer;
+        }
+
+        return color.FramebufferHandle;
+    }
+
     public void EndPass()
     {
-        _passSwapchain = null;
+        if (_resolveSource is { } source)
+        {
+            var gl = _device.Gl;
+            gl.Disable(EnableCap.ScissorTest);
+            gl.BlitNamedFramebuffer(source.FramebufferHandle, _resolveDestination,
+                0, 0, source.Width, source.Height, 0, 0, source.Width, source.Height,
+                ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+            _resolveSource = null;
+        }
+
         _boundPipeline = null;
     }
 

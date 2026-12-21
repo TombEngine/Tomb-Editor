@@ -50,7 +50,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
     internal readonly Dictionary<uint, GLSwapchainRes> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
-    public int SampleCount => 1;
+    public int SampleCount { get; }
 
     public GLDevice()
     {
@@ -68,7 +68,10 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             throw;
         }
 
-        // Cache device capabilities.
+        Gl.GetInteger(GetPName.MaxColorTextureSamples, out int colorSamples);
+        Gl.GetInteger(GetPName.MaxDepthTextureSamples, out int depthSamples);
+        SampleCount = Math.Min(colorSamples, depthSamples) >= 4 ? 4 : 1;
+
         Gl.GetInteger(GetPName.MaxTextureSize, out int maxTextureSize);
         Gl.GetInteger(GetPName.MaxArrayTextureLayers, out int maxArrayLayers);
         bool anisotropySupported = HasExtension("GL_EXT_texture_filter_anisotropic")
@@ -97,8 +100,6 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             return;
         _disposed = true;
 
-        // Swapchains only hold an HDC / HWND borrowed from Panel3D -- nothing
-        // GL-side to free for them.
         foreach (var pipeline in Pipelines.Values)
         {
             if (pipeline.Vao     != 0) Gl.DeleteVertexArray(pipeline.Vao);
@@ -418,9 +419,22 @@ public unsafe sealed partial class GLDevice : IRhiDevice
         int arrayLayers = Math.Max(1, desc.ArrayLayers);
         var target      = desc.Kind == TextureKind.Texture2DArray ? TextureTarget.Texture2DArray : TextureTarget.Texture2D;
 
+        if (desc.Samples > 1)
+        {
+            if (desc.Samples != SampleCount || mipLevels != 1 || target != TextureTarget.Texture2D || !initialData.IsEmpty)
+                throw new NotSupportedException("Multisampling requires an empty 2D render target with one mip level.");
+
+            target = TextureTarget.Texture2DMultisample;
+        }
+
         uint texture;
         Gl.CreateTextures(target, 1, &texture);
-        if (desc.Kind == TextureKind.Texture2DArray)
+
+        if (desc.Samples > 1)
+        {
+            Gl.TextureStorage2DMultisample(texture, (uint)desc.Samples, (SizedInternalFormat)internalFormat, (uint)desc.Width, (uint)desc.Height, true);
+        }
+        else if (desc.Kind == TextureKind.Texture2DArray)
         {
             Gl.TextureStorage3D(texture, (uint)mipLevels, (SizedInternalFormat)internalFormat,
                                 (uint)desc.Width, (uint)desc.Height, (uint)arrayLayers);
@@ -445,12 +459,13 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             }
         }
 
-        // Default texture parameters -- samplers override these per-binding,
-        // but reasonable defaults make naked sampling work too.
-        Gl.TextureParameter(texture, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
-        Gl.TextureParameter(texture, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
-        Gl.TextureParameter(texture, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
-        Gl.TextureParameter(texture, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        if (desc.Samples <= 1)
+        {
+            Gl.TextureParameter(texture, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+            Gl.TextureParameter(texture, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+            Gl.TextureParameter(texture, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+            Gl.TextureParameter(texture, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        }
 
         uint id = AllocHandle();
         Textures[id] = new GLTextureRes

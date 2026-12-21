@@ -1,4 +1,5 @@
 using Silk.NET.OpenGL;
+using TombLib.Rendering.Graphics.Rhi;
 using RhiFormat = TombLib.Rendering.Graphics.Rhi.Format;
 using RhiBufferUsage = TombLib.Rendering.Graphics.Rhi.BufferUsage;
 using RhiBufferBindFlags = TombLib.Rendering.Graphics.Rhi.BufferBindFlags;
@@ -59,9 +60,8 @@ internal sealed class GLSwapchainRes
     public int               Width, Height;
     public RhiFormat         ColorFormat, DepthFormat;
     public bool              VSync;
-    // OpenGL renders directly into the system framebuffer (FBO 0), so we
-    // don't need to manage colour / depth views explicitly -- the WGL
-    // context's default framebuffer is implicit.
+    public TextureHandle Color;
+    public TextureHandle Depth;
 }
 
 // We don't have a "CullMode" enum from Silk.NET.OpenGL that matches what we
