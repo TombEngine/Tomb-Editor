@@ -10,4 +10,3 @@ void main()
 {
     out_var_SV_Target = vec4(in_var_COLOR.xyz, in_var_COLOR.w * texture(SPIRV_Cross_CombinedAtlasAtlasSamp, in_var_TEXCOORD0).w);
 }
-

@@ -20,4 +20,3 @@ void main()
     out_var_TEXCOORD0 = in_var_TEXCOORD0;
     out_var_COLOR = in_var_COLOR;
 }
-

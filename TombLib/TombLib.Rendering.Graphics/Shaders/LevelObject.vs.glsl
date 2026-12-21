@@ -66,4 +66,3 @@ void main()
     out_var_TEXCOORD1 = in_var_TEXCOORD6;
     out_var_TEXCOORD2 = _82.xyz;
 }
-

@@ -11,4 +11,3 @@ void main()
 {
     out_var_SV_Target = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1))) * in_var_COLOR;
 }
-

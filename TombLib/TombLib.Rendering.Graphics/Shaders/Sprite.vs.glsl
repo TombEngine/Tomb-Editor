@@ -23,4 +23,3 @@ void main()
     out_var_COLOR = in_var_COLOR;
     out_var_TEXCOORD1 = in_var_TEXCOORD1;
 }
-

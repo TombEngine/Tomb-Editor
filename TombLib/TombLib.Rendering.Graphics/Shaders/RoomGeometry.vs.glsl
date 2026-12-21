@@ -171,4 +171,3 @@ void main()
     out_var_TEXCOORD2 = in_var_POSITION;
     out_var_TEXCOORD3 = _226;
 }
-

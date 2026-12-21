@@ -54,4 +54,3 @@ void main()
     vec3 _98 = vec3(_95.x ? vec3(1.0).x : _97.x, _95.y ? vec3(1.0).y : _97.y, _95.z ? vec3(1.0).z : _97.z);
     out_var_SV_Target = vec4((_57.xyz * vec3(_96.x ? in_var_COLOR.x : _98.x, _96.y ? in_var_COLOR.y : _98.y, _96.z ? in_var_COLOR.z : _98.z)) + (vec3(_91.x ? _76.x : _93.x, _91.y ? _76.y : _93.y, _91.z ? _76.z : _93.z) * 0.37000000476837158203125), _72);
 }
-

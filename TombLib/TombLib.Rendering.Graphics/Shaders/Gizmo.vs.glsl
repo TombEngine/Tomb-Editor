@@ -20,4 +20,3 @@ void main()
     gl_Position = vec4(in_var_POSITION, 1.0) * spvWorkaroundRowMajor(ViewParams.ViewProjection);
     out_var_COLOR = in_var_COLOR;
 }
-

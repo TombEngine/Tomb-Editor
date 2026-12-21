@@ -346,4 +346,3 @@ void main()
     }
     out_var_SV_Target = vec4(_484.x, _484.y, _484.z, _483.w);
 }
-

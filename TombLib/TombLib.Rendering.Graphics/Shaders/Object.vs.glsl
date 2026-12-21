@@ -31,4 +31,3 @@ void main()
     out_var_TEXCOORD0 = in_var_TEXCOORD0;
     out_var_TEXCOORD1 = in_var_TEXCOORD6;
 }
-

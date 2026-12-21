@@ -173,4 +173,3 @@ void main()
     } while(false);
     out_var_SV_Target = vec4(_262, _96);
 }
-

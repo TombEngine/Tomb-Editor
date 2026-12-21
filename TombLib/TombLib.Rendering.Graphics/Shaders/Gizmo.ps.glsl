@@ -7,4 +7,3 @@ void main()
 {
     out_var_SV_Target = in_var_COLOR;
 }
-
