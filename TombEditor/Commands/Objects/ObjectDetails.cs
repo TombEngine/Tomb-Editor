@@ -53,6 +53,7 @@ public sealed record ItemDetails(
     [property: Description("The flags of a static mesh in TRNG by name, as the OCB holds them; null for a moveable and outside TRNG.")] NgStaticFlags? NgFlags)
 {
     /// <summary>Compares every value, the Lua properties one by one, so the details equal the same details read again.</summary>
+    /// <remarks>A member added to the record must be compared here too; <c>ObjectDetailsResultTests</c> fails until it is.</remarks>
     /// <param name="other">The other details.</param>
     /// <returns><see langword="true"/> when every value is equal.</returns>
     public bool Equals(ItemDetails? other)
@@ -356,6 +357,7 @@ public sealed record ObjectDetailsResult(
     [property: Description("The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does.")] IReadOnlyList<TriggerEntry> TriggeredBy)
 {
     /// <summary>Compares every value, the triggers one by one, so an answer equals the same object read again (the answer of an edit equals what <c>objects.get</c> reads then).</summary>
+    /// <remarks>A member added to the record must be compared here too; <c>ObjectDetailsResultTests</c> fails until it is.</remarks>
     /// <param name="other">The other answer.</param>
     /// <returns><see langword="true"/> when every value is equal.</returns>
     public bool Equals(ObjectDetailsResult? other)
@@ -366,7 +368,7 @@ public sealed record ObjectDetailsResult(
             && StateFingerprint == other.StateFingerprint
             && Rotation == other.Rotation
             && Color == other.Color
-            && Scale == other.Scale
+            && EqualityComparer<float?>.Default.Equals(Scale, other.Scale)
             && Size == other.Size
             && Item == other.Item
             && Light == other.Light
