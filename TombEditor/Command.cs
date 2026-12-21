@@ -6,13 +6,14 @@ using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
+using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombEditor.SectorEditing;
 using TombLib;
@@ -21,11 +22,8 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Services;
 using TombLib.Utils;
-using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 #nullable restore
 
@@ -121,17 +119,6 @@ namespace TombEditor
             };
         }
 
-        private static void PopOutEditorDocument(string contentId)
-        {
-            if (System.Windows.Application.Current.MainWindow is not MainWindow mainWindow)
-            {
-                logger.Warn("Cannot pop out '{0}': the main window is not available.", contentId);
-                return;
-            }
-
-            mainWindow.PopOutEditorDocument(contentId);
-        }
-
         private static void AddCommand(string commandName, string friendlyName, CommandType type, Action<CommandArgs> command)
         {
             if (_commands.Any(cmd => cmd.Name.Equals(commandName, StringComparison.InvariantCultureIgnoreCase)))
@@ -181,10 +168,7 @@ namespace TombEditor
                 args.Editor.Mode = EditorMode.ObjectPlacement;
             });
 
-            AddCommand("ResetCamera", "Reset camera position", CommandType.View, delegate (CommandArgs args)
-            {
-                args.Editor.ResetCamera();
-            });
+            ViewLegacyCommands.AddTo(new LegacyCommandTable(AddCommand));
 
             AddCommand("AddTrigger", "Add trigger...", CommandType.Objects, args => ObjectLegacyCommands.AddTrigger(args));
             AddCommand("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, args => ObjectLegacyCommands.AddTriggerWithBookmark(args));
@@ -308,11 +292,6 @@ namespace TombEditor
             AddCommand("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 5.0f));
             AddCommand("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, args => ObjectLegacyCommands.RotateSelected(args.Editor, ObjectRotationAxis.Y, 45.0f));
             AddCommand("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, args => ObjectLegacyCommands.MoveToCurrentRoom(args));
-
-            AddCommand("RelocateCamera", "Relocate camera", CommandType.View, delegate (CommandArgs args)
-            {
-                args.Editor.Action = new EditorActionRelocateCamera();
-            });
 
             AddCommand("RotateTexture", "Rotate selected texture", CommandType.Textures, delegate (CommandArgs args)
             {
@@ -576,15 +555,7 @@ namespace TombEditor
                 EditorActions.ReplaceObject(args.Window);
             });
 
-            AddCommand("ShowFlybyTimeline", "Flyby timeline", CommandType.Windows, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.CurrentLayout, args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout) with { ShowFlybyTimeline = !args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout).ShowFlybyTimeline });
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("PopOut2DMap", "Pop out 2D map", CommandType.Windows, delegate (CommandArgs args) { PopOutEditorDocument("view2D"); });
-
-            AddCommand("PopOut3DView", "Pop out 3D view", CommandType.Windows, delegate (CommandArgs args) { PopOutEditorDocument("view3D"); });
+            WindowLegacyCommands.AddTo(new LegacyCommandTable(AddCommand));
 
             AddCommand("Redo", "Redo", CommandType.General, delegate (CommandArgs args)
             {
@@ -604,35 +575,6 @@ namespace TombEditor
             AddCommand("AddCamera", "Add camera", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Camera));
             AddCommand("AddSprite", "Add room sprite", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sprite));
             AddCommand("AddFlybyCamera", "Add flyby camera", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.FlybyCamera));
-
-            AddCommand("PreviewCamera", "Preview camera or flyby sequence", CommandType.View, delegate (CommandArgs args)
-            {
-                if (args.Editor.CameraPreviewMode != CameraPreviewType.None)
-                {
-                    args.Editor.ToggleCameraPreview(false);
-                    return;
-                }
-
-                if (args.Editor.FlyMode)
-                {
-                    args.Editor.SendMessage("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
-                    return;
-                }
-
-                // Determine which preview to start from selected object.
-                if (args.Editor.SelectedObject is FlybyCameraInstance flyby)
-                {
-                    args.Editor.ToggleCameraPreview(true, flyby);
-                }
-                else if (args.Editor.SelectedObject is CameraInstance cam)
-                {
-                    args.Editor.ToggleCameraPreview(true, cam);
-                }
-                else
-                {
-                    args.Editor.SendMessage("Select a camera or flyby sequence first to preview.", PopupType.Info);
-                }
-            });
 
             AddCommand("AddSink", "Add sink", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Sink));
             AddCommand("AddMemo", "Add memo", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.Memo));
@@ -744,64 +686,11 @@ namespace TombEditor
             AddCommand("GridWallsIn3Squares", "Grid walls in 3 (squares)", CommandType.Geometry, args => GeometryLegacyCommands.GridWalls(args, false, true));
             AddCommand("GridWallsIn5Squares", "Grid walls in 5 (squares)", CommandType.Geometry, args => GeometryLegacyCommands.GridWalls(args, true, true));
 
-            AddCommand("EditLevelSettings", "Level settings...", CommandType.Settings, delegate (CommandArgs args)
-            {
-                var levelSettingsViewModel = new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor);
-                DialogHost.Show(levelSettingsViewModel, args.Window);
-            });
-
-            AddCommand("EditOptions", "Editor options...", CommandType.Settings, delegate (CommandArgs args)
-            {
-                var optionsViewModel = new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor);
-                DialogHost.Show(optionsViewModel, args.Window);
-            });
-
-            AddCommand("StartWadTool", "Start Wad Tool...", CommandType.Settings, delegate (CommandArgs args)
-            {
-                try
-                {
-                    if (!string.IsNullOrEmpty(args.Editor.Level.Settings.LevelFilePath))
-                        Process.Start(DefaultPaths.WadToolExecutable, "-r \"" + args.Editor.Level.Settings.LevelFilePath + "\"");
-                    else
-                        Process.Start(DefaultPaths.WadToolExecutable);
-                }
-                catch (Exception exc)
-                {
-                    logger.Error(exc, "Error while starting Wad Tool.");
-                    args.Editor.SendMessage("Error while starting Wad Tool.", PopupType.Error);
-                }
-            });
-
-            AddCommand("StartSoundTool", "Start Sound Tool...", CommandType.Settings, delegate (CommandArgs args)
-            {
-                try
-                {
-                    if (!string.IsNullOrEmpty(args.Editor.Level.Settings.LevelFilePath))
-                        Process.Start(DefaultPaths.SoundToolExecutable, "-r \"" + args.Editor.Level.Settings.MakeAbsolute(args.Editor.Level.Settings.LevelFilePath) + "\"");
-                    else
-                        Process.Start(DefaultPaths.SoundToolExecutable);
-                }
-                catch (Exception exc)
-                {
-                    logger.Error(exc, "Error while starting Sound Tool.");
-                    args.Editor.SendMessage("Error while starting Sound Tool.", PopupType.Error);
-                }
-            });
-
-            AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate (CommandArgs args)
-            {
-                // The dialog needs the message service, which is asked for first as the view model did when it built itself, and the key bindings, which are loaded when the main window opens.
-                var messages = ServiceLocator.ResolveService<IMessageService>();
-                var localization = ServiceLocator.ResolveService<ILocalizationService>();
-
-                if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
-                {
-                    args.Editor.SendMessage("The keyboard shortcuts are not available.", PopupType.Error);
-                    return;
-                }
-
-                _ = TombEditor.Commands.KeyboardDialogLauncher.ShowAsync(args.Editor, args.Window, keys.Result, messages, localization);
-            });
+            // The level settings and the editor options open windows of feature slices, so their bodies are given here.
+            SettingsLegacyCommands.AddTo(
+                new LegacyCommandTable(AddCommand),
+                editLevelSettings: args => DialogHost.Show(new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor), args.Window),
+                editOptions: args => DialogHost.Show(new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor), args.Window));
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)
             {
@@ -878,169 +767,6 @@ namespace TombEditor
                 args.Editor.Quit();
             });
 
-            AddCommand("ShowTriggerList", "Show trigger list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("TriggerList"));
-            AddCommand("ShowRoomOptions", "Show room options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("RoomOptions"));
-            AddCommand("ShowItemBrowser", "Show item browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ItemBrowser"));
-            AddCommand("ShowImportedGeometryBrowser", "Show imported geometry browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ImportedGeometryBrowser"));
-            AddCommand("ShowContentBrowser", "Show content browser", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ContentBrowser"));
-            AddCommand("ShowSectorOptions", "Show sector options", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("SectorOptions"));
-            AddCommand("ShowLighting", "Show lighting", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("Lighting"));
-            AddCommand("ShowPalette", "Show palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("Palette"));
-            AddCommand("ShowTexturePanel", "Show texture panel", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("TexturePanel"));
-            AddCommand("ShowObjectList", "Show object list", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ObjectList"));
-            AddCommand("ShowToolPalette", "Show tool palette", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ToolPalette"));
-            AddCommand("ShowItemProperties", "Show item properties", CommandType.Windows, (CommandArgs args) => args.Editor.ToggleToolWindow("ItemProperties"));
-
-            AddCommand("ShowStatistics", "Statistics display", CommandType.Windows, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.CurrentLayout, args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout) with { ShowStats = !args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout).ShowStats });
-                args.Editor.ConfigurationChange();
-            });
-
-            for (int i = 0; i < Settings.UiStateSettings.MaxSavedLayouts; i++)
-            {
-                int currentLayoutIndex = i;
-                int visibleLayoutIndex = i + 1;
-                AddCommand("SwitchLayout" + visibleLayoutIndex, "Switch to layout " + visibleLayoutIndex, CommandType.Windows, (CommandArgs args) => args.Editor.SwitchLayout(currentLayoutIndex));
-            }
-
-            AddCommand("DrawPortals", "Draw portals", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowPortals, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowPortals));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawHorizon", "Draw horizon", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowHorizon, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowHorizon));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawRoomNames", "Draw room names", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowRoomNames, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowRoomNames));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawIllegalSlopes", "Draw illegal slopes", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowIllegalSlopes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowIllegalSlopes));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawSeamCracks", "Draw seam cracks", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowSeamCracks, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowSeamCracks));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawMoveables", "Draw moveables", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowMoveables, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowMoveables));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawStatics", "Draw statics", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowStatics, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowStatics));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawImportedGeometry", "Draw imported geometry", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowImportedGeometry, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowImportedGeometry));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawGhostBlocks", "Draw ghost blocks", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowGhostBlocks, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowGhostBlocks));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawVolumes", "Draw volumes", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowVolumes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowVolumes));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawBoundingBoxes", "Draw bounding boxes", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowBoundingBoxes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowBoundingBoxes));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawOtherObjects", "Draw other objects", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowOtherObjects, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowOtherObjects));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawLightRadius", "Draw light radius", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowLightRadius, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowLightRadius));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawSlideDirections", "Draw slide directions", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowSlideDirections, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowSlideDirections));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowExtraBlendingModes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowExtraBlendingModes));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("HideTransparentFaces", "Toggle in-editor transparency", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.HideTransparentFaces, !args.Editor.Settings.Get(Settings.ViewportSettings.HideTransparentFaces));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("BilinearFilter", "Toggle bilinear filtering", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.BilinearFilter, !args.Editor.Settings.Get(Settings.ViewportSettings.BilinearFilter));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowLightingWhiteTextureOnly, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowLightingWhiteTextureOnly));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowRealTintForObjects, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowRealTintForObjects));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DisableGeometryPicking", "Disable geometry picking", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.DisablePickingForImportedGeometry, !args.Editor.Settings.Get(Settings.ViewportSettings.DisablePickingForImportedGeometry));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.DisablePickingForHiddenRooms, !args.Editor.Settings.Get(Settings.ViewportSettings.DisablePickingForHiddenRooms));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawAllRooms", "Draw all rooms", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowAllRooms, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowAllRooms));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("DrawCardinalDirections", "Draw cardinal directions", CommandType.View, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowCardinalDirections, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowCardinalDirections));
-                args.Editor.ConfigurationChange();
-            });
 
             AddCommand("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, delegate (CommandArgs args)
             {
