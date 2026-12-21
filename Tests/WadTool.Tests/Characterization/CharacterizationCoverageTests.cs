@@ -18,7 +18,7 @@ namespace WadTool.Tests.Characterization;
 /// properties and slot dialogs, and the main window). They need a window or a rendering device, and nothing guards their members.
 /// </remarks>
 [TestClass]
-public class WadActionsCoverageTests
+public class CharacterizationCoverageTests
 {
     /// <summary>The public methods of the animation editor model that a case runs.</summary>
     private static readonly Dictionary<string, string[]> s_animationEditorCovered = new()
