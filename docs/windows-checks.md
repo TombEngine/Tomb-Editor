@@ -1201,14 +1201,11 @@ do not regenerate any.
   timeline and there is still no `*`. Add a command and press OK: `*`, and Undo takes it back.
 
 ## Merge with the renderer branch
-NOTES-MERGE-RENDERER.md. **`RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc` are stale**: they come from the renderer
-branch, so DirectX 11 draws split sectors and selections of other shapes than a rectangle wrong. Do item 1 before anyone
-uses DirectX 11.
+NOTES-MERGE-RENDERER.md.
 
-1. **Rebuild the room shaders first**: `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`
-   (needs `dxc` and `spirv-cross` from the Vulkan SDK, and `fxc` from the Windows SDK, on the path). It writes the stale
-   `RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc`, and the `.spv` and `.glsl` files that Linux made with glslang. Only
-   `RoomGeometry.*` should change; commit them.
+1. Done: the room shaders, rebuilt with `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`.
+   The target needs `dxc` and `spirv-cross` from the Vulkan SDK and `fxc` from the Windows SDK on the path, the Vulkan
+   SDK first: the `dxc` of the Windows SDK has no SPIR-V support.
 2. Then the pixel tests on each backend, with `TOMBEDITOR_RHI` set to `DX11` and to `OpenGL`:
    `dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering` and
    `dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering`.

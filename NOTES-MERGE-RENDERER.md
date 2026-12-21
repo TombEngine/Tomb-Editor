@@ -8,12 +8,9 @@ table "Where the two sides disagreed".
 
 Built and tested on Linux. WPF, Direct3D 11 and WGL cannot run there: see "Check on Windows".
 
-**The two DirectX 11 room shaders are stale.** `RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc` are the files of the
-renderer branch, compiled from its version of the shader. Only FXC on Windows can compile them. Until
-`dotnet build -t:CompileDesktopShaders` has run in `TombLib/TombLib.Rendering.Graphics` and its files are committed, the
-DirectX 11 backend draws the faces of split sectors with a wrong blend mode in the textured views (our vertices name the
-half of a split sector in bits that the old pixel shader reads as the blend mode), and draws a selection that is not a
-rectangle, and the selection and arrows of split sectors, wrong. Vulkan (the default) and OpenGL have the merged shader.
+All six `RoomGeometry` binaries (DirectX 11, OpenGL, Vulkan) were rebuilt from the merged shader on Windows (6c6f5b8e5,
+`docs/windows-report-4.md`, section 1). The `Skybox` binaries were already older than `Object.hlsl` on the renderer
+branch (the alpha cutoff bit of the layer); only the horizon uses them.
 
 ## Where the two sides disagreed
 
@@ -107,10 +104,9 @@ rectangle, and the selection and arrows of split sectors, wrong. Vulkan (the def
 
 ## Check on Windows
 
-1. **Rebuild the room shaders first**: `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`
-   (needs `dxc` and `spirv-cross` from the Vulkan SDK, and `fxc` from the Windows SDK, on the path). It writes the stale
-   `RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc`, and the `.spv` and `.glsl` files that Linux made with glslang. Only
-   `RoomGeometry.*` should change; commit them.
+1. Done: the room shaders, rebuilt with `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`.
+   The target needs `dxc` and `spirv-cross` from the Vulkan SDK and `fxc` from the Windows SDK on the path, the Vulkan
+   SDK first: the `dxc` of the Windows SDK has no SPIR-V support.
 2. Then the pixel tests on each backend, with `TOMBEDITOR_RHI` set to `DX11` and to `OpenGL`:
    `dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering` and
    `dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering`.
