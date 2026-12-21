@@ -100,7 +100,10 @@ internal sealed record TargetLibrary(int Rank, string Name, string Project, stri
     public static readonly TargetLibrary Compilers
         = new(3, "TombLib.LevelData.Compilers", "TombLib.Compilers", "LevelData/Compilers/ (pathfinding in LevelData/Compilers/Pathfinding/)");
 
-    /// <summary>The library on top: the renderer support, input, and the support code of the applications.</summary>
+    /// <summary>
+    /// The library on top: the renderer support, input, and the support code of the applications. Its project stands beside the compilers, not on them: it
+    /// does not reference TombLib.Compilers (<see cref="TombLibProjectGraph"/>), so rendering and the WPF libraries above it do not reach the compilers.
+    /// </summary>
     public static readonly TargetLibrary TombLib
         = new(4, "TombLib", "TombLib", "Graphics/ for the renderer; settings, process and UI code goes to TombLib.Workbench or the applications");
 
