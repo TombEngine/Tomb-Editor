@@ -125,7 +125,11 @@ namespace TombEditor.Controls.Panel3D
         private float _nextCameraDist;
         private readonly DispatcherTimer _flyModeTimer;
         private Camera? _oldCamera;
+
+        // Pointer input may change the live camera before the next frame is drawn.
         private Matrix4x4 _viewProjection;
+        private Vector3 _displayedCameraPosition;
+        private Vector3 _displayedCameraDirection;
 
         // Flyby preview state
         private FlybyPreview? _flybyPreview;
@@ -224,7 +228,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.SelectedObject is FlybyCameraInstance flyby)
             {
                 const float minimumDistance = 512.0f;
-                return Vector3.DistanceSquared(flyby.WorldPosition, Camera.GetPosition()) >= minimumDistance * minimumDistance;
+                return Vector3.DistanceSquared(flyby.WorldPosition, _displayedCameraPosition) >= minimumDistance * minimumDistance;
             }
 
             return true;

@@ -23,6 +23,9 @@ public partial class Panel3D
             ? preview.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView)
             : Camera.GetViewProjectionMatrix(size.Width, size.Height);
 
+        _displayedCameraPosition = Camera.GetPosition();
+        _displayedCameraDirection = _displayedCameraPosition - Camera.Target;
+
         var rooms = CollectVisibleRooms();
         var config = _editor.Configuration;
         var scene = new RenderScene(

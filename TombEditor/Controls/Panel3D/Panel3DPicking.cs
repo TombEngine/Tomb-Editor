@@ -61,7 +61,7 @@ namespace TombEditor.Controls.Panel3D
                 return result;
 
             var projection = new BillboardProjection(_viewProjection);
-            var rooms = CollectRoomsToDraw(_editor.SelectedRoom, pickAnyRoom, pickAnyRoom ? Camera.GetPosition() : Vector3.Zero);
+            var rooms = CollectRoomsToDraw(_editor.SelectedRoom, pickAnyRoom);
 
             foreach (var room in rooms)
             {
@@ -215,7 +215,7 @@ namespace TombEditor.Controls.Panel3D
 
                     var alignment = sequence.Sprites[sprite.Frame].Alignment;
 
-                    if (projection.TryPickSprite(ray, Camera.GetPosition(), instance.WorldPosition, alignment, ClientSize, out distance) &&
+                    if (projection.TryPickSprite(ray, _displayedCameraPosition, instance.WorldPosition, alignment, ClientSize, out distance) &&
                         (result is null || distance < result.Distance))
                         return new PickingResultObject(distance, instance);
 

@@ -9,9 +9,12 @@ using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
@@ -94,6 +97,46 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.IsNull(editor.SelectedObject);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SpritePickingUsesTheDisplayedDistanceUntilTheCameraIsRedrawn()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var settings = editor.Level.Settings;
+            settings.GameVersion = TRVersion.Game.TR2;
+            var wad = new Wad2 { GameVersion = settings.GameVersion };
+            var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+            sequence.Sprites.Add(new WadSprite
+            {
+                Texture = new WadTexture(ImageC.Red),
+                Alignment = new RectangleInt2(-128, -128, 128, 128)
+            });
+            wad.SpriteSequences.Add(sequence.Id, sequence);
+            settings.Wads.Insert(0, InMemoryWad.Create(wad));
+
+            var room = editor.SelectedRoom;
+            var sprite = new SpriteInstance { Sequence = 1, Position = room.GetLocalCenter() };
+            room.AddObject(editor.Level, sprite);
+            editor.SelectedObject = null;
+            panel.ShowOtherObjects = true;
+            var target = sprite.WorldPosition + Vector3.UnitX * 80;
+            panel.Camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+            SampleCamera(panel);
+
+            panel.Camera.MoveCameraLinear(Vector3.UnitX * 4096);
+            panel.Invalidate();
+            ClickCenter(panel);
+            Assert.AreSame(sprite, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreNotSame(sprite, editor.SelectedObject);
         });
     }
 
