@@ -828,3 +828,35 @@ DarkUI.WPF.Tests `TokenConsumersTests`; TombIDE.Core.Tests `AgentRelayStartupTes
 `NewProjectViewTests`; TombIDE.ScriptingStudio.Tests `MenuAccessKeyTests`, `StepOrderTests`, `FlushGuardTests`,
 `CoreCommandsTests`, `StatusBarTests`; TombLib.Data.Tests `PngWriterGoldenTests` and `TombLibDataReferenceTests`;
 TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
+
+## General commands out of Command.cs, the Modes group, the tool keys and the portal opacity claims (GF-09)
+- NOTES-GF-09.md, "Check on Windows": the 42 entries of the type General moved to `GeneralLegacyCommands`
+  (`Commands/Modes`), claimed by the new Modes group, the View group (`ToggleFlyMode`), the Shell group (the quit, the
+  palette panel, the in-place searches, the command palette) and the undo contributor (`Undo`, `Redo`); the Sectors
+  group claims the three portal opacity toggles. Ids, titles, table order, keys and bodies are unchanged; the tool
+  keys select their tool through `ToolOrder` of the mode slice.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests` (it now runs the General cases and the three portal opacity cases through the
+  host, `Undo`, `Undo.after-edit`, `Redo` and `Redo.after-undo` included), `UndoRoundTripTests`,
+  `UndoRoundTripThroughTheHostTests`, `DialogSkippedCommandTests`, `HotkeyLoaderTests`, `KeyBindings/*` and
+  `EditorForwardingTests`.
+- Run `ModesGroupTests`, `ViewGroupTests`, `ShellGroupTests`, `SectorGroupTests`, `TexturingCommandTests`,
+  `CommandGroupSeamTests`, `LegacyCommandContributorTests` (the new
+  `EveryLegacyCommandIsClaimedByAGroup_SoTheLegacyContributorDeclaresNone`), `Undo/UndoBridgeHostTests` (the new
+  `TheContributorClaimsTheLegacyUndoAndRedo_...`), `Undo/AgentUndoTests`, `TombEditorAgentRulesTests`, `Surfaces/*` and
+  `Agent/TombEditorAgentReferenceTests`.
+- Keyboard layout dialog: the General commands are listed in the same order, with the same titles and keys.
+- By hand (QWERTY defaults): Escape (ends a placement; with none, drops the selected sectors and object and the
+  highlighted split), F1 to F4 and F7 (2D map, geometry, face edit, lighting, object placement; the mode toolbar
+  follows), Ctrl+Z and Ctrl+Y (and the Edit menu and toolbar Undo and Redo), Alt+F4 and File > Quit editor, Shift+Z and
+  View > Toggle fly mode (the WASD message; Escape leaves), Shift+F1 to Shift+F4 (the search box of room options, item
+  browser, imported geometry browser, texture panel), Ctrl+Shift+P and View > Command palette, ] and [ and the
+  Transform menu's step height entries (the status bar shows the new step height), 1 to 9 held over a selection (the
+  split highlight).
+- By hand, the tool keys: bind SwitchTool1 to SwitchTool14 in the keyboard layout dialog; in the geometry mode they
+  select selection, brush, shovel, pencil, flatten, smooth, drag, ramp, quarter pipe, half pipe, bowl, pyramid,
+  terrain and portal digger; in face edit the first six select selection, brush, pencil, fill, grid paint and group and
+  the seventh turns the texture fixer on and off; on the 2D map they do nothing. The tool palette follows.
+- By hand, the palette panel: its Sample from textures and Reset buttons.
+- By hand, the toolbar's portal opacity buttons (none, solid faces, traversable faces) on a selected portal (one
+  Ctrl+Z each) and their message with no portal selected.
