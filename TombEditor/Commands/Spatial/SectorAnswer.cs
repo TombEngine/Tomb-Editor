@@ -47,7 +47,7 @@ public sealed record SectorAnswer(
     [property: Description("The floor that Lara collides with (ghost blocks included), in world heights.")] HeightRange Floor,
     [property: Description("The ceiling over her, through open ceiling portals, in world heights.")] HeightRange Ceiling,
     [property: Description("The headroom: the least room between floor and ceiling over the middle and the corners, in world units; Lara stands where it is at least the headroom of the limits.")] int Clearance,
-    [property: Description("Whether the floor is a slope she slides on (it rises more than two clicks across the sector).")] bool Slope,
+    [property: Description("Whether the floor is a slope she slides on (it tilts more than two clicks across the sector along X or along Z).")] bool Slope,
     [property: Description("Whether the floor kills her (lava, fire or electricity).")] bool Deadly,
     [property: Description("The step heights and moves across each side in the order north, east, south, west, then up and down through water; for each side the first move she can make, or what stops her.")] IReadOnlyList<SideMove> Moves,
     [property: Description("The movement limits the moves were judged by.")] MovementLimits Limits,

@@ -110,12 +110,13 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
 
 ## Slopes
 
-- **Walkable**: at most 2 clicks of rise across a sector (26.6 degrees).
-- **Slide**: more than 2 clicks across a sector; she cannot stand on it and slides to its low side. The classic
-  engines slide on a tilt above `MAX_SLOPE` 2 (TRX `game/rooms/const.h`, `Lara_Col_TestSlide` in
-  `game/lara/col/land.c`); TombEngine above 36 degrees (`DEFAULT_STEEP_FLOOR_SLOPE_ANGLE`,
-  `Game/collision/collide_room.h`), and 3 clicks across a sector is 36.9 degrees. Quicksand and swamp rooms
-  (TR3) do not slide.
+- **Walkable**: at most 2 clicks of rise across a sector along X and along Z (26.6 degrees on one axis); a floor
+  that rises 2 clicks along X and 2 along Z is walkable.
+- **Slide**: more than 2 clicks across a sector along X or along Z; she cannot stand on it and slides to its low
+  side. The classic engines slide on a tilt above `MAX_SLOPE` 2 on either axis (TRX `game/rooms/const.h`,
+  `Lara_Col_TestSlide` in `game/lara/col/land.c`); TombEngine above 36 degrees
+  (`DEFAULT_STEEP_FLOOR_SLOPE_ANGLE`, `Game/collision/collide_room.h`), and 3 clicks across a sector is 36.9
+  degrees while 2 along X and 2 along Z is 35.3. Quicksand and swamp rooms (TR3) do not slide.
 - Use slides for one-way paths and traps: she cannot walk up one. End a slide on a flat floor, at a jump or over
   water, and check what she lands on.
 - `build.slope` with `slide` false refuses a slope steeper than walkable; with `slide` true it refuses one that is

@@ -37,16 +37,40 @@ public struct SectorSurface
 	public int XnZn;
 
 	/// <summary>
-	/// Whether the surface is steep enough to be a slope (3 clicks or more).
+	/// Whether the surface is steep enough for Lara to slide on, by the rule of <see cref="IsSlide"/>.
 	/// </summary>
-	public readonly bool HasSlope(bool isUsingClicks = false) => DiagonalSplit switch
+	public readonly bool HasSlope(bool isUsingClicks = false)
+		=> IsSlide(XnZp, XpZp, XpZn, XnZn, DiagonalSplit, SplitDirectionIsXEqualsZWithDiagonalSplit, isUsingClicks ? 2 : Clicks.ToWorld(2));
+
+	/// <summary>
+	/// Gets whether a surface is steep enough for Lara to slide on: one of its triangles tilts by more than the limit along X or along Z. This is the tilt
+	/// test of the engines (<c>MAX_SLOPE</c> 2 in <c>Lara_Col_TestSlide</c> of TRX; in TombEngine a plane steeper than 36 degrees, which whole clicks give
+	/// at the same tilts), so a floor that rises two clicks along X and two along Z is walkable. The flat triangle of a diagonal step or wall does not tilt.
+	/// </summary>
+	/// <param name="xnZp">The height of the corner of the lower X and the higher Z.</param>
+	/// <param name="xpZp">The height of the corner of the higher X and the higher Z.</param>
+	/// <param name="xpZn">The height of the corner of the higher X and the lower Z.</param>
+	/// <param name="xnZn">The height of the corner of the lower X and the lower Z.</param>
+	/// <param name="diagonalSplit">The corner of a diagonal step or wall, or <see cref="DiagonalSplit.None"/>.</param>
+	/// <param name="splitXEqualsZ">Whether the diagonal runs from the corner of the lower X and Z to the corner of the higher X and Z.</param>
+	/// <param name="maxTilt">The largest tilt across a sector that Lara stands on, in the units of the heights.</param>
+	/// <returns><see langword="true"/> when Lara slides on the surface.</returns>
+	public static bool IsSlide(int xnZp, int xpZp, int xpZn, int xnZn, DiagonalSplit diagonalSplit, bool splitXEqualsZ, int maxTilt)
 	{
-		DiagonalSplit.XnZp => Math.Abs(XnZp - Math.Min(XnZn, XpZp)) > (isUsingClicks ? 2 : Clicks.ToWorld(2)),
-		DiagonalSplit.XpZp => Math.Abs(XpZp - Math.Min(XnZp, XpZn)) > (isUsingClicks ? 2 : Clicks.ToWorld(2)),
-		DiagonalSplit.XpZn => Math.Abs(XpZn - Math.Min(XnZn, XpZp)) > (isUsingClicks ? 2 : Clicks.ToWorld(2)),
-		DiagonalSplit.XnZn => Math.Abs(XnZn - Math.Min(XnZp, XpZn)) > (isUsingClicks ? 2 : Clicks.ToWorld(2)),
-		_ => Max - Min > (isUsingClicks ? 2 : Clicks.ToWorld(2)),
-	};
+		// Each triangle is a plane: its tilt along X is the rise between its two corners on one side of Z, along Z between its two corners on one side of X.
+		return diagonalSplit switch
+		{
+			DiagonalSplit.XnZp => IsTilted(xpZp - xnZp, xnZp - xnZn, maxTilt),
+			DiagonalSplit.XpZp => IsTilted(xpZp - xnZp, xpZp - xpZn, maxTilt),
+			DiagonalSplit.XpZn => IsTilted(xpZn - xnZn, xpZp - xpZn, maxTilt),
+			DiagonalSplit.XnZn => IsTilted(xpZn - xnZn, xnZp - xnZn, maxTilt),
+			_ when splitXEqualsZ => IsTilted(xpZp - xnZp, xnZp - xnZn, maxTilt) || IsTilted(xpZn - xnZn, xpZp - xpZn, maxTilt),
+			_ => IsTilted(xpZp - xnZp, xpZp - xpZn, maxTilt) || IsTilted(xpZn - xnZn, xnZp - xnZn, maxTilt)
+		};
+
+		static bool IsTilted(int tiltX, int tiltZ, int maxTilt)
+			=> Math.Abs(tiltX) > maxTilt || Math.Abs(tiltZ) > maxTilt;
+	}
 
 	/// <summary>
 	/// Whether the surface is a quad that doesn't "fold" diagonally.

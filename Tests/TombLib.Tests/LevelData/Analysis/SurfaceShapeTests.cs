@@ -113,4 +113,24 @@ public class SurfaceShapeTests
         Assert.AreEqual(256.0f, new RoomCell(room.Room, 1, 1).FloorAt(0.5f, 0.5f));
         Assert.AreEqual(0.0f, new RoomCell(room.Room, 2, 1).FloorAt(0.5f, 0.5f));
     }
+
+    [TestMethod]
+    public void LaraSlidesOnATriangleTiltedByMoreThanTwoClicksAlongXOrZ_NotOnTwoClicksAlongEach()
+    {
+        (SectorSurface Surface, bool Steep, string Name)[] floors =
+        [
+            (new SectorSurface { XnZn = 0, XpZn = 512, XpZp = 1024, XnZp = 512 }, false, "Two clicks along X and two along Z"),
+            (new SectorSurface { XnZn = 0, XpZn = 512, XpZp = 512, XnZp = 0 }, false, "Two clicks along X"),
+            (new SectorSurface { XnZn = 0, XpZn = 768, XpZp = 768, XnZp = 0 }, true, "Three clicks along X"),
+            (new SectorSurface { XnZn = 0, XpZn = 0, XpZp = 0, XnZp = 768 }, true, "One corner raised by three clicks"),
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 0, XpZp = 1024, XpZn = 0, XnZn = 0 }, true, "A diagonal step rising along X"),
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 0, XpZp = 0, XpZn = 1024, XnZn = 0 }, false, "A diagonal step with a low flat triangle")
+        ];
+
+        foreach ((SectorSurface surface, bool steep, string name) in floors)
+        {
+            Assert.AreEqual(steep, SurfaceShape.Of(surface).IsSteep, name);
+            Assert.AreEqual(steep, surface.HasSlope(), name + ", as the editor shows it.");
+        }
+    }
 }

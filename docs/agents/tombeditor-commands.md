@@ -972,7 +972,7 @@ Reads a sector as Lara meets it: the place she is in (the sector, or the floor o
 | `ceiling.lowest` | integer | The world height of the lowest corner, in world units. |
 | `ceiling.highest` | integer | The world height of the highest corner, in world units. |
 | `clearance` | integer | The headroom: the least room between floor and ceiling over the middle and the corners, in world units; Lara stands where it is at least the headroom of the limits. |
-| `slope` | boolean | Whether the floor is a slope she slides on (it rises more than two clicks across the sector). |
+| `slope` | boolean | Whether the floor is a slope she slides on (it tilts more than two clicks across the sector along X or along Z). |
 | `deadly` | boolean | Whether the floor kills her (lava, fire or electricity). |
 | `moves` | array of object | The step heights and moves across each side in the order north, east, south, west, then up and down through water; for each side the first move she can make, or what stops her. |
 | `moves[].side` | one of: north, east, south, west, vertical | The side she leaves by: north (+Z), east (+X), south (-Z), west (-X), or vertical for up or down through water. |
