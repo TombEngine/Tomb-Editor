@@ -143,6 +143,14 @@ namespace TombLib.LevelData
 
         public sealed class Model(float scale)
         {
+            private readonly struct MeshGroup(List<ImportedGeometryMesh> meshes) : IPickGeometry
+            {
+                public BoundingBox GetFaceBounds(int face) => meshes[face].BoundingBox;
+                public void PickFace(int face, Ray ray, ref MeshPickHit hit) => meshes[face].Pick(ray, ref hit);
+            }
+
+            private MeshPickIndex<MeshGroup>? _meshIndex;
+
             public float Scale { get; } = scale;
             public BoundingBox BoundingBox { get; internal set; }
             public List<ImportedGeometryMesh> Meshes { get; } = [];
@@ -161,8 +169,15 @@ namespace TombLib.LevelData
                     BilinearFilter = bilinearFilter
                 };
 
-                foreach (var mesh in Meshes)
-                    mesh.Pick(local, ref hit);
+                if (_meshIndex is not null)
+                {
+                    _meshIndex.Pick(local, ref hit);
+                }
+                else
+                {
+                    foreach (var mesh in Meshes)
+                        mesh.Pick(local, ref hit);
+                }
 
                 if (hit.Face < 0)
                     return false;
@@ -173,8 +188,16 @@ namespace TombLib.LevelData
 
             public void UpdateBuffers()
             {
+                var bounds = new BoundingBox(new Vector3(float.MaxValue), new Vector3(float.MinValue));
+
                 foreach (var mesh in Meshes)
+                {
                     mesh.Rebuild();
+                    bounds = bounds.Union(mesh.BoundingBox);
+                }
+
+                // Rebuild from the current vertices, including edits made after import.
+                _meshIndex = MeshPickIndex<MeshGroup>.Create(new MeshGroup(Meshes), Meshes.Count, bounds);
             }
         }
 

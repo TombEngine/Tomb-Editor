@@ -15,6 +15,55 @@ namespace TombLib.Tests.LevelData;
 public class ImportedGeometryTests
 {
     [TestMethod]
+    public void PickingAcrossManyMeshesTracksRebuildsAndWorldDistance()
+    {
+        var model = new ImportedGeometry.Model(1.0f);
+        var material = new Material("surface");
+
+        for (int i = 0; i < 256; i++)
+        {
+            var mesh = new ImportedGeometryMesh($"tile {i}");
+            var part = new Submesh(material);
+            mesh.Submeshes.Add(material, part);
+            var origin = new Vector3(i * 31 % 128, 0, i < 128 ? 10 : 5);
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin + Vector3.UnitX });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin + Vector3.UnitY });
+            part.Indices.AddRange([0, 1, 2]);
+            model.Meshes.Add(mesh);
+        }
+
+        model.UpdateBuffers();
+        var transform = Matrix4x4.CreateScale(2.0f, 1.0f, 3.0f);
+        var ray = new Ray(new Vector3(0.5f, 0.25f, 0), Vector3.UnitZ);
+        float nearest = 14.0f;
+        Assert.IsFalse(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(14.0f, nearest);
+
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(15.0f, nearest, 0.0001f);
+
+        var moved = model.Meshes[128];
+
+        for (int i = 0; i < moved.Vertices.Count; i++)
+        {
+            var vertex = moved.Vertices[i];
+            vertex.Position.X += 256.0f;
+            moved.Vertices[i] = vertex;
+        }
+
+        model.UpdateBuffers();
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(30.0f, nearest, 0.0001f);
+
+        ray.Position.X += 512.0f;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(15.0f, nearest, 0.0001f);
+    }
+
+    [TestMethod]
     public void DenseMeshPickingFindsTheNearestLayerBeforeAndAfterMovingVertices()
     {
         var model = new ImportedGeometry.Model(1.0f);
