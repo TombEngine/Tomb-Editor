@@ -593,3 +593,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - By hand: in the mesh or static editor, export a good mesh (`.obj`, `.gltf`): files written, no message. Export to a
   read-only folder or a locked file, and a broken mesh if one is at hand: the error message appears and WadTool stays
   open.
+
+## WadTool wad state on services and messages (WT-GOD-3)
+- NOTES-WT-GOD-3.md, "Check on Windows". The unsaved mark, the change notices and the tree selection of a wad belong
+  to its session, the reference level has a service, and the main window, the shell, the command availability, the
+  agent instance list and the undo history follow messages instead of the hub of the tool object.
+- Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (two renamed tests), `WadToolShellStateTests`
+  (Save and Save As availability), `WadToolCommandTests`, `WadToolActionTests`, `WadToolUndoTests`,
+  `WadToolUndoSafetyTests`, `WadToolKeyBindingTests`, `WadToolAgentBridgeTests`, `WadToolAgentSwitchTests`,
+  `WadToolAgentEndToEndTests`, `WadToolStartupGraphTests` and `WadToolWindowBindingTests`.
+- By hand in WadTool (Debug): with "make empty wad at startup", the title reads "WadTool - Untitled*". Open a
+  destination: the tree, the statistics and the title follow, the opened file leaves the recent list. Select objects
+  in both trees: the preview, the buttons under it and the Selection menu follow. Change an object, save, Save As to
+  another name: the title and the instance list of the agents show the new name. Load and unload the reference
+  project from the menu and from the label: the label follows; restart: the project loads again. Edit animations and
+  accept: the history ends with the barrier; open and cancel an editor: it does not. Change the notes of the wad after
+  an undoable change, then undo: the title keeps the unsaved mark. Tools > Animated textures still follows a change of
+  the destination; the animation editor still sees a reference level loaded from its playback.
