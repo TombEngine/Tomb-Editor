@@ -223,3 +223,11 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
     detached step half behind;
   - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
+
+## Floor and ceiling portal planes keep their height
+- CF-PP (NOTES-CF-PP.md, "Check on Windows"): compiler fix, no golden changed on Linux. Run the `WindowsGolden` tests
+  of `TombLib.Tests`; they must be unchanged (no corpus level has a portal the fix changes), do not regenerate them.
+  Run `FloorCeilingPortalPlaneTests`. By hand: a floor portal with a two-click step inside the opening (matching
+  ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
+  two heights: the room beyond is drawn whole, no flicker or cut-off. Then make that TombEngine floor portal a classic
+  mirror and stand Lara on it: she is reflected once, not once per height.

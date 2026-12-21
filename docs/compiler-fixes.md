@@ -57,3 +57,30 @@ engines it affects and what changes in an existing level when it is compiled aga
   floor data of TR1X and TR2X) a diagonal wall over a tilted subdivision now gets a flat quad at the height of the
   apex instead of the tilt of the wall's subdivision, and the floor or ceiling height of the sector can change with
   it; every other sector is unchanged.
+
+## Floor and ceiling portals keep the height of each plane
+
+- Issue: none (found by reading the code).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a floor or ceiling portal is compiled as one quad per plane of its sectors. Sectors in one plane share a quad
+  over the rectangle that holds them, and the corners of the quad are heights of that plane. Two planes were compared
+  by their first eight bytes. That once was the whole plane (two 16-bit slopes and a 32-bit height); since the slopes
+  are 32-bit numbers it is only the two slopes, so sectors with the same tilt at different heights, such as flat
+  sectors at two heights, shared one quad at the height of the first of them (row by row from negative Z, each row
+  from negative X). The engines skip a portal that faces away from the camera and clip the room beyond to the screen
+  area of the portal, so a quad above or below its sectors can hide or cut off the room beyond.
+- Fix: two planes are equal when both slopes and the height are equal. Both compilers use one `PortalPlane` in
+  `Compilers/Geometry`.
+- What changes in existing levels: only floor and ceiling portals whose sectors have the same tilt at more than one
+  height, most often a flat opening with a step in it. Every other portal compiles to the same bytes as before.
+  - Classic engines: such a portal gets one quad per height instead of one shared quad, so the room has more portals,
+    each lying in the surface of its sectors.
+  - TombEngine joins the quads of one opening into one flat quad, at the lowest point of a floor opening and the
+    highest point of a ceiling opening. That quad now lies at the true lowest or highest point; before, it was taken
+    from the wrong heights.
+  - TombEngine classic mirrors do not change. TombEngine draws every reflected object once for each mirror of the
+    camera's or Lara's room and does not clip a mirror to its area, so a mirror plane per height would show each
+    reflection once per height. A floor or ceiling mirror therefore still gets one mirror plane per tilt of its
+    sectors: the plane of the first sector with that tilt, as before.
+  - No level of the golden corpus has such a portal: every compile, room vertex, collision and pathfinding golden is
+    byte-identical.

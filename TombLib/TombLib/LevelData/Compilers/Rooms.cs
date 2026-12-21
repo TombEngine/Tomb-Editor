@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
@@ -1419,36 +1418,11 @@ namespace TombLib.LevelData.Compilers
             outPortals.Add(portalToAdd);
         }
 
-        [StructLayout(LayoutKind.Sequential, Pack = 2)]
-        private struct PortalPlane
-        {
-            public readonly int SlopeX;
-            public readonly int SlopeZ;
-            public readonly int Height;
-
-            public int EvaluateHeight(int x, int z)
-            {
-                return Height + x * SlopeX + z * SlopeZ;
-            }
-
-            public PortalPlane(int ankerX, int ankerY, int ankerZ, int slopeX, int slopeZ)
-            {
-                SlopeX = slopeX;
-                SlopeZ = slopeZ;
-                Height = ankerY - ankerX * slopeX - ankerZ * slopeZ;
-            }
-
-            public static unsafe bool FastEquals(PortalPlane first, PortalPlane second)
-            {
-                return *(ulong*)&first == *(ulong*)&second;
-            }
-        }
-
         private void AddPortalPlane(List<PortalPlane> portalPlanes, List<RectangleInt2> portalAreas, int x, int z, PortalPlane portalPlane)
         {
             // Try to extend an existing portal plane
             for (int i = 0; i < portalPlanes.Count; ++i)
-                if (PortalPlane.FastEquals(portalPlanes[i], portalPlane))
+                if (portalPlanes[i] == portalPlane)
                 {
                     var area = portalAreas[i];
                     area.X0 = Math.Min(area.X0, x);
