@@ -9,19 +9,23 @@ namespace TombIDE.Presentation.Game;
 /// The ids of the commands of the Game page that the Command Center lists and the user can bind a key to. A command runs from anywhere: it goes to the Game page, brings its
 /// section into view, and then does its work. An id never changes once it ships, because the file of the user's key bindings refers to it.
 /// </summary>
+/// <remarks>
+/// The command host of the shell also holds the commands of an agent, and it refuses two commands of one id. Rename Launcher, Change Launcher Icon and Change Splash Picture ask the user
+/// (<c>game.choose...</c>); the commands of an agent that do the same with arguments are <c>game.renameLauncher</c>, <c>game.changeIcon</c> and <c>game.changeSplash</c>.
+/// </remarks>
 public static class GameCommandIds
 {
 	/// <summary>Renames the launcher (Rename Launcher...).</summary>
-	public const string RenameLauncher = "game.renameLauncher";
+	public const string RenameLauncher = "game.chooseLauncherName";
 
 	/// <summary>Asks for another icon for the launcher (Change Launcher Icon...).</summary>
-	public const string ChangeIcon = "game.changeIcon";
+	public const string ChangeIcon = "game.chooseIcon";
 
 	/// <summary>Writes the default icon of the engine into the launcher (Reset Launcher Icon to Default).</summary>
 	public const string ResetIcon = "game.resetIcon";
 
 	/// <summary>Asks for another picture for the splash screen (Change Splash Picture...).</summary>
-	public const string ChangeSplash = "game.changeSplash";
+	public const string ChangeSplash = "game.chooseSplash";
 
 	/// <summary>Goes to the bars of the splash screen and puts the keyboard focus on the first of their controls (Edit Splash Screen Bars).</summary>
 	public const string EditSplashBars = "game.editSplashBars";

@@ -22,6 +22,14 @@ public class DescribeOnlyService : DispatchProxy
         where TService : class
         => Create<TService, DescribeOnlyService>();
 
+    /// <summary>
+    /// Creates a service that refuses every call, for an interface that is known only at run time, such as a parameter of a command contributor that is made by reflection.
+    /// </summary>
+    /// <param name="serviceType">The interface of the service.</param>
+    /// <returns>The service.</returns>
+    public static object For(Type serviceType)
+        => Create(serviceType, typeof(DescribeOnlyService));
+
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">Always: the catalog is described and never run.</exception>
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
