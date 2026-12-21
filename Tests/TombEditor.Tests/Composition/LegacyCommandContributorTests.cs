@@ -85,6 +85,22 @@ public partial class LegacyCommandContributorTests
     }
 
     [TestMethod]
+    public void EveryLegacyCommandIsClaimedByAGroup_SoTheLegacyContributorDeclaresNone()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var provider = CreateProvider();
+
+            var host = provider.GetRequiredService<CommandHost>();
+            var legacy = provider.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
+            string[] claimed = [.. provider.GetServices<ICommandGroup>().SelectMany(static group => group.ClaimedIds)];
+
+            CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Each command of the legacy table is claimed by one group.");
+            Assert.AreEqual(0, legacy.CreateCommands(host).Count(), "The legacy contributor is left with no command.");
+        });
+    }
+
+    [TestMethod]
     public void EveryDescriptorHasTheFriendlyNameAndTheTypeOfItsCommand_AndTheKindInteractive()
     {
         StaUiThread.Run(() =>

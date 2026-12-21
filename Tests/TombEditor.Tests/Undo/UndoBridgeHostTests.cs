@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Tests.Composition;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -42,6 +43,17 @@ public class UndoBridgeHostTests
 
             Assert.AreEqual(TombEditorUndoContributor.UndoId, UndoCommandSet.UndoCommandId);
             Assert.AreEqual(TombEditorUndoContributor.RedoId, UndoCommandSet.RedoCommandId);
+        });
+    }
+
+    [TestMethod]
+    public void TheContributorClaimsTheLegacyUndoAndRedo_AsInteractiveWrappersWithTheTitlesOfBefore()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null);
+
+            LegacyClaim.Verify<TombEditorUndoContributor>(rig, ["Undo", "Redo"]);
         });
     }
 

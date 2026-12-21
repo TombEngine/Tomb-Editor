@@ -22,8 +22,8 @@ namespace TombEditor.Commands.Texturing;
 /// declared exactly as before. The search and the remap open windows of feature slices, which the command groups do not reference, so their bodies stay in the legacy table.
 /// </para>
 /// <para>
-/// The three commands of the portal opacity (<c>ToggleNoOpacity</c>, <c>ToggleOpacity</c>, <c>ToggleOpacity2</c>) are typed Textures but change a property of the selected portal, an
-/// object whose address belongs to the Objects group, as the toggle of the classic portal mirror does; they stay with <see cref="LegacyCommandContributor"/> beside that toggle.
+/// The three commands of the portal opacity (<c>ToggleNoOpacity</c>, <c>ToggleOpacity</c>, <c>ToggleOpacity2</c>) are typed Textures but change a property of the selected portal, as the
+/// toggle of the classic portal mirror does; the Sectors group claims them beside that toggle (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>).
 /// </para>
 /// </remarks>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
@@ -41,7 +41,7 @@ public sealed class TexturingCommandContributor(
 {
     private const string MediaType = "image/png";
 
-    private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.Textures).Excluding("ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2");
+    private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.Textures).Excluding([.. SectorsCommandContributor.PortalOpacityCommandIds]);
 
     /// <inheritdoc />
     public override string Contributor => "texturing";

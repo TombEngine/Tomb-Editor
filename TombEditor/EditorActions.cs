@@ -3928,59 +3928,6 @@ namespace TombEditor
             _editor.SendMessage("Object bookmarked: " + _editor.BookmarkedObject, PopupType.Info);
         }
 
-        public static void SwitchToolOrdered(int toolIndex)
-        {
-            if (_editor.Mode == EditorMode.Map2D || toolIndex > (int)EditorToolType.Terrain ||
-                _editor.Mode != EditorMode.Geometry && toolIndex > 6)
-                return;
-
-            EditorTool currentTool = new EditorTool() { Tool = _editor.Tool.Tool, TextureUVFixer = _editor.Tool.TextureUVFixer, GridSize = _editor.Tool.GridSize };
-
-            switch (toolIndex)
-            {
-                case 0:
-                    currentTool.Tool = EditorToolType.Selection;
-                    break;
-                case 1:
-                    currentTool.Tool = EditorToolType.Brush;
-                    break;
-                case 2:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Shovel;
-                    else
-                        currentTool.Tool = EditorToolType.Pencil;
-                    break;
-                case 3:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Pencil;
-                    else
-                        currentTool.Tool = EditorToolType.Fill;
-                    break;
-                case 4:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Flatten;
-                    else
-                        currentTool.Tool = EditorToolType.GridPaint;
-                    break;
-                case 5:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Smooth;
-                    else
-                        currentTool.Tool = EditorToolType.Group;
-                    break;
-                case 6:
-                    if(_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Drag;
-                    else
-                        currentTool.TextureUVFixer = !currentTool.TextureUVFixer;
-                    break;
-                default:
-                    currentTool.Tool = (EditorToolType)(toolIndex + 4);
-                    break;
-            }
-            _editor.Tool = currentTool;
-        }
-
         public static IReadOnlyList<Room> SelectWaterRooms()
         {
             var waterRooms = _editor.Level.ExistingRooms.Where(r => r.Properties.Type == RoomType.Water);

@@ -8,6 +8,7 @@ using System.Linq;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Lights;
+using TombEditor.Commands.Modes;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.Texturing;
@@ -147,43 +148,7 @@ namespace TombEditor
         {
             var table = new LegacyCommandTable(AddCommand);
 
-            AddCommand("CancelAnyAction", "Cancel any action", CommandType.General, delegate (CommandArgs args)
-            {
-                if (args.Editor.Action != null)
-                    args.Editor.Action = null;
-                else
-                {
-                    args.Editor.SelectedSectors = SectorSelection.None;
-                    args.Editor.SelectedObject = null;
-                    args.Editor.SelectedRooms = new[] { args.Editor.SelectedRoom };
-                    args.Editor.HighlightedSplit = 0;
-                }
-            });
-
-            AddCommand("Switch2DMode", "Switch to 2D map", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Mode = EditorMode.Map2D;
-            });
-
-            AddCommand("SwitchGeometryMode", "Switch to Geometry mode", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Mode = EditorMode.Geometry;
-            });
-
-            AddCommand("SwitchFaceEditMode", "Switch to Face Edit mode", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Mode = EditorMode.FaceEdit;
-            });
-
-            AddCommand("SwitchLightingMode", "Switch to Lighting mode", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Mode = EditorMode.Lighting;
-            });
-
-            AddCommand("SwitchObjectPlacementMode", "Switch to Object Placement mode", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Mode = EditorMode.ObjectPlacement;
-            });
+            GeneralLegacyCommands.AddTo(table);
 
             ViewLegacyCommands.AddTo(table);
 
@@ -309,16 +274,6 @@ namespace TombEditor
 
             WindowLegacyCommands.AddTo(table);
 
-            AddCommand("Redo", "Redo", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.UndoManager.Redo();
-            });
-
-            AddCommand("Undo", "Undo", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.UndoManager.Undo();
-            });
-
             AddCommand("AddTexture", "Add texture...", CommandType.Textures, delegate (CommandArgs args)
             {
                 TexturingLegacyCommands.Add(args.Editor, args.Window);
@@ -420,92 +375,6 @@ namespace TombEditor
                 editLevelSettings: args => DialogHost.Show(new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor), args.Window),
                 editOptions: args => DialogHost.Show(new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor), args.Window));
 
-            AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(0);
-            });
-
-            AddCommand("SwitchTool2", "Switch tool 2", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(1);
-            });
-
-            AddCommand("SwitchTool3", "Switch tool 3", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(2);
-            });
-
-            AddCommand("SwitchTool4", "Switch tool 4", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(3);
-            });
-
-            AddCommand("SwitchTool5", "Switch tool 5", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(4);
-            });
-
-            AddCommand("SwitchTool6", "Switch tool 6", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(5);
-            });
-
-            AddCommand("SwitchTool7", "Switch tool 7", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(6);
-            });
-
-            AddCommand("SwitchTool8", "Switch tool 8", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(7);
-            });
-
-            AddCommand("SwitchTool9", "Switch tool 9", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(8);
-            });
-
-            AddCommand("SwitchTool10", "Switch tool 10", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(9);
-            });
-
-            AddCommand("SwitchTool11", "Switch tool 11", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(10);
-            });
-
-            AddCommand("SwitchTool12", "Switch tool 12", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(11);
-            });
-
-            AddCommand("SwitchTool13", "Switch tool 13", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(12);
-            });
-
-            AddCommand("SwitchTool14", "Switch tool 14", CommandType.General, delegate (CommandArgs args)
-            {
-                EditorActions.SwitchToolOrdered(13);
-            });
-
-            AddCommand("QuitEditor", "Quit editor", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.Quit();
-            });
-
-            AddCommand("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, delegate (CommandArgs args)
-            {
-                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.PaletteTextureSamplingMode, !args.Editor.Settings.Get(Settings.UiStateSettings.PaletteTextureSamplingMode));
-                args.Editor.ConfigurationChange();
-            });
-
-            AddCommand("ResetPalette", "Reset palette to defaults", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.RaiseEvent(new Editor.ResetPaletteEvent());
-            });
-
             AddCommand("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, delegate (CommandArgs args)
             {
                 EditorActions.SetPortalOpacity(PortalOpacity.None, args.Window);
@@ -544,110 +413,6 @@ namespace TombEditor
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Floor));
             AddCommand("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Ceiling));
             AddCommand("ResetGeometry", "Reset all geometry", CommandType.Geometry, args => GeometryLegacyCommands.Reset(args));
-
-            AddCommand("ToggleFlyMode", "Toggle fly mode", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.SendMessage("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
-                args.Editor.ToggleFlyMode(!args.Editor.FlyMode);
-            });
-
-            AddCommand("InPlaceSearchRooms", "Room in-place search", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.ActivateDefaultControl("RoomOptions");
-            });
-
-            AddCommand("InPlaceSearchItems", "Item in-place search", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.ActivateDefaultControl("ItemBrowser");
-            });
-
-            AddCommand("InPlaceSearchTextures", "Texture in-place search", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.ActivateDefaultControl("TexturePanel");
-            });
-
-            AddCommand("InPlaceSearchImportedGeometry", "Imported geometry in-place search", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.ActivateDefaultControl("ImportedGeometryBrowser");
-            });
-
-            AddCommand(CommandPaletteCommand.Name, "Command palette...", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.RequestCommandPalette();
-            });
-
-            AddCommand("IncreaseStepHeight", "Increase step height", CommandType.General, delegate (CommandArgs args)
-            {
-                int previous = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight);
-
-                _ = args.Editor.Settings.SetAsync(Settings.GeneralSettings.StepHeight, args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) switch
-                {
-                    32 => 64,
-                    64 => 128,
-                    _ => 256
-                });
-
-                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) });
-            });
-
-            AddCommand("DecreaseStepHeight", "Decrease step height", CommandType.General, delegate (CommandArgs args)
-            {
-                int previous = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight);
-
-                _ = args.Editor.Settings.SetAsync(Settings.GeneralSettings.StepHeight, args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) switch
-                {
-                    256 => 128,
-                    128 => 64,
-                    _ => 32
-                });
-
-                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) });
-            });
-
-            AddCommand("HighlightSplit1", "Highlight split 1", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 1;
-            });
-
-            AddCommand("HighlightSplit2", "Highlight split 2", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 2;
-            });
-
-            AddCommand("HighlightSplit3", "Highlight split 3", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 3;
-            });
-
-            AddCommand("HighlightSplit4", "Highlight split 4", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 4;
-            });
-
-            AddCommand("HighlightSplit5", "Highlight split 5", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 5;
-            });
-
-            AddCommand("HighlightSplit6", "Highlight split 6", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 6;
-            });
-
-            AddCommand("HighlightSplit7", "Highlight split 7", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 7;
-            });
-
-            AddCommand("HighlightSplit8", "Highlight split 8", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 8;
-            });
-
-            AddCommand("HighlightSplit9", "Highlight split 9", CommandType.General, delegate (CommandArgs args)
-            {
-                args.Editor.HighlightedSplit = 9;
-            });
 
             _commands = _commands.OrderBy(o => o.Type).ToList();
         }

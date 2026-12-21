@@ -118,13 +118,14 @@ public class SectorGroupTests
             // Other groups are registered too; this test checks the two of the Geometry and Sectors commands.
             var groups = rig.Services.GetServices<ICommandGroup>().Where(static group => group is GeometryCommandContributor or SectorsCommandContributor).ToArray();
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
-            // The Sectors group claims the toggle of the classic portal mirror too, which is typed Rooms and works on the selected portal.
-            CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors || command.Name == "ToggleClassicPortalMirror")];
+            // The Sectors group claims the commands of the selected portal too: the toggle of its classic mirror, typed Rooms, and the three settings of its opacity, typed Textures.
+            string[] portal = ["ToggleClassicPortalMirror", "ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2"];
+            CommandObj[] expected = [.. CommandHandler.Commands.Where(command => command.Type is CommandType.Geometry or CommandType.Sectors || portal.Contains(command.Name))];
 
             Assert.AreEqual(2, groups.Length);
             Assert.AreEqual(70, expected.Count(static command => command.Type == CommandType.Geometry));
             Assert.AreEqual(17, expected.Count(static command => command.Type == CommandType.Sectors));
-            CollectionAssert.Contains(groups.OfType<SectorsCommandContributor>().Single().ClaimedIds.ToArray(), "ToggleClassicPortalMirror");
+            CollectionAssert.IsSubsetOf(portal, groups.OfType<SectorsCommandContributor>().Single().ClaimedIds.ToArray());
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
 
             foreach (CommandObj command in expected)
