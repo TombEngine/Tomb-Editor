@@ -171,7 +171,7 @@ namespace TombEditor.Controls.Panel3D
             if (_movementTimer.Animating)
                 return;
 
-            if (HandleBrushWheelScroll(delta, location))
+            if (HandleBrushWheelScroll(delta, location, ModifierKeys))
                 return;
 
             Camera.Zoom(-delta * _editor.Configuration.Rendering3D_NavigationSpeedMouseWheelZoom);

@@ -662,6 +662,35 @@ public sealed class LevelViewportTests
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void BrushWheelAccumulatesOnlyWithinTheSameAdjustment()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Mode = EditorMode.ObjectPlacement;
+            var config = rig.Editor.Configuration;
+            config.ObjectBrush_Radius = 1024.0f;
+            config.ObjectBrush_Density = 1.0f;
+            config.ObjectBrush_Rotation = 5.0f;
+
+            Assert.IsTrue(panel.HandleBrushWheelScroll(90, default, EditorKey.Shift));
+            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Assert.IsTrue(panel.HandleBrushWheelScroll(60, default, EditorKey.Shift));
+            Assert.AreEqual(1088.0f, config.ObjectBrush_Radius);
+
+            const EditorKey density = EditorKey.Shift | EditorKey.Control;
+            Assert.IsTrue(panel.HandleBrushWheelScroll(90, default, density));
+            Assert.AreEqual(1.0f, config.ObjectBrush_Density);
+            Assert.IsTrue(panel.HandleBrushWheelScroll(150, default, density));
+            Assert.AreEqual(1.2f, config.ObjectBrush_Density);
+
+            Assert.IsTrue(panel.HandleBrushWheelScroll(-240, default, EditorKey.Alt));
+            Assert.AreEqual(355.0f, config.ObjectBrush_Rotation);
+            Assert.IsFalse(panel.HandleBrushWheelScroll(120, default, EditorKey.None));
+        });
+    }
+
     private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
