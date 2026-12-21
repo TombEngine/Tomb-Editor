@@ -24,7 +24,8 @@ namespace TombEditor.Controls.Panel3D
                     SectorRegion zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Region;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    if (ModifierKeys.HasFlag(Keys.Alt) && zone.Contains(pos))
+                    // Exactly Alt or Shift: Ctrl+Shift adds sectors to the selection or takes them out.
+                    if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
                         if (belongsToFloor)
@@ -33,7 +34,7 @@ namespace TombEditor.Controls.Panel3D
                             EditorActions.FlipCeilingSplit(_editor.SelectedRoom, zone);
                         return;
                     }
-                    else if (ModifierKeys.HasFlag(Keys.Shift) && zone.Contains(pos))
+                    else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
                         EditorActions.RotateSectors(_editor.SelectedRoom, zone, belongsToFloor);

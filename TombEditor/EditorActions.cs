@@ -37,6 +37,7 @@ using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
@@ -125,14 +126,11 @@ namespace TombEditor
         }
 
         /// <summary>
-        /// Raises or lowers a surface of the sectors of a region. A smooth edit also moves the corners of the sectors around the region, and it needs a region that is a whole rectangle.
+        /// Raises or lowers a surface of the sectors of a region. A smooth edit also moves the corners of the sectors around the region that the region touches. On a whole rectangle an
+        /// edge or corner arrow of a smooth edit leaves the side where the arrow starts in place; a region of another shape always moves whole.
         /// </summary>
-        /// <exception cref="ArgumentException">The edit is smooth and the region is not a whole rectangle.</exception>
         public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
         {
-            if (smooth && !region.IsWholeRectangle)
-                throw new ArgumentException("A smooth edit needs a rectangular area.", nameof(region));
-
             RectangleInt2 area = region.Bounds;
 
             if (!disableUndo)
@@ -160,6 +158,9 @@ namespace TombEditor
                 {
                     for (int z = area.Y0; z <= area.Y1; z++)
                     {
+                        if (!region.Contains(x, z))
+                            continue;
+
                         if (smoothEditingType != SmoothGeometryEditingType.Wall && room.Sectors[x, z].Type == SectorType.Floor)
                             smoothEditingType = SmoothGeometryEditingType.Floor;
                         else if (smoothEditingType != SmoothGeometryEditingType.Floor && room.Sectors[x, z].Type != SectorType.Floor)
@@ -171,39 +172,6 @@ namespace TombEditor
                         }
                     }
                     if (smoothEditingType == SmoothGeometryEditingType.Any)
-                        break;
-                }
-
-                VectorInt2 startCoord = area.Start;
-                bool[] corners = new bool[4] { true, true, true, true };
-
-                // Adjust editing area to exclude the side on which the arrow starts
-                // This is a superset of the behavior of the old editor to smooth edit a single edge or side.
-                switch (arrow)
-                {
-                    case ArrowType.EdgeE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1);
-                        break;
-                    case ArrowType.EdgeN:
-                        area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1, area.Y1);
-                        break;
-                    case ArrowType.EdgeW:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1);
-                        break;
-                    case ArrowType.EdgeS:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1, area.Y1 - 1);
-                        break;
-                    case ArrowType.CornerNE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0 + 1, area.X1, area.Y1);
-                        break;
-                    case ArrowType.CornerNW:
-                        area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1 - 1, area.Y1);
-                        break;
-                    case ArrowType.CornerSW:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1 - 1);
-                        break;
-                    case ArrowType.CornerSE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1 - 1);
                         break;
                 }
 
@@ -224,72 +192,114 @@ namespace TombEditor
                     }
                 }
 
-                var cornerSectors = new RoomSectorPair[4]
+                if (!region.IsWholeRectangle)
                 {
-                    room.GetSectorTryThroughPortal(area.X1 + 1, area.Y0 - 1),
-                    room.GetSectorTryThroughPortal(area.X0 - 1, area.Y0 - 1),
-                    room.GetSectorTryThroughPortal(area.X0 - 1, area.Y1 + 1),
-                    room.GetSectorTryThroughPortal(area.X1 + 1, area.Y1 + 1)
-                };
+                    // A shape has no sides for an arrow to trim: all of it moves, and so do the corners of the sectors around it that it touches.
+                    foreach (SectorCorner corner in SectorRegionRing.CornersAround(region))
+                        smoothEdit(room.GetSectorTryThroughPortal(corner.Sector), corner.Corner);
+                }
+                else
+                {
+                    VectorInt2 startCoord = area.Start;
+                    bool[] corners = new bool[4] { true, true, true, true };
 
-                // Unique case of editing single corner
-                if(area.Width == -1 && area.Height == -1 && arrow > ArrowType.EdgeW)
-                {
-                    SectorEdge origin = SectorEdge.XnZn;
-                    switch(arrow)
+                    // Adjust editing area to exclude the side on which the arrow starts
+                    // This is a superset of the behavior of the old editor to smooth edit a single edge or side.
+                    switch (arrow)
                     {
-                        case ArrowType.CornerNE: origin = SectorEdge.XpZp; break;
-                        case ArrowType.CornerNW: origin = SectorEdge.XnZp; break;
-                        case ArrowType.CornerSE: origin = SectorEdge.XpZn; break;
+                        case ArrowType.EdgeE:
+                            area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1);
+                            break;
+                        case ArrowType.EdgeN:
+                            area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1, area.Y1);
+                            break;
+                        case ArrowType.EdgeW:
+                            area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1);
+                            break;
+                        case ArrowType.EdgeS:
+                            area = new RectangleInt2(area.X0, area.Y0, area.X1, area.Y1 - 1);
+                            break;
+                        case ArrowType.CornerNE:
+                            area = new RectangleInt2(area.X0 + 1, area.Y0 + 1, area.X1, area.Y1);
+                            break;
+                        case ArrowType.CornerNW:
+                            area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1 - 1, area.Y1);
+                            break;
+                        case ArrowType.CornerSW:
+                            area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1 - 1);
+                            break;
+                        case ArrowType.CornerSE:
+                            area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1 - 1);
+                            break;
                     }
 
-                    // GetSectorTryThroughPortal can return an empty pair (outside the room, no portal), so
-                    // guard the origin and every corner before reading heights. Corners default to true,
-                    // hence the explicit reset when the origin itself is missing.
-                    var originSector = room.GetSectorTryThroughPortal(startCoord);
-                    if (originSector.Sector == null || originSector.Room == null)
-                        Array.Fill(corners, false);
-                    else
+                    var cornerSectors = new RoomSectorPair[4]
                     {
-                        var originHeight = originSector.Sector.GetHeight(vertical, origin) + originSector.Room.Position.Y;
+                        room.GetSectorTryThroughPortal(area.X1 + 1, area.Y0 - 1),
+                        room.GetSectorTryThroughPortal(area.X0 - 1, area.Y0 - 1),
+                        room.GetSectorTryThroughPortal(area.X0 - 1, area.Y1 + 1),
+                        room.GetSectorTryThroughPortal(area.X1 + 1, area.Y1 + 1)
+                    };
 
-                        // A corner smooths only if it exists and sits at the same height as the edited corner.
-                        bool CornerMatchesOriginHeight(RoomSectorPair corner, SectorEdge edge)
+                    // Unique case of editing single corner
+                    if(area.Width == -1 && area.Height == -1 && arrow > ArrowType.EdgeW)
+                    {
+                        SectorEdge origin = SectorEdge.XnZn;
+                        switch(arrow)
                         {
-                            if (corner.Sector == null || corner.Room == null)
-                                return false;
-
-                            return originHeight == corner.Sector.GetHeight(vertical, edge) + corner.Room.Position.Y;
+                            case ArrowType.CornerNE: origin = SectorEdge.XpZp; break;
+                            case ArrowType.CornerNW: origin = SectorEdge.XnZp; break;
+                            case ArrowType.CornerSE: origin = SectorEdge.XpZn; break;
                         }
 
-                        for (int i = 0; i < 4; i++)
-                            corners[i] = CornerMatchesOriginHeight(cornerSectors[i], (SectorEdge)i);
+                        // GetSectorTryThroughPortal can return an empty pair (outside the room, no portal), so
+                        // guard the origin and every corner before reading heights. Corners default to true,
+                        // hence the explicit reset when the origin itself is missing.
+                        var originSector = room.GetSectorTryThroughPortal(startCoord);
+                        if (originSector.Sector == null || originSector.Room == null)
+                            Array.Fill(corners, false);
+                        else
+                        {
+                            var originHeight = originSector.Sector.GetHeight(vertical, origin) + originSector.Room.Position.Y;
+
+                            // A corner smooths only if it exists and sits at the same height as the edited corner.
+                            bool CornerMatchesOriginHeight(RoomSectorPair corner, SectorEdge edge)
+                            {
+                                if (corner.Sector == null || corner.Room == null)
+                                    return false;
+
+                                return originHeight == corner.Sector.GetHeight(vertical, edge) + corner.Room.Position.Y;
+                            }
+
+                            for (int i = 0; i < 4; i++)
+                                corners[i] = CornerMatchesOriginHeight(cornerSectors[i], (SectorEdge)i);
+                        }
                     }
-                }
 
-                // Smoothly change sectors on the corners
-                if (corners[0]) smoothEdit(cornerSectors[0], SectorEdge.XnZp);
-                if (corners[1]) smoothEdit(cornerSectors[1], SectorEdge.XpZp);
-                if (corners[2]) smoothEdit(cornerSectors[2], SectorEdge.XpZn);
-                if (corners[3]) smoothEdit(cornerSectors[3], SectorEdge.XnZn);
+                    // Smoothly change sectors on the corners
+                    if (corners[0]) smoothEdit(cornerSectors[0], SectorEdge.XnZp);
+                    if (corners[1]) smoothEdit(cornerSectors[1], SectorEdge.XpZp);
+                    if (corners[2]) smoothEdit(cornerSectors[2], SectorEdge.XpZn);
+                    if (corners[3]) smoothEdit(cornerSectors[3], SectorEdge.XnZn);
 
-                // Smoothly change sectors on the sides
-                for (int x = area.X0; x <= area.X1; x++)
-                {
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XpZp);
+                    // Smoothly change sectors on the sides
+                    for (int x = area.X0; x <= area.X1; x++)
+                    {
+                        smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XnZp);
+                        smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XpZp);
 
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XnZn);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XpZn);
-                }
+                        smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XnZn);
+                        smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XpZn);
+                    }
 
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZn);
+                    for (int z = area.Y0; z <= area.Y1; z++)
+                    {
+                        smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZp);
+                        smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZn);
 
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZn);
+                        smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZp);
+                        smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZn);
+                    }
                 }
 
                 arrow = ArrowType.EntireFace;
@@ -681,7 +691,7 @@ namespace TombEditor
                     }
                     else
                     {
-                        ModifyCornerHeight(room, w, h, vertical, (int)currentHeight, region);
+                        SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)currentHeight, region);
                     }
                 }
             SmartBuildGeometry(room, area);
@@ -711,29 +721,9 @@ namespace TombEditor
 
                     int currX = x * (heightmap.GetLength(0) / (area.Width + 2));
                     int currZ = z * (heightmap.GetLength(1) / (area.Height + 2));
-                    ModifyCornerHeight(room, w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, region);
+                    SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, region);
                 }
             SmartBuildGeometry(room, area);
-        }
-
-        // Moves the corner (x, z) of each sector of the region that meets at it, as Room.ModifyHeightThroughPortal does for the sectors of a rectangle.
-        private static void ModifyCornerHeight(Room room, int x, int z, SectorVerticalPart vertical, int increment, SectorRegion region)
-        {
-            if (region.TryGetRectangle(out RectangleInt2 rectangle))
-            {
-                room.ModifyHeightThroughPortal(x, z, vertical, increment, rectangle);
-                return;
-            }
-
-            // Each sector around the corner is passed as a rectangle of its own, so the sectors outside the region keep their corners.
-            for (int sectorX = x - 1; sectorX <= x; sectorX++)
-            {
-                for (int sectorZ = z - 1; sectorZ <= z; sectorZ++)
-                {
-                    if (region.Contains(sectorX, sectorZ))
-                        room.ModifyHeightThroughPortal(x, z, vertical, increment, new RectangleInt2(sectorX, sectorZ, sectorX, sectorZ));
-                }
-            }
         }
 
         public static void FlipFloorSplit(Room room, SectorRegion region)

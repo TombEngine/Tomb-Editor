@@ -2,6 +2,7 @@
 
 using System;
 using System.Globalization;
+using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
 using TombLib;
@@ -80,8 +81,13 @@ public partial class Panel2DGrid
     {
         if (editor.SelectedSectors.Valid)
         {
-            var selectionPen = resources.GetPen(editor.Configuration.UI_ColorScheme.ColorSelection, 2.0);
-            dc.DrawRectangleInside(selectionPen, ToVisualCoord(editor.SelectedSectors.Bounds));
+            Vector4 color = editor.Configuration.UI_ColorScheme.ColorSelection;
+            SectorRegion region = editor.SelectedSectors.Region;
+
+            if (region.IsWholeRectangle)
+                dc.DrawRectangleInside(resources.GetPen(color, 2.0), ToVisualCoord(region.Bounds));
+            else
+                DrawRegion(dc, region, color, resources);
         }
 
         if (editor.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
@@ -89,6 +95,49 @@ public partial class Panel2DGrid
             var pen = instance is PortalInstance ? SelectedPortalPen : SelectedTriggerPen;
             dc.DrawRectangleInside(pen, ToVisualCoord(instance.Area));
         }
+    }
+
+    // A selection of another shape: a light fill over its sectors, so the holes read at once, and the outline along its border, inside the selected sectors as for a rectangle.
+    private void DrawRegion(DrawingContext dc, SectorRegion region, Vector4 color, SectorTileRenderer.Resources resources)
+    {
+        const double OutlineThickness = 2.0;
+        double thickness = Math.Min(OutlineThickness, GetGridStep() / 2.0);
+        var fill = new StreamGeometry();
+        var outline = new StreamGeometry();
+
+        using (StreamGeometryContext fillContext = fill.Open())
+        using (StreamGeometryContext outlineContext = outline.Open())
+        {
+            foreach (VectorInt2 sector in region.SectorsWidened())
+            {
+                Rect tile = ToVisualCoord(new RectangleInt2(sector, sector));
+                AddRectangle(fillContext, tile);
+
+                // The screen shows the higher Z at the top.
+                if (!region.Contains(sector.X, sector.Y + 1))
+                    AddRectangle(outlineContext, new Rect(tile.X, tile.Y, tile.Width, thickness));
+
+                if (!region.Contains(sector.X, sector.Y - 1))
+                    AddRectangle(outlineContext, new Rect(tile.X, tile.Bottom - thickness, tile.Width, thickness));
+
+                if (!region.Contains(sector.X - 1, sector.Y))
+                    AddRectangle(outlineContext, new Rect(tile.X, tile.Y, thickness, tile.Height));
+
+                if (!region.Contains(sector.X + 1, sector.Y))
+                    AddRectangle(outlineContext, new Rect(tile.Right - thickness, tile.Y, thickness, tile.Height));
+            }
+        }
+
+        fill.Freeze();
+        outline.Freeze();
+        dc.DrawGeometry(resources.GetBrush(color with { W = color.W * SelectionFillOpacity }), null, fill);
+        dc.DrawGeometry(resources.GetBrush(color), null, outline);
+    }
+
+    private static void AddRectangle(StreamGeometryContext context, Rect rectangle)
+    {
+        context.BeginFigure(rectangle.TopLeft, isFilled: true, isClosed: true);
+        context.PolyLineTo([rectangle.TopRight, rectangle.BottomRight, rectangle.BottomLeft], isStroked: false, isSmoothJoin: false);
     }
 
     private void DrawDesignPlaceholder(DrawingContext dc)

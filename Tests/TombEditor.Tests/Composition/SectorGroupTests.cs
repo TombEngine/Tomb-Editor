@@ -180,6 +180,17 @@ public class SectorGroupTests
         CollectionAssert.AreEqual(new[] { new SectorRect(2, 2, 2, 4), new SectorRect(5, 2, 5, 4) }, result?.Cells?.ToArray(), id);
     }
 
+    [TestMethod]
+    public void ASmoothRaiseOfCellsAlsoMovesTheCornersThatTheSectorsBetweenThemShareWithTheCells()
+    {
+        string json = "{" + Hall + ", " + Area + ", " + Columns + ", \"amount\": 256, \"smooth\": true}";
+        StrictCoreRun run = StrictCoreRuns.Run(Characterization.Selection.InSectors, SectorCommandIds.Raise, json);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, run.Result.Message);
+        run.AssertShowedNothing(SectorCommandIds.Raise);
+        CollectionAssert.AreNotEqual(LinesOfTheGap(run.DumpBefore), LinesOfTheGap(run.DumpAfter), "The sectors between the cells kept the corners that they share with the cells.");
+    }
+
     // The lines of the level dump for the sectors of the hall between the two columns of the cells.
     private static List<string> LinesOfTheGap(string dump)
         => [.. dump.Split('\n').Where(static line => Regex.IsMatch(line, @"^room\[0\] sector\[[34],[234]\] "))];
@@ -439,8 +450,7 @@ public class SectorGroupTests
             (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [{\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "must be the bounds of the cells"),
             (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "hold no rectangle"),
             (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [{\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 0}], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
-            (SectorCommandIds.Flatten, "{" + Hall + ", " + Columns + ", \"surface\": \"floor\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "need the area"),
-            (SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", " + Columns + ", \"amount\": 256, \"smooth\": true}", Characterization.Selection.InSectors, CommandRunOutcome.Unavailable, "needs a rectangle of sectors")
+            (SectorCommandIds.Flatten, "{" + Hall + ", " + Columns + ", \"surface\": \"floor\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "need the area")
         ];
 
         foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)

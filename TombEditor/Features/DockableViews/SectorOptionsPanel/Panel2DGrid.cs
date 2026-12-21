@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.WPF;
 
@@ -28,6 +29,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private const double KeyboardPanStep = 48.0;
     private const double DragPanEdgeMargin = 8.0;
     private const double DragPanMaxStep = 4.0;
+    private const float SelectionFillOpacity = 0.3f;
     private static readonly TimeSpan DragPanInterval = TimeSpan.FromMilliseconds(16.0);
 
     private static readonly Pen GridPen = BrushHelpers.CreateFrozenPen(Color.FromArgb(140, 0, 0, 0), BorderThickness);
@@ -40,6 +42,8 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private readonly DispatcherTimer _dragPanTimer;
     private Room? _room;
     private bool _doSectorSelection;
+    // The Ctrl or Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
+    private SectorRegionDrag? _sectorRegionDrag;
     private bool _disposed;
     private double _viewOffsetX;
     private double _viewOffsetY;

@@ -63,6 +63,7 @@ namespace TombEditor.Controls.Panel3D
         {
             _toolHandler?.Disengage();
             _doSectorSelection = false;
+            _sectorRegionDrag = null;
             _gizmoEnabled = false;
             _dragObjectMoved = false;
             _dragObjectPicked = false;
@@ -85,6 +86,7 @@ namespace TombEditor.Controls.Panel3D
             _lastMousePosition = location;
 
             _doSectorSelection = false;
+            _sectorRegionDrag = null;
             _objectPlaced = false;
 
             switch (button)

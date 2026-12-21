@@ -19,6 +19,7 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.Graphics;
@@ -154,6 +155,8 @@ namespace TombEditor.Controls.Panel3D
         private Point _startMousePosition;
         private bool _objectPlaced = false;
         private bool _doSectorSelection;
+        // The Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
+        private SectorRegionDrag? _sectorRegionDrag;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
         private bool _gizmoEnabled = false;

@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -40,6 +41,7 @@ public partial class Panel2DGrid
         }
 
         _doSectorSelection = false;
+        _sectorRegionDrag = null;
         HandleMouseDown(position, isRightButton: false);
 
         if (_doSectorSelection && CaptureMouse())
@@ -416,7 +418,12 @@ public partial class Panel2DGrid
         if (editor.SelectedRoom is null || editor.Action is EditorActionRelocateCamera)
             return;
 
-        if (TryGetSectorFromVisualCoord(position, out var sectorPos))
+        if (!TryGetSectorFromVisualCoord(position, out var sectorPos))
+            return;
+
+        if (_sectorRegionDrag is { } regionDrag)
+            editor.SelectedSectors = regionDrag.SelectionAt(sectorPos);
+        else
             editor.SelectedSectors = new SectorSelection { Start = editor.SelectedSectors.Start, End = sectorPos };
     }
 
@@ -466,7 +473,18 @@ public partial class Panel2DGrid
         var selectedSectorObject = editor.SelectedObject as SectorBasedObjectInstance;
         bool isAltDown = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
 
-        if (!isRightButton && !isAltDown)
+        if (!isRightButton && GetRegionDragMode(Keyboard.Modifiers) is { } dragMode)
+        {
+            var regionDrag = SectorRegionDrag.Begin(editor.SelectedSectors, sectorPos, dragMode);
+            _sectorRegionDrag = regionDrag;
+            editor.SelectedSectors = regionDrag.SelectionAt(sectorPos);
+
+            if (selectedSectorObject is not null)
+                editor.SelectedObject = null;
+
+            _doSectorSelection = true;
+        }
+        else if (!isRightButton && !isAltDown)
         {
             if (selectedSectorObject is not null &&
                 selectedSectorObject.Room == room &&
@@ -489,6 +507,14 @@ public partial class Panel2DGrid
             SelectNextObjectAtSector(editor, room, sectorPos, selectedSectorObject, position);
         }
     }
+
+    // Ctrl+click toggles a sector and Ctrl+drag adds a rectangle; Ctrl+Shift takes a sector or a rectangle out. Other modifiers select as before.
+    private static SectorRegionDragMode? GetRegionDragMode(ModifierKeys modifiers) => modifiers switch
+    {
+        ModifierKeys.Control => SectorRegionDragMode.ToggleThenAdd,
+        ModifierKeys.Control | ModifierKeys.Shift => SectorRegionDragMode.Remove,
+        _ => null
+    };
 
     private static void HandleSectorObjectClick(Editor editor, Room room, SectorBasedObjectInstance selectedSectorObject)
     {

@@ -61,14 +61,23 @@ namespace TombEditor.Controls.Panel3D
                 }
 
                 VectorInt2 pos = newSectorPicking.Pos;
+                bool insideSelection = _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos);
+
+                // Add the sector to the selection or take it out; a drag goes on with the rectangle.
+                if (SectorSelectionGestures.StartsMultiSelect(_editor.Mode, _editor.Tool.Tool, ModifierKeys, insideSelection))
+                {
+                    var drag = SectorRegionDrag.BeginAddOrRemove(_editor.SelectedSectors, pos);
+                    _sectorRegionDrag = drag;
+                    _editor.SelectedSectors = drag.SelectionAt(pos);
+                    _doSectorSelection = true;
+                    return;
+                }
 
                 // Handle face selection
-                if ((_editor.Tool.Tool == EditorToolType.Selection || _editor.Tool.Tool == EditorToolType.Group ||
-                    (_editor.Tool.Tool >= EditorToolType.Drag && _editor.Tool.Tool != EditorToolType.Eraser)) &&
-                    (_editor.Mode != EditorMode.ObjectPlacement || _editor.Tool.Tool == EditorToolType.Selection) &&
+                if (SectorSelectionGestures.ToolSelectsSectors(_editor.Mode, _editor.Tool.Tool) &&
                     (ModifierKeys == Keys.None || ModifierKeys == Keys.Control))
                 {
-                    if (!_editor.SelectedSectors.Valid || !_editor.SelectedSectors.Region.Contains(pos))
+                    if (!insideSelection)
                     {
                         // Select rectangle
                         if (_editor.Tool.Tool == EditorToolType.Selection && ModifierKeys.HasFlag(Keys.Control))
@@ -170,12 +179,12 @@ namespace TombEditor.Controls.Panel3D
                         // Do texturing
                         if (_editor.Tool.Tool != EditorToolType.Group && _editor.Tool.Tool != EditorToolType.GridPaint)
                         {
-                            if (ModifierKeys.HasFlag(Keys.Shift))
+                            if (ModifierKeys == Keys.Shift)
                             {
                                 EditorActions.RotateTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
                             }
-                            else if (ModifierKeys.HasFlag(Keys.Control))
+                            else if (ModifierKeys == Keys.Control)
                             {
                                 EditorActions.MirrorTexture(_editor.SelectedRoom, pos, newSectorPicking.Face);
                                 break;
