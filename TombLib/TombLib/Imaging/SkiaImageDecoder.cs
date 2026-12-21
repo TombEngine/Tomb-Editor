@@ -15,7 +15,8 @@ namespace TombLib.Imaging;
 /// </summary>
 /// <remarks>
 /// SkiaSharp calls a native library, so this decoder belongs to the image layer of TombLib and not to the libraries that read level and wad files:
-/// it adds itself to <see cref="ImageDecoders"/> when the TombLib assembly loads.
+/// it adds itself to <see cref="ImageDecoders"/> before any code of the TombLib assembly runs. That holds while <see cref="ImageDecoders"/> is in the
+/// same assembly: a library that holds it alone could decode before this one is added.
 /// </remarks>
 public sealed class SkiaImageDecoder : IImageDecoder
 {

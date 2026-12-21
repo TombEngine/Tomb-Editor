@@ -1,5 +1,4 @@
 using Nickelony.Toolkit.Imaging;
-using Nickelony.Toolkit.Imaging.Bmp;
 using Nickelony.Toolkit.Imaging.Pcx;
 using Nickelony.Toolkit.Imaging.Png;
 using Nickelony.Toolkit.Imaging.Tga;
@@ -7,6 +6,7 @@ using SkiaSharp;
 using System;
 using System.Buffers.Binary;
 using System.IO;
+using TombLib.Imaging;
 
 namespace TombIDE.Core.Game;
 
@@ -100,14 +100,11 @@ public sealed class ImageDecoder : IImageDecoder
 	private static DecodedImage DecodeBitmap(ReadOnlyMemory<byte> data)
 	{
 		ReadOnlySpan<byte> bytes = data.Span;
-		ImageDecodeResult decoded = BmpCodec.Decode(bytes, s_decodeOptions);
+		// The decoder of TombLib applies the alpha rule of the suite: the 32 bits of a bitmap hold an alpha channel only when its header says so, and the picture is opaque otherwise.
+		ImageDecodeResult decoded = BmpDecoder.Instance.Decode(bytes, s_decodeOptions);
 		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Message ?? "The bitmap cannot be read.");
-		int depth = ReadBitmapDepth(bytes);
 
-		// The 32 bits of a bitmap hold an alpha channel only when its header says so: the unused fourth byte of the older ones is often zero, and the picture is opaque.
-		bool hasAlpha = depth == 32 && BitmapHasAlphaMask(bytes);
-
-		return new DecodedImage(hasAlpha ? pixels : Opaque(pixels), ImageFileFormat.Bitmap, depth, hasAlpha);
+		return new DecodedImage(pixels, ImageFileFormat.Bitmap, ReadBitmapDepth(bytes), BmpDecoder.StatesAlpha(bytes));
 	}
 
 	private static DecodedImage DecodeTga(ReadOnlyMemory<byte> data)
@@ -194,17 +191,6 @@ public sealed class ImageDecoder : IImageDecoder
 
 	private static int ReadBitmapDepth(ReadOnlySpan<byte> bitmap)
 		=> bitmap.Length >= 30 ? BinaryPrimitives.ReadUInt16LittleEndian(bitmap[28..]) : 24;
-
-	// The headers that have an alpha mask are the later ones (V4 and V5, 108 and 124 bytes): a bitmap with the color masks of BI_BITFIELDS and a mask for alpha.
-	private static bool BitmapHasAlphaMask(ReadOnlySpan<byte> bitmap)
-	{
-		if (bitmap.Length < 14 + 4)
-			return false;
-
-		int headerSize = BinaryPrimitives.ReadInt32LittleEndian(bitmap[14..]);
-
-		return headerSize >= 108 && bitmap.Length >= 14 + 56 && BinaryPrimitives.ReadUInt32LittleEndian(bitmap[(14 + 52)..]) != 0;
-	}
 
 	private static RasterImage Opaque(RasterImage image)
 	{

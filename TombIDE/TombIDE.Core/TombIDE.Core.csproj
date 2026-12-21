@@ -10,14 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Decodes the pictures of the Game page: the Toolkit reads PNG, BMP, PCX and TGA (as Tomb Editor does), SkiaSharp reads JPEG and WEBP. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
+    <!-- Decodes the pictures of the Game page: the Toolkit reads PNG, PCX and TGA, and BMP through the decoder of TombLib (as Tomb Editor does), SkiaSharp reads JPEG and WEBP. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
     <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
     <PackageReference Include="Nickelony.Toolkit.ArchiveExtraction" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.Imaging.Bmp" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging.Pcx" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging.Png" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Imaging.Tga" Version="$(NickelonyVersion)" />

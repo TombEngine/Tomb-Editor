@@ -412,15 +412,18 @@ namespace TombLib.Utils
 
         /// <summary>
         /// Reads an image file from the current position of a stream to its end. PNG, BMP, PCX, PSD and TGA are read by the managed decoders of the
-        /// Toolkit, DDS by Pfim, and JPEG and GIF by SkiaSharp (<see cref="ImageDecoders"/>). Two kinds of file keep the reader they always had, so
-        /// their pixels stay the same: an RGB PSD file with an extra channel is read by bzPSD, which takes that channel as the alpha, where the Toolkit
-        /// takes it as alpha only when the file marks it as the transparency of the merged image; and on Windows, a PNG file that states its gamma is
-        /// read by GDI+, which applies that gamma, where the Toolkit takes the values as sRGB. On Windows, GDI+ also reads the formats that no decoder
-        /// recognizes, such as WMF and EMF.
+        /// Toolkit, DDS by Pfim, and JPEG and GIF by SkiaSharp (<see cref="ImageDecoders"/>). Some files keep the reader they always had, so their
+        /// pixels stay the same: an RGB PSD file with an extra channel is read by bzPSD, which takes that channel as the alpha, where the Toolkit
+        /// takes it as alpha only when the file marks it as the transparency of the merged image; a PSD file in a color mode that the Toolkit does not
+        /// read, such as Lab, is read by bzPSD too; and on Windows, a PNG file that states its gamma is read by GDI+, which applies that gamma, where
+        /// the Toolkit takes the values as sRGB. On Windows, GDI+ also reads the formats that no decoder recognizes, such as WMF and EMF.
         /// </summary>
         /// <param name="stream">The stream, at the first byte of the file.</param>
         /// <returns>The image.</returns>
-        /// <exception cref="InvalidDataException">The data is no image file that can be read, or the file is damaged.</exception>
+        /// <exception cref="InvalidDataException">
+        /// The data is no image file that the decoders read, or the file is damaged or truncated. On Windows, data that no decoder recognizes goes to
+        /// GDI+, which throws <see cref="ArgumentException"/> or <see cref="OutOfMemoryException"/> when it cannot read it either.
+        /// </exception>
         public static ImageC FromStream(Stream stream)
         {
             byte[] data = ReadToEnd(stream);
@@ -435,6 +438,9 @@ namespace TombLib.Utils
 
             if (decoded.Succeeded)
                 return FromRasterImage(decoded.Image);
+
+            if (decoded.Outcome == ImageDecodeOutcome.Unsupported && IsPsd(data))
+                return FromBzPsd(data);
 
             if (decoded.Outcome == ImageDecodeOutcome.Unrecognized && OperatingSystem.IsWindows())
                 return FromGdiPlus(data);
@@ -479,10 +485,13 @@ namespace TombLib.Utils
             return memory.ToArray();
         }
 
+        private static bool IsPsd(ReadOnlySpan<byte> data)
+            => data.StartsWith("8BPS"u8);
+
         // The header of a PSD file holds the number of channels at 12 and the color mode at 24, both big-endian; the color mode of RGB is 3.
         private static bool IsRgbPsdWithExtraChannels(ReadOnlySpan<byte> data)
         {
-            return data.Length >= 26 && data.StartsWith("8BPS"u8)
+            return data.Length >= 26 && IsPsd(data)
                 && BinaryPrimitives.ReadUInt16BigEndian(data[12..]) > 3 && BinaryPrimitives.ReadUInt16BigEndian(data[24..]) == 3;
         }
 
@@ -491,11 +500,19 @@ namespace TombLib.Utils
             using var stream = new MemoryStream(data, writable: false);
             var file = new PsdFile();
 
-            file.Load(stream);
+            try
+            {
+                file.Load(stream);
 
-            using Image image = bzPSD.ImageDecoder.DecodeImage(file);
+                using Image image = bzPSD.ImageDecoder.DecodeImage(file);
 
-            return FromSystemDrawingImage(image);
+                return FromSystemDrawingImage(image);
+            }
+            catch (Exception exception) when (exception is not (OutOfMemoryException or InvalidDataException))
+            {
+                // bzPSD reports a damaged file, or a color mode it does not read, with whatever exception its reader happens to raise.
+                throw new InvalidDataException("The PSD file cannot be read.", exception);
+            }
         }
 
         // Whether a PNG file has a gAMA chunk, which comes before the image data.

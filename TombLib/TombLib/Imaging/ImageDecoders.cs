@@ -1,7 +1,6 @@
 #nullable enable
 
 using Nickelony.Toolkit.Imaging;
-using Nickelony.Toolkit.Imaging.Bmp;
 using Nickelony.Toolkit.Imaging.Pcx;
 using Nickelony.Toolkit.Imaging.Png;
 using Nickelony.Toolkit.Imaging.Psd;
@@ -18,17 +17,18 @@ namespace TombLib.Imaging;
 /// <remarks>
 /// <para>
 /// PNG, BMP, PCX, PSD and TGA are read by the managed decoders of the Toolkit, and DDS by Pfim, so these formats give the same pixels on every
-/// platform and need no native library. Reading level and wad files therefore needs no native library either.
+/// platform and need no native library. Reading level and wad files therefore needs no native library either. BMP goes through
+/// <see cref="BmpDecoder"/>, which keeps the alpha of a bitmap only where its header states an alpha mask.
 /// </para>
 /// <para>
-/// The formats that a native library reads, JPEG and GIF, come from the image layer of TombLib, which adds its decoders with <see cref="Add"/> when
-/// its assembly loads. The decoders with a signature are tried first; PCX and TGA, which are told by a few header values only, are tried last, after
-/// the added ones.
+/// The formats that a native library reads, JPEG and GIF, come from the image layer of TombLib, which adds its decoders with <see cref="Add"/>
+/// before any code of the TombLib assembly runs. The decoders with a signature are tried first; PCX and TGA, which are told by a few header values
+/// only, are tried last, after the added ones.
 /// </para>
 /// </remarks>
 public static class ImageDecoders
 {
-    private static readonly IImageDecoder[] s_withSignature = [PngCodec.Instance, BmpCodec.Instance, PsdDecoder.Instance, DdsDecoder.Instance];
+    private static readonly IImageDecoder[] s_withSignature = [PngCodec.Instance, BmpDecoder.Instance, PsdDecoder.Instance, DdsDecoder.Instance];
     private static readonly IImageDecoder[] s_byHeaderValues = [PcxCodec.Instance, TgaCodec.Instance];
     private static readonly object s_addLock = new();
 
