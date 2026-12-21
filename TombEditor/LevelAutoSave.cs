@@ -1,13 +1,14 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
 using System.IO;
 using System.Threading;
 using System.Windows.Threading;
 using TombEditor.AutoSave;
-using TombEditor.Services;
+using TombEditor.Documents;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
@@ -23,8 +24,9 @@ namespace TombEditor;
 /// </summary>
 /// <remarks>
 /// The timer runs on the UI thread that made the service, and each backup is written on a thread of its own. The service follows the two settings of the autosave
-/// (<see cref="ISettings.Subscribe{T}"/>), so another change of the configuration keeps the wait of the timer. It hears the unsaved-change notices of the editor that it is
-/// attached to (<see cref="Attach"/>), which also tells whether the level has unsaved changes; with no editor attached it saves nothing.
+/// (<see cref="ISettings.Subscribe{T}"/>), so another change of the configuration keeps the wait of the timer. The timer starts when the program starts the service
+/// (<see cref="Start"/>) and when the level gets unsaved changes (<see cref="UnsavedChangesChangedMessage"/>); a timer that runs keeps its wait. The unsaved flag is the one of
+/// the level document of the current level session (<see cref="ILevelDocument.HasUnsavedChanges"/>).
 /// </remarks>
 internal sealed class LevelAutoSave : IDisposable
 {
@@ -36,16 +38,15 @@ internal sealed class LevelAutoSave : IDisposable
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Background);
     private readonly IDisposable _enabledSubscription;
     private readonly IDisposable _intervalSubscription;
-    private ILevelContext? _document;
     private volatile bool _saving;
     private volatile bool _isDisposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="LevelAutoSave"/> class, with its timer stopped until an editor is attached.
+    /// Initializes a new instance of the <see cref="LevelAutoSave"/> class, with its timer stopped until the program starts it or the level gets unsaved changes.
     /// </summary>
     /// <param name="sessions">The level session host, whose current level is saved.</param>
     /// <param name="settings">The settings of the autosave.</param>
-    /// <param name="messenger">The messenger of the editor, on which each backup is announced.</param>
+    /// <param name="messenger">The messenger of the editor, on which the unsaved changes of the level are heard and each backup is announced.</param>
     public LevelAutoSave(ILevelSessionHost sessions, ISettings settings, IMessenger messenger)
     {
         _sessions = sessions;
@@ -56,49 +57,37 @@ internal sealed class LevelAutoSave : IDisposable
         // The settings apply when one of the autosave changes; the change notices of the settings run on the UI thread, where the timer is.
         _enabledSubscription = settings.Subscribe(GeneralSettings.AutoSaveEnabled, _ => ApplySettings());
         _intervalSubscription = settings.Subscribe(GeneralSettings.AutoSaveIntervalSeconds, _ => ApplySettings());
+
+        _messenger.Register<LevelAutoSave, UnsavedChangesChangedMessage>(this, static (autoSave, message) =>
+        {
+            if (message.Current)
+                autoSave.LevelChanged();
+        });
     }
 
     /// <summary>
-    /// Attaches the editor whose changes start the timer: the timer starts at each change of its level that leaves unsaved changes, and a backup is written only while its
-    /// level has unsaved changes. The editor has opened its first level when it is attached, which starts the timer as a change does.
+    /// Applies the settings and starts the timer, as a change of the level does. The program starts the service on the UI thread once the first level is open.
     /// </summary>
-    /// <typeparam name="TEditor">The type of the editor.</typeparam>
-    /// <param name="editor">The editor, as the hub of its change notices and as the holder of the unsaved flag of its level.</param>
-    /// <returns>A handle that detaches the editor and stops the timer.</returns>
-    public IDisposable Attach<TEditor>(TEditor editor) where TEditor : IEditorChanges, ILevelContext
+    public void Start()
     {
-        _document = editor;
-        editor.EditorEventRaised += OnEditorEvent;
         ApplySettings();
         LevelChanged();
-
-        return new Attachment(this, editor);
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
         _isDisposed = true;
-        _document = null;
+        _messenger.UnregisterAll(this);
         _enabledSubscription.Dispose();
         _intervalSubscription.Dispose();
         _timer.Stop();
         _timer.Tick -= OnTick;
     }
 
-    private void Detach(IEditorChanges editor)
-    {
-        editor.EditorEventRaised -= OnEditorEvent;
-        _document = null;
-        _timer.Stop();
-    }
-
-    // The unsaved-change notices are the legacy events of slice J until it sends its message of the unsaved flag (docs/editor-state.md, section 5, step 8).
-    private void OnEditorEvent(IEditorEvent change)
-    {
-        if (change is IEditorEventCausesUnsavedChanges)
-            LevelChanged();
-    }
+    // Whether the level of the current session has unsaved changes, read from its document on the UI thread.
+    private bool LevelHasUnsavedChanges
+        => _sessions.Current?.Services.GetRequiredService<ILevelDocument>().HasUnsavedChanges ?? false;
 
     // Applies the interval and the switch of the settings; the timer runs while the level has unsaved changes. Setting the interval starts the wait again.
     private void ApplySettings()
@@ -106,10 +95,10 @@ internal sealed class LevelAutoSave : IDisposable
         int seconds = _settings.Get(GeneralSettings.AutoSaveIntervalSeconds);
 
         _timer.Interval = seconds > 0 ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromMilliseconds(int.MaxValue);
-        _timer.IsEnabled = _settings.Get(GeneralSettings.AutoSaveEnabled) && _document is { HasUnsavedChanges: true };
+        _timer.IsEnabled = _settings.Get(GeneralSettings.AutoSaveEnabled) && LevelHasUnsavedChanges;
     }
 
-    // Starts the timer, when the settings ask for backups, after a change of the level; a timer that runs keeps its wait.
+    // Starts the timer, when the settings ask for backups, after the level got unsaved changes; a timer that runs keeps its wait.
     private void LevelChanged()
         => _timer.IsEnabled = _settings.Get(GeneralSettings.AutoSaveEnabled);
 
@@ -121,7 +110,7 @@ internal sealed class LevelAutoSave : IDisposable
         // The values are read here, on the UI thread; the backup is written on a thread of its own.
         Level? level = _sessions.Current?.Level;
 
-        if (!_settings.Get(GeneralSettings.AutoSaveEnabled) || _document is not { HasUnsavedChanges: true } || level is null)
+        if (!_settings.Get(GeneralSettings.AutoSaveEnabled) || !LevelHasUnsavedChanges || level is null)
             return;
 
         AutoSaveOptions options = AutoSaveOptions.Read(_settings);
@@ -164,19 +153,5 @@ internal sealed class LevelAutoSave : IDisposable
             if (!_isDisposed)
                 _messenger.Send(message);
         });
-    }
-
-    private sealed class Attachment(LevelAutoSave owner, IEditorChanges editor) : IDisposable
-    {
-        private bool _isDisposed;
-
-        public void Dispose()
-        {
-            if (_isDisposed)
-                return;
-
-            _isDisposed = true;
-            owner.Detach(editor);
-        }
     }
 }

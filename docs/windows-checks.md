@@ -828,3 +828,23 @@ DarkUI.WPF.Tests `TokenConsumersTests`; TombIDE.Core.Tests `AgentRelayStartupTes
 `NewProjectViewTests`; TombIDE.ScriptingStudio.Tests `MenuAccessKeyTests`, `StepOrderTests`, `FlushGuardTests`,
 `CoreCommandsTests`, `StatusBarTests`; TombLib.Data.Tests `PngWriterGoldenTests` and `TombLibDataReferenceTests`;
 TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
+
+## Change notices of the level as messages (P35-J2)
+- NOTES-P35-J2.md, "Check on Windows": run `EditorForwardingTests` (3 new methods, written on Linux and never run:
+  `AChangeNoticeThroughTheEditorReachesTheServicesOfTheSessionBeforeTheLegacySubscribers_...`,
+  `AChangeAnnouncedOnTheDocumentReachesTheLegacySubscribers_...`, `AChangeOfAGroupThroughTheEditorAnnouncesEachOfItsObjects`;
+  and the changed `LevelSettingsAppliedThroughTheEditor_...` and `AReloadedFileOfTheLevel...`). Run
+  `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and
+  `UndoRoundTripThroughTheHostTests` without regenerating: no golden may change, in particular the place of
+  `HasUnsavedChangesChangedEvent True` before the first change notice, and `SelectedObjectChangedEvent` between it and
+  `ObjectChangedEvent Remove` (`SplitSectorObjectOnSelection*`). A difference is a bug of this change: report it, do
+  not regenerate. Run `Undo/*`, `RoomStructureUndo/*`, `Composition/*`, `Surfaces/*` (`CommandStateRelayTests`),
+  `FileWatching/*`, `BatchBuild/*`, `Agent/*` and `Undo/DeletionNoticeTests` (its search window part).
+- By hand: edit a saved level (move an object, raise a sector, retexture a face, add and delete a room, change a room
+  property, add a wad in the level settings): the title bar shows the asterisk at the first edit, the 3D view, the
+  room list, the trigger list and the search window (scope "All objects") follow each edit. Select an object and
+  delete it: the selection and its bookmark go. With the statistics bar shown, the counts follow the same edits. With
+  "Reload resources automatically when changed" on, add a texture in the level settings and change its file on disk:
+  it is loaded again. Autosave on with a short interval: a saved level writes no backup; after an edit the backup
+  comes one interval later; save, wait, edit again: backups come again; toggle the autosave switch off and on while
+  the level has unsaved changes: backups resume.
