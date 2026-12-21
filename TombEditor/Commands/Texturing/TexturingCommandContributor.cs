@@ -12,7 +12,7 @@ namespace TombEditor.Commands.Texturing;
 /// <summary>
 /// The Texturing command group: every legacy command of the type Textures but the three of the portal opacity, each declared under its legacy id, and the cores <c>textures.*</c> and
 /// <c>animatedSets.*</c> for an agent (<see cref="ITexturingServices"/>). Two Queries answer pictures of texture tiles, cut from the texture images without the renderer, so an agent that
-/// can see tells the textures apart by what they show; the Actions texture faces by rule or by list, clear them, copy texturing between rooms, load and remove level textures, add,
+/// can see tells the textures apart by what they show, and one reads the footstep sounds and bump levels of texture squares; the Actions texture faces by rule or by list, clear them, copy texturing between rooms, load and remove level textures, add,
 /// change and remove animated texture sets and set the footstep sounds and bump levels of texture squares.
 /// </summary>
 /// <remarks>
@@ -54,6 +54,7 @@ public sealed class TexturingCommandContributor(
     {
         yield return Query<TexturePreviewArguments, TexturePreviewResult>(TexturingCommandIds.Preview, "Texturing.Preview", (arguments, context) => Attach(services.Preview(arguments), context));
         yield return Query<TextureSheetArguments, TextureSheetResult>(TexturingCommandIds.Sheet, "Texturing.Sheet", (arguments, context) => Attach(services.Sheet(arguments), context));
+        yield return Query<GetTileMapsArguments, TileMapsResult>(TexturingCommandIds.GetTileMaps, "Texturing.GetTileMaps", services.GetTileMaps);
 
         yield return Core<ApplyTextureArguments, TexturingResult>(TexturingCommandIds.Apply, "Texturing.Apply", services.Apply);
         yield return Core<ApplyFaceTexturesArguments, TexturingResult>(TexturingCommandIds.ApplyFaces, "Texturing.ApplyFaces", services.ApplyFaces);

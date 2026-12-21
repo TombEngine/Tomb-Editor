@@ -28,6 +28,7 @@ public class TexturingCommandTests
     [
         new(TexturingCommandIds.Preview, CommandKind.Query, "Texturing.Preview"),
         new(TexturingCommandIds.Sheet, CommandKind.Query, "Texturing.Sheet"),
+        new(TexturingCommandIds.GetTileMaps, CommandKind.Query, "Texturing.GetTileMaps"),
         new(TexturingCommandIds.Apply, CommandKind.Action, "Texturing.Apply"),
         new(TexturingCommandIds.ApplyFaces, CommandKind.Action, "Texturing.ApplyFaces"),
         new(TexturingCommandIds.Clear, CommandKind.Action, "Texturing.Clear"),
@@ -223,6 +224,24 @@ public class TexturingCommandTests
             Assert.AreEqual(TextureFootStep.Type.Wood, editor.Level.Settings.Textures[0].GetFootStepSound(3, 0), "A square outside the area keeps its sound.");
             Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "One step of the level settings.");
 
+            CommandRunResult read = HostRuns.Run(editor, TexturingCommandIds.GetTileMaps, "{\"texture\": 0, \"area\": {\"x0\": 64, \"y0\": 0, \"x1\": 256, \"y1\": 128}}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, read.Outcome, read.Message);
+
+            TileMapsResult maps = read.ReadValue<TileMapsResult>()!;
+
+            Assert.AreEqual((3, 2), (maps.Columns, maps.Rows));
+            Assert.AreEqual(TextureFootStep.Type.Grass, maps.Sounds![1][0], "Square (1, 1) is row 1, entry 0 of an area that starts at column 1.");
+            Assert.AreEqual(TextureFootStep.Type.Wood, maps.Sounds[0][2], "Square (3, 0) keeps its sound, and the query reads it.");
+            Assert.AreEqual(BumpMappingLevel.None, maps.BumpLevels![0][0]);
+            Assert.AreEqual(footstep.Fingerprint, maps.Fingerprint);
+            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The query makes no step.");
+
+            CommandRunResult count = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"count\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, count.Outcome, "count ends the enumeration and is no sound: " + count.Message);
+            StringAssert.Contains(count.Message, "custom8");
+
             editor.UndoManager.Undo();
 
             Assert.AreEqual(TextureFootStep.Type.Stone, editor.Level.Settings.Textures[0].GetFootStepSound(1, 1), "The undo puts the sounds back.");
@@ -249,6 +268,7 @@ public class TexturingCommandTests
             CommandRunResult custom = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"none\"}", asAgent: true);
 
             Assert.AreEqual(CommandRunOutcome.Unavailable, custom.Outcome, custom.Message);
+            Assert.IsNull(HostRuns.Run(editor, TexturingCommandIds.GetTileMaps, "{\"texture\": 0}", asAgent: true).ReadValue<TileMapsResult>()!.BumpLevels, "A custom bump file takes the place of the levels.");
             editor.Level.Settings.Textures[0].BumpPath = null;
 
             editor.Level.Settings.GameVersion = TRVersion.Game.TR4;

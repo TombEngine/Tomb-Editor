@@ -135,6 +135,7 @@ public class TombEditorAgentRulesTests
         PathfindingCommandIds.Reach,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
+        TexturingCommandIds.GetTileMaps,
         TexturingAssistantCommandIds.Tiles,
         TexturingAssistantCommandIds.Check,
         PlaceablesCommandIds.List,

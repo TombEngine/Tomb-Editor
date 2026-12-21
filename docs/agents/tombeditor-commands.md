@@ -107,6 +107,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`pathfinding.reach`](#pathfindingreach) | Query | runs | Check enemy reach |
 | [`textures.preview`](#texturespreview) | Query | runs | Preview texture tile |
 | [`textures.sheet`](#texturessheet) | Query | runs | Texture contact sheet |
+| [`textures.get-tile-maps`](#texturesget-tile-maps) | Query | runs | Get footstep sounds and bump levels of texture |
 | [`textures.apply`](#texturesapply) | Action | runs | Apply texture to faces |
 | [`textures.apply-faces`](#texturesapply-faces) | Action | runs | Apply texture to listed faces |
 | [`textures.clear`](#texturesclear) | Action | runs | Clear face textures |
@@ -3505,7 +3506,7 @@ Reads one object in full, named by room, index and fingerprint from objects.list
 
 **Read Lua properties**. Query: it reads and never asks.
 
-Reads the Lua properties of a moveable or a static mesh (Tomb Engine and TRX), named by room, index and fingerprint from objects.list or by script id or Lua name, as the item properties panel lists them: for each property of the catalog of its object its name, display name, type, the form of a value, the value and the default (the value of the wad, or of the catalog), whether it is set on the object, its range, the entries of an enumeration, whether a color has alpha, its category and description, and whether a nonzero OCB overrides it. The answer has the fingerprint of the object. Changes nothing.
+Reads the Lua properties of a moveable or a static mesh (Tomb Engine and TRX), named by room, index and fingerprint from objects.list or by script id or Lua name, as the item properties panel lists them: for each property of the catalog of its object its name, display name, type, the form of a value, the value and the default (the value of the wad, or of the catalog), whether it is set on the object, its range, the entries of an enumeration, whether a color has alpha, its category and description, and whether a nonzero OCB overrides it. The answer has the fingerprint of the object list of its room, as objects.list gives it. Changes nothing.
 
 **Arguments**
 
@@ -4770,6 +4771,40 @@ Shows the tiles of a level texture as a contact sheet: a PNG picture attached to
 | `image` | string | The name of the PNG picture attached to this answer: the tiles in the layout they have in the texture, each with its index written above it in white on dark gray. Transparent pixels are drawn over a gray checkerboard. |
 | `fingerprint` | string | The fingerprint that textures.list answers now, for the texture indexes this answer was read with; pass it to textures.remove or an animatedSets command, which refuse when the textures changed since. |
 
+### `textures.get-tile-maps`
+
+**Get footstep sounds and bump levels of texture**. Query: it reads and never asks.
+
+Reads the footstep sounds and the bump mapping levels of the squares of 64 pixels of a level texture, as the Texture sounds and Bump maps windows show them: the whole texture, or an area on the grid of 64 pixels, at most 1024 squares per call. Answers one list per row of squares from the top with the value of each square from the left, the size of the grid and the fingerprint of textures.list. The sounds are null in TR1 and TR2 levels; the bump levels are null in levels without bump maps (all but TR4, TRNG and Tomb Engine) and for a texture with a custom bump map file, whose path it answers. Changes nothing.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `texture` | integer | yes |  | The index of the level texture, as textures.list gives it. |
+| `area` | object or null | no |  | The area of the texture to read, in pixels: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges. It must lie on the grid of squares of 64 pixels (edges that are multiples of 64 or the right and bottom edges of the texture) and hold at most 1024 squares. The whole texture when left out. |
+| `area.x0` | number | yes |  | The left edge, in pixels of the texture. |
+| `area.y0` | number | yes |  | The top edge, in pixels of the texture. |
+| `area.x1` | number | yes |  | The right edge, in pixels of the texture. |
+| `area.y1` | number | yes |  | The bottom edge, in pixels of the texture. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `texture` | integer | The index of the level texture. |
+| `area` | object | The area in pixels of the texture that was read. |
+| `area.x0` | number | The left edge, in pixels of the texture. |
+| `area.y0` | number | The top edge, in pixels of the texture. |
+| `area.x1` | number | The right edge, in pixels of the texture. |
+| `area.y1` | number | The bottom edge, in pixels of the texture. |
+| `columns` | integer | The number of squares of 64 pixels across the area. |
+| `rows` | integer | The number of squares of 64 pixels down the area. |
+| `sounds` | array of (array of (one of: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1, custom2, custom3, custom4, custom5, custom6, custom7, custom8, count)) or null | The footstep sounds of the squares: one list per row of squares from the top, each with the sound of each square from the left, so row r, entry c is the square whose top left corner is at pixel (x0 + 64c, y0 + 64r) of the area. Null in TR1 and TR2 levels, which have no footstep sounds. |
+| `bumpLevels` | array of (array of (one of: none, level1, level2, level3)) or null | The bump mapping levels of the squares, laid out as sounds. Null when the level has no bump maps (only TR4, TRNG and Tomb Engine levels have them) and when the texture uses a custom bump map file (bumpFile) instead of levels. |
+| `bumpFile` | string or null | The full path of the custom bump map file of the texture, which takes the place of the bump levels, or null when it has none. |
+| `fingerprint` | string | The fingerprint that textures.list answers now. |
+
 ### `textures.apply`
 
 **Apply texture to faces**. Action, recommended: Auto runs it without asking.
@@ -5076,7 +5111,7 @@ Gives the squares of 64 pixels of an area of a level texture (a tile or a rectan
 | `area.area.y0` | number | yes |  | The top edge, in pixels of the texture. |
 | `area.area.x1` | number | yes |  | The right edge, in pixels of the texture. |
 | `area.area.y1` | number | yes |  | The bottom edge, in pixels of the texture. |
-| `sound` | one of: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1, custom2, custom3, custom4, custom5, custom6, custom7, custom8, count | yes |  | The footstep sound: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1 or custom2, and custom3 to custom8 in Tomb Engine only, as the Texture sounds window lists them. TR1 and TR2 levels have no footstep sounds and are refused. |
+| `sound` | one of: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1, custom2, custom3, custom4, custom5, custom6, custom7, custom8, count | yes |  | The footstep sound: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1 or custom2, and custom3 to custom8 in Tomb Engine only, as the Texture sounds window lists them. The last value, count, is not a sound and is refused. TR1 and TR2 levels have no footstep sounds and are refused. |
 
 **Answer**
 

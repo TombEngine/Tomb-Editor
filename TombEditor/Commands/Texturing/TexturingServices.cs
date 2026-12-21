@@ -51,6 +51,9 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     /// <summary>The most times that a frame is repeated.</summary>
     public const int MaxRepeat = 255;
 
+    /// <summary>The most squares of 64 pixels that <c>textures.get-tile-maps</c> reads, those of a texture of 2048 by 2048 pixels.</summary>
+    public const int MaxReadSquares = 1024;
+
     private const int MaxSheetCell = 128;
 
     private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
@@ -443,6 +446,42 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     /// <inheritdoc />
+    public TileMapsResult GetTileMaps(GetTileMapsArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+        TRVersion.Game version = settings.GameVersion;
+        LevelTexture texture = TextureLookup.GetLoaded(settings, arguments.Texture);
+        var region = new TextureRegion(arguments.Texture, Area: arguments.Area ?? new TextureRect(0, 0, texture.Image.Width, texture.Image.Height));
+        (_, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, region, LevelTexture.FootStepSoundGranularity, static loaded => (loaded.FootStepSoundWidth, loaded.FootStepSoundHeight));
+        int squares = CountOf(tiles);
+
+        if (squares > MaxReadSquares)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area holds {squares} squares of 64 pixels, more than the {MaxReadSquares} that one answer reads: give an area of texture {arguments.Texture} with fewer squares and read the rest in a second call.");
+        }
+
+        string? bumpFile = string.IsNullOrEmpty(texture.BumpPath) ? null : settings.MakeAbsolute(texture.BumpPath);
+        IReadOnlyList<IReadOnlyList<BumpMappingLevel>>? bumpLevels = null;
+
+        if (TextureTileMaps.HasBumpMaps(version) && bumpFile is null)
+        {
+            (_, _, TextureTileRange bumpTiles) = GetTileArea(settings, region, LevelTexture.BumpMappingGranularity, static loaded => (loaded.BumpMappingWidth, loaded.BumpMappingHeight));
+            bumpLevels = TextureTileMaps.GetBumpMappingLevels(texture, bumpTiles);
+        }
+
+        return new TileMapsResult(
+            arguments.Texture,
+            ToRect(pixels),
+            tiles.XMax - tiles.XMin,
+            tiles.YMax - tiles.YMin,
+            TextureTileMaps.HasFootStepSounds(version) ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
+            bumpLevels,
+            bumpFile,
+            levelInfo.ListTextures().Fingerprint);
+    }
+
+    /// <inheritdoc />
     public SetFootstepResult SetFootstep(SetFootstepArguments arguments)
     {
         LevelSettings settings = Level.Settings;
@@ -451,10 +490,17 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (!TextureTileMaps.HasFootStepSounds(version))
             throw new CommandRefusedException($"{version} levels have no footstep sounds of textures; they start with TR3.", PopupType.Info);
 
+        // The schema lists count, the end of the enumeration, among the sounds; it is no sound in any version.
+        if (!TextureTileMaps.FootStepSounds(TRVersion.Game.TombEngine).Contains(arguments.Sound))
+        {
+            throw new CommandInvalidArgumentsException(
+                $"{EnumNames.Of(arguments.Sound)} is not a footstep sound; {version} levels have {string.Join(", ", TextureTileMaps.FootStepSounds(version).Select(EnumNames.Of))}.");
+        }
+
         if (!TextureTileMaps.FootStepSounds(version).Contains(arguments.Sound))
         {
             throw new CommandRefusedException(
-                $"The footstep sound {arguments.Sound} is for Tomb Engine levels only; {version} levels have the sounds up to {TextureFootStep.Type.Custom2}.", PopupType.Info);
+                $"The footstep sound {EnumNames.Of(arguments.Sound)} is for Tomb Engine levels only; {version} levels have the sounds up to {EnumNames.Of(TextureFootStep.Type.Custom2)}.", PopupType.Info);
         }
 
         (int index, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, arguments.Area, LevelTexture.FootStepSoundGranularity, static texture => (texture.FootStepSoundWidth, texture.FootStepSoundHeight));

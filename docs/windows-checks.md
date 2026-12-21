@@ -541,7 +541,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 ## Agent command gaps of Tomb Editor, second pass
 - AG-GAPS-2 (NOTES-AG-GAPS-2.md, "Check on Windows"): ghost block corners, TEN portal reflections and TRNG static
   flags by name in `objects.edit`; `rooms.resize`; `objects.get-lua-properties` and `objects.set-lua-properties`;
-  `textures.set-footstep` and `textures.set-bump`.
+  `textures.set-footstep`, `textures.set-bump` and `textures.get-tile-maps`.
 - Run the new tests `TheCornersOfAGhostBlockAndTheReflectionsOfAPortalAreEditedAndReadBack`,
   `TheTrngFlagsOfAStaticMeshAreSetByName_AndTheScaleTakesTheBitsOfTheStandardFlags`,
   `TheLuaPropertiesOfAMoveableAreSetAsTheirTypesTakeThem_ReadBack_AndUndoneInOneStep` and
@@ -555,8 +555,10 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Texture sounds and Bump maps windows: Assign on a selection, the custom sounds offered per version (Custom3 to
   Custom8 only in TEN), the bump window disabled for a texture with a custom bump file, as before (the loops moved to
   `TextureTileMaps`). The windows still change the squares without an undo step.
-- Item properties panel: the properties of a TEN enemy (HitPoints) and of a TRX object list, edit and reset as before
-  (the catalog lookup moved to `ItemLuaProperties`).
+- Item properties panel, the Lua properties of the material editor and of WadTool: the properties of a TEN enemy
+  (HitPoints) and of a TRX object list, edit, reset and save as before (the catalog lookup moved to
+  `ItemLuaProperties`; the default chain and the rule that a value equal to its default is not stored moved to
+  `LuaPropertyDefinition.GetEffectiveDefault` and `LuaPropertyContainer.SetUnlessDefault`, which the grid calls).
 - By hand through an agent: `objects.edit` with `reflectLara: false` on a TEN mirror portal, then one Ctrl+Z restores
   the mirror and the reflections; `rooms.resize` grows a room west and the sector selection follows; `textures.set-footstep`
   on a tile, then the texture panel shows the sound, and one Ctrl+Z (a level settings step) restores it.

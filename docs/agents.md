@@ -179,7 +179,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   window, its rules shared through `RoomResize` of TombLib.Data); `objects.get-lua-properties` and
   `objects.set-lua-properties` (the item properties panel, with the property catalog and its value types);
   `textures.set-footstep` and `textures.set-bump` (the Texture sounds and Bump maps windows, as undo steps of the level
-  settings). Node-by-node editing of event sets stays out. `NOTES-AG-GAPS-2.md` has what is left.
+  settings), read back by `textures.get-tile-maps`. Node-by-node editing of event sets stays out. `NOTES-AG-GAPS-2.md` has what is left.
 
 ### Helpers that make an agent good at levels
 

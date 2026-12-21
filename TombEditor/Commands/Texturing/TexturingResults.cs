@@ -100,6 +100,24 @@ public sealed record RoomFaceCount(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The number of faces that changed in it.")] int Faces);
 
+/// <summary>What <c>textures.get-tile-maps</c> answers.</summary>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Area">The area in pixels.</param>
+/// <param name="Columns">The squares across the area.</param>
+/// <param name="Rows">The squares down the area.</param>
+/// <param name="Sounds">The footstep sounds, row by row, or <see langword="null"/> when the version has none.</param>
+/// <param name="BumpLevels">The bump mapping levels, row by row, or <see langword="null"/> when the version or the texture has none.</param>
+/// <param name="BumpFile">The custom bump map file of the texture, or <see langword="null"/>.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record TileMapsResult(
+    [property: Description("The index of the level texture.")] int Texture,
+    [property: Description("The area in pixels of the texture that was read.")] TextureRect Area,
+    [property: Description("The number of squares of 64 pixels across the area.")] int Columns,
+    [property: Description("The number of squares of 64 pixels down the area.")] int Rows,
+    [property: Description("The footstep sounds of the squares: one list per row of squares from the top, each with the sound of each square from the left, so row r, entry c is the square whose top left corner is at pixel (x0 + 64c, y0 + 64r) of the area. Null in TR1 and TR2 levels, which have no footstep sounds.")] IReadOnlyList<IReadOnlyList<TextureFootStep.Type>>? Sounds,
+    [property: Description("The bump mapping levels of the squares, laid out as sounds. Null when the level has no bump maps (only TR4, TRNG and Tomb Engine levels have them) and when the texture uses a custom bump map file (bumpFile) instead of levels.")] IReadOnlyList<IReadOnlyList<BumpMappingLevel>>? BumpLevels,
+    [property: Description("The full path of the custom bump map file of the texture, which takes the place of the bump levels, or null when it has none.")] string? BumpFile,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
 
 /// <summary>What <c>textures.set-footstep</c> answers.</summary>
 /// <param name="Texture">The index of the level texture.</param>
