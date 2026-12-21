@@ -37,6 +37,7 @@ public class PanelRenderingMesh : RenderingPanel
 
             ResetMeshInteraction();
             _viewport?.Objects.InvalidateAll();
+            _displayedGizmoCenter = null;
             _mesh = value;
             _previewMesh = _mesh is null ? null : _mesh.Clone();
             InitializeVertexBuffer();
@@ -279,6 +280,7 @@ public class PanelRenderingMesh : RenderingPanel
 
     // Gizmo
     private GizmoMeshEditor _gizmo;
+    private Vector3? _displayedGizmoCenter;
     private WadViewportRenderer? _viewport;
     private bool _vertexColorsDirty;
     private float _vertexRadius;
@@ -382,7 +384,9 @@ public class PanelRenderingMesh : RenderingPanel
             viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _tool.Configuration.Rendering3D_FontName, _tool.Configuration.Rendering3D_FontSize, _tool.Configuration.Rendering3D_FontIsBold);
-        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, sphere && DrawExtraInfo ? _gizmo : null);
+        var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
+        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
+        _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
     }
 
     private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces)
@@ -572,7 +576,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Left && EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
-            var result = _gizmo.DoPicking(_viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _));
+            var result = PickSphereGizmo(_viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _));
             if (result is not null)
             {
                 _gizmo.ActivateGizmo(result);
@@ -606,7 +610,7 @@ public class PanelRenderingMesh : RenderingPanel
         {
             var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
-            if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
+            if (_gizmo.GizmoUpdateHoverEffect(PickSphereGizmo(ray)))
                 Invalidate();
 
             if (_gizmo.MouseMoved(viewProjection, ray))
@@ -620,6 +624,14 @@ public class PanelRenderingMesh : RenderingPanel
     {
         ResetMeshInteraction();
         Invalidate();
+    }
+
+    private PickingResultGizmo? PickSphereGizmo(Ray ray)
+    {
+        if (_displayedGizmoCenter is not { } center)
+            return null;
+
+        return _gizmo.PickAtDisplayedPosition(ray, Mesh.BoundingSphere.Center, center);
     }
 
     internal void UpdateBoundingSphere(BoundingSphere sphere)

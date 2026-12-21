@@ -82,6 +82,68 @@ public sealed class PanelRenderingMeshTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void SphereDragStartsAtTheDisplayedHandleAndUndoesToTheLatestValues()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingMesh();
+            panel.InitializeRendering(scope.Tool);
+            panel.Mesh = new WadMesh
+            {
+                VertexPositions = [Vector3.Zero, Vector3.One],
+                BoundingSphere = new BoundingSphere(Vector3.Zero, 32.0f)
+            };
+            panel.EditingMode = MeshEditingMode.Sphere;
+            panel.DrawExtraInfo = true;
+            panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+            var window = CreateWindow(panel);
+
+            try
+            {
+                window.Show();
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                var size = panel.ClientSize;
+                float tip = new SphereGizmo(scope.Tool.Configuration, panel).GetPublicState().Size * 1.13f;
+                var projected = Vector4.Transform(new Vector4(tip, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+                int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+                int row = (size.Height / 2) << 16;
+
+                void Drag()
+                {
+                    SendMessage(panel.Handle, 0x0201, 1, row | x);
+                    SendMessage(panel.Handle, 0x0200, 1, row | (x + 25));
+                    SendMessage(panel.Handle, 0x0202, 0, row | (x + 25));
+                }
+
+                var edited = new BoundingSphere(new Vector3(4096, 0, 0), 64.0f);
+                panel.Mesh.BoundingSphere = edited;
+                panel.Invalidate();
+                Drag();
+                Assert.AreNotEqual(edited.Center, panel.Mesh.BoundingSphere.Center);
+                Assert.AreEqual(edited.Radius, panel.Mesh.BoundingSphere.Radius);
+
+                scope.Tool.UndoManager.Undo();
+                Assert.AreEqual(edited, panel.Mesh.BoundingSphere);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Drag();
+                Assert.AreEqual(edited, panel.Mesh.BoundingSphere);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FacePickingUsesTheVisibleCameraUntilTheNextDraw()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
@@ -108,15 +170,7 @@ public sealed class PanelRenderingMeshTests
             };
             panel.EditingMode = MeshEditingMode.FaceAttributes;
             panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
-            var window = new Window
-            {
-                Content = panel,
-                Width = 400,
-                Height = 400,
-                Left = -10000,
-                ShowActivated = false,
-                ShowInTaskbar = false
-            };
+            var window = CreateWindow(panel);
 
             try
             {
@@ -148,6 +202,16 @@ public sealed class PanelRenderingMeshTests
             }
         });
     }
+
+    private static Window CreateWindow(PanelRenderingMesh panel) => new()
+    {
+        Content = panel,
+        Width = 400,
+        Height = 400,
+        Left = -10000,
+        ShowActivated = false,
+        ShowInTaskbar = false
+    };
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
