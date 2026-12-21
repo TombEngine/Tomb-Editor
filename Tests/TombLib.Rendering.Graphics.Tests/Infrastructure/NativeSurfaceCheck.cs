@@ -29,17 +29,32 @@ internal static class NativeSurfaceCheck
                 frames++;
             }
 
-            surface.Draw(Vector4.UnitX, Draw);
-            Assert.AreEqual(1, frames);
+            void PresentFrames()
+            {
+                // Reuse swapchain images and their presentation semaphores across frames.
+                for (int i = 0; i < 6; i++)
+                {
+                    int previous = frames;
+                    Assert.IsTrue(surface.Draw(i % 2 == 0 ? Vector4.UnitX : Vector4.UnitY, Draw));
+                    Assert.AreEqual(previous + 1, frames);
+                }
+            }
 
+            PresentFrames();
+            int beforeMinimize = frames;
             surface.Resize(0, 0);
-            surface.Draw(Vector4.Zero, Draw);
-            Assert.AreEqual(1, frames);
+            Assert.IsFalse(surface.Draw(Vector4.Zero, Draw));
+            Assert.AreEqual(beforeMinimize, frames);
 
+            int beforeResize = device.SwapchainCreationCount;
             resize(192, 128);
             surface.Resize(192, 128);
-            surface.Draw(Vector4.UnitY, Draw);
-            Assert.AreEqual(2, frames);
+            PresentFrames();
+            Assert.IsTrue(device.SwapchainCreationCount > beforeResize);
+
+            resize(128, 96);
+            surface.Resize(128, 96);
+            PresentFrames();
         }
 
         Assert.AreEqual(0, device.ValidationErrorCount);
