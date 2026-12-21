@@ -57,6 +57,14 @@ public sealed class SectorServices : ISectorServices
         _selectResults = selectResults;
     }
 
+    /// <summary>
+    /// Creates the cores over an editor for the legacy commands, which have no container: they reset the selection as the commands of the menu and the keys do.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <returns>The cores.</returns>
+    public static SectorServices For(Editor editor)
+        => new(new EditorAccessor(() => editor), selectResults: true);
+
     private Level Level
         => _editor.Current.Level;
 
