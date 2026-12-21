@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Windowing;
+using System;
 using Point = System.Drawing.Point;
 
 namespace TombLib.WPF;
@@ -36,5 +37,27 @@ public static class RememberedWindowPosition
         (int originX, int originY) = owner is { } frame ? (frame.X, frame.Y) : (0, 0);
 
         return window with { X = originX + remembered.X, Y = originY + remembered.Y };
+    }
+
+    /// <summary>Moves a window to the position remembered for it, and moves it again when the move changed its display scale.</summary>
+    /// <remarks>
+    /// A window that the move takes onto a monitor of another scale gets the size it has there from the window system, but it was
+    /// fitted with its size on the monitor it came from: on a monitor of a lower scale that size is too tall and pushes the window up,
+    /// on one of a higher scale it is too short to keep the window in the work area. So it is fitted again with its size on the
+    /// monitor it opens on.
+    /// </remarks>
+    /// <param name="remembered">The position that <see cref="Remember"/> returned.</param>
+    /// <param name="owner">The frame of the owner on screen, or <see langword="null"/> when the window has no visible owner.</param>
+    /// <param name="readBounds">Reads the bounds of the window now.</param>
+    /// <param name="readScale">Reads the display scale of the window now.</param>
+    /// <param name="fit">Fits the given bounds to the monitors and moves the window there.</param>
+    public static void Place(Point remembered, WindowBounds? owner, Func<WindowBounds> readBounds, Func<double> readScale, Action<WindowBounds> fit)
+    {
+        double scale = readScale();
+
+        fit(Restore(remembered, readBounds(), owner));
+
+        if (readScale() != scale)
+            fit(Restore(remembered, readBounds(), owner));
     }
 }

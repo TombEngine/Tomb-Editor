@@ -18,6 +18,7 @@ public class RememberedWindowPositionTests
     private static readonly ScreenDescriptor PrimaryAt100 = new(new WindowBounds(0, 0, 1920, 1032), IsPrimary: true);
     private static readonly ScreenDescriptor LeftAt125 = new(new WindowBounds(-1920, 0, 1920, 1020));
     private static readonly ScreenDescriptor[] ScaledScreens = [PrimaryAt100, LeftAt125];
+    private static readonly double[] ScaledScreenScales = [1.0, 1.25];
 
     [TestMethod]
     public void ADialogClosedByAnInstanceOnOneMonitor_OpensBesideTheOwnerOfAnInstanceOnTheOtherMonitor()
@@ -64,26 +65,35 @@ public class RememberedWindowPositionTests
         WindowBounds movedOwner = owner with { Y = owner.Y + ownerMovedDown };
         var madeAt125 = new WindowBounds(0, 0, 1250, 875);
 
-        WindowFitPlan plan = OpenOnAnotherScale(remembered, madeAt125, movedOwner, 100.0 / 125.0);
+        WindowFitPlan plan = OpenOnAnotherScale(remembered, madeAt125, movedOwner);
 
         Assert.AreEqual(Array.IndexOf(ScaledScreens, PrimaryAt100), plan.ScreenIndex);
         Assert.AreEqual(new WindowBounds(300, expectedTop, 1000, 700), plan.Bounds, "The dialog keeps its offset from the owner, as it fits there with its size on that monitor.");
         Assert.AreEqual(1032 - 875, Fit(RememberedWindowPosition.Restore(remembered, madeAt125, movedOwner), ScaledScreens).Bounds.Y,
-            "With its size at the scale of the owner the dialog would be pushed up, which is why it is fitted again.");
+            "With its size at the scale of the owner the dialog would be pushed up, which is why Place fits it again.");
     }
 
     // As WindowConfiguration opens the window: at the remembered position, then fitted to the monitors by the toolkit.
     private static WindowFitPlan Open(System.Drawing.Point remembered, WindowBounds window, WindowBounds? owner)
         => Fit(RememberedWindowPosition.Restore(remembered, window, owner), Screens);
 
-    // As WindowConfiguration opens a window that lands on a monitor of another scale: fitted with its size on the monitor where it was made, resized by the window system for the scale
-    // of the monitor it lands on (its top-left corner stays), then fitted again from the remembered position with that size.
-    private static WindowFitPlan OpenOnAnotherScale(System.Drawing.Point remembered, WindowBounds window, WindowBounds owner, double scaleRatio)
+    // Places a window made at the scale of its owner with the code of WindowConfiguration, while the window system resizes it for the scale of the monitor a move lands it on (its
+    // top-left corner stays), and answers where the window ends.
+    private static WindowFitPlan OpenOnAnotherScale(System.Drawing.Point remembered, WindowBounds window, WindowBounds owner)
     {
-        WindowBounds landed = Fit(RememberedWindowPosition.Restore(remembered, window, owner), ScaledScreens).Bounds;
-        WindowBounds resized = landed with { Width = (int)Math.Round(landed.Width * scaleRatio), Height = (int)Math.Round(landed.Height * scaleRatio) };
+        double scale = ScaledScreenScales[Array.IndexOf(ScaledScreens, LeftAt125)];
+        WindowBounds bounds = window;
+        WindowFitPlan? last = null;
 
-        return Fit(RememberedWindowPosition.Restore(remembered, resized, owner), ScaledScreens);
+        RememberedWindowPosition.Place(remembered, owner, () => bounds, () => scale, wanted =>
+        {
+            last = Fit(wanted, ScaledScreens);
+            double landedScale = ScaledScreenScales[last.ScreenIndex];
+            bounds = last.Bounds with { Width = (int)Math.Round(last.Bounds.Width * landedScale / scale), Height = (int)Math.Round(last.Bounds.Height * landedScale / scale) };
+            scale = landedScale;
+        });
+
+        return last! with { Bounds = bounds };
     }
 
     private static WindowFitPlan Fit(WindowBounds bounds, IReadOnlyList<ScreenDescriptor> screens)

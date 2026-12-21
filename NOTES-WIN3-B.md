@@ -43,12 +43,12 @@ among them), so each cause was checked again in the code of the base.
    `editor.stepHeight` the range 1 to 1024 and removed the two tests on purpose, as a step height of zero can no
    longer be set (`NOTES-P35-H2.md`). The merge of P35-H2 with the geometry commands move (`e1f76f564`) brought them
    back with `Settings.SetAsync(StepHeight, 0)`, whose result nobody read: the write is refused (`Invalid`), the step
-   height stays 256 and the commands change the level. A zero cannot reach the commands any more: a write is refused,
-   and a zero hand-edited into the file is not read (the default is used, with a warning in the log). The tests now
-   pin that: `AStepHeightOfZeroIsRefused_SoTheRaiseCommandRaisesByTheStepHeightInForce_AsWithoutTheWrite` and
-   `AStepHeightOfZeroIsRefused_SoTheCommandsThatTakeTheStepHeightOfTheEditorRunAsWithoutTheWrite` check that the
-   write is refused, the step height in force stays, nothing throws, and each command does what it does without the
-   write (same level, same undo steps, same toasts; the random heights of the randomize are not compared). The
+   height stays 256 and the commands change the level. The two tests
+   (`ARaiseCommandWithAStepHeightOfZeroDoesNothing_NoStepAndNoToast` and
+   `TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException`) are
+   removed again, as P35-H2 intended, and their names leave the Linux baseline. A first version of this fix rewrote
+   them to check that the write is refused and the commands run as without it; review found that this only pinned the
+   minimum of the setting's range and restated the code, in twelve Windows-only editor runs, so it was dropped. The
    product's zero guards in `GeometryLegacyCommands` stay as they are.
 15. **Tests that read private fields that moved.**
    `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor` read the autosave timer of `Editor`
@@ -76,18 +76,25 @@ among them), so each cause was checked again in the code of the base.
    lower scale the system resizes it for that scale only after the move, so the fit pushed it up by the height it no
    longer has (1032 - 875 = 157 instead of 190). Fix: when the move changed the scale of the window, it is fitted
    again from the remembered position with its size on the monitor it opens on. The other way round (a higher scale)
-   the second fit keeps a window that grew in the work area. The toolkit's fit has no scale per monitor
-   (`ScreenDescriptor`), and the second fit needs nothing more than its existing API. Linux test:
-   `RememberedWindowPositionTests.ADialogKeptOnAMonitorOfALowerScaleThanItsOwner_...` reproduces the numbers of the
-   report (offset 2100,90, owner moved down 40 and 100: 190 and 250; the single fit gives 157).
+   the second fit keeps a window that grew in the work area. The step "fit, and fit again when the scale changed" is
+   `RememberedWindowPosition.Place` (TombLib.WPF, no WPF types), which takes the bounds reader, the scale reader and
+   the fit as functions; `WindowConfiguration.RestorePlacement` calls it with the window's. The toolkit's fit has no
+   scale per monitor (`ScreenDescriptor`), and the second fit needs nothing more than its existing API. Linux test:
+   `RememberedWindowPositionTests.ADialogKeptOnAMonitorOfALowerScaleThanItsOwner_...` runs `Place` against a modelled
+   window system that resizes the window for the scale of the monitor a fit lands it on, and reproduces the numbers
+   of the report (offset 2100,90, owner moved down 40 and 100: 190 and 250; the single fit gives 157). With the
+   second fit taken out of `Place` it fails with 157. What the test models (that Windows changes the window's scale
+   during the move and keeps its top-left corner) is checked by the two-monitor hand check below.
 
 ## Tests run on Linux
 
 - `TombLib.Tests`: `RememberedWindowPositionTests` (all pass, the new rows included) and `RepositoryHygieneTests`.
-- `TombEditor.Tests`: `ObjectDetailsResultTests` passes.
+- `TombEditor.Tests`: `ObjectDetailsResultTests` (both tests) passes.
+- Mutation checks after review: with `Sink` left out of `ObjectDetailsResult.Equals`, the guard test fails and names
+  it; with the second fit taken out of `RememberedWindowPosition.Place`, the item 22 test fails with 157.
 - `Tools/CloudSession/run-tests-linux.sh --new` on TombEditor.Tests, TombLib.Tests, DarkUI.WPF.Tests and
-  TombLib.Workbench.Tests: no failure outside the baseline. The two renamed step height tests need WPF; they replace
-  the old names in `Tools/CloudSession/linux-test-baseline.txt`.
+  TombLib.Workbench.Tests: no failure outside the baseline. The two removed step height tests leave
+  `Tools/CloudSession/linux-test-baseline.txt`.
 
 ## Check on Windows
 
@@ -95,8 +102,8 @@ Every other test of this lane starts WPF and runs on Windows only:
 
 - TombEditor.Tests: `CommandEffectsTests.TheCommandDoesWhatTheGoldenSays` (`NewLevel` row, golden unchanged, do not
   regenerate), `EditorForwardingTests` (the NewLevel order test), `TombEditorAgentRulesTests` (all, the three of
-  item 12 especially), `SurfaceParityTests` (the menu and toolbar walks), `SectorGroupTests` (the two step height
-  tests), `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
+  item 12 especially), `SurfaceParityTests` (the menu and toolbar walks),
+  `LegacyCommandContributorTests.DisposingTheContainerDoesNotDisposeTheEditor`,
   `SurfaceTriggerTests.AClickOnAnItemWhoseRuleChangedWithoutANoticeDoesNotRunTheCommand`,
   `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_...`,
   `ObjectsCommandTests.TheEditOfAnObjectIsReadBackByGet_...`.
@@ -121,5 +128,5 @@ Every other test of this lane starts WPF and runs on Windows only:
   existing API twice and needs nothing new. A cleaner shape: an optional scale on `ScreenDescriptor` (the pixels per
   DIP of the monitor, filled by `WindowsInterop.GetScreens`) and the scale of the window in `WindowFitRequest`, so the
   planner sizes and places the window for the monitor it lands on in one pass (and `FitToScreens` fills both).
-  `WindowConfiguration.RestorePlacement` would then drop its second fit. General purpose: any app that restores
+  `RememberedWindowPosition.Place` would then drop its second fit. General purpose: any app that restores
   windows on monitors of mixed scales meets it.
