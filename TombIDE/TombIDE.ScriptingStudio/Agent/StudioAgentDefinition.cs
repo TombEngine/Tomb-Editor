@@ -22,7 +22,8 @@ public static class StudioAgentDefinition
 	/// <summary>The text that tells an agent what the application cannot say through its tools: how positions are counted, how to change a document, and how to check it.</summary>
 	public const string Instructions =
 		"This is TombIDE, the script editor of Tomb Raider level projects. Lines and characters count from 0, in UTF-16 code units, as editor.getContext reports them. "
-		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Paths are relative to the script folder; files.list lists them. "
+		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Paths are relative to the script folder; files.list lists them "
+		+ "and files.read reads them, with the unsaved text of an open tab. "
 		+ "Change a document with editor.proposeChange when the user should review the change first, or write at once with editor.applyChange, files.write, files.create and "
 		+ "files.rename: each write is one undo step of the studio, so the user can take it back. After a write, call script.check and fix what it reports; build.start runs the "
 		+ "compiler of an engine that has one. Before writing a TombEngine level script, look the API up with api.search, api.list and api.read: they serve the Lua API of the "
@@ -48,6 +49,7 @@ public static class StudioAgentDefinition
 		AgentCommandIds.CreateFile,
 		AgentCommandIds.RenameFile,
 		AgentCommandIds.ListFiles,
+		AgentCommandIds.ReadFile,
 		AgentCommandIds.CheckScript,
 		AgentCommandIds.ListApi,
 		AgentCommandIds.ReadApi,

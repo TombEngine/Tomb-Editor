@@ -272,6 +272,37 @@ public class LevelListTests
 	}
 
 	[TestMethod]
+	public void AFileOfALevelIsFoundByItsNameInAnyCaseOrItsFullPath_ButNotOutsideItsFolder()
+	{
+		DirectoryInfo levels = Directory.CreateTempSubdirectory("LevelFilesFind");
+
+		try
+		{
+			string folder = Directory.CreateDirectory(Path.Combine(levels.FullName, "Salt Cellar")).FullName;
+			string other = Directory.CreateDirectory(Path.Combine(levels.FullName, "Moss Garden")).FullName;
+
+			File.WriteAllText(Path.Combine(folder, "Salt Cellar.prj2"), string.Empty);
+			File.WriteAllText(Path.Combine(folder, "Beta 2024-05-06 10-30.backup.prj2"), string.Empty);
+			File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes");
+			File.WriteAllText(Path.Combine(other, "Moss Garden.prj2"), string.Empty);
+
+			var level = new ProjectLevel("Salt Cellar", folder, null, IsListed: true, IsExternal: false);
+
+			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, " salt cellar.PRJ2 "));
+			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, Path.Combine(folder, "Salt Cellar.prj2")));
+			Assert.AreEqual("Beta 2024-05-06 10-30.backup.prj2", LevelFiles.Find(level, "beta 2024-05-06 10-30.backup.prj2"), "A backup is a file of the level too.");
+			Assert.IsNull(LevelFiles.Find(level, "Missing.prj2"));
+			Assert.IsNull(LevelFiles.Find(level, "Notes.txt"));
+			Assert.IsNull(LevelFiles.Find(level, Path.Combine("..", "Moss Garden", "Moss Garden.prj2")));
+			Assert.IsNull(LevelFiles.Find(level, Path.Combine(other, "Moss Garden.prj2")));
+		}
+		finally
+		{
+			levels.Delete(recursive: true);
+		}
+	}
+
+	[TestMethod]
 	public void TheLatestFileIsTheOneChangedLastAndNeverABackup()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();

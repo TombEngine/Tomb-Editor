@@ -46,6 +46,40 @@ internal sealed record ListFilesArguments(
 	[property: Description("Globs of the files to list, relative to the script folder, such as **/*.lua. Empty lists every file.")] string[]? Include = null,
 	[property: Description("The number of files to skip, for the next page of a list that said hasMore. 0 by default.")] int Offset = 0);
 
+/// <summary>The arguments of <c>files.read</c>.</summary>
+/// <param name="Path">The file.</param>
+/// <param name="StartLine">The first line to read.</param>
+/// <param name="MaxLines">The most lines to read.</param>
+internal sealed record ReadFileArguments(
+	[property: Description("The file to read: a path relative to the script folder, such as Levels/Moss_Garden.lua, or a full path inside it. Entries whose name starts with a dot are not read.")] string Path,
+	[property: Description("The first line to read, counted from 0. 0 by default; pass nextLine of the page before to read on.")] int StartLine = 0,
+	[property: Description("The most lines to read: 1 to 2000. 400 by default. A page ends earlier when its lines would be longer than 100000 characters.")] int MaxLines = AgentFileCommands.DefaultReadLines);
+
+/// <summary>The answer of <c>files.read</c>.</summary>
+/// <param name="Path">The path of the file.</param>
+/// <param name="Text">The lines of the page.</param>
+/// <param name="StartLine">The first line of the page.</param>
+/// <param name="LineCount">The number of lines of the page.</param>
+/// <param name="TotalLines">The number of lines of the whole text.</param>
+/// <param name="NextLine">The first line of the next page.</param>
+/// <param name="IsCut">Whether the one line of the page is cut.</param>
+/// <param name="IsOpen">Whether a tab shows the file.</param>
+/// <param name="IsUnsaved">Whether the text is unsaved text of the user.</param>
+/// <param name="Version">The version of the text in the editor.</param>
+/// <param name="Fingerprint">The fingerprint of the whole text.</param>
+internal sealed record ReadFileResult(
+	[property: Description("The path of the file, relative to the script folder.")] string Path,
+	[property: Description("The lines of the page, exactly as the text holds them: each line ends with its line terminator (LF or CRLF), except the last line of the text. Old text for editor.applyChange can be copied from it.")] string Text,
+	[property: Description("The first line of the page, counted from 0.")] int StartLine,
+	[property: Description("The number of lines of the page.")] int LineCount,
+	[property: Description("The number of lines of the whole text; an empty file has one empty line.")] int TotalLines,
+	[property: Description("The first line of the next page, or nothing when this page reaches the end of the text.")] int? NextLine,
+	[property: Description("Whether the page holds only the first 100000 characters of its one line, because that line alone is longer; the rest of the line is not read, and nextLine is the line after it.")] bool IsCut,
+	[property: Description("Whether a tab of the studio shows the file; then the text is the one of the tab.")] bool IsOpen,
+	[property: Description("Whether the text is unsaved typing of the user in the open tab, which the file on the disk does not hold yet. False when the text is the one of the disk.")] bool IsUnsaved,
+	[property: Description("The version of the text in the editor, or nothing when no tab shows the file. It goes up with every change of the text in the tab.")] long? Version,
+	[property: Description("A fingerprint of the whole text (16 hexadecimal digits), the same that files.write and editor.applyChange answer; it changes with any change of the text, so two reads tell whether the file changed between them.")] string Fingerprint);
+
 /// <summary>One region of a file that a write changed.</summary>
 /// <param name="Line">The first line of the region in the text before the write.</param>
 /// <param name="RemovedLines">The number of lines that the write removed there.</param>

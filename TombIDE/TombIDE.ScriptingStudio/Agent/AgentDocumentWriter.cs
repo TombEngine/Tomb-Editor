@@ -230,6 +230,59 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		await ApplyAsync(new WorkspaceEdit([new RenameFile(uri, DocumentUri.FromLocalPath(newFilePath))]), undoName, saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
 	}
 
+	/// <summary>
+	/// Reads the whole text of a file as the studio has it, without opening a tab or changing an editor: the text of its open document, the unsaved typing of the user included, or
+	/// else the file on the disk.
+	/// </summary>
+	/// <param name="filePath">The full path of the file, from <see cref="Resolve"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the read.</param>
+	/// <returns>The text and where it came from.</returns>
+	/// <exception cref="CommandUnavailableException">
+	/// The file is, or is in, an entry whose name starts with a dot, is missing, is longer than <see cref="MaxCharactersPerDocument"/> characters, or could not be read.
+	/// </exception>
+	public async Task<StudioFileText> ReadAsync(string filePath, CancellationToken cancellationToken)
+	{
+		if (IsHidden(filePath))
+			throw new CommandUnavailableException($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. Read the API stubs with api.list and api.read.");
+
+		DocumentUri uri = DocumentUri.FromLocalPath(filePath);
+		bool isOpen = documents.Layout.FindTab(uri) is not null;
+		bool isModified = isOpen && documents.IsModified(uri);
+
+		if (isOpen)
+		{
+			// The typing of the editors goes to the document first, so the text and its version are the ones that the user sees.
+			DocumentViewCoordinatorPublicationResult published = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
+
+			if (published.Snapshot is { } snapshot)
+				return new StudioFileText(snapshot.Content, IsOpen: true, documents.IsModified(uri), snapshot.Version);
+
+			if (isModified)
+				throw new CommandUnavailableException($"The unsaved text of {Relative(filePath)} could not be read. Try again.");
+		}
+
+		if (!File.Exists(filePath))
+			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list.");
+
+		try
+		{
+			// A character takes at most three bytes in UTF-8 (a pair of surrogates, two characters, takes four), so a longer file has too many characters without reading it.
+			if (new FileInfo(filePath).Length / 3 > MaxCharactersPerDocument)
+				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");
+
+			string text = await File.ReadAllTextAsync(filePath, cancellationToken).ConfigureAwait(true);
+
+			if (text.Length > MaxCharactersPerDocument)
+				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");
+
+			return new StudioFileText(text, isOpen, IsModified: false, Version: null);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new CommandUnavailableException($"{Relative(filePath)} could not be read: {exception.Message}", exception);
+		}
+	}
+
 	// The new text of a new file takes the terminators of the format that the studio gives a new file at that path; one of mixed terminators keeps what the agent wrote.
 	private static string InTerminatorsOf(LineTerminatorStyle style, string text)
 		=> style switch
@@ -254,9 +307,12 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	// (.luarc.json, which say which folders are the read-only library) and the API stubs (.API). files.list leaves them out, and no write reaches them.
 	private void RefuseIfHidden(string filePath)
 	{
-		if (Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.')))
+		if (IsHidden(filePath))
 			throw new CommandUnavailableException($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. An agent does not write it.");
 	}
+
+	private bool IsHidden(string filePath)
+		=> Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.'));
 
 	// The folder of a new path is below the script folder: the resolver checked the folders of the path that exist, and the ones that do not exist hold no link.
 	private void CreateFolderOf(string filePath)
@@ -347,3 +403,10 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 /// <param name="FilePath">The full path of the file, from <see cref="AgentDocumentWriter.Resolve"/>.</param>
 /// <param name="MakeText">Makes the new text from the text the document has now; throws <see cref="CommandUnavailableException"/> when it cannot.</param>
 internal sealed record DocumentWrite(string FilePath, Func<string, string> MakeText);
+
+/// <summary>The text of a file that <see cref="AgentDocumentWriter.ReadAsync"/> read.</summary>
+/// <param name="Text">The whole text.</param>
+/// <param name="IsOpen">Whether a tab of the studio shows the file.</param>
+/// <param name="IsModified">Whether the text is the unsaved text of the open document, which the file on the disk does not hold.</param>
+/// <param name="Version">The version of the text in the editor, or <see langword="null"/> when the text was read from the disk.</param>
+internal sealed record StudioFileText(string Text, bool IsOpen, bool IsModified, long? Version);

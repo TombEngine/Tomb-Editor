@@ -145,6 +145,26 @@ internal sealed record MoveLevelArguments(
 	[property: Description("The position that the level gets in the list of the project, from 0 (the first) to the number of levels less one (the last); the levels between move by one.")] int Index,
 	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
 
+/// <summary>The arguments of <c>levels.setStartupFile</c>.</summary>
+/// <param name="Level">The level.</param>
+/// <param name="File">The <c>.prj2</c> file, or <see langword="null"/> for the one written last.</param>
+/// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+internal sealed record SetLevelStartupFileArguments(
+	[property: Description(LevelCommands.LevelArgument)] string Level,
+	[property: Description("The .prj2 file that the level opens and levels.build builds: its name as levels.list lists it in files (the case does not count; a backup of the level editor may be named too), or its full path in the folder of the level. Empty for no chosen file: the level then opens the .prj2 file written last, as Latest file of the level details of the Level Manager.")] string? File = null,
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
+
+/// <summary>The answer of <c>levels.setStartupFile</c>.</summary>
+/// <param name="Level">The level after the change.</param>
+/// <param name="PreviousStartupFile">The file that the level had chosen before.</param>
+/// <param name="Changed">Whether the choice changed.</param>
+/// <param name="Fingerprint">The fingerprint of the project file.</param>
+internal sealed record LevelStartupFileResult(
+	[property: Description("The level after the change, as levels.list lists it: startupFile is the chosen file and mainFile the one that the level opens and builds now.")] LevelInfo Level,
+	[property: Description("The name of the .prj2 file that the level had chosen before, or nothing when it opened the one written last.")] string? PreviousStartupFile,
+	[property: Description("Whether the choice changed; naming the file that the level has chosen already writes nothing.")] bool Changed,
+	[property: Description("The fingerprint of the project file after the command.")] string Fingerprint);
+
 /// <summary>The answer of <c>levels.rename</c>.</summary>
 /// <param name="Level">The level after the rename.</param>
 /// <param name="OldName">The name before.</param>

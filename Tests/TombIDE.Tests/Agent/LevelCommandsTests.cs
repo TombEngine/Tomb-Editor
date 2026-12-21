@@ -10,8 +10,8 @@ using TombLib.Workbench.Commands;
 namespace TombIDE.Tests.Agent;
 
 /// <summary>
-/// The level commands of an agent that change the list: a rename, a move and a delete do what the Level Manager does through the same services, read the list back, and refuse what the
-/// Rename Level dialog does not offer.
+/// The level commands of an agent that change the list: a rename, a move, the choice of the file of a level and a delete do what the Level Manager does through the same services, read
+/// the list back, and refuse what the Rename Level dialog and the level details do not offer.
 /// </summary>
 [TestClass]
 public class LevelCommandsTests
@@ -99,6 +99,43 @@ public class LevelCommandsTests
 		Assert.IsTrue(Directory.Exists(externalFolder));
 		CollectionAssert.AreEqual(new[] { "Moss Garden" }, session.Session.Project.Document.Levels.Select(static entry => entry.Name).ToArray());
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.DeleteLevel, new LevelArguments("Salt Cellar"))).Outcome, "The level is gone.");
+	}
+
+	[TestMethod]
+	public async Task TheStartupFileOfALevelIsAPrj2FileOfItsFolder_OrNoneForTheFileWrittenLast()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+		string folder = session.Session.Project.ListLevels().Single(static level => level.Name == "Salt Cellar").Directory;
+		string mossFile = Path.Combine(session.Session.Project.ListLevels().Single(static level => level.Name == "Moss Garden").Directory, "Moss Garden.prj2");
+
+		File.WriteAllText(Path.Combine(folder, "Second.prj2"), "level project");
+
+		LevelStartupFileResult chosen = Read<LevelStartupFileResult>(await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar", " second.PRJ2 ")));
+
+		Assert.IsTrue(chosen.Changed);
+		Assert.IsNull(chosen.PreviousStartupFile);
+		Assert.AreEqual("Second.prj2", chosen.Level.StartupFile, "The file is named as the folder spells it.");
+		Assert.AreEqual(Path.Combine(folder, "Second.prj2"), chosen.Level.MainFile);
+		Assert.AreEqual("Second.prj2", session.Session.Project.ListLevels().Single(static level => level.Name == "Salt Cellar").StartupFile, "The project of the session has the choice.");
+
+		LevelStartupFileResult again = Read<LevelStartupFileResult>(await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar", Path.Combine(folder, "Second.prj2"))));
+
+		Assert.IsFalse(again.Changed, "The file that the level has chosen already writes nothing.");
+
+		LevelStartupFileResult latest = Read<LevelStartupFileResult>(await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar")));
+
+		Assert.IsTrue(latest.Changed);
+		Assert.AreEqual("Second.prj2", latest.PreviousStartupFile);
+		Assert.IsNull(latest.Level.StartupFile);
+
+		// A file that the folder lacks, a file of another level, a file that is no .prj2 file and a level that the project lacks are refused, and nothing changes.
+		File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes");
+
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar", "Missing.prj2"))).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar", mossFile))).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Salt Cellar", "Notes.txt"))).Outcome);
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(AgentCommandIds.SetLevelStartupFile, new SetLevelStartupFileArguments("Nowhere", "Second.prj2"))).Outcome);
+		Assert.IsNull(session.Session.Project.ListLevels().Single(static level => level.Name == "Salt Cellar").StartupFile);
 	}
 
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)
