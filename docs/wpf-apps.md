@@ -49,7 +49,15 @@ are not offered there. When the key is pressed in a floating dock window, the ma
 
 ## Rendering views
 
-The 3D viewports share a Vulkan device per WPF dispatcher through the rendering hardware interface (RHI). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
+The 3D viewports share a graphics device per WPF dispatcher through the rendering hardware interface (RHI).
+The portable graphics assembly contains Vulkan and its SPIR-V shaders. Windows builds also include separate
+Direct3D 11 and OpenGL assemblies with their shaders. The settings list installed backends. Vulkan is the default
+and the first fallback when a preferred backend is unavailable. The title shows the active device.
+
+To distribute only Vulkan, publish each application to a fresh directory, for example
+`dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.
+The property applies to the WPF applications. The solution also builds the backend projects and graphics tests independently.
+`TombLib.WPF.Controls.Rendering.RenderingPanel` is an
 `HwndHost` that owns a native child window, manages the rendering surface and forwards input.
 
 - Input is translated to presentation-neutral types (`TombLib.Input`) so that the editor code does not depend on a UI framework; the

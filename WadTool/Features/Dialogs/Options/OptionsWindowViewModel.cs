@@ -165,6 +165,9 @@ namespace WadTool.Features.Dialogs.Options
                     case bool b:
                         item.Value = b;
                         break;
+                    case string backend when item.ConfigName == nameof(Configuration.Rendering3D_Backend):
+                        item.Value = ViewportDevice.ResolvePreference(backend);
+                        break;
                     case string s:
                         item.Value = s;
                         break;

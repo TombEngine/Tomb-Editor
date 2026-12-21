@@ -33,6 +33,8 @@ public sealed class LevelViewportTests
             if (Environment.GetEnvironmentVariable("TOMBEDITOR_RHI") is { } requested && requested is "DX11" or "OpenGL" or "Vulkan")
                 Assert.AreEqual($" [{requested}]", active);
 
+            Assert.IsTrue(ViewportDevice.Options.Any(option => active == $" [{option}]"));
+
             rig.Editor.Configuration.Rendering3D_Backend = active == " [DX11]" ? "Vulkan" : "DX11";
             rig.Editor.HasUnsavedChanges = !rig.Editor.HasUnsavedChanges;
             StringAssert.Contains(rig.Window.Title, active);
