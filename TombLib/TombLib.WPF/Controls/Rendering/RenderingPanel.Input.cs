@@ -48,6 +48,12 @@ public partial class RenderingPanel
     /// <summary>Ends modes that capture the mouse independently of a button press.</summary>
     protected virtual void OnCaptureInterrupted() { }
 
+    protected void FocusOnHover()
+    {
+        if (!Focused && IsOwnerActive && HoverFocus.MayTake(this))
+            Focus();
+    }
+
     protected virtual void OnMouseEnter(EventArgs e) { }
     protected virtual void OnMouseLeave(EventArgs e) { }
     protected virtual void OnMouseMove(PointerEventArgs e) { }

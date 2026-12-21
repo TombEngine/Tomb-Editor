@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using TestSupport;
 using TombLib;
 using TombLib.Graphics;
@@ -203,7 +204,46 @@ public sealed class PanelRenderingMeshTests
         });
     }
 
-    private static Window CreateWindow(PanelRenderingMesh panel) => new()
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void MeshHoverPreservesTextFocusUntilExplicitClick()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingMesh();
+            panel.InitializeRendering(scope.Tool);
+            var input = new TextBox { VerticalAlignment = VerticalAlignment.Bottom };
+            var grid = new Grid { Children = { panel, input } };
+            var window = CreateWindow(grid);
+            window.ShowActivated = true;
+
+            try
+            {
+                window.Show();
+                window.Activate();
+                input.Focus();
+                Assert.IsTrue(input.IsKeyboardFocused);
+
+                const int position = (10 << 16) | 10;
+                SendMessage(panel.Handle, 0x0200, 0, position);
+                Assert.IsTrue(input.IsKeyboardFocused);
+
+                SendMessage(panel.Handle, 0x0204, 2, position);
+                SendMessage(panel.Handle, 0x0205, 0, position);
+                Assert.IsTrue(panel.Focused);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static Window CreateWindow(UIElement panel) => new()
     {
         Content = panel,
         Width = 400,

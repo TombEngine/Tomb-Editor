@@ -278,12 +278,9 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
     protected override void OnMouseEnter(EventArgs e)
     {
-        // Make this control able to receive scroll and key board events...
         base.OnMouseEnter(e);
         PointerEntered?.Invoke(this, EventArgs.Empty);
-
-        if (IsOwnerActive)
-            Focus();
+        FocusOnHover();
     }
 
     protected override void OnMouseWheel(PointerEventArgs e)
