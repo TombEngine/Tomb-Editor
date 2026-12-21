@@ -28,14 +28,16 @@ to the settings; `Configuration`, `ConfigurationForwarder`, `ConfigurationSync`,
 6. Editor.cs (ec4d54d95). Undo depth: `EditorUndoManager` subscribes to `GeneralSettings.UndoDepth`. Autosave:
    `LevelAutoSave` owns the timer. Last tool per mode: `LastToolPerMode` (Core). The level-settings watcher stays in
    Editor and reads `ReloadFilesAutomaticallyWhenChanged` (it belongs to slice J, the level document).
-7. Options dialog (771c2ca5c). Same view, same schema. `OptionItem.ConfigName` is still the old property name; it is
-   mapped to a descriptor through `LegacyConfigurationMap.PlainSettings` and `ThemeSettings.ViewColors`. A commit goes
+7. Options dialog (771c2ca5c, keyed by descriptor in the review fixes). Same view, same schema. Each `OptionItem`
+   names its `SettingDescriptor` (`OptionItem.Setting`); a color of the view is found by its descriptor in
+   `ThemeSettings.ViewColors`, which also gives the field of `ColorScheme` that a preset is read from. A commit goes
    through `SettingsCommit.WriteAsync` (Core): changed values are written, values at their default are removed,
-   refused values are skipped. Page defaults read the defaults of the descriptors; the color presets come from the
-   static fields of `ColorScheme`.
+   refused values are skipped and logged, and a write that fails is shown to the user. Page defaults read the
+   defaults of the descriptors; the color presets come from the static fields of `ColorScheme`.
 8. Remaining readers (1ba873f07): event set editor, texture remap, sprite and wad previews, imported geometry list.
    Then the deletion (79af07129): `Editor` loses `Configuration` and its constructor parameter; `SettingsFileWatcher`
-   reloads the settings files and raises `ConfigurationChange(true, true, true)` on the editor after the notices;
+   reloads the settings files (`TombEditorSettingsHost.ReloadAsync`) and, when that changed a setting, raises
+   `ConfigurationChange(true, true, true)` on the editor after the notices;
    `RecentLevelFiles` takes `ISettings` and writes `UiStateSettings.RecentLevelFiles` directly (at most 10, newest
    first); the old list of the application settings (`RecentProjects`) is passed to the import of the old XML, once.
    `Program` finds the settings folder itself (`SuiteDataMigration.EnsureMigrated`, `TombEditorSettingsFiles.ForUser`).
@@ -47,7 +49,9 @@ to the settings; `Configuration`, `ConfigurationForwarder`, `ConfigurationSync`,
   read by `ConfigurationShapeReader` (test infrastructure; it is the old forwarder's read side).
 - `ConfigurationChangedEvent` is no longer raised for every settings write. It is raised where the legacy code raised
   it (toggles, Options commit, layout switch, texture tile size, the Map2D hint) and after a reload of the files from
-  disk. Views that cache a setting refresh on that event or subscribe to the setting.
+  disk that changed a setting. The files change after every write of the editor itself (the write-behind store writes
+  them a moment later); that reload changes nothing and raises nothing. Views that cache a setting refresh on that
+  event or subscribe to the setting.
 - The intermediate commits 2-7 are consistent only at the tip: until commit 8, the bridge applied settings to the old
   object, and writers still on the old object reached the settings only at a theme switch or at exit.
 - Two tests were removed in group 6: `ARaiseCommandWithAStepHeightOfZeroDoesNothing_NoStepAndNoToast` and
@@ -67,7 +71,8 @@ to the settings; `Configuration`, `ConfigurationForwarder`, `ConfigurationSync`,
 - `ConfigurationChange` and `ConfigurationChangedEvent` stay on Editor as the legacy notice of a change; they go with
   the event hub (slice M).
 - The level-settings file watcher is still in Editor (slice J).
-- `OptionItem.ConfigName` still holds the old property names; a later change can name descriptors directly.
+- The Options dialog keeps its own window and is not rebound to the workbench Options window
+  (`TombLib.Workbench.Wpf/Options`). See "Review fixes".
 
 ## Tests
 
@@ -101,3 +106,38 @@ Need Windows: everything in `TombEditor.Tests` that loads WPF (goldens, surfaces
 - `IWindowPlacementStore` and `StoredWindowPlacement` (TombLib.WPF).
 - `SettingsCommit` (write a dialog's values: changed set, defaults removed, refused skipped) has nothing specific to
   Tomb Editor and could sit beside `ISettings`.
+
+## Review fixes
+
+- Settings file watcher reacted to the editor's own writes (blocking): confirmed. Every write ends with a background
+  write of a settings file, the watcher reloaded it and always raised `ConfigurationChange(true, true, true)`, which
+  rebuilt the toolbar and, through `Editor_EditorEventRaised`, put the last geometry or face edit tool back, so in
+  object placement mode a brush slider switched the brush tool away. Fixed: `TombEditorSettingsHost.ReloadAsync`
+  (Core) reloads and returns whether a setting changed, and the watcher raises the change only then. The host marks
+  the flow of the reload (an `AsyncLocal` in its post hook, which the settings call on the flow that made the
+  change), so a write of the editor made while the files are read is not counted as a change of the reload. Tests:
+  `TombEditorSettingsHostTests.AReloadAfterAWriteOfTheEditor_ChangesNothingAndAnnouncesNothing` and
+  `AReloadAfterAnEditOutsideTheEditor_ChangesTheSetting_AndAnnouncesItOnce`; the brush check is in
+  docs/windows-checks.md. Known limit: when a write of the editor meets a file that another program changed, the store
+  reloads that file inside the write; those changes get their notices but no `ConfigurationChange`, as the watcher's
+  own reload then finds nothing new.
+- Options dialog keyed by the old property names (should): confirmed. `OptionItem.ConfigName` is replaced by
+  `OptionItem.Setting` (the descriptor), and the schema passes descriptors, so the dialog no longer reads
+  `LegacyConfigurationMap`; that map serves only the one-time XML import and the test readers of the old shape. The
+  HTML color paths that only the old string colors needed are gone, and so is the pass that dropped options with no
+  setting (every option has one at compile time). `OptionsThemePickerTests` now compares the color rows with
+  `ThemeSettings.ViewColors`; `NoTabHasTheBrightnessOrTheButtonHighlight` is deleted, as no setting of that name
+  exists any more to be shown.
+  The rebind to the workbench Options window that the part 1 notes planned is not done here. That window builds its
+  rows from the descriptors (titles, categories), while this dialog's rows use the localized `Opt_*` texts and four
+  rows whose models keep their own state (the theme picker with its live preview, the color presets, the file types,
+  the agents), each of which would become a custom page. The rebind changes the look and every label of the dialog,
+  which can only be checked on Windows, so it is a change of its own; the item only needed the dialog bound to the
+  settings, which it now is, by descriptor.
+- The Options commit dropped its result (nit): fixed. Skipped values are logged; a failed write is logged and shown
+  with the agent failure in one message.
+- `EditorUndoManager` kept its undo depth subscription forever (nit): fixed. The manager keeps the subscription and
+  disposes it; `Editor.Dispose` disposes the manager.
+- Ran on Linux after the fixes: full solution build (0 errors), `TombEditor.Core.Tests` (236 passed, 49 skipped, 0
+  failed, ratchets included), `TombLib.Tests` RepositoryHygiene and Architecture (17 passed). Need Windows:
+  `Theming/OptionsThemePickerTests` and the Options and watcher checks of docs/windows-checks.md.

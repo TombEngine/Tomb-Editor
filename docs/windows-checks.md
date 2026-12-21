@@ -322,5 +322,8 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   list" empties it, a missing file is taken off the list when it fails to open, and "open last project on startup"
   opens the newest one.
 - Settings file watcher: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the
-  editor runs; it applies within a second or two.
+  editor runs; it applies within a second or two. The editor's own writes do not count as an edit: in object
+  placement mode with the object brush, drag the brush radius and density sliders and switch the brush shape; the
+  brush tool stays selected and the toolbar does not rebuild a second or two later. Closing a dialog (its window
+  place is written) leaves the current tool alone too.
 - Color picker: the custom colors are kept between picks and across a restart.
