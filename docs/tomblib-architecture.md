@@ -736,6 +736,24 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 6. **The compile driver**: `LevelCompilerClassicTR` and `LevelCompilerTombEngine` (about 51% alike): the order of the
    steps, the rooms reachable through portals, the sound sources, the cameras and the sinks (the follow-up table of
    [pathfinding.md](pathfinding.md) gives the copies with their lines).
+   Status: done (CS-6). `LevelData/Compilers/Objects/` numbers what both drivers number alike: `CameraTables` (cameras,
+   flyby cameras and sinks in the order of the rooms, with `ObjectTableRules.SinksFollowCameras` naming the one
+   difference: the classic sinks follow the cameras in one list, TombEngine numbers them from 0), `SoundSources` (the
+   sources the file holds and the rooms of a flip pair each plays in), `EnginePosition` and `FlybyCameraEntry` (the
+   rounded positions and flyby values both write, and the warning about a camera number used twice) and
+   `TriggerParameterEncoder` (the old `GetTriggerParameter` of both floor data files, over the tables each compiler gives
+   it). The structures, flags and sink boxes of each file format stay in each compiler. The rooms reachable through
+   portals had no reader in either compiler and are deleted. The order of the steps stays per compiler: the six steps
+   they run alike in the middle (pathfinding, sound sources, items, cameras and sinks, floor data) sit between steps that
+   only one of them has (NG plugins and five level writers; the engine version check, materials, sprites, buckets, the
+   Lua property script and the node scripts), so a shared order would be a template method with abstract steps on
+   `LevelCompiler` or a list of delegates, which hides the order without removing code. A golden of the object tables
+   and trigger words of a level built for them (`CompiledObjectTablesGoldenTests`) came first.
+
+Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
+formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are
+listed in the follow-up table of [pathfinding.md](pathfinding.md) and under "Left as they are" below; the places where
+the copies disagree are in the notes of each step, kept as they were for the owner.
 
 Left as they are:
 

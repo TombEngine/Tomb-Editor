@@ -70,6 +70,10 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   pages and atlases, look up texture infos and their animations, and collect sprites (`SpriteAllocator`, with
   `SpritePackingRules` and `TexInfoLookupRules`) is in `LevelData/Compilers/TexturePacking/`, with no renderer, drawing
   or logging code; the texture managers that hold the parent areas and write the texture infos stay in each compiler.
+  How both number their cameras, flyby cameras and sinks, read their sound sources and turn trigger parameters into
+  numbers (`CameraTables` with `ObjectTableRules`, `SoundSources`, `FlybyCameraEntry`, `TriggerParameterEncoder`) is in
+  `LevelData/Compilers/Objects/`, with no renderer, drawing or logging code; the structures and flags of each level file
+  and the trigger words stay in each compiler, and so does the order of each compiler's steps.
 - **`Utils/`** takes only pure files that name no other TombLib type.
 - **No new members** on `Room`, `Level` or `LevelSettings` that reference compiler or renderer types. A method of a data
   type that needs a higher library becomes an extension method in that library, in the namespace of its folder (for
