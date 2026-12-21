@@ -68,6 +68,9 @@ public interface IRhiDevice : IDisposable
     RhiCapabilities Capabilities { get; }
     int SampleCount { get; }
 
+    /// <summary>Driver-reported name of the adapter used by this device, when available.</summary>
+    string? AdapterName { get; }
+
     // -- Resource creation -------------------------------------------------
 
     BufferHandle    CreateBuffer(in BufferDesc desc, ReadOnlySpan<byte> initialData);

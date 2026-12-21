@@ -125,6 +125,8 @@ public static class ViewportDevice
         {
             t_device = CreateDevice();
             dispatcher.ShutdownFinished += OnShutdown;
+            LogManager.GetCurrentClassLogger().Info("Viewport initialized with {0} on {1} (device sample count {2}).",
+                t_device.Capabilities.Backend, t_device.AdapterName ?? "unknown adapter", t_device.SampleCount);
         }
 
         return t_device;

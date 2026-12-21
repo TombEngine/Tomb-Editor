@@ -50,6 +50,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
     internal readonly Dictionary<uint, GLSwapchainRes> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
+    public string? AdapterName { get; }
     public int SampleCount { get; }
 
     public GLDevice()
@@ -75,6 +76,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
         Gl.GetInteger(GetPName.MaxDepthTextureSamples, out int depthSamples);
         SampleCount = Math.Min(colorSamples, depthSamples) >= 4 ? 4 : 1;
 
+        AdapterName = Gl.GetStringS(StringName.Renderer);
         Gl.GetInteger(GetPName.MaxTextureSize, out int maxTextureSize);
         Gl.GetInteger(GetPName.MaxArrayTextureLayers, out int maxArrayLayers);
         bool anisotropySupported = HasExtension("GL_EXT_texture_filter_anisotropic")

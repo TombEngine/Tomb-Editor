@@ -95,6 +95,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     internal readonly Dictionary<uint, VkSwapchainRes> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
+    public string? AdapterName { get; private set; }
 
     public VkDevice(WindowSystem windowSystem)
     {
@@ -342,8 +343,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         PhysicalDevice = best;
         Api.GetPhysicalDeviceMemoryProperties(PhysicalDevice, out MemoryProperties);
         Api.GetPhysicalDeviceProperties(PhysicalDevice, out var deviceProperties);
-        string name = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName) ?? "Unknown";
-        System.Diagnostics.Trace.WriteLine($"Vulkan selected {name} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
+        AdapterName = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName);
+        System.Diagnostics.Trace.WriteLine($"Vulkan selected {AdapterName} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
         Limits = deviceProperties.Limits;
         Api.GetPhysicalDeviceFeatures(PhysicalDevice, out Features);
     }

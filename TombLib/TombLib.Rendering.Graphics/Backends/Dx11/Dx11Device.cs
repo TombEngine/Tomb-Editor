@@ -48,6 +48,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
     internal readonly Dictionary<uint, Dx11Swapchain> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
+    public string? AdapterName { get; }
     public int SampleCount { get; }
     internal BufferHandle DrawOffset;
 
@@ -69,6 +70,11 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
         ComPtr<DXGI.IDXGIAdapter> adapter = default;
         SilkMarshal.ThrowHResult(Factory.EnumAdapters(0, ref adapter));
         Adapter = adapter;
+
+        DXGI.AdapterDesc description;
+
+        if (Adapter.Handle->GetDesc(&description) >= 0)
+            AdapterName = new string((char*)description.Description);
 
         // D3D11 device + immediate context.
         D3DFeatureLevel[] featureLevels =
