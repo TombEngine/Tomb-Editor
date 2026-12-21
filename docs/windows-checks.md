@@ -789,3 +789,23 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   2D map and Pop out 3D view; the Layouts submenu (switch to a saved layout).
 - By hand, the Tools menu: Level settings, Editor options, Edit keyboard layout (and its message when the keys are not
   loaded), Start Wad Tool and Start Sound Tool, with a saved level (the tool opens it) and with an unsaved one.
+
+## Lighting of the rooms off the editor (P35-K)
+- NOTES-P35-K.md, "Check on Windows": run `EditorForwardingTests` (3 new methods, written on Linux and never run:
+  `TheLightingOfTheEditorIsTheOneOfTheSession_...`, `ANewLevelHasALightingOfItsOwn_...`,
+  `AnUndoLightsTheRoomsThatItRestoredThroughTheLightingOfTheSession`, and the existing
+  `ASwitchToTheLightingModeRelightsTheRoomsThatWaitForIt_BeforeTheViewsHearTheSwitch`), `EditorLightingGatewayTests`,
+  `WpfLightingRegressionTests`, `Undo/ObjectDeleteUndoTests`, `Undo/*`, `RoomStructureUndo/*` and `Agent/*` (the
+  `lights.*` commands). Run `Characterization/*` (the room geometry goldens), `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` without
+  regenerating: no golden may change. Run `Composition/*` (the Debug container builds the scoped `ILevelLighting` with
+  `ValidateOnBuild`).
+- By hand, in the geometry mode: move a light, change its color, delete it and undo: the room is not relit (the light
+  of the 3D view stays as it was); enter the lighting mode: the rooms that changed are relit at once. In the lighting
+  mode: move, recolor, add and delete lights, change the ambient light of a room (room properties and the ambient light
+  editor), move a light into another room, undo and redo each: the light follows at once, both rooms of a move.
+- By hand, the preview quality: switch "High quality light preview" in the options, in the geometry mode and then in
+  the lighting mode: the rooms are marked and relit when the lighting mode is entered, or relit at once in the lighting
+  mode. Change the light quality of the level (level settings) with the high quality preview on: the rooms follow.
+- By hand, a new level and an opened level: the lighting mode lights their rooms; the agent command `lights.relight`
+  lights rooms in every mode.
