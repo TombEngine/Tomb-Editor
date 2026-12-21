@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Controls;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -83,6 +84,24 @@ public partial class TexturePanelViewModel : ObservableObject
     {
         get => _isMaterialsVisible;
         private set => SetProperty(ref _isMaterialsVisible, value);
+    }
+
+    private bool _isTextureAvailable;
+
+    /// <summary>Gets whether the selected texture is loaded and can be shown in the map.</summary>
+    public bool IsTextureAvailable
+    {
+        get => _isTextureAvailable;
+        private set => SetProperty(ref _isTextureAvailable, value);
+    }
+
+    private string _emptyStateMessage = string.Empty;
+
+    /// <summary>Gets the message shown in the empty state when no texture can be displayed.</summary>
+    public string EmptyStateMessage
+    {
+        get => _emptyStateMessage;
+        private set => SetProperty(ref _emptyStateMessage, value);
     }
 
     private bool _areMainButtonsEnabled;
@@ -176,6 +195,8 @@ public partial class TexturePanelViewModel : ObservableObject
         TextureSoundsCommand = new RelayCommand(OpenTextureSounds, () => IsTextureSoundsEnabled);
         BumpMapsCommand = new RelayCommand(OpenBumpMaps, () => IsBumpMapsEnabled);
         MaterialEditorCommand = new RelayCommand(OpenMaterialEditor, () => AreMainButtonsEnabled);
+
+        UpdateStubState();
     }
 
     public void Cleanup()
@@ -206,6 +227,7 @@ public partial class TexturePanelViewModel : ObservableObject
             if (loaded.NewToSelect is LevelTexture nts)
                 SelectedTexture = Textures.FirstOrDefault(t => t == nts);
 
+            UpdateStubState();
             RequestInvalidate?.Invoke(this, EventArgs.Empty);
         }
 
@@ -321,8 +343,17 @@ public partial class TexturePanelViewModel : ObservableObject
         }
     }
 
+    private void UpdateStubState()
+    {
+        var texture = SelectedTexture;
+        IsTextureAvailable = texture?.IsAvailable == true;
+        EmptyStateMessage = WpfTextureMapView.BuildMissingTextureMessage(texture, _editor.Level?.Settings);
+    }
+
     private void UpdateButtonStates()
     {
+        UpdateStubState();
+
         AreMainButtonsEnabled = SelectedTexture is not null;
 
         var level = _editor.Level;
