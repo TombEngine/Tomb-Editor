@@ -49,7 +49,7 @@ Commits, in order:
    File and total rows of section 2, the rows of section 4), `docs/windows-checks.md` and this file.
 
 Command.cs: 1286 to 930 lines, 290 to 205 `AddCommand` entries (`GodFileRatchetTests` lowered in each commit). The
-legacy table now has 240 of its 342 entries claimed by twelve groups; Command.cs keeps the General, View, Windows,
+legacy table now has 244 of its 346 entries claimed by twelve groups; Command.cs keeps the General, View, Windows,
 Settings, Geometry, Sectors and Textures entries.
 
 ## Decisions to review

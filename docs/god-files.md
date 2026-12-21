@@ -56,7 +56,7 @@ argument throws `CommandInvalidArgumentsException`, a state that cannot take the
 allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
 `I<Area>Services`.
 
-Twelve groups claim legacy entries, 240 of the 342: Geometry and Sectors (every entry of their type; Sectors also
+Twelve groups claim legacy entries, 244 of the 346 in the catalog golden: Geometry and Sectors (every entry of their type; Sectors also
 `ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight` and `ToggleClassicPortalMirror`),
 Lights (every entry of the type Lighting, plus `EditAmbientLight`), Objects (every entry of its type but `AddWad`,
 `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete`, `SelectAll`, `DeleteMissingObjects`, `DeleteAllObjects`,
