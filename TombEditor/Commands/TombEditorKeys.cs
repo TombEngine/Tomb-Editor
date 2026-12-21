@@ -121,7 +121,8 @@ public static class TombEditorKeys
         }
     }
 
-    // A message in the area of the editor that does not stop the user; with no main window yet nothing shows it, and the log has it.
+    // A message in the area of the editor that does not stop the user; with no main window yet nothing shows it, and the log has it. A provider without the notifications
+    // (a test rig) shows nothing either: this runs in the catch of StartAsync, which must not fault.
     private static void Notify(IServiceProvider provider, string message, PopupType type)
-        => provider.GetRequiredService<INotificationService>().Notify(message, type);
+        => provider.GetService<INotificationService>()?.Notify(message, type);
 }
