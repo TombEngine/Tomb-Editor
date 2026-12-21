@@ -472,7 +472,12 @@ public sealed class LevelViewportTests
             Assert.IsTrue(panel.Capture);
             panel.Visibility = Visibility.Collapsed;
             Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            Assert.IsFalse(panel.Capture);
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Right, 0);
+            SendMessage(panel.Handle, 0x020A, 120 << 16, point);
             panel.Visibility = Visibility.Visible;
+            PumpViewport(panel);
             SendMessage(panel.Handle, 0x0200, 2, point + 24);
             SendMessage(panel.Handle, 0x0205, 0, point + 24);
             Assert.AreEqual(moved, panel.Camera.GetPosition());

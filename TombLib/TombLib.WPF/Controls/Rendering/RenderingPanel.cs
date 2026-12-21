@@ -82,20 +82,18 @@ public partial class RenderingPanel : HwndHost
     {
         Focusable = true;
         Loaded += (_, _) => Invalidate();
-        IsEnabledChanged += (_, _) =>
-        {
-            if (!IsEnabled)
-            {
-                CancelPointer();
-                _eatCharMessages = false;
-                OnLostFocus(EventArgs.Empty);
-            }
-        };
-        IsVisibleChanged += (_, _) =>
-        {
-            if (!IsVisible)
-                CancelPointer();
-        };
+        IsEnabledChanged += OnInputAvailabilityChanged;
+        IsVisibleChanged += OnInputAvailabilityChanged;
+    }
+
+    private void OnInputAvailabilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_disposing || (bool)e.NewValue)
+            return;
+
+        CancelPointer();
+        _eatCharMessages = false;
+        OnLostFocus(EventArgs.Empty);
     }
 
     protected IRhiDevice SharedGraphicsDevice => ViewportDevice.Get(Dispatcher);

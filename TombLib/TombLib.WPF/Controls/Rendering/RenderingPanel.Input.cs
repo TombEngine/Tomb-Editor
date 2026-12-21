@@ -72,10 +72,12 @@ public partial class RenderingPanel
     protected virtual void OnKeyDown(EditorKeyEventArgs e) { }
     protected virtual void OnKeyUp(EditorKeyEventArgs e) { }
 
+    private bool CanReceiveInput => !_disposing && IsVisible && IsEnabled;
+
     protected override IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // Input queued before a parent was disabled can still reach the child HWND.
-        if (message is >= 0x0100 and <= 0x0107 or >= 0x0200 and <= 0x020A && !IsEnabled)
+        // Queued input can still reach the child HWND after a view switch.
+        if ((message is >= 0x0100 and <= 0x0107 or >= 0x0200 and <= 0x020A) && !CanReceiveInput)
         {
             handled = true;
             return IntPtr.Zero;
@@ -192,7 +194,7 @@ public partial class RenderingPanel
         if (PressedButtons == PointerButtons.None && !Focused)
             Focus();
 
-        if (_windowHandle != hwnd || _disposing)
+        if (_windowHandle != hwnd || !CanReceiveInput)
             return;
 
         if (!Capture)
