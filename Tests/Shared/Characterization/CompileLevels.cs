@@ -15,9 +15,9 @@ namespace TestSupport;
 
 /// <summary>
 /// Small levels built in code for the golden tests of the compiled level files: the floor and portal levels of <see cref="PathfindingLevels"/> (steps,
-/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and three levels of their own for ceilings,
-/// room shading and objects with triggers. Every face is textured and every level gets a wad with Lara, so the compilers write rooms, meshes and
-/// animations as they do for a real level.
+/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and four levels of their own for ceilings,
+/// room shading, objects with triggers and imported geometry. Every face is textured and every level gets a wad with Lara, so the compilers write
+/// rooms, meshes and animations as they do for a real level.
 /// </summary>
 /// <remarks>
 /// The texture lives in memory (no file), the wad is built in code by <see cref="WadFixture"/>, and the animated texture set animates frames but does not
@@ -43,7 +43,8 @@ public static class CompileLevels
     {
         ["Ceilings"] = Ceilings,
         ["Shading"] = Shading,
-        ["Objects"] = Objects
+        ["Objects"] = Objects,
+        ["ImportedGeometry"] = ImportedModels
     };
 
     /// <summary>Gets the names of the levels, in a fixed order.</summary>
@@ -284,6 +285,113 @@ public static class CompileLevels
         annex.Add(new TriggerInstance(new RectangleInt2(2, 2, 3, 3)) { TriggerType = TriggerType.Antipad, TargetType = TriggerTargetType.Sink, Target = sink, Timer = new TriggerParameterUshort(0) });
         annex.Add(new TriggerInstance(new RectangleInt2(4, 1, 4, 2)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0) });
         annex.Add(new TriggerInstance(new RectangleInt2(1, 5, 1, 6)) { TriggerType = TriggerType.Trigger, TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+    }
+
+    // A hall with one imported model placed four times, once in each lighting model, turned, scaled, tinted and with sharp edges, lit by a light that
+    // reaches imported geometry and one that does not; the same model imported a second time without mapped texture coordinates; and in a room of its
+    // own a geometry whose file is missing, which has no model and is skipped. The model files are written to a temporary folder and read when the
+    // level is built: the geometry keeps its meshes and textures in memory.
+    private static void ImportedModels(LevelBuilder builder)
+    {
+        RoomBuilder hall = builder.AddRoom("Hall", 8, 8);
+        RoomBuilder store = builder.AddRoom("Store", 4, 4, new VectorInt3(10, 0, 0));
+        LevelSettings settings = builder.Level.Settings;
+        DirectoryInfo folder = Directory.CreateTempSubdirectory();
+        ImportedGeometry mapped;
+        ImportedGeometry unmapped;
+        ImportedGeometry missing;
+
+        try
+        {
+            string model = WriteImportedModel(folder.FullName);
+
+            mapped = LoadImportedGeometry(settings, "Mapped", model, mappedUV: true);
+            unmapped = LoadImportedGeometry(settings, "Unmapped", model, mappedUV: false);
+            missing = LoadImportedGeometry(settings, "Missing", Path.Combine(folder.FullName, "missing.obj"), mappedUV: true);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+
+        if (mapped.DirectXModel is null || unmapped.DirectXModel is null)
+            throw new InvalidOperationException("The imported model of the compile level did not load: " + (mapped.LoadException ?? unmapped.LoadException));
+
+        hall.Room.Properties.AmbientLight = new Vector3(0.3f, 0.3f, 0.35f);
+
+        hall.Add(new ImportedGeometryInstance { Model = mapped, Position = Center(2, 2), LightingModel = ImportedGeometryLightingModel.VertexColors });
+        hall.Add(new ImportedGeometryInstance { Model = mapped, Position = Center(5, 2), RotationY = 45.0f, Scale = 1.5f, SharpEdges = true });
+        hall.Add(new ImportedGeometryInstance { Model = mapped, Position = Center(2, 5), RotationX = 30.0f, Roll = 90.0f, LightingModel = ImportedGeometryLightingModel.TintAsAmbient, Color = new Vector3(0.8f, 0.5f, 0.3f) });
+        hall.Add(new ImportedGeometryInstance { Model = unmapped, Position = Center(5, 5), LightingModel = ImportedGeometryLightingModel.NoLighting, Color = new Vector3(0.5f, 1.0f, 0.75f) });
+        store.Add(new ImportedGeometryInstance { Model = missing, Position = Center(2, 2) });
+
+        hall.Add(new LightInstance(LightType.Point) { Position = new Vector3(4.0f * 1024.0f, 3.0f * Click, 3.0f * 1024.0f), Color = new Vector3(1.0f, 0.9f, 0.7f), Intensity = 0.8f, InnerRange = 1.0f, OuterRange = 5.0f });
+        hall.Add(new LightInstance(LightType.Point) { Position = new Vector3(6.0f * 1024.0f, 2.0f * Click, 6.0f * 1024.0f), Color = new Vector3(0.2f, 0.2f, 1.0f), OuterRange = 3.0f, IsUsedForImportedGeometry = false });
+    }
+
+    // An OBJ model of a box with a stone texture and a pane of glass whose material name makes it additive and double-sided, with vertex colors on
+    // the box, and its textures.
+    private static string WriteImportedModel(string folder)
+    {
+        string path = Path.Combine(folder, "crate.obj");
+
+        TexturePictures.ColoredTiles(64, 64, 16, seed: 23).SaveToFile(Path.Combine(folder, "stone.png"));
+        TexturePictures.Patterned(32, 32, 16).SaveToFile(Path.Combine(folder, "glass.png"));
+
+        File.WriteAllText(Path.Combine(folder, "crate.mtl"), """
+            newmtl Stone
+            map_Kd stone.png
+            newmtl TeBlDS_Glass
+            map_Kd glass.png
+            """);
+        File.WriteAllText(path, """
+            mtllib crate.mtl
+            o Box
+            usemtl Stone
+            v -256 0 -256 1.0 0.5 0.25
+            v 256 0 -256 0.25 1.0 0.5
+            v 256 0 256 0.5 0.25 1.0
+            v -256 0 256 1.0 1.0 1.0
+            v -256 384 -256 0.75 0.75 0.75
+            v 256 384 -256 0.5 0.5 0.5
+            v 256 384 256 0.25 0.25 0.25
+            v -256 384 256 1.0 0.0 0.0
+            vt 0 0
+            vt 1 0
+            vt 1 1
+            vt 0 1
+            vt 0.5 0.5
+            f 1/1 2/2 3/3 4/4
+            f 8/1 7/2 6/3 5/4
+            f 1/1 5/4 6/3 2/2
+            f 2/1 6/4 7/3 3/2
+            f 3/1 7/4 8/3 4/2
+            f 4/1 8/4 5/5 1/2
+            o Pane
+            usemtl TeBlDS_Glass
+            v -256 384 0
+            v 256 384 0
+            v 256 640 0
+            v -256 640 0
+            f 9/1 10/2 11/3
+            f 9/1 11/3 12/4
+            """);
+
+        return path;
+    }
+
+    private static ImportedGeometry LoadImportedGeometry(LevelSettings settings, string name, string path, bool mappedUV)
+    {
+        var geometry = new ImportedGeometry();
+        ImportedGeometryInfo info = ImportedGeometryInfo.Default;
+
+        info.Name = name;
+        info.Path = path;
+        info.MappedUV = mappedUV;
+
+        settings.ImportedGeometries.Add(geometry);
+        settings.ImportedGeometryUpdate(geometry, info);
+        return geometry;
     }
 
     private static Vector3 Center(int x, int z)
