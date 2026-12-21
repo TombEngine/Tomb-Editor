@@ -479,3 +479,25 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the tool object). The ratchets, the characterization and the scan tests ran on Linux.
 - By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
   an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
+
+## WadTool configuration by constructor, a notification service per window (WT-GOD-2)
+- NOTES-WT-GOD-2.md, "Check on Windows". The configuration and the settings session now reach the windows, editors,
+  panels and operations by constructor, and each window shows only the messages posted to its own notifications.
+- Run the WadTool.Tests that load WPF and touch the change: `WadToolCompositionTests` (the renamed
+  `TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow`
+  and the Debug-checks test), `WadToolStartupGraphTests`, `WadToolShellStateTests`, `WadToolActionTests`,
+  `MeshEditorWindowViewModelTests`, `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `OptionsThemePickerTests`,
+  `OptionsLocalizationTests`, `WadToolAgentSwitchTests` and the `Controls` panel tests.
+- Start WadTool in Debug (the container is validated at build): the window opens with the stored placement, the
+  recent wads list fills, the reference project of the options loads.
+- Messages per window: in the main window, copy objects from a source wad (the "successfully copied" popup shows over
+  the main preview); open the mesh editor and press Search with no texture area (the popup shows over the mesh editor
+  only, not over the main window); open the animation editor and set a next animation past the list, then save (the
+  warning shows in the animation editor only); in the static editor, import a broken 3D file (the error shows in the
+  static editor only). Undo in the mesh editor past a change of the state ("Undo action ignored") shows in the mesh
+  editor.
+- Options: change a value (for example the undo depth or the animation editor's chain playback) and close with OK;
+  restart: the value is kept. The editors still remember their toggles (mesh editor wireframe, alpha test, bilinear,
+  grid; animation editor grid, gizmo, collision box, skin, smooth animation, sound preview type).
+- The last used import, export and animation presets are still preselected in the geometry dialogs of the static,
+  skeleton, mesh and animation editors.
