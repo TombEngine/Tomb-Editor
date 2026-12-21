@@ -6,7 +6,7 @@ using TombEditor.Services;
 namespace TombEditor.Composition;
 
 /// <summary>
-/// Holds the change notices of the editor for one level session (<see cref="IEditorChanges"/>: the events that tell the views what changed, and the lighting of rooms), so that
+/// Holds the change notices of the editor for one level session (<see cref="IEditorChanges"/>: the events that tell the views what changed), so that
 /// the services of the session that announce what they restored (the undo history) can take them by constructor. The editor fills it when it takes the session, before it
 /// resolves any of those services.
 /// </summary>

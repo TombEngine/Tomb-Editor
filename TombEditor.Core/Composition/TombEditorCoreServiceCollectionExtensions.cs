@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -144,6 +145,22 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorStatistics(this IServiceCollection services)
     {
         services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the lighting of the rooms of a level (<see cref="ILevelLighting"/>, one per level session): it lights the rooms of the level of its session, and the quality of
+    /// the light preview that they were last lit at belongs to that level.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the mode service of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>
+    /// and <see cref="AddTombEditorModes"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLighting(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelLighting, LevelLightingService>();
 
         return services;
     }

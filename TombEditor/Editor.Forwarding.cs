@@ -9,6 +9,7 @@ using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.FileWatching;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -29,11 +30,12 @@ using TombLib.Wad;
 namespace TombEditor;
 
 // The state and the notices that moved out of the editor into services: the ones of the level session (the level document with the change notices of the level, the watcher of
-// the level files, the selection, the picks, the undo history and the statistics), and the opener of levels, the notifications, the mode and tool, the state of the 3D view and
-// the autosave of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The members here forward to the service (of the current session, for
-// the state of a level) for the callers that still reach it through the editor, and the messages of the services are raised again as the events of EditorEventRaised for the
-// subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change comes back as an echo. A request
-// made through the editor is also raised as its legacy event, for the subscribers that still hear it there; a request made on its service is not.
+// the level files, the selection, the picks, the undo history, the statistics and the lighting of the rooms), and the opener of levels, the notifications, the mode and tool,
+// the state of the 3D view and the autosave of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The
+// members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the
+// services are raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here,
+// never the other way, so no change comes back as an echo. A request made through the editor is also raised as its legacy event, for the subscribers that still hear it there;
+// a request made on its service is not.
 public partial class Editor
 {
     private ILevelDocument? _document;
@@ -42,6 +44,7 @@ public partial class Editor
     private IPickService? _picks;
     private EditorUndoManager? _undo;
     private ILevelStatistics? _statistics;
+    private ILevelLighting? _lighting;
 
     // The index, not the room: the room object of a deleted room would linger after a few deletions in a row on the 2D map.
     private int _previousRoom;
@@ -372,6 +375,48 @@ public partial class Editor
     public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
         => UndoHistory.BeginResourceChange(announceChange, blockUndoReason);
 
+    /// <summary>
+    /// Marks the lighting of a room as outdated, or computes it at once in the lighting mode (<see cref="ILevelLighting.UpdateRoom"/> of the current level session), on the
+    /// thread of the editor.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="room"/> is <see langword="null"/>.</exception>
+    public void UpdateRoomLighting(Room? room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        SynchronizationContext.Send(_ => Lighting.UpdateRoom(room), null);
+    }
+
+    /// <summary>
+    /// Marks the lighting of rooms as outdated, or computes it at once in the lighting mode, each room once (<see cref="ILevelLighting.UpdateRooms"/> of the current level
+    /// session), on the thread of the editor. A <see langword="null"/> room is skipped.
+    /// </summary>
+    /// <param name="rooms">The rooms.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="rooms"/> is <see langword="null"/>.</exception>
+    public void UpdateRoomsLighting(IEnumerable<Room?>? rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+
+        Room[] given = [.. rooms.OfType<Room>()];
+
+        SynchronizationContext.Send(_ => Lighting.UpdateRooms(given), null);
+    }
+
+    /// <summary>
+    /// Computes the lighting of rooms now, whatever the mode, each room once (<see cref="ILevelLighting.Relight"/> of the current level session), on the thread of the editor.
+    /// </summary>
+    /// <param name="rooms">The rooms.</param>
+    public void RelightRooms(IEnumerable<Room> rooms)
+    {
+        Room[] given = [.. rooms];
+
+        SynchronizationContext.Send(_ => Lighting.Relight(given), null);
+    }
+
+    // The configuration may have changed the quality of the light preview, which the lighting of the session follows (on the thread of the editor).
+    private void FollowLightPreviewQuality()
+        => SynchronizationContext.Send(_ => _lighting?.FollowPreviewQuality(), null);
+
     /// <summary>Gets the statistics of the level of the current session (<see cref="ILevelStatistics.Current"/>), or <see cref="LevelStatistics.Empty"/> before the first level.</summary>
     public LevelStatistics Stats
         => _statistics?.Current ?? LevelStatistics.Empty;
@@ -402,6 +447,9 @@ public partial class Editor
 
     private EditorUndoManager UndoHistory
         => _undo ?? throw new InvalidOperationException("The editor has no level yet.");
+
+    private ILevelLighting Lighting
+        => _lighting ?? throw new InvalidOperationException("The editor has no level yet.");
 
     /// <summary>Shows the user a message in a popup, which is no dialog, through <see cref="INotificationService"/>.</summary>
     /// <param name="message">The text, or an empty text to remove the message that is shown.</param>
@@ -474,6 +522,8 @@ public partial class Editor
 
         _messenger.Register<Editor, UndoStackChangedMessage>(this, static (editor, message) => editor.RaiseUndoStackEvent(message));
 
+        _messenger.Register<Editor, RoomsRelitMessage>(this, static (editor, message) => editor.RaiseRoomsRelitEvents(message.Rooms));
+
         _messenger.Register<Editor, LevelStatisticsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new StatisticsChangedEvent()));
 
         _messenger.Register<Editor, AutoSaveCompletedMessage>(this, static (editor, message)
@@ -536,6 +586,7 @@ public partial class Editor
         _picks = picks;
         _undo = session.Services.GetRequiredService<EditorUndoManager>();
         _statistics = session.Services.GetRequiredService<ILevelStatistics>();
+        _lighting = session.Services.GetRequiredService<ILevelLighting>();
 
         if (previousSelection is not null && !ReferenceEquals(previousSelection.Object, selection.Object))
             RaiseBridgedEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
@@ -679,14 +730,21 @@ public partial class Editor
             level.Settings.LastSelectedRoom = Array.IndexOf(level.Rooms, current[0]);
     }
 
-    // Raises the legacy event of a switch of the mode. A switch to the lighting mode first relights the rooms whose lighting waits for it, as the views that hear the switch draw
-    // the light.
+    // Raises the legacy event of a switch of the mode. A switch to the lighting mode first relights the rooms whose lighting waits for it (the lighting of the session announces
+    // them, and their legacy events are raised then), as the views that hear the switch draw the light.
     private void RaiseModeEvent(EditorMode previous, EditorMode current)
     {
-        if (current == EditorMode.Lighting && Level is { } level)
-            RelightRoomsCore([.. level.ExistingRooms.Where(static room => room.PendingRelight)]);
+        if (current == EditorMode.Lighting)
+            _lighting?.RelightPending();
 
         RaiseBridgedEvent(new ModeChangedEvent { Previous = previous, Current = current });
+    }
+
+    // Raises the legacy event of a change of the lighting for each room that the lighting of the session lit, in its order.
+    private void RaiseRoomsRelitEvents(IReadOnlyList<Room> rooms)
+    {
+        foreach (Room room in rooms)
+            RoomLightingChange(room);
     }
 
 #if DEBUG
