@@ -131,21 +131,7 @@ JPEG and GIF only once some `TombLib` code has run. Tomb Editor touches `SuiteUs
 
 ## Not done, and follow-ups
 
-- **AGENTS.md is not edited (review finding, left for the owner).** The review rightly found that AGENTS.md is now
-  stale: it still says TombLib is two projects with the compilers in `TombLib`. It was left again in the review fix,
-  because AGENTS.md is the agent rules file of the repository and a workflow message is not the owner's approval to
-  change it. Proposed text, ready to apply in its own commit:
-  - Architecture and Composition, replace the bullet "TombLib is two projects: ..." with: "TombLib is three projects:
-    `TombLib.Data` (the level and wad data, plain .NET, usable alone), `TombLib.Compilers` (the classic and TombEngine
-    level compilers and the pathfinding generators, on `TombLib.Data` alone) and `TombLib` (the native image decoders,
-    and the renderer and application support, on `TombLib.Data`; it does not reference the compilers). Put new
-    TombLib code in the layer and project that `docs/tomblib.md` names for it; the layering and project graph tests in
-    `Tests/TombLib.Tests/Architecture` enforce the map."
-  - Namespace exceptions: "`TombLib.Data` sets its root namespace to `TombLib`" becomes "`TombLib.Data` and
-    `TombLib.Compilers` set their root namespace to `TombLib`", and "keep the namespaces they have in `TombLib`" becomes
-    "keep the namespaces they had in `TombLib`", and "between the two projects" becomes "between the three projects".
-    The new project already follows the rule (root namespace `TombLib`, folder `LevelData/Compilers`), so this only
-    completes the list.
+- AGENTS.md: applied by the coordinator in its own commit, with the text proposed here.
 - The namespace rename `TombLib.LevelData.Compilers` -> `TombLib.Compilers` and flattening `LevelData/Compilers/` to
   the project root: the separate scripted change. It must also update `TombLibLayerMap` entries and placement rules
   (`LevelData/Compilers/...`), `TombLibLayerExceptions` paths, the test folders `Tests/TombLib.Tests/LevelData/Compilers`
