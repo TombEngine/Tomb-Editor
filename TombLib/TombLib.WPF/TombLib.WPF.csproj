@@ -36,6 +36,8 @@
     <ProjectReference Include="..\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
+    <ProjectReference Include="..\TombLib.Rendering.Graphics.OpenGL\TombLib.Rendering.Graphics.OpenGL.csproj" />
+    <ProjectReference Include="..\TombLib.Rendering.Graphics.DX11\TombLib.Rendering.Graphics.DX11.csproj" />
     <ProjectReference Include="..\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />
     <ProjectReference Include="..\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />

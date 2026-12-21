@@ -1,6 +1,7 @@
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Windows.Threading;
 using TombLib.Rendering.Graphics.Backends.Dx11;
 using TombLib.Rendering.Graphics.Backends.OpenGL;
@@ -56,8 +57,8 @@ public static class ViewportDevice
             {
                 return backend switch
                 {
-                    "OpenGL" => new GLDevice(),
-                    "DX11" => new Dx11Device(),
+                    "OpenGL" => CreateOpenGL(),
+                    "DX11" => CreateDirectX11(),
                     _ => new VkDevice(WindowSystem.Win32)
                 };
             }
@@ -69,6 +70,13 @@ public static class ViewportDevice
         }
         throw new AggregateException("No graphics API could initialize the viewport.", failures);
     }
+
+    // Keep optional assemblies out of the JIT compilation of the Vulkan path.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IRhiDevice CreateOpenGL() => new GLDevice();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IRhiDevice CreateDirectX11() => new Dx11Device();
 
     internal static IRhiDevice Get(Dispatcher dispatcher)
     {

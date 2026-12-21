@@ -1,11 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Clear the suite default so MSBuild selects the renderer for the consuming project. -->
-    <TargetFramework />
-    <TargetFrameworks>net10.0;net10.0-windows</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <SilkVersion>2.21.0</SilkVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
@@ -13,18 +10,12 @@
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
-    <PackageReference Include="Silk.NET.Direct3D11" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.DXGI" Version="$(SilkVersion)" />
-    <PackageReference Include="Silk.NET.OpenGL" Version="$(SilkVersion)" />
-    <DesktopShader Include="Shaders/*.dxbc;Shaders/*.glsl" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows'">
+  <ItemGroup>
     <Compile Remove="Backends/Dx11/**/*.cs;Backends/OpenGL/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ShaderSource Include="Shaders/*.hlsl" />
-    <EmbeddedResource Include="@(DesktopShader);@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
+    <EmbeddedResource Include="@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
       <WithCulture>false</WithCulture>
       <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>

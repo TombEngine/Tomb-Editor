@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Reflection;
 using System.Text;
 
 namespace TombLib.Rendering.Graphics.Rhi;
@@ -21,15 +22,15 @@ public static class ShaderLibrary
     {
         string prefix = $"Shaders.{name}.{suffix}.";
         return new ShaderBytecode(stage,
-            new Lazy<byte[]>(() => Read(prefix + "dxbc")),
-            new Lazy<byte[]>(() => Read(prefix + "spv")),
-            new Lazy<string>(() => Encoding.UTF8.GetString(Read(prefix + "glsl"))),
+            new Lazy<byte[]>(() => Read(Assembly.Load("TombLib.Rendering.Graphics.DX11"), prefix + "dxbc")),
+            new Lazy<byte[]>(() => Read(typeof(ShaderLibrary).Assembly, prefix + "spv")),
+            new Lazy<string>(() => Encoding.UTF8.GetString(Read(Assembly.Load("TombLib.Rendering.Graphics.OpenGL"), prefix + "glsl"))),
             $"{suffix}_main");
     }
 
-    private static byte[] Read(string resource)
+    private static byte[] Read(Assembly assembly, string resource)
     {
-        using var stream = typeof(ShaderLibrary).Assembly.GetManifestResourceStream(resource)
+        using var stream = assembly.GetManifestResourceStream(resource)
             ?? throw new FileNotFoundException($"Missing shader resource {resource}.", resource);
 
         var bytes = GC.AllocateUninitializedArray<byte>(checked((int)stream.Length));
