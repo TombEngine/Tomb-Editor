@@ -43,7 +43,8 @@ public class WadToolAgentSwitchTests
 
     // The text that the agent reads when a run is refused because the user is busy; the runner of the Toolkit puts its own words before the message of the gate.
     private const string BusyRefusal = "The undo step could not start: WadTool is busy with a command, a dialog or an editor of the user. Nothing was changed: try again when it has ended.";
-    private const string ClosedRefusal = "The undo step could not start: Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of WadTool is another. Nothing was changed.";
+    private const string ClosedReason = "Agent access is off, the settings cannot be read, or the command runs only in Full control and the mode of WadTool is another. Nothing was changed.";
+    private const string ClosedRefusal = "The undo step could not start: " + ClosedReason;
     private const string Run = """{"id":"lighting.toNormals","arguments":{"ids":[{"kind":"static","typeId":5}]}}""";
 
     [TestMethod]
@@ -55,6 +56,7 @@ public class WadToolAgentSwitchTests
             using var other = OpenOther(host);
             var controller = host.AgentController;
 
+            AskBeforeEveryEdit(host, other);
             host.Tool.DestinationWad = WadFixture.Create();
             controller.Start();
 
@@ -86,7 +88,7 @@ public class WadToolAgentSwitchTests
             string[] log = host.LogSnapshot();
 
             Assert.IsTrue(
-                log.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains("Agent access is off or the settings cannot be read", StringComparison.Ordinal)),
+                log.Any(line => line.StartsWith("Error: The approval callback", StringComparison.Ordinal) && line.Contains(ClosedReason, StringComparison.Ordinal)),
                 "The library logs the refusal at Error level, with the plain text: " + string.Join(" || ", log));
             Assert.IsFalse(again.Contains("Agent access is off", StringComparison.Ordinal), again);
             Assert.IsFalse(again.StartsWith("Refused", StringComparison.Ordinal) || again.StartsWith("CoolingDown", StringComparison.Ordinal), "A refusal without a cooldown: " + again);
@@ -190,6 +192,7 @@ public class WadToolAgentSwitchTests
             using var other = OpenOther(host);
             var controller = host.AgentController;
 
+            AskBeforeEveryEdit(host, other);
             host.Tool.DestinationWad = WadFixture.Create();
             controller.Start();
 
@@ -214,7 +217,7 @@ public class WadToolAgentSwitchTests
             }));
 
             Assert.IsFalse(first.StartsWith("Refused", StringComparison.Ordinal) || first.StartsWith("Failed", StringComparison.Ordinal), first);
-            StringAssert.Contains(second, "Agent access is off or the settings cannot be read", "The run is refused with the plain message.");
+            StringAssert.Contains(second, ClosedReason, "The run is refused with the plain message.");
             StringAssert.StartsWith(query, "NotFound", "A query is refused as well: it passes the same check.");
             Assert.AreEqual(1, host.Prompt.Requests.Count, "Asked once, before the first run of the action; the query asked nothing.");
             Assert.IsTrue(controller.Bridge.IsRunning, "The pipe stays up between runs.");
@@ -763,6 +766,13 @@ public class WadToolAgentSwitchTests
 
     private static void SetEnabled(SuiteAgentSettingsStore store, bool enabled)
         => Assert.IsTrue(store.Update(AgentTools.WadToolId, current => current with { Enabled = enabled }).IsSaved, "The test wrote the file.");
+
+    // Auto, the mode of a switch that was just turned on, runs the listed edits without a question; a test of the question chooses the mode that asks.
+    private static void AskBeforeEveryEdit(WadToolTestHost host, SuiteAgentSettingsStore other)
+    {
+        Assert.IsTrue(other.Update(AgentTools.WadToolId, static current => current with { Mode = AgentMode.AskBeforeEveryEdit }).IsSaved, "The test wrote the file.");
+        host.AgentSettings.Reload();
+    }
 
     // The batch runs from the pool, as the bridge runs it, while the thread of the test pumps the messages of the UI thread that runs the commands.
     private static CommandBatchResult RunBatch(CommandRunner runner, CommandBatchRequest batch)

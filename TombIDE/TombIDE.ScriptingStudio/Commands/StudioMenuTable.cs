@@ -194,9 +194,12 @@ internal static class StudioMenuTable
 		PaletteModes.TabSize.CommandId,
 		PaletteModes.Modes.CommandId,
 
-		// The commands that the agent bridge serves (editor.*, build.start, search.query) are for agents and scripts, not for a person's menu. The switch of the bridge and the setup of
-		// the agents are the user's, in File > Preferences.
+		// The commands that the agent bridge serves (editor.*, files.*, script.check, api.*, build.start, search.query) are for agents and scripts, not for a person's menu. The switch
+		// of the bridge and the setup of the agents are the user's, in File > Preferences.
 		"editor.*",
+		"files.*",
+		AgentCommandIds.CheckScript,
+		"api.*",
 		"build.start",
 		"search.query"
 	];

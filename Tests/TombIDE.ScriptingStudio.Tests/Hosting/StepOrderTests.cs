@@ -25,7 +25,9 @@ public class StepOrderTests
 			// Services: what the commands lean on.
 			"DocumentReloadService", "IndentationService", "ReferenceDescriptionService", "CatalogDefinitionStep", "NavigationService", "ReferenceGroupService", "ShellPaletteLink",
 			// Commands: the menus in the order of the first registration.
-			"FileCommands", "TabCommands", "DesignerCommands", "EditCommands", "OptionsCommands", "IndentationCommands", "SavePassService", "EditorFeatureCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "FindWidgetHosting", "SearchCommands", "ReferencesCommands", "NavigationCommands", "StudioPlaces", "ViewCommands", "LayoutCommands", "EditorViewCommands", "AgentCommands",
+			"FileCommands", "TabCommands", "DesignerCommands", "EditCommands", "OptionsCommands", "IndentationCommands", "SavePassService", "EditorFeatureCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "FindWidgetHosting", "SearchCommands", "ReferencesCommands", "NavigationCommands", "StudioPlaces", "ViewCommands", "LayoutCommands", "EditorViewCommands",
+			// The commands of the agent bridge, which the controller lists when it starts with the modules.
+			"AgentCommands", "AgentFileCommands", "AgentCheckCommand", "AgentApiCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands", "PartCommands",
 			"BuildOnSaveService", "HoverActionShortcuts",
