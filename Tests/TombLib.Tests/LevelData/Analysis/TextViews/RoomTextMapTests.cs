@@ -210,6 +210,7 @@ public class RoomTextMapTests
 
         StringAssert.Contains(Layer(map, "plan").Legend.Single(static entry => entry.Symbol == "F").Meaning, "diagonal wall");
         StringAssert.Contains(Layer(map, "floor").Legend.Single(static entry => entry.Symbol == "h").Meaning, "flat floor");
+        Assert.AreEqual(1, Layer(map, "floor").Legend.Count(static entry => entry.Symbol == "?"), "The shared mark has one entry in the floor legend.");
     }
 
     [TestMethod]

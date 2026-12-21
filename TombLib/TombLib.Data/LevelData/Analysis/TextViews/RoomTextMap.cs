@@ -289,7 +289,7 @@ public static class RoomTextMap
                     return "a" + cell[index] + "b";
             }
 
-            return cell == Wall.ToString() || char.IsLetter(cell[0]) ? cell : "h";
+            return cell == Wall.ToString() || char.IsLetter(cell[0]) || cell[0] == PortalLetters.Overflow ? cell : "h";
         }
 
         private static List<LegendEntry> Legend(HashSet<string> used, IEnumerable<(string Symbol, string Meaning)> known)
