@@ -1,0 +1,126 @@
+# Windows checks
+
+The branch `claude/optimistic-cray-u36w42` was built and tested on Linux only. On Linux every test that needs WPF,
+GDI+, user32, kernel32, the Windows audio codecs or a real GPU is skipped or fails for that reason alone; those
+failures are listed in `Tools/CloudSession/linux-test-baseline.txt`. This file lists what still has to run on Windows,
+newest work last. The `NOTES-*.md` file named in each section has the full list for that piece of work.
+
+## How to run the checks
+
+1. Build: `dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`, then a Release build.
+2. Shaders: the `.spv` files of the shaders changed on Linux were compiled with glslang, not dxc. Rebuild them with
+   `dotnet build -t:CompileShaders` in `TombLib/TombLib.Rendering.Graphics` and see whether the `.spv` files change.
+3. Run every test project (`dotnet test` on each project under `Tests/`). A test is a failure to report unless the
+   section below says its golden is written on Windows for the first time.
+4. Goldens. Run with `TE_UPDATE_GOLDENS=1` only:
+   - for the goldens below that are written on Windows for the first time (the `*.Windows.txt` and `*.windows.txt`
+     files and the `WindowsGolden` category), and
+   - for the goldens below that were edited by hand on Linux, after the test without the variable has shown the
+     difference.
+   Never regenerate a golden only because its test fails: report the difference instead.
+5. Agent references: `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`.
+6. Start each app (Tomb Editor, WadTool, SoundTool, TombIDE) in Debug once and close it.
+7. The checks marked "by hand" need a person. List them in the report for the owner.
+
+## From wave 3 (before tonight)
+- BuildingCommandTests, LevelBuildCommandTests, LookCommandTests, LocalizationKeyTests.
+- AgentCommands golden (TombEditorAgentRulesTests): written on Linux; if it differs, TE_UPDATE_GOLDENS=1.
+
+## Quick wins (P1.5)
+- #821: add the Delete.map-object characterization case with TE_UPDATE_GOLDENS=1 (snippet in NOTES-QW-TE1); run
+  CommandEffectsTests, CommandEffectsThroughTheHostTests, UndoRoundTripTests (Delete, AddPortal, AddTrigger goldens unchanged).
+- #484 stricter wall-portal rule: BlueprintCommandTests and the build.connect-rooms tests.
+- #932 window placement on two monitors (WindowConfiguration); DialogCenteringTests.
+- New Windows-only tests: NodeViewModelPlacementTests (2), FlybyCameraUndoTests, ProjectSectionTests OpenLog x2 +
+  ALogThatCannotBeOpened, MeshEditorWindowViewModelTests.AddingAnImage...; SoundTool command/undo tables (sound.changeId).
+- Manual checks in each NOTES-QW-*.md.
+
+## TRNG Community Edition
+- Regenerate the AgentCommands golden (edited by hand).
+- TombIDE.Core.Tests kernel32 tests incl. TrxVersionTests CE test and NewProjectTests download-separately test.
+- A compiled CE level's NG header says 1.3.0.7; launching CE neither patches memory nor closes a window.
+
+## Wave 4b (AG-24, AG-50, AG-51, AG-52)
+- TombEditorAgentRulesTests, esp. the golden (rewritten on Linux from AG-51's composition).
+- rules.guide with a section; LevelGuide.Read localization keys.
+- AgentUndoTests and edit.undo-own over the bridge (agent.undo was renamed).
+- The three TheReferenceDescribesTheCommandsAsTheProgramDoes tests;
+  `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check` reports all four current.
+- The four end-to-end tests (TombEditor, WadTool, SoundTool, Studio); start Tomb Editor by hand: bridge starts/stops with the window.
+- The full walkthrough test must produce FirstLevel.ten.
+- Read docs/agents/connect-an-agent.md against the real menus.
+
+## Wave 4a (AG-03W, AG-26, AG-28, AG-62)
+- Batch tests of Tomb Editor, WadTool, SoundTool (LegacyUndoBridgeBatchTests etc.), TombEditorAgentRulesTests.
+- New Windows-only tests: the batch tests (7 Tomb Editor, 1 WadTool, 1 SoundTool), PathfindingQueryTests (7),
+  AgentSessionQueryTests (3), UndoStepChangesTests (2).
+- TombEditorAgentRulesTests: the golden (pinned on Linux), AgentUndo, LegacyUndoBridge, UndoBridgeHost tests.
+- FirstLevelWalkthroughTests (level.playability answer was written by hand from the schema), LevelBuildCommandTests
+  (fixture now has five findings), TheReferenceDescribesTheCommandsAsTheProgramDoes for 3 tools.
+- By hand: run_batch in each tool (one question, one "Agent: <title>" undo step); edit.session-summary lists a batch
+  as one run_batch step.
+- Renames made during integration (agent ids may not start with the reserved agent. prefix): agent.undo ->
+  edit.undo-own (AG-51), agent.summary -> edit.session-summary.
+
+## P2 goldens (TL-11..TL-17)
+- Run Prj2GoldenTests and Wad2GoldenTests (generated on Linux; should be platform independent).
+- Generate the Windows-only goldens once with TE_UPDATE_GOLDENS=1 and commit: Imaging Platform.Windows.txt and
+  Embedded.Windows.txt (GDI+), and the 27 *.windows.txt compiled-level goldens of TL-14-15 (steps in NOTES-TL-14-15.md).
+- Confirm room colors of the spot-light room (Math.Cos/Sin) and PngWriter bytes (runtime zlib).
+- CommandEffectsTests unchanged after the FixtureLevel overload.
+
+## P1 final review fixes (merged at 21a900b66)
+- Run `TombEditor.Tests` on Windows: the fixers hand-edited `Composition/Goldens/AgentCommands.txt` (paging shape `offset`/`limit`/`total`/`remaining`; `lights.move` now takes `toX`/`toY`/`toZ`; paged `portals/triggers/lights/volumes.list`; `level.summary` caps wads and catalogs at 200). On Linux I checked that every description in the golden matches the regenerated reference, but the golden test itself needs WPF.
+- Agent settings UI: the "unavailable" InfoBar and the menu IsEnabled bindings for the agent switch were removed (AgentTool.IsAvailable is gone). Open the agent settings in WadTool, SoundTool and TombIDE's AI agents page and check nothing looks broken.
+- Approval prompts: with two tools' agents asking at once, the second question now waits until the first box is closed (one box per process).
+- TombIDE Scripting Studio bridge: if it failed to start, it retries when the main window is focused again.
+- Agent file paths: `textures.load`, `importedGeometry.load`, `wads.add` and `soundCatalogs.add` refuse `C:tex.png` and `\tex.png`; a path relative to the saved level's folder still works.
+- WadTool agent save/open now go through the shared path checks (`.wad2` extension and same-file checks).
+- Slope rule: `SectorSurface.IsSlide` is now shared by the editor's slope tint and slide arrows and by the agent analysis. Look at a few slopes in the 3D view (2+2 compound tilts should not show as slides; one diagonal-step case now does).
+
+## P2 cleanup and image decoding, P3 selection slice (merged at 8d05dcd5e)
+Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04-IMG.md` ("Check by hand on Windows", 4 steps), `NOTES-P3-S1.md` ("Check by hand on Windows").
+- **Image decoding (most important):** write `Platform.Windows.txt` / `Embedded.Windows.txt` with `TE_UPDATE_GOLDENS=1` once at `275b9e3de` (old GDI+ decoding) and once at the tip, and diff them; look at 32-bit BMP alpha, 16-bit and gray+alpha PNG, GIF transparency, JPEG (Skia vs GDI+). Then load level textures in every format (PNG with/without gAMA, TGA 24/32/RLE, BMP, JPEG, GIF, PSD flat/alpha/layered, DDS, WMF) in Tomb Editor, a mesh texture in WadTool, and pictures on the TombIDE Game page.
+- **TombEngine compile with Compress textures off:** opaque atlases are now RGB PNGs (were RGBA); check the engine loads them.
+- **Taskbar progress** during a Tomb Editor compile (now Toolkit handles): progress shows and clears; with the app in the background the button flashes until brought forward (it used to flash once: owner decision pending, see NOTES-TL-01-02).
+- **Message boxes** Yes/No/Cancel and Abort/Retry/Ignore still return the right button with the same default (dialog enums now Toolkit's).
+- **Folder pickers:** level settings in Tomb Editor and SoundTool's folder picker.
+- **Selection (P3-S1):** select sectors, Ctrl-click and click objects then raise/lower with keys (target follows the last selection); mode switch with "Discard selection on mode switch" on/off; New/Open a level with sectors selected (no stale status bar, sector panel or trigger list); undo/redo room structure edits that restore a selection. Run `EditorForwardingTests`, `Surfaces/*`, `Controls/Panel3D/LevelViewportTests`.
+- **Debug start-up:** `ValidateScopes` is on; a root resolution of a scoped service now throws, so start the Debug build of each app once.
+
+## TL-03 relocations and P3 selection mask phase 1 (merged at e94866190)
+- TL-03 (NOTES-TL-03.md): Tomb Editor auto-reload of textures, wads, imported geometry and the configuration file (watchers moved to TombEditor/FileWatching); TombIDE: create a TombEngine project and run a batch build; the old-install offer and first-start migration (user data helpers moved to TombLib/UserData). Owner choice: rename the UserData namespace from TombLib.Utils to TombLib.UserData (~35 files)?
+- P3-S2 (NOTES-P3-S2.md): selection behaves exactly as before for rectangles. Run TombEditorAgentRulesTests (the AgentCommands golden was regenerated: sector edit answers now carry Room/Area/Cells descriptions) and SectorGroupTests (the Cells test). Copy refuses a non-rectangular selection (none can be made by a gesture yet).
+- Shaders: no dxc on Linux. Lanes that change shaders rebuild only those .spv with glslang for Lavapipe tests; rebuild them with dxc on Windows (`dotnet build -t:CompileShaders` in TombLib.Rendering.Graphics) before a beta and compare visuals.
+
+## TL-20/21 seams and P3 selection mask phase 2 (merged at 8495a4904)
+- TL-20/21 (NOTES-TL-20-21.md): write the G8 imported-geometry Windows goldens and G7 `Embedded.Windows.txt` with `TE_UPDATE_GOLDENS=1`; SMOKE imported geometry in Tomb Editor (add, move, render, pick, relight, compile; geometry browser preview; WadTool unaffected). Level defaults (font, sky, TR5 extra pages) now decode through ImageC instead of GDI+: check a compiled level's font/sky look the same.
+- P3-S3 (NOTES-P3-S3.md, "Check by hand on Windows"): **rebuild RoomGeometry.vs.spv/.ps.spv with dxc** (glslang-built now; all Lavapipe render tests pass with them). Try the gestures: 2D grid Ctrl+click toggles a sector, Ctrl+drag adds, Ctrl+Shift+drag removes; 3D Ctrl+Shift click/drag toggles/adds/removes. Portal Digger and Face Edit Group keep Ctrl+Shift inside the selection. Check the mask renders in 3D and 2D. Shape tools on a shape: smooth moves the whole shape, ignores the arrow.
+- Owner to confirm (P3-S3, recommendations taken): Ctrl+Shift at press always means multi-select for sector tools (precise Floor2 drag now needs the modifiers pressed after the drag starts); Ctrl+Shift click with Brush/Pencil/Fill paints like a plain click (used to rotate); exact modifiers end Alt+Ctrl/Alt+Shift split flips and Shift+Ctrl rotate; 2D grid fills shapes only (rectangles keep outline); >256 rectangles shows a toast.
+
+## TombLib.Data split and selection arrows (merged at e6d5be928)
+- TL-22-24 (NOTES-TL-22-24.md): TombLib.Data is a new net10.0 project (338 files moved, every rename 100%). On Windows: all tests including the new TombLib.Data.Tests CI step; a Release build with the output check (same 1845 files plus TombLib.Data.dll/.pdb/.deps.json) and the Pack-Suite required-files check; smoke the four apps (JPEG/GIF textures, classic and TombEngine compiles, level settings defaults, WadTool FLAC playback). The new Linux workflow `.github/workflows/tomblib-data-tests.yml` has not run on GitHub yet. Docs: `docs/tomblib.md`.
+- P3-S4 (NOTES-P3-S4.md): selection arrows on split sectors, 5.3a by default. Owner picks 5.3a or 5.3 from the contact sheet (switch: `LevelRenderer.SplitArrowFit`). Rebuild RoomGeometry .spv with dxc. Check in Geometry mode on split sectors.
+- Note from the contact sheet: in today's code, edge arrows never move a diagonal-split sector's halves, so all edge arrows show a cross there (unchanged behaviour, made visible). The open half of a diagonal wall under a corner arrow shows plain fill (the design disagreed with itself; one line to change).
+
+## Compiler sharing step 3 and P3 half selection (merged at f69b44b98) - P3 COMPLETE
+- CS-3 (NOTES-CS-3.md): floor data and collision now share one `RoomSectorShape` (Compilers/Collision); G4/G5, pathfinding and new TombEngine collision goldens byte-identical on Linux. On Windows: the WindowsGolden tests, the new collision golden (written on Linux; check the same bits on x64 Windows), `TransformedRoomsFloorDataTests`.
+- Owner decisions from CS-3 (disagreements kept, not fixed): (1) the classic compiler reads the split direction from heights rounded to clicks, so with non-whole-click heights it can split along the other diagonal than the editor draws; (2) in both compilers the ghost block does not change the split direction; (3) full walls next to portals: classic and TombEngine choose the neighbour portal differently.
+- P3-S5 (NOTES-P3-S5.md "Windows checks for the owner"): **regenerate the hand-edited goldens with `TE_UPDATE_GOLDENS=1` on a QWERTY machine** (CommandCatalog.txt, hotkey fixtures, KeyBindings defaults, Commands/WidenHalfSelection.txt) and run Characterization/*, KeyBindings/*, HotkeyMigrationTests, TombEditorAgentRulesTests, TombEditorAgentReferenceTests, SectorGroupTests. Rebuild RoomGeometry .spv with dxc. By hand: click each half of the four splits (floor and ceiling) and a diagonal wall; a small drag in a split sector selects it whole; Ctrl+Shift click adds/removes halves; Q/A/W/S on a selected half; drag tool on a selected flat half and on a sloped half; edge/corner arrows act on whole sectors and show them whole; texture fill and group texturing of a half; Edit > Widen half selection; with the option off every click selects whole sectors.
+
+## Compiler sharing steps 4 and 5 (merged at 521e67994)
+- CS-4 (NOTES-CS-4.md): room vertex merge shared (Compilers/Geometry). **PR #1210 was NOT ported**: its edge test misses portal vertices one unit off the shared plane (every negative-side wall portal and every ceiling portal); on the Shading level all 28 shared vertices at the Hall/Side portal got different colours under the PR. A new PortalShadeMatchTests fails with the PR applied. Worth a comment on #1210 upstream (owner's call). Portal shading stays per engine.
+- On Windows: run RoomVertexGoldenTests (exact float bits written on Linux; spot/sun lighting goes through Math.Cos/Sin, so the last bits may differ: compare at base 521e67994^ first, regenerate with TE_UPDATE_GOLDENS=1 if the base fails the same way); WindowsGolden tests; status bar vertex/face counts.
+- CS-5 (NOTES-CS-5.md): texture/sprite packing lookups and SpriteAllocator shared (Compilers/TexturePacking). On Windows: write Tr4UvRotate.packing.pages.Windows.txt with TE_UPDATE_GOLDENS=1, run WindowsGolden compile tests, compile a real level by hand.
+- Owner decisions (disagreements kept, not fixed): TEN animation lookup sums squared corner distances (a quad 2 px off on both axes is an animation in classic but not in TEN); TEN skips the out-of-bounds checks for areas; TEN never remaps wad textures onto animations (its TextureSimilar copy is unused); TEN portal shading keys float positions by truncated integers; TEN padding pixel left empty. Each is a candidate fix with its own golden change.
+
+## Compiler sharing step 6 and the notifications service
+- Compile driver (NOTES-CS-6.md, "To check on Windows"): the sound sources, cameras, flyby cameras, sinks and trigger
+  parameters are shared between the classic and TombEngine compilers. Run the `WindowsGolden` tests (they cover
+  `Ng.cs`, which now reads the camera tables), `CompiledObjectTablesGoldenTests` (written on Linux; if it fails, run
+  it at the base commit first) and `TransformedRoomsFloorDataTests`. By hand: compile a TR4, a TRNG and a TombEngine
+  level with cameras, sinks, flyby sequences and sound sources in flip rooms, and play the camera triggers.
+- Notifications (NOTES-P35-G.md, "Check by hand on Windows"): run `EditorForwardingTests`,
+  `KeyBindings/TombEditorKeysStartTests`, `Surfaces/*`, `Undo/*`, `Composition/*` and `Characterization/*`. By hand:
+  toasts (paste with an empty clipboard, Copy Script ID, the fly mode hint, the Room Properties "applied" toast), the
+  switch to the 2D map clears the toast, a broken key bindings file shows a warning at start, Help > Check for Updates.
