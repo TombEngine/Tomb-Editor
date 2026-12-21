@@ -38,8 +38,8 @@ rooms: 3
     Info: {X=12288 Z=0 YBottom=1024 YTop=0}
     Vertices: n=36 fnv=cec11167da6f3726
     Buckets: n=4 fnv=1ad59af6169ed234
-    Portals: n=1 fnv=3c7946173355aea0
-      {AdjoiningRoom=1 Normal={X=-1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}] Direction=Ceiling}
+    Portals: n=1 fnv=a3933371f8c2b437
+      {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}] Direction=Ceiling}
     NumZSectors: 5
     NumXSectors: 5
     Sectors: n=25 fnv=5c7f5269707042c2

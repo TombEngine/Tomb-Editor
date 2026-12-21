@@ -125,7 +125,7 @@ internal sealed class PortalBuilder
 
     /// <summary>
     /// Gets the quad of a floor or ceiling portal over a rectangle of sectors in one plane: the corners of the rectangle at the heights of the plane, and
-    /// the normal of the plane, pointing up out of a floor and down out of a ceiling.
+    /// the normal of the plane, pointing up out of a floor and down out of a ceiling (into the room that owns the portal).
     /// </summary>
     /// <param name="room">The room that owns the portal.</param>
     /// <param name="planeArea">The plane, in the unit of the rules, and the rectangle of sectors.</param>
@@ -152,8 +152,9 @@ internal sealed class PortalBuilder
             ? [new(xMax, yAtXMaxZMin, zMin), new(xMin, yAtXMinZMin, zMin), new(xMin, yAtXMinZMax, zMax), new(xMax, yAtXMaxZMax, zMax)]
             : [new(xMax, yAtXMaxZMax, zMax), new(xMin, yAtXMinZMax, zMax), new(xMin, yAtXMinZMin, zMin), new(xMax, yAtXMaxZMin, zMin)];
 
-        var normal = new VectorInt3(-plane.SlopeX, isCeiling ? _rules.SectorLength : -_rules.SectorLength, -plane.SlopeZ);
-        return new PortalQuad(vertices, Shortest(normal));
+        // With engine Y down, (-SlopeX, -SectorLength, -SlopeZ) stands on the plane and points up, out of a floor; a ceiling portal points down.
+        var upward = new VectorInt3(-plane.SlopeX, -_rules.SectorLength, -plane.SlopeZ);
+        return new PortalQuad(vertices, Shortest(isCeiling ? -upward : upward));
     }
 
     // The planes of the open part of a sector: the plane of a sector that is one plane or the step half of a diagonal step, else the plane of each

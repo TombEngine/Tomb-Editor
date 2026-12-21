@@ -44,6 +44,13 @@ public class PortalOracleTests
     [DataRow(TRVersion.Game.TombEngine, "South", "Hub")]
     [DataRow(TRVersion.Game.TombEngine, "Hall", "RampX")]
     [DataRow(TRVersion.Game.TombEngine, "Hall", "RampXZ")]
+    [DataRow(TRVersion.Game.TR4, "Pit", "Hall")]
+    [DataRow(TRVersion.Game.TR4, "RampX", "Hall")]
+    [DataRow(TRVersion.Game.TR4, "RampXZ", "Hall")]
+    [DataRow(TRVersion.Game.TR3, "RampXZ", "Hall")]
+    [DataRow(TRVersion.Game.TRNG, "RampX", "Hall")]
+    [DataRow(TRVersion.Game.TombEngine, "RampX", "Hall")]
+    [DataRow(TRVersion.Game.TombEngine, "RampXZ", "Hall")]
     public void APortalFacesExactlyTheCamerasInFrontOfItsCorners(TRVersion.Game version, string roomName, string adjoiningRoomName)
     {
         foreach (CompiledPortal portal in Compiled(version).Between(roomName, adjoiningRoomName))
@@ -96,11 +103,33 @@ public class PortalOracleTests
         }
     }
 
+    // TRX does not trust the normal of a floor or ceiling portal: it computes the normal of the first three corners, keeps the sign of the stored Y part
+    // and replaces the stored normal when the two differ, with the warning "Fixed room %d, portal normal %d" (M_ComputePortalNormal,
+    // level/sections/rooms.c). The original TR3 and TR4 code use the stored normal as it is, so it has to be the one TRX computes.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    public void EveryClassicPortalHasTheNormalTrxComputesFromItsCorners(TRVersion.Game version)
+    {
+        CompiledPortals compiled = Compiled(version);
+        var fixedByTrx = compiled.All.Where(portal => TrxNormal(portal) != portal.Normal).Select(portal => $"{portal} (TRX: {TrxNormal(portal)})").ToList();
+
+        Assert.AreEqual(0, fixedByTrx.Count, $"{version}: TRX replaces the normal of " + string.Join("; ", fixedByTrx) + ".");
+    }
+
     // TombEngine reflects in the plane of a mirror (Matrix::CreateReflection of the plane it reads, LoadMirrors in level.cpp), so the plane must hold
     // the corners of the portal it is made from.
     [TestMethod]
     [DataRow("Hall", "RampXZ")]
     [DataRow("Hub", "East")]
+    [DataRow("RampX", "Hall")]
     public void ATombEngineMirrorLiesInThePlaneOfItsPortal(string roomName, string adjoiningRoomName)
     {
         CompiledPortals compiled = Compiled(TRVersion.Game.TombEngine);
@@ -264,6 +293,26 @@ public class PortalOracleTests
         }
     }
 
+    // M_ComputePortalNormal of TRX: the cross product of the first two edges from the first corner, divided by the greatest common divisor of its
+    // parts and turned to the sign of the stored Y part; a wall portal (Y part zero) keeps its normal.
+    private static VectorInt3 TrxNormal(CompiledPortal portal)
+    {
+        if (portal.Normal.Y == 0)
+            return portal.Normal;
+
+        VectorInt3 first = portal.Corners[1] - portal.Corners[0], second = portal.Corners[2] - portal.Corners[0];
+        long x = (long)first.Y * second.Z - (long)first.Z * second.Y;
+        long y = (long)first.Z * second.X - (long)first.X * second.Z;
+        long z = (long)first.X * second.Y - (long)first.Y * second.X;
+        long divisor = long.Max(1, Gcd(Gcd(Math.Abs(x), Math.Abs(y)), Math.Abs(z)));
+        int sign = Math.Sign(y) == Math.Sign(portal.Normal.Y) ? 1 : -1;
+
+        return new VectorInt3((int)(sign * x / divisor), (int)(sign * y / divisor), (int)(sign * z / divisor));
+    }
+
+    private static long Gcd(long first, long second)
+        => second == 0 ? first : Gcd(second, first % second);
+
     private static IEnumerable<VectorInt2> Sectors(RectangleInt2 area)
     {
         for (int z = area.Y0; z <= area.Y1; z++)
@@ -379,6 +428,9 @@ public class PortalOracleTests
 
             return new CompiledPortals(level, portals, mirrors);
         }
+
+        public IEnumerable<CompiledPortal> All
+            => _portals.Values.SelectMany(portals => portals);
 
         public List<TombEngineMirror> MirrorsOf(string roomName)
             => _mirrors[roomName];

@@ -107,3 +107,25 @@ engines it affects and what changes in an existing level when it is compiled aga
   line of sight (`Los.cpp`) uses only the corners. In the golden corpus the sloped portals of `DetachedHalves` and
   `Portals` and the two sloped mirrors of `Portals` change. The normal of a sloped ceiling portal still leans the
   wrong way on X and Z; the next entry fixes that.
+
+## The normal of a sloped ceiling portal leans with the ceiling
+
+- Issue: none (found by reading the code; TRX names it, below).
+- Engines: all. TR1 to TR5, TRNG and TombEngine use the normal as it is; TRX already corrects it when it loads a level.
+- Cause: the normal of a ceiling portal was built as the normal of a floor portal with the Y part turned over,
+  `(-SlopeX, 4, -SlopeZ)`. Turning a normal around turns all three parts: a ceiling that rises toward positive X has
+  a downward normal that leans toward positive X, `(SlopeX, 4, SlopeZ)`. The X and Z parts had the wrong sign, so the
+  normal of a sloped ceiling portal was the mirror image of the right one. The engines skip a portal that does not
+  face the camera: TRX and the original TR3 and TR4 code when the dot product of the normal and the vector from the
+  camera to the first corner is not negative (`M_PortalFacesCamera`, `rooms/draw.c`; `GetRoomBounds`, `draw.cpp`),
+  TombEngine when the dot product of the normal and the vector from the first corner to the camera is negative. With
+  the mirrored normal the room above a sloped ceiling portal vanished when the camera stood below it, off to the side
+  toward which the ceiling rises. TRX documents the bug in `M_ComputePortalNormal` (`level/sections/rooms.c`): it
+  computes the normal of every floor and ceiling portal from its first three corners, keeps the sign of the stored Y
+  part, and replaces the stored normal with a "Fixed room, portal normal" warning, "for sloped ceiling portals, their
+  X and Z components have the wrong sign".
+- Fix: the normal of a ceiling portal is the normal of its plane pointing down, the floor normal turned around whole.
+- What changes in existing levels: levels with a sloped ceiling portal, every engine: the X and Z parts of its normal
+  change sign. TombEngine mirrors on a sloped ceiling get the plane of the mirror. Level ceiling portals and every
+  floor portal compile to the same bytes. In TRX the level plays the same and loads without the warning. In the golden
+  corpus the sloped ceiling portals of `DetachedHalves` and `Portals` and the ceiling mirror of `Portals` change.

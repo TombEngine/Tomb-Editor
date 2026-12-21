@@ -13,8 +13,8 @@ internal abstract class PortalRules
     private protected PortalRules() { }
 
     /// <summary>
-    /// Gets the length of one sector in the unit of the plane heights. The normal of a floor or ceiling portal is its negated slopes on X and Z (the rise
-    /// over one sector) with this as the Y part, so that it is perpendicular to the plane.
+    /// Gets the length of one sector in the unit of the plane heights. The normal of a floor or ceiling portal is built from the slopes of its plane on X
+    /// and Z (the rise over one sector) with this as the Y part, so that it stands on the plane.
     /// </summary>
     public abstract int SectorLength { get; }
 

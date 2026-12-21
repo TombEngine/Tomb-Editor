@@ -24,8 +24,8 @@ rooms: 9
     Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
     Vertices: n=75 fnv=c20a6bbc34fd477f
     Buckets: n=4 fnv=186425ebad415c9d
-    Portals: n=1 fnv=163b977324e9d6b5
-      {AdjoiningRoom=0 Normal={X=-1 Y=4 Z=0} Vertices=[{X=5120 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=4096}, {X=5120 Y=-1537 Z=4096}] Direction=Ceiling}
+    Portals: n=1 fnv=b2c1511007c9cbf0
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=5120 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=4096}, {X=5120 Y=-1537 Z=4096}] Direction=Ceiling}
     NumZSectors: 5
     NumXSectors: 6
     Sectors: n=30 fnv=5c139ddf36d8fc8b
@@ -41,8 +41,8 @@ rooms: 9
     Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
     Vertices: n=22 fnv=fb618287023477f0
     Buckets: n=4 fnv=c283dd4f39ee2cbb
-    Portals: n=1 fnv=6dd34eb3d0b1a1d7
-      {AdjoiningRoom=0 Normal={X=-1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
+    Portals: n=1 fnv=3d5d4f8fe5b0a81e
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
     NumZSectors: 4
     NumXSectors: 4
     Sectors: n=16 fnv=5799fa9e0705e31e
@@ -58,8 +58,8 @@ rooms: 9
     Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
     Vertices: n=24 fnv=af80e9add3b583bb
     Buckets: n=4 fnv=8dfb6af5f9db9514
-    Portals: n=1 fnv=2d911254d66d1b77
-      {AdjoiningRoom=0 Normal={X=-1 Y=4 Z=2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
+    Portals: n=1 fnv=286cc11962a3140b
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
     NumZSectors: 4
     NumXSectors: 4
     Sectors: n=16 fnv=54f87ba60c297ab8
@@ -170,9 +170,9 @@ sprite sequences: n=1 fnv=78e9140efe6c63d4
 boxes: n=13 fnv=930d2ea8d10c7231
 overlaps: n=32 fnv=b02d282b7ea03f85
 zones: n=13 fnv=1758ea108ada2b83
-mirrors: n=3 fnv=bc9505df0b2b3fcc
+mirrors: n=3 fnv=b7c3bf954ee41333
   {Room=0 Plane={X=-1.0000 Y=-4.0000 Z=2.0000 W=6144.0000} ReflectLara=true ReflectMoveables=true ReflectStatics=true ReflectSprites=true ReflectLights=true}
-  {Room=2 Plane={X=-1.0000 Y=4.0000 Z=0.0000 W=12292.0000} ReflectLara=true ReflectMoveables=true ReflectStatics=true ReflectSprites=true ReflectLights=true}
+  {Room=2 Plane={X=1.0000 Y=4.0000 Z=0.0000 W=-8188.0000} ReflectLara=true ReflectMoveables=true ReflectStatics=true ReflectSprites=true ReflectLights=true}
   {Room=4 Plane={X=-1.0000 Y=0.0000 Z=0.0000 W=11264.0000} ReflectLara=true ReflectMoveables=true ReflectStatics=true ReflectSprites=true ReflectLights=true}
 items: n=1 fnv=6164cc71c621ca9c
 ai items: n=0 fnv=cbf29ce484222325
