@@ -11,19 +11,19 @@ namespace TombEditor.Commands.Navigation;
 
 /// <summary>
 /// The Navigation command group: <c>view.focus</c>, which moves the selection and the view of the user to what an agent works on, so the user can follow it (<see cref="INavigationServices"/>),
-/// and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). Under their legacy ids (Interactive wrappers) the
+/// and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). Under their interactive ids (Interactive wrappers) the
 /// group declares two commands of the Edit menu that find things for the user: Search, which opens the search window, and the widening of a half selection to whole sectors
-/// (<see cref="NavigationLegacyCommands"/>).
+/// (<see cref="NavigationInteractiveCommands"/>).
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="look">The core of the look.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class NavigationCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     INavigationServices services,
     ILookServices look,
     ILocalizationService? text = null,

@@ -14,8 +14,8 @@ using TombLib.LevelData.SectorEnums;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Geometry and Sectors command groups: the two ids of each command (the legacy id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the
-/// refusals and the wrong arguments, the equal effect of a core and of the legacy command, the seed of the random cores, and the undo step of a core on a room that is not selected.
+/// The Geometry and Sectors command groups: the two ids of each command (the interactive id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the
+/// refusals and the wrong arguments, the equal effect of a core and of the interactive command, the seed of the random cores, and the undo step of a core on a room that is not selected.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -54,7 +54,7 @@ public class SectorGroupTests
     public static IEnumerable<object[]> CoresOfEachSector
         => Cores.Where(static core => (string)core[0] != SectorCommandIds.Smooth);
 
-    /// <summary>Gets the pairs of a legacy command and the core that does the same: the id of the legacy command, the core, and the arguments that are not the selection.</summary>
+    /// <summary>Gets the pairs of an interactive command and the core that does the same: the id of the interactive command, the core, and the arguments that are not the selection.</summary>
     public static IEnumerable<object[]> Pairs
         =>
         [
@@ -107,7 +107,7 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void TheGroupsDeclareTheLegacyIdsOfTheirTypes_AsInteractiveWrappersWithTheTitlesOfBefore()
+    public void TheGroupsDeclareTheInteractiveIdsOfTheirTypes_AsInteractiveWrappersWithTheTitlesOfBefore()
     {
         StaUiThread.Run(() =>
         {
@@ -120,8 +120,8 @@ public class SectorGroupTests
 
             Assert.AreEqual(70, geometry.Length);
             Assert.AreEqual(17, sectors.Length);
-            LegacyClaim.Verify<GeometryCommandContributor>(rig, geometry);
-            LegacyClaim.Verify<SectorsCommandContributor>(rig, [.. sectors, .. portal]);
+            InteractiveClaim.Verify<GeometryCommandContributor>(rig, geometry);
+            InteractiveClaim.Verify<SectorsCommandContributor>(rig, [.. sectors, .. portal]);
         });
     }
 
@@ -399,7 +399,7 @@ public class SectorGroupTests
 
     private sealed record ChooserRun(bool Offered, bool Changed, bool PortalToTwin, int Steps, int Toasts);
 
-    // The legacy command that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
+    // The interactive command that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
     private static ChooserRun RunTheWrapperWithTwoCandidates(Func<Room, Room?> answer)
     {
         bool offered = false;
@@ -415,7 +415,7 @@ public class SectorGroupTests
             {
                 Room twin = editor.Level.Rooms[TwinSlot];
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                GeometryLegacyCommands.AddPortal(
+                GeometryInteractiveCommands.AddPortal(
                     new CommandArgs { Editor = editor, Window = null },
                     new SectorServices(new EditorAccessor(() => editor)),
                     (candidates, window) =>
@@ -469,7 +469,7 @@ public class SectorGroupTests
                 editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryInteractiveCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
 
                 apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
@@ -527,22 +527,22 @@ public class SectorGroupTests
         }
     }
 
-    // The legacy command calls the same core, so this compares the core with the legacy command over the same core: it proves how the selection and the clicks become arguments. That the
-    // legacy body still does what it did before the move is the business of the characterization goldens, which run through both drivers.
+    // The interactive command calls the same core, so this compares the core with the interactive command over the same core: it proves how the selection and the clicks become arguments. That the
+    // interactive body still does what it did before the move is the business of the characterization goldens, which run through both drivers.
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
-    public void TheCoreChangesTheLevelAsTheLegacyCommandDoes(string legacy, string core, string rest)
+    public void TheCoreChangesTheLevelAsTheInteractiveCommandDoes(string interactive, string core, string rest)
     {
-        CommandCase commandCase = CommandCases.Find(legacy);
-        RectangleInt2 sectors = commandCase.Selection.Sectors ?? throw new InvalidOperationException("The case of " + legacy + " selects no sectors.");
+        CommandCase commandCase = CommandCases.Find(interactive);
+        RectangleInt2 sectors = commandCase.Selection.Sectors ?? throw new InvalidOperationException("The case of " + interactive + " selects no sectors.");
         string json = "{" + Hall + ", \"area\": {\"x0\": " + sectors.X0 + ", \"z0\": " + sectors.Y0 + ", \"x1\": " + sectors.X1 + ", \"z1\": " + sectors.Y1 + "}" + (rest.Length == 0 ? string.Empty : ", " + rest) + "}";
 
         List<string> expected = CharacterizationRunner.Run(commandCase, static execution => LineDiff.Compare(execution.DumpBefore, execution.DumpAfter));
         StrictCoreRun run = StrictCoreRuns.Run(commandCase.Selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
-        Assert.IsTrue(expected.Count > 0, legacy + " changes the level, so the comparison says something.");
-        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter), $"{core} {json} changed the level differently from {legacy}.");
+        Assert.IsTrue(expected.Count > 0, interactive + " changes the level, so the comparison says something.");
+        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter), $"{core} {json} changed the level differently from {interactive}.");
     }
 
     [TestMethod]

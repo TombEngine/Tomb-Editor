@@ -21,7 +21,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The seam that the command groups share: a group claims the legacy ids of its commands and declares them itself, each id is in the catalog once, and the cores of a group are Actions that show
+/// The seam that the command groups share: a group claims the interactive ids of its commands and declares them itself, each id is in the catalog once, and the cores of a group are Actions that show
 /// nothing. The tests use stand-in groups over the commands of the Shell and View groups, in their place.
 /// </summary>
 [TestClass]
@@ -31,7 +31,7 @@ public class CommandGroupSeamTests
     private static readonly string[] s_standInIds = ["standin.echo", "standin.refuse", "standin.invalid", "standin.fail"];
 
     [TestMethod]
-    public void AGroupDeclaresItsLegacyIdsItself_SoTheCatalogHoldsEachIdOnce_WithTheDescriptorOfItsEntry()
+    public void AGroupDeclaresItsInteractiveIdsItself_SoTheCatalogHoldsEachIdOnce_WithTheDescriptorOfItsEntry()
     {
         StaUiThread.Run(() =>
         {
@@ -45,7 +45,7 @@ public class CommandGroupSeamTests
 
             Assert.IsTrue(claimed.Length > 10, "The stand-in claims the commands of the Shell group.");
             Assert.AreEqual(groupedIds.Length, groupedIds.Distinct(StringComparer.Ordinal).Count(), "No id is declared twice.");
-            CollectionAssert.AreEquivalent(plainIds.Concat(s_standInIds).ToArray(), groupedIds, "The group adds its cores and no legacy id.");
+            CollectionAssert.AreEquivalent(plainIds.Concat(s_standInIds).ToArray(), groupedIds, "The group adds its cores and no interactive id.");
             CollectionAssert.AreEquivalent(claimed, grouped.Services.GetServices<ICommandGroup>().OfType<StandInGroup>().Single().ClaimedIds.ToArray());
 
             foreach (string id in claimed)
@@ -54,9 +54,9 @@ public class CommandGroupSeamTests
                 Assert.IsTrue(grouped.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? actual), id);
                 Assert.AreEqual(expected.Title, actual.Title, id);
                 Assert.AreEqual(expected.Category, actual.Category, id);
-                Assert.AreEqual(CommandKind.Interactive, actual.Kind, id + ": a legacy id stays Interactive.");
+                Assert.AreEqual(CommandKind.Interactive, actual.Kind, id + ": an interactive id stays Interactive.");
                 Assert.AreEqual(expected.IsCheckable, actual.IsCheckable, id);
-                Assert.IsNull(actual.GetUnavailableReason(), id + ": the legacy availability rules gate the surfaces only.");
+                Assert.IsNull(actual.GetUnavailableReason(), id + ": the availability rules of the interactive commands gate the surfaces only.");
                 Assert.IsTrue(actual.IsSupported(), id);
             }
         });
@@ -73,20 +73,20 @@ public class CommandGroupSeamTests
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             string[] declared = [.. groups.OfType<ICommandContributor>().SelectMany(contributor => contributor.CreateCommands(rig.Host)).Select(static descriptor => descriptor.Id)];
-            string[] legacyNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
+            string[] interactiveNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
             string[] cores = [.. declared.Where(id => !claimed.Contains(id))];
 
             Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
             Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
 
-            CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same legacy id.");
+            CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same interactive id.");
             CollectionAssert.AllItemsAreUnique(declared, "No id is declared twice: not a claim, not a core, and no core takes a claimed id.");
-            Assert.IsFalse(cores.Any(legacyNames.Contains), "A core id is no legacy command name.");
+            Assert.IsFalse(cores.Any(interactiveNames.Contains), "A core id is no interactive command name.");
         });
     }
 
     [TestMethod]
-    public void ARunOfAClaimedLegacyIdRunsTheLegacyBody()
+    public void ARunOfAClaimedInteractiveIdRunsTheInteractiveBody()
     {
         StaUiThread.Run(() =>
         {
@@ -199,7 +199,7 @@ public class CommandGroupSeamTests
     [TestMethod]
     public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
     {
-        var states = new LegacyCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
+        var states = new InteractiveCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
         var editor = new EditorAccessor(static () => null);
 
         InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), editor, states));
@@ -265,7 +265,7 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void ALegacyBodyThatCatchesTheRefusalOfACoreShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
+    public void AnInteractiveBodyThatCatchesTheRefusalOfACoreShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
     {
         StaUiThread.Run(() =>
         {
@@ -283,7 +283,7 @@ public class CommandGroupSeamTests
             using var rig = GroupHostRig.Create(editor, configure: services =>
             {
                 services.AddSingleton(scope.Messages);
-                services.AddCommandContributor<RefusingLegacyContributor>();
+                services.AddCommandContributor<RefusingInteractiveContributor>();
             });
 
             _ = rig.Services.GetRequiredService<CommandFailureReporter>();
@@ -372,7 +372,7 @@ public class CommandGroupSeamTests
     public sealed record StandInResult(int Value);
 
     /// <summary>A group of the test: it claims the commands of the Shell group, in its place, and has four cores.</summary>
-    public sealed class StandInGroup(EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
+    public sealed class StandInGroup(EditorAccessor editor, InteractiveCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
         : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), editor, states, text, getWindowOwner)
     {
         /// <inheritdoc/>
@@ -395,7 +395,7 @@ public class CommandGroupSeamTests
     /// A group of the test that claims by type and by name, in place of the View and Shell groups: the commands of their types except one of the type View, and the commands of the type General
     /// that the two groups claim by name.
     /// </summary>
-    public sealed class AcrossTypesGroup(EditorAccessor editor, LegacyCommandStates states)
+    public sealed class AcrossTypesGroup(EditorAccessor editor, InteractiveCommandStates states)
         : CommandGroupContributor(
             CommandGroupClaim.OfTypes(CommandType.View, CommandType.Windows, CommandType.Settings).Including([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds]).Excluding("DrawPortals"),
             editor,
@@ -415,7 +415,7 @@ public class CommandGroupSeamTests
     }
 
     /// <summary>A group of the test that claims a command that <see cref="StandInGroup"/> claims too.</summary>
-    public sealed class RivalGroup(EditorAccessor editor, LegacyCommandStates states)
+    public sealed class RivalGroup(EditorAccessor editor, InteractiveCommandStates states)
         : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), editor, states, null, null)
     {
         /// <inheritdoc/>
@@ -430,7 +430,7 @@ public class CommandGroupSeamTests
     }
 
     /// <summary>A group of the test whose claim the test chooses.</summary>
-    public sealed class BadClaimGroup(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states)
+    public sealed class BadClaimGroup(CommandGroupClaim claim, EditorAccessor editor, InteractiveCommandStates states)
         : CommandGroupContributor(claim, editor, states, null, null)
     {
         /// <inheritdoc/>
@@ -444,8 +444,8 @@ public class CommandGroupSeamTests
             => [];
     }
 
-    /// <summary>A contributor of the test with two legacy-style ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
-    public sealed class RefusingLegacyContributor(EditorAccessor editor) : ICommandContributor
+    /// <summary>A contributor of the test with two interactive ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
+    public sealed class RefusingInteractiveContributor(EditorAccessor editor) : ICommandContributor
     {
         /// <inheritdoc/>
         public string Contributor => "refusing";

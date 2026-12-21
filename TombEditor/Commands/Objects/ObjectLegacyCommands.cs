@@ -19,8 +19,8 @@ using Keys = TombLib.Input.EditorKey;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Objects"/>: their entries in the legacy table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
-/// (<see cref="ObjectsCommandContributor"/>). Every caller of a legacy id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
+/// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
+/// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
 /// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The bodies of the commands that have no core (the dialogs, the selection, the
 /// clipboard) call the static methods of <see cref="EditorActions"/>; a command whose whole body is one call of <see cref="EditorActions"/> has no method here, its entry makes that call.
 /// </summary>
@@ -32,15 +32,15 @@ namespace TombEditor.Commands.Objects;
 /// The body of <c>EditObjectTransform</c> is not here: it opens the transform window of a feature slice, and the command groups do not reference the feature slices, so the table passes it in.
 /// </para>
 /// </remarks>
-internal static class ObjectLegacyCommands
+internal static class ObjectInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Objects"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show. The four that manage the wads and
+    /// Adds the entries of the type <see cref="CommandType.Objects"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show. The four that manage the wads and
     /// the sound catalogs are in the block too, although the LevelSetup group claims them.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
+    /// <param name="table">The command table.</param>
     /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
-    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> editObjectTransform)
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editObjectTransform)
     {
         table.Add("AddTrigger", "Add trigger...", CommandType.Objects, AddTrigger);
         table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, AddTriggerWithBookmark);

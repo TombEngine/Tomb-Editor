@@ -7,7 +7,7 @@ using System.Linq;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy commands that a command group declares: every command of some types of <see cref="CommandType"/>, plus single commands of other types, minus single commands.
+/// The interactive commands that a command group declares: every command of some types of <see cref="CommandType"/>, plus single commands of other types, minus single commands.
 /// </summary>
 /// <remarks>
 /// A group is not tied to one type. The commands of a group often cut across the types (Delete and SelectAll are typed Edit and belong with the objects), so a group says what it holds by types and by
@@ -18,7 +18,7 @@ namespace TombEditor.Commands;
 /// <param name="ExcludeIds">The names of single commands that are not claimed, although their type is.</param>
 public sealed record CommandGroupClaim(IReadOnlyCollection<CommandType> Types, IReadOnlyCollection<string> IncludeIds, IReadOnlyCollection<string> ExcludeIds)
 {
-    /// <summary>Gets the claim of no legacy command, for a group that has cores only.</summary>
+    /// <summary>Gets the claim of no interactive command, for a group that has cores only.</summary>
     public static CommandGroupClaim None { get; } = new([], [], []);
 
     /// <summary>Makes a claim of every command of some types.</summary>
@@ -28,19 +28,19 @@ public sealed record CommandGroupClaim(IReadOnlyCollection<CommandType> Types, I
         => new(types, [], []);
 
     /// <summary>Adds single commands to the claim.</summary>
-    /// <param name="ids">The names of the legacy commands.</param>
+    /// <param name="ids">The names of the interactive commands.</param>
     /// <returns>The new claim.</returns>
     public CommandGroupClaim Including(params string[] ids)
         => this with { IncludeIds = [.. IncludeIds, .. ids] };
 
     /// <summary>Takes single commands out of the claim.</summary>
-    /// <param name="ids">The names of the legacy commands.</param>
+    /// <param name="ids">The names of the interactive commands.</param>
     /// <returns>The new claim.</returns>
     public CommandGroupClaim Excluding(params string[] ids)
         => this with { ExcludeIds = [.. ExcludeIds, .. ids] };
 
     /// <summary>
-    /// Finds the commands of the legacy table that the claim holds, in the order of the table.
+    /// Finds the commands of the command table that the claim holds, in the order of the table.
     /// </summary>
     /// <returns>The commands.</returns>
     /// <exception cref="InvalidOperationException">
@@ -54,7 +54,7 @@ public sealed record CommandGroupClaim(IReadOnlyCollection<CommandType> Types, I
         foreach (string id in IncludeIds.Concat(ExcludeIds))
         {
             if (!table.ContainsKey(id))
-                throw new InvalidOperationException($"The command group names '{id}', which is not a command of the legacy table. The names are case sensitive.");
+                throw new InvalidOperationException($"The command group names '{id}', which is not a command of the command table. The names are case sensitive.");
         }
 
         foreach (string id in IncludeIds)

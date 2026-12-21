@@ -24,7 +24,7 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The cores of the Geometry and Sectors commands (<see cref="ISectorServices"/>). Each core finds its room by the slot, checks the rectangle, records the undo step, changes the sectors with the
-/// edits of <c>TombEditor.SectorEditing</c>, and rebuilds the geometry and announces the change. The legacy commands call the same cores, so both paths push the same undo instances and raise
+/// edits of <c>TombEditor.SectorEditing</c>, and rebuilds the geometry and announces the change. The interactive commands call the same cores, so both paths push the same undo instances and raise
 /// the same events; the tools of the 3D view raise, lower and flip splits through <see cref="EditGeometry"/> and <see cref="FlipSplitDirection"/>.
 /// </summary>
 /// <remarks>
@@ -36,7 +36,7 @@ namespace TombEditor.Commands;
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
-/// legacy commands, which use a new <see cref="Random"/> each time.
+/// interactive commands, which use a new <see cref="Random"/> each time.
 /// </para>
 /// </remarks>
 public sealed class SectorServices : ISectorServices
@@ -70,7 +70,7 @@ public sealed class SectorServices : ISectorServices
     }
 
     /// <summary>
-    /// Creates the cores over an editor for the legacy commands, which have no container: they reset the selection as the commands of the menu and the keys do.
+    /// Creates the cores over an editor for the interactive commands, which have no container: they reset the selection as the commands of the menu and the keys do.
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The cores.</returns>

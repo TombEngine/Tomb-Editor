@@ -5,7 +5,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The body that the legacy commands which turn an option on and off share: flip a setting, then tell the views that the configuration changed, so the views that read the option redraw.
+/// The body that the interactive commands which turn an option on and off share: flip a setting, then tell the views that the configuration changed, so the views that read the option redraw.
 /// </summary>
 internal static class SettingToggle
 {

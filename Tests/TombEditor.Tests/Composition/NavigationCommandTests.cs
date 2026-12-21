@@ -24,7 +24,7 @@ public class NavigationCommandTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            LegacyClaim.Verify<NavigationCommandContributor>(rig, ["Search", "WidenHalfSelection"]);
+            InteractiveClaim.Verify<NavigationCommandContributor>(rig, ["Search", "WidenHalfSelection"]);
         });
     }
 

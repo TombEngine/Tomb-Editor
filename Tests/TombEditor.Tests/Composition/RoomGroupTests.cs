@@ -18,14 +18,14 @@ using TombLib.Utils;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Rooms command group: the two ids of each command (the legacy id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the refusals and the wrong
-/// arguments, the equal effect of a core and of the legacy command, and the undo step of a core.
+/// The Rooms command group: the two ids of each command (the interactive id as an Interactive wrapper, the new id as an Action core), the cores with strict dialogs, the refusals and the wrong
+/// arguments, the equal effect of a core and of the interactive command, and the undo step of a core.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
+    // The commands whose bodies in the command table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",
@@ -74,7 +74,7 @@ public class RoomGroupTests
             [RoomCommandIds.SwitchFlip, "{\"room\": 0}", "room", false]
         ];
 
-    /// <summary>Gets the pairs of a legacy command and the core that does the same: the id of the legacy command, the core, and the arguments with {rooms}, {room} and {area} for the selection.</summary>
+    /// <summary>Gets the pairs of an interactive command and the core that does the same: the id of the interactive command, the core, and the arguments with {rooms}, {room} and {area} for the selection.</summary>
     public static IEnumerable<object[]> Pairs
         =>
         [
@@ -145,7 +145,7 @@ public class RoomGroupTests
     }
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTwoToOtherGroups()
+    public void TheGroupDeclaresTheInteractiveIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTwoToOtherGroups()
     {
         StaUiThread.Run(() =>
         {
@@ -173,14 +173,14 @@ public class RoomGroupTests
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, command.Name);
                 Assert.AreEqual(command.FriendlyName, descriptor.Title, command.Name);
                 Assert.AreEqual(command.Type.ToString(), descriptor.Category, command.Name);
-                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
+                Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the availability rules of the interactive commands gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
         });
     }
 
     [TestMethod]
-    public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryInteractiveCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
         string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomLegacyCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
@@ -391,9 +391,9 @@ public class RoomGroupTests
 
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
-    public void TheCoreChangesTheLevelAsTheLegacyCommandDoes(string legacy, string core, string template)
+    public void TheCoreChangesTheLevelAsTheInteractiveCommandDoes(string interactive, string core, string template)
     {
-        CommandCase commandCase = CommandCases.Find(legacy);
+        CommandCase commandCase = CommandCases.Find(interactive);
         Characterization.Selection selection = commandCase.Selection;
         string area = selection.Sectors is { } sectors ? "{\"x0\": " + sectors.X0 + ", \"z0\": " + sectors.Y0 + ", \"x1\": " + sectors.X1 + ", \"z1\": " + sectors.Y1 + "}" : "null";
         string json = "{" + template
@@ -406,8 +406,8 @@ public class RoomGroupTests
         StrictCoreRun run = StrictCoreRuns.Run(selection, core, json);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, core + ": " + run.Result.Message);
-        Assert.IsTrue(expected.Count > 0, legacy + " changes the level, so the comparison says something.");
-        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {legacy}.");
+        Assert.IsTrue(expected.Count > 0, interactive + " changes the level, so the comparison says something.");
+        CollectionAssert.AreEqual(expected, LineDiff.Compare(run.DumpBefore, run.DumpAfter).Where(static line => !line.Contains("settings LastSelectedRoom=", StringComparison.Ordinal)).ToList(), $"{core} {json} changed the level differently from {interactive}.");
     }
 
     [TestMethod]
@@ -596,7 +596,7 @@ public class RoomGroupTests
         {
             RoomSlots.Fill(editor);
 
-            var wrappers = RoomLegacyCommands.For(editor);
+            var wrappers = RoomInteractiveCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             EditorActions.SplitRoom(null);
@@ -653,7 +653,7 @@ public class RoomGroupTests
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            RoomLegacyCommands.For(editor).MoveSelected(VectorInt3.Zero);
+            RoomInteractiveCommands.For(editor).MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -673,7 +673,7 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
-            RoomLegacyCommands.For(editor).CreateAdjoining(RoomSide.Left);
+            RoomInteractiveCommands.For(editor).CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -782,7 +782,7 @@ public class RoomGroupTests
         return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
     }
 
-    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomLegacyCommands> command)
+    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomInteractiveCommands> command)
     {
         int roomsBefore = 0;
         int roomsAfter = 0;
@@ -792,7 +792,7 @@ public class RoomGroupTests
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            command(RoomLegacyCommands.For(editor));
+            command(RoomInteractiveCommands.For(editor));
 
             roomsAfter = editor.Level.ExistingRooms.Count;
         });
@@ -813,7 +813,7 @@ public class RoomGroupTests
             handles.Island.Properties.Locked = true;
             _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
-            var wrappers = new RoomLegacyCommands(
+            var wrappers = new RoomInteractiveCommands(
                 editor,
                 new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
                 question =>

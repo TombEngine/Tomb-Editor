@@ -10,7 +10,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The Geometry command group: the legacy commands of the type <see cref="CommandType.Geometry"/> under their legacy ids (Interactive wrappers), and the Action cores
+/// The Geometry command group: the interactive commands of the type <see cref="CommandType.Geometry"/> under their interactive ids (Interactive wrappers), and the Action cores
 /// <c>geometry.*</c> that change the heights, the splits and the portals of the sectors of a room by explicit arguments (<see cref="ISectorServices"/>).
 /// </summary>
 public sealed class GeometryCommandContributor : CommandGroupContributor
@@ -20,12 +20,12 @@ public sealed class GeometryCommandContributor : CommandGroupContributor
     /// <summary>
     /// Initializes a new instance of the <see cref="GeometryCommandContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="services">The cores of the sector commands.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
-    public GeometryCommandContributor(EditorAccessor editor, LegacyCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
+    public GeometryCommandContributor(EditorAccessor editor, InteractiveCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
         : base(CommandGroupClaim.OfTypes(CommandType.Geometry), editor, states, text, getWindowOwner)
         => _services = services;
 

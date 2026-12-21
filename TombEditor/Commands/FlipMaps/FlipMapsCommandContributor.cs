@@ -11,16 +11,16 @@ namespace TombEditor.Commands.FlipMaps;
 
 /// <summary>
 /// The FlipMaps command group: the Query <c>flipMaps.list</c> and the Actions <c>flipMaps.add-room</c>, <c>flipMaps.remove-room</c> and <c>flipMaps.set-group</c> (<see cref="IFlipMapServices"/>).
-/// The group claims no legacy command: the flip map of a room is chosen in the room options panel.
+/// The group claims no interactive command: the flip map of a room is chosen in the room options panel.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class FlipMapsCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IFlipMapServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

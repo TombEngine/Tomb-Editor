@@ -22,7 +22,7 @@ public class PlayabilityQueryTests
     private static readonly GroupCommandRow[] s_rows = [new(PlayabilityCommandIds.Check, CommandKind.Query, "Playability.Check")];
 
     [TestMethod]
-    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

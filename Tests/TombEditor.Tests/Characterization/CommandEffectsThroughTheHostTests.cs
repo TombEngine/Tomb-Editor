@@ -5,7 +5,7 @@ using TestSupport;
 namespace TombEditor.Tests.Characterization;
 
 /// <summary>
-/// The second driver of the characterization goldens: each covered command of a command group runs through <c>host.RunAsync(legacyId)</c> instead of the legacy table, and the level, the state of the
+/// The second driver of the characterization goldens: each covered command of a command group runs through <c>host.RunAsync(interactiveId)</c> instead of the command table, and the level, the state of the
 /// editor, the messages, the events and the configuration are compared with the same goldens as <see cref="CommandEffectsTests"/> (the undo round trips of the same cases run through the host in
 /// <see cref="UndoRoundTripThroughTheHostTests"/>). No golden is written here.
 /// </summary>
@@ -22,7 +22,7 @@ public class CommandEffectsThroughTheHostTests
     /// </summary>
     private static readonly (string Command, string Case)[] s_smokeCases = [("RaiseQA1Click", string.Empty), ("SetWall", string.Empty)];
 
-    /// <summary>Gets the cases of the claimed commands and the smoke cases; a case with an action of its own is no command run and is left to the legacy driver.</summary>
+    /// <summary>Gets the cases of the claimed commands and the smoke cases; a case with an action of its own is no command run and is left to the direct driver.</summary>
     public static IEnumerable<object[]> Cases
         => [.. CommandCases.All
             .Where(static item => item.Action is null && (RegisteredGroups.ClaimedIds.Contains(item.Command) || s_smokeCases.Contains((item.Command, item.Name))))
@@ -43,8 +43,8 @@ public class CommandEffectsThroughTheHostTests
 
         Assert.AreEqual(0, refused.Length, $"The command {command} tried to open a window ({string.Join("; ", refused)}) when the host ran it.");
 
-        // The normalizer hides the number of notices (the legacy command raised one for each push, the host raises one for the run), so the count is checked here.
-        Assert.AreEqual(UndoNoticeNormalizer.CountNotices(expected) > 0 ? 1 : 0, UndoNoticeNormalizer.CountNotices(text), $"{commandCase} run by the host raises one notice of the undo stack, as one step, when the legacy command raised any.");
+        // The normalizer hides the number of notices (the interactive command raised one for each push, the host raises one for the run), so the count is checked here.
+        Assert.AreEqual(UndoNoticeNormalizer.CountNotices(expected) > 0 ? 1 : 0, UndoNoticeNormalizer.CountNotices(text), $"{commandCase} run by the host raises one notice of the undo stack, as one step, when the interactive command raised any.");
 
         string normalizedExpected = UndoNoticeNormalizer.Normalize(expected);
         string normalizedActual = UndoNoticeNormalizer.Normalize(Golden.Normalize(text));
@@ -55,7 +55,7 @@ public class CommandEffectsThroughTheHostTests
     [TestMethod]
     public void TheNormalizerMovesTheNoticeOfTheUndoStackOutOfTheEventsAndKeepsEverythingElse()
     {
-        const string Legacy = "outcome: completed\nevents: \n  UndoStackChangedEvent undo=True redo=False\n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\nconfiguration changes: none\n";
+        const string Direct = "outcome: completed\nevents: \n  UndoStackChangedEvent undo=True redo=False\n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\nconfiguration changes: none\n";
         const string WrongFlags = "outcome: completed\nevents: \n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\n  UndoStackChangedEvent undo=False redo=False\nconfiguration changes: none\n";
         const string Host = "outcome: completed\nevents: \n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\n  UndoStackChangedEvent undo=True redo=False\nconfiguration changes: none\n";
         const string TwoPushes = "outcome: completed\nevents: \n  UndoStackChangedEvent undo=True redo=False x2\n  SuspendRenderingEvent\n  RoomGeometryChangedEvent room 0\nconfiguration changes: none\n";
@@ -64,10 +64,10 @@ public class CommandEffectsThroughTheHostTests
 
         Assert.AreEqual(2, UndoNoticeNormalizer.CountNotices(TwoPushes));
         Assert.AreEqual(1, UndoNoticeNormalizer.CountNotices(Host));
-        Assert.AreEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(Host));
-        Assert.AreEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(TwoPushes), "One notice or two is the place of a push, not a difference of the effect.");
-        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(Changed), "Another event is a difference.");
-        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(NoNotice), "A run with no notice is a difference.");
-        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Legacy), UndoNoticeNormalizer.Normalize(WrongFlags), "A notice with other flags is a difference: the Undo item would stay disabled.");
+        Assert.AreEqual(UndoNoticeNormalizer.Normalize(Direct), UndoNoticeNormalizer.Normalize(Host));
+        Assert.AreEqual(UndoNoticeNormalizer.Normalize(Direct), UndoNoticeNormalizer.Normalize(TwoPushes), "One notice or two is the place of a push, not a difference of the effect.");
+        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Direct), UndoNoticeNormalizer.Normalize(Changed), "Another event is a difference.");
+        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Direct), UndoNoticeNormalizer.Normalize(NoNotice), "A run with no notice is a difference.");
+        Assert.AreNotEqual(UndoNoticeNormalizer.Normalize(Direct), UndoNoticeNormalizer.Normalize(WrongFlags), "A notice with other flags is a difference: the Undo item would stay disabled.");
     }
 }

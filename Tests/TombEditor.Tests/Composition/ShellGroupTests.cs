@@ -6,7 +6,7 @@ using TombEditor.Settings;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Shell command group: it declares the legacy ids of the types Windows and Settings, and the commands of the type General that ask the main window and its panels, with the descriptor of
+/// The Shell command group: it declares the interactive ids of the types Windows and Settings, and the commands of the type General that ask the main window and its panels, with the descriptor of
 /// an entry of the table, and the entries of the types Windows and Settings are one line each in the block of their family.
 /// </summary>
 [TestClass]
@@ -17,7 +17,7 @@ public class ShellGroupTests
     private const string LayoutSwitch = "SwitchLayout";
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypesWindowsAndSettings_AndTheGeneralCommandsOfTheMainWindow_AsInteractiveWrappersWithTheTitlesOfBefore()
+    public void TheGroupDeclaresTheInteractiveIdsOfTheTypesWindowsAndSettings_AndTheGeneralCommandsOfTheMainWindow_AsInteractiveWrappersWithTheTitlesOfBefore()
     {
         StaUiThread.Run(() =>
         {
@@ -27,29 +27,29 @@ public class ShellGroupTests
             string[] general = ["QuitEditor", "SamplePaletteFromTextures", "ResetPalette", "InPlaceSearchRooms", "InPlaceSearchItems", "InPlaceSearchTextures", "InPlaceSearchImportedGeometry", CommandPaletteCommand.Name];
 
             Assert.IsTrue(shell.Length > 25, "The group holds the Window menu, the layouts, the settings windows and the start of the other programs.");
-            LegacyClaim.Verify<ShellCommandContributor>(rig, [.. shell, .. general]);
+            InteractiveClaim.Verify<ShellCommandContributor>(rig, [.. shell, .. general]);
         });
     }
 
     [TestMethod]
-    public void TheEntryOfEveryLegacyCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheTableHoldsALayoutSwitchForEachSavedLayout()
+    public void TheEntryOfEveryInteractiveCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheTableHoldsALayoutSwitchForEachSavedLayout()
     {
-        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
         string[] windows = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Windows).Select(static command => command.Name)];
         string[] layoutSwitches = [.. Enumerable.Range(1, UiStateSettings.MaxSavedLayouts).Select(static index => LayoutSwitch + index)];
 
         CollectionAssert.AreEquivalent(windows.Where(static name => !name.StartsWith(LayoutSwitch, StringComparison.Ordinal)).ToArray(), entries.Keys.ToArray());
         CollectionAssert.AreEqual(layoutSwitches, windows.Where(static name => name.StartsWith(LayoutSwitch, StringComparison.Ordinal)).ToArray(), "The table holds the layout switches, in order.");
-        LegacyClaim.AssertNoStatementBodies(entries);
+        InteractiveClaim.AssertNoStatementBodies(entries);
     }
 
     [TestMethod]
-    public void TheEntryOfEveryLegacyCommandOfTheTypeSettingsIsOneLineOfItsBlock_AndCallsItsBody()
+    public void TheEntryOfEveryInteractiveCommandOfTheTypeSettingsIsOneLineOfItsBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = InteractiveClaim.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsLegacyCommands.cs");
         string[] settings = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Settings).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(settings, entries.Keys.ToArray(), "Every command of the type is one line of the block.");
-        LegacyClaim.AssertNoStatementBodies(entries);
+        InteractiveClaim.AssertNoStatementBodies(entries);
     }
 }

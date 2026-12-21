@@ -31,7 +31,7 @@ public class RulesCommandTests
     private const string HallJump = "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}";
 
     [TestMethod]
-    public void TheCoresHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

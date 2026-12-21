@@ -21,7 +21,7 @@ public class SeamQueryTests
     private static readonly GroupCommandRow[] s_rows = [new(SeamCommandIds.List, CommandKind.Query, "Seams.List")];
 
     [TestMethod]
-    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

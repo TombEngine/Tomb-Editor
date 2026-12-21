@@ -34,7 +34,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// <para>
     /// The commands of the host are what the menu, the toolbar, the view models and the context menus run; the command groups declare the entries of the table (<see cref="CommandHandler"/>), each
     /// through the group that claims it (<see cref="TombEditorServiceCollectionExtensions.AddTombEditorCommandGroups"/>). <see cref="TombEditorUndoContributor"/> gives the host
-    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor, declares the legacy <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
+    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor, declares the interactive <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
     /// reporter (<see cref="CommandFailureReporter"/>) tells the user about a command that failed.
     /// </para>
     /// </remarks>

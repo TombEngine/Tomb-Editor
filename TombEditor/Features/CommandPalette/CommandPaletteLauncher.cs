@@ -16,7 +16,7 @@ namespace TombEditor.Features.CommandPalette;
 /// <remarks>
 /// <para>
 /// The window attaches itself once (<see cref="Attach"/>). The popup is made on the first <see cref="Show"/>, so a session that never opens the palette pays for none of it. It hangs from the
-/// content of the window and is centered on it, just below the row that the window names, and the palette lists the legacy commands of the command host
+/// content of the window and is centered on it, just below the row that the window names, and the palette lists the interactive commands of the command host
 /// in the command mode (<see cref="PaletteModes.Commands"/>), with the shortcut that each command has now. The theme of the Nickelony controls (<c>NickelonyThemeBridge</c>) is registered when the
 /// application starts, as in TombIDE.
 /// </para>

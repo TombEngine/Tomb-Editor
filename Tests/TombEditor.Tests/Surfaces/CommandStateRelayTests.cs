@@ -145,7 +145,7 @@ public class CommandStateRelayTests
 
             _provider = services.BuildServiceProvider();
             Host = _provider.GetRequiredService<CommandHost>();
-            States = _provider.GetRequiredService<LegacyCommandStates>();
+            States = _provider.GetRequiredService<InteractiveCommandStates>();
             Relay = _provider.GetRequiredService<CommandStateRelay>();
 
             Relay.Attach(Editor);
@@ -156,7 +156,7 @@ public class CommandStateRelayTests
 
         public CommandHost Host { get; }
 
-        public LegacyCommandStates States { get; }
+        public InteractiveCommandStates States { get; }
 
         public CommandStateRelay Relay { get; }
 

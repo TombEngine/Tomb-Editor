@@ -11,17 +11,17 @@ namespace TombEditor.Commands.Lights;
 
 /// <summary>
 /// The Lights command group: the Actions <c>lights.*</c> that add, move and edit lights, set the ambient light and the sun light of rooms, and relight rooms (<see cref="ILightServices"/>), and,
-/// under their legacy ids (Interactive wrappers), the legacy commands of the type <see cref="CommandType.Lighting"/> (the Add light commands of the menu, which start the placement of a light under
-/// the mouse, <see cref="LightLegacyCommands"/>) and the command that edits the ambient light of the selected room with the color picker (<c>EditAmbientLight</c>, typed <see cref="CommandType.Rooms"/>).
+/// under their interactive ids (Interactive wrappers), the interactive commands of the type <see cref="CommandType.Lighting"/> (the Add light commands of the menu, which start the placement of a light under
+/// the mouse, <see cref="LightInteractiveCommands"/>) and the command that edits the ambient light of the selected room with the color picker (<c>EditAmbientLight</c>, typed <see cref="CommandType.Rooms"/>).
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LightsCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ILightServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

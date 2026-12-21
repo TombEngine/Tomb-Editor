@@ -3,7 +3,7 @@
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The ids of the cores of the Level files group: new, open and save of the <c>.prj2</c> level of the editor, without a dialog. The legacy ids of the menu (<c>NewLevel</c>, <c>OpenLevel</c>,
+/// The ids of the cores of the Level files group: new, open and save of the <c>.prj2</c> level of the editor, without a dialog. The interactive ids of the menu (<c>NewLevel</c>, <c>OpenLevel</c>,
 /// <c>SaveLevel</c> and <c>SaveLevelAs</c>) are not here: they stay the ids of the menu, the toolbar and the keys, and they run the same cores after their dialogs.
 /// </summary>
 public static class LevelFileCommandIds

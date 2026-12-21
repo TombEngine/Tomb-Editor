@@ -15,7 +15,7 @@ namespace TombEditor.Composition;
 public static class TombEditorSurfacesServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the clipboard query, the rules of the state of the commands (<see cref="LegacyCommandStates"/>), the commands that the surfaces bind (<see cref="EditorSurfaceBindings"/>,
+    /// Registers the clipboard query, the rules of the state of the commands (<see cref="InteractiveCommandStates"/>), the commands that the surfaces bind (<see cref="EditorSurfaceBindings"/>,
     /// <see cref="HostedCommands"/>) and the relay that tells them when to ask the rules again (<see cref="CommandStateRelay"/>).
     /// </summary>
     /// <param name="services">The service collection, with the command host slice and the key bindings slice.</param>
@@ -24,9 +24,9 @@ public static class TombEditorSurfacesServiceCollectionExtensions
     public static IServiceCollection AddTombEditorSurfaces(this IServiceCollection services)
     {
         services.TryAddSingleton<IClipboardQuery, ClipboardQuery>();
-        services.AddSingleton<LegacyCommandStates>();
+        services.AddSingleton<InteractiveCommandStates>();
         services.AddSingleton(static provider => new HostCommands(provider.GetRequiredService<CommandHost>()));
-        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<LegacyCommandStates>(), provider.GetService<IUiDispatcher>()));
+        services.AddSingleton(static provider => new CommandStateRelay(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<InteractiveCommandStates>(), provider.GetService<IUiDispatcher>()));
         services.AddSingleton<EditorSurfaceBindings>();
 
         return services;

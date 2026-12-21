@@ -10,13 +10,13 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The Rooms command group: the legacy commands of the type <see cref="CommandType.Rooms"/> under their legacy ids (Interactive wrappers), and the Action cores <c>rooms.*</c> that work on rooms
+/// The Rooms command group: the interactive commands of the type <see cref="CommandType.Rooms"/> under their interactive ids (Interactive wrappers), and the Action cores <c>rooms.*</c> that work on rooms
 /// named by their slot in <c>Level.Rooms</c> (<see cref="IRoomServices"/>).
 /// </summary>
 /// <remarks>
 /// <para>
 /// Two commands of the type are claimed by other groups: the ambient light by the Lights group, and the toggle of the classic portal mirror, which works on the selected portal, by the Sectors
-/// group. The entries of the type, and the bodies of the commands that ask the user in the middle of their work, are in <see cref="RoomLegacyCommands"/>.
+/// group. The entries of the type, and the bodies of the commands that ask the user in the middle of their work, are in <see cref="RoomInteractiveCommands"/>.
 /// </para>
 /// <para>
 /// The portal command (<c>AddPortal</c>) belongs to the Geometry group.
@@ -32,12 +32,12 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
     /// <summary>
     /// Initializes a new instance of the <see cref="RoomsCommandContributor"/> class.
     /// </summary>
-    /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="services">The cores of the room commands.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
-    public RoomsCommandContributor(EditorAccessor editor, LegacyCommandStates states, IRoomServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
+    public RoomsCommandContributor(EditorAccessor editor, InteractiveCommandStates states, IRoomServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
         : base(s_claim, editor, states, text, getWindowOwner)
         => _services = services;
 

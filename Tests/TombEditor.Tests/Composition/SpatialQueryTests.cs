@@ -29,7 +29,7 @@ public class SpatialQueryTests
     ];
 
     [TestMethod]
-    public void TheCoresOfTheGroupAreQueriesWithTheirEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresOfTheGroupAreQueriesWithTheirEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

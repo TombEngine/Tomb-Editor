@@ -3,7 +3,7 @@
 namespace TombEditor.Commands.LevelBuild;
 
 /// <summary>
-/// The ids of the cores of the Level build group: the compile of the level into the game files without a dialog, its log, and the checks of the level. The legacy ids of the menu
+/// The ids of the cores of the Level build group: the compile of the level into the game files without a dialog, its log, and the checks of the level. The interactive ids of the menu
 /// (<c>BuildLevel</c>, <c>BuildAndPlay</c> and <c>BuildAndPlayPreview</c>) are not here: they stay the ids of the menu, the toolbar and the keys, and they run the same checks and the same
 /// compile after their window opens.
 /// </summary>

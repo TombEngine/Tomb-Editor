@@ -24,7 +24,7 @@ public class AgentSessionQueryTests
     private static readonly GroupCommandRow[] s_rows = [new(AgentSessionCommandIds.Summary, CommandKind.Query, "AgentSession.Summary")];
 
     [TestMethod]
-    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoreOfTheGroupIsAQueryWithItsEnglishText_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

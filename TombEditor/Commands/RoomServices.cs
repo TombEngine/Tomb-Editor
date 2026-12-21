@@ -16,7 +16,7 @@ using TombLib.Wad.Catalog;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the legacy
+/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the interactive
 /// command called (or the body that moved here), so both paths push the same undo instances and raise the same events.
 /// </summary>
 /// <remarks>

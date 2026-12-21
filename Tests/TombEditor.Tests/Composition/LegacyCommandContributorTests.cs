@@ -17,12 +17,12 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The legacy commands as commands of the host: every command of the legacy table is claimed by one command group, which declares one descriptor for it under its name, and a run through
-/// the host has the effect of a run of the legacy command.
+/// The interactive commands as commands of the host: every command of the command table is claimed by one command group, which declares one descriptor for it under its name, and a run through
+/// the host has the effect of a run of the interactive command.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
-public partial class LegacyCommandContributorTests
+public partial class InteractiveCommandHostTests
 {
     // The event of the undo stack comes when the step is recorded, which for a run of the host is the end of the run (the command is one step), so its place among the other events
     // differs from the direct run and only its count is compared.
@@ -35,34 +35,34 @@ public partial class LegacyCommandContributorTests
     [DataRow("SwitchGeometryMode")]
     [DataRow("Delete")]
     [DataRow("DeleteRooms")]
-    public void ARunThroughTheHostHasTheEffectOfARunOfTheLegacyCommand(string command)
+    public void ARunThroughTheHostHasTheEffectOfARunOfTheInteractiveCommand(string command)
     {
         CommandCase commandCase = CommandCases.Find(command);
 
         (string Summary, bool Changed) direct = CharacterizationRunner.Run(commandCase, Measure);
         (string Summary, bool Changed) throughHost = CharacterizationRunner.Run(commandCase with { Action = (editor, _) => RunThroughHost(editor, command) }, Measure);
 
-        Assert.IsTrue(direct.Changed, "The legacy command changes the level or the state of the editor.");
+        Assert.IsTrue(direct.Changed, "The interactive command changes the level or the state of the editor.");
         Assert.AreEqual(direct.Summary, throughHost.Summary);
         Assert.IsTrue(direct.Summary.Contains("exception: none", StringComparison.Ordinal), "The command is one that completes.");
     }
 
     [TestMethod]
-    public void TheCatalogHoldsOneUniqueIdForEveryLegacyCommand_AndTheIdsAreTheNamesOfTheGoldenCatalog()
+    public void TheCatalogHoldsOneUniqueIdForEveryInteractiveCommand_AndTheIdsAreTheNamesOfTheGoldenCatalog()
     {
         StaUiThread.Run(() =>
         {
             using var provider = CreateProvider();
 
             var host = provider.GetRequiredService<CommandHost>();
-            // The three commands of the undo contributor (TombEditorUndoContributor: the undo and redo of the Toolkit and the undo of an agent) are in the catalog beside the legacy commands,
+            // The three commands of the undo contributor (TombEditorUndoContributor: the undo and redo of the Toolkit and the undo of an agent) are in the catalog beside the interactive commands,
             // which stay.
             string[] all = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
             string[] undoCommands = [TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId, TombEditorUndoContributor.AgentUndoId];
 
             CollectionAssert.IsSubsetOf(undoCommands, all);
 
-            // The cores of the command groups (their area.action ids) are in the catalog beside the legacy ids: what a group declares beyond the legacy ids that it claims. Each group has a
+            // The cores of the command groups (their area.action ids) are in the catalog beside the interactive ids: what a group declares beyond the interactive ids that it claims. Each group has a
             // test of its own for its cores.
             string[] cores =
             [
@@ -73,19 +73,19 @@ public partial class LegacyCommandContributorTests
             CollectionAssert.IsSubsetOf(cores, all);
 
             string[] ids = [.. all.Where(id => !undoCommands.Contains(id) && !cores.Contains(id))];
-            string[] legacy = [.. CommandHandler.Commands.Select(static command => command.Name)];
+            string[] interactive = [.. CommandHandler.Commands.Select(static command => command.Name)];
             (string Name, string Type, string FriendlyName)[] golden = ReadGoldenCommands(out int goldenCount);
 
             Assert.AreEqual(goldenCount, golden.Length, "The header of the golden counts its commands.");
             Assert.AreEqual(goldenCount, ids.Length);
             Assert.AreEqual(ids.Length, ids.Distinct(StringComparer.Ordinal).Count(), "No id is registered twice.");
-            CollectionAssert.AreEquivalent(legacy, ids);
+            CollectionAssert.AreEquivalent(interactive, ids);
             CollectionAssert.AreEquivalent(golden.Select(static command => command.Name).ToArray(), ids);
         });
     }
 
     [TestMethod]
-    public void EveryLegacyCommandIsClaimedByExactlyOneGroup()
+    public void EveryInteractiveCommandIsClaimedByExactlyOneGroup()
     {
         // A command that no group claims is in no catalog: its menu item, its button and its key would run nothing.
         StaUiThread.Run(() =>
@@ -94,7 +94,7 @@ public partial class LegacyCommandContributorTests
 
             string[] claimed = [.. provider.GetServices<ICommandGroup>().SelectMany(static group => group.ClaimedIds)];
 
-            CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Each command of the legacy table is claimed by one group.");
+            CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Each command of the command table is claimed by one group.");
         });
     }
 
@@ -112,7 +112,7 @@ public partial class LegacyCommandContributorTests
                 Assert.IsTrue(host.Catalog.TryGetDescriptor(name, out CommandDescriptor? descriptor), name);
                 Assert.AreEqual(friendlyName, descriptor.Title, name);
                 Assert.AreEqual(type, descriptor.Category, name);
-                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, name + ": no legacy command is open to an agent until its group says so.");
+                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, name + ": no interactive command is open to an agent until its group says so.");
             }
         });
     }

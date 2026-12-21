@@ -78,7 +78,7 @@ namespace TombEditor.Agent;
 /// Left out, with the reason:
 /// </para>
 /// <list type="bullet">
-/// <item><description>Every Interactive command (the legacy ids of the menus, the toolbars and the keys). They open dialogs or act on the selection, and the library refuses them to an agent as well.</description></item>
+/// <item><description>Every Interactive command (the interactive ids of the menus, the toolbars and the keys). They open dialogs or act on the selection, and the library refuses them to an agent as well.</description></item>
 /// <item><description><c>rooms.select-connected</c>, <c>rooms.select-where</c>, <c>rooms.select-by-tags</c> and <c>rooms.select-previous</c>. They change only what the user has selected, not the level, and the next menu command of the user acts on the selection.</description></item>
 /// <item><description><c>rooms.switch-flip</c>. Despite its name it does not turn the flip map on or off and changes no data of the level: it only selects the flip room of a room (or the base room of a flip room) and answers its slot. It is a selection command like the four above, and an agent that wants the flip relation reads it from <c>rooms.list</c> or <c>rooms.get</c>.</description></item>
 /// </list>

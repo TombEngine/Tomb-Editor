@@ -2369,7 +2369,7 @@ namespace TombEditor
         }
 
         public static void SplitRoom(IWindowOwner owner)
-            => RoomLegacyCommands.For(_editor).Split(owner);
+            => RoomInteractiveCommands.For(_editor).Split(owner);
 
         /// <summary>
         /// Splits the sectors around an area off a room (and off its flip room), as one structure step of the undo history.
@@ -3869,7 +3869,7 @@ namespace TombEditor
         }
 
         public static void MoveSelectedRooms(VectorInt3 positionDelta)
-            => RoomLegacyCommands.For(_editor).MoveSelected(positionDelta);
+            => RoomInteractiveCommands.For(_editor).MoveSelected(positionDelta);
 
         public static void MoveRooms(VectorInt3 positionDelta, IEnumerable<Room> rooms, bool disableUndo = false)
         {

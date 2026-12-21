@@ -12,25 +12,25 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Shell;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Settings"/>: their entries in the legacy table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of a legacy id
+/// The interactive commands of the type <see cref="CommandType.Settings"/>: their entries in the command table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of an interactive id
 /// (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// <c>Commands/</c> adds no new reference to a feature slice (AGENTS.md, Feature Slices). The level settings and the editor options are windows of feature slices, so the table that builds the family
 /// passes their bodies in. The keyboard layout dialog is reached through the existing <see cref="KeyboardDialogLauncher"/>; the body reads the services that it passes to the launcher from the
-/// service locator, because the legacy table that runs the body has no container.
+/// service locator, because the command table that runs the body has no container.
 /// </remarks>
-internal static class SettingsLegacyCommands
+internal static class SettingsInteractiveCommands
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Settings"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.Settings"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
+    /// <param name="table">The command table.</param>
     /// <param name="editLevelSettings">The body of the level settings command, which opens the window of a feature slice.</param>
     /// <param name="editOptions">The body of the editor options command, which opens the window of a feature slice.</param>
-    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> editLevelSettings, Action<CommandArgs> editOptions)
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editLevelSettings, Action<CommandArgs> editOptions)
     {
         table.Add("EditLevelSettings", "Level settings...", CommandType.Settings, editLevelSettings);
         table.Add("EditOptions", "Editor options...", CommandType.Settings, editOptions);

@@ -8,18 +8,18 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The checks that the tests of a command group which claims legacy commands share: the group claims exactly the expected ids, and each is declared once, with the descriptor of an entry of the
+/// The checks that the tests of a command group which claims interactive commands share: the group claims exactly the expected ids, and each is declared once, with the descriptor of an entry of the
 /// table (Interactive, the friendly name as the title, the type as the category, no availability of its own, supported) (<see cref="Verify"/>); and the entries of a family are one line each in the
 /// block of the family (<see cref="ReadOneLineEntries"/>, <see cref="AssertNoStatementBodies"/>).
 /// </summary>
-internal static class LegacyClaim
+internal static class InteractiveClaim
 {
     /// <summary>
     /// Checks the claim of a group against the catalog of a rig.
     /// </summary>
     /// <typeparam name="TGroup">The contributor of the group.</typeparam>
     /// <param name="rig">The rig, whose container registers the group.</param>
-    /// <param name="expected">The legacy ids that the group claims.</param>
+    /// <param name="expected">The interactive ids that the group claims.</param>
     public static void Verify<TGroup>(GroupHostRig rig, IReadOnlyCollection<string> expected)
         where TGroup : ICommandGroup
     {
@@ -33,10 +33,10 @@ internal static class LegacyClaim
 
             Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id + " is declared once.");
             Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
-            Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
+            Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": an interactive id stays Interactive.");
             Assert.AreEqual(command.FriendlyName, descriptor.Title, id);
             Assert.AreEqual(command.Type.ToString(), descriptor.Category, id);
-            Assert.IsNull(descriptor.GetUnavailableReason(), id + ": the legacy availability rules gate the surfaces only.");
+            Assert.IsNull(descriptor.GetUnavailableReason(), id + ": the availability rules of the interactive commands gate the surfaces only.");
             Assert.IsTrue(descriptor.IsSupported(), id);
         }
     }

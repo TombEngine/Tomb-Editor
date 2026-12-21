@@ -6,11 +6,11 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The families of the legacy table that declare their entries in a block of their own (<see cref="LegacyCommandTable"/>): each entry is one line of the block, and a body of more than one call
+/// The families of the command table that declare their entries in a block of their own (<see cref="InteractiveCommandTable"/>): each entry is one line of the block, and a body of more than one call
 /// is a method, so the line is either that method or the one call of <see cref="EditorActions"/> that is the whole body.
 /// </summary>
 [TestClass]
-public class LegacyCommandFamilyTests
+public class InteractiveCommandFamilyTests
 {
     /// <summary>Gets the families: the type, and the path of its block below <c>TombEditor</c>.</summary>
     public static IEnumerable<object[]> Families

@@ -9,11 +9,11 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The command that a menu item or a toolbar button runs: it starts a command of the host, and it is executable while the host knows the command and the rule of its surface
-/// (<see cref="LegacyCommandStates"/>) enables the item.
+/// (<see cref="InteractiveCommandStates"/>) enables the item.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The rule belongs to the surface, not to the command, so a key press runs the command as before (see <see cref="LegacyCommandStates"/>). Everything else is what the command of the host does
+/// The rule belongs to the surface, not to the command, so a key press runs the command as before (see <see cref="InteractiveCommandStates"/>). Everything else is what the command of the host does
 /// (<c>HostCommand</c> in the workbench): it runs through the host, so the run has its history and its failure is reported, and it follows the state notices of its command id on the
 /// thread of the host's dispatcher, while something listens.
 /// </para>
@@ -21,7 +21,7 @@ namespace TombEditor.Commands;
 public sealed class SurfaceCommand : ICommand
 {
     private readonly CommandHost _host;
-    private readonly LegacyCommandStates _states;
+    private readonly InteractiveCommandStates _states;
     private readonly string _commandId;
     private readonly CommandSurface _surface;
 
@@ -34,7 +34,7 @@ public sealed class SurfaceCommand : ICommand
     /// <param name="states">The rules of the surfaces.</param>
     /// <param name="commandId">The id of the command.</param>
     /// <param name="surface">The surface whose rule applies.</param>
-    public SurfaceCommand(CommandHost host, LegacyCommandStates states, string commandId, CommandSurface surface)
+    public SurfaceCommand(CommandHost host, InteractiveCommandStates states, string commandId, CommandSurface surface)
     {
         _host = host;
         _states = states;

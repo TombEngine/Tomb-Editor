@@ -7,20 +7,20 @@ using TombLib.Utils;
 namespace TombEditor.Commands.View;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.View"/>: their entries in the legacy table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of a legacy id (the menu,
+/// The interactive commands of the type <see cref="CommandType.View"/>: their entries in the command table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of an interactive id (the menu,
 /// the toolbar, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// The camera commands reach the 3D view through the requests of the editor, which raise the legacy events after the view; the draw and picking toggles flip a viewport setting and tell the views that
 /// the configuration changed.
 /// </remarks>
-internal static class ViewLegacyCommands
+internal static class ViewInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.View"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.View"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("ResetCamera", "Reset camera position", CommandType.View, args => args.Editor.ResetCamera());
         table.Add("RelocateCamera", "Relocate camera", CommandType.View, args => args.Editor.Action = new EditorActionRelocateCamera());
@@ -52,7 +52,7 @@ internal static class ViewLegacyCommands
 
     /// <summary>
     /// Turns the fly mode of the camera of the 3D view on or off, after a message that tells the keys that move the camera and end the fly mode. The entry is of the type
-    /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralLegacyCommands"/>); the View group claims it with the other camera commands.
+    /// <see cref="CommandType.General"/> (<see cref="Modes.GeneralInteractiveCommands"/>); the View group claims it with the other camera commands.
     /// </summary>
     /// <param name="editor">The editor.</param>
     public static void ToggleFlyMode(Editor editor)

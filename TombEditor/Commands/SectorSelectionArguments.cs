@@ -9,7 +9,7 @@ using TombLib.Utils;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The arguments that the legacy commands of the Geometry and Sectors groups give a core from the selection of the editor: the slot of the selected room, the bounds of the selected sectors, and
+/// The arguments that the interactive commands of the Geometry and Sectors groups give a core from the selection of the editor: the slot of the selected room, the bounds of the selected sectors, and
 /// the cells when the selection is not a whole rectangle. A selection that a core cannot take is refused with the toast of the old commands.
 /// </summary>
 internal static class SectorSelectionArguments

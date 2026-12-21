@@ -10,14 +10,14 @@ using Clipboard = System.Windows.Clipboard;
 namespace TombEditor.Commands.CopyPaste;
 
 /// <summary>
-/// The bodies of the legacy commands of the Clipboard group (<see cref="ClipboardCommandContributor"/>): Cut, Copy and Paste of the Edit menu. Every caller of a legacy id (the menu, the keys,
+/// The bodies of the interactive commands of the Clipboard group (<see cref="ClipboardCommandContributor"/>): Cut, Copy and Paste of the Edit menu. Every caller of an interactive id (the menu, the keys,
 /// the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// In the 2D map the commands work on the selected rooms; in the other modes on the selected object, or else on the selected sectors. The clipboard is the clipboard of the system, which every
 /// window of the editor shares.
 /// </remarks>
-internal static class ClipboardLegacyCommands
+internal static class ClipboardInteractiveCommands
 {
     /// <summary>
     /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a

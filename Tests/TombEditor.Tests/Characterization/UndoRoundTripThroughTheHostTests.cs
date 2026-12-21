@@ -16,7 +16,7 @@ namespace TombEditor.Tests.Characterization;
 /// after the undo and after the redo is what the golden of the case says, and the command is one step however many pushes it makes.
 /// </summary>
 /// <remarks>
-/// The goldens are the oracle of the text, minus the two lines that count steps: those are measured against a run of the legacy command in the same test.
+/// The goldens are the oracle of the text, minus the two lines that count steps: those are measured against a run of the interactive command in the same test.
 /// </remarks>
 [TestClass]
 [DoNotParallelize]
@@ -24,7 +24,7 @@ public partial class UndoRoundTripThroughTheHostTests
 {
     private const int StepLimit = 100;
 
-    /// <summary>Gets the cases of the round trips, which are the cases of the legacy test.</summary>
+    /// <summary>Gets the cases of the round trips, which are the cases of the direct test.</summary>
     public static IEnumerable<object[]> Cases
         => UndoRoundTripTests.Cases;
 
@@ -48,9 +48,9 @@ public partial class UndoRoundTripThroughTheHostTests
             execution => Describe(execution),
             withoutUiState: true);
 
-        // The legacy run counts the steps of the whole case; the steps of the command are what the history gained while it ran (the prelude and the setup came first).
+        // The direct run counts the steps of the whole case; the steps of the command are what the history gained while it ran (the prelude and the setup came first).
         Assert.AreEqual(Math.Min(1, directSteps - stepsBefore), stepsAfter - stepsBefore, "A command is one step through the host, however many pushes it makes.");
-        Assert.AreEqual(StripStepCounts(golden), StripStepCounts(text), "The undo and the redo through the host leave the level as the golden of the legacy run says.");
+        Assert.AreEqual(StripStepCounts(golden), StripStepCounts(text), "The undo and the redo through the host leave the level as the golden of the direct run says.");
     }
 
     private static int RunDirect(CommandCase commandCase, Editor editor, FixtureHandles handles)

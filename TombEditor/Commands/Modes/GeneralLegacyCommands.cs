@@ -7,21 +7,21 @@ using TombEditor.Settings;
 namespace TombEditor.Commands.Modes;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.General"/>: their entries in the legacy table (<see cref="AddTo"/>) and the bodies of the Modes group (<see cref="ModesCommandContributor"/>)
-/// that are more than one call. Every caller of a legacy id (the menu, the toolbar, the keys, the host) runs the body of its entry, so every path runs the same code.
+/// The interactive commands of the type <see cref="CommandType.General"/>: their entries in the command table (<see cref="AddTo"/>) and the bodies of the Modes group (<see cref="ModesCommandContributor"/>)
+/// that are more than one call. Every caller of an interactive id (the menu, the toolbar, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// The family is split among the groups that own what its commands do: the Modes group claims the switches of the mode, the tool, the highlighted split, the step height and the cancel of the
-/// action; the View group the fly mode (<see cref="ViewLegacyCommands.ToggleFlyMode"/>); the Shell group the quit, the palette panel, the in-place searches of the panels and the command
+/// action; the View group the fly mode (<see cref="ViewInteractiveCommands.ToggleFlyMode"/>); the Shell group the quit, the palette panel, the in-place searches of the panels and the command
 /// palette; and the undo contributor (<see cref="TombEditorUndoContributor"/>) the undo and the redo.
 /// </remarks>
-internal static class GeneralLegacyCommands
+internal static class GeneralInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.General"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.General"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("CancelAnyAction", "Cancel any action", CommandType.General, args => CancelAnyAction(args.Editor));
         table.Add("Switch2DMode", "Switch to 2D map", CommandType.General, args => args.Editor.Mode = EditorMode.Map2D);
@@ -48,7 +48,7 @@ internal static class GeneralLegacyCommands
         table.Add("QuitEditor", "Quit editor", CommandType.General, args => args.Editor.Quit());
         table.Add("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, args => SettingToggle.Toggle(args.Editor, UiStateSettings.PaletteTextureSamplingMode));
         table.Add("ResetPalette", "Reset palette to defaults", CommandType.General, args => args.Editor.RaiseEvent(new Editor.ResetPaletteEvent()));
-        table.Add("ToggleFlyMode", "Toggle fly mode", CommandType.General, args => ViewLegacyCommands.ToggleFlyMode(args.Editor));
+        table.Add("ToggleFlyMode", "Toggle fly mode", CommandType.General, args => ViewInteractiveCommands.ToggleFlyMode(args.Editor));
         table.Add("InPlaceSearchRooms", "Room in-place search", CommandType.General, args => args.Editor.ActivateDefaultControl("RoomOptions"));
         table.Add("InPlaceSearchItems", "Item in-place search", CommandType.General, args => args.Editor.ActivateDefaultControl("ItemBrowser"));
         table.Add("InPlaceSearchTextures", "Texture in-place search", CommandType.General, args => args.Editor.ActivateDefaultControl("TexturePanel"));
