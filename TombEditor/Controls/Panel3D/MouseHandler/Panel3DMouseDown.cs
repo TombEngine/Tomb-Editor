@@ -8,6 +8,7 @@ using System.Numerics;
 using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.Graphics;
@@ -26,7 +27,7 @@ namespace TombEditor.Controls.Panel3D
         {
             // Do picking on the scene
             bool skipObjectPicking = _editor.Mode == EditorMode.ObjectPlacement && _editor.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
-            var newPicking = DoPicking(GetRay(location.X, location.Y), _editor.Configuration.Rendering3D_SelectObjectsInAnyRoom, skipObjectPicking);
+            var newPicking = DoPicking(GetRay(location.X, location.Y), _editor.Settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
 
             if (newPicking is PickingResultSector)
             {
@@ -46,7 +47,7 @@ namespace TombEditor.Controls.Panel3D
 
                 if (newSectorPicking.Room != _editor.SelectedRoom)
                 {
-                    if (_editor.Configuration.Rendering3D_AutoswitchCurrentRoom)
+                    if (_editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom))
                         _editor.SelectedRoom = newSectorPicking.Room;
                     else
                         return;
@@ -180,7 +181,7 @@ namespace TombEditor.Controls.Panel3D
 
                         // Disable texturing in lighting mode, if option is set
                         if (_editor.Mode == EditorMode.Lighting &&
-                            !_editor.Configuration.Rendering3D_AllowTexturingInLightingMode)
+                            !View.AllowTexturingInLightingMode)
                             break;
 
                         // Do texturing
@@ -272,11 +273,11 @@ namespace TombEditor.Controls.Panel3D
             {
                 var obj = ((PickingResultObject)newPicking).ObjectInstance;
 
-                if (obj.Room != _editor.SelectedRoom && _editor.Configuration.Rendering3D_AutoswitchCurrentRoom)
+                if (obj.Room != _editor.SelectedRoom && _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom))
                     _editor.SelectedRoom = obj.Room;
 
                 // Auto-bookmark any object
-                if (_editor.Configuration.Rendering3D_AutoBookmarkSelectedObject && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
+                if (_editor.Settings.Get(ViewportSettings.AutoBookmarkSelectedObject) && !(obj is ImportedGeometryInstance) && !ModifierKeys.HasFlag(Keys.Alt))
                     EditorActions.BookmarkObject(obj);
 
                 if (ModifierKeys.HasFlag(Keys.Alt)) // Pick item or imported geo without selection
@@ -301,7 +302,7 @@ namespace TombEditor.Controls.Panel3D
                     else // User is not attempting to multi-select
                     {
                         // Animate objects about to be selected
-                        if (obj is GhostBlockInstance && _editor.Configuration.Rendering3D_AnimateGhostBlockUnfolding)
+                        if (obj is GhostBlockInstance && _editor.Settings.Get(ViewportSettings.AnimateGhostBlockUnfolding))
                             _movementTimer.Animate(AnimationMode.GhostBlockUnfold, 0.4f);
 
                         _editor.SelectedObject = obj;
@@ -336,7 +337,7 @@ namespace TombEditor.Controls.Panel3D
         // The part of a sector that a click picks: the half of a split sector under the pointer when the option asks for halves, else the whole sector.
         private SectorPart PickedPart(PickingResultSector picking)
         {
-            if (!_editor.Configuration.Rendering3D_SelectSplitSectorHalves)
+            if (!_editor.Settings.Get(ViewportSettings.SelectSplitSectorHalves))
                 return SectorPart.Whole;
 
             return SectorHalf.FromFace(picking.Room.Sectors[picking.Pos.X, picking.Pos.Y], picking.Face);

@@ -1039,9 +1039,6 @@ namespace TombEditor
                         _levelSettingsWatcher = null;
                     }
 
-                // Update coloring info
-                SectorColoringManager.ColoringInfo.SectorColorScheme = Configuration.UI_ColorScheme;
-
                 // Resize undo stack if needed
                 UndoManager.Resize(Configuration.Editor_UndoDepth);
 

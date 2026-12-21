@@ -16,7 +16,7 @@ public partial class Panel3D
         bool all = includeNeighbours && ShowAllRooms;
         bool portals = includeNeighbours && ShowPortals;
         var direction = portals && !all ? cameraPosition - Camera.Target : Vector3.Zero;
-        return _visibility.Collect(_editor.Level, baseRoom, all, portals, _editor.Configuration.Rendering3D_DrawRoomsMaxDepth, direction);
+        return _visibility.Collect(_editor.Level, baseRoom, all, portals, View.DrawRoomsMaxDepth, direction);
     }
 
     private Room[] CollectVisibleRooms()

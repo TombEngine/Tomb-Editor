@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -102,7 +103,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             s_strokeErasedObjects = 0;
             s_strokeDeletions = new ObjectDeletionGroup();
 
-            if (editor.Configuration.ObjectBrush_AlignToGrid && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
+            if (editor.Settings.Get(UiStateSettings.ObjectBrushAlignToGrid) && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
 
             float localX = cursorWorldPos.X - room.WorldPos.X;
@@ -117,7 +118,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         public static bool ContinueBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos,
             Vector3? lastWorldPosition, float quantizationDistance)
         {
-            if (editor.Configuration.ObjectBrush_AlignToGrid && editor.Tool.Tool == EditorToolType.Pencil)
+            if (editor.Settings.Get(UiStateSettings.ObjectBrushAlignToGrid) && editor.Tool.Tool == EditorToolType.Pencil)
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
 
             if (lastWorldPosition.HasValue)

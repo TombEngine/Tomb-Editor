@@ -26,7 +26,7 @@ namespace TombEditor.Controls.Panel3D
             private Point _referencePosition;
             private Point _newPosition;
 
-            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity), (int)(y * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity));
+            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent.View.DragMouseSensitivity), (int)(y * _parent.View.DragMouseSensitivity));
 
             // Terrain map resolution must be ALWAYS POWER OF 2 PLUS 1 - this is the requirement of diamond square algorithm.
             public float[,] RandomHeightMap;
@@ -323,7 +323,7 @@ namespace TombEditor.Controls.Panel3D
                 if (!Engaged)
                 {
                     Engaged = true;
-                    _referencePosition = new Point((int)(refX * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity), (int)(refY * _parent._editor.Configuration.Rendering3D_DragMouseSensitivity));
+                    _referencePosition = new Point((int)(refX * _parent.View.DragMouseSensitivity), (int)(refY * _parent.View.DragMouseSensitivity));
                     _newPosition = _referencePosition;
                     ReferencePicking = refPicking;
                     ReferenceRoom = refRoom ?? _parent._editor.SelectedRoom;

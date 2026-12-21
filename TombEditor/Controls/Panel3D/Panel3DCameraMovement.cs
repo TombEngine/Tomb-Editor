@@ -45,32 +45,32 @@ namespace TombEditor.Controls.Panel3D
                 switch (_movementTimer.MoveKey)
                 {
                     case Keys.Up:
-                        Camera.Rotate(0, -_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, -View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Down:
-                        Camera.Rotate(0, _editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Left:
-                        Camera.Rotate(_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.Right:
-                        Camera.Rotate(-_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(-View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.PageUp:
-                        Camera.Zoom(-_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(-View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.PageDown:
-                        Camera.Zoom(_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
                 }
@@ -92,7 +92,7 @@ namespace TombEditor.Controls.Panel3D
             Invalidate();
             var elapsed = _flightClock.Elapsed;
             _flightClock.Restart();
-            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, _editor.Configuration.Rendering3D_FlyModeMoveSpeed,
+            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, View.FlyModeMoveSpeed,
                 ModifierKeys, IsKeyPressed));
 
             var room = _editor.GetRoomAtPosition(Camera.GetPosition());
@@ -104,7 +104,7 @@ namespace TombEditor.Controls.Panel3D
             var cursorPos = PointToClient(PointerState.ScreenPosition);
 
             var delta = WarpMouseCursor(cursorPos, _lastMousePosition);
-            float rotationSpeed = _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate;
+            float rotationSpeed = View.NavigationSpeedMouseRotate;
             Camera.Rotate(delta.X * rotationSpeed, -delta.Y * rotationSpeed);
 
             if (CanUseGizmo())

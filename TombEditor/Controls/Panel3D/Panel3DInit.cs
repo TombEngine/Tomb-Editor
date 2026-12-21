@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombEditor.Rendering;
+using TombEditor.Settings;
 
 namespace TombEditor.Controls.Panel3D;
 
@@ -14,12 +15,12 @@ public partial class Panel3D
         _gizmo = null;
 
         var device = SharedGraphicsDevice;
-        var renderer = new LevelRenderer(device, _wadGeometry, _editor.Configuration.Rendering3D_SafeMode);
+        var renderer = new LevelRenderer(device, _wadGeometry, _editor.Settings.Get(ViewportSettings.SafeMode));
 
         try
         {
             _levelRenderer = renderer;
-            _gizmo = new Gizmo(_editor);
+            _gizmo = new Gizmo(_editor, () => View);
             InitializeSurface(device, DrawLevel);
             ResetCamera(true);
         }
