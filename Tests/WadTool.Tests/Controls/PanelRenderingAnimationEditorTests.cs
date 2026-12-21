@@ -206,8 +206,18 @@ public sealed class PanelRenderingAnimationEditorTests
 
                 // Repeated input before the next draw must not apply the same translation twice.
                 SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 30));
-                SendMessage(panel.Handle, 0x0202, 0, row | (arrowX + 30));
                 Assert.AreEqual(moved.X, editor.CurrentKeyFrame.Translations[0].X, 0.001f);
+
+                // Changing the timeline during a drag must not transfer the gesture to another frame.
+                var original = editor.CurrentKeyFrame;
+                var next = original.Clone();
+                editor.CurrentAnim.DirectXAnimation.KeyFrames.Add(next);
+                editor.CurrentFrameIndex = 1;
+                SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 60));
+                Assert.AreEqual(moved, original.Translations[0]);
+                Assert.AreEqual(moved, next.Translations[0]);
+                Assert.IsFalse(panel.Capture);
+                SendMessage(panel.Handle, 0x0202, 0, row | (arrowX + 60));
             }
             finally
             {

@@ -58,7 +58,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             if (_selectedMesh != value)
             {
-                _gizmo?.ResetInteraction();
+                ResetGizmoInteraction();
                 _selectedMesh = value;
             }
 
@@ -112,7 +112,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             _disablePicking = value;
 
             if (value)
-                _gizmo?.ResetInteraction();
+                ResetGizmoInteraction();
 
             Invalidate();
         }
@@ -128,6 +128,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     // Rendering state
     private WadViewportRenderer? _viewport;
     private GizmoAnimationEditor? _gizmo;
+    private KeyFrame? _dragFrame;
     private AnimationPose? _model;
     private AnimationPose? _skinModel;
 
@@ -199,6 +200,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
         var size = ClientSize;
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
+        CancelStaleDrag();
         bool animated = _editor.ValidAnimationAndFrames;
         int selected = SelectedBoneIndex;
         WadMesh? skin = null;
@@ -316,6 +318,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     var result = PickGizmo(_gizmo, ray);
                     if (result is not null)
                     {
+                        _dragFrame = _editor.CurrentKeyFrame;
                         _gizmo.ActivateGizmo(result);
                         _editor.Tool.AnimationEditorGizmoPicked();
                         Invalidate();
@@ -364,6 +367,9 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     {
         base.OnMouseMove(e);
 
+        if (CancelStaleDrag())
+            return;
+
         var isNavigating = e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle;
 
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
@@ -402,8 +408,30 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
     protected override void OnPointerCanceled() => EndGizmoDrag();
 
+    private bool CancelStaleDrag()
+    {
+        if (_dragFrame is null || (CanPickGizmo && ReferenceEquals(_dragFrame, _editor?.CurrentKeyFrame)))
+            return false;
+
+        ResetGizmoInteraction();
+        return true;
+    }
+
+    private void ResetGizmoInteraction()
+    {
+        if (_dragFrame is not null)
+        {
+            _dragFrame = null;
+            CancelPointer();
+        }
+
+        _gizmo?.ResetInteraction();
+    }
+
     private void EndGizmoDrag()
     {
+        _dragFrame = null;
+
         if (_gizmo?.MouseUp() == true)
             Invalidate();
     }
