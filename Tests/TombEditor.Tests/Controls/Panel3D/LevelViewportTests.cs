@@ -453,6 +453,54 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void MiddleButtonReleaseRebasesOrbitWhenTheLastMoveWasCoalesced(bool warp)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Configuration.Rendering3D_CursorWarping = warp;
+            nint start = (100 << 16) | 100;
+            nint release = start + 40;
+            float rotation = panel.Camera.RotationY;
+            SendMessage(panel.Handle, 0x0204, 2, start);
+            SendMessage(panel.Handle, 0x0207, 18, start);
+            SendMessage(panel.Handle, 0x0208, 2, release);
+            SendMessage(panel.Handle, 0x0200, 2, release);
+            Assert.AreEqual(rotation, panel.Camera.RotationY);
+
+            SendMessage(panel.Handle, 0x0200, 2, release + 12);
+            Assert.AreNotEqual(rotation, panel.Camera.RotationY);
+            SendMessage(panel.Handle, 0x0205, 0, release + 12);
+            Assert.IsFalse(panel.Capture);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SecondaryButtonDoesNotEndSectorSelectionWhileLeftRemainsDown(bool middle)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var size = panel.ClientSize;
+            nint start = ((size.Height / 2) << 16) | (size.Width / 2);
+            nint end = start + 50;
+            SendMessage(panel.Handle, 0x0201, 1, start);
+            var selection = rig.Editor.SelectedSectors;
+            Assert.IsTrue(selection.Valid);
+            SendMessage(panel.Handle, middle ? 0x0207u : 0x0204u, middle ? 17 : 3, start);
+            SendMessage(panel.Handle, middle ? 0x0208u : 0x0205u, 1, start);
+            SendMessage(panel.Handle, 0x0200, 1, end);
+            SendMessage(panel.Handle, 0x0202, 0, end);
+            Assert.AreEqual(selection.Start, rig.Editor.SelectedSectors.Start);
+            Assert.AreNotEqual(selection.End, rig.Editor.SelectedSectors.End);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void RightDragSwitchesBetweenPanZoomAndOrbitWithoutLosingCapture()
     {
         WithViewport((rig, panel, _) =>

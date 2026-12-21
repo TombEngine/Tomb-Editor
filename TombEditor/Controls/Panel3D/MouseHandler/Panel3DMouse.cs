@@ -21,9 +21,17 @@ namespace TombEditor.Controls.Panel3D
 {
     public partial class Panel3D
     {
+        private const float RightClickThresholdSquared = 4.0f * 4.0f;
+        private bool _rightClickPending;
+
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || (PressedButtons & MouseButtons.Left) != 0)
+            if (_editor.FlyMode)
+                return;
+
+            _lastMousePosition = location;
+
+            if ((PressedButtons & MouseButtons.Left) != 0)
                 return;
 
             switch (button)
@@ -32,7 +40,8 @@ namespace TombEditor.Controls.Panel3D
                     OnMouseButtonUpLeft(location);
                     break;
 
-                case MouseButtons.Right:
+                case MouseButtons.Right when _rightClickPending:
+                    _rightClickPending = false;
                     OnMouseButtonUpRight(location);
                     break;
             }
@@ -54,6 +63,7 @@ namespace TombEditor.Controls.Panel3D
 
         protected override void OnPointerCanceled()
         {
+            _rightClickPending = false;
             _noSelectionConfirm = false;
             _objectPlaced = false;
             EndGesture();
@@ -83,6 +93,11 @@ namespace TombEditor.Controls.Panel3D
             }
 
             _lastMousePosition = location;
+            _rightClickPending = button == MouseButtons.Right && PressedButtons == MouseButtons.Right;
+
+            // Secondary buttons must leave the active selection or placement gesture intact.
+            if (button != MouseButtons.Left && (PressedButtons & MouseButtons.Left) != 0)
+                return;
 
             _doSectorSelection = false;
             _objectPlaced = false;
@@ -106,7 +121,11 @@ namespace TombEditor.Controls.Panel3D
 
             // Reset internal bool for deselection
             var distance = new Vector2(_startMousePosition.X, _startMousePosition.Y) - new Vector2(location.X, location.Y);
-            if (distance.Length() > 8.0f)
+
+            if (distance.LengthSquared() >= RightClickThresholdSquared)
+                _rightClickPending = false;
+
+            if (distance.LengthSquared() > 8.0f * 8.0f)
                 _noSelectionConfirm = false;
 
             bool redrawWindow = false;

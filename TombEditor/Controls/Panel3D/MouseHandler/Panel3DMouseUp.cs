@@ -88,7 +88,7 @@ namespace TombEditor.Controls.Panel3D
         private void OnMouseButtonUpRight(Point location)
         {
             var distance = new Vector2(_startMousePosition.X, _startMousePosition.Y) - new Vector2(location.X, location.Y);
-            if (distance.Length() >= 4.0f)
+            if (distance.LengthSquared() >= RightClickThresholdSquared)
                 return;
 
             if (_currentWpfContextMenu != null)
