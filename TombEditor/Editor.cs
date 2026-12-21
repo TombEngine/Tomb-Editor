@@ -31,8 +31,6 @@ using TombLib.Workbench.Settings;
 
 namespace TombEditor
 {
-    public interface IEditorEvent { }
-
     public interface IEditorPropertyChangedEvent : IEditorEvent { }
 
     public interface IEditorCameraEvent : IEditorEvent { }
