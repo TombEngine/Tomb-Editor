@@ -35,7 +35,11 @@ cbuffer ViewParams : register(b0)
     float3 SelectionOutline;
     int4 SelectionArea;
     int4 HighlightArea;
-    uint4 Arrows[28];
+    // Per tile: atlas start and end (16-bit UNorm pairs), layer, flags (bit 0 overlay;
+    // bits 1-2 fit into a half of a split sector, 1 the whole half, 2 the square at
+    // its corner; bits 3-4 that corner, bit 3 east, bit 4 south). Tiles 28-59 are
+    // the halves of split floors and ceilings.
+    uint4 Arrows[60];
     // Non-zero when the selection is not the whole SelectionArea rectangle:
     // SelectionMask then says which sectors of that rectangle are selected.
     uint SelectionMasked;
@@ -65,6 +69,9 @@ struct VsOut
     float2 GridUv        : TEXCOORD1;
     float3 WorldPosition : TEXCOORD2;   // for the depth-of-field overlay
     nointerpolation uint Layer : TEXCOORD3;
+    // Atlas start and end of the arrow and its fit flags (Arrows[].w >> 1), or zero
+    // when the face shows no arrow fitted into a half.
+    nointerpolation uint3 Arrow : TEXCOORD4;
 };
 
 // Per-axis derivative length, used as the "resolution" of the grid UV in
@@ -111,6 +118,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
     o.Layer = input.Layer & 63u;
+    o.Arrow = 0u;
 
     uint flags = (uint)(input.Color.a * 255.0 + 0.5);
 
@@ -135,7 +143,8 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
                 o.Layer = (o.Layer & 64u) | tile.z;
                 float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
                 o.Color.rgb = floor(saturate(SelectionOutline * dim) * 255.0 + 0.5) / 255.0;
-                o.Color.a = tile.w;
+                o.Color.a = tile.w & 1u;
+                o.Arrow = uint3(tile.xy, tile.w >> 1);
             }
             else
             {
@@ -147,12 +156,46 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     return o;
 }
 
+// Fits the arrow picture into the half of a split sector that the fragment lies in,
+// measured from the half's corner at the right angle along its two legs. The whole
+// half: the picture's corners at the half's three corners stay there and its far
+// corner moves to the middle of the diagonal (the inverse of that bilinear map).
+// The corner square: the picture keeps its shape in the half-size square at that
+// corner. Branchless, so the derivatives of the grid pass stay valid. Returns 0
+// where the half shows no picture (outside the corner square), else 1; faces
+// without a fitted arrow keep their UV.
+float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
+{
+    uint fit = arrow.z & 3u;
+    float2 corner = float2((arrow.z >> 2) & 1u, (arrow.z >> 3) & 1u);
+    float2 legs = abs(abs(gridUv) - corner);
+
+    float slant = legs.x - legs.y;
+    float root = sqrt(max((2.0 - slant) * (2.0 - slant) - 8.0 * legs.y, 0.0));
+    float along = 0.5 * (2.0 - slant - root);
+    float2 wholeHalf = float2(along + slant, along);
+    float2 cornerSquare = legs * 2.0;
+
+    float2 fitted = fit == 2u ? cornerSquare : wholeHalf;
+    float2 picture = abs(corner - saturate(fitted));
+    float2 start = float2(arrow.x & 65535u, arrow.x >> 16);
+    float2 end = float2(arrow.y & 65535u, arrow.y >> 16);
+
+    uv = fit != 0u ? lerp(start, end, picture) / 65535.0 : uv;
+    return fit == 2u && any(cornerSquare > 1.0) ? 0.0 : 1.0;
+}
+
 float4 ps_main(VsOut input) : SV_Target
 {
+    float2 uv = input.Uv;
+    float arrowCoverage = FitArrow(input.Arrow, input.GridUv, uv);
+
     float4 sampled = 1.0;
     [branch]
     if (WhiteLighting < 0.5)
-        sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
+        sampled = Atlas.Sample(AtlasSamp, float3(uv, (float)(input.Layer & 63u)));
+
+    sampled.rgb *= arrowCoverage;
 
     float4 outColor;
 
