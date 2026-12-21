@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Serialization;
 using TombLib;
@@ -932,28 +933,47 @@ namespace WadTool
 
                 configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
 
-                var settings = viewModel.GetCurrentSettings();
-
-                BaseGeometryExporter.GetTextureDelegate getTextureCallback = txt => "";
-                BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
-                new Thread(() =>
-                {
-                    IOModel resultModel = WadMesh.PrepareForExport(saveFileDialog.FileName, settings, mesh);
-                    if (resultModel is not null)
-                    {
-                        if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
-                            return;
-                    }
-
-                    notifications.Notify("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.", PopupType.None);
-                    return;
-
-                }).Start();
+                _ = ExportMeshInBackground(mesh, notifications, saveFileDialog.FileName, viewModel.GetCurrentSettings());
             }
             catch (Exception ex)
             {
-                notifications.Notify("There was an error exporting 3D model.\nException: " + ex.Message, PopupType.Error);
+                ReportMeshExportError(notifications, ex);
             }
+        }
+
+        /// <summary>
+        /// Writes a mesh to a 3D file on the thread pool, so that a large mesh does not hold up the window, and reports a broken mesh or a
+        /// failed export to the user through the synchronization context of the calling thread, which the messages of the tool need.
+        /// </summary>
+        /// <param name="mesh">The mesh.</param>
+        /// <param name="notifications">The notifications of the window that started the export, which show the messages.</param>
+        /// <param name="fileName">The file, whose extension chooses the exporter.</param>
+        /// <param name="settings">The export settings.</param>
+        /// <returns>The export, which completes after the report is posted and never fails.</returns>
+        /// <exception cref="InvalidOperationException">The calling thread has no synchronization context.</exception>
+        internal static Task ExportMeshInBackground(WadMesh mesh, INotificationService notifications, string fileName, IOGeometrySettings settings)
+        {
+            SynchronizationContext context = SynchronizationContext.Current
+                ?? throw new InvalidOperationException("A mesh export must start on a thread with a synchronization context, such as the UI thread.");
+
+            return Task.Run(() =>
+            {
+                try
+                {
+                    if (!WadMeshFiles.Write(mesh, fileName, settings))
+                        context.Post(_ => notifications.Notify("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.", PopupType.None), null);
+                }
+                catch (Exception ex)
+                {
+                    context.Post(_ => ReportMeshExportError(notifications, ex), null);
+                }
+            });
+        }
+
+        private static void ReportMeshExportError(INotificationService notifications, Exception exception)
+        {
+            logger.Error(exception, "Exporting a mesh to a 3D file failed.");
+            notifications.Notify("There was an error exporting 3D model.\nException: " + exception.Message, PopupType.Error);
         }
 
         public static WadMesh ImportMesh(WadToolClass tool, Configuration configuration, INotificationService notifications, IWindowOwner owner)

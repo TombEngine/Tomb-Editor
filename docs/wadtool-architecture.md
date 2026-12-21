@@ -85,9 +85,9 @@ on the thread that raises. Thirteen subscriptions (`EditorEventRaised +=`): `Mai
   `SkeletonEditorWindowViewModel.cs:82-86`, `:523`, `:550`, `:565`). It works because `EditObject` and `EditSkeleton`
   refuse the source wad (`WadActions.cs:693`, `:1040`); an editor scoped to its target removes the assumption.
 - **The thread of the sender.** `RaiseEvent` uses the context of the calling thread, so a message from a thread
-  without one throws: `WadActions.ExportMesh` reports a failed export from `new Thread` (`WadActions.cs:1094-1106`),
-  where `SynchronizationContext.Current` is null. Tests set a context by hand
-  (`Tests/WadTool.Tests/Characterization/ToolScope.cs`).
+  without one throws. The one piece of work that runs on another thread, the mesh export of the window, captures the
+  context of the UI thread before it starts and posts its report there (`WadActions.ExportMeshInBackground`). Tests
+  set a context by hand (`Tests/WadTool.Tests/Characterization/ToolScope.cs`).
 
 ### 1.2 WadActions
 

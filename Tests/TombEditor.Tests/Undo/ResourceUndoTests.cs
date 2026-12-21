@@ -348,7 +348,7 @@ public class ResourceUndoTests
     public void UndoIsBlockedWhileTheFilesOfAResourceAreReplacedInTheBackground()
     {
         using var files = new TempFiles();
-        var context = new UndoTestSupport.QueuedSynchronizationContext();
+        var context = new QueuedSynchronizationContext();
         using var editor = UndoTestSupport.CreateEditor(context);
         var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var oldPath = texture.Path;
@@ -385,7 +385,7 @@ public class ResourceUndoTests
     public void OtherResourceActionsAreRefusedWhileAReloadIsPending()
     {
         using var files = new TempFiles();
-        var context = new UndoTestSupport.QueuedSynchronizationContext();
+        var context = new QueuedSynchronizationContext();
         using var editor = UndoTestSupport.CreateEditor(context);
         var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [files.CreateImage("old.png")]).Single();
         var events = new EditorEventLog();
@@ -917,7 +917,7 @@ public class ResourceUndoTests
         public ManualResetEventSlim Release { get; } = new();
 
         // Lets the background work end and runs the push of the step on the calling thread, which is the thread of the editor.
-        public void Finish(UndoTestSupport.QueuedSynchronizationContext context)
+        public void Finish(QueuedSynchronizationContext context)
         {
             Release.Set();
             Assert.IsTrue(context.RunPending(TimeSpan.FromSeconds(10)));

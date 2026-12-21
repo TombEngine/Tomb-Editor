@@ -106,10 +106,7 @@ internal static class WadMeshFiles
 
         try
         {
-            var exporter = BaseGeometryExporter.CreateForFile(fullPath, settings, static _ => string.Empty);
-            var model = WadMesh.PrepareForExport(fullPath, settings, mesh);
-
-            written = model is not null && exporter.ExportToFile(model, fullPath);
+            written = Write(mesh, fullPath, settings);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -118,6 +115,20 @@ internal static class WadMeshFiles
 
         if (!written)
             throw new InvalidOperationException("The mesh is broken and cannot be exported; replace it with another.");
+    }
+
+    /// <summary>Writes a mesh to a 3D file, with its textures next to it, and lets the exceptions of the exporter through.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <param name="fullPath">The file, whose extension chooses the exporter.</param>
+    /// <param name="settings">The settings.</param>
+    /// <returns><see langword="false"/> when the mesh is broken and the exporter could not write it.</returns>
+    /// <exception cref="NotSupportedException">No exporter writes files of the extension.</exception>
+    public static bool Write(WadMesh mesh, string fullPath, IOGeometrySettings settings)
+    {
+        var exporter = BaseGeometryExporter.CreateForFile(fullPath, settings, static _ => string.Empty);
+        var model = WadMesh.PrepareForExport(fullPath, settings, mesh);
+
+        return model is not null && exporter.ExportToFile(model, fullPath);
     }
 
     private static IOGeometrySettingsPreset FindPreset(IReadOnlyList<IOGeometrySettingsPreset> presets, string? name, string? lastUsed, string what)

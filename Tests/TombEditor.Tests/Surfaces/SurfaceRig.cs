@@ -10,6 +10,8 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -38,14 +40,14 @@ internal sealed class SurfaceRig : IDisposable
 {
     private readonly IServiceProvider? _previousProvider = ServiceLocator.Current;
     private readonly Editor? _previousEditor = Editor.Instance;
-    private static UndoTestSupport.QueuedSynchronizationContext? s_context;
+    private static QueuedSynchronizationContext? s_context;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
 
     private SurfaceRig(FixtureKind kind)
     {
         // The posted callbacks of the editor wait for the pump, as they do on the UI thread of the program: a callback that runs at once would let the statistics bar rebuild inside its own rebuild.
-        s_context = Context = new UndoTestSupport.QueuedSynchronizationContext();
+        s_context = Context = new QueuedSynchronizationContext();
 
         (Level level, Handles) = FixtureLevel.CreateLevel(kind);
 
@@ -92,7 +94,7 @@ internal sealed class SurfaceRig : IDisposable
     public Editor Editor { get; }
 
     /// <summary>Gets the context of the editor, whose posted callbacks run when the test pumps.</summary>
-    public UndoTestSupport.QueuedSynchronizationContext Context { get; }
+    public QueuedSynchronizationContext Context { get; }
 
     /// <summary>Gets the objects of the fixture level.</summary>
     public FixtureHandles Handles { get; }
