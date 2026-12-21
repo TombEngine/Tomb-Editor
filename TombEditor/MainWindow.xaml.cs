@@ -25,6 +25,7 @@ using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -151,7 +152,7 @@ public partial class MainWindow : Window
         texturePanelView.ActivationRequested += (_, _) => ActivatePanel("texturePanel");
         itemBrowserView.ActivationRequested += (_, _) => ActivatePanel("itemBrowser");
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
-        WindowConfiguration.ConfigureWindow(this, _editor.Configuration, "FormMain");
+        SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
         _panel3D = new Panel3D(ServiceLocator.ResolveService<ILevelSessionHost>());
 

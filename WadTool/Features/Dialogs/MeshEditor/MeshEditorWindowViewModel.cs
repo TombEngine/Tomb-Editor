@@ -1442,7 +1442,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         var texture = SelectedTexture as WadTexture;
         var list = Textures.Where(t => !string.IsNullOrEmpty(t.AbsolutePath));
-        var result = MaterialEditorDialog.Show(list, _tool.Configuration, texture);
+        var result = MaterialEditorDialog.Show(list, new ConfigurationWindowPlacementStore(_tool.Configuration), texture);
         if (result.MaterialChanged)
             MessageRaised?.Invoke("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
     }

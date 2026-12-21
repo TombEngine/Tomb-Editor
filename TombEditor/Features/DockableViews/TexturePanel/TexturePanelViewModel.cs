@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -378,7 +379,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var list = Textures.Cast<Texture>();
-        var result = MaterialEditorDialog.Show(list, _editor.Configuration, SelectedTexture);
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(
