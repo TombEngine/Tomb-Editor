@@ -1,16 +1,25 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Composition;
+using TombEditor.Modes;
+using TombEditor.Notifications;
+using TombEditor.Selection;
+using TombEditor.Services;
+using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Undo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor
 {
@@ -74,7 +83,7 @@ namespace TombEditor
         {
             // The undo deletes the room without a record, which also deletes the triggers that point at the room (as their target, timer or extra).
             // Such a trigger can only come from an edit that has no undo step, and it would be lost for good.
-            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0 && !IsPointedAtFromOutside(parent.Editor.Level, Room);
+            Valid = () => Room != null && Room.ExistsInLevel && Room.AnyObjects.Count() == 0 && !IsPointedAtFromOutside(parent.Level, Room);
             UndoAction = () => EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
         }
 
@@ -94,11 +103,13 @@ namespace TombEditor
                          Room.ExistsInLevel && ParentRoom.ExistsInLevel &&
                          Room.Portals.Count(p => p.AdjoiningRoom == ParentRoom) == 1 && Room.AnyObjects.Count(obj => (obj is PortalInstance)) == 1 &&
                          Room.AnyObjects.Count(obj => !(obj is PortalInstance)) == 0 &&
-                         !AddRoomUndoInstance.IsPointedAtFromOutside(parent.Editor.Level, Room);
+                         !AddRoomUndoInstance.IsPointedAtFromOutside(parent.Level, Room);
 
             UndoAction = () =>
             {
-                Parent.Editor.SelectedRoom = ParentRoom;
+                if (ParentRoom is not null && Parent.Selection.Room != ParentRoom)
+                    Parent.Selection.SelectRooms([ParentRoom]);
+
                 EditorActions.DeleteRooms(new[] { Room }, null, recordUndo: false);
             };
         }
@@ -117,7 +128,7 @@ namespace TombEditor
             Rooms.ForEach(room => Sizes.Add(room, room.SectorSize));
 
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
-                                           Rooms.All(room => !Parent.Editor.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
+                                           Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
             UndoAction = () => EditorActions.MoveRooms(Delta, Rooms, true);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
@@ -140,12 +151,12 @@ namespace TombEditor
 
             // Deleting the object also deletes the triggers that point to it: record them and the place of the object while it is still in its room.
             if (!created)
-                _deletion = ObjectDeletionRecord.Capture(parent.Editor.Level, [obj], [], Room);
+                _deletion = ObjectDeletionRecord.Capture(parent.Level, [obj], [], Room);
 
             Valid = () =>
             {
                 var result = UndoObject != null && ((Created && UndoObject.Room != null) ||
-                (!Created && Room is { ExistsInLevel: true } && _deletion is not null && _deletion.CanRestore(Parent.Editor.Level)));
+                (!Created && Room is { ExistsInLevel: true } && _deletion is not null && _deletion.CanRestore(Parent.Level)));
 
                 if (!result) return result;
 
@@ -161,18 +172,18 @@ namespace TombEditor
             {
                 if (Created)
                 {
-                    if (Parent.Editor.SelectedObject is ObjectGroup group && group.Contains(UndoObject))
-                        Parent.Editor.SelectedObject = null;
+                    if (Parent.Selection.Object is ObjectGroup group && group.Contains(UndoObject))
+                        Parent.Selection.SelectObject(null);
 
                     EditorActions.DeleteObjectWithoutUpdate(UndoObject);
                 }
                 else
                 {
                     // Back into the room at its old index, with the triggers that were deleted with it.
-                    _deletion?.Restore(Parent.Editor);
-                    Parent.Editor.SelectedObject = UndoObject;
+                    _deletion?.Restore(Parent.Level, Parent.Document);
+                    Parent.Selection.SelectObject(UndoObject);
                     EditorActions.RebuildLightsForObject(UndoObject);
-                    Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
+                    Parent.Document.ObjectChange(UndoObject, ObjectChangeType.Change);
                 }
             };
 
@@ -224,11 +235,11 @@ namespace TombEditor
                 if (UndoObject.Room != Room)
                 {
                     oldRoom = UndoObject.Room;
-                    oldRoom.RemoveObject(Parent.Editor.Level, UndoObject);
-                    Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Remove, oldRoom);
+                    oldRoom.RemoveObject(Parent.Level, UndoObject);
+                    Parent.Document.ObjectChange(UndoObject, ObjectChangeType.Remove, oldRoom);
 
-                    Room.AddObject(Parent.Editor.Level, UndoObject);
-                    Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Add);
+                    Room.AddObject(Parent.Level, UndoObject);
+                    Parent.Document.ObjectChange(UndoObject, ObjectChangeType.Add);
 
                     roomChanged = true;
                 }
@@ -250,15 +261,15 @@ namespace TombEditor
                 }
 
                 // Move origin of object group, if it contains object
-                if (Parent.Editor.SelectedObject is ObjectGroup)
+                if (Parent.Selection.Object is ObjectGroup)
                 {
-                    var group = ((ObjectGroup)Parent.Editor.SelectedObject);
+                    var group = ((ObjectGroup)Parent.Selection.Object);
                     if (group.RootObject == UndoObject)
                         group.SetOrigin(group.RootObject.Position);
                 }
 
                 if (!roomChanged)
-                    Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
+                    Parent.Document.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformObjectUndoInstance(Parent, UndoObject);
         }
@@ -392,7 +403,7 @@ namespace TombEditor
                 else if (UndoObject is SoundSourceInstance)
                     ((SoundSourceInstance)UndoObject).SoundId = (short)Properties[0];
 
-                parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
+                parent.Document.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
 
             RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, UndoObject);
@@ -454,7 +465,7 @@ namespace TombEditor
             {
                 UndoObject.Floor = Floor;
                 UndoObject.Ceiling = Ceiling;
-                Parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
+                Parent.Document.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }
@@ -475,8 +486,8 @@ namespace TombEditor
                 bool rebuildLighting = Room.Properties.AmbientLight != Properties.AmbientLight;
                 Room.Properties = Properties;
                 if (rebuildLighting)
-                    parent.Editor.UpdateRoomLighting(Room);
-                Parent.Editor.RoomPropertiesChange(Room);
+                    parent.Document.UpdateRoomLighting(Room);
+                Parent.Document.RoomPropertiesChange(Room);
             };
             RedoInstance = () => new RoomPropertyUndoInstance(Parent, Room);
         }
@@ -502,61 +513,138 @@ namespace TombEditor
 
             UndoAction = () =>
             {
-                Parent.Editor.SuspendRendering();
+                Parent.Document.SuspendRendering();
 
                 for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
                     for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
-                        Room.Sectors[x, z].ReplaceGeometry(Parent.Editor.Level, Sectors[i, j]);
+                        Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
 
-                Room.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                Parent.Editor.RoomGeometryChange(Room);
-                Parent.Editor.RoomSectorPropertiesChange(Room);
+                Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
+                Parent.Document.RoomGeometryChange(Room);
+                Parent.Document.RoomSectorPropertiesChange(Room);
                 var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
-                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
 
                 foreach (Room relevantRoom in relevantRooms)
-                    Parent.Editor.RoomGeometryChange(relevantRoom);
+                    Parent.Document.RoomGeometryChange(relevantRoom);
 
-                Parent.Editor.ResumeRendering();
+                Parent.Document.ResumeRendering();
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
     }
 
+#nullable enable
+
+    /// <summary>
+    /// The undo history of one level: the steps that the commands, the gestures and the dialogs push, kept in a history of the Toolkit (<see cref="LegacyUndoBridge"/>), and the
+    /// undo and redo that play them. One manager belongs to one level session, so the history ends with its level.
+    /// </summary>
+    /// <remarks>
+    /// The steps restore through the services of the session and the program: the selection (<see cref="Selection"/>), the mode (<see cref="ShouldRelight"/>), the settings and the
+    /// notifications, and the level document of the editor (<see cref="Document"/>), which announces what changed. Every change of the history is announced with
+    /// <see cref="UndoStackChangedMessage"/>; once the session ended, the manager records and announces nothing.
+    /// </remarks>
     public class EditorUndoManager : UndoManager, IDisposable
     {
-        public Editor Editor;
-        private HashSet<Room> _lightingBatchRooms;
-        private readonly List<string> _undoBlocks = [];
+        private readonly LevelSession _session;
+        private readonly IModeService _modes;
+        private readonly IMessenger _messenger;
+        private readonly UndoBlocks _blocks = new();
         private readonly IDisposable _undoDepthSubscription;
+        private HashSet<Room>? _lightingBatchRooms;
 
-        public EditorUndoManager(Editor editor, int undoDepth) : base(undoDepth)
-        {
-            Editor = editor;
-            Bridge = new LegacyUndoBridge(this, undoDepth);
+        // The resource changes that run in the background and have not pushed their undo step yet. Another resource change would push
+        // its step first and the late step of the background change would land on top of it, against the order of the actions.
+        private int _pendingBackgroundResourceChanges;
 
-            UndoStackChanged += (s, e) => Editor.UndoStackChanged();
-            MessageSent += (s, e) => Editor.SendMessage(e.Message, TombLib.Utils.PopupType.Warning);
-
-            // The history follows the undo depth of the settings until the editor is disposed.
-            _undoDepthSubscription = editor.Settings.Subscribe(GeneralSettings.UndoDepth, Resize);
-        }
+        private bool _isDisposed;
 
         /// <summary>
-        /// Stops following the undo depth of the settings.
+        /// Initializes a new instance of the <see cref="EditorUndoManager"/> class: an empty history of the level of a session, as deep as the settings say.
         /// </summary>
-        public void Dispose()
-            => _undoDepthSubscription.Dispose();
+        /// <param name="session">The level session, whose level the steps belong to.</param>
+        /// <param name="document">Holds the level document of the session, which announces what a step restored.</param>
+        /// <param name="selection">The selection of the session, which some steps restore.</param>
+        /// <param name="modes">The mode of the editor, which tells whether a restored room is lit at once.</param>
+        /// <param name="settings">The settings, which give the depth of the history and the quality of the light preview.</param>
+        /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
+        /// <param name="messenger">The messenger of the editor, on which every change of the history is announced.</param>
+        /// <param name="texts">The words of the history in the language of the user.</param>
+        public EditorUndoManager(
+            LevelSession session,
+            LevelDocumentSlot document,
+            ISelectionService selection,
+            IModeService modes,
+            ISettings settings,
+            INotificationService notifications,
+            IMessenger messenger,
+            LegacyUndoTexts texts)
+            : base(settings.Get(GeneralSettings.UndoDepth))
+        {
+            _session = session;
+            _modes = modes;
+            _messenger = messenger;
+            Document = document.Document;
+            Selection = selection;
+            Settings = settings;
+            Notifications = notifications;
+            Bridge = new LegacyUndoBridge(this, settings.Get(GeneralSettings.UndoDepth), texts);
 
-#nullable enable
+            UndoStackChanged += (_, _) => AnnounceStack();
+            MessageSent += (_, e) => ShowWarning(e.Message);
+            _blocks.Changed += (_, _) => AnnounceStack();
+
+            // The history follows the undo depth of the settings until its session ends.
+            _undoDepthSubscription = settings.Subscribe(GeneralSettings.UndoDepth, Resize);
+        }
+
+        /// <summary>Gets the level whose steps the history holds.</summary>
+        public Level Level => _session.Level;
+
+        /// <summary>Gets the level document, which the steps announce what they restored through.</summary>
+        public ILevelDocument Document { get; }
+
+        /// <summary>Gets the selection of the level, which the steps restore through.</summary>
+        public ISelectionService Selection { get; }
+
+        /// <summary>Gets the settings of the program.</summary>
+        public ISettings Settings { get; }
+
+        /// <summary>Gets the notifications, which tell the user what a step could not do.</summary>
+        public INotificationService Notifications { get; }
+
+        /// <summary>Gets a value that tells whether a restored room is lit at once (the lighting mode).</summary>
+        public bool ShouldRelight => _modes.ShouldRelight();
 
         /// <summary>
         /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
         /// </summary>
         public LegacyUndoBridge Bridge { get; }
 
-        public override void Push(List<UndoRedoInstance> instance) => Bridge.Push(instance);
+        /// <summary>
+        /// Ends the history with its session: what an open command run collected and every step are dropped, the depth of the settings is no longer followed, and nothing is
+        /// recorded or announced any more.
+        /// </summary>
+        public void Dispose()
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+            _undoDepthSubscription.Dispose();
+            Bridge.ClearAll();
+        }
+
+        /// <inheritdoc/>
+        /// <remarks>A step that is pushed after the session ended belongs to a level that is gone, and is dropped.</remarks>
+        public override void Push(List<UndoRedoInstance> instance)
+        {
+            if (!_isDisposed)
+                Bridge.Push(instance);
+        }
+
         public override void Resize(int newSize) => Bridge.Resize(newSize);
         public override void ClearAll() => Bridge.ClearAll();
         public override void UndoClear() => Bridge.ClearUndo();
@@ -572,7 +660,26 @@ namespace TombEditor
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
         internal void RaiseWarning(string message) => RaiseMessageSent(message);
 
-#nullable restore
+        /// <summary>Tells the user why the history did not play or ended; an empty text removes the message that is shown.</summary>
+        /// <param name="message">The reason.</param>
+        internal void ShowWarning(string message)
+        {
+            if (_isDisposed)
+                return;
+
+            Notifications.NotifyOrClear(message, PopupType.Warning);
+        }
+
+        /// <summary>Describes what the history allows now, as <see cref="UndoStackChangedMessage"/> announces it.</summary>
+        internal UndoStackChangedMessage CreateStackMessage()
+            => new(UndoPossible, RedoPossible, UndoReversible, RedoReversible);
+
+        // One message for every change of the history, also when the values stay the same: the legacy manager raised its event at each push.
+        private void AnnounceStack()
+        {
+            if (!_isDisposed)
+                _messenger.Send(CreateStackMessage());
+        }
 
         internal void BeginLightingBatch()
         {
@@ -581,10 +688,10 @@ namespace TombEditor
 
         internal void EndLightingBatch()
         {
-            var rooms = _lightingBatchRooms;
+            var rooms = _lightingBatchRooms ?? [];
             _lightingBatchRooms = null;
 
-            Editor.UpdateRoomsLighting(rooms);
+            Document.UpdateRoomsLighting(rooms);
         }
 
         internal void UpdateRoomLighting(Room room)
@@ -595,7 +702,7 @@ namespace TombEditor
                 return;
             }
 
-            Editor.UpdateRoomLighting(room);
+            Document.UpdateRoomLighting(room);
         }
 
         internal void UpdateRoomsLighting(IEnumerable<Room> rooms)
@@ -611,8 +718,10 @@ namespace TombEditor
                 return;
             }
 
-            Editor.UpdateRoomsLighting(rooms);
+            Document.UpdateRoomsLighting(rooms);
         }
+
+#nullable restore
 
         public void PushRoomCreated(Room room) => Push(new AddRoomUndoInstance(this, room));
         public void PushAdjoiningRoomCreated(Room room) => Push(new AddAdjoiningRoomUndoInstance(this, room));
@@ -672,7 +781,7 @@ namespace TombEditor
         /// </summary>
         public bool PushEventSetsChanged(EventSetsSnapshot before)
         {
-            if (before.IsSameAs(EventSetsSnapshot.Capture(Editor.Level)))
+            if (before.IsSameAs(EventSetsSnapshot.Capture(Level)))
                 return false;
 
             Push(new EventSetsUndoInstance(this, before));
@@ -682,17 +791,20 @@ namespace TombEditor
         /// <summary>
         /// Pushes one undo step that restores the level settings, and what applying new settings destroyed, to a snapshot taken before
         /// the new settings were applied. The companions are further steps of the same user action, for example the change of an object.
-        /// They are pushed even if the settings did not change. Returns whether a settings step was pushed. A change that ends in the background gives the mark that
+        /// They are pushed even if the settings did not change, and nothing is pushed once the session ended. Returns whether a settings step was pushed. A change that ends in the background gives the mark that
         /// <see cref="CaptureRun"/> took when it began, so the step does not join another command that is open when the change ends.
         /// </summary>
         public bool PushLevelSettingsChanged(LevelSettingsSnapshot before, IEnumerable<UndoRedoInstance>? companions = null, LegacyRunMark? runMark = null)
         {
+            if (_isDisposed)
+                return false;
+
             var steps = new List<UndoRedoInstance>();
-            bool settingsChanged = !before.IsSameAs(Editor.Level.Settings);
+            bool settingsChanged = !before.IsSameAs(Level.Settings);
 
             if (settingsChanged)
             {
-                before.RecordApplied(Editor.Level);
+                before.RecordApplied(Level);
                 steps.Add(new LevelSettingsUndoInstance(this, before));
             }
 
@@ -706,24 +818,75 @@ namespace TombEditor
         }
 
         /// <summary>
+        /// Applies new level settings like <see cref="ILevelDocument.UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
+        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
+        /// </summary>
+        /// <param name="newSettings">The settings to apply.</param>
+        /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
+        public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
+        {
+            var before = LevelSettingsSnapshot.Capture(Level, newSettings);
+
+            Document.UpdateLevelSettings(newSettings);
+            PushLevelSettingsChanged(before, companions);
+        }
+
+        /// <summary>
+        /// Returns whether a change of the level resources may start. While one runs in the background it may not: the user gets a
+        /// message and the caller must not run its action.
+        /// </summary>
+        public bool EnsureNoResourceChangePending()
+        {
+            if (_pendingBackgroundResourceChanges == 0)
+                return true;
+
+            Notifications.Notify("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            return false;
+        }
+
+        internal void EndBackgroundResourceChange()
+            => _pendingBackgroundResourceChanges--;
+
+        /// <summary>
+        /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
+        /// texture, or changing the path of a resource. Dispose the returned scope after the change. Use
+        /// <see cref="UpdateLevelSettingsWithUndo"/> instead for a change that removes resources, because it applies a replacement.
+        /// </summary>
+        /// <param name="announceChange">
+        /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
+        /// change that only edits the values of resources that already exist.
+        /// </param>
+        /// <param name="blockUndoReason">
+        /// Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.
+        /// </param>
+        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
+        {
+            var replacement = Level.Settings.Clone();
+
+            announceChange?.Invoke(replacement);
+
+            var undoBlock = blockUndoReason is null ? null : BlockUndo(blockUndoReason);
+
+            if (undoBlock is not null)
+                _pendingBackgroundResourceChanges++;
+
+            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(Level, replacement), undoBlock);
+        }
+
+        /// <summary>
         /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
         /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
         /// </summary>
         public IDisposable BlockUndo(string reason)
-        {
-            _undoBlocks.Add(reason);
-            Editor.UndoStackChanged();
-
-            return new UndoBlock(this, reason);
-        }
+            => _blocks.Block(reason);
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
-        public override bool UndoPossible => _undoBlocks.Count == 0 && Bridge.CanUndo;
+        public override bool UndoPossible => !_blocks.IsBlocked && Bridge.CanUndo;
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of redo are disabled.</remarks>
-        public override bool RedoPossible => _undoBlocks.Count == 0 && Bridge.CanRedo;
+        public override bool RedoPossible => !_blocks.IsBlocked && Bridge.CanRedo;
 
         /// <inheritdoc/>
         /// <remarks>While undo is blocked, the bridge only tells the user why nothing happens.</remarks>
@@ -736,22 +899,7 @@ namespace TombEditor
         /// <summary>
         /// The reason of the newest block, or <see langword="null"/> when undo and redo are not blocked.
         /// </summary>
-        internal string? CurrentBlockReason => _undoBlocks.Count == 0 ? null : _undoBlocks[^1];
-
-        private sealed class UndoBlock(EditorUndoManager manager, string reason) : IDisposable
-        {
-            private bool _disposed;
-
-            public void Dispose()
-            {
-                if (_disposed)
-                    return;
-
-                _disposed = true;
-                manager._undoBlocks.Remove(reason);
-                manager.Editor.UndoStackChanged();
-            }
-        }
+        internal string? CurrentBlockReason => _blocks.CurrentReason;
 
 #nullable restore
 

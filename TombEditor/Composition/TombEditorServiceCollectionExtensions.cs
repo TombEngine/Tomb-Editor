@@ -49,7 +49,7 @@ public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the editor accessor and, per slice, one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
-    /// command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
+    /// undo history of each level, the command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
@@ -74,8 +74,8 @@ public static class TombEditorServiceCollectionExtensions
     /// </para>
     /// <para>
     /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
-    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the sector selection) is
-    /// made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
+    /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the selection, the
+    /// picks and the undo history of <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// The mode service, the state of the 3D view, the coloring of the sectors and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>,
     /// <c>AddTombEditorViewport</c>, <see cref="AddTombEditorSectorColoring"/> and <c>AddTombEditorShell</c>) serve the whole program too; the 3D view and the main window
     /// attach themselves to the requests when they are made.
@@ -109,7 +109,8 @@ public static class TombEditorServiceCollectionExtensions
 
     /// <summary>
     /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
-    /// <see cref="EditorServices.From"/> reads. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
+    /// <see cref="EditorServices.From"/> reads, and the undo history of each level session (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), which the
+    /// editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
     /// its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
@@ -123,7 +124,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorModes()
             .AddTombEditorViewport()
             .AddTombEditorSectorColoring()
-            .AddTombEditorShell();
+            .AddTombEditorShell()
+            .AddTombEditorUndo();
     }
 
     /// <summary>

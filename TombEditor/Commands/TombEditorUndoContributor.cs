@@ -46,7 +46,8 @@ namespace TombEditor.Commands;
 /// bridge shows the reason to the user as a warning, as the legacy manager did, and the run still ends as completed.
 /// </para>
 /// <para>
-/// The editor does not exist when the host builds its catalog, so every use of the history reads the editor when it is asked, and the surfaces are told of a change from the first use on.
+/// The editor does not exist when the host builds its catalog, and every level has a history of its own, so every use of the history reads the history of the current level of
+/// the editor when it is asked, and the surfaces are told of a change of a history from its first use on.
 /// </para>
 /// </remarks>
 public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
@@ -70,7 +71,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     private readonly EditorAccessor _editor;
     private readonly UserRunActivity? _activity;
     private readonly TombEditorAgentSteps? _agentSteps;
-    private readonly LegacyUndoTexts _texts = new();
+    private readonly LegacyUndoTexts _texts;
 
     private CommandHost? _host;
     private LegacyUndoBridge? _listening;
@@ -82,11 +83,21 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
     /// <param name="text">The language of the user, or <see langword="null"/> for the English words.</param>
     /// <param name="activity">Counts the runs of the user, which the agent bridge reads, or <see langword="null"/> when nothing reads them.</param>
     /// <param name="agentSteps">Keeps the journal of the steps of an agent session, which follows the history from its first use on, or <see langword="null"/> when nothing keeps it.</param>
-    public TombEditorUndoContributor(EditorAccessor editor, ILocalizationService? text = null, UserRunActivity? activity = null, TombEditorAgentSteps? agentSteps = null)
+    /// <param name="texts">
+    /// The words of the histories of the program, which take the language of the user here, so a history speaks it from its first step; or <see langword="null"/> for words of
+    /// the commands alone.
+    /// </param>
+    public TombEditorUndoContributor(
+        EditorAccessor editor,
+        ILocalizationService? text = null,
+        UserRunActivity? activity = null,
+        TombEditorAgentSteps? agentSteps = null,
+        LegacyUndoTexts? texts = null)
     {
         _editor = editor;
         _activity = activity;
         _agentSteps = agentSteps;
+        _texts = texts ?? new();
 
         // A key that the language file lacks gives no words, so the English words of the bridge stand in (the indexer of the service answers the last segment of the key).
         if (text is not null)
@@ -278,8 +289,8 @@ public sealed class TombEditorUndoContributor : ICommandContributor, IDisposable
         return next is null ? null : _texts.Format(isUndo ? "EditUndoNext" : "EditRedoNext", next);
     }
 
-    // The editor is read when it is asked for, never when the commands are created. The first time that the bridge of an editor is seen, the host starts to hear of its changes, the bridge
-    // takes the words of the user's language and the journal of the agent session starts to follow its steps.
+    // The editor is read when it is asked for, never when the commands are created. The first time that the bridge of a level is seen, the host starts to hear of its changes (and stops
+    // hearing the history of the level before), the bridge takes the words of the user's language and the journal of the agent session starts to follow its steps.
     private LegacyUndoBridge? GetBridge()
     {
         if (!_editor.IsAvailable || _editor.Current.UndoManager?.Bridge is not { } bridge)

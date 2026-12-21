@@ -87,10 +87,11 @@ public sealed class LegacyUndoBridge
     private bool _endUndoListAfterPlay;
     private bool _changedWhileQuiet;
 
-    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth)
+    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth, LegacyUndoTexts texts)
     {
         _owner = owner;
         _depth = Math.Clamp(undoDepth, 1, MaxDepth);
+        Texts = texts;
 
         Tracker = new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed."));
         History = CreateHistory();
@@ -115,7 +116,7 @@ public sealed class LegacyUndoBridge
     public UndoHistory History { get; private set; }
 
     /// <summary>Gets the words of the bridge, which the program replaces with the words of the language of the user.</summary>
-    public LegacyUndoTexts Texts { get; } = new();
+    public LegacyUndoTexts Texts { get; }
 
     /// <summary>Gets the number of pushes that were refused because they came while a step was playing.</summary>
     public int RejectedPushCount { get; private set; }
@@ -537,7 +538,7 @@ public sealed class LegacyUndoBridge
 
             string ended = Texts.Format("HistoryEnded", exception.Message);
 
-            _owner.Editor.SendMessage(ended, PopupType.Warning);
+            _owner.ShowWarning(ended);
 
             throw new InvalidOperationException(ended, exception);
         }
@@ -552,7 +553,7 @@ public sealed class LegacyUndoBridge
     {
         if (GetBlockReason() is { } reason)
         {
-            _owner.Editor.SendMessage(reason, PopupType.Warning);
+            _owner.ShowWarning(reason);
 
             return new UndoResult(UndoOutcome.Refused, null, reason);
         }
@@ -563,7 +564,7 @@ public sealed class LegacyUndoBridge
         {
             string openReason = Texts.Get("RunOpen");
 
-            _owner.Editor.SendMessage(openReason, PopupType.Warning);
+            _owner.ShowWarning(openReason);
 
             return new UndoResult(UndoOutcome.Refused, null, openReason);
         }
@@ -601,7 +602,7 @@ public sealed class LegacyUndoBridge
 
         // The Toolkit has ended the history with a barrier (both lists are empty): the user learns it from the editor, and the exception goes on to the caller.
         if (result.Outcome is UndoOutcome.Failed)
-            _owner.Editor.SendMessage(Texts.Format("HistoryEnded", result.Exception?.Message ?? string.Empty), PopupType.Warning);
+            _owner.ShowWarning(Texts.Format("HistoryEnded", result.Exception?.Message ?? string.Empty));
 
         return result;
     }

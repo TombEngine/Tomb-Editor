@@ -384,7 +384,7 @@ public sealed class ObjectServices : IObjectServices
 
         RequireVersion(editor.Level.IsTombEngine || editor.Level.IsTRX, "Object naming");
 
-        int count = LuaNamesUndoInstance.GenerateMissing(editor);
+        int count = LuaNamesUndoInstance.GenerateMissing(editor.UndoManager);
 
         if (editor.SelectedObject is { } selected)
             editor.ObjectChange(selected, ObjectChangeType.Change);

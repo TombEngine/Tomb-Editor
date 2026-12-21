@@ -610,3 +610,21 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   activate the default controls; drag geometry (rendering pauses and resumes); switch to another program and back
   (the 3D view redraws); the sector coloring animates in the trigger list and the sector options; select a flyby
   sequence, open another level, then paste or add a flyby camera (the sequence of the timeline is the one used).
+
+## Undo history per level session
+- The undo history as a service of the level session (NOTES-P35-I.md, "Check on Windows"): run `EditorForwardingTests`
+  (4 new methods, written on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` without
+  regenerating: no golden may change (`NewLevel` keeps `SelectedTexturesChangedEvent`, `UndoStackChangedEvent`,
+  `LevelChangedEvent` in that order). Run `Undo/*` (`AgentUndoTests`, `LegacyUndoBridge*Tests`, `UndoBridgeHostTests`,
+  `UndoStackEventTests`, `ResourceUndoTests`, `LevelSettingsUndoTests`, `EventSetUndoTests`), `RoomStructureUndo/*`,
+  `Composition/*` (the Debug container builds `EditorUndoManager` as a scoped service with `ValidateOnBuild`, and
+  `AgentSessionQueryTests`), `Surfaces/*` and `Agent/*`.
+- By hand: make edits, undo and redo them; open another level and make a new one: Undo and Redo are greyed out at
+  once in the menu and the toolbar, and the edits of the old level cannot be undone in the new one. The Edit menu
+  names the steps in the language of the interface from the first step of a new level. Change the undo depth in the
+  options: the history keeps that many steps. Reload a texture in the background and press Undo while it loads (the
+  message "A resource is still being reloaded" shows); open the event set editor and check that Undo is blocked while
+  it is open and comes back when it closes. Run an agent batch of edits: one "Agent: <title>" step, undone in one go;
+  "Undo own" of an agent undoes only its own steps. Delete an object with triggers, undo: the object is selected and
+  its triggers come back. Undo an added adjoining room: the parent room is selected.

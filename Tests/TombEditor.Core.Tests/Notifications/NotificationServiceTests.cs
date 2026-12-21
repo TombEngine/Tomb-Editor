@@ -83,6 +83,22 @@ public sealed class NotificationServiceTests
         Assert.AreEqual(1, posted.Count, "The notifications outlive the level that was open when they were resolved.");
     }
 
+    [TestMethod]
+    public void NotifyOrClear_PostsAText_AndClearsForAnEmptyOne()
+    {
+        var messenger = new StrongReferenceMessenger();
+        var service = new NotificationService(messenger);
+        List<NotificationPostedMessage> posted = Record<NotificationPostedMessage>(messenger);
+        List<NotificationsClearedMessage> cleared = Record<NotificationsClearedMessage>(messenger);
+
+        service.NotifyOrClear("Undo is blocked.", PopupType.Warning);
+        service.NotifyOrClear(string.Empty, PopupType.Warning);
+        service.NotifyOrClear(null, PopupType.Info, showWhileInactive: true);
+
+        CollectionAssert.AreEqual(new[] { new NotificationPostedMessage("Undo is blocked.", PopupType.Warning, false) }, posted);
+        Assert.AreEqual(2, cleared.Count);
+    }
+
     private static List<TMessage> Record<TMessage>(IMessenger messenger) where TMessage : class
     {
         var messages = new List<TMessage>();

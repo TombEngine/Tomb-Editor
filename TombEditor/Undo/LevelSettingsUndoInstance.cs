@@ -15,9 +15,9 @@ public class LevelSettingsUndoInstance : EditorUndoRedoInstance
     {
         _snapshot = snapshot;
 
-        UndoAction = () => _snapshot.Restore(Parent.Editor);
+        UndoAction = () => _snapshot.Restore(Parent);
 
         // The redo state must be captured before the undo changes anything.
-        RedoInstance = () => new LevelSettingsUndoInstance(Parent, _snapshot.CaptureRedo(Parent.Editor.Level));
+        RedoInstance = () => new LevelSettingsUndoInstance(Parent, _snapshot.CaptureRedo(Parent.Level));
     }
 }

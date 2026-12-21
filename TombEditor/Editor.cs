@@ -63,7 +63,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ILevelDocument, ISelection, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -100,15 +100,14 @@ namespace TombEditor
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
                                               Level.Settings.DefaultAmbientLight, "Room 0");
 
-                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level. The
-                // action under way belongs to the program's mode service, which outlives the level, so it is ended here.
+                // End the action under way before the session changes, so the subscribers of the action still see the old level. The action belongs to the program's mode
+                // service, which outlives the level, so it is ended here.
                 _levelSettingsWatcher?.StopReloading();
                 _modes.SetAction(null);
-                UndoManager?.ClearAll();
 
-                // The new level gets a session of its own, whose state (the selection and the picks) starts clean with the room that the level opens with, and the session
-                // of the old level ends. The bridge raises the legacy events of the picks and the object that changed with the session; the one of the rooms follows the
-                // event of the level, because views rebuild their room lists on that event first.
+                // The new level gets a session of its own, whose state (the selection, the picks and the undo history) starts clean with the room that the level opens with,
+                // and the session of the old level ends with its history. The bridge raises the legacy events of the picks, the object and the history that changed with the
+                // session; the one of the rooms follows the event of the level, because views rebuild their room lists on that event first.
                 var previousLevel = Level;
                 var previousRooms = SelectedRooms;
                 _sessions.Open(value);
@@ -640,20 +639,12 @@ namespace TombEditor
 
         public class CommandPaletteRequestedEvent : IEditorEvent { }
 
-        // Undo-redo manager
-        public EditorUndoManager UndoManager { get; private set; }
-
         public class UndoStackChangedEvent : IEditorEvent
         {
             public bool UndoPossible { get; set; }
             public bool RedoPossible { get; set; }
             public bool UndoReversible { get; set; }
             public bool RedoReversible { get; set; }
-        }
-        public void UndoStackChanged()
-        {
-            RaiseEvent(new UndoStackChangedEvent() { UndoPossible = UndoManager.UndoPossible, RedoPossible = UndoManager.RedoPossible,
-                UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
         public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
@@ -814,76 +805,6 @@ namespace TombEditor
             if (!ReferenceEquals(previousSettings, Level.Settings))
                 RaiseEvent(new LevelSettingsReplacedEvent { Previous = previousSettings, Current = Level.Settings });
         }
-
-#nullable enable
-
-        /// <summary>
-        /// Applies new level settings like <see cref="UpdateLevelSettings"/> and makes the change undoable. Use it for changes that the
-        /// user makes, not for pasting. Nothing is pushed for the settings if they did not change.
-        /// </summary>
-        /// <param name="newSettings">The settings to apply.</param>
-        /// <param name="companions">Further undo steps of the same user action, which are pushed together with the settings step.</param>
-        public void UpdateLevelSettingsWithUndo(LevelSettings newSettings, params UndoRedoInstance[] companions)
-        {
-            if (Level is null)
-                return;
-
-            var before = LevelSettingsSnapshot.Capture(Level, newSettings);
-
-            UpdateLevelSettings(newSettings);
-            UndoManager.PushLevelSettingsChanged(before, companions);
-        }
-
-        // The resource changes that run in the background and have not pushed their undo step yet. Another resource change would push
-        // its step first and the late step of the background change would land on top of it, against the order of the actions.
-        private int _pendingBackgroundResourceChanges;
-
-        /// <summary>
-        /// Returns whether a change of the level resources may start. While one runs in the background it may not: the user gets a
-        /// message and the caller must not run its action.
-        /// </summary>
-        public bool EnsureNoResourceChangePending()
-        {
-            if (_pendingBackgroundResourceChanges == 0)
-                return true;
-
-            _notifications.Notify("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
-            return false;
-        }
-
-        internal void EndBackgroundResourceChange()
-            => _pendingBackgroundResourceChanges--;
-
-        /// <summary>
-        /// Starts the undo step of a change of the level resources that the caller applies in place, for example adding a wad or a
-        /// texture, or changing the path of a resource. Dispose the returned scope after the change. Use
-        /// <see cref="UpdateLevelSettingsWithUndo"/> instead for a change that removes resources, because it applies a replacement.
-        /// </summary>
-        /// <param name="announceChange">
-        /// Applies the change to a copy of the settings, so the step knows the resources that the change adds. Leave it out for a
-        /// change that only edits the values of resources that already exist.
-        /// </param>
-        /// <param name="blockUndoReason">
-        /// Blocks undo and redo with this message until the scope is disposed, for a change that is applied in the background.
-        /// </param>
-        public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
-        {
-            if (Level is null)
-                return new ResourceChangeScope(this, null, null);
-
-            var replacement = Level.Settings.Clone();
-
-            announceChange?.Invoke(replacement);
-
-            var undoBlock = blockUndoReason is null ? null : UndoManager.BlockUndo(blockUndoReason);
-
-            if (undoBlock is not null)
-                _pendingBackgroundResourceChanges++;
-
-            return new ResourceChangeScope(this, LevelSettingsSnapshot.Capture(Level, replacement), undoBlock);
-        }
-
-#nullable restore
 
         // The watcher of the files of the level, which the settings switch on and off
         private LevelSettingsWatcher _levelSettingsWatcher;
@@ -1201,7 +1122,6 @@ namespace TombEditor
             RegisterServiceMessages();
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
-            UndoManager = new EditorUndoManager(this, settings.Get(GeneralSettings.UndoDepth));
             EditorEventRaised += Editor_EditorEventRaised;
 
             _autoSave = new LevelAutoSave(this);
@@ -1217,7 +1137,6 @@ namespace TombEditor
         public void Dispose()
         {
             _autoSave.Dispose();
-            UndoManager.Dispose();
             _levelSettingsWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
@@ -1227,7 +1146,8 @@ namespace TombEditor
         { }
 
         // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no
-        // resource besides the session. The settings are the editor's, which the mode service reads the tool of each mode from.
+        // resource besides the session, whose undo history follows the undo depth of the settings. The settings are the editor's, which the mode service reads the tool of
+        // each mode from.
         private static ServiceProvider CreateOwnServices(ISettings settings)
         {
             var services = new ServiceCollection();
@@ -1244,6 +1164,6 @@ namespace TombEditor
 
         public int IncrementReference => IsPreciseGeometryAllowed ? Settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
 
-        public bool ShouldRelight => Mode is EditorMode.Lighting;
+        public bool ShouldRelight => _modes.ShouldRelight();
     }
 }

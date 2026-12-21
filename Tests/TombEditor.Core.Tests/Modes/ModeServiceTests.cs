@@ -140,6 +140,19 @@ public sealed class ModeServiceTests
     }
 
     [TestMethod]
+    public void RoomsAreRelitAtOnce_OnlyInTheLightingMode()
+    {
+        using var rig = new Rig();
+
+        foreach (EditorMode mode in Enum.GetValues<EditorMode>())
+        {
+            rig.Modes.SwitchMode(mode);
+
+            Assert.AreEqual(mode is EditorMode.Lighting, rig.Modes.ShouldRelight(), mode.ToString());
+        }
+    }
+
+    [TestMethod]
     public void BeforeTheFirstLevel_TheModeAndTheToolChangeAndNoSelectionIsTouched()
     {
         using var rig = new Rig(openLevel: false);
