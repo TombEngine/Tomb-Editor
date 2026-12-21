@@ -230,7 +230,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   on Linux; commit the dxc output.
 - Run `TombEditor.Core.Tests`: `SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
   `SplitArrowPicturesTests`.
-- By hand, only once the placed (unstretched) fit is made the default: geometry mode, diagonal steps and diagonal walls
-  on floor and ceiling, every arrow: each half shows its picture a third of the sector wide where the table in the
-  notes says, nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box
-  without covering it. With the default unchanged, the 3D view looks exactly as before.
+- By hand (the placed, unstretched fit is the default): geometry mode, diagonal steps and diagonal walls on floor and
+  ceiling, every arrow: each half shows its picture a third of the sector wide where the table in the notes says,
+  nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box without
+  covering it. Arrows on plain (unsplit) sectors look exactly as before.

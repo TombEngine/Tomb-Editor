@@ -96,7 +96,7 @@ public sealed class LevelRenderer : IDisposable
 
     private ArrowTable _arrows;
     private ArrowType? _cachedArrow;
-    private SplitArrowFit _splitArrowFit;
+    private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
     private struct ViewParams
@@ -555,7 +555,7 @@ public sealed class LevelRenderer : IDisposable
             bytes);
     }
 
-    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half. Only tests change it, to compare the two.</summary>
+    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half: <see cref="SplitArrowFit.Unstretched"/> by default. Only tests change it, to compare the two.</summary>
     internal SplitArrowFit SplitArrowFit
     {
         get => _splitArrowFit;

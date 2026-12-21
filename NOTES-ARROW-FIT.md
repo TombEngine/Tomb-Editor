@@ -2,8 +2,9 @@
 
 Item: the unstretched (corner-square) fit of the selection arrows on split floors and ceilings, with each picture
 moved into the place of the half that the arrow acts on, instead of always the square at the half's right angle
-(docs/selection-mask.md 5.3b). The pictures stay unstretched and are not rotated. The stretched triangle fit is
-unchanged and stays the default until the owner has looked at the contact sheet. Branch `agents/ARROW-FIT`, cut from
+(docs/selection-mask.md 5.3b). The pictures stay unstretched and are not rotated. The placed fit is the editor's
+default, as the owner asked (the pictures unstretched and moved to the corner they affect); the stretched triangle fit
+is unchanged and stays behind the test-only switch for comparison on the contact sheet. Branch `agents/ARROW-FIT`, cut from
 `f73b0a8c4`. No agent command, command id, setting or schema was added or changed.
 
 ## What was built
@@ -20,7 +21,7 @@ unchanged and stays the default until the owner has looked at the contact sheet.
   | its own corner (right angle) | corner arrow toward it | in that corner, starting at the corner's marker (`HalfMarkers.Inset`, 1/8 in): the arrow points at the corner and at its marker without covering it |
   | one diagonal corner | corner arrow toward it | along the side from the half's own corner toward it, as near to it as the drawing fits in the half: the arrow sits in that corner's end of the side. A 45 degree corner has room only a little past the middle of the side (centre at 0.59 of the side) |
   | the two corners of a side (own + one diagonal) | edge arrow toward that side | in the middle of that side: both corners move, so it marks the whole side |
-  | the two diagonal corners (diagonal arrows; an edge arrow naming them) | corner arrow across the diagonal | its far corner at the middle of the diagonal: the arrow points at the middle of the edge it tilts |
+  | the two diagonal corners (diagonal arrows only: an edge arrow names two adjacent corners, so a half gets at most one diagonal corner from it) | corner arrow across the diagonal | its far corner at the middle of the diagonal: the arrow points at the middle of the edge it tilts |
   | nothing | cross | the middle of the half (the same place as the diagonal arrow, with squares a third wide) |
   | all three | none | the plain fill, as before |
 
@@ -33,9 +34,10 @@ unchanged and stays the default until the owner has looked at the contact sheet.
   diagonal-corner place lets that margin cross the diagonal. A test reads the pictures and checks it.
 - `LevelRenderer`: the tile of a half carries, for the unstretched fit, fit 2 and its square (west and north sides
   and size in 255ths of the sector, bits 5-28 of the tile flags) instead of the half's corner. The switch
-  `SplitArrowFit` stays (internal, set only by tests): `Triangle` (default, unchanged) and `Unstretched` (replaces
-  `CornerSquare`, whose single place at the right angle was the thing to fix). Making the new fit the default, once
-  approved, is one line (`_splitArrowFit` initial value); the losing fit and the switch can then go.
+  `SplitArrowFit` stays (internal, set only by tests): `Unstretched` (the default, `_splitArrowFit`'s initial value;
+  it replaces `CornerSquare`, whose single place at the right angle was the thing to fix) and `Triangle` (unchanged,
+  kept to compare the two on the contact sheet). Once the owner confirms the placed fit, the triangle fit and the
+  switch can go.
 - `RoomGeometry.hlsl` `FitArrow`: fit 2 maps the fragment into the square the tile names (branchless, as before);
   the triangle fit computes the same values as before. Only the pixel shader changed; the vertex shader passes the
   flags through as before (its SPIR-V is byte-identical).
@@ -60,7 +62,7 @@ fit (stretched, the default) and floor and ceiling in the new placed fit; each c
 steps (top) and diagonal walls (bottom), with plain sectors between them; ceilings are mirrored to read as a plan.
 Rendered on Lavapipe by `SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR=<folder>` (it writes
 `split-arrows-<surface>-<fit>-<arrow>.png`, 96 px per sector, fits `triangle` and `unstretched`) and laid out at 64 px
-per sector. **It awaits the owner's choice of default.**
+per sector. The placed fit is already the default; the sheet is for the owner to confirm it against the stretched one.
 
 ## Tests
 
@@ -87,11 +89,10 @@ Need Windows: the Vulkan tests on a real GPU and with the dxc-built shaders.
   `RoomGeometry.ps.spv` should change against the glslang build committed here; commit the dxc output.
 - Run `TombEditor.Core.Tests` (`SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
   `SplitArrowPicturesTests`); no other test is affected.
-- By hand, only after the owner picks the placed fit as the default (it is not reachable from the UI until then):
-  geometry mode, select diagonal steps and diagonal walls on floor and ceiling, cycle the arrows with clicks and
-  Ctrl+clicks: each half shows its picture a third of the sector wide in the place of the table above, nothing is cut
-  at the diagonal, and a corner arrow at the half's own corner points at the cyan or blue marker box without covering
-  it. With the default unchanged, the 3D view must look exactly as before.
+- By hand: geometry mode, select diagonal steps and diagonal walls on floor and ceiling, cycle the arrows with clicks
+  and Ctrl+clicks: each half shows its picture a third of the sector wide in the place of the table above, nothing is
+  cut at the diagonal, and a corner arrow at the half's own corner points at the cyan or blue marker box without
+  covering it. Arrows on plain (unsplit) sectors look exactly as before.
 
 ## Not verified
 
@@ -101,9 +102,26 @@ Need Windows: the Vulkan tests on a real GPU and with the dxc-built shaders.
 
 ## Left out
 
-- Making the placed fit the default, and removing the triangle fit with the switch: the owner's choice after the
-  contact sheet.
+- Removing the triangle fit and the switch: kept until the owner confirms the placed fit on the contact sheet.
 - Rotating the pictures to the true direction of the corner they move (not wanted).
+
+## Review fixes
+
+- The placed fit is now the default (`_splitArrowFit` starts at `SplitArrowFit.Unstretched`), so the editor shows the
+  pictures unstretched in the corner they affect, as the owner asked; before, the placement was reachable only from
+  tests. The triangle fit stays behind the test-only switch for the contact sheet. Docs (selection-mask 5.3b and its
+  status paragraph, windows-checks) say so.
+- The across-the-diagonal place is for the diagonal arrows only: an edge arrow names two adjacent corners, and a half's
+  two diagonal corners are opposite corners of the sector, so an edge arrow moves at most one of them. The table and
+  5.3b no longer mention an edge arrow there; the code was already right.
+- `SplitArrowPictures.CornerPosition` is internal and the arrow tests use it instead of their own copies (own
+  commit). Copies of the same corner-to-position switch remain in `SelectionHalvesRenderingTests.CornerUv` (a
+  selection test that should not depend on the arrow pictures) and `DiagonalStepCollisionTests.CornerPosition`
+  (TombLib.Tests, which cannot reference TombEditor.Core). The shared home for all of them is a `SectorEdge`
+  extension in TombLib (`TombLib.LevelData.SectorEnums.Extensions`); that is a TombLib change outside this item, left
+  for the TombLib split.
+- After the fixes: the full solution build has 0 errors; `TombEditor.Core.Tests` on Lavapipe with
+  `TOMBEDITOR_VK_VALIDATION=1` passes 218 of 218 with the placed fit as the default.
 
 ## Library candidates (IDEKit)
 

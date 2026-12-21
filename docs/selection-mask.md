@@ -9,10 +9,10 @@ rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures
 (a storage buffer at binding 3 of the shared Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when
 `SelectionMasked` is set), the smooth edit of a shape (the ring of `SectorRegionRing`), the shape tools through
 `SectorRegionCorners`, and the status bar heights and count. A selection that splits into more than 256 rectangles is refused
-by the keys with a toast. The arrows on split sectors of section 5 are built with the mapping of 5.3a: `SectorArrowEdit`
+by the keys with a toast. The arrows on split sectors of section 5 are built with the placed, unstretched pictures of 5.3b: `SectorArrowEdit`
 (TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering) holds the
-per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture, and RoomGeometry.hlsl fits it into the half
-(`LevelRenderer.SplitArrowFit` switches to the unstretched pictures of 5.3b for comparison in tests only). Halves of section 7 item 3
+per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture and its square, and RoomGeometry.hlsl fits it
+into that square (`LevelRenderer.SplitArrowFit` switches back to the whole-half mapping of 5.3a for comparison in tests only). Halves of section 7 item 3
 are built: `SectorPart` and `SectorCell` with the halves of `SectorRegion` (sparse, widened by every rectangle-shaped read),
 `SectorHalf.FromFace` and the per-tool rules (TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting
 `Rendering3D_SelectSplitSectorHalves`, the `WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half
@@ -345,7 +345,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
 - Decide between 5.3 and this one by rendering both: the Lavapipe offscreen test can write a contact sheet of every
   arrow type on each split direction, floor and ceiling, for both mappings, so the choice is made by eye, not guessed.
 
-### 5.3b Unstretched pictures placed where they act (built, awaiting the choice of default)
+### 5.3b Unstretched pictures placed where they act (built, the default)
 
 - 5.3 put every picture in the square at the half's right angle, so an arrow toward one of the diagonal corners pointed
   past that corner. The pictures stay unstretched and unrotated (rotating them to the true direction was turned down);
@@ -357,14 +357,17 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
     half. The 45 degree corner leaves room only a little past the middle of the side; the pictures leave 36/256 of
     their side free along each side (`PictureMargin`, checked by a test), and that margin may cross the diagonal;
   - the two corners of a side: in the middle of that side;
-  - the two diagonal corners (a diagonal arrow, or an edge arrow on the half whose diagonal corners it names): its far
-    corner at the middle of the diagonal, so the arrow points at the middle of the edge it tilts;
+  - the two diagonal corners (a diagonal arrow): its far corner at the middle of the diagonal, so the arrow points at
+    the middle of the edge it tilts. An edge arrow names two adjacent corners, so it moves at most one diagonal corner
+    of a half;
   - the cross: in the middle of the half (with squares a third wide this is the same place as the diagonal arrow).
 - The square is worked out on the CPU per tile (arrow, split, half) and packed into the tile's flags (sides and size
   in 255ths of the sector); the pixel shader only maps the fragment into it, the same for floors, ceilings, steps and
   the open halves of diagonal walls. No mesh data changed.
-- The whole-half fit of 5.3a stays the default until the owner has compared the two on the contact sheet of the
-  render test (`SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR`).
+- This is the editor's fit: the owner asked for the pictures unstretched and moved to the corner they affect. The
+  whole-half fit of 5.3a stays behind the test-only switch, so the contact sheet of the render test
+  (`SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR`) can compare the two; once the owner confirms the placed fit
+  there, 5.3a and the switch are removed.
 
 ### 5.4 Checks and effort
 - Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `EditSectorGeometry`'s core to a copy of a sector
