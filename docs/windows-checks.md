@@ -936,3 +936,18 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   toggle, accept), a sprite sequence, the skeleton editor (pick a bone, move its offset, Choose mesh, Edit mesh), the
   mesh editor of the Tools menu and the debug one. Accept: the history ends with the barrier and the title shows the
   unsaved mark; cancel: neither. Reopen the animation editor: its undo is empty and its tool windows are closed.
+
+## WadTool mesh editor parts and animation editor parts (WT-GOD-6)
+- NOTES-WT-GOD-6.md, "Check on Windows". The mesh editor view model owns a part per area (`MeshEditorTree`,
+  `MeshEditorTextureList`, `MeshEditorVertexTools`, `MeshEditorFaceAttributes`, `MeshEditorSphere`,
+  `MeshEditorChanges`) and the window binds to them by path; its editing rules are in `TombLib.Data`
+  (`TombLib.Wad.MeshEditing`). The animation editor's sound preview (`AnimationSoundPreview`) and keyframe edits
+  (`KeyFrameEdits`) left its partials.
+- Run `WadTool.Tests` in full, especially `MeshEditorWindowViewModelTests` (with `TOMBEDITOR_VK_VALIDATION=1`),
+  `MeshEditorSwatchTests`, the mesh editor style tests, `WadToolUndoSafetyTests` and `WadToolWindowBindingTests`;
+  watch the debug output of the mesh editor for binding errors.
+- By hand in WadTool (Debug): the mesh editor of the Tools menu, every mode (paint and Alt to read, apply to all),
+  search and Find texture, the texture buttons (add, replace, delete, export, rotate, mirror, materials, animated
+  textures), import, export and rename, undo and redo, OK (the unsaved mark only after an edit); the mesh editor of an
+  object and of the static and skeleton editors (Cancel, accept). In the animation editor: Interpolate, Reverse,
+  Mirror, Delete every nth frame, both Resample commands, and the sound preview under each condition.
