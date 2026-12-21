@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
@@ -561,7 +562,7 @@ namespace TombLib.LevelData.Compilers
                         triggerSetup = GetTriggerRealTimer(setupTrigger, 0xff);
                 }
                 else
-                    triggerSetup = GetTriggerParameter(setupTrigger.Timer, setupTrigger, 0xff);
+                    triggerSetup = TriggerParameters.Encode(setupTrigger.Timer, setupTrigger, 0xff);
 
                 triggerSetup |= (ushort)(setupTrigger.OneShot ? 0x100 : 0);
 
@@ -590,18 +591,18 @@ namespace TombLib.LevelData.Compilers
                     {
                         case TriggerTargetType.Object:
                             // Trigger for object
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (0 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (0 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.Camera:
                             // Trigger for camera
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (1 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (1 << 10));
                             outFloorData.Add(trigger2);
 
                             // Additional short
-                            trigger3 |= GetTriggerParameter(trigger.Timer, trigger, 0xff);
+                            trigger3 |= TriggerParameters.Encode(trigger.Timer, trigger, 0xff);
                             trigger3 |= (ushort)(trigger.OneShot ? 0x100 : 0);
 
                             CameraInstance camera = trigger.Target as CameraInstance;
@@ -615,56 +616,56 @@ namespace TombLib.LevelData.Compilers
 
                         case TriggerTargetType.Sink:
                             // Trigger for sink
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (2 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (2 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.FlipMap:
                             // Trigger for flip map
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (3 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (3 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.FlipOn:
                             // Trigger for flip map on
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (4 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (4 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.FlipOff:
                             // Trigger for flip map off
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (5 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (5 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.Target:
                             // Trigger for look at item
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (6 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (6 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.FinishLevel:
                             // Trigger for finish level
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (7 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (7 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.PlayAudio:
                             // Trigger for play soundtrack
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (8 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (8 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.FlipEffect:
                             // Trigger for flip effect
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (9 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (9 << 10));
                             outFloorData.Add(trigger2);
 
                             // TRNG stores flipeffect timer as an extra ushort
@@ -673,14 +674,14 @@ namespace TombLib.LevelData.Compilers
                                 trigger3 = GetTriggerRealTimer(trigger, 0xffff);
                                 outFloorData.Add(trigger3);
 
-                                addPluginFloorData((byte)GetTriggerParameter(trigger.Plugin, trigger, 0xff), 1);
+                                addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
                                 addPluginFloorData(0, 1);
                             }
                             break;
 
                         case TriggerTargetType.Secret:
                             // Trigger for secret found
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (10 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (10 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
@@ -689,13 +690,13 @@ namespace TombLib.LevelData.Compilers
                             // Trigger for action
                             if (_level.IsNG)
                             {
-                                trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (11 << 10));
+                                trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
                                 outFloorData.Add(trigger2);
 
                                 trigger2 = GetTriggerRealTimer(trigger, 0xffff);
                                 outFloorData.Add(trigger2);
 
-                                addPluginFloorData((byte)GetTriggerParameter(trigger.Plugin, trigger, 0xff), 1);
+                                addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
                                 addPluginFloorData(0, 1);
                             }
                             else
@@ -718,19 +719,19 @@ namespace TombLib.LevelData.Compilers
 
                         case TriggerTargetType.ParameterNg:
                             ushort targetTypeBits = trigger.Target is ObjectInstance ? (ushort)(0 << 10) : (ushort)(13 << 10);
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | targetTypeBits);
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | targetTypeBits);
                             outFloorData.Add(trigger2);
-                            addPluginFloorData((byte)GetTriggerParameter(trigger.Plugin, trigger, 0xff), 1);
+                            addPluginFloorData((byte)TriggerParameters.Encode(trigger.Plugin, trigger, 0xff), 1);
                             break;
 
                         case TriggerTargetType.FmvNg:
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (14 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (14 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
 
                         case TriggerTargetType.TimerfieldNg:
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, 0x3ff) | (15 << 10));
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (15 << 10));
                             outFloorData.Add(trigger2);
                             addPluginFloorData(0, 1);
                             break;
@@ -753,62 +754,23 @@ namespace TombLib.LevelData.Compilers
             return NgParameterInfo.EncodeNGRealTimer(_level.Settings,
                 trigger.TargetType, trigger.TriggerType, trigger.Plugin,
                 (trigger.Target as TriggerParameterUshort)?.Key ?? ushort.MaxValue, ushort.MaxValue,
-                upperBoundInner => GetTriggerParameter(trigger.Timer, trigger, upperBoundInner),
-                upperBoundInner => GetTriggerParameter(trigger.Extra, trigger, upperBoundInner));
+                upperBoundInner => TriggerParameters.Encode(trigger.Timer, trigger, upperBoundInner),
+                upperBoundInner => TriggerParameters.Encode(trigger.Extra, trigger, upperBoundInner));
         }
 
-        private ushort GetTriggerParameter(ITriggerParameter parameter, TriggerInstance triggerDiagnostic, ushort upperBound)
+        // The numbers of the trigger parameters, made on first use: the floor data is built after the item and camera tables.
+        private TriggerParameterEncoder _triggerParameters;
+
+        private TriggerParameterEncoder TriggerParameters => _triggerParameters ??= new TriggerParameterEncoder
         {
-            int index;
-            if (parameter == null)
-                index = 0;
-            else if (parameter is Room)
-                index = _roomRemapping[(Room)parameter];
-            else if (parameter is ObjectInstance)
-            {
-                if (parameter is MoveableInstance)
-                {
-                    MoveableInstance @object = (MoveableInstance)parameter;
-                    bool isAI = TrCatalog.IsMoveableAI(_level.Settings.GameVersion, @object.WadObjectId.TypeId);
-                    var table = isAI ? _aiObjectsTable : _moveablesTable;
-                    if (!table.TryGetValue(@object, out index))
-                    {
-                        _progressReporter.ReportWarn("Trigger '" + triggerDiagnostic + "') referring to illegal moveable '" + @object + "'.");
-                        index = 0;
-                    }
-                }
-                else if (parameter is CameraInstance)
-                    index = _cameraTables.Cameras[(CameraInstance)parameter];
-                else if (parameter is SinkInstance)
-                    index = _cameraTables.Sinks[(SinkInstance)parameter];
-                else if (parameter is FlybyCameraInstance)
-                    index = _cameraTables.FlybyCameras[(FlybyCameraInstance)parameter];
-                else if (parameter is StaticInstance)
-                {
-                    StaticInstance @object = (StaticInstance)parameter;
-                    if (@object.ScriptId == null) // Create temporary script ID if necessary
-                        index = unchecked((int)_scriptingIdsTable.UpdateWithNewId(@object, null));
-                    else
-                        index = unchecked((int)@object.ScriptId.Value);
-                }
-                else
-                {
-                    _progressReporter.ReportWarn("Triggering an object of type " + parameter.GetType().Name + " is not supported ('" + triggerDiagnostic + "'). Game version mismatch?");
-                    return 0;
-                }
-            }
-            else if (parameter is TriggerParameterUshort)
-                index = ((TriggerParameterUshort)parameter).Key & upperBound;
-            else
-                throw new Exception("Trigger has unrecognized parameter! ('" + triggerDiagnostic + "')");
-
-            if (index > upperBound)
-            {
-                _progressReporter.ReportWarn("Trigger parameter is too big ('" + triggerDiagnostic + "'). Game version mismatch?");
-                return 0;
-            }
-            return (ushort)index;
-        }
+            GameVersion = _level.Settings.GameVersion,
+            Rooms = _roomRemapping,
+            Moveables = _moveablesTable,
+            AiObjects = _aiObjectsTable,
+            Cameras = _cameraTables,
+            ScriptIds = _scriptingIdsTable,
+            Reporter = _progressReporter
+        };
 
         // Portal type {no, first, second}, {Floor, Ceiling}, {Bisecting, NotBisecting}
         private static readonly byte[,,] FunctionTriangleLookUp = new byte[3, 2, 2] {

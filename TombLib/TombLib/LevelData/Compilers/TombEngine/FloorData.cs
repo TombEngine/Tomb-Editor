@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.SectorEnums;
 using TombLib.NG;
-using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.TombEngine
 {
@@ -225,7 +225,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     setupTrigger.TargetType == TriggerTargetType.FmvNg)
                     _progressReporter.ReportWarn("Sector (" + pos.X + ", " + pos.Y + ") in room " + room.Name + " uses trigger target which is not supported in Tomb Engine.");
 
-                var triggerSetup = GetTriggerParameter(setupTrigger.Timer, setupTrigger, _fdTimerMask);
+                var triggerSetup = TriggerParameters.Encode(setupTrigger.Timer, setupTrigger, _fdTimerMask);
 
                 triggerSetup |= (ushort)(setupTrigger.OneShot ? 0x100 : 0);
 
@@ -253,17 +253,17 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         case TriggerTargetType.PlayAudio:
                         case TriggerTargetType.FlipEffect:
                         case TriggerTargetType.Secret:
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, _fdFunctionMask) | func);
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, _fdFunctionMask) | func);
                             result.Add(trigger2);
                             break;
 
                         case TriggerTargetType.Camera:
                             // Trigger for camera
-                            trigger2 = (ushort)(GetTriggerParameter(trigger.Target, trigger, _fdFunctionMask) | func);
+                            trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, _fdFunctionMask) | func);
                             result.Add(trigger2);
 
                             // Additional short
-                            trigger2 = GetTriggerParameter(trigger.Timer, trigger, _fdTimerMask);
+                            trigger2 = TriggerParameters.Encode(trigger.Timer, trigger, _fdTimerMask);
                             trigger2 |= (ushort)(trigger.OneShot ? _fdOneShotBit : 0);
                             result.Add(trigger2);
                             break;
@@ -301,7 +301,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                                 trigger2 = (ushort)((usedList.FindIndex(s => s.Name == setName)) & _fdFunctionMask | func);
                                 result.Add(trigger2);
 
-                                trigger2 = GetTriggerParameter(trigger.Timer, trigger, _fdTimerMask);
+                                trigger2 = TriggerParameters.Encode(trigger.Timer, trigger, _fdTimerMask);
                                 trigger2 |= (ushort)(trigger.OneShot ? _fdOneShotBit : 0);
                                 result.Add(trigger2);
                             }
@@ -319,58 +319,19 @@ namespace TombLib.LevelData.Compilers.TombEngine
             return result;
         }
 
-        private ushort GetTriggerParameter(ITriggerParameter parameter, TriggerInstance triggerDiagnostic, ushort upperBound)
-        {
-            int index;
-            if (parameter == null)
-                index = 0;
-            else if (parameter is Room)
-                index = _roomRemapping[(Room)parameter];
-            else if (parameter is ObjectInstance)
-            {
-                if (parameter is MoveableInstance)
-                {
-                    MoveableInstance @object = (MoveableInstance)parameter;
-                    bool isAI = TrCatalog.IsMoveableAI(_level.Settings.GameVersion, @object.WadObjectId.TypeId);
-                    var table = isAI ? _aiObjectsTable : _moveablesTable;
-                    if (!table.TryGetValue(@object, out index))
-                    {
-                        _progressReporter.ReportWarn("Trigger '" + triggerDiagnostic + "') referring to illegal moveable '" + @object + "'.");
-                        index = 0;
-                    }
-                }
-                else if (parameter is CameraInstance)
-                    index = _cameraTables.Cameras[(CameraInstance)parameter];
-                else if (parameter is SinkInstance)
-                    index = _cameraTables.Sinks[(SinkInstance)parameter];
-                else if (parameter is FlybyCameraInstance)
-                    index = _cameraTables.FlybyCameras[(FlybyCameraInstance)parameter];
-                else if (parameter is StaticInstance)
-                {
-                    StaticInstance @object = (StaticInstance)parameter;
-                    if (@object.ScriptId == null) // Create temporary script ID if necessary
-                        index = unchecked((int)_scriptingIdsTable.UpdateWithNewId(@object, null));
-                    else
-                        index = unchecked((int)@object.ScriptId.Value);
-                }
-                else
-                {
-                    _progressReporter.ReportWarn("Triggering an object of type " + parameter.GetType().Name + " is not supported ('" + triggerDiagnostic + "'). Game version mismatch?");
-                    return 0;
-                }
-            }
-            else if (parameter is TriggerParameterUshort)
-                index = ((TriggerParameterUshort)parameter).Key & upperBound;
-            else
-                throw new Exception("Trigger has unrecognized parameter! ('" + triggerDiagnostic + "')");
+        // The numbers of the trigger parameters, made on first use: the floor data is built after the item and camera tables.
+        private TriggerParameterEncoder _triggerParameters;
 
-            if (index > upperBound)
-            {
-                _progressReporter.ReportWarn("Trigger parameter is too big ('" + triggerDiagnostic + "'). Game version mismatch?");
-                return 0;
-            }
-            return (ushort)index;
-        }
+        private TriggerParameterEncoder TriggerParameters => _triggerParameters ??= new TriggerParameterEncoder
+        {
+            GameVersion = _level.Settings.GameVersion,
+            Rooms = _roomRemapping,
+            Moveables = _moveablesTable,
+            AiObjects = _aiObjectsTable,
+            Cameras = _cameraTables,
+            ScriptIds = _scriptingIdsTable,
+            Reporter = _progressReporter
+        };
 
         private void BuildFloorDataCollision(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos)
         {
