@@ -16,19 +16,22 @@ Worth a look first:
 - Tomb Editor: a file dialog opened from a floating panel does not block the main window, so a second one can be opened
   over it (item 4.4).
 - Tomb Editor: the texture list keeps the old file name after a missing texture was replaced (item 4.5).
+- A maximized undocked panel has its title bar cut by 8 pixels at the top and on the right (item 8.2).
 
 Passed: every shortcut once in all four places, single and held (1); no key lost (1.6); WadTool's animation editor (2);
-"+" of Imported Geometry (3); the messages about missing files (4); the three angles (5); the 17 named tests (6).
+"+" of Imported Geometry (3); the messages about missing files (4); the three angles (5); the 26 named tests (6); the
+title bar of an undocked panel, but for 8.2 (8).
 
-Not run, for the owner: section 8.
+Not run, for the owner: section 9.
 
 ## Machine and commit
 
 - The machine of run 4. Primary monitor at 100 percent, second at 125 percent.
 - Commit tested: `40571b48d` ("Route each key press once; fix the panel faults of the fourth Windows run"), from
-  `claude/optimistic-cray-u36w42`. The merge into `claude/windows-checks` was a fast-forward. That branch moved on during
-  the run; its newer commits, up to `ac992de25` (the title bar of an undocked panel), are not in this run.
-- `Tomb Editor.slnx` Debug x64: 0 errors, 884 warnings. Everything below is this Debug build. "The run 4 build" is the
+  `claude/optimistic-cray-u36w42`, for sections 1 to 5 and 7.
+- `ac992de25` ("Give an undocked panel the title bar of a docked one") came during the run and added a check. It is merged
+  too, and sections 6 and 8 are from that build. It changes styles, tests and documents, so the rest was not repeated.
+- `Tomb Editor.slnx` Debug x64: 0 errors, 884 warnings, for both commits. All results are from Debug. "The run 4 build" is the
   Release build of `6c6f5b8e5`, used only to compare.
 - Keys were sent by a script as scan codes, not typed on a real keyboard. A held key repeats like a keyboard: 500 ms, then
   every 33 ms. "Once" means: the log of the app has the command once, and the picture or the status bar shows one step.
@@ -107,8 +110,8 @@ Passed: "Rotation: <0, 0, 0>", and after turning two rings "Rotation: <0, -11.75
 
 ## 6. Tests
 
-TombEditor.Tests, Debug, `TOMBEDITOR_VK_VALIDATION=1`, one run: 17 passed, 0 failed, 0 skipped, no validation error in
-the results. All five classes are in this project.
+Debug, `TOMBEDITOR_VK_VALIDATION=1`: 26 passed, 0 failed, 0 skipped, no validation error in the results. The first five
+classes are in TombEditor.Tests, and passed on `40571b48d` too.
 
 | Class | Passed |
 | --- | --- |
@@ -117,6 +120,8 @@ the results. All five classes are in this project.
 | `ContentBrowserViewTests` | 4 |
 | `ImportedGeometryBrowserViewTests` | 1 |
 | `PortalWindowViewModelTests` | 3 |
+| `DockCaptionTests` (DarkUI.WPF.Tests) | 1 |
+| `WadToolKeyBindingTests` (WadTool.Tests) | 8 |
 
 `PortalWindowViewModelTests` (run 4 item 4.2) and `WpfTextureMapViewTests` (run 4 item 5.1) failed in run 4 and pass now.
 
@@ -145,11 +150,25 @@ shows the category changing. In the editor the key switches the tab, as it shoul
 7.4. `CtrlPageDownInTheSearchBoxAndInTheGrid_SwitchesTheCategory_AndLeavesTheTab` cannot see this (from reading): it
 raises one key on the grid itself, whether or not the grid has the focus.
 
-## 8. For the owner
+## 8. Tomb Editor, title bar of an undocked panel
 
-8.1. The shortcuts on a real keyboard, a held key included.
+On `ac992de25`, Vulkan, 100 percent, the Items panel compared with the docked Texturing panel.
 
-8.2. DirectX 11 was not tried in this run. On OpenGL, not tried: the list of the Items panel, a command that opens a dialog,
+8.1. Passed: both title bars are 22 pixels high, with the same icons, colors and button background, for the active and
+the inactive panel and with the pointer over each of the three buttons. The whole bar moves the window (tried at both
+ends, in the middle, and near its upper and lower edge), the top edge resizes it, and maximize, restore, the menu and
+close work.
+
+8.2. **Maximized, the title bar is cut.** The window goes to -8,-8 with a size of 1936x1048, and nothing makes up for the
+8 pixels: only 14 of the 22 rows of the bar are on the screen, the icons lose their upper part, and the close button is
+cut on the right as well. The buttons still work. Not new: the maximized Script Catalog of section 7, on `40571b48d`, had
+the same place and size.
+
+## 9. For the owner
+
+9.1. The shortcuts on a real keyboard, a held key included.
+
+9.2. DirectX 11 was not tried in this run. On OpenGL, not tried: the list of the Items panel, a command that opens a dialog,
 and the arrow keys, PageUp and PageDown.
 
-8.3. Still open from run 4: its items 7.1, 7.2, 7.4 and 7.5.
+9.3. Still open from run 4: its items 7.1, 7.2, 7.4 and 7.5.
