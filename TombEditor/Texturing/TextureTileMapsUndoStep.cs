@@ -43,16 +43,15 @@ public sealed class TextureTileMapsUndoStep
     /// Pushes the changes since the first <see cref="BeforeChange"/> as one undo step named <paramref name="title"/>, when they changed anything, and starts over.
     /// </summary>
     /// <param name="title">The name of the step, the title of the window.</param>
-    /// <returns>Whether a step was pushed.</returns>
-    public bool Push(string? title)
+    public void Push(string? title)
     {
         if (_before is not { } before)
-            return false;
+            return;
 
         _before = null;
         _detached.Clear();
 
         using (_undo.BeginNamedStep(title))
-            return _undo.PushLevelSettingsChanged(before);
+            _undo.PushLevelSettingsChanged(before);
     }
 }

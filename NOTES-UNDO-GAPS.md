@@ -102,3 +102,5 @@ Branch `agents/UNDO-GAPS`, built and tested on Linux only. It closes the three u
 - Nothing of the item. The agent commands `textures.set-footstep` and `textures.set-bump` were not moved onto
   `TextureTileMapsUndoStep`: they already share its undo instance, and they change an edited copy of the settings, not
   the live textures, so they need no detach.
+- `LevelTexture.cs` (TombLib.Data, nullable off) did not get a `#nullable enable` for the one-line `Equals` fix: the
+  file is older code with many reference fields, and enabling it is a cleanup of its own.

@@ -4,7 +4,7 @@ namespace TombLib.Data.Tests.LevelData;
 
 /// <summary>
 /// The equality of level textures, which the undo step of the level settings uses to tell whether a window changed a texture: the custom bump file counts, and a
-/// texture without one (a null path, as a texture made without a file has) compares with any other texture.
+/// texture without one (a null path, as a texture made without a file has) can be compared with any other texture without throwing, and differs from one that has a file.
 /// </summary>
 [TestClass]
 public class LevelTextureTests
