@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Composition;
-using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -79,12 +78,6 @@ internal sealed class SectorCommandWrappers
 
             if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(editor, selection, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))
                 return;
-
-            if (!smooth && !SectorArrowEdit.NamesAnyCorner(editor.SelectedRoom, selection.Region, selection.Arrow, part, oppositeDiagonal))
-            {
-                editor.SendMessage(NothingToMoveHint(part, oppositeDiagonal), PopupType.Info);
-                return;
-            }
 
             int slot = _services.GetSlot(editor.SelectedRoom);
             var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, cells, halves);
@@ -408,23 +401,6 @@ internal sealed class SectorCommandWrappers
 
         halves = found.Count == 0 ? null : found;
         return true;
-    }
-
-    // The hint for an arrow that names only corners of the other half of every selected split sector, so the keys have nothing to move.
-    private static string NothingToMoveHint(SectorVerticalPart part, bool oppositeDiagonal)
-    {
-        bool floor = part.IsOnFloor();
-
-        if (oppositeDiagonal)
-        {
-            return floor
-                ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
-                : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
-        }
-
-        return floor
-            ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."
-            : "The arrow names only corners of the step halves of the ceiling here. Move them with the keys of the ceiling diagonal step, or choose another arrow.";
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

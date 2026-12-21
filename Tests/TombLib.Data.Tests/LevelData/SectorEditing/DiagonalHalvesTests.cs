@@ -118,6 +118,7 @@ public sealed class DiagonalHalvesTests
                 Assert.IsTrue(surface.StepHalfDetached);
                 CollectionAssert.AreEquivalent(before, DrawnTriangles(room), $"{split}, {(floor ? "floor" : "ceiling")}");
 
+                Assert.IsFalse(DiagonalHalves.CanDetach(sector, Surface(floor)), "The halves are detached already.");
                 Assert.IsFalse(DiagonalHalves.Detach(sector, Surface(floor), null), "The halves are detached already.");
             }
         }
@@ -136,12 +137,14 @@ public sealed class DiagonalHalvesTests
                 int apex = surface.GetHeight(split.GetApex());
                 List<string> flat = DrawnTriangles(room);
 
+                Assert.IsFalse(DiagonalHalves.CanJoin(sector, Surface(floor)), "A flat step has nothing to join.");
                 Assert.IsFalse(DiagonalHalves.Join(sector, Surface(floor)), "A flat step has nothing to join.");
 
                 surface.SetStepDiagonal(apex - Click, apex - 2 * Click);
                 room.BuildGeometry();
                 CollectionAssert.AreNotEquivalent(flat, DrawnTriangles(room), "The tilted step half is drawn apart from the flat one.");
 
+                Assert.IsTrue(DiagonalHalves.CanJoin(sector, Surface(floor)));
                 Assert.IsTrue(DiagonalHalves.Join(sector, Surface(floor)));
                 room.BuildGeometry();
 
@@ -161,9 +164,32 @@ public sealed class DiagonalHalvesTests
             Sector sector = room.Sectors[1, 1];
             sector.Type = type;
 
+            Assert.IsFalse(DiagonalHalves.CanDetach(sector, SectorVerticalPart.QA), type.ToString());
             Assert.IsFalse(DiagonalHalves.Detach(sector, SectorVerticalPart.QA, null), type.ToString());
             Assert.AreEqual(DiagonalSplit.None, sector.Floor.DiagonalSplit, type.ToString());
         }
+    }
+
+    [TestMethod]
+    public void APlainSurfaceUnderAPortalIsNotDetached_AndCanDetachSaysSoFromTheSectorItself()
+    {
+        // A ceiling portal over the middle sector of the lower room is a floor portal of the middle sector of the upper room.
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder lower = builder.AddRoom("Lower", 4, 3, ceiling: Ceiling);
+        RoomBuilder upper = builder.AddRoom("Upper", 3, 3, new VectorInt3(0, Ceiling, 0), ceiling: Ceiling);
+        lower.Portal(new RectangleInt2(1, 1, 1, 1), PortalDirection.Ceiling, upper.Room);
+        builder.Build();
+
+        foreach ((Sector sector, SectorVerticalPart surface, string what) in new[] { (lower.Room.Sectors[1, 1], SectorVerticalPart.WS, "ceiling"), (upper.Room.Sectors[1, 1], SectorVerticalPart.QA, "floor") })
+        {
+            Assert.IsFalse(DiagonalHalves.CanDetach(sector, surface), what);
+            Assert.IsFalse(DiagonalHalves.Detach(sector, surface, null), what);
+            Assert.AreEqual(DiagonalSplit.None, (surface == SectorVerticalPart.QA ? sector.Floor : sector.Ceiling).DiagonalSplit, what);
+        }
+
+        // The sector beside it in the lower room has no portal over its ceiling.
+        Assert.IsTrue(DiagonalHalves.CanDetach(lower.Room.Sectors[2, 1], SectorVerticalPart.WS));
+        Assert.IsTrue(DiagonalHalves.Detach(lower.Room.Sectors[2, 1], SectorVerticalPart.WS, null));
     }
 
     private static SectorVerticalPart Surface(bool floor)

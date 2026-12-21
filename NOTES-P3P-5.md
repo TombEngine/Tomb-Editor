@@ -23,9 +23,13 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
     below its main half, a ceiling's at or above) and never further toward it; the main half of an undetached diagonal
     wall is not limited, as before;
   - extra floor/ceiling splits (E/D, R/F) keep their old rule (no halves).
-- `SectorArrowEdit.NamesAnyCorner(room, region, arrow, vertical, otherDiagonalHalf)`: the raise wrapper shows an Info
-  toast ("The arrow names only corners of the step halves ...", or "no corner of a step half ...") instead of an
-  undo step that changes nothing.
+- `SectorArrowEdit.NamesAnyCorner(room, region, arrow, vertical, otherDiagonalHalf)`: the core of `geometry.raise`
+  (`SectorServices.Raise`, after the halves are applied, without smooth) refuses a raise whose edge, corner or diagonal
+  arrow names no corner of the moving half on any sector (`CommandRefusedException`, Info: "The arrow names only corners
+  of the step halves ...", or "no corner of a step half ..."). The keys show it as a toast through `ReportOn`, an agent
+  run ends as unavailable with the same words, and neither records an undo step. The whole face always takes part, so
+  whole-face Y/H/U/J on a sector with no split still record an empty undo step without a message, as before
+  (`RaiseYH1Click`); covering them too would change that golden and is the owner's call.
 - `SectorArrowEdit.ForWholeSectors(arrow)`: smoothing (Alt), the shape tools and the height map read a diagonal arrow
   as the whole face (three one-line calls in EditorActions).
 - `EditorActions.EditSectorGeometry` only routes: it passes `SurfaceHalf.Step` or `Main` from the part of the sector
@@ -62,12 +66,14 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
     on its triangle. A flat plain surface (drawn as one quad) keeps its shape; its triangles then show the textures of
     `Floor`/`Floor_Triangle2` as any quad that becomes two triangles does.
   - Not detached: border walls, walls, a surface already detached, a plain surface with a portal on it.
-  - Join: the step half becomes the flat step at its apex again.
+    `DiagonalHalves.CanDetach` says so from the sector itself (its portals included) and `Detach` uses it.
+  - Join: the step half becomes the flat step at its apex again (`CanJoin`: the step half is detached).
 - Agent commands `geometry.detach-halves` (`DetachHalvesArguments`: room, area, surface, stepCorner, cells) and
   `geometry.join-halves` (`JoinHalvesArguments`: room, area, surface, cells) in `GeometryCommandContributor`, localized
   (`Geometry.DetachHalves`, `Geometry.JoinHalves` and their descriptions in TombEditor.json), on the agent allow-list.
-  The answer is `SectorEditResult` with `halves` = the step half of each sector that changed. A run is tried on copies
-  of the sectors first and refused (`CommandRefusedException`, Info) when nothing would change, so no empty undo step.
+  The answer is `SectorEditResult` with `halves` = the step half of each sector that changed. The core picks the sectors
+  with `CanDetach` / `CanJoin` on the real sectors and is refused (`CommandRefusedException`, Info) when none is left,
+  so no empty undo step; it then answers only the sectors whose edit returned true.
 - Legacy commands (menu Transform, the 3D selection context menu, key-bindable, no default key, dimmed without a
   sector selection): `DetachFloorHalves`, `DetachCeilingHalves`, `JoinFloorHalves`, `JoinCeilingHalves`. With a corner
   arrow selected, Detach takes that corner as the step corner of plain sectors.
@@ -92,11 +98,14 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
   early-outs, and the drag tool turned a step round for a corner arrow. The drag turn remains for the whole face only.
 - A corner arrow at the open corner (apex) of a diagonal wall no longer moves its floor with Q/A; Y/H do (the open
   half is the step half). Q/A with an edge or corner arrow move the wall's own corners.
-- Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split do nothing (they acted like Q/A); the
-  whole-face Y/H on plain sectors was already a no-op and stays one (owner decision 1).
+- Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split do nothing and show the hint (they acted
+  like Q/A); the whole-face Y/H on plain sectors was already a no-op (with an empty undo step and no message) and stays
+  one (owner decision 1).
 - A selected half keeps its half with edge and corner arrows (it was drawn and edited as the whole sector).
 - `geometry.raise`: arrows `diagonalNWSE` and `diagonalNESW`; `halves` with any arrow; descriptions of `arrow`,
-  `oppositeDiagonal`, `halves` and of the answer's `halves` updated. The halves of a raise answer stay as given.
+  `oppositeDiagonal`, `halves` and of the answer's `halves` updated; a raise whose arrow names no corner of the moving
+  half is refused (see `NamesAnyCorner` above; the sentence is in the command description). The halves of a raise
+  answer stay as given.
 - Whole-face edits of undetached halves are unchanged, so the characterization goldens of the raise keys, the drag and
   the smart raise stay as they were (none was edited).
 
@@ -109,6 +118,33 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
 - Detach of a plain sector with a portal on its surface is refused, as the split of a portal sector is; whether the
   compilers (parallel lane) treat a detached flat half well in classic floordata is not checked here.
 
+## Review fixes
+
+- `geometry.detach-halves` decided which sectors change by trying the edit on `Sector.Clone()`, which does not copy
+  `FloorPortal`/`CeilingPortal`. On an area holding a plain surface under a portal the trial said "changes", the real
+  `Detach` returned false, and `GetApex()` of `DiagonalSplit.None` threw after an undo step was pushed and other sectors
+  were detached. Fixed with `DiagonalHalves.CanDetach` / `CanJoin` read on the real sector (see above). Tested by
+  `DiagonalHalvesTests.APlainSurfaceUnderAPortalIsNotDetached_AndCanDetachSaysSoFromTheSectorItself` (Linux) and
+  `SectorGroupTests.DetachingHalvesSkipsTheSurfacesWithNoSplitUnderAPortal_AndRefusesAnAreaWithNothingToDetach`
+  (Windows).
+- The nothing-to-move check moved from the raise wrapper into the core (above), so an agent cannot record an empty undo
+  step with `halves` and an arrow either. Tested by
+  `SectorGroupTests.ARaiseByAnArrowThatNamesNoCornerOfTheMovingHalfIsRefused_WithNoStep` (Windows).
+- `SectorGroupTable` lists `geometry.detach-halves` and `geometry.join-halves`; the Geometry count is 70; the cores
+  include `geometry.detach-halves`, and the pairs `DetachFloorHalves` / `DetachCeilingHalves` compare the legacy
+  commands with it. `SectorGroupTests.JoiningDetachedHalvesMakesEveryStepHalfFlatAgain_InOneUndoStepAndNamingTheSameHalves`
+  covers the join itself, which the planned join goldens cannot (the fixture has no detached halves, so they only
+  record the refusal toast).
+- docs/diagonal-halves.md section 7 now says how Detach picks the step half as section 8 and the code do.
+
+## Tests run
+
+- Linux: `TombLib.Data.Tests` (85/85, including the new portal case and the `CanDetach` / `CanJoin` asserts) and the
+  `SectorEditing` tests of `TombEditor.Core.Tests` (21/21).
+  `TombEditor.Core.Tests` and `TombLib.Tests` were run by the first pass with no failure outside the baseline; this pass
+  changed no code they cover.
+- Windows only: everything in `TombEditor.Tests`, including the new and changed `SectorGroupTests`.
+
 ## Check on Windows
 
 - Regenerate and review with `TE_UPDATE_GOLDENS=1` on a QWERTY machine: the new characterization goldens
@@ -118,16 +154,18 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
   KeyBindings `defaults.*.txt`, `Composition/Goldens/AgentCommands.txt` (written from the real catalog by a temporary
   switch in Tools/AgentReference, not committed; only the expected entries changed).
 - Run `Characterization/*`, `KeyBindings/*`, `HotkeyMigrationTests`, `TombEditorAgentRulesTests`,
-  `TombEditorAgentReferenceTests`, `SectorGroupTests`, `FirstLevelWalkthroughTests`, `UndoRoundTripTests`. No other
-  golden should change. No shader changed.
+  `TombEditorAgentReferenceTests`, `SectorGroupTests` (the three new tests, the new table rows, cores and pairs, and the
+  count of 70), `FirstLevelWalkthroughTests`, `UndoRoundTripTests`. No other golden should change. No shader changed.
+- The sentence on the refused raise in the `geometry.raise` description was added by hand to `TombEditor.json` and
+  `docs/agents/tombeditor-commands.md`; regenerate the reference with Tools/AgentReference and check that it matches.
 - By hand, on the four splits of a floor and of a ceiling and on a diagonal wall:
   - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
     a whole sector keeps the four edges and four corners; the tiles match the contact sheet;
   - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
     step half detaches on its first per-corner edit; the halves never cross; the cyan and blue boxes mark the points
     that move and a blue outline shows each step half;
-  - a corner arrow at the corner of the other half shows the hint and changes nothing; Y/H/U/J on a plain sector do
-    nothing;
+  - a corner arrow at the corner of the other half shows the hint and changes nothing, with no undo step; Y/H/U/J on a
+    plain sector do nothing (with an edge, corner or diagonal arrow they show the hint);
   - Transform menu and the 3D context menu: Detach / Join diagonal floor (ceiling) halves; detach keeps the look
     exactly (textures included) on a sloped plain sector and on a split sector; with a corner arrow the step half of a
     plain sector is the triangle at that corner; join flattens the step half at its apex; one Ctrl+Z each;
@@ -142,6 +180,9 @@ Branch `agents/P3P-5`, cut from `e566aae4a`.
 - Markers are not pickable; they only show what the keys move.
 - The new arrows have no tiles of their own: the diagonal arrows reuse `arrow_nw_se` / `arrow_sw_ne` and the corner
   arrows.
+- `sectors.get` does not show a detached step half's own heights (`SurfaceHeights` has no `StepHalf` yet; section 7
+  puts it in phase 6). Until then an agent that detaches and tilts a step half reads back only the answer's `halves`,
+  not the heights it made.
 
 ## Library candidates (IDEKit)
 

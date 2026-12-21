@@ -214,8 +214,9 @@ Options for the feature:
 **Set and clear commands:**
 - `SetDiagonalFloorStep`/`Ceiling`/`Wall` and "remove split" (EditorActions.cs:2788-3090) reset `StepHalfDetached` when they create or remove a split.
 - New **"Detach diagonal halves"** command:
-  - It picks the half under the cursor (`Floor` vs `Floor_Triangle2`), or the corner arrow's triangle, as the step half.
-  - It sets `DiagonalSplit` to the opposite corner and copies the current diagonal heights into the step half. The geometry does not change, and later edits move the halves apart.
+  - On a surface with no split, the step half is the triangle at the selected corner arrow (`stepCorner` for the agent), else the lower triangle of a floor (the higher of a ceiling), as section 8 item 2 says. The surface is cut along the diagonal it is drawn with.
+  - It sets `DiagonalSplit` to the opposite corner and copies the current diagonal heights into the step half. A split surface keeps its split, and its step half takes the apex at both diagonal corners. The geometry does not change, and later edits move the halves apart.
+  - It leaves full walls, border walls and a surface with no split under a portal alone (`DiagonalHalves.CanDetach`, which reads the sector itself, portals included).
 - New **"Join diagonal halves"** command: it clears the flag, so the step half is flat at the apex again.
 - Neither command has a default hotkey; both are in the menu, the sector context menu and agent commands.
 

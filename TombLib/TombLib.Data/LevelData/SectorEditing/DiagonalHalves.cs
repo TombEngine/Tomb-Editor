@@ -15,6 +15,36 @@ namespace TombLib.LevelData.SectorEditing;
 public static class DiagonalHalves
 {
     /// <summary>
+    /// Gets whether <see cref="Detach"/> would detach the halves of a surface: they are not detached yet, the sector is no border wall, and a surface with no split is neither a full
+    /// wall nor under a portal (a portal can draw it with another diagonal). A split surface, the open half of a diagonal wall included, can always be detached.
+    /// </summary>
+    /// <param name="sector">The sector, with its portals.</param>
+    /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
+    /// <returns><see langword="true"/> when the halves can be detached.</returns>
+    public static bool CanDetach(Sector sector, SectorVerticalPart surface)
+    {
+        bool isFloor = IsFloor(surface);
+        SectorSurface target = isFloor ? sector.Floor : sector.Ceiling;
+
+        if (sector.Type == SectorType.BorderWall || target.StepHalfDetached)
+            return false;
+
+        if (target.DiagonalSplit != DiagonalSplit.None)
+            return true;
+
+        return sector.Type != SectorType.Wall && (isFloor ? sector.FloorPortal : sector.CeilingPortal) is null;
+    }
+
+    /// <summary>
+    /// Gets whether <see cref="Join"/> would join the halves of a surface: its step half is detached.
+    /// </summary>
+    /// <param name="sector">The sector.</param>
+    /// <param name="surface">The surface: <see cref="SectorVerticalPart.QA"/> for the floor, <see cref="SectorVerticalPart.WS"/> for the ceiling.</param>
+    /// <returns><see langword="true"/> when the halves can be joined.</returns>
+    public static bool CanJoin(Sector sector, SectorVerticalPart surface)
+        => (IsFloor(surface) ? sector.Floor : sector.Ceiling).StepHalfDetached;
+
+    /// <summary>
     /// Detaches the halves of a surface without changing its shape. A split surface (a diagonal step, or the open half of a diagonal wall) keeps its split, and its step half takes the
     /// apex at both diagonal corners. A surface with no split is cut along the diagonal that it is drawn with: one triangle becomes the step half and the other the main half, both
     /// at the heights they had, and the textures of the two triangles are kept on them.
@@ -26,15 +56,14 @@ public static class DiagonalHalves
     /// the lower on a floor and the higher on a ceiling (the first of the two, north-west then clockwise, when they are level). Not used for a split surface.
     /// </param>
     /// <returns>
-    /// <see langword="true"/> when the halves were detached; <see langword="false"/> when they already were, or the surface cannot be detached: a full wall or a border wall, and a
-    /// surface with no split that has a portal (a portal can draw it with another diagonal).
+    /// <see langword="true"/> when the halves were detached; <see langword="false"/>, and nothing changes, when <see cref="CanDetach"/> says they cannot be.
     /// </returns>
     public static bool Detach(Sector sector, SectorVerticalPart surface, SectorEdge? stepCorner)
     {
         bool isFloor = IsFloor(surface);
         ref SectorSurface target = ref isFloor ? ref sector.Floor : ref sector.Ceiling;
 
-        if (sector.Type == SectorType.BorderWall || target.StepHalfDetached)
+        if (!CanDetach(sector, surface))
             return false;
 
         if (target.DiagonalSplit != DiagonalSplit.None)
@@ -43,9 +72,6 @@ public static class DiagonalHalves
             target.SetStepDiagonal(apex, apex);
             return true;
         }
-
-        if (sector.Type == SectorType.Wall || (isFloor ? sector.FloorPortal : sector.CeilingPortal) is not null)
-            return false;
 
         // The diagonal through XpZp and XnZn leaves the right angles at XnZp and XpZn; the other one at XpZp and XnZn.
         bool alongXEqualsZ = target.SplitDirectionIsXEqualsZ;
@@ -80,11 +106,10 @@ public static class DiagonalHalves
     /// <returns><see langword="true"/> when the halves were detached and are joined now.</returns>
     public static bool Join(Sector sector, SectorVerticalPart surface)
     {
-        ref SectorSurface target = ref IsFloor(surface) ? ref sector.Floor : ref sector.Ceiling;
-
-        if (!target.StepHalfDetached)
+        if (!CanJoin(sector, surface))
             return false;
 
+        ref SectorSurface target = ref IsFloor(surface) ? ref sector.Floor : ref sector.Ceiling;
         target.JoinStepHalf();
         return true;
     }
