@@ -43,7 +43,7 @@ public sealed class PlayabilityCheck : ILevelCheck
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
     {
-        if (!level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>().Any(static moveable => moveable.WadObjectId == Wad.WadMoveableId.Lara))
+        if (LaraStart.Of(level) is null)
             return [];
 
         return Findings(PlayabilityAnalysis.Run(level), level);

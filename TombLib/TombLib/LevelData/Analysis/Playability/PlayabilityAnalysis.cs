@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
-using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
@@ -79,8 +78,7 @@ public sealed class PlayabilityAnalysis
         ReadObjects();
         ReadTriggers();
 
-        MoveableInstance? lara = _level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>()
-            .FirstOrDefault(static moveable => moveable.WadObjectId == WadMoveableId.Lara);
+        MoveableInstance? lara = LaraStart.Of(_level);
         RoomCell? start = lara is null ? null : StartOf(lara);
         int step = 0;
 
