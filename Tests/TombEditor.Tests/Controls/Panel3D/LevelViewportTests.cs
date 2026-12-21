@@ -366,6 +366,40 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void MemoLabelsTrackEditsAndReplacementBetweenFrames()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var memo = rig.Handles.Memo;
+            var room = memo.Room;
+            panel.ShowOtherObjects = true;
+            editor.SelectedObject = null;
+
+            string[] Labels() => panel.BuildSceneLabels([room], out var _)
+                .Where(label => !label.ScreenSpace)
+                .Select(label => label.Text).ToArray();
+
+            CollectionAssert.Contains(Labels(), memo.Text);
+            memo.AlwaysDisplay = false;
+            CollectionAssert.DoesNotContain(Labels(), memo.Text);
+            memo.Text = "Updated note";
+            memo.AlwaysDisplay = true;
+            CollectionAssert.Contains(Labels(), memo.Text);
+
+            room.RemoveObject(editor.Level, memo);
+            editor.ObjectChange(memo, ObjectChangeType.Remove, room);
+            var replacement = new MemoInstance { Position = memo.Position, Text = "Replacement note", AlwaysDisplay = true };
+            room.AddObject(editor.Level, replacement);
+            editor.ObjectChange(replacement, ObjectChangeType.Add);
+            var labels = Labels();
+            CollectionAssert.DoesNotContain(labels, memo.Text);
+            CollectionAssert.Contains(labels, replacement.Text);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SelectionTagsAndHeightLinesFollowVisibleRoomsAndObjectCategories()
     {
         WithViewport((rig, panel, _) =>

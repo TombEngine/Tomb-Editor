@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib;
@@ -13,6 +14,7 @@ internal sealed class RoomVisibility
 {
     private readonly Dictionary<Room, BoundingBox> _bounds = [];
     private readonly Dictionary<Room, PortalInstance[]> _portals = [];
+    private readonly Dictionary<Room, (int ObjectCount, MemoInstance[] Memos)> _memos = [];
     private readonly HashSet<Room> _visited = [];
     private readonly List<Room> _candidates = [];
     private readonly Frustum _frustum = new();
@@ -42,9 +44,26 @@ internal sealed class RoomVisibility
         return bounds;
     }
 
+    /// <summary>Returns memo references in room order so edits to text and visibility apply immediately.</summary>
+    public ReadOnlySpan<MemoInstance> GetMemos(Room room)
+    {
+        var objects = room.Objects;
+
+        if (!_memos.TryGetValue(room, out var entry) || entry.ObjectCount != objects.Count)
+        {
+            entry = (objects.Count, objects.OfType<MemoInstance>().ToArray());
+            _memos[room] = entry;
+        }
+
+        return entry.Memos;
+    }
+
+    public void InvalidateMemos(Room room) => _memos.Remove(room);
+
     public void Invalidate(Room room)
     {
         _bounds.Remove(room);
+        InvalidateMemos(room);
         _portals.Remove(room);
     }
 
@@ -53,6 +72,7 @@ internal sealed class RoomVisibility
     public void Clear()
     {
         _bounds.Clear();
+        _memos.Clear();
         _portals.Clear();
         _visited.Clear();
         _candidates.Clear();

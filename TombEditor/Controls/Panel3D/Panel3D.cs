@@ -270,6 +270,9 @@ namespace TombEditor.Controls.Panel3D
             if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
                 _visibility.InvalidatePortals();
 
+            if (obj is IEditorObjectChangedEvent { Object: MemoInstance, ChangeType: ObjectChangeType.Add or ObjectChangeType.Remove } memoChange)
+                _visibility.InvalidateMemos(memoChange.Room);
+
             if (obj is IEditorObjectChangedEvent { Object: GhostBlockInstance } ghostChange)
                 _levelRenderer?.InvalidateGhostBlocks(ghostChange.Room);
 

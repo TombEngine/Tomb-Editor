@@ -82,18 +82,20 @@ namespace TombEditor.Controls.Panel3D
                                                _alignTopLeft, _objectTagOffset));
             }
 
-            // --- Memos flagged "always display" -----------------------------
             if (ShowOtherObjects)
-                foreach (Room room in rooms)
+            {
+                foreach (var room in rooms)
                 {
-                    if (room?.Objects == null) continue;
-                    foreach (var obj in room.Objects)
-                        if (obj is MemoInstance memo && memo.AlwaysDisplay
-                            && !ReferenceEquals(memo, selected) && !string.IsNullOrEmpty(memo.Text))
-                            labels.Add(TextLabel.World(memo.Text, memo.Room.WorldPos + memo.Position,
-                                                       _textWhite, overlay,
-                                                       _alignTopLeft, _objectTagOffset));
+                    if (room is null)
+                        continue;
+
+                    foreach (var memo in _visibility.GetMemos(room))
+                    {
+                        if (memo.AlwaysDisplay && !ReferenceEquals(memo, selected) && !string.IsNullOrEmpty(memo.Text))
+                            labels.Add(TextLabel.World(memo.Text, memo.WorldPosition, _textWhite, overlay, _alignTopLeft, _objectTagOffset));
+                    }
                 }
+            }
 
             return labels;
         }
