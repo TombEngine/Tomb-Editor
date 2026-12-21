@@ -22,9 +22,24 @@ internal static class WindowPlacementKit
     /// <summary>Gets the rectangle of a window as the system reports it.</summary>
     public static NativeRect GetRect(Window window)
     {
-        using var scope = new Physical();
+        using var scope = ThreadAwareness.Physical();
 
         if (!GetWindowRect(new WindowInteropHelper(window).Handle, out NativeRect rect))
+            throw new InvalidOperationException("The system did not report the rectangle of the window.");
+
+        return rect;
+    }
+
+    /// <summary>
+    /// Gets the rectangle of a window in the pixels that the window itself is placed in: those of the desktop when it is aware of the display scale, otherwise the pixels at 96 dpi that the
+    /// system scales it from. Its <see cref="Window.Left"/> and <see cref="Window.Top"/> times the scale that WPF gives the window are this rectangle, at any display scale.
+    /// </summary>
+    public static NativeRect GetRectInOwnPixels(Window window)
+    {
+        nint handle = new WindowInteropHelper(window).Handle;
+        using var scope = new ThreadAwareness(GetWindowDpiAwarenessContext(handle));
+
+        if (!GetWindowRect(handle, out NativeRect rect))
             throw new InvalidOperationException("The system did not report the rectangle of the window.");
 
         return rect;
@@ -39,7 +54,7 @@ internal static class WindowPlacementKit
     /// <summary>Gets the frame that the user sees of the window that a handle names, as <see cref="GetVisibleFrame(Window)"/> does.</summary>
     public static NativeRect GetVisibleFrame(nint handle)
     {
-        using var scope = new Physical();
+        using var scope = ThreadAwareness.Physical();
 
         if (IsZoomed(handle))
             return GetMonitorWorkArea(handle);
@@ -71,7 +86,7 @@ internal static class WindowPlacementKit
     /// <summary>Lists the work areas of the monitors, the primary one first.</summary>
     public static List<NativeRect> GetMonitors()
     {
-        using var scope = new Physical();
+        using var scope = ThreadAwareness.Physical();
 
         var found = new List<(NativeRect Work, bool IsPrimary)>();
 
@@ -94,7 +109,7 @@ internal static class WindowPlacementKit
     /// <summary>Moves a shown window to a rectangle of the virtual desktop, without activating it.</summary>
     public static void MoveTo(Window window, int left, int top, int width, int height)
     {
-        using var scope = new Physical();
+        using var scope = ThreadAwareness.Physical();
 
         if (!SetWindowPos(new WindowInteropHelper(window).Handle, 0, left, top, width, height, 0x0004 | 0x0010))
             throw new InvalidOperationException("The system did not move the window.");
@@ -147,13 +162,17 @@ internal static class WindowPlacementKit
             => $"({Left},{Top} {Width}x{Height})";
     }
 
-    // Reads and writes the pixels of the desktop for the calling thread, so the measures agree whatever the awareness of the process.
-    private readonly struct Physical : IDisposable
+    // Gives the calling thread an awareness of the display scale until it is disposed: the one of the pixels of the desktop (Physical), so the measures agree whatever the awareness of the
+    // process, or the one of a window.
+    private readonly struct ThreadAwareness : IDisposable
     {
         private readonly nint _previous;
 
-        public Physical()
-            => _previous = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        public ThreadAwareness(nint awareness)
+            => _previous = SetThreadDpiAwarenessContext(awareness);
+
+        public static ThreadAwareness Physical()
+            => new(PerMonitorAwareV2);
 
         public void Dispose()
         {
@@ -175,6 +194,9 @@ internal static class WindowPlacementKit
 
     [DllImport("user32.dll")]
     private static extern nint SetThreadDpiAwarenessContext(nint context);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetWindowDpiAwarenessContext(nint window);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
