@@ -30,7 +30,7 @@ Scope of this push (owner, 2026-12-20), in this order:
 | P1.5 | Quick wins: small GitHub bug fixes that the WPF port would otherwise carry over | [P1.5: quick wins](#p15-quick-wins) below |
 | P2 | The TombLib cleanup and split, with the shared compiler code | [tomblib-architecture.md](tomblib-architecture.md) |
 | P3 | If there is time: the selection rework only: the selection slice out of `Editor`, the selection mask, picking a diagonal half, and the selection arrows on split sectors | [selection-mask.md](selection-mask.md) |
-| P3+ | Only if usage is left after P3: independent heights of diagonal halves, then the smart raise | [diagonal-halves.md](diagonal-halves.md) |
+| P3+ | Started 2026-12-21 (owner go-ahead at 46% weekly usage): independent heights of diagonal halves, then the smart raise (owner to confirm) | [diagonal-halves.md](diagonal-halves.md) |
 
 P3 moves only the selection slice out of `Editor` ([editor-state.md](editor-state.md), section 3), because the rework
 changes that state; the other slices stay where they are. Out of scope for this push:
