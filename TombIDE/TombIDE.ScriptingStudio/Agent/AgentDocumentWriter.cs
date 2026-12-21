@@ -266,11 +266,16 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 		try
 		{
-			// A character takes at most three bytes in UTF-8 (a pair of surrogates, two characters, takes four), so a longer file has too many characters without reading it.
+			// A character takes at most three bytes in UTF-8 (a pair of surrogates, two characters, takes four) and one in a code page, so a longer file has too many characters without
+			// reading it.
 			if (new FileInfo(filePath).Length / 3 > MaxCharactersPerDocument)
 				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");
 
-			string text = await File.ReadAllTextAsync(filePath, cancellationToken).ConfigureAwait(true);
+			// The file is decoded as the studio opens it (UTF-8, else Windows-1252 or 1250), so the text, and the old text an agent copies from it, match the document that a write opens.
+			if (await access.GetSnapshotAsync(filePath, cancellationToken).ConfigureAwait(true) is not { } snapshot)
+				throw new CommandUnavailableException($"{Relative(filePath)} is missing, or no encoding of the studio decodes it.");
+
+			string text = snapshot.GetText(0, snapshot.TextLength);
 
 			if (text.Length > MaxCharactersPerDocument)
 				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");

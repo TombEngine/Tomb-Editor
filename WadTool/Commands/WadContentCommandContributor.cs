@@ -163,6 +163,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
             problems.Count,
             arguments.Offset,
             Math.Max(0, problems.Count - arguments.Offset - shown),
+            WadValidationAnswers.Fingerprint(problems),
             [.. problems.Skip(arguments.Offset).Take(arguments.Limit).Select(problem => DescribeProblem(wad, problem))]);
     }
 

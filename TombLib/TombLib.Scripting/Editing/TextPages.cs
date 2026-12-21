@@ -31,7 +31,6 @@ public static class TextPages
 	/// <exception cref="ArgumentOutOfRangeException"><paramref name="startLine"/> is negative, or <paramref name="maxLines"/> or <paramref name="maxCharacters"/> is less than one.</exception>
 	public static TextPage Read(string text, int startLine, int maxLines, int maxCharacters)
 	{
-		ArgumentNullException.ThrowIfNull(text);
 		ArgumentOutOfRangeException.ThrowIfNegative(startLine);
 		ArgumentOutOfRangeException.ThrowIfLessThan(maxLines, 1);
 		ArgumentOutOfRangeException.ThrowIfLessThan(maxCharacters, 1);

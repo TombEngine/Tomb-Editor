@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text;
 using TombLib.LevelData.Analysis.WadValidation;
+using WadTool.Operations;
 
 namespace WadTool.Commands;
 
@@ -53,6 +55,7 @@ public sealed record WadProblemInfo(
 /// <param name="Total">The number of problems of the whole check.</param>
 /// <param name="Offset">The offset of the first problem of the page.</param>
 /// <param name="Remaining">The number of problems after the page.</param>
+/// <param name="Fingerprint">The fingerprint of the whole problem list.</param>
 /// <param name="Problems">The problems of the page.</param>
 public sealed record WadValidationResult(
     [property: Description("The wad that was checked: destination or source.")] string Area,
@@ -63,6 +66,7 @@ public sealed record WadValidationResult(
     [property: Description("The number of problems that the whole check found; 0 when nothing is wrong.")] int Total,
     [property: Description("The offset of the first problem of this page.")] int Offset,
     [property: Description("The number of problems after this page; ask again with offset set to offset plus the number of problems listed to read them.")] int Remaining,
+    [property: Description("A fingerprint of the whole problem list, not only this page (16 hexadecimal digits). When the next page answers another one, the wad changed between the two (by the user or by a fix) and the offsets name other problems: check again from offset 0.")] string Fingerprint,
     [property: Description("The problems of this page, in the order of the objects (moveables, then statics, then sprite sequences, each by slot) and within an object in the order of its animations, meshes and sprites.")] IReadOnlyList<WadProblemInfo> Problems);
 
 /// <summary>The paging of <c>wad.validate</c>.</summary>
@@ -73,4 +77,24 @@ internal static class WadValidationAnswers
 
     /// <summary>The most problems that one answer holds.</summary>
     public const int MaxLimit = 500;
+
+    /// <summary>Computes the fingerprint of a whole problem list: every problem with its object, its places and its message, in order.</summary>
+    /// <param name="problems">The problems, as <see cref="WadValidator.Validate"/> found them.</param>
+    /// <returns>Sixteen hexadecimal digits.</returns>
+    public static string Fingerprint(IReadOnlyList<WadProblem> problems)
+    {
+        var text = new StringBuilder();
+
+        foreach (var problem in problems)
+        {
+            var id = WadObjectIdArgument.From(problem.Object);
+
+            _ = text.Append(problem.Severity).Append('|').Append(problem.Kind).Append('|').Append(id.Kind).Append(':').Append(id.TypeId)
+                .Append('|').Append(problem.Animation).Append('|').Append(problem.StateChange).Append('|').Append(problem.Command).Append('|').Append(problem.Bone)
+                .Append('|').Append(problem.Sprite).Append('|').AppendJoin(',', problem.KeyFrames).Append('|').AppendJoin(',', problem.Faces)
+                .Append('|').Append(problem.Message).Append('\n');
+        }
+
+        return WadObjectEdits.Fingerprint(text.ToString());
+    }
 }

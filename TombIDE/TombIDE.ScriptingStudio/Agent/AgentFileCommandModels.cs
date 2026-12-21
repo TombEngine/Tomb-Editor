@@ -77,7 +77,7 @@ internal sealed record ReadFileResult(
 	[property: Description("Whether the page holds only the first 100000 characters of its one line, because that line alone is longer; the rest of the line is not read, and nextLine is the line after it.")] bool IsCut,
 	[property: Description("Whether a tab of the studio shows the file; then the text is the one of the tab.")] bool IsOpen,
 	[property: Description("Whether the text is unsaved typing of the user in the open tab, which the file on the disk does not hold yet. False when the text is the one of the disk.")] bool IsUnsaved,
-	[property: Description("The version of the text in the editor, or nothing when no tab shows the file. It goes up with every change of the text in the tab.")] long? Version,
+	[property: Description("The version of the text in the editor, or nothing when the text was read from the disk (no tab shows the file, or its tab had no text to hand over). It goes up with every change of the text in the tab.")] long? Version,
 	[property: Description("A fingerprint of the whole text (16 hexadecimal digits), the same that files.write and editor.applyChange answer; it changes with any change of the text, so two reads tell whether the file changed between them.")] string Fingerprint);
 
 /// <summary>One region of a file that a write changed.</summary>

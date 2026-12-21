@@ -241,6 +241,31 @@ public class AgentFileCommandsTests
 	});
 
 	[TestMethod]
+	public void AClosedWindows1252FileIsReadAsTheStudioOpensIt_WithTheFingerprintOfAWrite() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		// 0xE9 is e-acute in Windows-1252, the code page of IrisScript and GameFlow scripts, and no valid UTF-8.
+		File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "Strings.txt"), [(byte)'C', (byte)'a', (byte)'f', 0xE9, (byte)'\r', (byte)'\n']);
+
+		ReadFileResult read = (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Strings.txt" })).ReadValue<ReadFileResult>()!;
+
+		Assert.AreEqual("Caf\u00E9\r\n", read.Text, "The text is decoded as the studio opens the file, not as UTF-8.");
+		Assert.IsFalse(read.IsOpen);
+
+		CommandRunResult same = await RunAsync(studio, AgentCommandIds.WriteFile, new { path = "Strings.txt", text = read.Text });
+		WrittenFile written = same.ReadValue<WriteResult>()!.Files.Single();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, same.Outcome, same.Message);
+		Assert.IsFalse(written.Changed, "The text read is the text the opened document has.");
+		Assert.AreEqual(read.Fingerprint, written.Fingerprint, "files.read answers the fingerprint that a write answers for the same text.");
+
+		CommandRunResult changed = await RunAsync(studio, AgentCommandIds.ApplyChange, new { edits = new[] { new { path = "Strings.txt", oldText = "Caf\u00E9", newText = "Caf\u00E9s" } } });
+
+		Assert.AreEqual(CommandRunOutcome.Completed, changed.Outcome, "Old text copied from the page is found in the document: " + changed.Message);
+	});
+
+	[TestMethod]
 	public void AnOpenFileIsReadWithTheUnsavedTypingOfTheUser_AndItsEditorStaysAsItIs() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

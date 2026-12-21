@@ -1108,13 +1108,15 @@ do not regenerate any.
 - Run `WadTool.Tests` `WadToolValidateCommandTests`, `CommandNamesTests`, `WadToolCommandTests`,
   `WadToolAgentBridgeTests` (the `AgentCommands` golden has `wad.validate`), `WadToolAnimationDetailTests` and
   `WadToolAgentEndToEndTests`.
-- Run `TombIDE.ScriptingStudio.Tests` `Agent/AgentFileCommandsTests` (the three `files.read` tests),
+- Run `TombIDE.ScriptingStudio.Tests` `Agent/AgentFileCommandsTests` (the four `files.read` tests, one on a
+  Windows-1252 file),
   `Agent/AgentBridgeTests` and `Agent/StudioAgentEndToEndTests` (the list of the studio has `files.read`).
 - Run `TombIDE.Tests` `Agent/LevelCommandsTests` (`TheStartupFileOfALevelIsAPrj2FileOfItsFolder_OrNoneForTheFileWrittenLast`)
   and `Hosting/ProjectAgentBridgeTests`.
 - By hand in WadTool (Debug): Tools > Animation Fixer on a moveable with a broken next animation, end frame and state
   change; each check box fixes what it did before.
 - By hand with an agent: `wad.validate` on a wad with a known broken animation lists it with its animation index;
-  `files.read` on a script with unsaved typing answers the typing (`isUnsaved` true) and opens no tab; and
+  `files.read` on a script with unsaved typing answers the typing (`isUnsaved` true) and opens no tab, and on a closed
+  TR4 strings file with accented letters answers them as the editor shows them; and
   `levels.setStartupFile` on a level with two `.prj2` files changes the file in the level details of the Level Manager
   at once, and `levels.build` builds that file.

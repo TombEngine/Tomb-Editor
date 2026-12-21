@@ -41,7 +41,9 @@ projects bridge.
 - The command (`WadContentCommandContributor.ValidateWad`, arguments and answer in `WadValidationArguments.cs`):
   `area` (destination by default, or source), `ids` (only these objects; an id the wad lacks is refused),
   `offset`/`limit` (1 to 500, 100 by default). The answer has the area, the game version, the counts of objects,
-  errors, warnings and problems of the whole check, the offset, what remains, and the page. Every argument and
+  errors, warnings and problems of the whole check, the offset, what remains, the fingerprint of the whole problem
+  list (`WadValidationAnswers.Fingerprint`, through `WadObjectEdits.Fingerprint`; every page of one list answers the
+  same one, so a changed wad between two pages shows), and the page. Every argument and
   answer field has a description; the long description in `WadToolCommands.json` lists the checks and points to the
   commands that fix them. It is in `WadToolAgentRules` (Query, runs in Auto) and the instructions of the bridge
   mention it before saving.
@@ -68,8 +70,10 @@ projects bridge.
   typing of the open tab), the editor version, and the fingerprint of the whole text (`TextFingerprint`, the same as
   the writes answer).
 - `AgentDocumentWriter.ReadAsync` reads an open document after its editors hand their typing over
-  (`PublishPendingEditsAsync`, as the writes do) and otherwise the file on the disk; it opens no tab and moves no
-  caret. Dot entries are refused (with a pointer to `api.read`), a missing file is refused, and a file longer than
+  (`PublishPendingEditsAsync`, as the writes do) and otherwise the file on the disk, decoded as the studio opens it
+  (`DocumentAccess.GetSnapshotAsync`: UTF-8, else Windows-1252 or 1250, as `AgentCommands.ReadTextAsync` reads a
+  closed file), so the accented letters of a Windows-1252 script and its fingerprint match the document that a
+  write opens; it opens no tab and moves no caret. Dot entries are refused (with a pointer to `api.read`), a missing file is refused, and a file longer than
   the 2 MB document limit of the writes is refused (checked from its size first).
 - The pager is `TextPages.Read` in TombLib.Scripting/Editing (pure, Linux tests); it keeps the terminators and does
   not cut a surrogate pair.
@@ -114,7 +118,7 @@ New tests that need WPF (`WindowsBase`) or kernel32, as the tests around them:
 - `TombIDE.Tests TheStartupFileOfALevelIsAPrj2FileOfItsFolder_OrNoneForTheFileWrittenLast`
 
 TombIDE.ScriptingStudio.Tests is not run on Linux (every test needs WPF) and has no baseline lines; the three new
-`files.read` tests in `AgentFileCommandsTests` are Windows checks.
+`files.read` tests in `AgentFileCommandsTests` are Windows checks (four with the Windows-1252 one of the review fixes).
 
 ## Not verified
 
@@ -122,6 +126,23 @@ TombIDE.ScriptingStudio.Tests is not run on Linux (every test needs WPF) and has
   `levels.setStartupFile` test with the shell fixtures.
 - The counts in `WadToolValidateCommandTests` (4 warnings on `WadFixture.Create()`) were measured with the validator
   on Linux, not through the WadTool host.
+
+## Review fixes
+
+- `files.read` read a closed file with `File.ReadAllTextAsync` (UTF-8), a second reader next to the studio's: a
+  Windows-1252 script came back with U+FFFD, its old text did not match in `editor.applyChange` and its fingerprint
+  differed from the writes'. It now reads through `DocumentAccess.GetSnapshotAsync`. New Windows test
+  `AClosedWindows1252FileIsReadAsTheStudioOpensIt_WithTheFingerprintOfAWrite` (the text, the fingerprint against a
+  `files.write` of the same text, and old text copied from the page found by `editor.applyChange`).
+- `wad.validate` answers `fingerprint`, as the other paged WadTool lists do (`animations.list`, `sprites.list`,
+  `textures.list`). `WadToolValidateCommandTests` checks that the pages of one list share it and that a changed wad
+  changes it. The golden and `wadtool-commands.md` were regenerated: the golden from a scratch program over
+  `WadToolAgentReference.Create()` (identical to the committed file apart from the added field), the reference with
+  `Tools/AgentReference` (`--check` clean).
+- Nits: `TextPages.Read` no longer guards its non-nullable text; the `version` description of `files.read` says it
+  is nothing whenever the text came from the disk (also for an open tab that had no text to hand over).
+- Linux after the fixes: full solution build 0 errors; `run-tests-linux.sh --new` on WadTool.Tests and
+  TombLib.Scripting.Tests shows no new failures, `TextPagesTests` (5) and `CommandNamesTests` pass.
 
 ## Check on Windows
 

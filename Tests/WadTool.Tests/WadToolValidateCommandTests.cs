@@ -62,6 +62,8 @@ public class WadToolValidateCommandTests
 
             Assert.AreEqual(1, last.Problems.Count);
             Assert.AreEqual(0, last.Remaining);
+            Assert.AreEqual(broken.Fingerprint, last.Fingerprint, "Every page of one problem list answers the fingerprint of the whole list.");
+            Assert.AreNotEqual(clean.Fingerprint, broken.Fingerprint, "A change of the problems changes the fingerprint, so a page of another list is told apart.");
             Assert.AreEqual(new WadObjectIdArgument(WadObjectIdArgument.Static, 5), last.Problems[0].Id);
 
             var named = Read(Run(host, new ValidateWadArguments(Ids: [new(WadObjectIdArgument.Static, 5), new(WadObjectIdArgument.Static, 5)])));
