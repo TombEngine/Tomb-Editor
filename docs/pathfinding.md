@@ -219,10 +219,6 @@ goldens pin the output; each is a candidate fix.
    water; TombEngine merges them and takes over the room and the water flags (`DuplicateBoxesMatchWater`,
    `Pathfinding/PathfindingGenerator.cs:132-156`). The classic box takes its water flag from the room the probe started
    in, TombEngine's from the room it ended in (`BoxWaterFromStartRoom`, `:187`).
-10. **The monkey swing fix does not reach the generator.** Both compilers copy the monkey swing of the sector below a
-    floor portal into their own sector copies before the generator runs (`Pathfinding.cs:22-34`,
-    `TombEngine/Pathfinding.cs:35-48`), but the generator reads the level's sectors
-    (`Pathfinding/PathfindingGenerator.cs:461`), going down the floor portals itself. The fix only feeds the floor data.
 
 ## Copied code in the compilers (follow-ups)
 
@@ -231,9 +227,7 @@ generator did, with golden tests first.
 
 | Code | Classic | TombEngine | Difference |
 | --- | --- | --- | --- |
-| Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | `LevelCompilerClassicTR.cs:376-441` | `TombEngine/LevelCompilerTombEngine.cs:357-422` | room list and portal list used |
-| `FindBottomFloor`, `FindMonkeyFloor` | `LevelCompilerClassicTR.cs:443-458` | `TombEngine/LevelCompilerTombEngine.cs:424-439` | none |
-| Monkey swing fix before pathfinding | `Pathfinding.cs:22-34` | `TombEngine/Pathfinding.cs:35-48` | none |
-| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:188-374` | `TombEngine/LevelCompilerTombEngine.cs:168-355` | output structures |
+| Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | `LevelCompilerClassicTR.cs:375-439` | `TombEngine/LevelCompilerTombEngine.cs:356-420` | room list and portal list used |
+| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:187-363` | `TombEngine/LevelCompilerTombEngine.cs:167-344` | output structures |
 | Footstep sounds (`GetTextureSound`) | `Textures.cs:56-80` | `TombEngine/Textures.cs:20-44` | small |
 | Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | large: units, triangles, materials |
