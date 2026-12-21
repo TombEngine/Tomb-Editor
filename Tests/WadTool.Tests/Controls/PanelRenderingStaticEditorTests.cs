@@ -56,6 +56,10 @@ public sealed class PanelRenderingStaticEditorTests
                 var projected = Vector4.Transform(new Vector4(offset, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int y = size.Height / 2;
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
+                panel.Invalidate();
                 SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 20));
@@ -149,11 +153,18 @@ public sealed class PanelRenderingStaticEditorTests
                 }
 
                 panel.Camera = new ArcBallCamera(new Vector3(128, 512, 0), -0.5f, 0, -1.57f, 1.57f, 512, 10, 100000, 1);
+                panel.Update();
                 Click();
                 Assert.AreEqual(0, panel.Static.Lights.Count);
                 Assert.AreEqual(PanelRenderingStaticEditor.StaticEditorAction.PlaceLight, panel.Action);
 
                 panel.Camera = new ArcBallCamera(new Vector3(128, 0, 0), 0.5f, 0, -1.57f, 1.57f, 512, 10, 100000, 1);
+                Click();
+                Assert.AreEqual(0, panel.Static.Lights.Count);
+                Assert.AreEqual(PanelRenderingStaticEditor.StaticEditorAction.PlaceLight, panel.Action);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
                 Click();
                 Assert.AreEqual(PanelRenderingStaticEditor.StaticEditorAction.Normal, panel.Action);
                 Assert.AreEqual(1, panel.Static.Lights.Count);

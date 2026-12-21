@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Numerics;
-using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -106,7 +105,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private WadMoveable? _display;
     private readonly WadMeshPicker _picker = new();
     private Matrix4x4[] _displayedTransforms = [];
-    private Matrix4x4? _displayedViewProjection;
 
     // Interaction state
     private DrawingPoint _lastMousePosition;
@@ -129,7 +127,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
         _display = display;
         _displayedTransforms = new Matrix4x4[display.Bones.Count];
-        _displayedViewProjection = null;
         _picker.Clear();
 
         try
@@ -233,7 +230,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var gizmo = selected >= 0 && Configuration.AnimationEditor_ShowGizmo ? _gizmo : null;
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, Configuration.Rendering3D_FontName, Configuration.Rendering3D_FontSize, Configuration.Rendering3D_FontIsBold);
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
-        _displayedViewProjection = viewProjection;
     }
 
     private string GetDebugMessage(int selected)
@@ -284,14 +280,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             ResetCamera();
     }
 
-    private Ray GetPointerRay(PointerEventArgs e, out Matrix4x4 viewProjection)
-    {
-        // Camera updates can precede the next draw. Use the same projection for the gizmo and the visible pose.
-        var size = ClientSize;
-        viewProjection = _displayedViewProjection ?? Camera.GetViewProjectionMatrix(size.Width, size.Height);
-        return Ray.GetPickRay(new Vector2(e.X, e.Y), viewProjection, size.Width, size.Height);
-    }
-
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
@@ -303,7 +291,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         {
             if (_editor.ValidAnimationAndFrames && !DisablePicking)
             {
-                var ray = GetPointerRay(e, out _);
+                var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
 
                 if (CanPickGizmo)
                 {
@@ -327,7 +315,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     if (mesh is null || mesh.Polys.Count == 0 || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
                         continue;
 
-                    var transform = _displayedViewProjection.HasValue ? _displayedTransforms[i] : _model.AnimationTransforms[i];
+                    var transform = _viewport?.DisplayedViewProjection is not null ? _displayedTransforms[i] : _model.AnimationTransforms[i];
 
                     if (_picker.TryPick(mesh, transform, ray, ref minDistance))
                         foundMesh = _model.Meshes[i];
@@ -368,7 +356,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         // Gizmo hover and dragging are irrelevant while the camera is being orbited or panned.
         if (!isNavigating && _gizmo is not null && CanPickGizmo)
         {
-            var ray = GetPointerRay(e, out var viewProjection);
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
             if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
                 Invalidate();

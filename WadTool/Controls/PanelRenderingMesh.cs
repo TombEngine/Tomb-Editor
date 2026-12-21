@@ -571,7 +571,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Left && EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
-            var result = _gizmo.DoPicking(Ray.GetPickRay(Camera, ClientSize, e.X, e.Y));
+            var result = _gizmo.DoPicking(_viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _));
             if (result is not null)
             {
                 _gizmo.ActivateGizmo(result);
@@ -603,11 +603,11 @@ public class PanelRenderingMesh : RenderingPanel
         }
         else if (EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
-            var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
             if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
                 Invalidate();
-            if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(ClientSize.Width, ClientSize.Height), ray))
+            if (_gizmo.MouseMoved(viewProjection, ray))
             {
                 Invalidate();
                 if (!_actionStarted)
@@ -665,7 +665,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (_mesh is null)
             return;
 
-        var ray = Ray.GetPickRay(Camera, ClientSize, x, y);
+        var ray = _viewport.GetPointerRay(Camera, ClientSize, x, y, out _);
 
         int candidate;
 

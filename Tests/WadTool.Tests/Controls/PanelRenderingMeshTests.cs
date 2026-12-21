@@ -1,0 +1,88 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using TestSupport;
+using TombLib.Graphics;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.Controls;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests.Controls;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class PanelRenderingMeshTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void FacePickingUsesTheVisibleCameraUntilTheNextDraw()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            using var panel = new PanelRenderingMesh();
+            panel.InitializeRendering(scope.Tool);
+            panel.Mesh = new WadMesh
+            {
+                VertexPositions = [new(-200, -200, 0), new(0, 200, 0), new(200, -200, 0)],
+                Polys =
+                [
+                    new WadPolygon
+                    {
+                        Shape = WadPolygonShape.Triangle,
+                        Index1 = 1,
+                        Index2 = 2,
+                        Texture = new TextureArea { DoubleSided = true, Texture = new WadTexture(ImageC.Red) }
+                    }
+                ]
+            };
+            panel.EditingMode = MeshEditingMode.FaceAttributes;
+            panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                window.Show();
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                var size = panel.ClientSize;
+                nint center = ((size.Height / 2) << 16) | (size.Width / 2);
+
+                void Click()
+                {
+                    SendMessage(panel.Handle, 0x0201, 1, center);
+                    SendMessage(panel.Handle, 0x0202, 0, center);
+                }
+
+                panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
+                panel.Invalidate();
+                Click();
+                Assert.AreEqual(0, panel.CurrentElement);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreEqual(-1, panel.CurrentElement);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
+}

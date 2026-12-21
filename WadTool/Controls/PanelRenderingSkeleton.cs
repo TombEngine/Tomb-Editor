@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Numerics;
-using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -193,7 +192,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         if (e.Button != PointerButtons.Left || _tool is null)
             return;
 
-        var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+        var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
 
         if (DrawGizmo && SelectedNode is not null && _gizmo?.DoPicking(ray) is { } hit)
         {
@@ -222,11 +221,10 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         if (DrawGizmo && SelectedNode is not null && _gizmo is not null && e.Button is not (PointerButtons.Right or PointerButtons.Middle))
         {
-            var size = ClientSize;
-            var ray = Ray.GetPickRay(Camera, size, e.X, e.Y);
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
             bool hover = _gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray));
 
-            if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(size.Width, size.Height), ray) || hover)
+            if (_gizmo.MouseMoved(viewProjection, ray) || hover)
                 Invalidate();
         }
 

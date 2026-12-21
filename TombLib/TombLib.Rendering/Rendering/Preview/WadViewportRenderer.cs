@@ -24,6 +24,9 @@ public sealed class WadViewportRenderer : IDisposable
     private WadMesh? _visibleSkin;
     private readonly SkinPicker _skinPicker = new();
 
+    /// <summary>Projection used by the most recently drawn geometry and overlays.</summary>
+    public Matrix4x4? DisplayedViewProjection { get; private set; }
+
     public bool HasVisibleSkin => _visibleSkin is not null;
 
     public WadObjectPreviewRenderer Objects { get; }
@@ -111,6 +114,8 @@ public sealed class WadViewportRenderer : IDisposable
             _text.Prepare(_labels, LabelFont);
             _text.Render(commands, _labels, viewProjection, width, height);
         }
+
+        DisplayedViewProjection = viewProjection;
     }
 
     public void Dispose()

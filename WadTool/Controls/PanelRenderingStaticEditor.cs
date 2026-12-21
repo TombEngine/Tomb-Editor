@@ -301,7 +301,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         if (_static is null || _gizmo is null || _gizmoLight is null)
             return;
 
-        var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+        var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
 
         if (e.Button == PointerButtons.Left)
         {
@@ -380,9 +380,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
         if (_static is not null && e.Button is not (PointerButtons.Right or PointerButtons.Middle))
         {
-            var size = ClientSize;
-            var ray = Ray.GetPickRay(Camera, size, e.X, e.Y);
-            var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
             if (DrawGizmo && _gizmo is not null)
                 UpdateGizmo(_gizmo, ray, viewProjection);
