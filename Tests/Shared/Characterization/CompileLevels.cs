@@ -31,9 +31,11 @@ public static class CompileLevels
     // The path that the texture of the levels pretends to have. No file is read from it; the TombEngine compiler names its material after it.
     private const string TexturePath = "textures/compile.png";
 
-    // The id of the second moveable of the wad, and of the sound that the sound source of the objects level plays.
-    private const uint SecondMoveableId = 35;
-    private const int SoundId = 5;
+    /// <summary>The id of the second moveable of the wad, beside Lara.</summary>
+    public const uint SecondMoveableId = 35;
+
+    /// <summary>The id of the sound that <see cref="AddSound"/> puts into the sound catalog of a level.</summary>
+    public const int SoundId = 5;
 
     // The pathfinding levels whose floors, walls and portals the floor data, the collision and the room geometry of the compilers read.
     private static readonly string[] s_pathfindingLevels =
@@ -56,25 +58,33 @@ public static class CompileLevels
     /// <exception cref="ArgumentOutOfRangeException">There is no level of that name.</exception>
     public static Level Build(string name, TRVersion.Game version)
     {
-        // The editors load the catalog of the extended trigger set at start-up; the compilers check triggers against it.
-        NgCatalogLoader.EnsureLoaded();
-
-        Level level;
-
         if (s_levels.TryGetValue(name, out Action<LevelBuilder>? shape))
-        {
-            var builder = new LevelBuilder(version);
-            shape(builder);
-            level = builder.Build();
-        }
-        else if (s_pathfindingLevels.Contains(name, StringComparer.Ordinal))
-        {
-            level = PathfindingLevels.Build(name, version);
-        }
-        else
-        {
+            return Build(shape, version);
+
+        if (!s_pathfindingLevels.Contains(name, StringComparer.Ordinal))
             throw new ArgumentOutOfRangeException(nameof(name), name, "There is no compile level of that name.");
-        }
+
+        return Dress(PathfindingLevels.Build(name, version));
+    }
+
+    /// <summary>
+    /// Builds a level of a test's own shape for a game version the way the named levels are built: with the texture on every face, the wad and Lara (on
+    /// the first room, unless the shape places her).
+    /// </summary>
+    /// <param name="shape">Adds the rooms and objects of the level.</param>
+    /// <param name="version">The game version of the level.</param>
+    public static Level Build(Action<LevelBuilder> shape, TRVersion.Game version)
+    {
+        var builder = new LevelBuilder(version);
+        shape(builder);
+        return Dress(builder.Build());
+    }
+
+    // Gives a built level the texture, the animated set, the wad and Lara, and loads the catalog of the extended trigger set, as the editors do at
+    // start-up: the compilers check triggers against it.
+    private static Level Dress(Level level)
+    {
+        NgCatalogLoader.EnsureLoaded();
 
         var texture = new InMemoryTexture(level.Settings, TexturePath);
 
@@ -115,18 +125,29 @@ public static class CompileLevels
     }
 
     /// <summary>
-    /// Puts what a level needs from the game folder there before it is compiled: for the objects level, a sound catalog with the sound of its sound
-    /// source and the sample of that sound (a short tone in the sample format of the game version), selected in the level settings. TR5 levels get no
-    /// sound: their samples are compressed through the Windows audio codecs. The other levels need nothing.
+    /// Puts what a level needs from the game folder there before it is compiled: for the objects level, the sound of its sound source
+    /// (<see cref="AddSound"/>). The other levels need nothing.
     /// </summary>
     /// <param name="name">The name of the level, one of <see cref="Names"/>.</param>
-    /// <param name="level">The level, built by <see cref="Build"/>.</param>
+    /// <param name="level">The level, built by <see cref="Build(string, TRVersion.Game)"/>.</param>
     /// <param name="gameFolder">The game folder that the level is compiled into.</param>
     public static void FillGameFolder(string name, Level level, string gameFolder)
     {
+        if (name == "Objects")
+            AddSound(level, gameFolder);
+    }
+
+    /// <summary>
+    /// Puts a sound catalog with the sound <see cref="SoundId"/> and its sample (a short tone in the sample format of the game version) into the game
+    /// folder and selects it in the level settings. TR5 levels get no sound: their samples are compressed through the Windows audio codecs.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="gameFolder">The game folder that the level is compiled into.</param>
+    public static void AddSound(Level level, string gameFolder)
+    {
         TRVersion.Game version = level.Settings.GameVersion;
 
-        if (name != "Objects" || version == TRVersion.Game.TR5)
+        if (version == TRVersion.Game.TR5)
             return;
 
         string samples = Path.Combine(gameFolder, "Sound", "Samples");

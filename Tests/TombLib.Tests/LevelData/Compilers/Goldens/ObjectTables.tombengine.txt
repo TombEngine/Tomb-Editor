@@ -1,0 +1,48 @@
+warnings: 5
+  Tomb Engine executable was not found in game directory.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 1
+  MoveableInstance in Hall at (7680,0,6656) -> 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 0
+  SinkInstance in Vault at (3584,256,4608) -> 1
+cameras: 3
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=2 Speed=2 LuaName=""}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=3 Speed=7 LuaName=""}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=0 Speed=3 LuaName=""}
+sinks: 2
+  {X=6656 Y=-256 Z=3584 Strength=2 BoxIndex=0 LuaName=""}
+  {X=24064 Y=-256 Z=4608 Strength=5 BoxIndex=1 LuaName=""}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0 DofMode=0 DofDistance=0.0000 DofRange=0.0000 DofStrength=0.0000}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0 DofMode=0 DofDistance=0.0000 DofRange=0.0000 DofStrength=0.0000}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0 DofMode=0 DofDistance=0.0000 DofRange=0.0000 DofStrength=0.0000}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1 DofMode=0 DofDistance=0.0000 DofRange=0.0000 DofStrength=0.0000}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1 DofMode=2 DofDistance=2.5000 DofRange=1.2500 DofStrength=0.7500}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=32768 LuaName=""}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=32768 LuaName=""}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=16384 LuaName=""}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=8192 LuaName=""}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=16385 LuaName=""}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=8193 LuaName=""}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=8193 LuaName=""}
+floor data: 28
+  0000 3E00 8001 0000 3E00 8000 0000 3E00 8000 0000 3E01 0400 8001 0000 3F05 0401
+  8105 0000 3E02 0402 8002 0000 3E00 8801 0000 3E00 3002 8000
