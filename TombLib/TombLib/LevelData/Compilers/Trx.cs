@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LuaProperties;
@@ -246,10 +247,7 @@ public partial class LevelCompilerClassicTR
         }
 
         var pos = new VectorInt2(x, z);
-        var floorPortalType = teRoom.GetFloorRoomConnectionInfo(pos, true).TraversableType;
-        var ceilingPortalType = teRoom.GetCeilingRoomConnectionInfo(pos, true).TraversableType;
-        var floorShape = new RoomSectorShape(teSector, true, floorPortalType, teSector.IsAnyWall);
-        var ceilingShape = new RoomSectorShape(teSector, false, ceilingPortalType, teSector.IsAnyWall);
+        var (floorShape, ceilingShape) = RoomSectorShape.Read(teRoom, pos, SectorShapeRules.Classic);
 
         if (!floorShape.IsSplit && !ceilingShape.IsSplit)
         {
