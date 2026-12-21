@@ -125,7 +125,6 @@ public partial class MainWindow : Window, IShellCommands
         _stateRelay.Attach(editor);
         Closed += (_, _) =>
         {
-            _shellAttachment.Dispose();
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
             _commandPalette.Detach();
@@ -487,6 +486,7 @@ public partial class MainWindow : Window, IShellCommands
 
         _flyoutSizing.Dispose();
         _editor.EditorEventRaised -= OnEditorEventRaised;
+        _shellAttachment.Dispose();
 
         // Each migrated WPF view subscribes to Editor.EditorEventRaised in its constructor;
         // Cleanup() unsubscribes and releases ViewModels. Without this the Editor leaks event
