@@ -124,7 +124,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     // General state
     private AnimationEditor? _editor;
     private WadMoveable? _display;
-    private readonly WadMeshPicker _picker = new();
     private Matrix4x4[] _displayedTransforms = [];
 
     // Interaction state
@@ -148,7 +147,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
         _display = display;
         _displayedTransforms = new Matrix4x4[display.Bones.Count];
-        _picker.Clear();
 
         try
         {
@@ -309,7 +307,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     {
         base.OnMouseDown(e);
 
-        if (_editor is null || _model is null || _gizmo is null || _display is null)
+        if (_editor is null || _model is null || _gizmo is null || _display is null || _viewport is null)
             return;
 
         if (e.Button == PointerButtons.Left)
@@ -337,22 +335,19 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 {
                     var mesh = _display.Bones[i].Mesh;
 
-                    if (mesh is null || mesh.Polys.Count == 0 || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
+                    if (mesh is null || mesh.Polys.Count == 0 || (mesh.Hidden && _viewport.HasVisibleSkin))
                         continue;
 
                     var transform = GetDisplayedTransform(i);
 
-                    if (_picker.TryPick(mesh, transform, ray, ref minDistance))
+                    if (_viewport.Objects.TryPickMesh(mesh, transform, ray, ref minDistance))
                         foundMesh = _model.Meshes[i];
                 }
 
-                if (_viewport is not null)
-                {
-                    int bone = _viewport.PickSkinBone(ray, ref minDistance);
+                int bone = _viewport.PickSkinBone(ray, ref minDistance);
 
-                    if (bone >= 0)
-                        foundMesh = _model.Meshes[bone];
-                }
+                if (bone >= 0)
+                    foundMesh = _model.Meshes[bone];
 
                 if (SelectedMesh != foundMesh)
                 {

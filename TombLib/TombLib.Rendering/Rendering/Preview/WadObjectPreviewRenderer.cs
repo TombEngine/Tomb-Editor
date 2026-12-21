@@ -302,8 +302,19 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private int                     _pendingInstanceCount;
     private readonly SamplerHandle _sampler;
     private SamplerHandle _pointSampler;
-    private bool _bilinear = true;
     private bool _useVertexLuminance;
+    private bool _bilinear = true;
+    private WadMeshPicker? _picker;
+
+    // A smaller inset keeps point samples inside the face at antialiased edges.
+    internal float TextureInset => Bilinear ? 0.5f : 0.15f;
+
+    /// <summary>Tests a rigid preview mesh with the current texture filter and transparency settings.</summary>
+    public bool TryPickMesh(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
+    {
+        _picker ??= new WadMeshPicker();
+        return _picker.TryPick(mesh, transform, ray, ref nearest, AlphaTest, Bilinear, TextureInset);
+    }
 
     /// <summary>Allow atlas replacement between draws when each frame contains only one object or sprite.</summary>
     public bool SingleObjectPreview { get; init; }
@@ -486,6 +497,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private void InvalidateGeometry()
     {
+        _picker?.Clear();
         ClearObjectGeometry();
 
         foreach (var per in _meshCache.Values)
@@ -536,6 +548,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         if (mesh is null)
             return;
+
+        _picker?.Clear();
+
         if (_skinCache.Remove(mesh, out var skin))
         {
             _device.Destroy(skin.Vb);
@@ -1509,8 +1524,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
             var corners = poly.CopyTextureCoordinates(coords);
 
-            // A smaller inset keeps point samples inside the face at antialiased edges.
-            MathC.InsetTextureCoordinates(corners, Bilinear ? 0.5f : 0.15f);
+            MathC.InsetTextureCoordinates(corners, TextureInset);
 
             var entry = EnsurePacked(ta.Texture);
             uint layer = (uint)entry.Layer;

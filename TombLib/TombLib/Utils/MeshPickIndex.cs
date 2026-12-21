@@ -18,6 +18,7 @@ internal struct MeshPickHit(float limit, bool includeBackfaces)
     public bool AlphaTest;
     public bool HideTransparentFaces;
     public bool BilinearFilter;
+    public float TextureInset;
     public float Distance = limit;
     public int Face = -1;
 

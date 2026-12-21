@@ -49,31 +49,34 @@ public sealed class WadMeshPicker
             bool bothSides = hit.IncludeBackfaces || face.Texture.DoubleSided;
 
             if (Collision.RayIntersectsTriangle(ray, positions[face.Index0], second, end, bothSides, out float distance, out var weights) &&
-                distance <= hit.Distance && PassesAlphaTest(face, false, weights, hit))
+                distance <= hit.Distance &&
+                (!hit.HideTransparentFaces || PassesAlphaTest(face, false, weights, hit.BilinearFilter, hit.TextureInset)))
             {
                 hit.Consider(index, distance);
             }
 
             if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, end, second, positions[face.Index2], bothSides, out distance, out weights) &&
-                distance <= hit.Distance && PassesAlphaTest(face, true, weights, hit))
+                distance <= hit.Distance &&
+                (!hit.HideTransparentFaces || PassesAlphaTest(face, true, weights, hit.BilinearFilter, hit.TextureInset)))
             {
                 hit.Consider(index, distance);
             }
         }
+    }
 
-        private static bool PassesAlphaTest(in WadPolygon face, bool second, Vector3 weights, in MeshPickHit hit)
-        {
-            if (!hit.HideTransparentFaces || face.Texture.Texture is not { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture)
-                return true;
+    /// <summary>Samples the WAD texture at the hit point using the same triangle split and margin as the draw pass.</summary>
+    public static bool PassesAlphaTest(in WadPolygon face, bool second, Vector3 weights, bool bilinear, float inset)
+    {
+        if (face.Texture.Texture is not { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture)
+            return true;
 
-            Span<Vector2> coords = stackalloc Vector2[4];
-            var corners = face.CopyTextureCoordinates(coords);
-            MathC.InsetTextureCoordinates(corners, 0.5f);
-            var first = second ? corners[3] : corners[0];
-            var last = face.IsTriangle || second ? corners[2] : corners[3];
-            var uv = first * weights.X + corners[1] * weights.Y + last * weights.Z;
-            return texture.Image.SampleAlpha(uv, hit.BilinearFilter) > 0.01f * 255.0f;
-        }
+        Span<Vector2> coords = stackalloc Vector2[4];
+        var corners = face.CopyTextureCoordinates(coords);
+        MathC.InsetTextureCoordinates(corners, inset);
+        var first = second ? corners[3] : corners[0];
+        var last = face.IsTriangle || second ? corners[2] : corners[3];
+        var uv = first * weights.X + corners[1] * weights.Y + last * weights.Z;
+        return texture.Image.SampleAlpha(uv, bilinear) > 0.01f * 255.0f;
     }
 
     private readonly record struct Entry(BoundingBox Bounds, MeshPickIndex<Geometry>? Index);
@@ -84,7 +87,7 @@ public sealed class WadMeshPicker
 
     /// <summary>Tests a normalized world ray and keeps the nearest distance in world units.</summary>
     public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest,
-        bool hideTransparentFaces = false, bool bilinearFilter = false)
+        bool hideTransparentFaces = false, bool bilinearFilter = false, float textureInset = 0.5f)
     {
         if (mesh.Polys.Count == 0 || !ray.TryToLocal(transform, out var local, out float scale))
             return false;
@@ -92,7 +95,8 @@ public sealed class WadMeshPicker
         var hit = new MeshPickHit(nearest * scale, includeBackfaces: true)
         {
             HideTransparentFaces = hideTransparentFaces,
-            BilinearFilter = bilinearFilter
+            BilinearFilter = bilinearFilter,
+            TextureInset = textureInset
         };
         Pick(mesh, local, ref hit);
 

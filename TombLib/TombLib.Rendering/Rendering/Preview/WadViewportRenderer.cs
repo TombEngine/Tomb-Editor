@@ -83,7 +83,7 @@ public sealed class WadViewportRenderer : IDisposable
     /// <summary>Returns the dominant bone under the pointer, or -1 if a closer object blocks the skin.</summary>
     public int PickSkinBone(Ray ray, ref float nearest)
     {
-        return _visibleSkin is null ? -1 : _skinPicker.Pick(_visibleSkin, _palette, ray, ref nearest);
+        return _visibleSkin is null ? -1 : _skinPicker.Pick(_visibleSkin, _palette, Objects, ray, ref nearest);
     }
 
     public OverlayFont LabelFont { get; set; }

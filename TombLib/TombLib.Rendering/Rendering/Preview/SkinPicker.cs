@@ -13,7 +13,7 @@ internal sealed class SkinPicker
     private Vector3[] _positions = [];
     private SkinWeight[] _weights = [];
 
-    public int Pick(WadMesh skin, Matrix4x4[] palette, Ray ray, ref float nearest)
+    public int Pick(WadMesh skin, Matrix4x4[] palette, WadObjectPreviewRenderer renderer, Ray ray, ref float nearest)
     {
         int count = skin.VertexPositions.Count;
 
@@ -49,20 +49,29 @@ internal sealed class SkinPicker
             if (!face.HasValidIndices(count))
                 continue;
 
-            int end = face.IsTriangle ? face.Index2 : face.Index3;
-            TestTriangle(face.Index0, face.Index1, end, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
+            TestTriangle(face, false, renderer, ray, palette.Length, ref nearest, ref selected);
 
             if (!face.IsTriangle)
-                TestTriangle(face.Index3, face.Index1, face.Index2, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
+                TestTriangle(face, true, renderer, ray, palette.Length, ref nearest, ref selected);
         }
 
         return selected;
     }
 
-    private void TestTriangle(int a, int b, int c, bool bothSides, Ray ray, int boneCount, ref float nearest, ref int selected)
+    private void TestTriangle(in WadPolygon face, bool second, WadObjectPreviewRenderer renderer, Ray ray,
+        int boneCount, ref float nearest, ref int selected)
     {
-        if (!Collision.RayIntersectsTriangle(ray, _positions[a], _positions[b], _positions[c], bothSides,
+        int a = second ? face.Index3 : face.Index0;
+        int b = face.Index1;
+        int c = face.IsTriangle || second ? face.Index2 : face.Index3;
+
+        if (!Collision.RayIntersectsTriangle(ray, _positions[a], _positions[b], _positions[c], face.Texture.DoubleSided,
             out float distance, out var barycentric) || distance >= nearest)
+        {
+            return;
+        }
+
+        if (renderer.AlphaTest && !WadMeshPicker.PassesAlphaTest(face, second, barycentric, renderer.Bilinear, renderer.TextureInset))
             return;
 
         Span<float> influences = stackalloc float[WadMoveablePose.MaxBones];

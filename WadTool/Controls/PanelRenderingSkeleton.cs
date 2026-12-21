@@ -15,7 +15,6 @@ using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
-using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 
 namespace WadTool.Controls;
@@ -105,7 +104,6 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     // General state
     private WadToolClass? _tool;
-    private readonly WadMeshPicker _picker = new();
     private readonly Dictionary<WadMeshBoneNode, Matrix4x4> _displayedTransforms = new();
     private WadViewportRenderer? _viewport;
 
@@ -214,7 +212,7 @@ public class PanelRenderingSkeleton : RenderingPanel
         base.OnMouseDown(e);
         _lastMousePosition = e.Location;
 
-        if (e.Button != PointerButtons.Left || _tool is null)
+        if (e.Button != PointerButtons.Left || _tool is null || _viewport is null)
             return;
 
         var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
@@ -231,7 +229,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         foreach (var node in Skeleton)
         {
-            if (node.Mesh is not null && _picker.TryPick(node.Mesh, GetDisplayedTransform(node), ray, ref distance))
+            if (node.Mesh is not null && _viewport.Objects.TryPickMesh(node.Mesh, GetDisplayedTransform(node), ray, ref distance))
                 nearest = node;
         }
 
@@ -288,7 +286,6 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     public void UpdateModel()
     {
-        _picker.Clear();
         _viewport?.Objects.InvalidateAll();
         Invalidate();
     }

@@ -343,6 +343,71 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    public void SkinAndRigidPickingFollowVisibleTexelsAcrossFilterChanges()
+    {
+        var mesh = CreateRedVertexMesh();
+        var face = mesh.Polys[0];
+        face.Texture.TexCoord1 = new Vector2(4, 0);
+        face.Texture.TexCoord2 = new Vector2(2, 4);
+        var image = ImageC.CreateNew(4, 4);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, 255, 255, 255, x < 2 ? (byte)255 : (byte)0);
+        }
+
+        face.Texture.Texture = new WadTexture(image);
+        mesh.Polys[0] = face;
+        var actor = new WadMoveable(new WadMoveableId(1));
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        var pose = new AnimationPose(actor);
+
+        using var device = CreateDevice();
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+
+        void Check(bool skin, bool bilinear, bool alphaTest, bool visible)
+        {
+            viewport.Objects.Bilinear = bilinear;
+            viewport.Objects.AlphaTest = alphaTest;
+            viewport.Begin();
+            var pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                if (skin)
+                {
+                    viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity, false);
+                }
+                else
+                {
+                    viewport.Objects.QueueMesh(mesh, Matrix4x4.Identity);
+                    viewport.Objects.FlushMeshBatch(commands, Matrix4x4.Identity);
+                }
+            });
+
+            const int x = 36;
+            var ray = new Ray(new Vector3((x - 32) / 32.5f, 0, 0), Vector3.UnitZ);
+            float nearest = 1.0f;
+            bool picked = skin
+                ? viewport.PickSkinBone(ray, ref nearest) == 0
+                : viewport.Objects.TryPickMesh(mesh, Matrix4x4.Identity, ray, ref nearest);
+
+            Assert.AreEqual(visible, pixels[(32 * 65 + x) * 4 + 2] != 0);
+            Assert.AreEqual(visible, picked);
+            Assert.AreEqual(visible ? 0.5f : 1.0f, nearest, 0.0001f);
+        }
+
+        foreach (bool skin in new[] { false, true })
+        {
+            Check(skin, false, true, false);
+            Check(skin, true, true, true);
+            Check(skin, false, false, true);
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void SkinAndRigidMeshShareTheSelectedTextureFilter()
     {
         using var device = CreateDevice();
