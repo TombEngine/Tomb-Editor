@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Text;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
@@ -105,7 +106,7 @@ public class TexturePackingGoldenTests
     {
         var text = new StringBuilder();
         List<WadTexture> sprites = Sprites();
-        var allocator = new SpriteAllocator();
+        var allocator = new SpriteAllocator(new ClassicSpritePackingRules());
         var ids = new List<int>();
 
         foreach (WadTexture sprite in sprites)
@@ -137,18 +138,17 @@ public class TexturePackingGoldenTests
         foreach (int padding in s_spritePaddings)
         {
             List<WadTexture> sprites = Sprites();
-            var settings = new LevelSettings { TexturePadding = padding };
-            var allocator = new TombEngineSpriteAllocator(TombEnginePageSize);
+            var allocator = new SpriteAllocator(new TombEngineSpritePackingRules(TombEnginePageSize, padding));
             var ids = new List<int>();
 
             foreach (WadTexture sprite in sprites)
                 ids.Add(allocator.GetOrAllocateTextureID(sprite));
 
-            ids.Add(allocator.GetOrAllocateTextureID(new TombEngineSpriteAllocator.TextureView(sprites[2], new RectangleInt2(8, 8, 40, 40))));
+            ids.Add(allocator.GetOrAllocateTextureID(new SpriteAllocator.TextureView(sprites[2], new RectangleInt2(8, 8, 40, 40))));
             text.AppendLine("== padding " + Invariant.I(padding) + " ==");
             text.AppendLine("ids: " + string.Join(" ", ids.Select(id => Invariant.I(id))));
 
-            List<ImageC> atlases = allocator.PackTextures(settings);
+            List<ImageC> atlases = allocator.PackTextures();
             text.AppendLine("atlases: " + Invariant.I(atlases.Count));
 
             foreach (ImageC atlas in atlases)
@@ -156,7 +156,7 @@ public class TexturePackingGoldenTests
 
             foreach (int id in ids.Where(id => id >= 0).Distinct())
             {
-                TombEngineSpriteAllocator.Result placement = allocator.GetPackInfo(id);
+                SpriteAllocator.Result placement = allocator.GetPackInfo(id);
                 text.AppendLine("  " + Invariant.I(id) + " atlas " + Invariant.I(placement.OutputTextureID) + " at " + Position(placement.Pos));
             }
         }

@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -172,7 +173,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             public int Page { get; set; }
             public int AtlasIndex { get; set; }
             public VectorInt2 AtlasDimensions { get; set; }
-            public int[] Padding { get; set; } = new int[4]; // LTRB
+            public PagePadding Padding { get; set; }
             public Texture Texture { get; private set; }
             public TextureDestination Destination { get; set; }
             public BlendMode BlendMode { get; set; }
@@ -667,8 +668,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 for (int i = 0; i < child.RelCoord.Length; i++)
                 {
-                    var coord = new Vector2(child.RelCoord[i].X + (float)(parent.PositionInPage.X + parent.Padding[0]),
-                                            child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding[1]));
+                    var coord = new Vector2(child.RelCoord[i].X + (float)(parent.PositionInPage.X + parent.Padding.Left),
+                                            child.RelCoord[i].Y + (float)(parent.PositionInPage.Y + parent.Padding.Top));
 
                     // Clamp coordinates that are possibly out of bounds
                     coord.X = (float)MathC.Clamp(coord.X, 0, maxTextureSize);
@@ -1480,70 +1481,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
             if (textures.Count == 0)
                 return 0;
 
-            int currentPage = -1;
-            List<RectPacker> texPackers = new List<RectPacker>();
+            var packer = new PagePacker(new VectorInt2(MaxTileSize, MaxTileSize));
+            int padding = _padding == 0 ? _minimumPadding : _padding;
 
-            for (int i = 0; i < textures.Count; i++)
+            foreach (var texture in textures)
             {
                 // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                int w = (int)(textures[i].Area.Width);
-                int h = (int)(textures[i].Area.Height);
+                var size = new VectorInt2((int)texture.Area.Width, (int)texture.Area.Height);
 
                 // Calculate adaptive padding at all sides
-                int padding = _padding == 0 ? _minimumPadding : _padding;
+                var texturePadding = PagePadding.Fit(size, padding, MaxTileSize);
 
-                int tP = padding;
-                int bP = padding;
-                int lP = padding;
-                int rP = padding;
-
-                int horizontalPaddingSpace = MaxTileSize - w;
-                int verticalPaddingSpace = MaxTileSize - h;
-
-                // If hor/ver padding won't fully fit, get existing space and calculate padding out of it
-                if (verticalPaddingSpace < tP + bP)
-                {
-                    tP = verticalPaddingSpace / 2;
-                    bP = verticalPaddingSpace - tP;
-                }
-                if (horizontalPaddingSpace < padding * 2)
-                {
-                    lP = horizontalPaddingSpace / 2;
-                    rP = horizontalPaddingSpace - lP;
-                }
-
-                w += lP + rP;
-                h += tP + bP;
-
-                // Pack texture
-                int fitPage;
-                VectorInt2? pos;
-
-                for (ushort j = 0; j <= currentPage; ++j)
-                {
-                    pos = texPackers[j].TryAdd(new VectorInt2(w, h));
-                    if (pos.HasValue)
-                    {
-                        fitPage = j;
-                        goto PackNextUsedTexture;
-                    }
-                }
-
-                currentPage++;
-                fitPage = currentPage;
-                texPackers.Add(new RectPackerTree(new VectorInt2(MaxTileSize, MaxTileSize)));
-                pos = texPackers.Last().TryAdd(new VectorInt2(w, h));
-
-            PackNextUsedTexture:
-                textures[i].Padding[0] = lP;
-                textures[i].Padding[1] = tP;
-                textures[i].Padding[2] = rP;
-                textures[i].Padding[3] = bP;
-                textures[i].Page = fitPage;
-                textures[i].PositionInPage = pos.Value;
+                (texture.Page, texture.PositionInPage) = packer.Add(texturePadding.Around(size));
+                texture.Padding = texturePadding;
             }
 
-            return (currentPage + 1);
+            return packer.PageCount;
         }
 
         private VectorInt2 PlaceAnimatedTexturesInMap(ref List<ParentTextureArea> textures, bool uvrotate)
@@ -1553,76 +1506,32 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 return VectorInt2.Zero;
             }
 
-            bool done;
-            int atlasWidth = uvrotate ? (int)textures[0].Area.Width : 256;
-            int atlasHeight = uvrotate ? (int)textures[0].Area.Height : 256;
+            // UVRotate textures are unpadded, and their atlas starts at the size of the first one
+            int padding = uvrotate ? 0 : (_padding == 0 ? _minimumPadding : _padding);
+            var startSize = uvrotate ? new VectorInt2((int)textures[0].Area.Width, (int)textures[0].Area.Height) : new VectorInt2(256, 256);
 
-            do
+            var paddings = new PagePadding[textures.Count];
+            var paddedSizes = new VectorInt2[textures.Count];
+
+            for (int i = 0; i < textures.Count; i++)
             {
-                RectPacker texPacker = new RectPackerTree(new VectorInt2(atlasWidth, atlasHeight));
+                // Get the size of the quad surrounding texture area, typically should be the texture area itself
+                var size = new VectorInt2((int)textures[i].Area.Width, (int)textures[i].Area.Height);
 
-                done = true;
+                paddings[i] = PagePadding.Fit(size, padding, MaxTileSize);
+                paddedSizes[i] = paddings[i].Around(size);
+            }
 
-                for (int i = 0; i < textures.Count; i++)
-                {
-                    // Get the size of the quad surrounding texture area, typically should be the texture area itself
-                    int w = (int)(textures[i].Area.Width);
-                    int h = (int)(textures[i].Area.Height);
+            (VectorInt2 atlasSize, VectorInt2[] positions) = GrowingAtlas.Pack(paddedSizes, startSize, 256);
 
-                    // Calculate adaptive padding at all sides
-                    int padding = 0;
-                    if (!uvrotate)
-                    {
-                        padding = _padding == 0 ? _minimumPadding : _padding;
-                    }
+            for (int i = 0; i < textures.Count; i++)
+            {
+                textures[i].Padding = paddings[i];
+                textures[i].Page = 0;
+                textures[i].PositionInPage = positions[i];
+            }
 
-                    int tP = padding;
-                    int bP = padding;
-                    int lP = padding;
-                    int rP = padding;
-
-                    int horizontalPaddingSpace = MaxTileSize - w;
-                    int verticalPaddingSpace = MaxTileSize - h;
-
-                    // If hor/ver padding won't fully fit, get existing space and calculate padding out of it
-                    if (verticalPaddingSpace < tP + bP)
-                    {
-                        tP = verticalPaddingSpace / 2;
-                        bP = verticalPaddingSpace - tP;
-                    }
-
-                    if (horizontalPaddingSpace < padding * 2)
-                    {
-                        lP = horizontalPaddingSpace / 2;
-                        rP = horizontalPaddingSpace - lP;
-                    }
-
-                    w += lP + rP;
-                    h += tP + bP;
-
-                    // Pack texture
-                    VectorInt2? pos = texPacker.TryAdd(new VectorInt2(w, h));
-                    if (pos.HasValue)
-                    {
-                        textures[i].Padding[0] = lP;
-                        textures[i].Padding[1] = tP;
-                        textures[i].Padding[2] = rP;
-                        textures[i].Padding[3] = bP;
-                        textures[i].Page = 0;
-                        textures[i].PositionInPage = pos.Value;
-                    }
-                    else
-                    {
-                        done = false;
-                        atlasWidth += 256;
-                        atlasHeight += 256;
-                        break;
-                    }
-                }
-            } while (!done);
-
-
-            return new VectorInt2(atlasWidth, atlasHeight);
+            return atlasSize;
         }
 
         private class SidecarLoadingCacheEntry
@@ -1686,12 +1595,12 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 var image = atlasList[p.Page];
 
-                var destX = p.PositionInPage.X + p.Padding[0];
-                var destY = p.PositionInPage.Y + p.Padding[1];
+                var destX = p.PositionInPage.X + p.Padding.Left;
+                var destY = p.PositionInPage.Y + p.Padding.Top;
 
                 // Always copy color data
                 image.ColorMap.CopyFrom(destX, destY, p.Texture.Image, x, y, width, height);
-                AddPadding(p, p.Texture.Image, image.ColorMap, 0, actualPadding);
+                AddPadding(p, p.Texture.Image, image.ColorMap, actualPadding);
 
                 // Try sidecar loading
                 if (!sidecarLoadingCache.ContainsKey(p.Texture))
@@ -1867,7 +1776,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add padding for normal map
                 if (image.NormalMap is not null)
-                    AddPadding(p, image.NormalMap.Value, image.NormalMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.NormalMap.Value, image.NormalMap.Value, actualPadding, destX, destY);
 
                 // Ambient occlusion map
                 if (currentCacheEntry.AmbientOcclusionMap is not null)
@@ -1911,14 +1820,14 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 // Add padding here for AmbientOcclusionRoughnessSpecularMap because we have packed three textures in RGB channels
                 if (image.ORSHMap is not null)
-                    AddPadding(p, image.ORSHMap.Value, image.ORSHMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.ORSHMap.Value, image.ORSHMap.Value, actualPadding, destX, destY);
 
                 // Emissive map
                 if (currentCacheEntry.EmissiveMap is not null)
                 {
                     EnsureMap(ref image.EmissiveMap, new ColorC(0, 0, 0, 255));
                     image.EmissiveMap.Value.CopyFrom(destX, destY, currentCacheEntry.EmissiveMap.Value, x, y, width, height);
-                    AddPadding(p, image.EmissiveMap.Value, image.EmissiveMap.Value, 0, actualPadding, destX, destY);
+                    AddPadding(p, image.EmissiveMap.Value, image.EmissiveMap.Value, actualPadding, destX, destY);
                 }
             }
 
@@ -1933,59 +1842,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         // Expands edge pixels to create padding which prevents border bleeding problems.
 
-        private void AddPadding(ParentTextureArea texture, ImageC from, ImageC to, int pageOffset, int padding, int? customX = null, int? customY = null)
+        private static void AddPadding(ParentTextureArea texture, ImageC from, ImageC to, int padding, int? customX = null, int? customY = null)
         {
-            var p = texture;
-            var x = customX.HasValue ? customX.Value : (int)p.Area.Start.X;
-            var y = customY.HasValue ? customY.Value : (int)p.Area.Start.Y;
-            var width = (int)p.Area.Width;
-            var height = (int)p.Area.Height;
-            var dataOffset = 0;
-
-            // Add actual padding (ported code from OT bordered_texture_atlas.cpp)
-
-            var topLeft = from.GetPixel(x, y);
-            var topRight = from.GetPixel(x + width - 1, y);
-            var bottomLeft = from.GetPixel(x, y + height - 1);
-            var bottomRight = from.GetPixel(x + width - 1, y + height - 1);
-
-            for (int xP = 0; xP < padding; xP++)
-            {
-                // copy left line
-                if (xP < p.Padding[0])
-                    to.CopyFrom(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + p.Padding[1], from,
-                               x, y, 1, height);
-
-                // copy right line
-                if (xP < p.Padding[2])
-                    to.CopyFrom(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + p.Padding[1], from,
-                               x + width - 1, y, 1, height);
-
-                for (int yP = 0; yP < padding; yP++)
-                {
-                    // copy top line
-                    if (yP < p.Padding[1])
-                        to.CopyFrom(p.PositionInPage.X + p.Padding[0], dataOffset + p.PositionInPage.Y + yP, from,
-                                   x, y, width, 1);
-                    // copy bottom line
-                    if (yP < p.Padding[3])
-                        to.CopyFrom(p.PositionInPage.X + p.Padding[0], dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], from,
-                                   x, y + height - 1, width, 1);
-
-                    // expand top-left pixel
-                    if (xP < p.Padding[0] && yP < p.Padding[1])
-                        to.SetPixel(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + yP, topLeft);
-                    // expand top-right pixel
-                    if (xP < p.Padding[2] && yP < p.Padding[1])
-                        to.SetPixel(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + yP, topRight);
-                    // expand bottom-left pixel
-                    if (xP < p.Padding[0] && yP < p.Padding[3])
-                        to.SetPixel(p.PositionInPage.X + xP, dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], bottomLeft);
-                    // expand bottom-right pixel
-                    if (xP < p.Padding[2] && yP < p.Padding[3])
-                        to.SetPixel(p.PositionInPage.X + xP + width + p.Padding[0], dataOffset + p.PositionInPage.Y + yP + height + p.Padding[1], bottomRight);
-                }
-            }
+            EdgePadding.Extend(from, customX ?? (int)texture.Area.Start.X, customY ?? (int)texture.Area.Start.Y, (int)texture.Area.Width, (int)texture.Area.Height,
+                to, texture.PositionInPage, texture.Padding, padding);
         }
 
         // Groups all textures by their attributes, cleans them up and builds actual texture data.

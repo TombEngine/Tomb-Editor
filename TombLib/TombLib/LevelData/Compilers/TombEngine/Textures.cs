@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using TombLib.IO;
+using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -174,14 +176,14 @@ namespace TombLib.LevelData.Compilers.TombEngine
             var spriteSequences = _level.Settings.WadGetAllSpriteSequences();
 
             // Add all sprites to the texture packer
-            var spriteAllocator = new TombEngineSpriteAllocator(_limits[Limit.TexPageSize]);
+            var spriteAllocator = new SpriteAllocator(new TombEngineSpritePackingRules(_limits[Limit.TexPageSize], _level.Settings.TexturePadding));
             var spriteTextureIDs = new Dictionary<Hash, int>();
             foreach (var sprite in spriteSequences.Values.SelectMany(sequence => sequence.Sprites))
                 if (!spriteTextureIDs.ContainsKey(sprite.Texture.Hash))
                     spriteTextureIDs.Add(sprite.Texture.Hash, spriteAllocator.GetOrAllocateTextureID(sprite.Texture));
 
             // Pack textures
-            _spritesTexturesPages = spriteAllocator.PackTextures(_level.Settings);
+            _spritesTexturesPages = spriteAllocator.PackTextures();
 
             // Now build data structures
             var tempSequences = new List<tr_sprite_sequence>();

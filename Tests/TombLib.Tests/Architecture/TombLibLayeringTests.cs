@@ -28,6 +28,9 @@ public class TombLibLayeringTests
         new("LevelData/Compilers/Collision/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The floor and ceiling shapes that both compilers read from the level model: no renderer, image or drawing types, and no logging; the "
             + "encoders report what they cannot write."),
+        new("LevelData/Compilers/TexturePacking/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "The texture and sprite packing that both compilers share works on pictures in memory: no renderer or drawing types, and no logging; the "
+            + "texture managers report what they cannot pack."),
     ];
 
     private static TombLibSourceScan Scan

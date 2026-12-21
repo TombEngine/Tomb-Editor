@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Utils.ImageQuantizer;
@@ -134,7 +135,7 @@ namespace TombLib.LevelData.Compilers
             var spriteSequences = _level.Settings.WadGetAllSpriteSequences();
 
             // Add all sprites to the texture packer
-            var spriteAllocator = new Util.SpriteAllocator();
+            var spriteAllocator = new Util.SpriteAllocator(new ClassicSpritePackingRules());
             var spriteTextureIDs = new Dictionary<Hash, int>();
             foreach (var sprite in spriteSequences.Values.SelectMany(sequence => sequence.Sprites))
                 if (!spriteTextureIDs.ContainsKey(sprite.Texture.Hash))
