@@ -666,7 +666,7 @@ public class PanelRenderingMesh : RenderingPanel
     {
         _actionStarted = false;
         _lastPickedVertex = -1;
-        _gizmo?.ResetInteraction();
+        CancelGizmoDrag(_gizmo);
     }
 
     protected override void OnMouseUp(PointerEventArgs e)

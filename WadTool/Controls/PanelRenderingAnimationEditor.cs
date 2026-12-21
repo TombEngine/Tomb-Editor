@@ -419,13 +419,8 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
     private void ResetGizmoInteraction()
     {
-        if (_dragFrame is not null)
-        {
-            _dragFrame = null;
-            CancelPointer();
-        }
-
-        _gizmo?.ResetInteraction();
+        _dragFrame = null;
+        CancelGizmoDrag(_gizmo);
     }
 
     private void EndGizmoDrag()

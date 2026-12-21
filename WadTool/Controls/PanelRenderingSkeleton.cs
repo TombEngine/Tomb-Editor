@@ -270,7 +270,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     private void ResetGizmoInteraction()
     {
-        _gizmo?.ResetInteraction();
+        CancelGizmoDrag(_gizmo);
         Invalidate();
     }
 
