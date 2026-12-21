@@ -2,16 +2,26 @@ name: Vulkan renderer tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
 
 permissions:
   contents: read
 
 jobs:
   renderer:
+    # The test-renderer label opts the pull request into native GPU tests on subsequent pushes.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'test-renderer') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'test-renderer'))
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-15]
+    concurrency:
+      group: renderer-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
