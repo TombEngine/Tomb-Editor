@@ -16,10 +16,10 @@
       <HintPath>..\..\Libs\bzPSD.dll</HintPath>
     </Reference>
   </ItemGroup>
-  <!-- The level compilers in TombLib draw the pathfinding preview on the text grid of the level views (TextGrid) and quantize textures with the alpha conversion of
+  <!-- The level compilers in TombLib.Compilers draw the pathfinding preview on the text grid of the level views (TextGrid) and quantize textures with the alpha conversion of
        the quantizer (QuantizationHelper.ConvertAlpha), both internal to this library. -->
   <ItemGroup>
-    <InternalsVisibleTo Include="TombLib" />
+    <InternalsVisibleTo Include="TombLib.Compilers" />
     <InternalsVisibleTo Include="TombLib.Data.Tests" />
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
