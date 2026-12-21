@@ -48,7 +48,6 @@ namespace TombLib.Graphics
     public abstract class BaseGizmo
     {
         private const float _scaleSpeed = 0.0004f;
-        private static readonly float _arrowHeadOffsetMultiplier = 1.13f;
 
         private GizmoMode _mode;
         private Vector3 _scaleBase;
@@ -92,7 +91,7 @@ namespace TombLib.Graphics
 
             // Init movement variables
             bool upside = Orientation == GizmoOrientation.UpsideDown;
-            var arrowShift = (upside ? -Size : Size) * _arrowHeadOffsetMultiplier;
+            var arrowShift = (upside ? -Size : Size) * GizmoArrow.ShaftFactor;
 
             // Flip sizing dimensions if object is rotateable on Y axis
             bool flippedScale = false;
@@ -278,14 +277,14 @@ namespace TombLib.Graphics
             // Init movement variables
             var pickPos = Vector3.Zero;
             var upsideSize = Orientation == GizmoOrientation.UpsideDown ? -Size : Size;
-            var arrowShift = upsideSize * _arrowHeadOffsetMultiplier;
             var scaleShift = upsideSize  / 2.0f;
 
             // Check for translation
             if (SupportTranslateX)
             {
-                BoundingSphere sphereX = new BoundingSphere(Position + Vector3.UnitX * arrowShift, TranslationConeSize / 1.5f);
-                if (Collision.RayIntersectsSphere(ray, sphereX, out pickPos))
+                var arrow = new GizmoArrow(Position, Vector3.UnitX, upsideSize, TranslationConeSize);
+
+                if (arrow.TryPick(ray, out pickPos))
                 {
                     CalculateInitialPosition(pickPos);
                     return new PickingResultGizmo(GizmoMode.TranslateX);
@@ -293,8 +292,9 @@ namespace TombLib.Graphics
             }
             if (SupportTranslateY)
             {
-                BoundingSphere sphereY = new BoundingSphere(Position + Vector3.UnitY * arrowShift, TranslationConeSize / 1.5f);
-                if (Collision.RayIntersectsSphere(ray, sphereY, out pickPos))
+                var arrow = new GizmoArrow(Position, Vector3.UnitY, upsideSize, TranslationConeSize);
+
+                if (arrow.TryPick(ray, out pickPos))
                 {
                     CalculateInitialPosition(pickPos);
                     return new PickingResultGizmo(GizmoMode.TranslateY);
@@ -302,8 +302,9 @@ namespace TombLib.Graphics
             }
             if (SupportTranslateZ)
             {
-                BoundingSphere sphereZ = new BoundingSphere(Position - Vector3.UnitZ * arrowShift, TranslationConeSize / 1.5f);
-                if (Collision.RayIntersectsSphere(ray, sphereZ, out pickPos))
+                var arrow = new GizmoArrow(Position, -Vector3.UnitZ, upsideSize, TranslationConeSize);
+
+                if (arrow.TryPick(ray, out pickPos))
                 {
                     CalculateInitialPosition(pickPos);
                     return new PickingResultGizmo(GizmoMode.TranslateZ);

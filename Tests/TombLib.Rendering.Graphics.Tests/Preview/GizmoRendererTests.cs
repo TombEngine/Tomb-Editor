@@ -14,6 +14,32 @@ namespace TombLib.Rendering.Graphics.Tests.Preview;
 public sealed class GizmoRendererTests
 {
     [TestMethod]
+    [DataRow(GizmoOrientation.Normal, 1)]
+    [DataRow(GizmoOrientation.UpsideDown, -1)]
+    public void ShortVerticalHandleCanBeGrabbedAtTheVisibleConeBase(GizmoOrientation orientation, int sign)
+    {
+        using var device = CreateDevice();
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo { Vertical = true, Direction = orientation };
+        var projection = Matrix4x4.CreateScale(0.001f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+        int row = 200 - sign * 138;
+        Assert.AreEqual(0xFF00FF00u, BitConverter.ToUInt32(pixels, (row * 401 + 212) * 4));
+
+        Ray PointAt(float x) => new(new Vector3(x, sign * 690, -1000), Vector3.UnitZ);
+
+        Assert.IsNull(gizmo.DoPicking(PointAt(130)));
+        var hit = gizmo.DoPicking(PointAt(60));
+        Assert.IsNotNull(hit);
+        gizmo.ActivateGizmo(hit);
+        Assert.AreEqual(GizmoMode.TranslateY, gizmo.GetPublicState().ActiveMode);
+        gizmo.MouseMoved(projection, PointAt(60));
+        Assert.AreEqual(0.0f, gizmo.Location.Y, 0.001f);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void HandlesUseConfiguredDiametersAndExtendPastTheTranslationGrabPoint()
     {
         using var device = CreateDevice();
@@ -212,6 +238,8 @@ public sealed class GizmoRendererTests
     private sealed class AxisGizmo : BaseGizmo
     {
         public Vector3 Location { get; private set; }
+        public bool Vertical { get; init; }
+        public GizmoOrientation Direction { get; init; }
         public bool EnableYaw { get; init; }
         public float Tilt { get; init; }
         public float Roll { get; private set; }
@@ -222,14 +250,14 @@ public sealed class GizmoRendererTests
         protected override float RotationX => Tilt;
         protected override float RotationY => 0.0f;
         protected override float RotationZ => Roll;
-        protected override float Size => 128.0f;
+        protected override float Size => Vertical ? 768.0f : 128.0f;
         protected override float CenterCubeSize => 8.0f;
-        protected override float TranslationConeSize => 20.0f;
+        protected override float TranslationConeSize => Vertical ? 220.0f : 20.0f;
         protected override float ScaleCubeSize => 8.0f;
         protected override float LineThickness => 4.0f;
-        protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
+        protected override GizmoOrientation Orientation => Direction;
         protected override bool SupportTranslateX => true;
-        protected override bool SupportTranslateY => false;
+        protected override bool SupportTranslateY => Vertical;
         protected override bool SupportTranslateZ => false;
         protected override bool SupportScale => true;
         protected override bool SupportRotationX => true;

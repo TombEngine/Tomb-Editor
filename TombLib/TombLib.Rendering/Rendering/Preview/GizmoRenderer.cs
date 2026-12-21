@@ -35,7 +35,6 @@ public sealed class GizmoRenderer : IDisposable
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
 
     private const int AxisSegments   = 8;   // tube around translate arrow / scale cylinder
-    private const int ConeSegments   = 16;  // translate cone
     private const int RingMajor      = 48;  // segments along the rotation torus loop
     private const int RingMinor      = 8;   // segments around the torus tube
     private const int PieSegments    = 64;  // rotation pie helper
@@ -192,7 +191,6 @@ public sealed class GizmoRenderer : IDisposable
     private static void BuildGeometry(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
     {
         float size = s.Orientation == GizmoOrientation.UpsideDown ? -s.Size : s.Size;
-        float shaftLength = size * 1.13f;
         float axisR = s.LineThickness * 0.5f;
         float scaleAxis = size * 0.5f;
         float scaleR = axisR * 1.1f;
@@ -250,14 +248,14 @@ public sealed class GizmoRenderer : IDisposable
 
         // --- Translate arrows ---------------------------------------------
         if (s.SupportTranslateX)
-            EmitAxisAndCone(s.Position, Vector3.UnitX, shaftLength, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, Vector3.UnitX, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateX, s, Cx, CxHi), v, ref n);
         if (s.SupportTranslateY)
-            EmitAxisAndCone(s.Position, Vector3.UnitY, shaftLength, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, Vector3.UnitY, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateY, s, Cy, CyHi), v, ref n);
         if (s.SupportTranslateZ)
             // TR Z axis points -Z in pick math (Position - UnitZ * arrowShift).
-            EmitAxisAndCone(s.Position, -Vector3.UnitZ, shaftLength, axisR, s.TranslationConeSize,
+            EmitAxisAndCone(s.Position, -Vector3.UnitZ, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateZ, s, Cz, CzHi), v, ref n);
 
         // --- Rotation pie helper (only while a rotate handle is dragged) --
@@ -290,22 +288,25 @@ public sealed class GizmoRenderer : IDisposable
     // Translate arrow: cylinder shaft + cone cap.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitAxisAndCone(Vector3 origin, Vector3 dir,
-                                         float shaftLength, float axisRadius, float coneDiameter,
+                                         float size, float axisRadius, float coneDiameter,
                                          uint color,
                                          Span<GizmoVertex> v, ref int n)
     {
-        // Orthonormal basis (dir, u, w) via Gram-Schmidt.
-        Vector3 reference = Math.Abs(dir.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY;
-        Vector3 u = Vector3.Normalize(Vector3.Cross(reference, dir));
-        Vector3 w = Vector3.Cross(dir, u);
+        var arrow = new GizmoArrow(origin, dir, size, coneDiameter);
+        EmitTube(origin, arrow.ShaftEnd, arrow.Right, arrow.Up, axisRadius, AxisSegments, color, v, ref n);
+        var previous = arrow.RimPoint(0);
 
-        Vector3 shaftEnd = origin + dir * shaftLength;
-        EmitTube(origin, shaftEnd, u, w, axisRadius, AxisSegments, color, v, ref n);
-
-        // The grab sphere is centered on the shaft end, inside the arrowhead.
-        Vector3 apex = origin + dir * (shaftLength * 1.1f);
-        Vector3 coneBase = apex - dir * MathF.CopySign(1.3f * coneDiameter, shaftLength);
-        EmitCone(coneBase, apex, u, w, coneDiameter * 0.5f, ConeSegments, color, v, ref n);
+        for (int i = 1; i <= GizmoArrow.Segments; i++)
+        {
+            var next = arrow.RimPoint(i);
+            Push(previous, color, v, ref n);
+            Push(next, color, v, ref n);
+            Push(arrow.Apex, color, v, ref n);
+            Push(arrow.BaseCenter, color, v, ref n);
+            Push(next, color, v, ref n);
+            Push(previous, color, v, ref n);
+            previous = next;
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -326,28 +327,6 @@ public sealed class GizmoRenderer : IDisposable
             Push(b + off0, color, v, ref n);
             Push(a + off1, color, v, ref n);
             Push(b + off1, color, v, ref n);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitCone(Vector3 baseCentre, Vector3 apex,
-                                  Vector3 u, Vector3 w, float radius, int segments,
-                                  uint color, Span<GizmoVertex> v, ref int n)
-    {
-        for (int i = 0; i < segments; i++)
-        {
-            float a0 = (float)(i       * (Math.PI * 2.0) / segments);
-            float a1 = (float)((i + 1) * (Math.PI * 2.0) / segments);
-            Vector3 off0 = (u * (float)Math.Cos(a0) + w * (float)Math.Sin(a0)) * radius;
-            Vector3 off1 = (u * (float)Math.Cos(a1) + w * (float)Math.Sin(a1)) * radius;
-
-            Push(baseCentre + off0, color, v, ref n);
-            Push(baseCentre + off1, color, v, ref n);
-            Push(apex,                 color, v, ref n);
-
-            Push(baseCentre,           color, v, ref n);
-            Push(baseCentre + off1,    color, v, ref n);
-            Push(baseCentre + off0,    color, v, ref n);
         }
     }
 
