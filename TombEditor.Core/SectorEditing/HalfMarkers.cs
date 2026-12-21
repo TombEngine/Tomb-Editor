@@ -36,6 +36,12 @@ public readonly record struct HalfMarker(int X, int Z, SectorVerticalPart Surfac
 public static class HalfMarkers
 {
     /// <summary>
+    /// How far the 3D view draws a marker in from its corner, along both sides of the sector toward its middle, as a part of the sector's side, so that the markers of neighbouring
+    /// sectors do not meet.
+    /// </summary>
+    public const float Inset = 1.0f / 8.0f;
+
+    /// <summary>
     /// Lists the points that the raise keys and the keys for the other diagonal half move, for each split floor and ceiling of the selection; a selected half lists those of its
     /// surface only. The open floor of a diagonal wall is its step half; the solid half has no surface to show, so it lists nothing.
     /// </summary>
