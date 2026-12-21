@@ -39,6 +39,10 @@ public sealed class WadObjectPrompts : IWadObjectPrompts
         => UserDialogs.Show(_slot.Owner, question, "Occupied slot", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
     /// <inheritdoc />
+    public void TellSlotUnavailable(string message)
+        => UserDialogs.Show(_slot.Owner, message, "Slot taken", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    /// <inheritdoc />
     public bool AskReplaceIncompatibleLara()
         => UserDialogs.Show(
             _slot.Owner,

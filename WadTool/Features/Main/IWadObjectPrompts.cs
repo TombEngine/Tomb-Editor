@@ -29,6 +29,12 @@ public interface IWadObjectPrompts
     /// <returns><see cref="MessageBoxOutcome.Yes"/> to replace, <see cref="MessageBoxOutcome.No"/> to choose another slot and <see cref="MessageBoxOutcome.Cancel"/> to stop.</returns>
     MessageBoxOutcome AskReplaceOccupiedSlot(string question);
 
+    /// <summary>
+    /// Tells the user why a copy cannot use a slot: the slot window gave a slot that an earlier object of the same copy took, or an object has no allowed slot left.
+    /// </summary>
+    /// <param name="message">The text, which names the slot or the object.</param>
+    void TellSlotUnavailable(string message);
+
     /// <summary>Asks whether the character object of a legacy wad, which the newer engine cannot use, should be replaced by the one of the reference wad when it is copied.</summary>
     /// <returns><see langword="true"/> to replace it.</returns>
     bool AskReplaceIncompatibleLara();

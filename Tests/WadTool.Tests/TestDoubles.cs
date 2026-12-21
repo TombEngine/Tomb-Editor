@@ -56,6 +56,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
 
     public List<string> Requests { get; } = [];
 
+    /// <summary>Gets the texts that the user was told about a slot of a copy, in order.</summary>
+    public List<string> Told { get; } = [];
+
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
 
     public IWindowOwner Owner { get; } = new NoOwner();
@@ -117,6 +120,12 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
         Count(nameof(AskReplaceOccupiedSlot));
 
         return ReplaceAnswers.Count == 0 ? MessageBoxOutcome.Cancel : ReplaceAnswers.Dequeue();
+    }
+
+    public void TellSlotUnavailable(string message)
+    {
+        Count(nameof(TellSlotUnavailable));
+        Told.Add(message);
     }
 
     public bool AskReplaceIncompatibleLara()

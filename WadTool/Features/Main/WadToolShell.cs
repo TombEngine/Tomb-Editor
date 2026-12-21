@@ -392,7 +392,11 @@ public sealed class WadToolShell : IDisposable
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
     public void CopyFromSource(bool otherSlot)
     {
-        var result = CopyObjects(_selection.GetSelectedObjects(WadArea.Source), otherSlot);
+        var result = CopyObjects(_selection.GetSelectedObjects(WadArea.Source), otherSlot, out bool failed);
+
+        // The popup of the main window shows the last message, so the error that stopped the copy is the one that stays.
+        if (failed)
+            return;
 
         if (result is null)
         {
@@ -410,24 +414,48 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>
     /// Copies objects of the source into the destination wad: asks every question of the copy first (the slots, an occupied slot, the character object of an older game), then copies
-    /// as one step of the history of the destination and tells the user.
+    /// as one step of the history of the destination and tells the user. A copy that the answers make impossible (a slot typed into the slot window that the object cannot take) is
+    /// reported as an error and changes nothing.
     /// </summary>
     /// <param name="ids">The objects of the source.</param>
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
-    /// <returns>The slots that the objects were copied to, in their order, or <see langword="null"/> when nothing was copied (no wads, no objects, or the user canceled).</returns>
+    /// <returns>
+    /// The slots that the objects were copied to, in their order, or <see langword="null"/> when nothing was copied (no wads, no objects, the user canceled, or the copy was not
+    /// possible).
+    /// </returns>
     public IReadOnlyList<IWadObjectId>? CopyObjects(IReadOnlyList<IWadObjectId> ids, bool otherSlot)
+        => CopyObjects(ids, otherSlot, out _);
+
+    // The copy of CopyObjects; failed tells that the copy stopped on an error that the user was told about.
+    private IReadOnlyList<IWadObjectId>? CopyObjects(IReadOnlyList<IWadObjectId> ids, bool otherSlot, out bool failed)
     {
+        failed = false;
+
         if (_workspace.Destination?.Wad is not { } destination || _workspace.Source?.Wad is not { } source || ids.Count == 0)
         {
             _notifications.Notify("You must have two wads loaded and at least one source object selected.", PopupType.Error);
+            failed = true;
             return null;
         }
 
         if (CopyQuestions.AskSlots(source, destination, ids, otherSlot, _objectPrompts) is not { } requests)
             return null;
 
-        // Every slot that is taken now is one that the user chose to replace.
-        var plan = _content.PlanCopy(WadArea.Source, requests, replace: true, useReferenceLara: false);
+        CopyPlan plan;
+
+        try
+        {
+            // Every slot that is taken now is one that the user chose to replace.
+            plan = _content.PlanCopy(WadArea.Source, requests, replace: true, useReferenceLara: false);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            s_logger.Warn(exception, "The copy of objects was not possible.");
+            _notifications.Notify("Nothing was copied. " + exception.Message, PopupType.Error);
+            failed = true;
+            return null;
+        }
+
         bool useReferenceLara = CopyQuestions.AskUseReferenceLara(plan, _objectPrompts);
 
         _content.RunCopy(WadArea.Source, plan, useReferenceLara);

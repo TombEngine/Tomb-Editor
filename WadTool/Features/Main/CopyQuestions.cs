@@ -23,13 +23,14 @@ internal static class CopyQuestions
     /// <param name="alwaysChooseId"><see langword="true"/> to ask for the slot of every object, <see langword="false"/> to ask only where a slot is taken or not certain.</param>
     /// <param name="prompts">The prompts that ask.</param>
     /// <returns>
-    /// One request per object, each with its own slot, or <see langword="null"/> when the user canceled. A slot that is taken in the destination is one that the user chose to replace;
-    /// no two requests share a slot.
+    /// One request per object that is copied, each with its own slot, or <see langword="null"/> when the user canceled. A slot that is taken in the destination is one that the user
+    /// chose to replace; no two requests share a slot.
     /// </returns>
     /// <remarks>
     /// A moveable of an older game that goes into a wad of the newer engine takes its first compatible slot there; when it has several, the user chooses among them. An object whose
     /// slot is taken in the destination asks whether to replace it (Yes), to choose another slot (No) or to stop (Cancel). An object whose slot an earlier object of the copy takes
-    /// cannot replace that object, so it asks for another slot right away.
+    /// cannot replace that object, so it asks for another slot right away. When the slot window gives a slot that an earlier object of the copy took, the user is told so and the
+    /// window opens again. A moveable whose compatible slots the earlier objects of the copy took all has no slot to go to: the user is told so and that object is left out.
     /// </remarks>
     public static IReadOnlyList<CopyRequest>? AskSlots(Wad2 source, Wad2 destination, IReadOnlyList<IWadObjectId> ids, bool alwaysChooseId, IWadObjectPrompts prompts)
     {
@@ -85,17 +86,30 @@ internal static class CopyQuestions
                 if (answer == MessageBoxOutcome.No)
                 {
                     IEnumerable<uint>? allowedSlots = newIds[i] is WadMoveableId && allowedMoveableSlots.TryGetValue(i, out filteredSlots) ? filteredSlots : null;
+
+                    // The slot window hides the slots of the earlier objects of the copy, so it would offer nothing to an object whose allowed slots they took all.
+                    if (allowedSlots is not null && allowedSlots.All(slot => IsTakenByCopy(new WadMoveableId(slot))))
+                    {
+                        prompts.TellSlotUnavailable("Every slot that " + ids[i].ToString(source.GameVersion) + " can take in the destination wad is taken by another object of this copy, " +
+                                                    "so it is not copied.");
+                        continue;
+                    }
+
                     IWadObjectId? chosenId;
 
-                    // The slot window hides the slots of the earlier objects of the copy; it is asked again when it still gives one of them, as it does when it has no free slot to offer.
-                    do
+                    // The slot window is asked again when it still gives a slot of an earlier object of the copy, as it does when a slot is typed in or it has no free slot to offer.
+                    while (true)
                     {
                         chosenId = prompts.PickSlot(destination, newIds[i], SlotsOfKind(requests, newIds[i]), allowedSlots);
 
                         if (chosenId is null)
                             return null;
+
+                        if (!IsTakenByCopy(chosenId))
+                            break;
+
+                        prompts.TellSlotUnavailable("The slot " + chosenId.ToString(destination.GameVersion) + " is taken by another object of this copy. Choose another slot.");
                     }
-                    while (IsTakenByCopy(chosenId));
 
                     if (IsTaken(chosenId))
                         pendingRemovals.Add(chosenId);

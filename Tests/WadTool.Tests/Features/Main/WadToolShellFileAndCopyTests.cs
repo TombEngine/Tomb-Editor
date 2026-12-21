@@ -10,6 +10,7 @@ using System.Linq;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.History;
@@ -20,7 +21,7 @@ namespace WadTool.Tests.Features.Main;
 
 /// <summary>
 /// The files and the copy of the main window over the services that do the work: a destination that is opened, made new or started with is marked as the window shows it, and a
-/// copy asks every question before the destination changes and is then one step of its history.
+/// copy asks every question before the destination changes and is then one step of its history, or an error that changes nothing when the answers make it impossible.
 /// </summary>
 [TestClass]
 public sealed class WadToolShellFileAndCopyTests
@@ -182,14 +183,82 @@ public sealed class WadToolShellFileAndCopyTests
 
         CollectionAssert.AreEqual(new IWadObjectId[] { free, other }, copied!.ToArray());
         CollectionAssert.AreEqual(
-            new[] { nameof(IWadObjectPrompts.AskReplaceOccupiedSlot), nameof(IWadObjectPrompts.PickSlot), nameof(IWadObjectPrompts.PickSlot), nameof(IWadObjectPrompts.PickSlot) },
+            new[]
+            {
+                nameof(IWadObjectPrompts.AskReplaceOccupiedSlot),
+                nameof(IWadObjectPrompts.PickSlot),
+                nameof(IWadObjectPrompts.PickSlot),
+                nameof(IWadObjectPrompts.TellSlotUnavailable),
+                nameof(IWadObjectPrompts.PickSlot)
+            },
             dialogs.Requests,
-            "A slot that the copy took already cannot be replaced, so the second object goes to the slot window without the question.");
+            "A slot that the copy took already cannot be replaced, so the second object goes to the slot window without the question, and is told why the window opens again.");
         CollectionAssert.AreEqual(new[] { free.TypeId }, dialogs.HiddenSlots[1].ToArray());
+        StringAssert.Contains(dialogs.Told[0], "is taken by another object of this copy");
         Assert.AreEqual("Body", scope.Destination.Moveables[occupied].Bones[0].Name, "The occupied slot keeps its object.");
         Assert.AreEqual("Only", scope.Destination.Moveables[free].Bones[0].Name);
         Assert.AreEqual("Body", scope.Destination.Moveables[other].Bones[0].Name);
         Assert.AreEqual(steps + 1, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count, "The copy is one step.");
         Assert.AreEqual("Info: Objects successfully copied.", scope.Messages[^1]);
+    }
+
+    [TestMethod]
+    public void ASlotAnswerThatTheObjectCannotTake_IsReportedAsAnError_AndTheWadIsUnchanged()
+    {
+        var dialogs = new TestWadToolDialogs();
+
+        using var scope = new ToolScope(dialogs: dialogs);
+
+        scope.Destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        scope.Source = WadFixture.CreateSource();
+
+        var moveable = new WadMoveableId(WadFixture.SourceMoveableId);
+        var compatible = TrCatalog.GetMoveableTombEngineSlots(scope.Source.GameVersion, moveable.TypeId);
+
+        Assert.AreNotEqual(0, compatible.Count, "The moveable of the source has a slot in the newer engine.");
+
+        // A slot typed into the slot window, which the window gives back even when it is not one that the object can take.
+        var incompatible = new WadMoveableId(Enumerable.Range(0, 1000).Select(static slot => (uint)slot).First(slot => !compatible.Contains(slot)));
+
+        dialogs.SlotAnswers.Enqueue(incompatible);
+
+        string before = WadTextDump.Dump(scope.Destination);
+        int steps = WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count;
+        int changes = scope.DestinationChanges;
+
+        Assert.IsNull(scope.Shell.CopyObjects([moveable], otherSlot: true));
+        Assert.AreEqual(1, scope.Messages.Count, string.Join("|", scope.Messages));
+        StringAssert.StartsWith(scope.Messages[0], "Error: Nothing was copied. The slot " + incompatible.ToString(TRVersion.Game.TombEngine) + " is not compatible");
+        Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(steps, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count, "A copy that was not possible records no step.");
+        Assert.AreEqual(changes, scope.DestinationChanges, "A copy that was not possible announces no change.");
+    }
+
+    [TestMethod]
+    public void AnObjectWhoseCompatibleSlotsAnEarlierObjectOfTheCopyTookAll_IsToldAbout_AndLeftOut()
+    {
+        var dialogs = new TestWadToolDialogs();
+        var source = new Wad2 { GameVersion = TRVersion.Game.TR1 };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        // Two moveables of the older game that have the same single slot in the newer engine.
+        var first = new WadMoveableId(10);
+        var second = new WadMoveableId(11);
+        var slots = TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, first.TypeId);
+
+        Assert.AreEqual(1, slots.Count);
+        CollectionAssert.AreEqual(slots.ToArray(), TrCatalog.GetMoveableTombEngineSlots(source.GameVersion, second.TypeId).ToArray());
+
+        source.Moveables.Add(first, WadFixture.BareMoveable(first.TypeId, WadFixture.GradientTexture(16, 16)));
+        source.Moveables.Add(second, WadFixture.BareMoveable(second.TypeId, WadFixture.GradientTexture(16, 16)));
+
+        var requests = CopyQuestions.AskSlots(source, destination, [first, second], alwaysChooseId: false, dialogs);
+
+        Assert.IsNotNull(requests);
+        Assert.AreEqual(1, requests.Count, "The second object is left out.");
+        Assert.AreEqual(first, requests[0].From);
+        Assert.AreEqual(new WadMoveableId(slots[0]), requests[0].To);
+        CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.TellSlotUnavailable) }, dialogs.Requests, "No empty slot window opens.");
+        StringAssert.Contains(dialogs.Told[0], second.ToString(source.GameVersion));
     }
 }
