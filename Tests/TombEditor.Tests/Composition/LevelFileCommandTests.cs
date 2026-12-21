@@ -50,7 +50,7 @@ public class LevelFileCommandTests
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            LegacyClaim.Verify<LevelFilesCommandContributor>(rig, ["NewLevel", "OpenLevel", "SaveLevel", "SaveLevelAs", "ImportPrj", "ConvertLevelToTombEngine"]);
+            InteractiveClaim.Verify<LevelFilesCommandContributor>(rig, ["NewLevel", "OpenLevel", "SaveLevel", "SaveLevelAs", "ImportPrj", "ConvertLevelToTombEngine"]);
         });
     }
 

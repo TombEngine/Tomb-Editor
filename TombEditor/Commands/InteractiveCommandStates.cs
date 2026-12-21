@@ -12,7 +12,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The rules by which the menus and the toolbar of the editor show a legacy command: whether its item is enabled, whether it is shown, and whether it is checked, each read from the state of the
+/// The rules by which the menus and the toolbar of the editor show an interactive command: whether its item is enabled, whether it is shown, and whether it is checked, each read from the state of the
 /// editor at the moment of the question.
 /// </summary>
 /// <remarks>
@@ -33,7 +33,7 @@ namespace TombEditor.Commands;
 /// both, one for each <see cref="CommandSurface"/>, so each surface behaves as it did.
 /// </para>
 /// </remarks>
-public sealed class LegacyCommandStates
+public sealed class InteractiveCommandStates
 {
     private static readonly string[] s_sectorCommands =
     [
@@ -74,11 +74,11 @@ public sealed class LegacyCommandStates
     private readonly ConcurrentDictionary<Type, string[]> _affectedByType = new();
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="LegacyCommandStates"/> class.
+    /// Initializes a new instance of the <see cref="InteractiveCommandStates"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor whose state the rules read.</param>
     /// <param name="clipboard">Tells what the clipboard holds.</param>
-    public LegacyCommandStates(EditorAccessor editor, IClipboardQuery clipboard)
+    public InteractiveCommandStates(EditorAccessor editor, IClipboardQuery clipboard)
     {
         _editor = editor;
         _clipboard = clipboard;

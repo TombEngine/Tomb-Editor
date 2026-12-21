@@ -22,7 +22,7 @@ public class ClipboardCommandTests
             string[] expected = ["Cut", "Copy", "Paste"];
             var group = rig.Services.GetServices<ICommandContributor>().OfType<ClipboardCommandContributor>().Single();
 
-            LegacyClaim.Verify<ClipboardCommandContributor>(rig, expected);
+            InteractiveClaim.Verify<ClipboardCommandContributor>(rig, expected);
             CollectionAssert.AreEquivalent(expected, group.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id).ToArray());
         });
     }

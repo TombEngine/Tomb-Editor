@@ -12,24 +12,24 @@ using TombLib.WPF.Dialogs;
 namespace TombEditor.Commands.Texturing;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Textures"/>: their entries in the legacy table (<see cref="AddTo"/>), and the bodies of the commands that the Texturing group claims
+/// The interactive commands of the type <see cref="CommandType.Textures"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands that the Texturing group claims
 /// (<see cref="TexturingCommandContributor"/>): the edits of the selected texture, the texturing of the selected sectors with it, the clearing of textures and the management of the texture files
-/// of the level. Both drivers of the characterization (the legacy table and the host) run these bodies, so they share one code path.
+/// of the level. Both drivers of the characterization (the command table and the host) run these bodies, so they share one code path.
 /// </summary>
 /// <remarks>
 /// The texturing of faces is <see cref="FaceTexturing"/> and the texture files are <see cref="LevelTextureFiles"/>, which the 3D view, the texture panel and the agent cores use too. The
 /// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives. The three settings of the opacity of the selected portal are of this type too, but the
 /// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their whole body is one call of <see cref="EditorActions.SetPortalOpacity"/>.
 /// </remarks>
-internal static class TexturingLegacyCommands
+internal static class TexturingInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Textures"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.Textures"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
+    /// <param name="table">The command table.</param>
     /// <param name="remapTexture">The body of the texture remap command, which opens the window of a feature slice.</param>
     /// <param name="searchTextures">The body of the texture search command, which opens the tool window of a feature slice.</param>
-    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> remapTexture, Action<CommandArgs> searchTextures)
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> remapTexture, Action<CommandArgs> searchTextures)
     {
         table.Add("SwitchBlendMode", "Switch blending mode", CommandType.Textures, args => CycleBlendMode(args.Editor));
         table.Add("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Normal));

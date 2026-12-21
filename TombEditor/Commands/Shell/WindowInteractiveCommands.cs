@@ -7,23 +7,23 @@ using TombEditor.Settings;
 namespace TombEditor.Commands.Shell;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Windows"/>: their entries in the legacy table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of a legacy id (the
+/// The interactive commands of the type <see cref="CommandType.Windows"/>: their entries in the command table (<see cref="AddTo"/>) and the bodies that are more than one call. Every caller of an interactive id (the
 /// menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// The tool window toggles and the layout switches are requests of the editor to the main window (<c>IShellCommands</c>), which raise their legacy events first; the flyby timeline and the statistics
 /// bar are parts of the current layout, which the settings keep; the pop-outs ask the main window directly.
 /// </remarks>
-internal static class WindowLegacyCommands
+internal static class WindowInteractiveCommands
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Windows"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show: one layout switch for each saved
+    /// Adds the entries of the type <see cref="CommandType.Windows"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show: one layout switch for each saved
     /// layout (<see cref="UiStateSettings.MaxSavedLayouts"/>) ends the block.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("ShowFlybyTimeline", "Flyby timeline", CommandType.Windows, args => ChangeLayout(args.Editor, static layout => layout with { ShowFlybyTimeline = !layout.ShowFlybyTimeline }));
         table.Add("PopOut2DMap", "Pop out 2D map", CommandType.Windows, args => PopOutEditorDocument("view2D"));

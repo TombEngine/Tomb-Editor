@@ -87,11 +87,11 @@ public class ObjectsCommandTests
                 .. CommandHandler.Commands
                     .Where(command => command.Type == CommandType.Objects || editCommands.Contains(command.Name))
                     .Select(static command => command.Name)
-                    .Except(LevelSetupCommandContributor.LegacyCommandIds)
+                    .Except(LevelSetupCommandContributor.InteractiveCommandIds)
             ];
 
             Assert.IsTrue(expected.Length > 50, "The group holds the whole Objects section of the menu.");
-            LegacyClaim.Verify<ObjectsCommandContributor>(rig, expected);
+            InteractiveClaim.Verify<ObjectsCommandContributor>(rig, expected);
         });
     }
 
@@ -201,7 +201,7 @@ public class ObjectsCommandTests
     [TestMethod]
     public void EachCoreIsOneUndoStep_AndTheUndoAndTheRedoRestoreTheLevel()
     {
-        // The parity with the legacy commands is carried by the characterization goldens, which the host driver runs for each claimed id; this test is about the undo of the cores.
+        // The parity with the interactive commands is carried by the characterization goldens, which the host driver runs for each claimed id; this test is about the undo of the cores.
         foreach ((string name, Func<ObjectsRig, (string Id, string? Arguments)> build) in UndoCases())
         {
             WithRig(rig =>
@@ -583,7 +583,7 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheLegacyWrappersShowTheToastsOfTheOldCommands()
+    public void TheInteractiveWrappersShowTheToastsOfTheOldCommands()
     {
         WithRig(rig =>
         {
@@ -978,7 +978,7 @@ public class ObjectsCommandTests
                 }
             });
 
-    /// <summary>An editor over the fixture with a command host: the agent runner for the cores, the runner of the surfaces for the legacy ids and the undo.</summary>
+    /// <summary>An editor over the fixture with a command host: the agent runner for the cores, the runner of the surfaces for the interactive ids and the undo.</summary>
     private sealed class ObjectsRig : IDisposable
     {
         private readonly GroupHostRig _rig;

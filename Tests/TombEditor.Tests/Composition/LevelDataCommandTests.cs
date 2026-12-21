@@ -69,7 +69,7 @@ public class LevelDataCommandTests
     private static readonly Lazy<string> s_files = new(WriteFiles);
 
     [TestMethod]
-    public void TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupAndVolumesGroupsClaimLegacyCommands()
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupAndVolumesGroupsClaimInteractiveCommands()
     {
         StaUiThread.Run(() =>
         {
@@ -84,7 +84,7 @@ public class LevelDataCommandTests
             Assert.IsTrue(groups.All(static group => group.ClaimedIds.Count == 0));
 
             // The Volumes group claims the two event set editors of the Edit menu.
-            LegacyClaim.Verify<VolumesCommandContributor>(rig, ["EditVolumeEventSets", "EditGlobalEventSets"]);
+            InteractiveClaim.Verify<VolumesCommandContributor>(rig, ["EditVolumeEventSets", "EditGlobalEventSets"]);
         });
     }
 
@@ -95,9 +95,9 @@ public class LevelDataCommandTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            LegacyClaim.Verify<LevelSetupCommandContributor>(rig, LevelSetupCommandContributor.LegacyCommandIds);
+            InteractiveClaim.Verify<LevelSetupCommandContributor>(rig, LevelSetupCommandContributor.InteractiveCommandIds);
 
-            foreach (string id in LevelSetupCommandContributor.LegacyCommandIds)
+            foreach (string id in LevelSetupCommandContributor.InteractiveCommandIds)
                 Assert.AreEqual(CommandType.Objects, CommandHandler.GetCommand(id).Type, id);
         });
     }

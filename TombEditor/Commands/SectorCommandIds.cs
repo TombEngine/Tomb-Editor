@@ -3,7 +3,7 @@
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The ids of the Action cores of the Geometry and Sectors commands. The legacy commands keep their legacy ids (the names in <see cref="CommandHandler"/>), so these are the ids that an
+/// The ids of the Action cores of the Geometry and Sectors commands. The interactive commands keep their interactive ids (the names in <see cref="CommandHandler"/>), so these are the ids that an
 /// agent runs, with explicit arguments (the records of SectorCommandArguments.cs).
 /// </summary>
 public static class SectorCommandIds

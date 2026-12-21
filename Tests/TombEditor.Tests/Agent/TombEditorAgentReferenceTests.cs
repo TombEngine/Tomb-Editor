@@ -53,7 +53,7 @@ public partial class TombEditorAgentReferenceTests
         Assert.AreEqual(0, missing.Length, "A text that the English file lacks shows as its key: " + string.Join(", ", missing));
     }
 
-    // A command group shows the key of a text that the language file lacks, such as Seams.Category. A legacy command has no description.
+    // A command group shows the key of a text that the language file lacks, such as Seams.Category. An interactive command has no description.
     [GeneratedRegex(@"^[A-Z][A-Za-z]*(\.[A-Z][A-Za-z]*)+$")]
     private static partial Regex TextKey();
 }

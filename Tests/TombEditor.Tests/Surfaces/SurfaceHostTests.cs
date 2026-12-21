@@ -98,7 +98,7 @@ public class SurfaceHostTests
     }
 
     [TestMethod]
-    public void AnItemThatIsClickedRunsTheLegacyCommandThroughTheHost()
+    public void AnItemThatIsClickedRunsTheInteractiveCommandThroughTheHost()
     {
         StaUiThread.Run(() =>
         {
@@ -234,7 +234,7 @@ public class SurfaceHostTests
     }
 
     [TestMethod]
-    public void TheCommandOfAViewModelRunsThroughTheHost_AndWithoutAHostItRunsTheLegacyCommand()
+    public void TheCommandOfAViewModelRunsThroughTheHost_AndWithoutAHostItRunsTheInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {
@@ -249,7 +249,7 @@ public class SurfaceHostTests
 
             CollectionAssert.AreEqual(new[] { "SwitchLightingMode" }, completed);
 
-            // A view that is built where no container exists (a test of a view model) gets the legacy command, with the editor that it names.
+            // A view that is built where no container exists (a test of a view model) gets the interactive command, with the editor that it names.
             IServiceProvider? previous = ServiceLocator.Current;
 
             try
@@ -261,7 +261,7 @@ public class SurfaceHostTests
                 HostedCommands.GetCommand("SwitchGeometryMode", rig.Editor).Execute(null);
 
                 Assert.AreEqual(0, completed.Count, "The host did not run it.");
-                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode, "The legacy command ran.");
+                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode, "The interactive command ran.");
             }
             finally
             {

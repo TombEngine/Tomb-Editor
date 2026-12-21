@@ -11,16 +11,16 @@ namespace TombEditor.Commands.Rules;
 
 /// <summary>
 /// The Rules command group: the Query that reads the movement limits and the engine limits of the level, and the Actions that change the movement limits
-/// (<see cref="IRulesServices"/>). The group claims no legacy command: the level settings window edits the same setting with the other settings.
+/// (<see cref="IRulesServices"/>). The group claims no interactive command: the level settings window edits the same setting with the other settings.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class RulesCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IRulesServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

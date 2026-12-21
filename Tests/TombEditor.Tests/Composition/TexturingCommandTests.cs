@@ -69,7 +69,7 @@ public class TexturingCommandTests
             string[] claimedBySectors = [.. rig.Services.GetServices<ICommandGroup>().OfType<SectorsCommandContributor>().Single().ClaimedIds];
 
             Assert.IsTrue(expected.Length > 20, "The group holds the whole Textures section of the menu and the keys.");
-            LegacyClaim.Verify<TexturingCommandContributor>(rig, expected);
+            InteractiveClaim.Verify<TexturingCommandContributor>(rig, expected);
 
             foreach (string id in s_portalOpacityCommands)
             {

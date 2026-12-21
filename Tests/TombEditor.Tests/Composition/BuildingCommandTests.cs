@@ -34,7 +34,7 @@ public class BuildingCommandTests
     ];
 
     [TestMethod]
-    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using TestSupport;
+using TombEditor.Commands;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;

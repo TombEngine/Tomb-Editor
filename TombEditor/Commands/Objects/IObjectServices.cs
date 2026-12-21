@@ -9,12 +9,12 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The cores of the Objects command group: what the commands <c>objects.*</c> run for an agent, and what the legacy commands of the menu, the toolbar and the keys call for the current selection.
+/// The cores of the Objects command group: what the commands <c>objects.*</c> run for an agent, and what the interactive commands of the menu, the toolbar and the keys call for the current selection.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A method shows nothing: a state that cannot take the change throws <see cref="CommandRefusedException"/> (the legacy wrapper turns it into the old toast), and an argument that names something that does
-/// not exist throws <see cref="CommandInvalidArgumentsException"/>. A method that changes the level pushes the same undo instances as the legacy command did.
+/// A method shows nothing: a state that cannot take the change throws <see cref="CommandRefusedException"/> (the interactive wrapper turns it into the old toast), and an argument that names something that does
+/// not exist throws <see cref="CommandInvalidArgumentsException"/>. A method that changes the level pushes the same undo instances as the interactive command did.
 /// </para>
 /// <para>
 /// Addressing: an object is named by the slot of its room, its index in the object list of the room and the fingerprint of that list, or by its script id or its Lua name.

@@ -18,24 +18,24 @@ using TombLib.Utils;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Geometry"/>, which the Geometry group claims (<see cref="GeometryCommandContributor"/>): their entries in the legacy table
+/// The interactive commands of the type <see cref="CommandType.Geometry"/>, which the Geometry group claims (<see cref="GeometryCommandContributor"/>): their entries in the command table
 /// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed (<see cref="CommandRefusedException.ReportOn"/>). Every caller of a legacy id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
+/// command showed (<see cref="CommandRefusedException.ReportOn"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
-/// A legacy command is Interactive: the selection check shows a toast. Two things stay here because they are not part of a core: the highlighted split and the selected object of the raise and lower
+/// An interactive command is Interactive: the selection check shows a toast. Two things stay here because they are not part of a core: the highlighted split and the selected object of the raise and lower
 /// commands (the object moves with the same keys, and it is the business of the Objects commands), and the choice of the destination of a portal, which asks the user when more than one room can be
 /// connected.
 /// </remarks>
-internal static class GeometryLegacyCommands
+internal static class GeometryInteractiveCommands
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("AddPortal", "Add portal", CommandType.Geometry, AddPortal);
         table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, false, false));

@@ -1,6 +1,5 @@
 #nullable enable
 
-using Keys = TombLib.Input.EditorKey;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -15,54 +14,12 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF;
 
-#nullable restore
-
 namespace TombEditor
 {
-    public enum CommandType
-    {
-        General,
-        File,
-        Edit,
-        Rooms,
-        Geometry,
-        Sectors,
-        Objects,
-        Textures,
-        Lighting,
-        View,
-        Windows,
-        Settings
-    }
-
-    public class CommandObj
-    {
-        public string Name { get; set; }
-        public string FriendlyName { get; set; }
-        public Action<CommandArgs> Execute { get; set; }
-        public CommandType Type { get; set; }
-    }
-
-    public class CommandArgs
-    {
-        public Editor Editor;
-        public IWindowOwner Window;
-        public Keys KeyData = Keys.None;
-
-        public CommandArgs() { }
-
-        public CommandArgs(IWindowOwner window, Editor editor)
-        {
-            Window = window;
-            Editor = editor;
-        }
-    }
-
     public static class CommandHandler
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
@@ -71,7 +28,7 @@ namespace TombEditor
 
         public static CommandObj GetCommand(string name)
         {
-            CommandObj command = _commands.FirstOrDefault(cmd => cmd.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase));
+            CommandObj? command = _commands.FirstOrDefault(cmd => cmd.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase));
             if (command is null)
                 throw new KeyNotFoundException("Command with name '" + name + "' not found.");
 
@@ -145,48 +102,48 @@ namespace TombEditor
 
         static CommandHandler()
         {
-            var table = new LegacyCommandTable(AddCommand);
+            var table = new InteractiveCommandTable(AddCommand);
 
-            GeneralLegacyCommands.AddTo(table);
+            GeneralInteractiveCommands.AddTo(table);
 
-            ViewLegacyCommands.AddTo(table);
+            ViewInteractiveCommands.AddTo(table);
 
             // The Objects family declares its entries itself; the transform opens a window of a feature slice and gets its body from here.
-            ObjectLegacyCommands.AddTo(table, editObjectTransform: EditObjectTransform);
+            ObjectInteractiveCommands.AddTo(table, editObjectTransform: EditObjectTransform);
 
-            GeometryLegacyCommands.AddTo(table);
+            GeometryInteractiveCommands.AddTo(table);
 
             // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
-            TexturingLegacyCommands.AddTo(
+            TexturingInteractiveCommands.AddTo(
                 table,
                 remapTexture: args => DialogHost.Show(new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor), args.Window),
                 searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
 
             // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
-            RoomLegacyCommands.AddTo(
+            RoomInteractiveCommands.AddTo(
                 table,
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
                 applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow));
 
-            LevelFileLegacyCommands.AddTo(table);
+            LevelFileInteractiveCommands.AddTo(table);
 
             // The Edit family declares its entries itself; the search opens a window of a feature slice and gets its body from here.
-            EditLegacyCommands.AddTo(
+            EditInteractiveCommands.AddTo(
                 table,
                 search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow));
 
-            WindowLegacyCommands.AddTo(table);
+            WindowInteractiveCommands.AddTo(table);
 
             // The level settings and the editor options open windows of feature slices, so their bodies are given here.
-            SettingsLegacyCommands.AddTo(
+            SettingsInteractiveCommands.AddTo(
                 table,
                 editLevelSettings: args => DialogHost.Show(new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor), args.Window),
                 editOptions: args => DialogHost.Show(new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor), args.Window));
 
-            LightLegacyCommands.AddTo(table);
+            LightInteractiveCommands.AddTo(table);
 
-            SectorLegacyCommands.AddTo(table);
+            SectorInteractiveCommands.AddTo(table);
 
             _commands = _commands.OrderBy(o => o.Type).ToList();
         }

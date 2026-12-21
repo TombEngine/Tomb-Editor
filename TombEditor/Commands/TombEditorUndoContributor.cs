@@ -33,10 +33,10 @@ namespace TombEditor.Commands;
 /// takes back whole. Undo, redo and <c>edit.undo-own</c> open no run, so a batch that holds one of them ends before it runs.
 /// </para>
 /// <para>
-/// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The legacy commands <c>Undo</c> and <c>Redo</c> keep their ids, because the keys, the keyboard dialog, the
+/// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The interactive commands <c>Undo</c> and <c>Redo</c> keep their ids, because the keys, the keyboard dialog, the
 /// menu, the toolbar and the characterization tests all use those names; the contributor claims them as a command group does (<see cref="ICommandGroup"/>) and declares them with the descriptor of
-/// the legacy contributor (<see cref="LegacyCommandDescriptors"/>), so <see cref="LegacyCommandContributor"/> leaves them out. They play the same history (the legacy manager is a front of
-/// <see cref="LegacyUndoBridge"/>), so a key bound to <c>Undo</c> and a menu item bound to <c>edit.undo</c> do the same. The legacy ids open no run, and the Toolkit ids cannot be a former id of them (the
+/// every entry of the table (<see cref="InteractiveCommandDescriptors"/>). They play the same history (the legacy manager is a front of
+/// <see cref="LegacyUndoBridge"/>), so a key bound to <c>Undo</c> and a menu item bound to <c>edit.undo</c> do the same. The interactive ids open no run, and the Toolkit ids cannot be a former id of them (the
 /// catalog refuses a former id that is the id of another command). Moving the key bindings to the new ids is a change of the key files and of the menus.
 /// </para>
 /// <para>
@@ -66,13 +66,13 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
 
     private const int MaxAgentUndoSteps = 100;
 
-    private const string LegacyUndoId = "Undo";
-    private const string LegacyRedoId = "Redo";
+    private const string InteractiveUndoId = "Undo";
+    private const string InteractiveRedoId = "Redo";
 
     private static readonly string[] s_notifiedIds = [UndoId, RedoId];
 
     private readonly EditorAccessor _editor;
-    private readonly LegacyCommandStates _states;
+    private readonly InteractiveCommandStates _states;
     private readonly Func<IWindowOwner?> _getWindowOwner;
     private readonly UserRunActivity? _activity;
     private readonly TombEditorAgentSteps? _agentSteps;
@@ -85,7 +85,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// Initializes a new instance of the <see cref="TombEditorUndoContributor"/> class.
     /// </summary>
     /// <param name="editor">Gives the editor whose history the commands act on.</param>
-    /// <param name="states">Tells which legacy commands are toggles and whether they are on, for the descriptors of <c>Undo</c> and <c>Redo</c>.</param>
+    /// <param name="states">Tells which interactive commands are toggles and whether they are on, for the descriptors of <c>Undo</c> and <c>Redo</c>.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the English words.</param>
     /// <param name="activity">Counts the runs of the user, which the agent bridge reads, or <see langword="null"/> when nothing reads them.</param>
     /// <param name="agentSteps">Keeps the journal of the steps of an agent session, which follows the history from its first use on, or <see langword="null"/> when nothing keeps it.</param>
@@ -93,10 +93,10 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// The words of the histories of the program, which take the language of the user here, so a history speaks it from its first step; or <see langword="null"/> for words of
     /// the commands alone.
     /// </param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandContributor"/>).</param>
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment (see <see cref="InteractiveCommandDescriptors.GetWindowOwnerSource"/>).</param>
     public TombEditorUndoContributor(
         EditorAccessor editor,
-        LegacyCommandStates states,
+        InteractiveCommandStates states,
         ILocalizationService? text = null,
         UserRunActivity? activity = null,
         TombEditorAgentSteps? agentSteps = null,
@@ -105,7 +105,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     {
         _editor = editor;
         _states = states;
-        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
+        _getWindowOwner = InteractiveCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
         _activity = activity;
         _agentSteps = agentSteps;
         _texts = texts ?? new();
@@ -135,20 +135,20 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// <inheritdoc />
     public string Contributor => "undo";
 
-    /// <summary>Gets the names of the legacy commands that the contributor claims: <c>Undo</c> and <c>Redo</c>, of the type <see cref="CommandType.General"/>.</summary>
-    internal static IReadOnlyList<string> LegacyCommandIds { get; } = [LegacyUndoId, LegacyRedoId];
+    /// <summary>Gets the names of the interactive commands that the contributor claims: <c>Undo</c> and <c>Redo</c>, of the type <see cref="CommandType.General"/>.</summary>
+    internal static IReadOnlyList<string> InteractiveCommandIds { get; } = [InteractiveUndoId, InteractiveRedoId];
 
     /// <inheritdoc />
     public IReadOnlyCollection<string> ClaimedIds
-        => LegacyCommandIds;
+        => InteractiveCommandIds;
 
     /// <summary>
-    /// Tells whether a command id is one of the undo commands, under the id of the Toolkit or under the name of the legacy command, or the undo of an agent; none of them opens a run.
+    /// Tells whether a command id is one of the undo commands, under the id of the Toolkit or under the name of the interactive command, or the undo of an agent; none of them opens a run.
     /// </summary>
     /// <param name="commandId">The id.</param>
     /// <returns><see langword="true"/> for undo and redo.</returns>
     public static bool IsUndoOrRedo(string commandId)
-        => commandId is UndoId or RedoId or LegacyUndoId or LegacyRedoId or AgentUndoId;
+        => commandId is UndoId or RedoId or InteractiveUndoId or InteractiveRedoId or AgentUndoId;
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">The notifier is not the command host, which owns the runners that the undo groups open on.</exception>
@@ -173,13 +173,13 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
             CreateCommand(isUndo: true),
             CreateCommand(isUndo: false),
             CreateAgentUndoCommand(),
-            .. LegacyCommandIds.Select(id => LegacyCommandDescriptors.Create(CommandHandler.GetCommand(id), _states, RunLegacy))
+            .. InteractiveCommandIds.Select(id => InteractiveCommandDescriptors.Create(CommandHandler.GetCommand(id), _states, RunInteractive))
         ];
     }
 
     // The arguments of the main menu: the editor, and the window that owns the dialogs of the moment.
-    private void RunLegacy(CommandObj command)
-        => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);
+    private void RunInteractive(CommandObj command)
+        => InteractiveCommandDescriptors.Run(command, _editor, _getWindowOwner);
 
     private CommandDescriptor CreateCommand(bool isUndo)
     {

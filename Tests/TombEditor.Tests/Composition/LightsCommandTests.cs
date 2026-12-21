@@ -40,7 +40,7 @@ public class LightsCommandTests
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            LegacyClaim.Verify<LightsCommandContributor>(rig, ["AddPointLight", "AddShadow", "AddSunLight", "AddSpotLight", "AddEffectLight", "AddFogBulb", "EditAmbientLight"]);
+            InteractiveClaim.Verify<LightsCommandContributor>(rig, ["AddPointLight", "AddShadow", "AddSunLight", "AddSpotLight", "AddEffectLight", "AddFogBulb", "EditAmbientLight"]);
         });
     }
 

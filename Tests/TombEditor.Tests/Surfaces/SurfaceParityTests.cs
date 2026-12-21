@@ -291,7 +291,7 @@ public class SurfaceParityTests
 
             // The command is asked for the state that the item would show once its menu opens (WPF asks the command of an item again only while its menu is open), and the item itself is asked
             // for what it shows now: it follows the rule of the menu, so it is right while the menu is closed. It follows the rule of the table only, which equals what the command
-            // says as long as no legacy command declares an availability of its own; a command that does will need the item to follow its command too.
+            // says as long as no interactive command declares an availability of its own; a command that does will need the item to follow its command too.
             Check(mismatches, step, "menu", item, "enabled", old.IsEnabled, real.Command.CanExecute(null));
             Check(mismatches, step, "menu", item, "item enabled", old.IsEnabled, real.IsEnabled);
             Check(mismatches, step, "menu", item, "visibility", old.Visibility, real.Visibility);
@@ -307,7 +307,7 @@ public class SurfaceParityTests
             string command = entry.Command;
             MenuItem real = entry.Item;
             MenuItem old = rig.MenuOracle.Item(command);
-            CommandObj legacy = CommandHandler.GetCommand(command);
+            CommandObj interactive = CommandHandler.GetCommand(command);
             string item = entry.Path + " > " + command;
 
             Check(mismatches, step, "menu", item, "enabled after opening", old.IsEnabled, real.Command.CanExecute(null));
@@ -315,7 +315,7 @@ public class SurfaceParityTests
             Check(mismatches, step, "menu", item, "checked", old.IsChecked, real.IsChecked);
             Check(mismatches, step, "menu", item, "checkable", old.IsCheckable, real.IsCheckable);
 
-            string header = legacy.Type == CommandType.Windows ? legacy.Name.Replace("Show", string.Empty).SplitCamelcase() : legacy.FriendlyName;
+            string header = interactive.Type == CommandType.Windows ? interactive.Name.Replace("Show", string.Empty).SplitCamelcase() : interactive.FriendlyName;
 
             Check(mismatches, step, "menu", item, "header", header, real.Header?.ToString());
             Check(mismatches, step, "menu", item, "shortcut", shortcuts[command], real.InputGestureText);
@@ -415,13 +415,13 @@ public class SurfaceParityTests
 
             var button = (ButtonBase)items[i];
             ButtonBase old2 = rig.ToolbarOracle.Buttons[spec.Token];
-            CommandObj legacy = CommandHandler.GetCommand(spec.Command);
+            CommandObj interactive = CommandHandler.GetCommand(spec.Command);
             string shortcut = shortcuts[spec.Command];
 
             Check(mismatches, step, "toolbar", where, "can execute", old2.IsEnabled, button.Command.CanExecute(null));
             Check(mismatches, step, "toolbar", where, "enabled", old2.IsEnabled, button.IsEnabled);
             Check(mismatches, step, "toolbar", where, "command", spec.Command, (button.Command as SurfaceCommand)?.CommandId);
-            Check(mismatches, step, "toolbar", where, "tool tip", shortcut.Length > 0 ? $"{legacy.FriendlyName} ({shortcut})" : legacy.FriendlyName, button.ToolTip as string);
+            Check(mismatches, step, "toolbar", where, "tool tip", shortcut.Length > 0 ? $"{interactive.FriendlyName} ({shortcut})" : interactive.FriendlyName, button.ToolTip as string);
 
             if (button is ToggleButton toggle)
                 Check(mismatches, step, "toolbar", where, "checked", (old2 as ToggleButton)?.IsChecked == true, toggle.IsChecked == true);

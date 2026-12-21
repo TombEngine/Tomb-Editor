@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
 using TestSupport;
 using TombEditor.Settings;
@@ -166,7 +167,7 @@ public static class CommandCatalog
         {
             string relative = Path.GetRelativePath(folder, path).Replace('\\', '/');
 
-            if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal) || relative == "Command.cs")
+            if (relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal))
                 continue;
 
             string[] names = reference.Matches(File.ReadAllText(path)).Select(match => match.Groups["name"].Value).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();

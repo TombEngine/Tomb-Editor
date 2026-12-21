@@ -22,7 +22,7 @@ namespace TombEditor.Tests.Undo;
 public class UndoBridgeHostTests
 {
     [TestMethod]
-    public void TheUndoCommandsAreActionsOfTheToolkit_AndTheLegacyNamesStayCommandsThatPlayTheSameHistory()
+    public void TheUndoCommandsAreActionsOfTheToolkit_AndTheInteractiveNamesStayCommandsThatPlayTheSameHistory()
     {
         StaUiThread.Run(() =>
         {
@@ -37,8 +37,8 @@ public class UndoBridgeHostTests
                 Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(candidate => candidate.Id == id));
 
                 Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(legacy, out CommandDescriptor? former), legacy);
-                Assert.AreNotSame(descriptor, former, "The keys, the menu and the toolbar still name the legacy commands.");
-                Assert.AreEqual(CommandKind.Interactive, former.Kind, "No agent reaches a legacy id.");
+                Assert.AreNotSame(descriptor, former, "The keys, the menu and the toolbar still name the interactive commands.");
+                Assert.AreEqual(CommandKind.Interactive, former.Kind, "No agent reaches an interactive id.");
             }
 
             Assert.AreEqual(TombEditorUndoContributor.UndoId, UndoCommandSet.UndoCommandId);
@@ -47,18 +47,18 @@ public class UndoBridgeHostTests
     }
 
     [TestMethod]
-    public void TheContributorClaimsTheLegacyUndoAndRedo_AsInteractiveWrappersWithTheTitlesOfBefore()
+    public void TheContributorClaimsTheInteractiveUndoAndRedo_AsInteractiveWrappersWithTheTitlesOfBefore()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null);
 
-            LegacyClaim.Verify<TombEditorUndoContributor>(rig, ["Undo", "Redo"]);
+            InteractiveClaim.Verify<TombEditorUndoContributor>(rig, ["Undo", "Redo"]);
         });
     }
 
     [TestMethod]
-    public void ACommandRunIsOneStep_AndUndoRunsItThroughTheLegacyNameAndTheNewId()
+    public void ACommandRunIsOneStep_AndUndoRunsItThroughTheInteractiveNameAndTheNewId()
     {
         StaUiThread.Run(() =>
         {
@@ -78,7 +78,7 @@ public class UndoBridgeHostTests
             CollectionAssert.AreEqual(new[] { "Two pushes" }, editor.UndoManager.Bridge.History.UndoDescriptions.ToArray());
             Assert.AreEqual("Undo Two pushes", GetDescriptor(rig, "edit.undo").GetContextTitle());
 
-            Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("Undo").Outcome, "The legacy command plays the same history.");
+            Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("Undo").Outcome, "The interactive command plays the same history.");
             Assert.AreEqual(0, cell.Value, "One undo took back both pushes.");
             Assert.IsFalse(editor.UndoManager.UndoPossible);
             Assert.AreEqual(0, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The undo recorded no step of its own.");
@@ -317,7 +317,7 @@ public class UndoBridgeHostTests
                 Assert.IsTrue(rig.Host.CanRun("edit.undo"), "The command stays available: the refusal says what to do.");
 
                 warnings.Clear();
-                Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("Undo").Outcome, "The legacy command tells the user as well.");
+                Assert.AreEqual(CommandRunOutcome.Completed, rig.Run("Undo").Outcome, "The interactive command tells the user as well.");
                 CollectionAssert.AreEqual(new[] { "The event set editor is open." }, warnings);
             }
 

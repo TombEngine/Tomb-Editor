@@ -23,7 +23,7 @@ namespace TombEditor.Agent;
 /// </summary>
 /// <remarks>
 /// The catalog holds the command groups of <see cref="TombEditorServiceCollectionExtensions.AddTombEditorCommandGroups"/> and the history, which declare every command that
-/// <see cref="TombEditorAgentRules"/> lists; the legacy commands of the menus, the keys and the palette are left out, because an agent never reaches them. No command of
+/// <see cref="TombEditorAgentRules"/> lists; the interactive commands of the menus, the keys and the palette are left out, because an agent never reaches them. No command of
 /// it runs: the editor is missing, and the services that only a run reads refuse every call (<see cref="DescribeOnlyService"/>). A listed command that the catalog lacks
 /// fails <see cref="Create"/>.
 /// </remarks>
@@ -52,7 +52,7 @@ public static class TombEditorAgentReference
         services.AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish()));
         services.AddSingleton(new EditorAccessor(static () => null));
         services.AddSingleton(DescribeOnlyService.For<IClipboardQuery>());
-        services.AddSingleton<LegacyCommandStates>();
+        services.AddSingleton<InteractiveCommandStates>();
         services.AddWorkbenchCommands();
         services.AddCommandGroup<TombEditorUndoContributor>();
 

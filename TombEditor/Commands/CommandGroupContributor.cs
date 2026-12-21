@@ -14,14 +14,14 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The base of the contributor of a command group: it declares the legacy commands that it claims (<see cref="CommandGroupClaim"/>: some types, single commands included, single commands excluded)
-/// under their legacy ids, and the Action cores of the group under their <c>area.action</c> ids, and claims the legacy ids so that <see cref="LegacyCommandContributor"/> leaves them out.
+/// The base of the contributor of a command group: it declares the interactive commands that it claims (<see cref="CommandGroupClaim"/>: some types, single commands included, single commands excluded)
+/// under their interactive ids, and the Action cores of the group under their <c>area.action</c> ids. Every entry of the table is claimed by one group, which is how it reaches the catalog of the host.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Two ids for a command.</b> The legacy id (the name in <see cref="CommandHandler"/>) is what the menu, the toolbar, the keys, the view models and the characterization goldens run. Its
-/// descriptor is the one of the legacy contributor (<see cref="LegacyCommandDescriptors"/>): Interactive, with the friendly name as the title and no availability, because the old rules of the
-/// menu and the toolbar gate the surfaces only (<see cref="LegacyCommandStates"/>), and the keys keep working as they did. It runs the body of its entry in the legacy table, which is a few lines
+/// <b>Two ids for a command.</b> The interactive id (the name in <see cref="CommandHandler"/>) is what the menu, the toolbar, the keys, the view models and the characterization goldens run. Its
+/// descriptor is the one of every entry of the table (<see cref="InteractiveCommandDescriptors"/>): Interactive, with the friendly name as the title and no availability, because the old rules of the
+/// menu and the toolbar gate the surfaces only (<see cref="InteractiveCommandStates"/>), and the keys keep working as they did. It runs the body of its entry in the command table, which is a few lines
 /// that read the selection and call the same wrapper of the group as every other caller. The new id is the core of the command, an Action with explicit typed arguments (see <see cref="Core{TArguments, TResult}"/>),
 /// which an agent can run. It shows no dialog and no toast: a bad argument ends the run as invalid arguments, and a refusal of the state (<see cref="CommandRefusedException"/>) as unavailable.
 /// </para>
@@ -39,27 +39,27 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
     private readonly IReadOnlyList<CommandObj> _commands;
     private readonly string[] _claimedIds;
     private readonly EditorAccessor _editor;
-    private readonly LegacyCommandStates _states;
+    private readonly InteractiveCommandStates _states;
     private readonly ILocalizationService? _text;
     private readonly Func<IWindowOwner?> _getWindowOwner;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandGroupContributor"/> class.
     /// </summary>
-    /// <param name="claim">The legacy commands that the group declares.</param>
-    /// <param name="editor">Gives the editor that the legacy commands run on.</param>
+    /// <param name="claim">The interactive commands that the group declares.</param>
+    /// <param name="editor">Gives the editor that the interactive commands run on.</param>
     /// <param name="states">Tells which commands are toggles and whether they are on.</param>
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandContributor"/>).</param>
-    /// <exception cref="InvalidOperationException">The claim names a command that is not in the legacy table.</exception>
-    protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, LegacyCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment (see <see cref="InteractiveCommandDescriptors.GetWindowOwnerSource"/>).</param>
+    /// <exception cref="InvalidOperationException">The claim names a command that is not in the command table.</exception>
+    protected CommandGroupContributor(CommandGroupClaim claim, EditorAccessor editor, InteractiveCommandStates states, ILocalizationService? text, Func<IWindowOwner?>? getWindowOwner)
     {
         _commands = claim.Resolve();
         _claimedIds = [.. _commands.Select(static command => command.Name)];
         _editor = editor;
         _states = states;
         _text = text;
-        _getWindowOwner = LegacyCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
+        _getWindowOwner = InteractiveCommandDescriptors.GetWindowOwnerSource(getWindowOwner);
     }
 
     /// <inheritdoc />
@@ -71,7 +71,7 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
 
     /// <inheritdoc />
     public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
-        => [.. _commands.Select(command => LegacyCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
+        => [.. _commands.Select(command => InteractiveCommandDescriptors.Create(command, _states, Run)), .. CreateCores()];
 
     /// <summary>
     /// Creates the descriptors of the cores of the group.
@@ -229,5 +229,5 @@ public abstract class CommandGroupContributor : ICommandContributor, ICommandGro
         => Invoke(() => run(arguments));
 
     private void Run(CommandObj command)
-        => LegacyCommandDescriptors.Run(command, _editor, _getWindowOwner);
+        => InteractiveCommandDescriptors.Run(command, _editor, _getWindowOwner);
 }

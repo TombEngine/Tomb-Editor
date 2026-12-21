@@ -27,7 +27,7 @@ public class BlueprintCommandTests
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
 
     [TestMethod]
-    public void TheCoreIsAnActionWithItsEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoreIsAnActionWithItsEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

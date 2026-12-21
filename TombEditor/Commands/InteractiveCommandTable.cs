@@ -5,22 +5,22 @@ using System;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy command table (<see cref="CommandHandler"/>) as a family of commands sees it while the table is built. A family of one <see cref="CommandType"/> declares its entries in the class of
-/// its group (<see cref="RoomLegacyCommands.AddTo"/>), and the static constructor of the table passes it this table.
+/// The interactive command table (<see cref="CommandHandler"/>) as a family of commands sees it while the table is built. A family of one <see cref="CommandType"/> declares its entries in the class of
+/// its group (<see cref="RoomInteractiveCommands.AddTo"/>), and the static constructor of the table passes it this table.
 /// </summary>
 /// <remarks>
 /// The table sorts its entries by type with a stable sort, so the entries of a family keep the order in which the family adds them, wherever the family is added among the others: the keyboard
 /// layout dialog and the default hotkeys list the commands of a type in that order.
 /// </remarks>
-internal sealed class LegacyCommandTable
+internal sealed class InteractiveCommandTable
 {
     private readonly Action<string, string, CommandType, Action<CommandArgs>> _add;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="LegacyCommandTable"/> class.
+    /// Initializes a new instance of the <see cref="InteractiveCommandTable"/> class.
     /// </summary>
     /// <param name="add">Adds an entry to the table: the name, the friendly name, the type and the body.</param>
-    public LegacyCommandTable(Action<string, string, CommandType, Action<CommandArgs>> add)
+    public InteractiveCommandTable(Action<string, string, CommandType, Action<CommandArgs>> add)
         => _add = add;
 
     /// <summary>Adds a command to the table.</summary>

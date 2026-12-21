@@ -12,16 +12,16 @@ namespace TombEditor.Commands.TexturingAssistant;
 /// <summary>
 /// The texturing assistant command group: the Queries <c>textures.tiles</c> (which tiles of a texture repeat and join, in which orientations) and <c>textures.check</c> (stretched,
 /// scaled, turned and shifted textures in rooms, with suggested fixes) (<see cref="ITexturingAssistantServices"/>). They sit in the Texturing category of the palette and claim no
-/// legacy command. The check only reports and suggests; the Texturing group applies a fix.
+/// interactive command. The check only reports and suggests; the Texturing group applies a fix.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The queries.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class TexturingAssistantCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ITexturingAssistantServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

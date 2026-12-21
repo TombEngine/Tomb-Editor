@@ -22,19 +22,6 @@ public sealed class GodFileScanTests
     }
 
     [TestMethod]
-    [DataRow("class C { static C() { AddCommand(\"A\", \"a\", 0, null); AddCommand(\"B\", \"b\", 0, null); } }", 2)]
-    [DataRow("class C { static C() { for (int i = 0; i < 10; i++) AddCommand(\"L\" + i, \"l\", 0, null); } }", 1)]
-    [DataRow("class C { private static void AddCommand(string name) { } }", 0)]
-    [DataRow("// AddCommand(\"A\")\nclass C { string S = \"AddCommand(\\\"B\\\")\"; }", 0)]
-    [DataRow("class C { void M() { Other.AddCommand(\"A\"); _table.AddCommand(\"B\"); } }", 0)]
-    [DataRow("#if DEBUG\nclass C { static C() { AddCommand(\"A\"); } }\n#endif", 1)]
-    [DataRow("#if !DEBUG\nclass C { static C() { AddCommand(\"A\"); } }\n#endif", 0)]
-    public void TheCallsOfAMethodAreTheCallsByItsPlainName(string source, int expected)
-    {
-        Assert.AreEqual(expected, GodFileScan.CountCalls(source, "AddCommand"), source);
-    }
-
-    [TestMethod]
     [DataRow("static class EditorActions { public static void A() { } private static void B() { } internal static int C() => 0; }", 3)]
     [DataRow("static class EditorActions { public static void A() { } public static void A(int x) { } }", 2)]
     [DataRow("static class EditorActions { public static void A() { void Local() { } Local(); } }", 1)]

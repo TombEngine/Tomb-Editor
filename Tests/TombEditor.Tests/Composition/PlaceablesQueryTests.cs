@@ -25,7 +25,7 @@ public class PlaceablesQueryTests
     private static readonly string[] s_keyItems = ["KEY_ITEM1", "KEY_ITEM2", "KEY_ITEM3", "KEY_ITEM4", "KEY_ITEM5"];
 
     [TestMethod]
-    public void TheCoreOfTheGroupIsAQueryWithItsEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoreOfTheGroupIsAQueryWithItsEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

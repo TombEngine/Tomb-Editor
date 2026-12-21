@@ -17,13 +17,13 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus the object
+/// The Objects command group: every interactive command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus the object
 /// commands of the type Edit (<c>Delete</c>, <c>SelectAll</c>, the deletes of every object, trigger or light of the selected rooms, the delete of the missing objects and the search and replace of
-/// objects), each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
+/// objects), each declared under its interactive id, and the cores <c>objects.*</c> for an agent.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, which calls a core or the static helpers of <see cref="EditorActions"/>); they
+/// The interactive ids are Interactive wrappers over the current selection (<see cref="ObjectInteractiveCommands"/>, which calls a core or the static helpers of <see cref="EditorActions"/>); they
 /// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and two Queries, <c>objects.list</c> and <c>objects.get</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
 /// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
@@ -34,21 +34,21 @@ namespace TombEditor.Commands.Objects;
 /// agent replaces objects with <c>objects.replace</c>.
 /// </para>
 /// <para>
-/// The commands that have a legacy id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
+/// The commands that have an interactive id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
 /// the picker of the color of static meshes), those that write the clipboard (the statistics), those that only change what the editor has selected or what it is placing (select, bookmark, locate, stamp,
 /// the placement of an imported geometry) and the box volume of the selected area, which opens the event set editor after it places the volume.
 /// </para>
 /// </remarks>
 public sealed class ObjectsCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IObjectServices objects,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
     : CommandGroupContributor(
         CommandGroupClaim.OfTypes(CommandType.Objects)
             .Including("Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects")
-            .Excluding([.. LevelSetupCommandContributor.LegacyCommandIds]),
+            .Excluding([.. LevelSetupCommandContributor.InteractiveCommandIds]),
         editor,
         states,
         text,

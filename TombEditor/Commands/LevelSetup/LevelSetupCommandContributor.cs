@@ -11,24 +11,24 @@ namespace TombEditor.Commands.LevelSetup;
 
 /// <summary>
 /// The LevelSetup command group: the Query <c>levelSettings.get</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and
-/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>), and the four legacy commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
-/// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), each declared as the legacy contributor declares a command (Interactive, the friendly name as the title).
+/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>), and the four interactive commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
+/// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), each declared with the descriptor of an entry of the table (<see cref="InteractiveCommandDescriptors"/>: Interactive, the friendly name as the title).
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelSetupCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ILevelSetupServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None.Including([.. LegacyCommandIds]), editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.None.Including([.. InteractiveCommandIds]), editor, states, text, getWindowOwner)
 {
-    /// <summary>Gets the legacy commands that the group claims: the four of the type Objects that manage the wads and the sound catalogs of the level. The Objects group leaves them out of its claim.</summary>
-    internal static IReadOnlyList<string> LegacyCommandIds { get; } = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+    /// <summary>Gets the interactive commands that the group claims: the four of the type Objects that manage the wads and the sound catalogs of the level. The Objects group leaves them out of its claim.</summary>
+    internal static IReadOnlyList<string> InteractiveCommandIds { get; } = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
 
     /// <inheritdoc />
     public override string Contributor => "level-setup";

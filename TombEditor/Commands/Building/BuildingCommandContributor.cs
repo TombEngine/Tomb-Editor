@@ -11,16 +11,16 @@ namespace TombEditor.Commands.Building;
 
 /// <summary>
 /// The Building blocks command group: the Actions that build a corridor, a portal between touching rooms, a door with its trigger, stairs, a slope, a pit and
-/// a ledge (<see cref="IBuildingServices"/>), each one undo step. The group claims no legacy command: the menus have no command that builds a whole block.
+/// a ledge (<see cref="IBuildingServices"/>), each one undo step. The group claims no interactive command: the menus have no command that builds a whole block.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores of the blocks.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class BuildingCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IBuildingServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

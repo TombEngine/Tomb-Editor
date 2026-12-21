@@ -27,7 +27,7 @@ public static class RectangularRegion
     }
 
     /// <summary>
-    /// Gives the rectangle of a region, or shows the refusal of <see cref="Require"/> as a toast when the region is not a whole rectangle. This is the check of a legacy command that has no core.
+    /// Gives the rectangle of a region, or shows the refusal of <see cref="Require"/> as a toast when the region is not a whole rectangle. This is the check of an interactive command that has no core.
     /// </summary>
     /// <param name="editor">The editor that shows the toast.</param>
     /// <param name="region">The sectors.</param>

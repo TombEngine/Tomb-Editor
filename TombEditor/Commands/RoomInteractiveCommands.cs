@@ -14,29 +14,29 @@ using TombLib.WPF;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Rooms"/>: their entries in the legacy table (<see cref="AddTo"/>), and the wrappers that their bodies call. A wrapper reads the selection of
-/// the editor, calls the core (<see cref="IRoomServices"/>), and shows a refusal of the core as the toast that the old command showed. Every caller of a legacy id (the menu, the keys, the host) runs
+/// The interactive commands of the type <see cref="CommandType.Rooms"/>: their entries in the command table (<see cref="AddTo"/>), and the wrappers that their bodies call. A wrapper reads the selection of
+/// the editor, calls the core (<see cref="IRoomServices"/>), and shows a refusal of the core as the toast that the old command showed. Every caller of an interactive id (the menu, the keys, the host) runs
 /// the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
-/// A wrapper is Interactive, as every legacy id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge,
+/// A wrapper is Interactive, as every interactive id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge,
 /// the crop, the search by tags, the export and the import) have no wrapper: their bodies call the <see cref="EditorActions"/> method that holds the dialog, and that method runs the same body as the
 /// core where there is one (the dialog decides what the core takes as an argument). The Rooms group claims the entries but two: the ambient light (the Lights group) and the classic portal mirror,
 /// which works on the selected portal (the Sectors group).
 /// </remarks>
-internal sealed class RoomLegacyCommands
+internal sealed class RoomInteractiveCommands
 {
     private readonly Editor _editor;
     private readonly IRoomServices _services;
     private readonly Func<string, MessageBoxOutcome>? _askToUnlock;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="RoomLegacyCommands"/> class.
+    /// Initializes a new instance of the <see cref="RoomInteractiveCommands"/> class.
     /// </summary>
     /// <param name="editor">The editor whose selection the wrappers read.</param>
     /// <param name="services">The cores that the wrappers call.</param>
     /// <param name="askToUnlock">Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).</param>
-    public RoomLegacyCommands(Editor editor, IRoomServices services, Func<string, MessageBoxOutcome>? askToUnlock = null)
+    public RoomInteractiveCommands(Editor editor, IRoomServices services, Func<string, MessageBoxOutcome>? askToUnlock = null)
     {
         _editor = editor;
         _services = services;
@@ -44,12 +44,12 @@ internal sealed class RoomLegacyCommands
     }
 
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Rooms"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.Rooms"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
+    /// <param name="table">The command table.</param>
     /// <param name="editAmbientLight">The body of the ambient light command, which opens the color picker of a feature slice.</param>
     /// <param name="applyRoomProperties">The body of the room properties command, which opens the tool window of a feature slice.</param>
-    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties)
+    public static void AddTo(InteractiveCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties)
     {
         table.Add("SelectPreviousRoom", "Select previous room", CommandType.Rooms, args => For(args.Editor).SelectPrevious());
         table.Add("MoveRoomLeft", "Move room left", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0)));
@@ -113,11 +113,11 @@ internal sealed class RoomLegacyCommands
     }
 
     /// <summary>
-    /// Creates the wrappers over the cores of an editor, for the legacy table, which has no container.
+    /// Creates the wrappers over the cores of an editor, for the command table, which has no container.
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
-    public static RoomLegacyCommands For(Editor editor)
+    public static RoomInteractiveCommands For(Editor editor)
         => new(editor, new RoomServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Selects the room that was selected before the current one.</summary>

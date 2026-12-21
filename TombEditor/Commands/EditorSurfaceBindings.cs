@@ -33,7 +33,7 @@ namespace TombEditor.Commands;
 public sealed class EditorSurfaceBindings
 {
     private readonly CommandHost _host;
-    private readonly LegacyCommandStates _states;
+    private readonly InteractiveCommandStates _states;
     private readonly ShortcutTexts _shortcuts;
     private readonly Dictionary<(string CommandId, CommandSurface Surface), SurfaceCommand> _commands = [];
 
@@ -43,7 +43,7 @@ public sealed class EditorSurfaceBindings
     /// <param name="host">The host that runs the commands.</param>
     /// <param name="states">The rules of the surfaces.</param>
     /// <param name="shortcuts">The shortcut texts that the items show.</param>
-    public EditorSurfaceBindings(CommandHost host, LegacyCommandStates states, ShortcutTexts shortcuts)
+    public EditorSurfaceBindings(CommandHost host, InteractiveCommandStates states, ShortcutTexts shortcuts)
     {
         _host = host;
         _states = states;

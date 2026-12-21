@@ -43,7 +43,7 @@ public sealed class ObjectServices : IObjectServices
         => Current.Level;
 
     /// <summary>
-    /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
+    /// Creates the service for an editor that the caller has at hand: the interactive command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The service.</returns>

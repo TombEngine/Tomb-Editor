@@ -11,16 +11,16 @@ namespace TombEditor.Commands.LightingAssistant;
 
 /// <summary>
 /// The lighting assistant command group: the Queries <c>lights.levels</c> and <c>lights.check</c>, which estimate the light of rooms and report the rooms that are too dark or flat
-/// (<see cref="ILightingAssistantServices"/>). They sit in the Lights category of the palette. The group claims no legacy command.
+/// (<see cref="ILightingAssistantServices"/>). They sit in the Lights category of the palette. The group claims no interactive command.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The queries.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LightingAssistantCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ILightingAssistantServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

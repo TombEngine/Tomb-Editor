@@ -6,12 +6,12 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The cores of the Rooms commands: each one works on rooms that are named by their slot in <c>Level.Rooms</c>, with explicit arguments. A core reads no selection (but for the commands that
-/// are about the selection itself), shows no dialog and no toast, and pushes the undo instances that the legacy command pushed.
+/// are about the selection itself), shows no dialog and no toast, and pushes the undo instances that the interactive command pushed.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A core throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/> for a slot that holds no room, an area that is not inside the room or an argument out of range, and
-/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a locked room, a feature that the game version lacks, a level that has no free slot). The legacy wrapper
+/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a locked room, a feature that the game version lacks, a level that has no free slot). The interactive wrapper
 /// of the command turns the refusal into the toast that the old command showed.
 /// </para>
 /// <para>

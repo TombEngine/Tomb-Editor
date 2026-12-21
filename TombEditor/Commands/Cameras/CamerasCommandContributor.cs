@@ -11,16 +11,17 @@ namespace TombEditor.Commands.Cameras;
 
 /// <summary>
 /// The Cameras command group: the Query <c>flybys.list</c> and the Actions <c>cameras.edit</c>, <c>flybys.add</c>, <c>flybys.edit</c> and <c>sinks.edit</c> (<see cref="ICameraServices"/>).
-/// The group claims no legacy command: the camera, flyby camera and sink windows of the editor stay with the object edit command of <see cref="LegacyCommandContributor"/>.
+/// The group claims no interactive command: the camera, flyby camera and sink windows of the editor stay with the object edit command, which the Objects group declares
+/// (<see cref="Objects.ObjectsCommandContributor"/>).
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class CamerasCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ICameraServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

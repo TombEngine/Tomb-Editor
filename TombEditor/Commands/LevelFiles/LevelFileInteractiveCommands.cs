@@ -5,7 +5,7 @@ using TombEditor.Settings;
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.File"/>: their entries in the legacy table (<see cref="AddTo"/>) and the body of New level. The Level files group claims them
+/// The interactive commands of the type <see cref="CommandType.File"/>: their entries in the command table (<see cref="AddTo"/>) and the body of New level. The Level files group claims them
 /// (<see cref="LevelFilesCommandContributor"/>), but for the three build commands, which the Level build group claims (<see cref="LevelBuild.LevelBuildCommandContributor"/>).
 /// </summary>
 /// <remarks>
@@ -13,13 +13,13 @@ namespace TombEditor.Commands.LevelFiles;
 /// <see cref="EditorActions"/> has no method here: its entry makes that call. After their dialogs, New, Open and Save run the same steps as the cores of the Level files group
 /// (<see cref="LevelFileServices"/>).
 /// </remarks>
-internal static class LevelFileLegacyCommands
+internal static class LevelFileInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.File"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.File"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("NewLevel", "New level", CommandType.File, NewLevel);
         table.Add("OpenLevel", "Open existing level...", CommandType.File, args => EditorActions.OpenLevel(args.Window));

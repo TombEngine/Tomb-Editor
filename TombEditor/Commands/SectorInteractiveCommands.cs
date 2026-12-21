@@ -3,17 +3,17 @@
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy commands of the type <see cref="CommandType.Sectors"/>, which the Sectors group claims (<see cref="SectorsCommandContributor"/>): their entries in the legacy table
+/// The interactive commands of the type <see cref="CommandType.Sectors"/>, which the Sectors group claims (<see cref="SectorsCommandContributor"/>): their entries in the command table
 /// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed (<see cref="CommandRefusedException.ReportOn"/>). Every caller of a legacy id runs the body of its entry, so every path runs the same code.
+/// command showed (<see cref="CommandRefusedException.ReportOn"/>). Every caller of an interactive id runs the body of its entry, so every path runs the same code.
 /// </summary>
-internal static class SectorLegacyCommands
+internal static class SectorInteractiveCommands
 {
     /// <summary>
-    /// Adds the entries of the type <see cref="CommandType.Sectors"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// Adds the entries of the type <see cref="CommandType.Sectors"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
-    /// <param name="table">The legacy table.</param>
-    public static void AddTo(LegacyCommandTable table)
+    /// <param name="table">The command table.</param>
+    public static void AddTo(InteractiveCommandTable table)
     {
         table.Add("SetFloor", "Set floor", CommandType.Sectors, args => SetKind(args, SectorKind.Floor));
         table.Add("SetCeiling", "Set ceiling", CommandType.Sectors, args => SetKind(args, SectorKind.Ceiling));

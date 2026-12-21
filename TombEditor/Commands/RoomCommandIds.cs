@@ -3,7 +3,7 @@
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The ids of the Action cores of the Rooms commands. The legacy commands keep their legacy ids (the names in <see cref="CommandHandler"/>), so these are the ids that an agent runs, with
+/// The ids of the Action cores of the Rooms commands. The interactive commands keep their interactive ids (the names in <see cref="CommandHandler"/>), so these are the ids that an agent runs, with
 /// explicit arguments (the records of RoomCommandArguments.cs). Rooms are addressed by their slot in <c>Level.Rooms</c>.
 /// </summary>
 public static class RoomCommandIds

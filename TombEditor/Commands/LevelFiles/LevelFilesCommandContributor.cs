@@ -13,27 +13,27 @@ namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
 /// The Level files command group: the Actions <c>level.new</c>, <c>level.open</c> and <c>level.save</c> (<see cref="ILevelFileServices"/>), which reach the level file without a dialog and
-/// answer the level after the command as <c>level.summary</c> gives it, and, under their legacy ids (Interactive wrappers), the legacy commands of the type <see cref="CommandType.File"/>
-/// (<see cref="LevelFileLegacyCommands"/>) but the three that build the level, which the Level build group claims. New, Open, Save and Save as of the menu ask their questions, and after
+/// answer the level after the command as <c>level.summary</c> gives it, and, under their interactive ids (Interactive wrappers), the interactive commands of the type <see cref="CommandType.File"/>
+/// (<see cref="LevelFileInteractiveCommands"/>) but the three that build the level, which the Level build group claims. New, Open, Save and Save as of the menu ask their questions, and after
 /// their dialogs they run the same steps as these cores (<see cref="LevelFileServices"/>).
 /// </summary>
 /// <remarks>
 /// None of the three is an undo step: a new or opened level ends the undo history of the old one, and a save changes no level data.
 /// </remarks>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="files">The cores.</param>
 /// <param name="levelInfo">Reads the level back for the answers.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class LevelFilesCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     ILevelFileServices files,
     ILevelInfoServices levelInfo,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.File).Excluding([.. LevelBuildCommandContributor.LegacyCommandIds]), editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.File).Excluding([.. LevelBuildCommandContributor.InteractiveCommandIds]), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "level-files";

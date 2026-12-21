@@ -41,7 +41,7 @@ public class TexturingAssistantQueryTests
     }
 
     [TestMethod]
-    public void TheQueriesHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheQueriesHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {

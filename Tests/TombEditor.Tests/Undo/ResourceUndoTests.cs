@@ -1,6 +1,7 @@
 using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombEditor.Commands;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;

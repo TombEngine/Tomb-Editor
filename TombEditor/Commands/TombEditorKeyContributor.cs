@@ -9,7 +9,7 @@ using TombLib.Workbench.Keys;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Declares the key bindings of every command of the legacy table (<see cref="LegacyCommandContributor"/>) with the default keys of the editor, so that the user can bind
+/// Declares the key bindings of every command of the command table (<see cref="CommandHandler"/>) with the default keys of the editor, so that the user can bind
 /// any of them in <c>TombEditorKeyBindings.json</c>.
 /// </summary>
 /// <remarks>

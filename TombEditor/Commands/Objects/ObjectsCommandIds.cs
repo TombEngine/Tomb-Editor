@@ -3,7 +3,7 @@
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The ids of the cores of the Objects command group: the Actions and the Query that an agent runs with explicit arguments. The legacy ids of the group (the names in the legacy command table)
+/// The ids of the cores of the Objects command group: the Actions and the Query that an agent runs with explicit arguments. The interactive ids of the group (the names in the interactive command table)
 /// are not here: they stay the ids of the menu, the toolbar and the keys.
 /// </summary>
 public static class ObjectsCommandIds

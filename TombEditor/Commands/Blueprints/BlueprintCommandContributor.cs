@@ -11,16 +11,16 @@ namespace TombEditor.Commands.Blueprints;
 
 /// <summary>
 /// The Blueprints command group: <c>rooms.build</c>, which builds or reshapes a room from a text blueprint (<see cref="IBlueprintServices"/>). It sits in the Rooms category of
-/// the palette and claims no legacy command.
+/// the palette and claims no interactive command.
 /// </summary>
-/// <param name="editor">Gives the editor that the legacy commands run on.</param>
+/// <param name="editor">Gives the editor that the interactive commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
 /// <param name="services">The cores.</param>
 /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
-/// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
+/// <param name="getWindowOwner">Returns the window that owns the dialogs of an interactive command, or <see langword="null"/> for the window of the moment.</param>
 public sealed class BlueprintCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IBlueprintServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)

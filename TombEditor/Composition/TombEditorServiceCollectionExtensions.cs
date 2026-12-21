@@ -189,7 +189,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// A group declares the legacy ids of its commands itself, and the legacy contributor leaves those ids out. <see cref="AddTombEditor"/> registers the groups with
+    /// A group declares the commands of the table that it claims, so every entry of the table is in the catalog once, through its group. <see cref="AddTombEditor"/> registers the groups with
     /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands. The
     /// services that reach past the level, the graphics device of the view (<see cref="IGraphicsDeviceSource"/>) and the recent files of the user
     /// (<see cref="IRecentLevelFiles"/>), are registered only when the caller has not registered its own.
@@ -223,13 +223,13 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILookServices, LookServices>();
         services.AddCommandGroup<NavigationCommandContributor>();
 
-        // View: the camera commands and the drawing and picking options of the 3D view, under their legacy ids.
+        // View: the camera commands and the drawing and picking options of the 3D view, under their interactive ids.
         services.AddCommandGroup<ViewCommandContributor>();
 
-        // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite, under their legacy ids.
+        // Shell: the tool windows, the layouts, the settings windows and the start of the other programs of the suite, under their interactive ids.
         services.AddCommandGroup<ShellCommandContributor>();
 
-        // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way, under their legacy ids.
+        // Modes: the switches of the mode and of the tool, the highlighted split, the step height and the cancel of the action under way, under their interactive ids.
         services.AddCommandGroup<ModesCommandContributor>();
 
         // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.

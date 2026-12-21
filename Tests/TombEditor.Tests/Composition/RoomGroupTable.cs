@@ -33,7 +33,7 @@ internal static class RoomGroupTable
         new(RoomCommandIds.SwitchFlip, CommandKind.Action, "Rooms.SwitchFlip")
     ];
 
-    /// <summary>Gets the legacy commands of the type Rooms that another group claims, each with the contributor of that group and the reason.</summary>
+    /// <summary>Gets the interactive commands of the type Rooms that another group claims, each with the contributor of that group and the reason.</summary>
     public static IReadOnlyDictionary<string, (string Contributor, string Reason)> OfOtherGroups { get; } = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
     {
         ["EditAmbientLight"] = ("lights", "the ambient light is lighting"),
