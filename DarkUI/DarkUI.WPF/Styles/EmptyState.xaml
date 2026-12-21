@@ -9,7 +9,7 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
-		The empty state of a list or a pane: a centered stack of an icon (24 px, in the glyph color), the message (muted, wrapped, centered) and the action under it. A part that has no value takes no room.
+		The empty state of a list or a pane: an icon (24 px, in the glyph color), the message (muted, wrapped) and the action under it, centered. A part that has no value takes no room.
 	-->
 	<Style TargetType="{x:Type controls:EmptyState}">
 		<!--  Layout  -->

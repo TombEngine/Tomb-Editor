@@ -116,7 +116,7 @@ public static class ViewportDevice
             }
         }
 
-        throw new AggregateException("No graphics API could initialize the viewport.", failures);
+        throw new InvalidOperationException("No graphics API could initialize the viewport.", new AggregateException(failures));
     }
 
     /// <summary>Gets the graphics device of the thread of a dispatcher, which the dispatcher disposes when it shuts down.</summary>

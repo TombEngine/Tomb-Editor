@@ -7,10 +7,10 @@ A version that is set by a property is named by that property: it is defined in 
 | Name                   | Inclusion method           | Version    | License       | Link     |
 | ---------------------- |:--------------------------:|:----------:|:-------------:|:--------:|
 | Pfim                   | NuGet                      | `PfimVersion` | MIT        | https://github.com/nickbabcock/Pfim |
-| Silk.NET.Direct3D11    | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.DXGI          | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.OpenGL        | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.Vulkan        | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Direct3D11    | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.DXGI          | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.OpenGL        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Vulkan        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
 | DarkUI                 | Ported to WPF as `DarkUI/DarkUI.WPF`, from a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI); the WinForms source is no longer in the repository | custom | MIT | https://github.com/Lwmte/DarkUI |
 | NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
 | NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
