@@ -27,6 +27,7 @@ public partial class RenderingPanel : HwndHost
     private RenderSurface? _surface;
     private int _surfaceSamples;
     private Action<ICommandList>? _drawCommands;
+    private bool _allowRendering = true;
     private bool _renderPending;
     private bool _retryAllowed;
     private readonly Stopwatch _frameClock = Stopwatch.StartNew();
@@ -34,7 +35,20 @@ public partial class RenderingPanel : HwndHost
     private bool _disposing;
 
     /// <summary>Gets or sets whether pending frames may be rendered.</summary>
-    public bool AllowRendering { get; set; } = true;
+    public bool AllowRendering
+    {
+        get => _allowRendering;
+        set
+        {
+            if (_allowRendering == value)
+                return;
+
+            _allowRendering = value;
+
+            if (value)
+                Invalidate();
+        }
+    }
 
     /// <summary>Gets the client area in device pixels, as the native child window reports it.</summary>
     public Size ClientSize
@@ -159,7 +173,7 @@ public partial class RenderingPanel : HwndHost
 
     private void QueueFrame()
     {
-        if (_disposing || _renderPending)
+        if (_disposing || !AllowRendering || _renderPending)
             return;
 
         _renderPending = true;

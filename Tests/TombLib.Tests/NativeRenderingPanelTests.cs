@@ -115,6 +115,46 @@ public class NativeRenderingPanelTests
     }
 
     [TestMethod]
+    public void ResumingAfterASuspendedFramePresentsTheLatestChangesWithoutInput()
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel { AllowRendering = false };
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(true);
+
+            int draws = 0;
+            panel.InitializeSurface(device.Object, _ => draws++);
+            panel.Invalidate();
+            PumpFrames();
+            Assert.AreEqual(0, draws);
+
+            panel.AllowRendering = true;
+            PumpFrames();
+            Assert.IsNull(panel.RenderingError);
+            Assert.AreEqual(1, draws);
+        });
+
+        static void PumpFrames()
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            timer.Tick += (_, _) => frame.Continue = false;
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+            timer.Stop();
+        }
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void DiscardedPresentationRetriesOnceWithoutAnotherInputEvent(bool retrySucceeds)
