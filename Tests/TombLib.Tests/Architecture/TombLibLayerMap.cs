@@ -31,6 +31,10 @@ internal static class TombLibLayerMap
         ("Utils/TaskbarProgress.cs", TargetLibrary.TombLib),
         ("Utils/Undo.cs", TargetLibrary.TombLib),
 
+        // The image decoders that read in managed code sit with the image buffer; those that call a native library form the image layer on top.
+        ("Imaging/", TargetLibrary.Core),
+        ("Imaging/SkiaImageDecoder.cs", TargetLibrary.TombLib),
+
         // The SharpDX-free cameras, the spline and the material data sit with the renderer but need no device.
         ("Graphics/", TargetLibrary.TombLib),
         ("Graphics/ArcBallCamera.cs", TargetLibrary.Core),

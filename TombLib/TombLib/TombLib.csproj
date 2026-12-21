@@ -6,6 +6,7 @@
     <Nullable>disable</Nullable>
     <LinkGlobalPaths>true</LinkGlobalPaths>
   </PropertyGroup>
+  <!-- Reads the PSD files with an alpha or other extra channel in RGB (ImageC.FromStream); the Toolkit decoder reads every other PSD. -->
   <ItemGroup>
     <Reference Include="bzPSD">
       <HintPath>..\..\Libs\bzPSD.dll</HintPath>
@@ -68,8 +69,18 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
     <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
+    <!-- Resizes images and encodes BMP, JPEG and GIF files. -->
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.8" />
+    <!-- The image decoders (Imaging/ImageDecoders.cs): the Toolkit reads PNG, BMP, PCX, PSD and TGA and Pfim reads DDS, all in managed code;
+         SkiaSharp reads JPEG and GIF through its native library, of which only the x64 Windows build ships (Directory.Build.targets). -->
+    <PackageReference Include="Nickelony.Toolkit.Imaging" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Bmp" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Pcx" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Png" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Psd" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Imaging.Tga" Version="$(NickelonyVersion)" />
     <PackageReference Include="Pfim" Version="$(PfimVersion)" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
     <PackageReference Include="System.IO.Hashing" Version="6.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="6.0.0" />
