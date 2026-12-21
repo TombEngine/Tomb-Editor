@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Silk.NET.Core.Native;
 using DX = Silk.NET.Direct3D11;
 using DXGI = Silk.NET.DXGI;
@@ -243,6 +244,10 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
         bool autoMip   = desc.MipLevels == 0;
         bool hasShader = (desc.BindFlags & TextureBindFlags.ShaderResource) != 0;
         uint bindFlags = (uint)Dx11Mapping.ToBindFlags(desc.BindFlags);
+        // Atlas growth clears only the newly allocated slices on the GPU.
+        if (desc.Kind == TextureKind.Texture2DArray && desc.Format == Format.B8G8R8A8_UNorm && hasShader)
+            bindFlags |= (uint)DX.BindFlag.RenderTarget;
+
         uint miscFlags = desc.Kind == TextureKind.TextureCube
                          ? (uint)DX.ResourceMiscFlag.Texturecube
                          : 0u;
@@ -267,17 +272,20 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
             MiscFlags      = miscFlags,
         };
 
+        int pitch = initialData.IsEmpty ? 0 : checked(desc.Width * BytesPerPixelOf(desc.Format));
+        ArgumentOutOfRangeException.ThrowIfLessThan(initialData.Length, checked(pitch * desc.Height));
+
+        // D3D11 expects one initializer per subresource. The RHI supplies only layer zero, mip zero.
+        bool initializeDirectly = desc.ArrayLayers == 1 && desc.MipLevels == 1;
         ComPtr<DX.ID3D11Texture2D> native = default;
         fixed (byte* pInitialData = initialData)
         {
-            if (initialData.Length > 0 && !autoMip)
+            if (!initialData.IsEmpty && initializeDirectly)
             {
-                // Single-subresource upload: tight rows, mip 0, layer 0.
-                int bytesPerPixel = BytesPerPixelOf(desc.Format);
                 var subresource = new DX.SubresourceData
                 {
                     PSysMem     = pInitialData,
-                    SysMemPitch = (uint)(desc.Width * bytesPerPixel),
+                    SysMemPitch = (uint)pitch,
                 };
                 SilkMarshal.ThrowHResult(Device.CreateTexture2D(in textureDesc, &subresource, native.GetAddressOf()));
             }
@@ -287,18 +295,11 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
             }
         }
 
-        // For auto-mip textures, upload mip 0 and then generate the chain.
-        if (autoMip && initialData.Length > 0)
+        if (!initialData.IsEmpty && !initializeDirectly)
         {
-            int bytesPerPixel = BytesPerPixelOf(desc.Format);
-            fixed (byte* pInitialData = initialData)
-            {
-                Context.UpdateSubresource(
-                    (DX.ID3D11Resource*)native.Handle, 0u,
-                    (DX.Box*)null, pInitialData, (uint)(desc.Width * bytesPerPixel), 0u);
-            }
+            fixed (byte* data = initialData)
+                Context.UpdateSubresource((DX.ID3D11Resource*)native.Handle, 0u, (DX.Box*)null, data, (uint)pitch, 0u);
         }
-
         ComPtr<DX.ID3D11ShaderResourceView> srv = default;
         ComPtr<DX.ID3D11RenderTargetView>   rtv = default;
         ComPtr<DX.ID3D11DepthStencilView>   dsv = default;
@@ -343,7 +344,8 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
             Width       = desc.Width,
             Height      = desc.Height,
             ArrayLayers = desc.ArrayLayers,
-            MipLevels   = desc.MipLevels,
+            MipLevels   = autoMip ? BitOperations.Log2((uint)Math.Max(desc.Width, desc.Height)) + 1 : desc.MipLevels,
+            CanClearSlices = desc.Kind == TextureKind.Texture2DArray && (bindFlags & (uint)DX.BindFlag.RenderTarget) != 0 && desc.Samples == 1,
             Samples     = desc.Samples,
             BindFlags   = desc.BindFlags,
         };
@@ -396,6 +398,34 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
     public void ClearTexture(TextureHandle handle, int firstLayer = 0)
     {
         var texture = Textures[handle.Id];
+        ArgumentOutOfRangeException.ThrowIfNegative(firstLayer);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(firstLayer, texture.ArrayLayers);
+
+        if (firstLayer == texture.ArrayLayers)
+            return;
+
+        if (texture.CanClearSlices)
+        {
+            var view = new DX.RenderTargetViewDesc
+            {
+                Format = Dx11Mapping.ToDxgi(texture.Format),
+                ViewDimension = DX.RtvDimension.Texture2Darray
+            };
+            view.Anonymous.Texture2DArray.FirstArraySlice = (uint)firstLayer;
+            view.Anonymous.Texture2DArray.ArraySize = (uint)(texture.ArrayLayers - firstLayer);
+            ComPtr<DX.ID3D11RenderTargetView> target = default;
+            SilkMarshal.ThrowHResult(Device.CreateRenderTargetView(
+                (DX.ID3D11Resource*)texture.Native.Handle, &view, target.GetAddressOf()));
+
+            using (target)
+            {
+                float* black = stackalloc float[4] { 0, 0, 0, 0 };
+                Context.ClearRenderTargetView(target, black);
+            }
+
+            return;
+        }
+
         int pitch = texture.Width * BytesPerPixelOf(texture.Format);
         var zeros = new byte[checked(pitch * texture.Height)];
 

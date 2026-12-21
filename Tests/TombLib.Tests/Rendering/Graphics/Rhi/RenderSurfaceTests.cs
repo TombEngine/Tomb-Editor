@@ -248,6 +248,45 @@ public class RenderSurfaceTests
         });
     }
 
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void ClearingNewAtlasLayersPreservesInitialPixels(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using IRhiDevice device = backend == RhiBackendKind.DirectX11 ? new Dx11Device() : new GLDevice();
+        const int width = 17;
+        const int height = 11;
+        var pixels = new byte[width * height * 4];
+        Array.Fill(pixels, (byte)173);
+        var texture = device.CreateTexture(new TextureDesc(TextureKind.Texture2DArray, width, height,
+            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: 3), pixels);
+
+        try
+        {
+            for (int layer = 1; layer < 3; layer++)
+                device.UpdateTexture(texture, layer, 0, 0, width, height, width * 4, pixels);
+
+            device.ClearTexture(texture, 1);
+            var result = new byte[pixels.Length];
+            device.ReadTextureLayer(texture, 0, result);
+            CollectionAssert.AreEqual(pixels, result);
+
+            for (int layer = 1; layer < 3; layer++)
+            {
+                device.ReadTextureLayer(texture, layer, result);
+                Assert.IsFalse(result.AsSpan().ContainsAnyExcept((byte)0));
+            }
+        }
+        finally
+        {
+            device.Destroy(texture);
+        }
+    }
+
     private static HwndSource CreateWindow() => new(new HwndSourceParameters("Graphics surface test")
     {
         PositionX = -10000,

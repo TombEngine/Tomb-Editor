@@ -35,6 +35,7 @@ internal sealed class Dx11Texture : IDisposable
     public Format                                Format;
     public int                                   Width, Height, ArrayLayers, MipLevels, Samples;
     public TextureBindFlags                      BindFlags;
+    public bool                                  CanClearSlices;
 
     public void Dispose()
     {
