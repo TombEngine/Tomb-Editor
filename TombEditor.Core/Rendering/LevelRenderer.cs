@@ -69,6 +69,12 @@ public sealed class LevelRenderer : IDisposable
     private readonly TextureHandle[]        _scratchTex      = new TextureHandle[1];
     private readonly SamplerHandle[]        _scratchSamp     = new SamplerHandle[1];
     private readonly VertexBufferBinding[]  _scratchVb       = new VertexBufferBinding[1];
+    private readonly BufferHandle[]         _scratchStorage  = new BufferHandle[1];
+
+    // The selected sectors of a selection of another shape than a rectangle, one bit per sector of its bounds (SelectionMask). The
+    // shader reads it only when the selection is masked, but the room pipeline always binds it.
+    private BufferHandle  _selectionMask;
+    private SectorRegion? _selectionMaskRegion;
 
     // One horizontal face, three wall bands per compass direction and per diagonal split.
     [InlineArray(28)]
@@ -101,6 +107,7 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 SelectionArea;
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
+        public uint SelectionMasked;
     }
 
     // Packed vertex layout (28 B):
@@ -211,6 +218,8 @@ public sealed class LevelRenderer : IDisposable
                 debugName: "RoomViewParamsHidden"),
             ReadOnlySpan<byte>.Empty);
 
+        _selectionMask = CreateSelectionMask([0u]);
+
         _objects   = new ObjectRenderer(_device, geometry);
         _services  = new ServiceObjectRenderer(_device);
         _gizmo     = new TombLib.Rendering.Preview.GizmoRenderer(_device);
@@ -242,7 +251,8 @@ public sealed class LevelRenderer : IDisposable
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
             ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
-            SelectionArea = scene.SelectionArea,
+            SelectionArea = scene.Selection.Bounds,
+            SelectionMasked = scene.Selection.IsWholeRectangle ? 0u : 1u,
             HighlightArea = scene.HighlightArea,
             SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
             WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
@@ -304,19 +314,24 @@ public sealed class LevelRenderer : IDisposable
                 DropRoomMeshes();
             }
 
+            UpdateSelectionMask(scene.Selection);
+
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
             // pipelines share the same b0/t0/s0 layout (view-projection cbuf
-            // + atlas texture + atlas sampler).
+            // + atlas texture + atlas sampler), and the room pipeline also
+            // reads the selection mask.
             cl.SetPipeline(_roomPipeline);
             _scratchCbuf[0] = _viewCb;
             _scratchTex [0] = _atlas!.Texture;
             _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
+            _scratchStorage[0] = _selectionMask;
             cl.SetBindings(new Bindings
             {
                 ConstantBuffers = _scratchCbuf,
                 Textures        = _scratchTex,
                 Samplers        = _scratchSamp,
+                StorageBuffers  = _scratchStorage,
             });
 
             // Horizon (skybox) - drawn first with depth disabled so room
@@ -414,11 +429,13 @@ public sealed class LevelRenderer : IDisposable
                 _scratchCbuf[0] = _viewCbHidden;
                 _scratchTex [0] = _atlas!.Texture;
                 _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
+                _scratchStorage[0] = _selectionMask;
                 cl.SetBindings(new Bindings
                 {
                     ConstantBuffers = _scratchCbuf,
                     Textures        = _scratchTex,
                     Samplers        = _scratchSamp,
+                    StorageBuffers  = _scratchStorage,
                 });
                 foreach (Room room in visibleRooms)
                 {
@@ -491,6 +508,30 @@ public sealed class LevelRenderer : IDisposable
         // Mesh UVs depend on the atlas layout, so previously cached meshes
         // (built against the OLD atlas) become invalid the moment we swap.
         DropRoomMeshes();
+    }
+
+    // A rectangle needs no mask: the shader tests the bounds alone, so the buffer keeps the last mask until a selection of another shape replaces it.
+    private void UpdateSelectionMask(SectorRegion selection)
+    {
+        if (selection.IsWholeRectangle || _selectionMaskRegion == selection)
+            return;
+
+        _device.Destroy(_selectionMask);
+        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection));
+        _selectionMaskRegion = selection;
+    }
+
+    private BufferHandle CreateSelectionMask(uint[] words)
+    {
+        var bytes = MemoryMarshal.AsBytes(words.AsSpan());
+        return _device.CreateBuffer(
+            new BufferDesc(
+                sizeBytes:       bytes.Length,
+                usage:           BufferUsage.StructuredReadOnly,
+                bindFlags:       BufferBindFlags.Structured,
+                structureStride: sizeof(uint),
+                debugName:       "SelectionMask"),
+            bytes);
     }
 
     private static int ArrowIndex(Direction direction, SectorFaceType type, DiagonalSplit split)
@@ -828,6 +869,7 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
+        if (_selectionMask.IsValid)            _device.Destroy(_selectionMask);
         if (_roomPipeline.IsValid)             _device.Destroy(_roomPipeline);
         if (_roomTransparentPipeline.IsValid)  _device.Destroy(_roomTransparentPipeline);
     }

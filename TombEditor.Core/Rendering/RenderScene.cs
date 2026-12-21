@@ -34,7 +34,8 @@ public readonly struct RenderScene
     public readonly Matrix4x4 ViewProjection;
 
     public readonly Room?              SelectedRoom;
-    public readonly RectangleInt2      SelectionArea;
+    // The selected sectors of the selected room: a rectangle, or any shape.
+    public readonly SectorRegion       Selection;
     public readonly RectangleInt2      HighlightArea;
     public readonly ArrowType          SelectionArrow;
     public readonly SectorColoringInfo ColoringInfo;
@@ -106,7 +107,7 @@ public readonly struct RenderScene
         Size              viewportSize,
         Matrix4x4         viewProjection,
         Room?             selectedRoom,
-        RectangleInt2     selectionArea,
+        SectorRegion      selection,
         RectangleInt2     highlightArea,
         ArrowType         selectionArrow,
         SectorColoringInfo coloringInfo,
@@ -159,7 +160,7 @@ public readonly struct RenderScene
         ViewProjection                = viewProjection;
         SelectedRoom                  = selectedRoom;
         SelectedRooms                 = selectedRooms;
-        SelectionArea                 = selectionArea;
+        Selection                     = selection;
         HighlightArea                 = highlightArea;
         SelectionArrow                = selectionArrow;
         ColoringInfo                  = coloringInfo;

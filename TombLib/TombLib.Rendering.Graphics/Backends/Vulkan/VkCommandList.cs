@@ -206,13 +206,15 @@ public unsafe sealed class VkCommandList : ICommandList
         //   binding 0 = ConstantBuffers[0]  (ViewParams cbuf)
         //   binding 1 = Textures[0]         (Atlas)
         //   binding 2 = Samplers[0]         (AtlasSamp)
+        //   binding 3 = StorageBuffers[0]   (read-only StructuredBuffer)
         // Bindings beyond slot 0 of each category are ignored for now -- if a
         // shader needs them, both the VK_BINDING decoration and this mapping
         // must grow together.
-        var writes = stackalloc WriteDescriptorSet[3];
+        var writes = stackalloc WriteDescriptorSet[4];
         DescriptorBufferInfo bufferInfo  = default;
         DescriptorImageInfo  imageInfo   = default;
         DescriptorImageInfo  samplerInfo = default;
+        DescriptorBufferInfo storageInfo = default;
         int writeCount = 0;
 
         if (_constantBufferCount > 0 && _constantBuffers[0].IsValid)
@@ -259,6 +261,20 @@ public unsafe sealed class VkCommandList : ICommandList
                 DescriptorType  = DescriptorType.Sampler,
                 DescriptorCount = 1,
                 PImageInfo      = &samplerInfo,
+            };
+        }
+        if (_storageBufferCount > 0 && _storageBuffers[0].IsValid)
+        {
+            var buffer = _device.Buffers[_storageBuffers[0].Id];
+            storageInfo = new DescriptorBufferInfo { Buffer = buffer.Handle, Offset = 0, Range = buffer.Size };
+            writes[writeCount++] = new WriteDescriptorSet
+            {
+                SType           = StructureType.WriteDescriptorSet,
+                DstSet          = set,
+                DstBinding      = 3,
+                DescriptorType  = DescriptorType.StorageBuffer,
+                DescriptorCount = 1,
+                PBufferInfo     = &storageInfo,
             };
         }
 

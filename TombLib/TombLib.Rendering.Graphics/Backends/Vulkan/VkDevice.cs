@@ -504,10 +504,14 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         //   binding 0 = ViewParams cbuffer
         //   binding 1 = Atlas texture
         //   binding 2 = Atlas sampler
-        // The C# side uses ConstantBuffers[0] / Textures[0] / Samplers[0]
-        // respectively. If a future shader needs a second cbuf / texture,
-        // extend this layout *and* the VK_BINDING numbers in the HLSL.
-        var layoutBindings = stackalloc DescriptorSetLayoutBinding[3]
+        //   binding 3 = first storage buffer (read-only StructuredBuffer)
+        // The C# side uses ConstantBuffers[0] / Textures[0] / Samplers[0] /
+        // StorageBuffers[0] respectively. If a future shader needs a second
+        // cbuf / texture, extend this layout *and* the VK_BINDING numbers in
+        // the HLSL. A shader that does not declare a binding leaves it unused,
+        // so a set may leave it unwritten.
+        const int bindingCount = 4;
+        var layoutBindings = stackalloc DescriptorSetLayoutBinding[bindingCount]
         {
             new()
             {
@@ -530,11 +534,18 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                 DescriptorCount = 1,
                 StageFlags      = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit,
             },
+            new()
+            {
+                Binding         = 3,
+                DescriptorType  = DescriptorType.StorageBuffer,
+                DescriptorCount = 1,
+                StageFlags      = ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit,
+            },
         };
         var layoutInfo = new DescriptorSetLayoutCreateInfo
         {
             SType        = StructureType.DescriptorSetLayoutCreateInfo,
-            BindingCount = 3,
+            BindingCount = bindingCount,
             PBindings    = layoutBindings,
         };
         CheckResult(Api.CreateDescriptorSetLayout(Device, in layoutInfo, null, out var descriptorLayout), "vkCreateDescriptorSetLayout");
@@ -596,17 +607,19 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         // allocation x MaxSets. SetBindings allocates a fresh descriptor set
         // every call within a frame; the pool resets at frame start.
         const int setsPerFrame = 1024;
-        var poolSizes = stackalloc DescriptorPoolSize[3]
+        const int poolSizeCount = 4;
+        var poolSizes = stackalloc DescriptorPoolSize[poolSizeCount]
         {
             new() { Type = DescriptorType.UniformBuffer, DescriptorCount = setsPerFrame },
             new() { Type = DescriptorType.SampledImage,  DescriptorCount = setsPerFrame },
             new() { Type = DescriptorType.Sampler,       DescriptorCount = setsPerFrame },
+            new() { Type = DescriptorType.StorageBuffer, DescriptorCount = setsPerFrame },
         };
         var descriptorPoolInfo = new DescriptorPoolCreateInfo
         {
             SType         = StructureType.DescriptorPoolCreateInfo,
             MaxSets       = setsPerFrame,
-            PoolSizeCount = 3,
+            PoolSizeCount = poolSizeCount,
             PPoolSizes    = poolSizes,
             Flags         = 0, // no individual free -- the whole pool resets each frame
         };

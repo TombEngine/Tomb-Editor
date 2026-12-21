@@ -32,7 +32,7 @@ public partial class Panel3D
             viewProjection: _viewProjection,
             selectedRoom: _editor.SelectedRoom,
             selectedRooms: _editor.SelectedRooms,
-            selectionArea: _editor.SelectedSectors.Bounds,
+            selection: _editor.SelectedSectors.Region,
             highlightArea: _editor.HighlightedSectors.Bounds,
             selectionArrow: _editor.SelectedSectors.Arrow,
             coloringInfo: _editor.SectorColoringManager.ColoringInfo,
