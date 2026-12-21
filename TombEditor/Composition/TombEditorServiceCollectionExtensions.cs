@@ -75,6 +75,8 @@ public static class TombEditorServiceCollectionExtensions
     /// The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
     /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the sector selection) is
     /// made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
+    /// The mode service, the state of the 3D view and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>, <c>AddTombEditorViewport</c> and
+    /// <c>AddTombEditorShell</c>) serve the whole program too; the 3D view and the main window attach themselves to the requests when they are made.
     /// </para>
     /// <para>
     /// The agent bridge (<see cref="TombEditorAgentServiceCollectionExtensions.AddTombEditorAgent"/>) is registered and starts nothing; <see cref="TombEditorAgentStartup.Start"/>, which the program
@@ -98,6 +100,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddLevelSessionServices()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
             .AddTombEditorModes()
+            .AddTombEditorViewport()
+            .AddTombEditorShell()
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()

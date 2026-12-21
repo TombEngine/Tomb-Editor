@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Numerics;
 using TombEditor.Navigation;
 using TombEditor.Settings;
+using TombEditor.Viewport;
+using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.WPF.Controls.Rendering;
@@ -54,7 +56,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="focus">Where the camera looks and from how far, in world units.</param>
         public void FocusCamera(ViewFocus focus)
         {
-            if (_editor is null || Camera is null || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_editor is null || Camera is null || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             ExitFlyMode(centerCursor: false);
@@ -70,6 +72,33 @@ namespace TombEditor.Controls.Panel3D
                 Invalidate();
             }
         }
+
+        /// <summary>
+        /// Points the camera at the middle of a sector of the selected room, at the height of the middle of the room, with the animation of camera relocations when the user turned
+        /// it on.
+        /// </summary>
+        /// <param name="sector">The sector, in the coordinates of the selected room.</param>
+        public void MoveCameraToSector(VectorInt2 sector)
+        {
+            if (_editor?.SelectedRoom is not { } room)
+                return;
+
+            Vector3 center = room.GetLocalCenter();
+            var nextPos = new Vector3(sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + room.WorldPos;
+
+            if (_editor.Settings.Get(ViewportSettings.AnimateCameraOnRelocation))
+            {
+                AnimateCamera(nextPos);
+            }
+            else
+            {
+                Camera.Target = nextPos;
+                Invalidate();
+            }
+        }
+
+        Camera? ICameraRequests.ViewCamera
+            => Camera;
 
         public int TranslateCameraMouseMovement(Point value, bool horizontal = false)
         {

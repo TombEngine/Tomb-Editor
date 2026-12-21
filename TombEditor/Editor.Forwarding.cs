@@ -10,16 +10,21 @@ using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Shell;
+using TombEditor.Viewport;
+using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session, and the notifications and the mode and tool of the program. The members
-// here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
-// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
-// other way, so no change comes back as an echo.
+// The state and the notices that moved out of the editor into services: the ones of the level session, and the notifications, the mode and tool and the state of the 3D view of
+// the program; and the requests to the 3D view and the main window, which the views carry out through request services. The members here forward to the service (of the current
+// session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are raised again as the events of
+// EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change comes back
+// as an echo. A request made through the editor is also raised as its legacy event, for the subscribers that still hear it there; a request made on its service is not.
 public partial class Editor
 {
     private ISelectionService? _selection;
@@ -96,6 +101,16 @@ public partial class Editor
         set => _modes.SetAction(value);
     }
 
+    /// <summary>
+    /// Gets or sets the flyby sequence that the flyby timeline shows, which pasted flyby cameras join (<see cref="IPickService.FlybySequence"/> of the current level session), or
+    /// <see langword="null"/> for none.
+    /// </summary>
+    public ushort? SelectedFlybySequence
+    {
+        get => _picks?.FlybySequence;
+        set => Picks.SelectFlybySequence(value);
+    }
+
     /// <summary>Gets or sets the texture area that painting applies (<see cref="IPickService.Texture"/> of the current level session).</summary>
     public TextureArea SelectedTexture
     {
@@ -153,6 +168,120 @@ public partial class Editor
         get => _modes.HighlightedSplit;
         set => _modes.HighlightSplit(value);
     }
+
+    /// <summary>Gets a value that tells whether the camera of the 3D view flies (<see cref="IViewportService.FlyMode"/>).</summary>
+    public bool FlyMode
+        => _viewport.FlyMode;
+
+    /// <summary>Gets what the camera preview of the 3D view shows (<see cref="IViewportService.CameraPreview"/>).</summary>
+    public CameraPreviewType CameraPreviewMode
+        => _viewport.CameraPreview;
+
+    /// <summary>Gets a value that tells whether the 3D view hides the outline of the selected object while a color is picked (<see cref="IViewportService.SelectionHidden"/>).</summary>
+    public bool HiddenSelection
+        => _viewport.SelectionHidden;
+
+    /// <summary>Hides or shows the outline of the selected object while a color is picked (<see cref="IViewportService.HideSelection"/>).</summary>
+    /// <param name="state"><see langword="true"/> to hide it.</param>
+    public void ToggleHiddenSelection(bool state)
+        => _viewport.HideSelection(state);
+
+    /// <summary>Gets the camera of the 3D view (<see cref="ICameraRequests.ViewCamera"/>), or <see langword="null"/> when no view is attached.</summary>
+    public Camera? ViewportCamera
+        => _camera.ViewCamera;
+
+    /// <summary>Frames a room with the camera of the 3D view (<see cref="ICameraRequests.ResetCamera"/>), then raises <see cref="ResetCameraEvent"/>.</summary>
+    /// <param name="newCamera"><see langword="true"/> to jump with a new camera at the default angles.</param>
+    /// <param name="room">The room, or <see langword="null"/> for the selected room.</param>
+    public void ResetCamera(bool newCamera = false, Room? room = null)
+    {
+        _camera.ResetCamera(newCamera, room);
+        RaiseEvent(new ResetCameraEvent { NewCamera = newCamera, Room = room });
+    }
+
+    /// <summary>Points the camera of the 3D view at a sector of the selected room (<see cref="ICameraRequests.MoveCameraToSector"/>).</summary>
+    /// <param name="sector">The sector, in the coordinates of the selected room.</param>
+    public void MoveCameraToSector(VectorInt2 sector)
+        => _camera.MoveCameraToSector(sector);
+
+    /// <summary>Lets the camera of the 3D view fly or ends the flight (<see cref="ICameraRequests.ToggleFlyMode"/>), then raises <see cref="ToggleFlyModeEvent"/>.</summary>
+    /// <param name="state"><see langword="true"/> to fly.</param>
+    public void ToggleFlyMode(bool state)
+    {
+        _camera.ToggleFlyMode(state);
+        RaiseEvent(new ToggleFlyModeEvent { FlyModeState = state });
+    }
+
+    /// <summary>
+    /// Starts or ends the preview of a camera in the 3D view (<see cref="ICameraRequests.ToggleCameraPreview"/>), then raises <see cref="ToggleCameraPreviewEvent"/>, on which the
+    /// flyby timeline plays the sequence of a flyby camera after the view did its part.
+    /// </summary>
+    /// <param name="state"><see langword="true"/> to start the preview.</param>
+    /// <param name="obj">The camera whose view to show, or <see langword="null"/> for a preview that its caller feeds frame by frame.</param>
+    public void ToggleCameraPreview(bool state, PositionBasedObjectInstance? obj = null)
+    {
+        _camera.ToggleCameraPreview(state, obj);
+        RaiseEvent(new ToggleCameraPreviewEvent { PreviewState = state, Object = obj });
+    }
+
+    // The requests to the main window raise their legacy event first and then reach the window, which heard them last when it was a subscriber of the events.
+
+    /// <summary>Raises <see cref="EditorQuitEvent"/>, then closes the main window (<see cref="IShellCommands.Quit"/>).</summary>
+    public void Quit()
+    {
+        RaiseEvent(new EditorQuitEvent());
+        _shell.Quit();
+    }
+
+    /// <summary>Raises <see cref="ToolWindowToggleEvent"/>, then shows or hides a tool window (<see cref="IShellCommands.ToggleToolWindow"/>).</summary>
+    /// <param name="name">The logical name of the tool window, such as <c>TexturePanel</c>.</param>
+    public void ToggleToolWindow(string name)
+    {
+        RaiseEvent(new ToolWindowToggleEvent { Name = name });
+        _shell.ToggleToolWindow(name);
+    }
+
+    /// <summary>Raises <see cref="SwitchLayoutEvent"/>, then arranges the panels as a saved layout (<see cref="IShellCommands.SwitchLayout"/>).</summary>
+    /// <param name="layoutIndex">The index of the saved layout, or <c>-1</c> for the default layout.</param>
+    public void SwitchLayout(int layoutIndex)
+    {
+        RaiseEvent(new SwitchLayoutEvent { LayoutIndex = layoutIndex });
+        _shell.SwitchLayout(layoutIndex);
+    }
+
+    /// <summary>Raises <see cref="DefaultControlActivationEvent"/>, then gives the focus to the default control of a panel (<see cref="IShellCommands.ActivateDefaultControl"/>).</summary>
+    /// <param name="containerName">The logical name of the panel.</param>
+    public void ActivateDefaultControl(string containerName)
+    {
+        RaiseEvent(new DefaultControlActivationEvent { ContainerName = containerName });
+        _shell.ActivateDefaultControl(containerName);
+    }
+
+    /// <summary>Raises <see cref="CommandPaletteRequestedEvent"/>, then opens the command palette (<see cref="IShellCommands.ShowCommandPalette"/>).</summary>
+    public void RequestCommandPalette()
+    {
+        RaiseEvent(new CommandPaletteRequestedEvent());
+        _shell.ShowCommandPalette();
+    }
+
+    /// <summary>Raises <see cref="SuspendRenderingEvent"/>, then stops drawing the 3D view while its geometry is rebuilt (<see cref="IShellCommands.SuspendRendering"/>).</summary>
+    public void SuspendRendering()
+    {
+        RaiseEvent(new SuspendRenderingEvent());
+        _shell.SuspendRendering();
+    }
+
+    /// <summary>Raises <see cref="ResumeRenderingEvent"/>, then draws the 3D view again (<see cref="IShellCommands.ResumeRendering"/>).</summary>
+    public void ResumeRendering()
+    {
+        RaiseEvent(new ResumeRenderingEvent());
+        _shell.ResumeRendering();
+    }
+
+    /// <summary>Shows a texture area in the texture panel and brings the panel forward (<see cref="IShellCommands.ShowTexture"/>).</summary>
+    /// <param name="texture">The texture area.</param>
+    public void SelectTextureAndCenterView(TextureArea texture)
+        => _shell.ShowTexture(texture);
 
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor
@@ -221,6 +350,11 @@ public partial class Editor
 
         _messenger.Register<Editor, HighlightedSplitChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new HighlightedSplitChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, SelectionHiddenChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new HideSelectionEvent { HideSelection = message.Current }));
+
+        _messenger.Register<Editor, ShellActivatedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EditorFocusedEvent()));
 
         _messenger.Register<Editor, NotificationPostedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }));

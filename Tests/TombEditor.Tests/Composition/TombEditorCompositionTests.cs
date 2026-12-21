@@ -11,7 +11,6 @@ using TombEditor.Features.CommandPalette;
 using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Shell;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -171,7 +170,7 @@ public class TombEditorCompositionTests
 
         services.AddTombEditor();
 
-        Type[] views = [typeof(IEditorChanges), typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IShellCommands), typeof(IUndoService)];
+        Type[] views = [typeof(IEditorChanges), typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IUndoService)];
 
         Assert.IsFalse(services.Any(descriptor => descriptor.ServiceType == typeof(Editor) || views.Contains(descriptor.ServiceType)), "The editor is read from the accessor, never registered.");
         Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationInstance is Editor));

@@ -121,7 +121,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
             }
 
-            if (_oldCamera is not null || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_oldCamera is not null || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             StopOrbitInteraction();
@@ -132,7 +132,7 @@ namespace TombEditor.Controls.Panel3D
 
             _lastMousePosition = PointToClient(PointerState.ScreenPosition);
             PointerState.Hide();
-            _editor.FlyMode = true;
+            _viewport.SetFlyMode(true);
             _flightClock.Restart();
             _flyModeTimer.Start();
         }
@@ -145,7 +145,7 @@ namespace TombEditor.Controls.Panel3D
             _oldCamera = null;
             _flyModeTimer.Stop();
             _flightClock.Reset();
-            _editor.FlyMode = false;
+            _viewport.SetFlyMode(false);
             Capture = false;
             PointerState.Show();
 
@@ -180,7 +180,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             // Don't start if fly mode is active.
-            if (_editor.FlyMode)
+            if (_viewport.FlyMode)
                 return;
 
             // Flyby sequence playback is handled by FlybyTimelineViewModel so the timeline and playhead stay synchronized.
@@ -188,7 +188,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             // Restart cleanly when switching between preview targets or modes.
-            if (_editor.CameraPreviewMode != CameraPreviewType.None || _flybyPreview != null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _flybyPreview != null)
                 ExitCameraPreview(false);
 
             StopOrbitInteraction();
@@ -226,7 +226,7 @@ namespace TombEditor.Controls.Panel3D
 
         public void UpdateFlybyFramePreview(FlybyCameraInstance flybyCamera)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.Static || _flybyPreview == null)
+            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview == null)
                 return;
 
             _flybyPreview.SetStaticFrame(Camera, FlybyPreview.GetFrameForCamera(flybyCamera));
@@ -237,7 +237,7 @@ namespace TombEditor.Controls.Panel3D
         {
             _flybyPreview = preview;
 
-            _editor.CameraPreviewMode = CameraPreviewType.Static;
+            _viewport.SetCameraPreview(CameraPreviewType.Static);
             _editor.SendMessage(message, PopupType.Info);
 
             Invalidate();
@@ -252,7 +252,7 @@ namespace TombEditor.Controls.Panel3D
                 _flybyPreview = null;
             }
 
-            _editor.CameraPreviewMode = CameraPreviewType.None;
+            _viewport.SetCameraPreview(CameraPreviewType.None);
 
             if (notifyUser)
                 _editor.SendMessage("Camera preview ended.", PopupType.Info);

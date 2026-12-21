@@ -24,7 +24,7 @@ namespace TombEditor.Controls.Panel3D
     {
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || (PressedButtons & MouseButtons.Left) != 0)
+            if (_viewport.FlyMode || (PressedButtons & MouseButtons.Left) != 0)
                 return;
 
             switch (button)
@@ -75,11 +75,11 @@ namespace TombEditor.Controls.Panel3D
         }
         private void OnMouseButtonDown(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
                 CancelPointer();
 
-                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                if (_viewport.CameraPreview != CameraPreviewType.None)
                     ToggleCameraPreview(false);
 
                 return;
@@ -106,7 +106,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             // Reset internal bool for deselection
@@ -170,7 +170,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)
@@ -189,7 +189,7 @@ namespace TombEditor.Controls.Panel3D
             if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT) && HoverFocus.MayTake(this))
             {
                 Focus(); // Enable keyboard interaction
-                _editor.ToggleHiddenSelection(false); // Restore hidden selection, if any
+                _viewport.HideSelection(false); // Restore hidden selection, if any
             }
         }
 

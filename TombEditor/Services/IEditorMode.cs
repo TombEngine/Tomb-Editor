@@ -6,15 +6,17 @@ using TombLib.LevelData;
 namespace TombEditor.Services;
 
 /// <summary>
-/// The camera of the editor: the fly mode, the camera preview and the moves of the camera. The mode, the tool and the action are <see cref="Modes.IModeService"/>.
+/// The camera of the editor as the key gate reads it: the fly mode, the camera preview and the moves of the camera. The state is <see cref="Viewport.IViewportService"/> and the
+/// moves are <see cref="Viewport.ICameraRequests"/>; the editor forwards to them, and raises the legacy events of the requests. The mode, the tool and the action are
+/// <see cref="Modes.IModeService"/>.
 /// </summary>
 public interface IEditorMode
 {
-    /// <summary>Gets or sets a value that tells whether the camera of the 3D view flies.</summary>
-    bool FlyMode { get; set; }
+    /// <summary>Gets a value that tells whether the camera of the 3D view flies.</summary>
+    bool FlyMode { get; }
 
-    /// <summary>Gets or sets what the camera preview shows.</summary>
-    CameraPreviewType CameraPreviewMode { get; set; }
+    /// <summary>Gets what the camera preview shows.</summary>
+    CameraPreviewType CameraPreviewMode { get; }
 
     /// <summary>Turns the fly mode of the camera on or off.</summary>
     /// <param name="state"><see langword="true"/> to turn it on.</param>

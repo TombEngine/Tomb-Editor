@@ -8,10 +8,13 @@ using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
+using TombEditor.Viewport;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -20,8 +23,10 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The selection and the picks, which the level session holds, and the notifications and the mode and tool, which the program holds, as the editor still shows them to its
-/// callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself.
+/// The selection and the picks, which the level session holds, and the notifications, the mode and tool and the state of the 3D view, which the program holds, as the editor
+/// still shows them to its callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor
+/// held them itself. The requests to the 3D view and the main window made through the editor reach the attached view or window and the subscribers of their legacy events in
+/// the order in which those heard them.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -445,8 +450,174 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(0, rig.Events.OfType<Editor.ModeChangedEvent>().Count() + rig.Events.OfType<Editor.ToolChangedEvent>().Count());
     }
 
-    // An editor over the session host, the messenger, the notifications and the mode service of a container, as the program makes it, with the background work of the editor
-    // turned off.
+    [TestMethod]
+    public void TheStateOfThe3DViewIsTheOneOfTheService_AndAHiddenSelectionRaisesItsLegacyEventOncePerChange()
+    {
+        using var rig = new Rig();
+
+        rig.Viewport.SetFlyMode(true);
+        rig.Viewport.SetCameraPreview(CameraPreviewType.Static);
+        rig.Editor.ToggleHiddenSelection(true);
+        rig.Editor.ToggleHiddenSelection(true);
+        rig.Viewport.HideSelection(false);
+
+        Editor.HideSelectionEvent[] raised = [.. rig.Events.OfType<Editor.HideSelectionEvent>()];
+
+        Assert.IsTrue(rig.Editor.FlyMode);
+        Assert.AreEqual(CameraPreviewType.Static, rig.Editor.CameraPreviewMode);
+        Assert.IsFalse(rig.Editor.HiddenSelection);
+        CollectionAssert.AreEqual(new[] { true, false }, raised.Select(static change => change.HideSelection).ToArray());
+    }
+
+    [TestMethod]
+    public void TheFlybySequenceSetOnTheEditorIsTheOneOfTheSession_AndANewLevelStartsWithNone()
+    {
+        using var rig = new Rig();
+
+        rig.Editor.SelectedFlybySequence = 4;
+
+        Assert.AreEqual((ushort)4, rig.Picks.FlybySequence);
+
+        rig.Editor.Level = Level.CreateSimpleLevel();
+
+        Assert.IsNull(rig.Editor.SelectedFlybySequence);
+    }
+
+    [TestMethod]
+    public void ACameraRequestThroughTheEditorReachesTheViewFirst_AndThenTheSubscribersOfItsLegacyEvent()
+    {
+        using var rig = new Rig();
+        var view = new RecordingView();
+        using IDisposable attachment = rig.Services.GetRequiredService<CameraRequests>().Attach(view);
+        var heardAfter = new List<string>();
+
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.ToggleCameraPreviewEvent or Editor.ResetCameraEvent or Editor.ToggleFlyModeEvent)
+                heardAfter.Add(change.GetType().Name + " after " + string.Join(", ", view.Requests));
+        };
+
+        rig.Editor.ToggleCameraPreview(true);
+        rig.Editor.ResetCamera(true);
+        rig.Editor.ToggleFlyMode(true);
+        rig.Editor.MoveCameraToSector(new VectorInt2(1, 2));
+
+        CollectionAssert.AreEqual(new[] { "preview True", "reset True", "fly True", "sector 1 2" }, view.Requests);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "ToggleCameraPreviewEvent after preview True",
+                "ResetCameraEvent after preview True, reset True",
+                "ToggleFlyModeEvent after preview True, reset True, fly True"
+            },
+            heardAfter);
+        Assert.AreSame(view.ViewCamera, rig.Editor.ViewportCamera);
+    }
+
+    [TestMethod]
+    public void AShellRequestThroughTheEditorRaisesItsLegacyEventFirst_AndThenReachesTheWindow()
+    {
+        using var rig = new Rig();
+        var window = new RecordingWindow();
+        using IDisposable attachment = rig.Services.GetRequiredService<ShellCommands>().Attach(window);
+        var heardBefore = new List<string>();
+
+        rig.Editor.EditorEventRaised += change => heardBefore.Add(change.GetType().Name + " before " + window.Requests.Count);
+
+        rig.Editor.SuspendRendering();
+        rig.Editor.ToggleToolWindow("Palette");
+        rig.Editor.SwitchLayout(2);
+        rig.Editor.ActivateDefaultControl("ItemBrowser");
+        rig.Editor.RequestCommandPalette();
+        rig.Editor.ResumeRendering();
+        rig.Editor.Quit();
+        rig.Editor.SelectTextureAndCenterView(TextureArea.None);
+
+        CollectionAssert.AreEqual(
+            new[] { "suspend", "tool window Palette", "layout 2", "default control ItemBrowser", "palette", "resume", "quit", "texture" },
+            window.Requests);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "SuspendRenderingEvent before 0", "ToolWindowToggleEvent before 1", "SwitchLayoutEvent before 2", "DefaultControlActivationEvent before 3",
+                "CommandPaletteRequestedEvent before 4", "ResumeRenderingEvent before 5", "EditorQuitEvent before 6"
+            },
+            heardBefore);
+    }
+
+    [TestMethod]
+    public void TheActivationOfTheMainWindowReachesTheLegacySubscribers()
+    {
+        using var rig = new Rig();
+
+        rig.Services.GetRequiredService<IMessenger>().Send(new ShellActivatedMessage());
+
+        Assert.AreEqual(1, rig.Events.OfType<Editor.EditorFocusedEvent>().Count());
+    }
+
+    [TestMethod]
+    public void RequestsThroughTheEditorWithNoViewOrWindowAttached_StillRaiseTheirLegacyEvents()
+    {
+        using var rig = new Rig();
+
+        rig.Editor.ResetCamera();
+        rig.Editor.ToggleToolWindow("Palette");
+
+        Assert.AreEqual(1, rig.Events.OfType<Editor.ResetCameraEvent>().Count());
+        Assert.AreEqual(1, rig.Events.OfType<Editor.ToolWindowToggleEvent>().Count());
+        Assert.IsNull(rig.Editor.ViewportCamera);
+    }
+
+    private sealed class RecordingView : ICameraRequests
+    {
+        public List<string> Requests { get; } = [];
+
+        public Camera? ViewCamera { get; } = new ArcBallCamera(default, 0.0f, 0.0f, -1.0f, 1.0f, 1024.0f, 100.0f, 100000.0f, 1.0f);
+
+        public void ResetCamera(bool newCamera = false, Room? room = null)
+            => Requests.Add($"reset {newCamera}");
+
+        public void MoveCameraToSector(VectorInt2 sector)
+            => Requests.Add($"sector {sector.X} {sector.Y}");
+
+        public void ToggleFlyMode(bool flying)
+            => Requests.Add($"fly {flying}");
+
+        public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)
+            => Requests.Add($"preview {on}");
+    }
+
+    private sealed class RecordingWindow : IShellCommands
+    {
+        public List<string> Requests { get; } = [];
+
+        public void Quit()
+            => Requests.Add("quit");
+
+        public void ToggleToolWindow(string name)
+            => Requests.Add("tool window " + name);
+
+        public void SwitchLayout(int layoutIndex)
+            => Requests.Add("layout " + layoutIndex);
+
+        public void ActivateDefaultControl(string containerName)
+            => Requests.Add("default control " + containerName);
+
+        public void ShowCommandPalette()
+            => Requests.Add("palette");
+
+        public void SuspendRendering()
+            => Requests.Add("suspend");
+
+        public void ResumeRendering()
+            => Requests.Add("resume");
+
+        public void ShowTexture(TextureArea texture)
+            => Requests.Add("texture");
+    }
+
+    // An editor over the session host, the messenger, the notifications, the mode service, the state of the 3D view and the requests of a container, as the program makes it,
+    // with the background work of the editor turned off.
     private sealed class Rig : IDisposable
     {
         private readonly ServiceProvider _services;
@@ -458,11 +629,12 @@ public sealed class EditorForwardingTests
             var services = new ServiceCollection();
 
             services.AddSingleton(settings);
-            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
-                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+                .AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
             Modes = _services.GetRequiredService<IModeService>();
+            Viewport = _services.GetRequiredService<IViewportService>();
 
             Editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(), EditorServices.From(_services));
             Editor.EditorEventRaised += Events.Add;
@@ -475,6 +647,11 @@ public sealed class EditorForwardingTests
         public INotificationService Notifications { get; }
 
         public IModeService Modes { get; }
+
+        public IViewportService Viewport { get; }
+
+        public IServiceProvider Services
+            => _services;
 
         public EditorEventLog Events { get; } = new();
 

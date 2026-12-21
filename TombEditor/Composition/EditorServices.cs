@@ -6,18 +6,30 @@ using System;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Shell;
+using TombEditor.Viewport;
 
 namespace TombEditor.Composition;
 
 /// <summary>
-/// The services of the program that hold the state which moved out of <see cref="Editor"/>: the editor forwards its members to them and raises its legacy events from their
-/// messages. The program passes the ones of its container, so the editor and every other part of the program share them.
+/// The services of the program that hold the state which moved out of <see cref="Editor"/>, and the ones that carry its requests to the views: the editor forwards its members
+/// to them and raises its legacy events from their messages. The program passes the ones of its container, so the editor and every other part of the program share them.
 /// </summary>
 /// <param name="Sessions">The level session host, which holds the level and the state of the level.</param>
 /// <param name="Messenger">The messenger, which carries the changes of that state.</param>
 /// <param name="Notifications">The notifications, which post the messages for the user.</param>
 /// <param name="Modes">The mode service, which holds the mode, the tool, the action and the highlighted split.</param>
-public sealed record EditorServices(ILevelSessionHost Sessions, IMessenger Messenger, INotificationService Notifications, IModeService Modes)
+/// <param name="Viewport">The state of the 3D view: the fly mode, the camera preview and the hidden selection.</param>
+/// <param name="Camera">The requests to the camera of the 3D view.</param>
+/// <param name="Shell">The requests to the main window.</param>
+public sealed record EditorServices(
+    ILevelSessionHost Sessions,
+    IMessenger Messenger,
+    INotificationService Notifications,
+    IModeService Modes,
+    IViewportService Viewport,
+    ICameraRequests Camera,
+    IShellCommands Shell)
 {
     /// <summary>
     /// Gets the services of a container.
@@ -28,5 +40,8 @@ public sealed record EditorServices(ILevelSessionHost Sessions, IMessenger Messe
         provider.GetRequiredService<ILevelSessionHost>(),
         provider.GetRequiredService<IMessenger>(),
         provider.GetRequiredService<INotificationService>(),
-        provider.GetRequiredService<IModeService>());
+        provider.GetRequiredService<IModeService>(),
+        provider.GetRequiredService<IViewportService>(),
+        provider.GetRequiredService<ICameraRequests>(),
+        provider.GetRequiredService<IShellCommands>());
 }

@@ -6,12 +6,13 @@ using TombLib.Wad;
 namespace TombEditor.Picks;
 
 /// <summary>
-/// What the user picked in one level beside the selection: the texture to apply, the items chosen in the item browser, the bookmarked object, and the color last used from the
-/// palette. One instance belongs to one level session; it starts with no texture, no items, no bookmark and the default palette color.
+/// What the user picked in one level beside the selection: the texture to apply, the items chosen in the item browser, the bookmarked object, the color last used from the
+/// palette, and the flyby sequence that the flyby timeline shows. One instance belongs to one level session; it starts with no texture, no items, no bookmark, the default
+/// palette color and no flyby sequence.
 /// </summary>
 /// <remarks>
 /// A change is committed first and then announced on the messenger of the editor (<see cref="SelectedTextureChangedMessage"/>, <see cref="ChosenItemsChangedMessage"/>,
-/// <see cref="BookmarkChangedMessage"/>, <see cref="PaletteColorChangedMessage"/>), once per change and never for a value equal to the one before. The values can be read on any
+/// <see cref="BookmarkChangedMessage"/>, <see cref="PaletteColorChangedMessage"/>, <see cref="FlybySequenceChangedMessage"/>), once per change and never for a value equal to the one before. The values can be read on any
 /// thread; the changes are made on the UI thread. Whether the bookmarked object is still in the level is the caller's check. Once its session ends, the service keeps its last
 /// values and ignores every change.
 /// </remarks>
@@ -29,6 +30,9 @@ public interface IPickService
     /// <summary>Gets the color that the user last used from the palette, which a new light takes.</summary>
     ColorC PaletteColor { get; }
 
+    /// <summary>Gets the flyby sequence that the flyby timeline shows, which pasted flyby cameras join, or <see langword="null"/> for none.</summary>
+    ushort? FlybySequence { get; }
+
     /// <summary>Sets the texture area that painting applies.</summary>
     /// <param name="texture">The texture area, or <see cref="TextureArea.None"/> for none.</param>
     void SelectTexture(TextureArea texture);
@@ -44,6 +48,10 @@ public interface IPickService
     /// <summary>Records the color that the user last used from the palette.</summary>
     /// <param name="color">The color.</param>
     void UsePaletteColor(ColorC color);
+
+    /// <summary>Records the flyby sequence that the flyby timeline shows.</summary>
+    /// <param name="sequence">The number of the sequence, or <see langword="null"/> for none.</param>
+    void SelectFlybySequence(ushort? sequence);
 
     /// <summary>Takes an object that was removed from the level out of the picks: a bookmark on it is removed.</summary>
     /// <param name="removed">The object that was removed.</param>

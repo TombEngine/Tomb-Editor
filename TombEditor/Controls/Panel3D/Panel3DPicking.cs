@@ -158,7 +158,7 @@ namespace TombEditor.Controls.Panel3D
                                 }
                             }
                         }
-                        else if (_editor.CameraPreviewMode == CameraPreviewType.None)
+                        else if (_viewport.CameraPreview == CameraPreviewType.None)
                         {
                             var center = ghost.Center(true);
                             var radius = new Vector3(_littleCubeRadius);
@@ -222,7 +222,7 @@ namespace TombEditor.Controls.Panel3D
                     return result;
                 }
             }
-            else if (_editor.CameraPreviewMode == CameraPreviewType.None)
+            else if (_viewport.CameraPreview == CameraPreviewType.None)
             {
                 bool hit = View.UseSpritesForServiceObjects
                     ? projection.TryPickMarker(ray, instance.WorldPosition, out distance)

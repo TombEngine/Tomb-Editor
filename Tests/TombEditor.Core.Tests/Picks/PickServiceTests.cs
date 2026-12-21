@@ -10,7 +10,7 @@ using TombLib.Wad;
 namespace TombEditor.Tests.Picks;
 
 /// <summary>
-/// The picks of a level session (the texture, the chosen items, the bookmark and the palette color): one message per change and none for an equal value, the bookmark of a removed
+/// The picks of a level session (the texture, the chosen items, the bookmark, the palette color and the flyby sequence): one message per change and none for an equal value, the bookmark of a removed
 /// object, a clean start for every level, and nothing sent once the session ended.
 /// </summary>
 [TestClass]
@@ -35,16 +35,20 @@ public sealed class PickServiceTests
         rig.Picks.SetBookmark(sink);
         rig.Picks.UsePaletteColor(s_red);
         rig.Picks.UsePaletteColor(new ColorC(200, 0, 0));
+        rig.Picks.SelectFlybySequence(3);
+        rig.Picks.SelectFlybySequence(3);
 
-        Assert.AreEqual(4, messages.Count);
+        Assert.AreEqual(5, messages.Count);
         Assert.AreEqual(new SelectedTextureChangedMessage(TextureArea.None, s_texture), messages[0]);
         CollectionAssert.AreEqual(items, ((ChosenItemsChangedMessage)messages[1]).Current.ToArray());
         Assert.AreEqual(new BookmarkChangedMessage(null, sink), messages[2]);
         Assert.AreEqual(new PaletteColorChangedMessage(PickService.DefaultPaletteColor, s_red), messages[3]);
+        Assert.AreEqual(new FlybySequenceChangedMessage(null, 3), messages[4]);
         Assert.AreEqual(s_texture, rig.Picks.Texture);
         CollectionAssert.AreEqual(items, rig.Picks.ChosenItems.ToArray());
         Assert.AreSame(sink, rig.Picks.Bookmark);
         Assert.AreEqual(s_red, rig.Picks.PaletteColor);
+        Assert.AreEqual((ushort)3, rig.Picks.FlybySequence);
     }
 
     [TestMethod]
@@ -86,6 +90,7 @@ public sealed class PickServiceTests
 
         ended.SelectTexture(s_texture);
         ended.UsePaletteColor(s_red);
+        ended.SelectFlybySequence(2);
 
         IPickService current = rig.Host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<IPickService>();
         List<object> messages = rig.RecordAll();
@@ -94,12 +99,14 @@ public sealed class PickServiceTests
         ended.ChooseItems([new WadMoveable(new WadMoveableId(1))]);
         ended.SetBookmark(new SinkInstance());
         ended.UsePaletteColor(PickService.DefaultPaletteColor);
+        ended.SelectFlybySequence(null);
 
         Assert.AreNotSame(ended, current);
         Assert.AreEqual(TextureArea.None, current.Texture);
         Assert.AreEqual(0, current.ChosenItems.Count);
         Assert.IsNull(current.Bookmark);
         Assert.AreEqual(PickService.DefaultPaletteColor, current.PaletteColor);
+        Assert.IsNull(current.FlybySequence, "The flyby sequence picked belongs to the level that ended.");
         Assert.AreEqual(0, messages.Count);
         Assert.AreEqual(s_texture, ended.Texture, "A service whose session ended keeps its last values.");
     }
@@ -139,6 +146,7 @@ public sealed class PickServiceTests
             messenger.Register<List<object>, ChosenItemsChangedMessage>(messages, static (log, message) => log.Add(message));
             messenger.Register<List<object>, BookmarkChangedMessage>(messages, static (log, message) => log.Add(message));
             messenger.Register<List<object>, PaletteColorChangedMessage>(messages, static (log, message) => log.Add(message));
+            messenger.Register<List<object>, FlybySequenceChangedMessage>(messages, static (log, message) => log.Add(message));
 
             return messages;
         }

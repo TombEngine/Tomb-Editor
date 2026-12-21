@@ -20,7 +20,7 @@ public sealed class PickService : IPickService, IDisposable
     private bool _isDisposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="PickService"/> class with nothing picked and the default palette color.
+    /// Initializes a new instance of the <see cref="PickService"/> class with nothing picked, the default palette color and no flyby sequence.
     /// </summary>
     /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
     public PickService(IMessenger messenger)
@@ -40,6 +40,9 @@ public sealed class PickService : IPickService, IDisposable
 
     /// <inheritdoc/>
     public ColorC PaletteColor => Volatile.Read(ref _state).PaletteColor;
+
+    /// <inheritdoc/>
+    public ushort? FlybySequence => Volatile.Read(ref _state).FlybySequence;
 
     /// <inheritdoc/>
     public void SelectTexture(TextureArea texture)
@@ -105,6 +108,21 @@ public sealed class PickService : IPickService, IDisposable
     }
 
     /// <inheritdoc/>
+    public void SelectFlybySequence(ushort? sequence)
+    {
+        if (_isDisposed)
+            return;
+
+        State previous = _state;
+
+        if (sequence == previous.FlybySequence)
+            return;
+
+        Volatile.Write(ref _state, previous with { FlybySequence = sequence });
+        _messenger.Send(new FlybySequenceChangedMessage(previous.FlybySequence, sequence));
+    }
+
+    /// <inheritdoc/>
     public void Forget(ObjectInstance removed)
     {
         if (ReferenceEquals(removed, _state.Bookmark))
@@ -117,8 +135,8 @@ public sealed class PickService : IPickService, IDisposable
     public void Dispose()
         => _isDisposed = true;
 
-    private sealed record State(TextureArea Texture, IReadOnlyList<IWadObject> ChosenItems, ObjectInstance? Bookmark, ColorC PaletteColor)
+    private sealed record State(TextureArea Texture, IReadOnlyList<IWadObject> ChosenItems, ObjectInstance? Bookmark, ColorC PaletteColor, ushort? FlybySequence)
     {
-        public static State Initial { get; } = new(TextureArea.None, Array.Empty<IWadObject>(), null, DefaultPaletteColor);
+        public static State Initial { get; } = new(TextureArea.None, Array.Empty<IWadObject>(), null, DefaultPaletteColor, null);
     }
 }

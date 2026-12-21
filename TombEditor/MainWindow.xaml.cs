@@ -10,6 +10,8 @@ using TombEditor.Commands.LevelFiles;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,6 +30,8 @@ using TombEditor.Features.Updates;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
+using TombEditor.Viewport;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -41,7 +45,7 @@ using TombLib.WPF.ViewModels;
 
 namespace TombEditor;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IShellCommands
 {
 
     private readonly Editor _editor;
@@ -59,6 +63,10 @@ public partial class MainWindow : Window
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
     private readonly INotificationService _notifications;
+    private readonly IMessenger _messenger;
+
+    // The attachment through which the requests of the editor to the main window reach this window.
+    private readonly IDisposable _shellAttachment;
 
     private readonly CommandPaletteLauncher _commandPalette;
     private readonly CommandPaletteBar _commandPaletteBar;
@@ -98,7 +106,10 @@ public partial class MainWindow : Window
     /// </param>
     internal MainWindow(Editor editor, bool initializeViewports)
     {
+        IServiceProvider services = ServiceLocator.Current ?? throw new InvalidOperationException("The main window is made with the services of the program.");
+
         _editor = editor;
+        _messenger = services.GetRequiredService<IMessenger>();
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
         _notifications = ServiceLocator.ResolveService<INotificationService>();
@@ -114,6 +125,7 @@ public partial class MainWindow : Window
         _stateRelay.Attach(editor);
         Closed += (_, _) =>
         {
+            _shellAttachment.Dispose();
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
             _commandPalette.Detach();
@@ -156,7 +168,7 @@ public partial class MainWindow : Window
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
-        _panel3D = new Panel3D(ServiceLocator.ResolveService<ILevelSessionHost>());
+        _panel3D = new Panel3D(services.GetRequiredService<ILevelSessionHost>(), services.GetRequiredService<IViewportService>(), services.GetRequiredService<CameraRequests>());
 
         if (initializeViewports)
             _panel3D.InitializeRendering();
@@ -177,14 +189,14 @@ public partial class MainWindow : Window
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 
         _editor.EditorEventRaised += OnEditorEventRaised;
+        _shellAttachment = services.GetRequiredService<ShellCommands>().Attach(this);
         Application.Current.SessionEnding += (_, _) => _sessionEnding = true;
 
         // Route the hotkeys: the key router takes the key presses of this window and of the floating dock windows, also the ones of the hosted Panel3D, which raises them as WPF key events.
         // The floating toolboxes are popups with no parent, and a key event stops at the root of a popup, so each root is a scope of its own.
         FrameworkElement[] toolboxScopes = [.. new[] { _toolPalette, _objectBrushToolbox }.Select(static toolbox => toolbox.Child).OfType<FrameworkElement>()];
 
-        if (ServiceLocator.Current is { } services)
-            _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
+        _ = TombEditorKeys.StartAsync(services, this, toolboxScopes, dockManager, editorDockManager);
 
         // Apply the current configuration to the freshly-created Panel3D so toolbar toggles
         // (DrawAllRooms, DrawPortals, etc.) reflect the persisted state on first paint.
@@ -276,21 +288,6 @@ public partial class MainWindow : Window
     {
         OnEditorEventForFloatingToolboxes(obj);
 
-        if (obj is Editor.DefaultControlActivationEvent activation)
-            ActivateSearch(activation.ContainerName);
-
-        if (obj is Editor.CommandPaletteRequestedEvent)
-            _commandPalette.Show();
-
-        // Suspend/resume Panel3D painting around geometry rebuilds (e.g. SmartBuildGeometry while
-        // dragging geometry, and geometry undo). Mirrors MainView's Suspend/ResumeRenderingEvent
-        // handling - without it the panel keeps painting half-rebuilt geometry on the shared D3D
-        // immediate context, which shows up as the 3D view fragmenting into horizontal stripes.
-        if (obj is Editor.SuspendRenderingEvent)
-            _panel3D.AllowRendering = false;
-        else if (obj is Editor.ResumeRenderingEvent)
-            _panel3D.AllowRendering = true;
-
         // Toolbar toggle commands flip a switch of the settings and then raise
         // ConfigurationChangedEvent (see CommandHandler entries like "DrawAllRooms"). Mirror
         // MainView.RefreshControls(...) so the hosted Panel3D actually picks up the change.
@@ -338,11 +335,6 @@ public partial class MainWindow : Window
         if (obj is Editor.LevelChangedEvent)
             _popup.Hide();
 
-        if (obj is Editor.ToolWindowToggleEvent { Name: "ToolPalette" })
-            ToggleToolPalette();
-        else if (obj is Editor.ToolWindowToggleEvent toggle)
-            ToggleAnchorable(ContentIdForPanelName(toggle.Name));
-
         // Bring the 3D view or the 2D map forward inside the nested editor dock when the mode switches.
         // They live in their own DockingManager under the shared toolbar, so the user can tab them or
         // split them side by side while the toolbar and statistics bar above stay a single instance.
@@ -362,12 +354,6 @@ public partial class MainWindow : Window
             }
         }
 
-        if (obj is Editor.SwitchLayoutEvent layoutEvent)
-            ApplyLayoutByIndex(layoutEvent.LayoutIndex);
-
-        // Quit editor (File > Quit, Alt+F4 command).
-        if (obj is Editor.EditorQuitEvent)
-            Close();
     }
 
     private static readonly string ProductVersion =
@@ -1049,7 +1035,7 @@ public partial class MainWindow : Window
             Header = _localizationService["~TombEditor.MainWindow.Layouts_Default"],
             IsChecked = string.IsNullOrEmpty(activeName)
         };
-        defaultItem.Click += (_, _) => _editor.SwitchLayout(-1);
+        defaultItem.Click += (_, _) => SwitchLayout(-1);
         menuItem.Items.Add(defaultItem);
 
         if (saved.Count > 0)
@@ -1072,7 +1058,7 @@ public partial class MainWindow : Window
                 }
 
                 int layoutIndex = i;
-                item.Click += (_, _) => _editor.SwitchLayout(layoutIndex);
+                item.Click += (_, _) => SwitchLayout(layoutIndex);
                 menuItem.Items.Add(item);
             }
         }
@@ -1145,7 +1131,7 @@ public partial class MainWindow : Window
             return;
 
         _ = _editor.Settings.SetAsync(UiStateSettings.SavedLayouts, [.. saved.Where(layout => layout.Name != activeName)]);
-        _editor.SwitchLayout(-1);
+        SwitchLayout(-1);
     }
 
     #endregion

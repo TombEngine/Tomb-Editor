@@ -39,7 +39,7 @@ namespace TombEditor.Controls.Panel3D
                 {
                     if (newSectorPicking.Room != _editor.SelectedRoom)
                         _editor.SelectedRoom = newSectorPicking.Room;
-                    _editor.MoveCameraToSector(newSectorPicking.Pos);
+                    MoveCameraToSector(newSectorPicking.Pos);
                     return;
                 }
 

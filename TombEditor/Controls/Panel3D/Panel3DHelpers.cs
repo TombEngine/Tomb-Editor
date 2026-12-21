@@ -24,7 +24,7 @@ namespace TombEditor.Controls.Panel3D
             if (!_editor.Level.IsTombEngine)
                 return null;
 
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.CameraPreview != CameraPreviewType.None)
             {
                 if (_flybyPreview is null)
                     return null;

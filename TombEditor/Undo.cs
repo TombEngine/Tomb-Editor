@@ -502,7 +502,7 @@ namespace TombEditor
 
             UndoAction = () =>
             {
-                Parent.Editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+                Parent.Editor.SuspendRendering();
 
                 for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
                     for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
@@ -518,7 +518,7 @@ namespace TombEditor
                 foreach (Room relevantRoom in relevantRooms)
                     Parent.Editor.RoomGeometryChange(relevantRoom);
 
-                Parent.Editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+                Parent.Editor.ResumeRendering();
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }

@@ -20,8 +20,8 @@ using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
+using TombEditor.Viewport;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.IO;
@@ -63,7 +63,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -550,52 +550,26 @@ namespace TombEditor
         private bool _statsPending;
         private bool _statsPendingOnlyRoom = true;
 
-        // Move the camera to the center of a specific sector.
-        public class MoveCameraToSectorEvent : IEditorCameraEvent
-        {
-            public VectorInt2 Sector { get; set; }
-        }
-        public void MoveCameraToSector(VectorInt2 sector)
-        {
-            RaiseEvent(new MoveCameraToSectorEvent { Sector = sector });
-        }
-
-        // Center the camera inside the current room.
+        // A camera request that the 3D view carried out (see Editor.Forwarding.cs): the camera framed a room.
         public class ResetCameraEvent : IEditorCameraEvent
         {
             public bool NewCamera { get; set; }
             public Room? Room { get; set; }
         }
-        public void ResetCamera(bool newCamera = false, Room? room = null)
-        {
-            RaiseEvent(new ResetCameraEvent { NewCamera = newCamera, Room = room });
-        }
 
-        // Toggle FlyMode
+        // A camera request that the 3D view carried out (see Editor.Forwarding.cs): its camera started or stopped flying.
         public class ToggleFlyModeEvent : IEditorCameraEvent
         {
             public bool FlyModeState { get; set; }
         }
-        public void ToggleFlyMode(bool state)
-        {
-            RaiseEvent(new ToggleFlyModeEvent { FlyModeState = state });
-        }
-        public bool FlyMode { get; set; } = false;
 
-        // Toggle camera preview (flyby sequence or static camera).
+        // A camera request that the 3D view carried out (see Editor.Forwarding.cs): the preview of a camera started or ended. The flyby timeline plays the sequence of a flyby
+        // camera when it hears it.
         public class ToggleCameraPreviewEvent : IEditorCameraEvent
         {
             public bool PreviewState { get; set; }
             public PositionBasedObjectInstance Object { get; set; }
         }
-        public void ToggleCameraPreview(bool state, PositionBasedObjectInstance obj = null)
-        {
-            RaiseEvent(new ToggleCameraPreviewEvent { PreviewState = state, Object = obj });
-        }
-        public CameraPreviewType CameraPreviewMode { get; set; } = CameraPreviewType.None;
-
-        // The flyby sequence currently visible in the timeline; used to redirect pasted cameras to the correct target sequence.
-        public ushort? SelectedFlybySequence { get; set; }
 
         // Camera preview frame updated (live editing or scrub playback).
         public class CameraPreviewFrameEvent : IEditorCameraEvent
@@ -612,33 +586,14 @@ namespace TombEditor
             RaiseEvent(new CameraPreviewFrameEvent { Frame = frame });
         }
 
-        // Provides access to the current 3D viewport camera. Set by Panel3D on init.
-        public Func<Camera> GetViewportCamera { get; set; }
-
-        // Toggle hidden selection (during color picking)
+        // The outline of the selected object was hidden or shown again, raised from the state of the 3D view (see Editor.Forwarding.cs).
         public class HideSelectionEvent : IEditorEvent
         {
             public bool HideSelection { get; set; }
         }
-        public void ToggleHiddenSelection(bool state)
-        {
-            HiddenSelection = state;
-            RaiseEvent(new HideSelectionEvent { HideSelection = state });
-        }
-        public bool HiddenSelection { get; private set; } = false;
 
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
-
-        // Select a texture and center the view
-        public class SelectTextureAndCenterViewEvent : IEditorEvent
-        {
-            public TextureArea Texture { get; internal set; }
-        }
-        public void SelectTextureAndCenterView(TextureArea texture)
-        {
-            RaiseEvent(new SelectTextureAndCenterViewEvent { Texture = texture });
-        }
 
         // Select different texture set
         public class SelectedLevelTextureChangedSetEvent : IEditorEvent
@@ -658,59 +613,32 @@ namespace TombEditor
             public PopupType Type { get; internal set; }
         }
 
-        // Init / quit editor events
+        // Init / quit editor events. The quit is a request to the main window (see Editor.Forwarding.cs).
         public class InitEvent : IEditorEvent { }
         public class EditorQuitEvent : IEditorEvent { }
-        public void Quit()
-        {
-            RaiseEvent(new EditorQuitEvent());
-        }
 
-        // Main window focus event
+        // The main window became the active window, raised from the message of the shell (see Editor.Forwarding.cs).
         public class EditorFocusedEvent : IEditorEvent { }
-        public void Focus()
-        {
-            RaiseEvent(new EditorFocusedEvent());
-        }
 
-        // Dock content change event. The name is the panel's logical name (e.g. "TexturePanel"),
-        // which the WPF shell maps to its AvalonDock ContentId by lowercasing the first letter.
+        // The requests to the main window (see Editor.Forwarding.cs). The name of a tool window is the panel's logical name (e.g. "TexturePanel"), which the WPF shell maps
+        // to its AvalonDock ContentId by lowercasing the first letter.
         public class ToolWindowToggleEvent : IEditorEvent
         {
             public string Name { get; internal set; }
         }
-        public void ToggleToolWindow(string name)
-        {
-            RaiseEvent(new ToolWindowToggleEvent() { Name = name });
-        }
 
-        // Layout switch events
         public class LayoutSwitchedEvent : IEditorEvent { }
         public class SwitchLayoutEvent : IEditorEvent
         {
             public int LayoutIndex { get; internal set; }
         }
-        public void SwitchLayout(int layoutIndex)
-        {
-            RaiseEvent(new SwitchLayoutEvent() { LayoutIndex = layoutIndex });
-        }
 
-        // Default control engage event
         public class DefaultControlActivationEvent : IEditorEvent
         {
             public string ContainerName { get; internal set; }
         }
-        public void ActivateDefaultControl(string containerName)
-        {
-            RaiseEvent(new DefaultControlActivationEvent() { ContainerName = containerName });
-        }
 
-        // The main window shows the command palette.
         public class CommandPaletteRequestedEvent : IEditorEvent { }
-        public void RequestCommandPalette()
-        {
-            RaiseEvent(new CommandPaletteRequestedEvent());
-        }
 
         // Undo-redo manager
         public EditorUndoManager UndoManager { get; private set; }
@@ -1232,6 +1160,7 @@ namespace TombEditor
             public String InfoString { get;internal set; }
         }
 
+        // The requests to the main window that stop and start the drawing of the 3D view (see Editor.Forwarding.cs).
         public class SuspendRenderingEvent : IEditorEvent { }
         public class ResumeRenderingEvent : IEditorEvent { }
 
@@ -1242,12 +1171,16 @@ namespace TombEditor
         public SynchronizationContext SynchronizationContext { get; }
 
         // The level session host holds the level and the state of the level; the messenger carries the changes of that state, the notifications post the messages for the user
-        // on it, and the mode service holds how the user works. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
-        // container of its own.
+        // on it, the mode service holds how the user works, and the viewport service holds the state of the 3D view; the camera requests and the shell commands reach the 3D
+        // view and the main window that attached themselves. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
+        // container of its own, to which no view attaches.
         private readonly ILevelSessionHost _sessions;
         private readonly IMessenger _messenger;
         private readonly INotificationService _notifications;
         private readonly IModeService _modes;
+        private readonly IViewportService _viewport;
+        private readonly ICameraRequests _camera;
+        private readonly IShellCommands _shell;
 
         public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
             : this(synchronizationContext, settings, level, EditorServices.From(CreateOwnServices(settings)))
@@ -1263,6 +1196,9 @@ namespace TombEditor
             _messenger = services.Messenger;
             _notifications = services.Notifications;
             _modes = services.Modes;
+            _viewport = services.Viewport;
+            _camera = services.Camera;
+            _shell = services.Shell;
             RegisterServiceMessages();
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
@@ -1301,8 +1237,8 @@ namespace TombEditor
 
             services.AddSingleton(settings);
 
-            return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
-                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+                .AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 
         public static Editor Instance;

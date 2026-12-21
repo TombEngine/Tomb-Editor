@@ -344,14 +344,14 @@ public sealed class LevelSettingsSnapshot
         if (restoredRooms.Count == 0)
             return;
 
-        editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+        editor.SuspendRendering();
 
         Parallel.ForEach(restoredRooms, room => room.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         foreach (var room in restoredRooms)
             editor.RoomTextureChange(room);
 
-        editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+        editor.ResumeRendering();
     }
 
     // The animated texture sets that were restored as a whole have their frames back. Sets that were edited after the step stay, and
