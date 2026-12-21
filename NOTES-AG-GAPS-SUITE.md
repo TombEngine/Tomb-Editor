@@ -132,13 +132,8 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 
 ## Left out
 
-- The icon commands have no "add missing sizes to the icon the launcher has" of their own (the page's
-  AddMissingSizes of the current icon): an agent gives the file again with `addMissingSizes`.
-- The splash settings (`splash.xml`: bars, colors, accent) and the in-game pictures of the engine slots have no
-  agent command; `game.changeSplash` sets the picture only.
-- Sprite alignment arguments (horizontal, vertical, scale) for `sprite.add` and `sprite.replace`: the commands use
-  the editor's default alignment; Recalculate alignment of the editor has no agent command.
-- SoundTool adding sounds and samples from files stays Interactive.
+- Nothing that this item listed: the icon sizes of the launcher, the splash settings, the in-game pictures, the
+  sprite alignment and the SoundTool files by path are closed by AG-GAPS-3 (NOTES-AG-GAPS-3.md).
 
 ## Library candidates (IDEKit)
 
