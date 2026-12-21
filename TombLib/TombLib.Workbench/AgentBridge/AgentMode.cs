@@ -16,8 +16,8 @@ public enum AgentMode
     AskBeforeEveryEdit = 1,
 
     /// <summary>
-    /// Nothing asks: every command of the tool runs, including the ones that Auto asks about, such as saving and deleting, and the ones that only Full control reaches, such as
-    /// undo and redo of the user's steps.
+    /// Nothing asks: every command of the tool runs, including the ones that Auto asks about, such as saving and deleting, and the ones that the tool keeps for Full control.
+    /// Only Tomb Editor keeps commands for it (undo and redo of any step, the user's included); WadTool and SoundTool offer no undo or redo to an agent in any mode.
     /// </summary>
     FullControl = 2
 }

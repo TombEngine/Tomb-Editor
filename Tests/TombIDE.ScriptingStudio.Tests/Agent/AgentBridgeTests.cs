@@ -846,7 +846,7 @@ public class AgentBridgeTests
 
 		StringAssert.Contains(clipboard.Text, "--mcp-relay", "The entries name the relay argument of the executables.");
 
-		foreach (AgentTool tool in AgentTools.All.Where(static tool => tool.IsAvailable))
+		foreach (AgentTool tool in AgentTools.All)
 			StringAssert.Contains(clipboard.Text, tool.ExecutableName, tool.Id);
 
 		// The menu switch turns the bridge on in the agent settings of the suite, and shows a check mark while it is on.

@@ -22,6 +22,10 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// container and serves a pipe of its own, which the list of the running instances names with the folder of the project, so an agent picks the project it works on. The bridge never
 /// starts by itself: the switch is off by default and lives in a file of the Windows account, so a project cannot turn it on.
 /// </para>
+/// <para>
+/// When the main window of TombIDE comes to the front, the controller reads the file again and retries a start that failed (<see cref="AgentToolController.NotifyActivated"/>), as the
+/// other tools do.
+/// </para>
 /// </remarks>
 internal sealed class AgentBridgeController(
 	AgentToolController controller,
@@ -30,7 +34,8 @@ internal sealed class AgentBridgeController(
 	IStudioClipboard clipboard,
 	IMessageBoxService messages,
 	ILocalizationService localization,
-	IScriptingStudioProjectSource project) : IStudioStartupStep, IStudioStopStep, IDisposable
+	IScriptingStudioProjectSource project,
+	ProjectScope scope) : IStudioStartupStep, IStudioStopStep, IDisposable
 {
 	private IDisposable? _registration;
 	private bool _isStarted;
@@ -50,6 +55,7 @@ internal sealed class AgentBridgeController(
 		controller.Settings.Changed += HandleSettingsChanged;
 		controller.Settings.StartWatching();
 		controller.Start();
+		scope.MainWindowFocusChanged += HandleMainWindowFocusChanged;
 		_isStarted = true;
 
 		return Task.CompletedTask;
@@ -59,6 +65,7 @@ internal sealed class AgentBridgeController(
 	public async Task StopAsync(CancellationToken cancellationToken)
 	{
 		controller.Settings.Changed -= HandleSettingsChanged;
+		scope.MainWindowFocusChanged -= HandleMainWindowFocusChanged;
 		_isStarted = false;
 
 		await controller.StopAsync().ConfigureAwait(true);
@@ -68,6 +75,7 @@ internal sealed class AgentBridgeController(
 	public void Dispose()
 	{
 		controller.Settings.Changed -= HandleSettingsChanged;
+		scope.MainWindowFocusChanged -= HandleMainWindowFocusChanged;
 		controller.Dispose();
 		_registration?.Dispose();
 	}
@@ -77,6 +85,13 @@ internal sealed class AgentBridgeController(
 	{
 		if (_isStarted)
 			host.RaiseCommandStateChanged(AgentCommandIds.Toggle);
+	}
+
+	// A start that failed, or a switch that went on while the file was locked, is tried again when the window comes to the front.
+	private void HandleMainWindowFocusChanged(object? sender, bool isFocused)
+	{
+		if (_isStarted && isFocused)
+			controller.NotifyActivated();
 	}
 
 	private CommandDescriptor CreateToggleCommand()

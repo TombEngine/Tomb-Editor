@@ -15,58 +15,6 @@ internal static class WadFiles
     /// <summary>The extension of the files that WadTool saves.</summary>
     public const string Wad2Extension = ".wad2";
 
-    /// <summary>Checks that a path is a full path to a file whose folder exists.</summary>
-    /// <param name="path">The path.</param>
-    /// <param name="what">What the file is, for the message.</param>
-    /// <returns>The full path.</returns>
-    /// <exception cref="ArgumentException">The path is empty, relative, or its folder does not exist.</exception>
-    public static string RequireWritablePath(string? path, string what)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new ArgumentException("The path of the " + what + " is required.");
-
-        if (!Path.IsPathFullyQualified(path))
-            throw new ArgumentException("The path of the " + what + " must be a full path: \"" + path + "\".");
-
-        string fullPath = Path.GetFullPath(path);
-
-        if (Path.GetDirectoryName(fullPath) is not { Length: > 0 } folder || !Directory.Exists(folder))
-            throw new ArgumentException("The folder of the " + what + " does not exist: \"" + fullPath + "\".");
-
-        return fullPath;
-    }
-
-    /// <summary>Checks that a path is a full path to a file that exists.</summary>
-    /// <param name="path">The path.</param>
-    /// <param name="what">What the file is, for the message.</param>
-    /// <returns>The full path.</returns>
-    /// <exception cref="ArgumentException">The path is empty or relative, or the file does not exist.</exception>
-    public static string RequireExistingFile(string? path, string what)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-            throw new ArgumentException("The path of the " + what + " is required.");
-
-        if (!Path.IsPathFullyQualified(path))
-            throw new ArgumentException("The path of the " + what + " must be a full path: \"" + path + "\".");
-
-        string fullPath = Path.GetFullPath(path);
-
-        if (!File.Exists(fullPath))
-            throw new ArgumentException("The " + what + " does not exist: \"" + fullPath + "\".");
-
-        return fullPath;
-    }
-
-    /// <summary>Checks that a file may be written: it does not exist, or the caller allows replacing it.</summary>
-    /// <param name="fullPath">The full path.</param>
-    /// <param name="overwrite">Whether an existing file may be replaced.</param>
-    /// <exception cref="ArgumentException">The file exists and may not be replaced.</exception>
-    public static void RequireFreeOrOverwrite(string fullPath, bool overwrite)
-    {
-        if (!overwrite && File.Exists(fullPath))
-            throw new ArgumentException("The file already exists: \"" + fullPath + "\". Give overwrite to replace it.");
-    }
-
     /// <summary>Reads a wad2, a legacy wad or a level of the classic games, without asking anything.</summary>
     /// <param name="fullPath">The file.</param>
     /// <param name="allowTrngDecryption">Whether an encrypted level of TRNG may be decrypted, as the options say.</param>

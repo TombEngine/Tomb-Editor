@@ -7,7 +7,7 @@ namespace TombLib.Workbench.Tests.AgentBridge.Reference;
 [TestClass]
 public class AgentCommandReferenceWriterTests
 {
-    private static readonly AgentTool s_tool = new("sample", "Sample Tool", "Sample.exe", IsAvailable: true) { RelayArguments = ["--mcp-relay", "projects"] };
+    private static readonly AgentTool s_tool = new("sample", "Sample Tool", "Sample.exe") { RelayArguments = ["--mcp-relay", "projects"] };
 
     [TestMethod]
     public void EachCommandSaysWhatTheModesLetItDo()

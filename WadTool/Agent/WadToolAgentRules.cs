@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using TombLib.Workbench.AgentBridge;
 using WadTool.Commands;
 
 namespace WadTool.Agent;
@@ -62,9 +61,4 @@ public static class WadToolAgentRules
         WadToolCommandIds.AnimationSetProperties,
         WadToolCommandIds.AnimationImport
     ];
-
-    /// <summary>Creates the rule.</summary>
-    /// <returns>The rule.</returns>
-    public static AgentAllowRule Create()
-        => new(CommandIds);
 }

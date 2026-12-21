@@ -26,12 +26,14 @@ tool of the suite.
   connects through a named pipe of the Windows account of the user, never through the network.
 - With the switch on, one mode decides what an agent may do without asking:
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
-    that are one undo step and the agent undoing its own steps. Saving the work of the user, opening or replacing a
-    document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out of reach.
+    that are one undo step and, in Tomb Editor, the agent undoing its own steps. Saving the work of the user, opening or
+    replacing a document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out
+    of reach.
   - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
     out of reach.
-  - **Full control**. Nothing asks, saving and building included, and only here can an agent undo and redo any step,
-    the user's included. The status of the agent shows Full control in a warning color.
+  - **Full control**. Nothing asks, saving and building included. In Tomb Editor only here can an agent undo and redo
+    any step, the user's included; WadTool and SoundTool offer no undo or redo to an agent in any mode. The status of
+    the agent shows Full control in a warning color.
 - **Advanced**, folded, holds **Customize what Auto allows**: one check box per action of the tool, checked when Auto
   runs it without asking. Every command starts at its recommendation (the "In Auto" column of the references), and
   **Use recommended choices** puts them all back. The commands that only Full control reaches are not on the list.
@@ -102,7 +104,8 @@ first section of each reference), and gives it these tools:
 - `describe_command` gives the whole description of one command or of up to 50, with the JSON Schema of its arguments
   and of its answer.
 - `run_command` runs a command and answers with its result as JSON. A failure starts with its outcome: `NotFound`,
-  `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`.
+  `InvalidArguments`, `Unavailable`, `Canceled`, `Failed`, `Refused` or `TooLarge`, or `NoInstance` when the relay is
+  connected to no window of the tool.
 - `query_command` runs a query and nothing else, so a client can allow it without allowing `run_command`.
 - `run_batch` runs several commands as one change (below). Tomb Editor, WadTool and SoundTool offer it; the bridges of
   TombIDE do not.
@@ -147,8 +150,8 @@ An agent can:
   selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
   of the agent's own without moving the view of the user;
 - undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
-  the user, named after its command ("Agent: ..." in Tomb Editor), and in Tomb Editor `edit.undo-own` takes back the
-  agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
+  the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes
+  back the agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
   exporting, building, the projects, levels and plugins of TombIDE) are not undone, and Auto asks about them;
 - open, save and build, with full paths and no dialog, where the tool lists such commands; Auto asks first about the
   ones that write files or replace the open document.
@@ -158,10 +161,11 @@ An agent cannot:
 
 - open a dialog or run an interactive command (the commands of the menus, the toolbars and the keys that open windows or
   act on the selection);
-- undo or redo the user's own steps, except in Full control;
+- undo or redo the user's own steps, except in Full control in Tomb Editor;
 - start, stop or reconfigure the bridge, or change its own permissions: the commands that control the bridge
   (`agent.*`) are never listed;
-- change anything while the user runs a command or has a dialog open: its change is refused, and it tries again later;
+- in Tomb Editor and WadTool, change anything while the user runs a command or has a dialog open: its change is refused,
+  and it tries again later;
 - reach the tool over the network, or reach a tool whose switch is off.
 
 Several agents can connect to one window, but the bridge runs one action at a time, and the tools are built for one

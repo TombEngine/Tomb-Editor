@@ -3,7 +3,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
-    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
@@ -17,17 +16,11 @@
 
     <!--  The agent settings of one tool, the same in every tool: the switch, then the mode, then Advanced, folded. Apply writes them.  -->
     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
-        <controls:InfoBar
-            Message="{Binding UnavailableText}"
-            Severity="Information"
-            Visibility="{Binding HasUnavailableText, Converter={StaticResource BoolToVisConverter}}" />
-
         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
             <CheckBox
                 Content="{Binding SwitchText}"
                 FontWeight="SemiBold"
-                IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                IsEnabled="{Binding CanEnable}" />
+                IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
             <TextBlock
                 Style="{StaticResource MutedText}"
                 Text="{Binding SwitchHint}"

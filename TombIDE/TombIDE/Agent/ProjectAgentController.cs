@@ -24,15 +24,6 @@ internal sealed class ProjectAgentController(AgentToolController controller, ILo
 {
 	private bool _isStarted;
 
-	/// <summary>The text that tells an agent what the commands of the shell cannot say themselves.</summary>
-	public const string Instructions =
-		"This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no "
-		+ "project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. "
-		+ "Levels are named by their name or the name of their folder (levels.list). Build the levels with levels.build and the script with project.buildScript, start the game with "
-		+ "game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other "
-		+ "bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask "
-		+ "the user, who can refuse it.";
-
 	/// <summary>Gets the controller of the bridge, for the tests.</summary>
 	internal AgentToolController Controller => controller;
 

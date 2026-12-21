@@ -185,7 +185,7 @@ public class TombEditorAgentRulesTests
         {
             using var editor = UndoTestSupport.CreateEditor();
             using var rig = GroupHostRig.Create(editor);
-            AgentAllowRule rule = TombEditorAgentRules.Create();
+            AgentAllowRule rule = TombEditorAgentDefinition.CreatePermissions(rig.Host).Rule;
 
             string[] reachable = [.. TombEditorAgentRules.CommandIds, .. TombEditorAgentRules.FullControlOnly];
 
