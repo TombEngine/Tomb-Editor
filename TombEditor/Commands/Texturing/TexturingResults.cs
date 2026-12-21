@@ -77,3 +77,22 @@ public sealed record AnimatedSetResult(
 public sealed record RemoveAnimatedSetResult(
     [property: Description("The set that was removed, as textures.list gave it. The sets after it moved down by one index.")] AnimatedSetInfo Removed,
     [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
+
+/// <summary>What <c>textures.replace</c> answers.</summary>
+/// <param name="FacesChanged">The number of faces that were moved.</param>
+/// <param name="Rooms">The faces moved in each room that had any.</param>
+/// <param name="FramesChanged">The number of frames of animated texture sets that were moved or removed.</param>
+/// <param name="To">The destination area in pixels, or <see langword="null"/> when the texture was taken away.</param>
+public sealed record ReplaceTextureResult(
+    [property: Description("The number of faces whose texture was moved to the new area, or taken away.")] int FacesChanged,
+    [property: Description("The faces changed in each room that had any.")] IReadOnlyList<RoomFaceCount> Rooms,
+    [property: Description("The number of frames of animated texture sets that were moved, or removed when to was left out.")] int FramesChanged,
+    [property: Description("The destination area in pixels of the destination texture, or null when the texture was taken away.")] TextureRect? To);
+
+/// <summary>The number of faces that changed in one room.</summary>
+/// <param name="Room">The slot of the room.</param>
+/// <param name="Faces">The number of faces.</param>
+public sealed record RoomFaceCount(
+    [property: Description("The slot of the room.")] int Room,
+    [property: Description("The number of faces that changed in it.")] int Faces);
+

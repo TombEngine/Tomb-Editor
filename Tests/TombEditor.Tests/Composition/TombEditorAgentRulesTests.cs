@@ -617,6 +617,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
         runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
+        runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
         runs.TryAdd(LevelBuildCommandIds.CompileLog, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
         runs.TryAdd(LevelBuildCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{}"));
         runs.TryAdd(PlayabilityCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
@@ -628,6 +629,33 @@ public class TombEditorAgentRulesTests
     private static string NoCompile(Editor editor)
     {
         editor.Level.Settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
+
+        return "{}";
+    }
+
+    // The play of the fixture has Lara and a game executable, but its compile is pointed at a folder that does not exist, so no game starts; it still runs through the agent path and answers.
+    private static string NoPlay(Editor editor)
+    {
+        LevelSettings settings = editor.Level.Settings;
+
+        if (settings.WadTryGetMoveable(WadMoveableId.Lara) is null)
+        {
+            var wad = new Wad2 { GameVersion = settings.GameVersion };
+
+            wad.Moveables.Add(WadMoveableId.Lara, new WadMoveable(WadMoveableId.Lara));
+            settings.Wads.Add(InMemoryWad.Create(wad));
+        }
+
+        if (!editor.Level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>().Any(static item => item.WadObjectId == WadMoveableId.Lara))
+            PlaceLara(editor);
+
+        Directory.CreateDirectory(s_files);
+
+        string executable = Path.Combine(s_files, "tomb.exe");
+
+        File.WriteAllText(executable, string.Empty);
+        settings.GameExecutableFilePath = executable;
+        settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
 
         return "{}";
     }

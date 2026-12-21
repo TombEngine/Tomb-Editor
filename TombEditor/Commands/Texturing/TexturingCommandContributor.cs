@@ -61,6 +61,7 @@ public sealed class TexturingCommandContributor(
         yield return Core<CopyRoomTexturingArguments, CopyTexturingResult>(TexturingCommandIds.CopyRoom, "Texturing.CopyRoom", services.CopyRoom);
         yield return Core<LoadTexturesArguments, LoadTexturesResult>(TexturingCommandIds.Load, "Texturing.Load", services.Load);
         yield return Core<RemoveTextureArguments, RemoveTextureResult>(TexturingCommandIds.Remove, "Texturing.Remove", services.Remove);
+        yield return Core<ReplaceTextureArguments, ReplaceTextureResult>(TexturingCommandIds.Replace, "Texturing.Replace", services.Replace);
         yield return Core<AddAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.AddAnimatedSet, "Texturing.AddAnimatedSet", services.AddAnimatedSet);
         yield return Core<EditAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.EditAnimatedSet, "Texturing.EditAnimatedSet", services.EditAnimatedSet);
         yield return Core<RemoveAnimatedSetArguments, RemoveAnimatedSetResult>(TexturingCommandIds.RemoveAnimatedSet, "Texturing.RemoveAnimatedSet", services.RemoveAnimatedSet);

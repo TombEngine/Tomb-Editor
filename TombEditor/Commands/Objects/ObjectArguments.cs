@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombLib.LevelData;
 
 namespace TombEditor.Commands.Objects;
 
@@ -176,3 +177,83 @@ public sealed record ColorValue(
 public sealed record ColorStaticMeshesArguments(
     [property: Description("The slots of the rooms whose static meshes get the color.")] IReadOnlyList<int> Rooms,
     [property: Description("The color. Without it, each room gives its static meshes its own ambient light color.")] ColorValue? Color = null);
+
+/// <summary>The arguments of <c>objects.edit</c>: the object, and the values to give it. Every value is optional, and a value that is left out stays as it is.</summary>
+/// <param name="Target">The object.</param>
+/// <param name="Ocb">The OCB of a moveable or a static mesh.</param>
+/// <param name="CodeBits">The activation code bits of a moveable.</param>
+/// <param name="Invisible">Whether a moveable starts invisible.</param>
+/// <param name="ClearBody">Whether the body of a moveable is cleared when it dies (no reflection in Tomb Engine).</param>
+/// <param name="Color">The tint of a moveable or a static mesh.</param>
+/// <param name="Scale">The scale of a static mesh (Tomb Engine).</param>
+/// <param name="SoundId">The sound of a sound source, by its id.</param>
+/// <param name="SoundName">The sound of a sound source, by its name.</param>
+/// <param name="PlayMode">When a sound source plays.</param>
+/// <param name="SpriteSequence">The sprite sequence of a room sprite.</param>
+/// <param name="SpriteFrame">The frame of a room sprite.</param>
+/// <param name="Text">The text of a memo.</param>
+/// <param name="AlwaysDisplay">Whether the editor always shows the text of a memo.</param>
+/// <param name="Opacity">The faces of a portal.</param>
+/// <param name="Mirror">Whether a portal is a classic mirror (Tomb Engine).</param>
+public sealed record EditObjectArguments(
+    [property: Description("The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name.")] ObjectTarget Target,
+    [property: Description("Moveable (TR4 and later) or static mesh (TRNG only, where it holds the flags of the static mesh): the OCB, from -32768 to 32767. Its meaning depends on the object.")] int? Ocb = null,
+    [property: Description("Moveable: the five activation code bits as a number from 0 to 31 (bit 0 is the first switch; 31 means active from the start).")] int? CodeBits = null,
+    [property: Description("Moveable: whether it starts invisible.")] bool? Invisible = null,
+    [property: Description("Moveable: whether its body is cleared when it dies; in Tomb Engine this flag means no reflection.")] bool? ClearBody = null,
+    [property: Description("Moveable or static mesh: the tint, each component from 0 to 2 where 1 is the color of the model. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh.")] ColorValue? Color = null,
+    [property: Description("Static mesh in Tomb Engine: the scale, greater than 0, where 1 is the size of the model. Other versions have no scale of their own (TRNG keeps it in the OCB flags).")] float? Scale = null,
+    [property: Description("Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both.")] int? SoundId = null,
+    [property: Description("Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id.")] string? SoundName = null,
+    [property: Description("Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic.")] SoundSourcePlayMode? PlayMode = null,
+    [property: Description("Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given.")] int? SpriteSequence = null,
+    [property: Description("Room sprite: the frame in its sequence, from 0.")] int? SpriteFrame = null,
+    [property: Description("Memo: the text.")] string? Text = null,
+    [property: Description("Memo: whether the editor always shows the text, not only when the memo is selected.")] bool? AlwaysDisplay = null,
+    [property: Description("Portal: its faces: none (an open portal), solidFaces (drawn and not passable, Toggle opacity 1) or traversableFaces (drawn and passable, for water surfaces and the like, Toggle opacity 2). Like the Toggle opacity commands it changes this side of the portal only; the portal of the other room keeps its faces, so set it too when both sides should match.")] PortalOpacity? Opacity = null,
+    [property: Description("Portal in Tomb Engine: whether it is a classic mirror, as Toggle classic portal mirror sets it.")] bool? Mirror = null);
+
+/// <summary>Where <c>objects.duplicate</c> puts one copy.</summary>
+/// <param name="Room">The slot of the room.</param>
+/// <param name="X">The sector column.</param>
+/// <param name="Z">The sector row.</param>
+/// <param name="Height">The height above the floor.</param>
+public sealed record DuplicatePlacement(
+    [property: Description("The slot of the room that receives the copy.")] int Room,
+    [property: Description("The sector column in the room, from 0.")] int X,
+    [property: Description("The sector row in the room, from 0.")] int Z,
+    [property: Description("The height of the copy above the middle of the floor of the sector, in world units (256 units are a click); 0 puts it on the floor, as Stamp does.")] float Height = 0.0f);
+
+/// <summary>The arguments of <c>objects.duplicate</c>.</summary>
+/// <param name="Target">The object to copy.</param>
+/// <param name="Placements">Where the copies go.</param>
+public sealed record DuplicateObjectArguments(
+    [property: Description("The object to copy: its room, index and fingerprint from objects.list, or its script id, or its Lua name. It must be an object with a position (not a portal, a trigger or a ghost block).")] ObjectTarget Target,
+    [property: Description("Where the copies go, one copy for each placement, at most 64.")] IReadOnlyList<DuplicatePlacement> Placements)
+{
+    /// <summary>The most placements of one call.</summary>
+    public const int MaxPlacements = 64;
+}
+
+/// <summary>The kinds of object that <c>objects.replace</c> replaces.</summary>
+public enum ReplaceableItemKind
+{
+    /// <summary>Moveables.</summary>
+    Moveable,
+
+    /// <summary>Static meshes.</summary>
+    Static
+}
+
+/// <summary>The arguments of <c>objects.replace</c>.</summary>
+/// <param name="Kind">Whether moveables or static meshes are replaced.</param>
+/// <param name="From">The id of the item that is replaced.</param>
+/// <param name="To">The id of the item that takes its place.</param>
+/// <param name="Rooms">The rooms to replace in, or all rooms.</param>
+/// <param name="Ocb">The OCB that an object must have to be replaced, or any.</param>
+public sealed record ReplaceObjectsArguments(
+    [property: Description("Whether moveables or static meshes are replaced.")] ReplaceableItemKind Kind,
+    [property: Description("The id of the moveable or static mesh that is replaced, as objects.get and placeables.list give it.")] int From,
+    [property: Description("The id of the moveable or static mesh that takes its place.")] int To,
+    [property: Description("The slots of the rooms to replace in; every room when left out.")] IReadOnlyList<int>? Rooms = null,
+    [property: Description("Replace only the objects that have this OCB (the search of Search and replace objects by id and OCB); any OCB when left out. For static meshes only in TRNG, where they have an OCB.")] int? Ocb = null);

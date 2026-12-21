@@ -76,3 +76,24 @@ public sealed record GenerateLuaNamesResult(int Offered);
 /// <summary>The answer of <c>objects.color-static-meshes</c>.</summary>
 /// <param name="Changed">The number of static meshes whose color changed.</param>
 public sealed record ColorStaticMeshesResult(int Changed);
+
+/// <summary>The answer of <c>objects.edit</c>.</summary>
+/// <param name="Object">The object after the edit, as <c>objects.get</c> reads it.</param>
+/// <param name="Changed">The names of the arguments whose value changed.</param>
+public sealed record ObjectEditResult(
+    [property: Description("The object after the edit, as objects.get reads it.")] ObjectDetailsResult Object,
+    [property: Description("The names of the values that changed; empty when the object already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed);
+
+/// <summary>The answer of <c>objects.duplicate</c>.</summary>
+/// <param name="Copies">The copies, in the order of the placements.</param>
+public sealed record DuplicateObjectResult(
+    [property: Description("The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. A copy has no script id or Lua name of its own until one is given (a TRNG level gives it a new script id); the triggers of the original are not copied.")] IReadOnlyList<ObjectResult> Copies);
+
+/// <summary>The answer of <c>objects.replace</c>.</summary>
+/// <param name="Replaced">The number of objects that were replaced.</param>
+/// <param name="Rooms">The number of rooms that held them.</param>
+/// <param name="Objects">The objects that were replaced.</param>
+public sealed record ReplaceObjectsResult(
+    [property: Description("The number of objects that now show the new item.")] int Replaced,
+    [property: Description("The number of rooms that held them.")] int Rooms,
+    [property: Description("The objects that were replaced, each with its address and the fingerprint of the object list of its room; their position, rotation, OCB, flags, tint, script id, Lua name and the triggers that point at them stay.")] IReadOnlyList<ObjectResult> Objects);

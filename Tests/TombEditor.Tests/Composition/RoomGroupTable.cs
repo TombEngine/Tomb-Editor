@@ -24,6 +24,7 @@ internal static class RoomGroupTable
         new(RoomCommandIds.CreateAdjoining, CommandKind.Action, "Rooms.CreateAdjoining"),
         new(RoomCommandIds.SetFlag, CommandKind.Action, "Rooms.SetFlag"),
         new(RoomCommandIds.Rename, CommandKind.Action, "Rooms.Rename"),
+        new(RoomCommandIds.Edit, CommandKind.Action, "Rooms.Edit"),
         new(RoomCommandIds.SelectConnected, CommandKind.Action, "Rooms.SelectConnected"),
         new(RoomCommandIds.SelectWhere, CommandKind.Action, "Rooms.SelectWhere"),
         new(RoomCommandIds.SelectByTags, CommandKind.Action, "Rooms.SelectByTags"),

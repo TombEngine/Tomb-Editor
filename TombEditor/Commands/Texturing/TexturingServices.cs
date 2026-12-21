@@ -294,6 +294,76 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     /// <inheritdoc />
+    public ReplaceTextureResult Replace(ReplaceTextureArguments arguments)
+    {
+        Editor current = Current;
+        Level level = current.Level;
+        LevelSettings settings = level.Settings;
+        TextureRegion from = arguments.From ?? throw new CommandInvalidArgumentsException("Give from: the area of a texture to replace.");
+        LevelTexture source = TextureLookup.GetLoaded(settings, from.Texture);
+        Rectangle2 sourceArea = TextureLookup.GetPixels(source, from.Texture, from.Tile, from.TileSize, from.Area);
+        LevelTexture? destination = null;
+        Rectangle2 destinationArea = sourceArea;
+        float scale = 1.0f;
+
+        if (arguments.To is { } to)
+        {
+            destination = TextureLookup.GetLoaded(settings, to.Texture);
+            destinationArea = TextureLookup.GetPixels(destination, to.Texture, to.Tile, to.TileSize, to.Area);
+            scale = destinationArea.Width / sourceArea.Width;
+
+            if (MathF.Abs(destinationArea.Height / sourceArea.Height - scale) > 0.001f)
+            {
+                throw new CommandInvalidArgumentsException(
+                    $"to is {destinationArea.Width} by {destinationArea.Height} pixels and from {sourceArea.Width} by {sourceArea.Height}: it must be scaled by the same factor across and down.");
+            }
+
+            if (destination == source && destinationArea.Start == sourceArea.Start && scale == 1.0f)
+                throw new CommandInvalidArgumentsException("from and to are the same area of the same texture.");
+        }
+
+        (int Slot, Room Room)[] rooms = arguments.Rooms is { } slots
+            ? [.. slots.Distinct().Select(slot => (slot, RoomLookup.Get(level, slot)))]
+            : [.. level.Rooms.Select(static (room, slot) => (slot, room)).Where(static entry => entry.room is not null).Select(static entry => (entry.slot, entry.room!))];
+
+        var remap = new TextureAreaRemap(source, sourceArea, destination, destinationArea.Start, scale);
+        (int Slot, Room Room)[] changedRooms = [.. rooms.Where(entry => remap.CountIn(entry.Room) > 0)];
+        int frameCount = arguments.AnimatedSets ? settings.AnimatedTextureSets.Sum(set => set.Frames.Count(remap.Matches)) : 0;
+
+        if (changedRooms.Length > 0 || frameCount > 0)
+            CommandResources.EnsureNoChangePending(current);
+
+        // The rooms are captured before they change; the moved frames of the animated sets are part of the same undo step.
+        UndoRedoInstance[] geometry = [.. changedRooms.Select(entry => (UndoRedoInstance)new GeometryUndoInstance(current.UndoManager, entry.Room))];
+        var counts = new List<RoomFaceCount>(changedRooms.Length);
+
+        foreach ((int slot, Room room) in changedRooms)
+            counts.Add(new RoomFaceCount(slot, remap.ApplyTo(room)));
+
+        if (frameCount > 0)
+        {
+            LevelSettings replacement = settings.Clone();
+
+            remap.ApplyTo(replacement.AnimatedTextureSets);
+            current.UpdateLevelSettingsWithUndo(replacement, geometry);
+        }
+        else if (geometry.Length > 0)
+        {
+            current.UndoManager.Push([.. geometry]);
+        }
+
+        foreach ((_, Room room) in changedRooms)
+        {
+            room.Rebuild(current.ShouldRelight, current.Configuration.Rendering3D_HighQualityLightPreview);
+            current.RoomTextureChange(room);
+        }
+
+        TextureRect? answered = destination is null ? null : new TextureRect(destinationArea.X0, destinationArea.Y0, destinationArea.X1, destinationArea.Y1);
+
+        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered);
+    }
+
+    /// <inheritdoc />
     public AnimatedSetResult AddAnimatedSet(AddAnimatedSetArguments arguments)
     {
         LevelSettings settings = Level.Settings;

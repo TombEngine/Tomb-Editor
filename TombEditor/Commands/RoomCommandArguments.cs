@@ -234,6 +234,32 @@ public sealed record RenameRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The new name of the room.")] string Name);
 
+/// <summary>The arguments of <c>rooms.edit</c>: every value is optional, and a value that is left out stays as it is.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Type">The type of the room.</param>
+/// <param name="TypeStrength">The strength of a rain or snow room.</param>
+/// <param name="Effect">The light effect.</param>
+/// <param name="EffectStrength">The strength of the light effect.</param>
+/// <param name="LightInterpolation">How the light of the room is interpolated.</param>
+/// <param name="Reverberation">The reverb preset.</param>
+/// <param name="Tags">The tags, which replace the tags of the room.</param>
+public sealed record EditRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The type of the room: normal, water, quicksand (TR3, TRX, TRNG and Tomb Engine), rain or snow (TRNG only; Tomb Engine sets rain and snow by triggers or the script). A type that the game version of the level lacks is refused. A new type starts at strength 0 unless typeStrength is given.")] RoomType? Type = null,
+    [property: Description("The strength of a rain or snow room, from 0 (the room options panel shows 1) to 3 (shown as 4). Other types have no strength: only 0 is taken.")] int? TypeStrength = null,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. TR1 and TR1X rooms have none, so it is refused there.")] RoomEffect? Effect = null,
+    [property: Description("The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. Refused in TR1 and TR1X.")] int? EffectStrength = null,
+    [property: Description("How the game blends the light of the room across its faces: default, interpolate or noInterpolate (the portal shade of the room options panel).")] RoomLightInterpolationMode? LightInterpolation = null,
+    [property: Description("The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe; in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back.")] int? Reverberation = null,
+    [property: Description("The tags of the room, which replace the tags it has; an empty list removes them all. Each tag is one word without spaces and is stored in lower case. rooms.list and rooms.get read them back.")] IReadOnlyList<string>? Tags = null);
+
+/// <summary>What <c>rooms.edit</c> answers: the room as <c>rooms.get</c> reads it after the edit, and the values that changed.</summary>
+/// <param name="Room">The room after the edit.</param>
+/// <param name="Changed">The names of the arguments whose value changed.</param>
+public sealed record RoomEditResult(
+    [property: Description("The room after the edit, as rooms.get reads it.")] RoomDetailsResult Room,
+    [property: Description("The names of the values that changed (type, typeStrength, effect, effectStrength, lightInterpolation, reverberation, tags); empty when the room already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed);
+
 /// <summary>The arguments of <c>rooms.select-where</c>.</summary>
 /// <param name="Kind">The kind of the rooms to select.</param>
 public sealed record SelectRoomsWhereArguments(

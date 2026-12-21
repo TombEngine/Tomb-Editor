@@ -29,6 +29,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`level.compile`](#levelcompile) | Action | asks | Compile level |
 | [`level.compile-log`](#levelcompile-log) | Query | runs | Read the compile log |
 | [`level.check`](#levelcheck) | Query | runs | Check the level |
+| [`level.play`](#levelplay) | Action | asks | Build and play |
 | [`level.playability`](#levelplayability) | Query | runs | Check playability |
 | [`space.at`](#spaceat) | Query | runs | What is at a point |
 | [`space.sector`](#spacesector) | Query | runs | Headroom and steps at a sector |
@@ -53,6 +54,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`rooms.create-adjoining`](#roomscreate-adjoining) | Action | runs | Create adjoining room |
 | [`rooms.set-flag`](#roomsset-flag) | Action | runs | Set room flag |
 | [`rooms.rename`](#roomsrename) | Action | runs | Rename room |
+| [`rooms.edit`](#roomsedit) | Action | runs | Edit room |
 | [`sectors.get`](#sectorsget) | Query | runs | Read sectors |
 | [`sectors.set-kind`](#sectorsset-kind) | Action | runs | Set floor, ceiling or wall |
 | [`sectors.set-flag`](#sectorsset-flag) | Action | runs | Toggle sector flag |
@@ -87,6 +89,9 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`objects.split-sector-object`](#objectssplit-sector-object) | Action | runs | Split sector object |
 | [`objects.delete`](#objectsdelete) | Action | runs | Delete object |
 | [`objects.color-static-meshes`](#objectscolor-static-meshes) | Action | runs | Color static meshes |
+| [`objects.edit`](#objectsedit) | Action | runs | Edit object |
+| [`objects.duplicate`](#objectsduplicate) | Action | runs | Duplicate object |
+| [`objects.replace`](#objectsreplace) | Action | runs | Replace objects |
 | [`edit.undo-own`](#editundo-own) | Action | runs | Undo agent steps |
 | [`edit.session-summary`](#editsession-summary) | Query | runs | Summarize agent session |
 | [`view.focus`](#viewfocus) | Action | runs | Focus view |
@@ -105,6 +110,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.copy-room`](#texturescopy-room) | Action | runs | Copy room texturing |
 | [`textures.load`](#texturesload) | Action | runs | Load level textures |
 | [`textures.remove`](#texturesremove) | Action | runs | Remove level texture |
+| [`textures.replace`](#texturesreplace) | Action | runs | Replace texture area |
 | [`animatedSets.add`](#animatedsetsadd) | Action | runs | Add animated texture set |
 | [`animatedSets.edit`](#animatedsetsedit) | Action | runs | Edit animated texture set |
 | [`animatedSets.remove`](#animatedsetsremove) | Action | runs | Remove animated texture set |
@@ -812,6 +818,49 @@ Runs the checks of the level and lists what they find, each finding with its che
 | `offset` | integer | The position of the first finding of this page among the matches, from 0. |
 | `remaining` | integer | The number of matching findings after this page; ask again with a larger offset to read them. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+
+### `level.play`
+
+**Build and play**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Compiles the level as level.compile does and starts the game with it, as Build and play of the menu does (Build and play preview with preview: true). It is refused before the compile when the level has no Lara or the level settings name no game executable that exists (set gameExecutableFilePath with levelSettings.edit). The game starts only when the compile succeeded. The agent cannot see, watch or control the game: it only learns whether the game started, and what happens in it is for the user to watch and tell. Answers the compile as level.compile answers it, whether the game started, the executable and why it did not start. No undo step: it writes the game files and starts a program.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `preview` | boolean | no | `false` | Whether to compile fast, as Build and play preview does: the compile skips its slow steps, such as the high quality lighting of the rooms and some optimizations. False by default, as Build and play. |
+| `warningLimit` | integer | no | `20` | The most warnings of the compile that the answer lists, from 0 to 200; 20 by default. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `compile` | object | The compile, as level.compile answers it; the game starts only when it succeeded. |
+| `compile.outcome` | one of: succeeded, failed, notStarted, cancelled | How the compile ended: succeeded (the game level file was written), failed (it stopped at an error; the game level file is not replaced), notStarted (the level misses what the compile needs; nothing was written) or cancelled. |
+| `compile.compile` | integer | The number of this compile in this session of the editor, which level.compile-log answers with the log it reads. |
+| `compile.outputFile` | string or null | The full path of the game level file that the compile writes, or would write, from the game level file path of the level settings; null when a wad or a texture that is not loaded kept the compile from starting before the path was read. |
+| `compile.elapsedMilliseconds` | integer | How long the compile took, in milliseconds. |
+| `compile.statistics` | object or null | The numbers of the compiled level, or null when the compile did not succeed. |
+| `compile.statistics.boxes` | integer | The number of boxes of the pathfinding of the enemies. |
+| `compile.statistics.overlaps` | integer | The number of overlaps between the boxes. |
+| `compile.statistics.objectTextures` | integer | The number of object textures (the texture infos of the faces) of the level. |
+| `compile.errors` | array of string | The errors: why the compile did not start, or the error that stopped it. Empty when it succeeded. |
+| `compile.warnings` | array of object | The first warnings of the compile, as many as warningLimit allows, in the order the compiler gave them. |
+| `compile.warnings[].line` | integer | The number of the line in the whole log of the compile, from 0, so a line can be found again with level.compile-log. |
+| `compile.warnings[].kind` | one of: info, warning, error | The kind of the line: info (a step of the compile or a note), warning (a problem the compile went past: the level was written, but a part of it may be missing or wrong) or error (a problem that stopped the compile or kept it from starting). |
+| `compile.warnings[].message` | string | The text of the line, as the Build level window of the editor shows it, with its line breaks as spaces. Rooms are named by their names and sectors by their X and Z in the room. |
+| `compile.warningCount` | integer | The number of all the warnings of the compile; read those past the list with level.compile-log (kinds warning). |
+| `compile.prepared` | array of string | What the compile filled in that the level did not have, as the Build level command of the menu does (the default sound catalog, the sounds, the stock samples, the path of the Tomb Engine executable). These change the level settings without an undo step; empty when nothing was filled in. |
+| `compile.logLines` | integer | The number of lines of the whole log of the compile (info, warnings and errors), which level.compile-log pages through. |
+| `compile.checks` | array of object | The number of findings of each level check (missing Lara, bad portals, unreachable rooms and the others), run on the level as it was compiled; read the findings with level.check. The compiler does not stop for them. |
+| `compile.checks[].id` | string | The id of the check, which the checks argument of level.check takes. |
+| `compile.checks[].description` | string | What the check looks for. |
+| `compile.checks[].errors` | integer | The number of findings of the check that are errors, in the whole level. |
+| `compile.checks[].warnings` | integer | The number of findings of the check that are warnings, in the whole level. |
+| `started` | boolean | Whether the game executable was started. The agent cannot see or control the game: what happens in it is for the user to watch. |
+| `executable` | string | The full path of the game executable from the level settings. |
+| `error` | string or null | Why the game did not start: the compile did not succeed, or the executable could not be run. Null when it started. |
 
 ### `level.playability`
 
@@ -1754,6 +1803,86 @@ Gives a room a new name.
 | Field | Type | Description |
 |---|---|---|
 | `room` | integer |  |
+
+### `rooms.edit`
+
+**Edit room**. Action, recommended: Auto runs it without asking.
+
+Changes the environment of a room, as the room options panel does: its type (normal, water, quicksand, rain or snow) and the strength of rain and snow, its light effect and the strength of the effect, its light interpolation (the portal shade), its reverb and its tags. Every value is optional; a value that is left out stays as it is. A value that the game version of the level does not have is refused with the version, before anything changes: quicksand before TR3, rain and snow outside TRNG, the light effect in TR1, the reverb before TR3. The ambient light of a room is set with lights.set-room-ambient and its flags with rooms.set-flag. The answer is the room as rooms.get reads it after the edit, with the names of the values that changed; one undo step, and none when nothing changed.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `room` | integer | yes |  | The slot of the room in the level. |
+| `type` | one of: normal, rain, snow, water, quicksand, null | no |  | The type of the room: normal, water, quicksand (TR3, TRX, TRNG and Tomb Engine), rain or snow (TRNG only; Tomb Engine sets rain and snow by triggers or the script). A type that the game version of the level lacks is refused. A new type starts at strength 0 unless typeStrength is given. |
+| `typeStrength` | integer or null | no |  | The strength of a rain or snow room, from 0 (the room options panel shows 1) to 3 (shown as 4). Other types have no strength: only 0 is taken. |
+| `effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist, null | no |  | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. TR1 and TR1X rooms have none, so it is refused there. |
+| `effectStrength` | integer or null | no |  | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. Refused in TR1 and TR1X. |
+| `lightInterpolation` | one of: default, interpolate, noInterpolate, null | no |  | How the game blends the light of the room across its faces: default, interpolate or noInterpolate (the portal shade of the room options panel). |
+| `reverberation` | integer or null | no |  | The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe; in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back. |
+| `tags` | array of string or null | no |  | The tags of the room, which replace the tags it has; an empty list removes them all. Each tag is one word without spaces and is stored in lower case. rooms.list and rooms.get read them back. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `room` | object | The room after the edit, as rooms.get reads it. |
+| `room.room` | object | The room as rooms.list shows it: slot, name, position (X and Z in sectors, Y in units), size in sectors, flags, flip relation and tags. |
+| `room.room.slot` | integer | The slot of the room in the level: the address that the other commands use. |
+| `room.room.name` | string | The name of the room. |
+| `room.room.x` | integer | The X position of the room, in sectors. |
+| `room.room.y` | integer | The Y position of the room, in units (256 per click). The heights that sectors.get answers are relative to it. |
+| `room.room.z` | integer | The Z position of the room, in sectors. |
+| `room.room.sizeX` | integer | The size of the room along X, in sectors. |
+| `room.room.sizeZ` | integer | The size of the room along Z, in sectors. |
+| `room.room.flags` | array of (one of: outside, skybox, noLensflare, noPathfinding, cold, noCaustics, damage, locked, hidden) | The flags that are on: the flags that rooms.set-flag sets. |
+| `room.room.flip` | object or null | The flip relation, or null for a room that has no flip room. |
+| `room.room.flip.partner` | integer or null | The slot of the other room of the pair: the flip room of a base room, or the base room of a flip room. Null when that room is not in the level. |
+| `room.room.flip.isFlipRoom` | boolean | Whether the room is the flip room (the one shown when the flip map is on), not the base room. |
+| `room.room.flip.group` | integer or null | The number of the flip group of the pair, or null when it has none. |
+| `room.room.tags` | array of string | The tags of the room. |
+| `room.type` | one of: normal, rain, snow, water, quicksand | The type of the room: normal, rain, snow, water or quicksand. |
+| `room.typeStrength` | integer | The strength of the rain or the snow (TRNG), from 0. |
+| `room.ambientLight` | object | The ambient light of the room, each component from 0 to 2 where 1 is normal brightness. |
+| `room.ambientLight.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `room.ambientLight.g` | number | The green component, from 0; 1 is the full color. |
+| `room.ambientLight.b` | number | The blue component, from 0; 1 is the full color. |
+| `room.effect` | one of: none, default, reflection, glow, movement, glowAndMovement, mist | The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. |
+| `room.effectStrength` | integer | The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. |
+| `room.lightInterpolation` | one of: default, interpolate, noInterpolate | How the game blends the light of the room: default, interpolate or noInterpolate. |
+| `room.reverberation` | integer | The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate). |
+| `room.lowestFloor` | integer | The height of the lowest floor corner of the room, in units (256 per click), relative to the y of the room. |
+| `room.highestCeiling` | integer | The height of the highest ceiling corner of the room, in units, relative to the y of the room. |
+| `room.portals` | array of object | The portals of the room, in the order of the object list: each with its address, its sectors, its direction, the slot of the room it leads to and its faces. |
+| `room.portals[].object` | object | The portal as objects.list shows it: its room, its index in the object list of the room and its sectors. |
+| `room.portals[].object.room` | integer | The slot of the room of the object. |
+| `room.portals[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `room.portals[].object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `room.portals[].object.description` | string | The words that the editor uses for the object. |
+| `room.portals[].object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `room.portals[].object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `room.portals[].object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `room.portals[].object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `room.portals[].object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `room.portals[].object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `room.portals[].object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `room.portals[].object.area.x1` | integer | The last sector column, included. |
+| `room.portals[].object.area.z1` | integer | The last sector row, included. |
+| `room.portals[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `room.portals[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `room.portals[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `room.portals[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
+| `room.portals[].portal` | object | The direction, the destination and the faces of the portal. |
+| `room.portals[].portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
+| `room.portals[].portal.destination` | integer or null | The slot of the room that the portal leads to, or null when that room is not in the level. |
+| `room.portals[].portal.opacity` | one of: none, solidFaces, traversableFaces | The faces of the portal: none (an open portal), solidFaces (drawn and not passable) or traversableFaces (drawn and passable, for water surfaces and the like). |
+| `room.portals[].portal.traversable` | boolean | Whether Lara and the creatures can pass through the portal. |
+| `room.portals[].portal.mirror` | boolean | Whether the portal is a classic mirror. |
+| `room.objectCount` | integer | The number of objects in the object list of the room (objects.list lists them). |
+| `room.objectsFingerprint` | string | The fingerprint of the object list of the room, as objects.list gives it. |
+| `room.fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `changed` | array of string | The names of the values that changed (type, typeStrength, effect, effectStrength, lightInterpolation, reverberation, tags); empty when the room already had every value given, and then no undo step was made. |
 
 ### `rooms.map`
 
@@ -3702,6 +3831,320 @@ Sets the color of the static meshes of rooms to a color, or to the ambient light
 |---|---|---|
 | `changed` | integer |  |
 
+### `objects.edit`
+
+**Edit object**. Action, recommended: Auto runs it without asking.
+
+Changes the values of the property window of an object: of a moveable its OCB (from TR4 on), code bits (0 to 31), invisible and clear body switches and tint; of a static mesh its OCB (TRNG only, where it holds the flags), tint and scale (Tomb Engine only); of a sound source its sound (by id, or by name from the sounds of the level) and play mode; of a room sprite (TR1 and TR2) its sprite sequence and frame; of a memo its text and always display switch; of a portal which faces it makes see-through (opacity: none, solidFaces or traversableFaces) and its mirror switch (Tomb Engine). The opacity of a portal is set on this side only, as the Toggle opacity commands set it. Every value is optional; what is left out stays. A value that the kind of the object does not have is refused with the values it has, and a value that the game version of the level does not use is refused with the version, before anything changes. Lights, cameras, flyby cameras, sinks, triggers, volumes and imported geometry have edit commands of their own. A tint is from 0 to 2 for each of red, green and blue (1 is unchanged); a model that is lit by its normals takes no tint before Tomb Engine. The answer is the object as objects.get reads it after the edit, with the names of the values that changed; one undo step, and none when the object already had the values.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `target` | object | yes |  | The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name. |
+| `target.room` | integer or null | no |  | The slot of the room. Give it with index and fingerprint. |
+| `target.index` | integer or null | no |  | The index of the object in the object list of the room. Give it with room and fingerprint. |
+| `target.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
+| `target.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
+| `target.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
+| `ocb` | integer or null | no |  | Moveable (TR4 and later) or static mesh (TRNG only, where it holds the flags of the static mesh): the OCB, from -32768 to 32767. Its meaning depends on the object. |
+| `codeBits` | integer or null | no |  | Moveable: the five activation code bits as a number from 0 to 31 (bit 0 is the first switch; 31 means active from the start). |
+| `invisible` | boolean or null | no |  | Moveable: whether it starts invisible. |
+| `clearBody` | boolean or null | no |  | Moveable: whether its body is cleared when it dies; in Tomb Engine this flag means no reflection. |
+| `color` | object or null | no |  | Moveable or static mesh: the tint, each component from 0 to 2 where 1 is the color of the model. Refused for a model that the game cannot tint (its meshes are lit by normals in the classic engines); Tomb Engine tints every moveable and static mesh. |
+| `color.r` | number | yes |  | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `color.g` | number | yes |  | The green component, from 0; 1 is the full color. |
+| `color.b` | number | yes |  | The blue component, from 0; 1 is the full color. |
+| `scale` | number or null | no |  | Static mesh in Tomb Engine: the scale, greater than 0, where 1 is the size of the model. Other versions have no scale of their own (TRNG keeps it in the OCB flags). |
+| `soundId` | integer or null | no |  | Sound source: the id of the sound, as the sound catalogs of the level number it. Give soundId or soundName, not both. |
+| `soundName` | string or null | no |  | Sound source: the name of the sound in the sound catalogs of the level, case ignored, instead of its id. |
+| `playMode` | one of: always, onlyInBaseRoom, onlyInAlternateRoom, automatic, null | no |  | Sound source: when it plays: always, onlyInBaseRoom (flip maps off), onlyInAlternateRoom (flip maps on) or automatic. |
+| `spriteSequence` | integer or null | no |  | Room sprite (TR1 and TR2): the sprite sequence, as the wads of the level number it. A new sequence starts at frame 0 unless spriteFrame is given. |
+| `spriteFrame` | integer or null | no |  | Room sprite: the frame in its sequence, from 0. |
+| `text` | string or null | no |  | Memo: the text. |
+| `alwaysDisplay` | boolean or null | no |  | Memo: whether the editor always shows the text, not only when the memo is selected. |
+| `opacity` | one of: none, solidFaces, traversableFaces, null | no |  | Portal: its faces: none (an open portal), solidFaces (drawn and not passable, Toggle opacity 1) or traversableFaces (drawn and passable, for water surfaces and the like, Toggle opacity 2). Like the Toggle opacity commands it changes this side of the portal only; the portal of the other room keeps its faces, so set it too when both sides should match. |
+| `mirror` | boolean or null | no |  | Portal in Tomb Engine: whether it is a classic mirror, as Toggle classic portal mirror sets it. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `object` | object | The object after the edit, as objects.get reads it. |
+| `object.object` | object | The object: its room, its index, its kind, its position in world units relative to the room (or its sectors), its script id and its Lua name. |
+| `object.object.room` | integer | The slot of the room of the object. |
+| `object.object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `object.object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `object.object.description` | string | The words that the editor uses for the object. |
+| `object.object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `object.object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `object.object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `object.object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `object.object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `object.object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `object.object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `object.object.area.x1` | integer | The last sector column, included. |
+| `object.object.area.z1` | integer | The last sector row, included. |
+| `object.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `object.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `object.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.fingerprint` | string | The fingerprint of the object list of the room, to pass with the room and the index to the objects commands. |
+| `object.stateFingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
+| `object.rotation` | object or null | The rotation in degrees, for an object that turns; otherwise null. |
+| `object.rotation.y` | number | The turn around the vertical axis, in degrees from 0 to 360. |
+| `object.rotation.x` | number or null | The tilt up or down, in degrees from -90 to 90; null for an object that does not tilt. |
+| `object.rotation.roll` | number or null | The roll around the view direction, in degrees from 0 to 360; null for an object that does not roll. |
+| `object.color` | object or null | The color or tint, each component from 0 to 2 where 1 is normal; null for an object without a color. |
+| `object.color.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `object.color.g` | number | The green component, from 0; 1 is the full color. |
+| `object.color.b` | number | The blue component, from 0; 1 is the full color. |
+| `object.scale` | number or null | The scale, where 1 is the normal size (a sphere volume: 1 per 128 units of diameter); null for an object that does not scale. |
+| `object.size` | object or null | The size in world units, for a box volume; otherwise null. |
+| `object.size.x` | number | The size along x, in world units (1024 units are a sector). |
+| `object.size.y` | number | The size upwards, in world units (256 units are a click). |
+| `object.size.z` | number | The size along z, in world units. |
+| `object.item` | object or null | The id, OCB, flags and Lua properties of a moveable or a static mesh; otherwise null. |
+| `object.item.itemId` | integer | The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId). |
+| `object.item.itemName` | string | The name of that id in the catalog of the game version of the level. |
+| `object.item.ocb` | integer | The OCB (object code bits): a number whose meaning depends on the object; in TRNG it holds the flags of a static mesh. |
+| `object.item.invisible` | boolean or null | Whether the moveable starts invisible; null for a static mesh. |
+| `object.item.clearBody` | boolean or null | Whether the body of the moveable is cleared when it dies; null for a static mesh. |
+| `object.item.codeBits` | integer or null | The five activation code bits of the moveable as a number from 0 to 31 (bit 0 is the first switch); null for a static mesh. |
+| `object.item.luaProperties` | array of object | The Lua properties of the object (Tomb Engine), by internal name. |
+| `object.item.luaProperties[].name` | string | The internal name of the property. |
+| `object.item.luaProperties[].value` | string | The Lua value of the property, as Lua source text. |
+| `object.light` | object or null | The settings of a light; otherwise null. |
+| `object.light.type` | one of: point, shadow, spot, effect, sun, fogBulb | The type of the light: point, shadow, spot, effect, sun or fogBulb. |
+| `object.light.color` | object | The color, each component from 0 to 2 where 1 is normal brightness. |
+| `object.light.color.r` | number | The red component, from 0; 1 is the full color, and a light or a tint can go up to 2. |
+| `object.light.color.g` | number | The green component, from 0; 1 is the full color. |
+| `object.light.color.b` | number | The blue component, from 0; 1 is the full color. |
+| `object.light.intensity` | number | The intensity; 1 is full, negative values darken. |
+| `object.light.innerRange` | number | The range where the light is at full strength, in sectors (1024 world units each). |
+| `object.light.outerRange` | number | The range where the light fades out, in sectors. |
+| `object.light.innerAngle` | number | The angle of full light of a spot light, in degrees. |
+| `object.light.outerAngle` | number | The angle where a spot light fades out, in degrees. |
+| `object.light.enabled` | boolean | Whether the light is on. |
+| `object.light.quality` | one of: default, low, medium, high | The quality of the baked lighting: default (the level setting), low, medium or high. |
+| `object.light.obstructedByGeometry` | boolean | Whether the room geometry blocks the light when it is baked. |
+| `object.light.dynamic` | boolean | Whether the light lights moveables in the game. |
+| `object.light.static` | boolean | Whether the light is baked into the room geometry. |
+| `object.light.importedGeometry` | boolean | Whether the light lights imported geometry. |
+| `object.light.castsDynamicShadows` | boolean | Whether the light casts dynamic shadows (point and spot lights in Tomb Engine). |
+| `object.volume` | object or null | The shape, size and event set of a volume; otherwise null. |
+| `object.volume.shape` | one of: box, sphere, undefined | The shape of the volume: box or sphere. |
+| `object.volume.size` | object or null | The size of a box volume along its own axes, in world units; null for a sphere. |
+| `object.volume.size.x` | number | The size along x, in world units (1024 units are a sector). |
+| `object.volume.size.y` | number | The size upwards, in world units (256 units are a click). |
+| `object.volume.size.z` | number | The size along z, in world units. |
+| `object.volume.diameter` | number or null | The diameter of a sphere volume, in world units; null for a box. |
+| `object.volume.enabled` | boolean | Whether the volume is on. |
+| `object.volume.detectInAdjacentRooms` | boolean | Whether the volume also detects objects in the rooms next to its room. |
+| `object.volume.eventSet` | string or null | The name of the volume event set that the volume runs, or null when it has none. |
+| `object.volume.eventSetIndex` | integer or null | The index of that event set in the volume event sets of eventSets.list, or null. |
+| `object.portal` | object or null | The direction, destination and faces of a portal; otherwise null. |
+| `object.portal.direction` | one of: floor, ceiling, wallPositiveZ, wallNegativeZ, wallPositiveX, wallNegativeX | Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west). |
+| `object.portal.destination` | integer or null | The slot of the room that the portal leads to, or null when that room is not in the level. |
+| `object.portal.opacity` | one of: none, solidFaces, traversableFaces | The faces of the portal: none (an open portal), solidFaces (drawn and not passable) or traversableFaces (drawn and passable, for water surfaces and the like). |
+| `object.portal.traversable` | boolean | Whether Lara and the creatures can pass through the portal. |
+| `object.portal.mirror` | boolean | Whether the portal is a classic mirror. |
+| `object.trigger` | object or null | The type, target and parameters of a trigger; otherwise null. |
+| `object.trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
+| `object.trigger.targetType` | one of: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, actionNg, flyByCamera, parameterNg, fmvNg, timerfieldNg, volumeEvent, globalEvent | What the trigger acts on: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent and the TRNG kinds. |
+| `object.trigger.target` | object or null | The target of the trigger, or null. |
+| `object.trigger.target.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
+| `object.trigger.target.name` | string | The words that the editor shows for the parameter. |
+| `object.trigger.target.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.target.text` | string or null | The text; null when the parameter is no text. |
+| `object.trigger.target.object` | object or null | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
+| `object.trigger.target.object.room` | integer | The slot of the room of the object. |
+| `object.trigger.target.object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `object.trigger.target.object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `object.trigger.target.object.description` | string | The words that the editor uses for the object. |
+| `object.trigger.target.object.position` | same shape as object.object.position | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `object.trigger.target.object.area` | same shape as object.object.area | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `object.trigger.target.object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `object.trigger.target.object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `object.trigger.target.object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.trigger.target.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
+| `object.trigger.target.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
+| `object.trigger.timer` | object or null | The timer of the trigger (seconds for most targets), or null. |
+| `object.trigger.timer.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
+| `object.trigger.timer.name` | string | The words that the editor shows for the parameter. |
+| `object.trigger.timer.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.timer.text` | string or null | The text; null when the parameter is no text. |
+| `object.trigger.timer.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
+| `object.trigger.timer.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
+| `object.trigger.timer.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
+| `object.trigger.extra` | object or null | The extra parameter (TRNG and Tomb Engine), or null. |
+| `object.trigger.extra.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
+| `object.trigger.extra.name` | string | The words that the editor shows for the parameter. |
+| `object.trigger.extra.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.extra.text` | string or null | The text; null when the parameter is no text. |
+| `object.trigger.extra.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
+| `object.trigger.extra.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
+| `object.trigger.extra.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
+| `object.trigger.plugin` | object or null | The plugin of a TRNG trigger, or null. |
+| `object.trigger.plugin.kind` | one of: number, text, object, room | What the parameter is: number, text, object or room. |
+| `object.trigger.plugin.name` | string | The words that the editor shows for the parameter. |
+| `object.trigger.plugin.number` | integer or null | The number as it is stored, from 0 to 65535 (a negative timer is stored above 32767); null when the parameter is no number. |
+| `object.trigger.plugin.text` | string or null | The text; null when the parameter is no text. |
+| `object.trigger.plugin.object` | same shape as object.trigger.target.object | The object that the parameter names (its room and index); null when the parameter is no object or the object is in no room. |
+| `object.trigger.plugin.fingerprint` | string or null | The fingerprint of the object list of the room of that object, to pass with its room and index; null without an object. |
+| `object.trigger.plugin.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
+| `object.trigger.oneShot` | boolean | Whether the trigger works only once. |
+| `object.trigger.codeBits` | integer | The five activation code bits as a number from 0 to 31 (bit 0 is the first switch). |
+| `object.camera` | object or null | The mode and timer of a camera; otherwise null. |
+| `object.camera.mode` | one of: default, locked, sniper | The mode of the camera: default, locked or sniper. |
+| `object.camera.moveTimer` | integer | The move timer of the camera, in the units of the game (0 to 31). |
+| `object.camera.glideOut` | boolean | Whether the camera glides back to Lara when it ends. |
+| `object.flyby` | object or null | The sequence, number, timer, speed and field of view of a flyby camera; otherwise null. |
+| `object.flyby.sequence` | integer | The number of the flyby sequence. |
+| `object.flyby.number` | integer | The number of the camera in its sequence, from 0. |
+| `object.flyby.timer` | integer | The timer of the camera, in the units of the game (16 per frame). |
+| `object.flyby.flags` | integer | The flags of the camera as a number; each of the 16 bits is a flag of the flyby editor. |
+| `object.flyby.speed` | number | The speed of the camera toward the next camera of its sequence, as the flyby editor shows it: from 0 to about 100 (the game stores 655 times this number); new cameras start at 1. |
+| `object.flyby.fov` | number | The field of view, in degrees. |
+| `object.sink` | integer or null | The strength of a sink as it is stored, from 0 (weak) up; the editor shows it plus one. Null for another kind. |
+| `object.soundSource` | object or null | The sound and play mode of a sound source; otherwise null. |
+| `object.soundSource.soundId` | integer | The id of the sound in the sound catalogs of the level, or -1 for none. |
+| `object.soundSource.soundName` | string | The name of the sound, or Empty when the catalogs lack it. |
+| `object.soundSource.playMode` | one of: always, onlyInBaseRoom, onlyInAlternateRoom, automatic | When the sound plays: always, onlyInBaseRoom, onlyInAlternateRoom or automatic. |
+| `object.sprite` | object or null | The sprite sequence and frame of a room sprite; otherwise null. |
+| `object.sprite.sequence` | integer | The index of the sprite sequence in the wads of the level. |
+| `object.sprite.frame` | integer | The frame in the sequence, from 0. |
+| `object.memo` | object or null | The text of a memo; otherwise null. |
+| `object.memo.text` | string | The text of the memo. |
+| `object.memo.alwaysDisplay` | boolean | Whether the editor always shows the text, not only when the memo is selected. |
+| `object.importedGeometry` | object or null | The model and lighting of an imported geometry; otherwise null. |
+| `object.importedGeometry.model` | string or null | The name of the model, or null when the object has none. |
+| `object.importedGeometry.path` | string or null | The path of the model file as the level stores it, or null. |
+| `object.importedGeometry.lightingModel` | one of: noLighting, vertexColors, calculateFromLightsInRoom, tintAsAmbient | How the model is lit: noLighting, vertexColors, calculateFromLightsInRoom or tintAsAmbient. |
+| `object.importedGeometry.sharpEdges` | boolean | Whether the edges of the model are sharp. |
+| `object.importedGeometry.hidden` | boolean | Whether the model is hidden in the game. |
+| `object.importedGeometry.alphaTest` | boolean | Whether the model uses alpha test instead of alpha blending. |
+| `object.ghostBlock` | object or null | The corner offsets of a ghost block; otherwise null. |
+| `object.ghostBlock.floor` | object | The offsets of the floor corners from the floor of the sector. |
+| `object.ghostBlock.floor.xnZn` | integer | The offset of the corner of the lower X and the lower Z, in units (256 per click). |
+| `object.ghostBlock.floor.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
+| `object.ghostBlock.floor.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
+| `object.ghostBlock.floor.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `object.ghostBlock.ceiling` | object | The offsets of the ceiling corners from the ceiling of the sector. |
+| `object.ghostBlock.ceiling.xnZn` | integer | The offset of the corner of the lower X and the lower Z, in units (256 per click). |
+| `object.ghostBlock.ceiling.xpZn` | integer | The offset of the corner of the higher X and the lower Z, in units. |
+| `object.ghostBlock.ceiling.xpZp` | integer | The offset of the corner of the higher X and the higher Z, in units. |
+| `object.ghostBlock.ceiling.xnZp` | integer | The offset of the corner of the lower X and the higher Z, in units. |
+| `object.triggeredBy` | array of object | The triggers that point at the object, each as triggers.list shows it: its room, its index, the fingerprint of the object list of its room (the address the objects commands take) and its type, target and parameters; empty when none does. |
+| `object.triggeredBy[].object` | object | The trigger as objects.list shows it: its room, its index in the object list of the room, its sectors and the words that the editor uses for it. |
+| `object.triggeredBy[].object.room` | integer | The slot of the room of the object. |
+| `object.triggeredBy[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `object.triggeredBy[].object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `object.triggeredBy[].object.description` | string | The words that the editor uses for the object. |
+| `object.triggeredBy[].object.position` | same shape as object.object.position | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `object.triggeredBy[].object.area` | same shape as object.object.area | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `object.triggeredBy[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `object.triggeredBy[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `object.triggeredBy[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `object.triggeredBy[].fingerprint` | string | The fingerprint of the object list of its room, to pass with the room and the index to the objects commands. |
+| `object.triggeredBy[].trigger` | object | The type, the target and the parameters of the trigger. |
+| `object.triggeredBy[].trigger.type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger and so on. |
+| `object.triggeredBy[].trigger.targetType` | one of: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, actionNg, flyByCamera, parameterNg, fmvNg, timerfieldNg, volumeEvent, globalEvent | What the trigger acts on: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent and the TRNG kinds. |
+| `object.triggeredBy[].trigger.target` | same shape as object.trigger.target | The target of the trigger, or null. |
+| `object.triggeredBy[].trigger.timer` | same shape as object.trigger.timer | The timer of the trigger (seconds for most targets), or null. |
+| `object.triggeredBy[].trigger.extra` | same shape as object.trigger.extra | The extra parameter (TRNG and Tomb Engine), or null. |
+| `object.triggeredBy[].trigger.plugin` | same shape as object.trigger.plugin | The plugin of a TRNG trigger, or null. |
+| `object.triggeredBy[].trigger.oneShot` | boolean | Whether the trigger works only once. |
+| `object.triggeredBy[].trigger.codeBits` | integer | The five activation code bits as a number from 0 to 31 (bit 0 is the first switch). |
+| `changed` | array of string | The names of the values that changed; empty when the object already had every value given, and then no undo step was made. |
+
+### `objects.duplicate`
+
+**Duplicate object**. Action, recommended: Auto runs it without asking.
+
+Places copies of an object with all its properties (its item, OCB, flags, tint, scale, Lua properties, the settings of a light and so on) in sectors of rooms, one copy for each placement and at most 64 in one call, as Stamp does: each copy stands on the middle of the floor of its sector, raised by the height of its placement, and keeps the rotation of the object. The triggers that point at the object are not copied; place new triggers with triggers.add. A copy gets a new script id in TR4 and TRNG and a new Lua name in Tomb Engine and TRX, as a stamped object does. Only an object with a position is copied (not a portal, a trigger or a ghost block), and a moveable is not placed in a flipped room. Every placement is checked before the first copy is placed. One undo step. The answer lists the copies with their addresses, each with the fingerprint of the list of its room after the last copy.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `target` | object | yes |  | The object to copy: its room, index and fingerprint from objects.list, or its script id, or its Lua name. It must be an object with a position (not a portal, a trigger or a ghost block). |
+| `target.room` | integer or null | no |  | The slot of the room. Give it with index and fingerprint. |
+| `target.index` | integer or null | no |  | The index of the object in the object list of the room. Give it with room and fingerprint. |
+| `target.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
+| `target.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
+| `target.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
+| `placements` | array of object | yes |  | Where the copies go, one copy for each placement, at most 64. |
+| `placements[].room` | integer | yes |  | The slot of the room that receives the copy. |
+| `placements[].x` | integer | yes |  | The sector column in the room, from 0. |
+| `placements[].z` | integer | yes |  | The sector row in the room, from 0. |
+| `placements[].height` | number | no | `0` | The height of the copy above the middle of the floor of the sector, in world units (256 units are a click); 0 puts it on the floor, as Stamp does. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. A copy has no script id or Lua name of its own until one is given (a TRNG level gives it a new script id); the triggers of the original are not copied. |
+| `copies[].object` | object |  |
+| `copies[].object.room` | integer | The slot of the room of the object. |
+| `copies[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `copies[].object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `copies[].object.description` | string | The words that the editor uses for the object. |
+| `copies[].object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `copies[].object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `copies[].object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `copies[].object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `copies[].object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `copies[].object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `copies[].object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `copies[].object.area.x1` | integer | The last sector column, included. |
+| `copies[].object.area.z1` | integer | The last sector row, included. |
+| `copies[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `copies[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `copies[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `copies[].fingerprint` | string |  |
+
+### `objects.replace`
+
+**Replace objects**. Action, recommended: Auto runs it without asking.
+
+Replaces every moveable or every static mesh of one id with another id, as Search and replace objects of the Tools menu does: each keeps its position, rotation, OCB, flags, tint, Lua name and the triggers that point at it. Limit it to rooms with rooms, and to the objects with one OCB with ocb. An id that the wads of the level lack makes missing objects, as objects.add does (placeables.list lists the ids of the wads). One undo step, and none when nothing matched. The answer gives the number of replaced objects, the number of rooms that held them and the objects with their addresses.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kind` | one of: moveable, static | yes |  | Whether moveables or static meshes are replaced. |
+| `from` | integer | yes |  | The id of the moveable or static mesh that is replaced, as objects.get and placeables.list give it. |
+| `to` | integer | yes |  | The id of the moveable or static mesh that takes its place. |
+| `rooms` | array of integer or null | no |  | The slots of the rooms to replace in; every room when left out. |
+| `ocb` | integer or null | no |  | Replace only the objects that have this OCB (the search of Search and replace objects by id and OCB); any OCB when left out. For static meshes only in TRNG, where they have an OCB. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `replaced` | integer | The number of objects that now show the new item. |
+| `rooms` | integer | The number of rooms that held them. |
+| `objects` | array of object | The objects that were replaced, each with its address and the fingerprint of the object list of its room; their position, rotation, OCB, flags, tint, script id, Lua name and the triggers that point at them stay. |
+| `objects[].object` | object |  |
+| `objects[].object.room` | integer | The slot of the room of the object. |
+| `objects[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
+| `objects[].object.kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
+| `objects[].object.description` | string | The words that the editor uses for the object. |
+| `objects[].object.position` | object or null | The position of the object in world units relative to the room, or null for a portal, a trigger or a ghost block. |
+| `objects[].object.position.x` | number | The x coordinate, in world units relative to the room (1024 units are a sector). |
+| `objects[].object.position.y` | number | The height, in world units relative to the y of the room (256 units are a click); up is positive. |
+| `objects[].object.position.z` | number | The z coordinate, in world units relative to the room. |
+| `objects[].object.area` | object or null | The sectors of a portal, a trigger or a ghost block, or null for an object with a position. |
+| `objects[].object.area.x0` | integer | The first sector column, in the sectors of the room. |
+| `objects[].object.area.z0` | integer | The first sector row, in the sectors of the room. |
+| `objects[].object.area.x1` | integer | The last sector column, included. |
+| `objects[].object.area.z1` | integer | The last sector row, included. |
+| `objects[].object.scriptId` | integer or null | The script id of the object, or null when it has none. |
+| `objects[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
+| `objects[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
+| `objects[].fingerprint` | string |  |
+
 ## Wads
 
 ### `placeables.list`
@@ -4313,6 +4756,48 @@ Removes a level texture by its index, checked with the fingerprint of textures.l
 | `facesUntextured` | integer | The number of faces in the level that showed the texture and are untextured now. |
 | `framesRemoved` | integer | The number of frames of animated texture sets that showed the texture and were removed; a set left without frames is removed. |
 | `fingerprint` | string | The fingerprint that textures.list answers now. |
+
+### `textures.replace`
+
+**Replace texture area**. Action, recommended: Auto runs it without asking.
+
+Moves every face whose texture lies wholly inside one area of a level texture (a tile or a rectangle) to another area, in the same or another texture, as Remap texture of the Tools menu does: each face keeps where it lies in the area, scaled when the new area is larger or smaller (by the same factor across and down). Leave to out to take the texture of the faces away instead. In every room, or in the rooms given; the frames of animated texture sets that use the area move too unless animatedSets is false. One undo step, and none when no face or frame used the area. Answers the number of faces changed, the faces changed in each room and the number of frames changed.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `from` | object | yes |  | The area of a texture to replace: every face whose texture lies wholly inside it (borders included) is moved, as Remap texture of the Tools menu does. |
+| `from.texture` | integer | yes |  | The index of the level texture, as textures.list gives it. |
+| `from.tile` | integer or null | no |  | The tile of the texture: tiles are squares of tileSize pixels numbered row by row from the top left, as textures.sheet shows them. Give tile or area, not both. |
+| `from.tileSize` | integer | no | `64` | The edge of a tile in pixels, for tile: 64 by default, from 8 to 1024. |
+| `from.area` | object or null | no |  | A rectangle of the texture in pixels instead of a tile: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges, inside the texture. |
+| `from.area.x0` | number | yes |  | The left edge, in pixels of the texture. |
+| `from.area.y0` | number | yes |  | The top edge, in pixels of the texture. |
+| `from.area.x1` | number | yes |  | The right edge, in pixels of the texture. |
+| `from.area.y1` | number | yes |  | The bottom edge, in pixels of the texture. |
+| `to` | object or null | no |  | The area that takes its place, in the same or another texture. It may be larger or smaller than from, by the same factor across and down (the scaling of Remap texture). Leave it out to take the texture of the faces away (Untexture completely of Remap texture). |
+| `to.texture` | integer | yes |  | The index of the level texture, as textures.list gives it. |
+| `to.tile` | integer or null | no |  | The tile of the texture: tiles are squares of tileSize pixels numbered row by row from the top left, as textures.sheet shows them. Give tile or area, not both. |
+| `to.tileSize` | integer | no | `64` | The edge of a tile in pixels, for tile: 64 by default, from 8 to 1024. |
+| `to.area` | same shape as from.area | no |  | A rectangle of the texture in pixels instead of a tile: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges, inside the texture. |
+| `rooms` | array of integer or null | no |  | The slots of the rooms to replace in; every room when left out. |
+| `animatedSets` | boolean | no | `true` | Whether the frames of the animated texture sets that use from are moved too (removed from their sets when to is left out); true by default, as Remap animated textures of Remap texture. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `facesChanged` | integer | The number of faces whose texture was moved to the new area, or taken away. |
+| `rooms` | array of object | The faces changed in each room that had any. |
+| `rooms[].room` | integer | The slot of the room. |
+| `rooms[].faces` | integer | The number of faces that changed in it. |
+| `framesChanged` | integer | The number of frames of animated texture sets that were moved, or removed when to was left out. |
+| `to` | object or null | The destination area in pixels of the destination texture, or null when the texture was taken away. |
+| `to.x0` | number | The left edge, in pixels of the texture. |
+| `to.y0` | number | The top edge, in pixels of the texture. |
+| `to.x1` | number | The right edge, in pixels of the texture. |
+| `to.y1` | number | The bottom edge, in pixels of the texture. |
 
 ### `animatedSets.add`
 

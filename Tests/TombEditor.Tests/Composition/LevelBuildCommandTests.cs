@@ -25,7 +25,8 @@ public class LevelBuildCommandTests
     [
         new(LevelBuildCommandIds.Compile, CommandKind.Action, "LevelBuild.Compile"),
         new(LevelBuildCommandIds.CompileLog, CommandKind.Query, "LevelBuild.CompileLog"),
-        new(LevelBuildCommandIds.Check, CommandKind.Query, "LevelBuild.Check")
+        new(LevelBuildCommandIds.Check, CommandKind.Query, "LevelBuild.Check"),
+        new(LevelBuildCommandIds.Play, CommandKind.Action, "LevelBuild.Play")
     ];
 
     [TestMethod]
@@ -132,6 +133,85 @@ public class LevelBuildCommandTests
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome);
         StringAssert.Contains(unknown.Message, LevelChecks.All[0].Id, "The refusal lists the checks.");
+    }
+
+    [TestMethod]
+    public void PlayRefusesALevelWithoutLaraOrAGameExecutable_AndStartsNoGameWhenTheCompileDoesNotSucceed()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-play-" + Guid.NewGuid().ToString("N"))).FullName;
+        string executable = Path.Combine(folder, "tomb.exe");
+        var launcher = new RecordingLauncher();
+
+        File.WriteAllText(executable, string.Empty);
+
+        try
+        {
+            var (noLara, noExecutable, missingExecutable, notCompiled, fastMode) = WithFixture(editor =>
+            {
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+
+                CommandRunResult withoutLara = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                AddLara(editor);
+                editor.Level.Settings.GameExecutableFilePath = string.Empty;
+
+                CommandRunResult withoutExecutable = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                editor.Level.Settings.GameExecutableFilePath = Path.Combine(folder, "missing.exe");
+
+                CommandRunResult missing = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                editor.Level.Settings.GameExecutableFilePath = executable;
+                editor.Level.Settings.GameLevelFilePath = Path.Combine(folder, "no-such-folder", "fixture.ten");
+
+                bool before = editor.Level.Settings.FastMode;
+                PlayLevelResult played = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
+
+                return (withoutLara, withoutExecutable, missing, played, before == editor.Level.Settings.FastMode);
+            });
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, noLara.Outcome);
+            StringAssert.Contains(noLara.Message, "No Lara found");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, noExecutable.Outcome);
+            StringAssert.Contains(noExecutable.Message, "gameExecutableFilePath");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, missingExecutable.Outcome);
+            StringAssert.Contains(missingExecutable.Message, "does not exist");
+
+            Assert.AreEqual(CompileOutcome.NotStarted, notCompiled.Compile.Outcome);
+            Assert.IsFalse(notCompiled.Started);
+            Assert.AreEqual(executable, notCompiled.Executable);
+            Assert.IsNotNull(notCompiled.Error);
+            Assert.AreEqual(0, launcher.Launches, "No game starts after a compile that did not succeed.");
+            Assert.IsTrue(fastMode, "The fast mode of the preview is set for the compile only.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // Gives the fixture a wad with Lara and puts her in the hall, which Build and play asks for.
+    private static void AddLara(Editor editor)
+    {
+        var wad = new Wad2 { GameVersion = editor.Level.Settings.GameVersion };
+
+        wad.Moveables.Add(WadMoveableId.Lara, new WadMoveable(WadMoveableId.Lara));
+        editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+        hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
+    }
+
+    /// <summary>Counts the games it is asked to start and starts none.</summary>
+    private sealed class RecordingLauncher : IGameLauncher
+    {
+        public int Launches { get; private set; }
+
+        public string? Launch(LevelSettings settings)
+        {
+            Launches++;
+            return null;
+        }
     }
 
     private static T Run<T>(GroupHostRig rig, string id, string? argumentsJson)

@@ -146,7 +146,8 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
 
-        // Level build: the compile of the level without a window, its log, and the level checks.
+        // Level build: the compile of the level without a window, its log, the level checks, and the compile that starts the game. A test registers a launcher that starts nothing.
+        services.TryAddSingleton<IGameLauncher, GameLauncher>();
         services.AddSingleton<ILevelBuildServices, LevelBuildServices>();
         services.AddCommandGroup<LevelBuildCommandContributor>();
 

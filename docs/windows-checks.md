@@ -377,3 +377,21 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
     are no candidates.
   - New, adjoining and new-level rooms get their walls gridded as before.
+
+## Agent command gaps
+- AG-GAPS (NOTES-AG-GAPS.md, "Check on Windows"): `rooms.edit`, `objects.edit`, `objects.duplicate`,
+  `objects.replace`, `level.play` and `textures.replace`.
+- Run `ObjectsCommandTests`, `RoomGroupTests`, `TexturingCommandTests`, `LevelBuildCommandTests` and
+  `TombEditorAgentRulesTests` (with the committed `AgentCommands.txt`, written on Linux from the reference catalog).
+- Room options panel: the room types per version (TR2 normal and water; TR3, TEN and TRX also quicksand; TRNG also
+  rain 1-4 and snow 1-4), the reverb list (the long one in TR4 with the extra reverb presets), the light effect greyed
+  in TR1, and typed tags stored in lower case. Nothing should look different.
+- Search and replace objects: replace a moveable id in the selected rooms and in all rooms, with and without the full
+  search and the full replace, and a light color; the result text and one Ctrl+Z as before.
+- Remap texture: a tile to another tile, with scaling 2 and 0.5, with "untexture completely", with and without the
+  animated textures; the faces and the status text as before.
+- Build and play with a missing executable: the same message as before, the Game Paths hint on its own line.
+- `level.play` from an agent with Lara and a game folder starts the game; with `preview: true` the Fast mode of the
+  level settings is as before afterwards.
+- `objects.edit` of a portal's opacity rebuilds the room and one Ctrl+Z restores it; the scale of a TEN static mesh
+  resizes it and one Ctrl+Z restores it. `objects.duplicate` of a light lights the rooms of the copies.

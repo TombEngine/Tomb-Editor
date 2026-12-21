@@ -40,4 +40,7 @@ public static class TexturingCommandIds
 
     /// <summary>Removes an animated texture set (<see cref="RemoveAnimatedSetArguments"/>, answering <see cref="RemoveAnimatedSetResult"/>).</summary>
     public const string RemoveAnimatedSet = "animatedSets.remove";
+
+    /// <summary>Moves every face that uses one area of a texture to another area, as Remap texture does.</summary>
+    public const string Replace = "textures.replace";
 }

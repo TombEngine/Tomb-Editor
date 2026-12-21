@@ -142,6 +142,87 @@ public static class ObjectStateCaptures
         };
     }
 
+    /// <summary>Captures the OCB, the code bits, the flags and the tint of a moveable.</summary>
+    /// <param name="moveable">The moveable.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Moveable(MoveableInstance moveable)
+    {
+        return () =>
+        {
+            (short ocb, byte codeBits, bool invisible, bool clearBody) = (moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody);
+            Vector3 color = moveable.Color;
+
+            return () =>
+            {
+                (moveable.Ocb, moveable.CodeBits, moveable.Invisible, moveable.ClearBody) = (ocb, codeBits, invisible, clearBody);
+                moveable.Color = color;
+            };
+        };
+    }
+
+    /// <summary>Captures the OCB, the tint and, in a Tomb Engine level, the scale of a static mesh.</summary>
+    /// <param name="staticMesh">The static mesh.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Static(StaticInstance staticMesh)
+    {
+        return () =>
+        {
+            short ocb = staticMesh.Ocb;
+            Vector3 color = staticMesh.Color;
+
+            // The scale reads the OCB flags outside Tomb Engine, so it is written back only where it is a value of its own.
+            float? scale = staticMesh.Room?.Level?.IsTombEngine == true ? staticMesh.Scale : null;
+
+            return () =>
+            {
+                staticMesh.Ocb = ocb;
+                staticMesh.Color = color;
+
+                if (scale is { } ownScale)
+                    staticMesh.Scale = ownScale;
+            };
+        };
+    }
+
+    /// <summary>Captures the sound and the play mode of a sound source.</summary>
+    /// <param name="soundSource">The sound source.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> SoundSource(SoundSourceInstance soundSource)
+    {
+        return () =>
+        {
+            (int soundId, SoundSourcePlayMode playMode) = (soundSource.SoundId, soundSource.PlayMode);
+
+            return () => (soundSource.SoundId, soundSource.PlayMode) = (soundId, playMode);
+        };
+    }
+
+    /// <summary>Captures the sequence and the frame of a room sprite.</summary>
+    /// <param name="sprite">The room sprite.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Sprite(SpriteInstance sprite)
+    {
+        return () =>
+        {
+            (int sequence, int frame) = (sprite.Sequence, sprite.Frame);
+
+            return () => (sprite.Sequence, sprite.Frame) = (sequence, frame);
+        };
+    }
+
+    /// <summary>Captures the text of a memo and whether it is always shown.</summary>
+    /// <param name="memo">The memo.</param>
+    /// <returns>The capture.</returns>
+    public static Func<Action> Memo(MemoInstance memo)
+    {
+        return () =>
+        {
+            (string text, bool alwaysDisplay) = (memo.Text, memo.AlwaysDisplay);
+
+            return () => (memo.Text, memo.AlwaysDisplay) = (text, alwaysDisplay);
+        };
+    }
+
     /// <summary>Gives a trigger other sectors of its room: it leaves the sectors that it covered and joins the sectors of the new area.</summary>
     /// <param name="room">The room of the trigger.</param>
     /// <param name="trigger">The trigger.</param>

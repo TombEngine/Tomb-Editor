@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Commands.LevelBuild;
 
@@ -31,7 +32,8 @@ namespace TombEditor.Commands.LevelBuild;
 /// </para>
 /// </remarks>
 /// <param name="editor">Gives the editor whose level the cores compile and check.</param>
-public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServices
+/// <param name="launcher">Starts the game for <c>level.play</c>.</param>
+public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher launcher) : ILevelBuildServices
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -132,6 +134,57 @@ public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServi
             prepared,
             entries.Count,
             Summarize(LevelChecks.All, LevelChecks.Run(level)));
+    }
+
+    /// <inheritdoc />
+    public PlayLevelResult Play(PlayLevelArguments arguments, CancellationToken cancellationToken)
+    {
+        Level level = editor.Current.Level;
+        LevelSettings settings = level.Settings;
+
+        if (!HasLara(level))
+            throw new CommandRefusedException("No Lara found. Place Lara to play level.", PopupType.Error);
+
+        if (string.IsNullOrWhiteSpace(settings.GameExecutableFilePath))
+            throw new CommandRefusedException("The level settings name no game executable; set gameExecutableFilePath with levelSettings.edit first.", PopupType.Error);
+
+        string executable = settings.MakeAbsolute(settings.GameExecutableFilePath);
+
+        if (!File.Exists(executable))
+            throw new CommandRefusedException($"The game executable '{executable}' does not exist; set gameExecutableFilePath with levelSettings.edit.", PopupType.Error);
+
+        // The fast mode is set for this compile only, as Build and play preview of the menu does.
+        bool fastMode = settings.FastMode;
+        CompileLevelResult compile;
+
+        settings.FastMode = arguments.Preview;
+
+        try
+        {
+            compile = Compile(new CompileLevelArguments(arguments.WarningLimit), cancellationToken);
+        }
+        finally
+        {
+            settings.FastMode = fastMode;
+        }
+
+        if (compile.Outcome != CompileOutcome.Succeeded)
+            return new PlayLevelResult(compile, false, executable, "The compile did not succeed, so the game was not started; its errors are in the compile.");
+
+        string? error = launcher.Launch(settings);
+
+        return new PlayLevelResult(compile, error is null, executable, error);
+    }
+
+    /// <summary>Tells whether a level can be played: the wads have Lara and a room holds her, as Build and play of the menu checks.</summary>
+    /// <param name="level">The level.</param>
+    /// <returns><see langword="true"/> when Lara is in the level.</returns>
+    public static bool HasLara(Level level)
+    {
+        var lara = new ItemType(WadMoveableId.Lara);
+
+        return level.Settings.WadTryGetMoveable(WadMoveableId.Lara) is not null
+            && level.ExistingRooms.SelectMany(static room => room.Objects).OfType<ItemInstance>().Any(item => item.ItemType == lara);
     }
 
     /// <inheritdoc />

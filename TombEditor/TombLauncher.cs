@@ -1,3 +1,5 @@
+#nullable enable
+
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -19,6 +21,15 @@ namespace TombEditor
 
         public static void Launch(LevelSettings settings, IWindowOwner owner)
         {
+            if (TryLaunch(settings) is { } error)
+                Editor.Instance.SendMessage(error + "\nGo to Tools -> Level Settings -> Game Paths to set a valid executable path.", PopupType.Error);
+        }
+
+        /// <summary>Starts the game executable of the level settings with the compiled level, as Build and play does after the compile.</summary>
+        /// <param name="settings">The level settings: the game executable and the game level file.</param>
+        /// <returns><see langword="null"/> when the game started, or why it did not.</returns>
+        public static string? TryLaunch(LevelSettings settings)
+        {
             string executablePath = settings.MakeAbsolute(settings.GameExecutableFilePath);
             string levelPath = settings.MakeAbsolute(settings.GameLevelFilePath);
 
@@ -28,7 +39,7 @@ namespace TombEditor
                 var arguments = string.Empty;
                 if (settings.GameVersion == TRVersion.Game.TombEngine)
                 {
-                    string lastDir = new DirectoryInfo(settings.GameLevelFilePath).Parent.Name;
+                    string? lastDir = new DirectoryInfo(settings.GameLevelFilePath).Parent?.Name;
                     arguments = "/debug /level " + lastDir + "\\" + Path.GetFileName(settings.GameLevelFilePath) + " /hash " + Math.Abs(Environment.MachineName.GetHashCode()).ToString();
                 }
 
@@ -41,7 +52,7 @@ namespace TombEditor
                 };
 
                 // Start the game (i.e. "tomb4.exe")
-                Process process = Process.Start(info);
+                Process? process = Process.Start(info);
                 try
                 {
                     // Seperate thread to wait for the options dialog to appear
@@ -49,12 +60,12 @@ namespace TombEditor
                     if (settings.GameVersion.Native() == TRVersion.Game.TR4 &&
                         settings.GameEnableQuickStartFeature && IsWindows)
                     {
-                        Process process2 = process;
+                        Process? process2 = process;
                         Thread thread = new Thread(() =>
                         {
                             try
                             {
-                                Tomb4ConvinienceImprovements.Do(process2, info.WorkingDirectory, levelPath, settings.GameVersion);
+                                Tomb4ConvinienceImprovements.Do(process2!, info.WorkingDirectory ?? string.Empty, levelPath, settings.GameVersion);
                             }
                             catch (Exception exc)
                             {
@@ -81,14 +92,13 @@ namespace TombEditor
             {
                 logger.Warn(exc, "Trying to launch the game  '" + executablePath + "'.");
 
-                // Show message
-                string message = "\nGo to Tools -> Level Settings -> Game Paths to set a valid executable path.";
                 if (PathC.IsFileNotFoundException(exc) || !File.Exists(executablePath))
-                    message = "Unable to find '" + executablePath + "'. " + message;
-                else
-                    message = "Unable to start '" + executablePath + "' because a " + exc.GetType().Name + " occurred (" + exc.Message + "). " + message;
-                Editor.Instance.SendMessage(message, PopupType.Error);
+                    return "Unable to find '" + executablePath + "'.";
+
+                return "Unable to start '" + executablePath + "' because a " + exc.GetType().Name + " occurred (" + exc.Message + ").";
             }
+
+            return null;
         }
 
         private static bool IsWindows
@@ -232,9 +242,9 @@ namespace TombEditor
             public struct Patch
             {
                 public IntPtr Address { get; }
-                public byte[] OldCode { get; }
+                public byte[]? OldCode { get; }
                 public byte[] NewCode { get; }
-                public Patch(IntPtr address, byte[] oldCode, byte[] newCode)
+                public Patch(IntPtr address, byte[]? oldCode, byte[] newCode)
                 {
                     Address = address;
                     OldCode = oldCode;
@@ -409,7 +419,7 @@ namespace TombEditor
 
         private static string ToStr<T>(T[] arguments)
         {
-            return "{" + string.Join(", ", arguments.Select(argument => argument.ToString())) + "}";
+            return "{" + string.Join(", ", arguments.Select(argument => argument?.ToString())) + "}";
         }
     }
 }

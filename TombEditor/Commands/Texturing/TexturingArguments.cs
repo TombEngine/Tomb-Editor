@@ -235,3 +235,26 @@ public sealed record EditAnimatedSetArguments(
 public sealed record RemoveAnimatedSetArguments(
     [property: Description("The index of the animated texture set to remove, as textures.list gives it. The faces keep their textures; they only stop being animated.")] int Set,
     [property: Description("The fingerprint of textures.list (or of the answer of the last textures or animatedSets command). The command refuses when the textures or the animated sets changed since.")] string Fingerprint);
+
+/// <summary>An area of a level texture: a tile or a rectangle.</summary>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Tile">The tile, or <see langword="null"/> for <paramref name="Area"/>.</param>
+/// <param name="TileSize">The edge of a tile, in pixels.</param>
+/// <param name="Area">A rectangle in pixels, or <see langword="null"/> for <paramref name="Tile"/>.</param>
+public sealed record TextureRegion(
+    [property: Description("The index of the level texture, as textures.list gives it.")] int Texture,
+    [property: Description("The tile of the texture: tiles are squares of tileSize pixels numbered row by row from the top left, as textures.sheet shows them. Give tile or area, not both.")] int? Tile = null,
+    [property: Description("The edge of a tile in pixels, for tile: 64 by default, from 8 to 1024.")] int TileSize = 64,
+    [property: Description("A rectangle of the texture in pixels instead of a tile: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges, inside the texture.")] TextureRect? Area = null);
+
+/// <summary>The arguments of <c>textures.replace</c>.</summary>
+/// <param name="From">The area whose faces are moved.</param>
+/// <param name="To">The area that the faces get, or <see langword="null"/> to take their texture away.</param>
+/// <param name="Rooms">The slots of the rooms, or <see langword="null"/> for every room.</param>
+/// <param name="AnimatedSets">Whether the frames of the animated texture sets are moved too.</param>
+public sealed record ReplaceTextureArguments(
+    [property: Description("The area of a texture to replace: every face whose texture lies wholly inside it (borders included) is moved, as Remap texture of the Tools menu does.")] TextureRegion From,
+    [property: Description("The area that takes its place, in the same or another texture. It may be larger or smaller than from, by the same factor across and down (the scaling of Remap texture). Leave it out to take the texture of the faces away (Untexture completely of Remap texture).")] TextureRegion? To = null,
+    [property: Description("The slots of the rooms to replace in; every room when left out.")] IReadOnlyList<int>? Rooms = null,
+    [property: Description("Whether the frames of the animated texture sets that use from are moved too (removed from their sets when to is left out); true by default, as Remap animated textures of Remap texture.")] bool AnimatedSets = true);
+

@@ -42,6 +42,7 @@ public sealed class LevelBuildCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return CancellableCore<CompileLevelArguments, CompileLevelResult>(LevelBuildCommandIds.Compile, "LevelBuild.Compile", services.Compile);
+        yield return CancellableCore<PlayLevelArguments, PlayLevelResult>(LevelBuildCommandIds.Play, "LevelBuild.Play", services.Play);
         yield return Query<CompileLogArguments, CompileLogResult>(LevelBuildCommandIds.CompileLog, "LevelBuild.CompileLog", services.ReadLog);
         yield return Query<LevelCheckArguments, LevelCheckResult>(LevelBuildCommandIds.Check, "LevelBuild.Check", services.Check);
     }
