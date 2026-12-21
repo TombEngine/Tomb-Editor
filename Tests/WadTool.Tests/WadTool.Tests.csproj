@@ -16,6 +16,7 @@
     <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
     <Compile Include="..\Shared\Characterization\WadTextDump.cs" Link="Shared\Characterization\WadTextDump.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
+    <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\QueuedSynchronizationContext.cs" Link="Shared\QueuedSynchronizationContext.cs" />

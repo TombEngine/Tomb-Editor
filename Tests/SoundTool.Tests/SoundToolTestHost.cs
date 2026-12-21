@@ -8,6 +8,7 @@ using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
 using System.IO;
+using TestSupport;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -53,6 +54,9 @@ internal sealed class SoundToolTestHost : IDisposable
         services.AddSingleton<IAgentApprovalPrompt>(Prompt);
         AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
         services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
+
+        // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.
+        services.GuardFactoryCycles();
 
         Provider = services.BuildServiceProvider();
     }
