@@ -75,6 +75,7 @@ public static class WadToolCommandIds
     public const string SpriteAdd = "sprite.add";
     public const string SpriteReplace = "sprite.replace";
     public const string SpriteRemove = "sprite.remove";
+    public const string SpriteAlign = "sprite.align";
 
     // Animations from files without the animation editor, for agents.
     public const string AnimationFileList = "animationFile.list";

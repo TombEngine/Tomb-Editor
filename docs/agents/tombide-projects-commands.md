@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -23,6 +23,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`levels.getScript`](#levelsgetscript) | Query | runs | Get Level Script |
 | [`plugins.list`](#pluginslist) | Query | runs | List Plugins |
 | [`game.readLog`](#gamereadlog) | Query | runs | Read Game Log |
+| [`game.getSplash`](#gamegetsplash) | Query | runs | Get Splash Screen |
+| [`game.listImages`](#gamelistimages) | Query | runs | List In-Game Pictures |
 | [`projects.open`](#projectsopen) | Action | runs | Open Project |
 | [`projects.close`](#projectsclose) | Action | runs | Close Project |
 | [`projects.create`](#projectscreate) | Action | asks | Create Project |
@@ -42,6 +44,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`game.renameLauncher`](#gamerenamelauncher) | Action | asks | Rename Launcher |
 | [`game.changeIcon`](#gamechangeicon) | Action | asks | Change Game Icon |
 | [`game.changeSplash`](#gamechangesplash) | Action | asks | Change Splash Picture |
+| [`game.setSplashSettings`](#gamesetsplashsettings) | Action | asks | Change Splash Settings |
+| [`game.setImage`](#gamesetimage) | Action | asks | Set In-Game Picture |
 
 ## Projects
 
@@ -691,6 +695,84 @@ Lists the logs and error dumps that the game wrote into the engine folder of a p
 | `lines` | array of string | The last lines of that log, in order. |
 | `isTruncated` | boolean | Whether the log has lines before the ones returned; ask for more with maxLines. |
 
+### `game.getSplash`
+
+**Get Splash Screen**. Query: it reads and never asks.
+
+Reads the splash screen of the launcher of a project, as the Splash screen section of the Game page shows it: the picture, and the settings of splash.xml (the two bars, the color of the text, the accent of the window and how long it is shown). Settings that the user changed a moment ago and that the page has not written yet are answered as the page has them.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the command wrote splash.xml; false for a read, and when the file says what was asked already. |
+| `picture` | object | The picture of the splash screen, as game.changeSplash answers it. |
+| `picture.changed` | boolean | Whether the picture was written or removed; false for a remove when the project had no picture. |
+| `picture.status` | string | What the splash screen holds after the command: Custom (a picture), NotSet (no picture, so no splash screen), or Unreadable. |
+| `picture.pictureFile` | string or null | The full path of the picture (splash.bmp in the engine folder), or nothing when there is none. |
+| `picture.width` | integer or null | The width of the picture in pixels, or nothing. |
+| `picture.height` | integer or null | The height of the picture in pixels, or nothing. |
+| `picture.problems` | array of string | What is wrong with the picture that the project has, such as a size that the launcher does not take; empty when nothing is. |
+| `settingsFile` | string | The full path of splash.xml in the engine folder; it is made by the first change when the project has none. |
+| `fileStatus` | string | What splash.xml is like: Read, Missing (the defaults, and the first change makes the file), Unreadable or Invalid (the defaults are shown, and the file is never written over). |
+| `canChangeSettings` | boolean | Whether the settings can be changed: the file is a settings file, or there is none. |
+| `topBar` | object | The bar at the top. |
+| `topBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | The direction in which the color changes. Leave it out to keep it. |
+| `topBar.startColor` | string or null | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `topBar.startOpacity` | integer or null | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `topBar.endColor` | string or null | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `topBar.endOpacity` | integer or null | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `bottomBar` | object | The bar at the bottom. |
+| `bottomBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | The direction in which the color changes. Leave it out to keep it. |
+| `bottomBar.startColor` | string or null | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `bottomBar.startOpacity` | integer or null | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `bottomBar.endColor` | string or null | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `bottomBar.endOpacity` | integer or null | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `textColor` | string | The color of the text, as #RRGGBB. |
+| `accent` | one of: none, gradient, transparentGradient, blurBehind, acrylicBlur, invalid | The accent of the window. |
+| `allowedAccents` | array of (one of: none, gradient, transparentGradient, blurBehind, acrylicBlur, invalid) | The accents that game.setSplashSettings takes. |
+| `displaySeconds` | number | How long the splash screen is shown, in seconds. |
+
+### `game.listImages`
+
+**List In-Game Pictures**. Query: it reads and never asks.
+
+Lists the in-game pictures of a project that the In-game pictures section of the Game page changes, as the engine has them: the id of each slot, what it holds, its file, the sizes and types that the game takes, whether it offers a blank or the picture of the engine, and what is wrong with it.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `project` | string | The name of the project. |
+| `slots` | array of object | The in-game pictures that the engine of the project lets the Game page change; empty for an engine that has none. |
+| `slots[].id` | string | The id of the slot, which game.setImage takes. |
+| `slots[].status` | string | What the slot holds: Default (the picture of the engine), Custom, Blank, NotSet (the script names none), Missing, Unreadable or ScriptMissing. |
+| `slots[].pictureFile` | string or null | The full path of the picture, or nothing when the slot has no file. |
+| `slots[].scriptName` | string or null | The name that the script gives the picture, or nothing for a slot that no script names. |
+| `slots[].scriptFile` | string or null | The full path of the script that names the picture, or nothing. |
+| `slots[].width` | integer or null | The width of the picture in pixels, or nothing. |
+| `slots[].height` | integer or null | The height of the picture in pixels, or nothing. |
+| `slots[].allowedSizes` | array of string | The sizes that the game takes, as width x height; empty when it takes any size. |
+| `slots[].acceptedExtensions` | array of string | The extensions of the files that the slot takes. |
+| `slots[].canChoose` | boolean | Whether a picture can be set; false when the script has no place for its name. |
+| `slots[].canUseBlank` | boolean | Whether blank true is offered: the slot has a blank and does not hold it. |
+| `slots[].canReset` | boolean | Whether reset true is offered: the engine has a picture for the slot that it does not hold. |
+| `slots[].versions` | array of string | The shapes of screen (such as 4:3) that the picture has versions for, which the game picks among; game.setImage with shape sets or removes one. |
+| `slots[].versionShapes` | array of string | The shapes of screen that game.setImage with shape and file can set a version for; empty when the game has no versions of this picture. |
+| `slots[].problems` | array of string | What is wrong with the picture, each with the fixes that game.setImage takes for it; empty when nothing is. |
+
 ### `game.start`
 
 **Start Game**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
@@ -758,15 +840,15 @@ Renames the launcher of a project (PLAY.exe of a new project), the program that 
 
 **Change Game Icon**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Writes an icon into the launcher of a project, from an .ico file or the default icon of the engine, as the Launcher icon section of the Game page does. The icon needs images of 256, 48, 32 and 16 pixels. A signed launcher cannot take another icon, and a running one cannot be written. Answers the icon as it is after the command.
+Writes an icon into the launcher of a project, from an .ico file or the default icon of the engine, or makes the sizes that the icon of the launcher lacks, as the Launcher icon section of the Game page does. The icon needs images of 256, 48, 32 and 16 pixels. A signed launcher cannot take another icon, and a running one cannot be written. Answers the icon as it is after the command.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `file` | string or null | no |  | The full path of the icon file (.ico) to write into the launcher. It needs images of 256, 48, 32 and 16 pixels. Give either file or reset. |
+| `file` | string or null | no |  | The full path of the icon file (.ico) to write into the launcher. It needs images of 256, 48, 32 and 16 pixels. Give file, reset, or addMissingSizes alone. |
 | `reset` | boolean | no | `false` | True to write the default icon of the engine into the launcher, as Reset to Default does, instead of a file. False by default. |
-| `addMissingSizes` | boolean | no | `false` | True to make the sizes that the icon file lacks from a larger image of it, as Add missing sizes on the Game page does. Without it an icon that lacks a size is refused, and the refusal names the sizes. The 256 pixel image cannot be made from a smaller one. False by default. |
+| `addMissingSizes` | boolean | no | `false` | True to make the sizes that the icon lacks from a larger image of it, as Add missing sizes on the Game page does. With file it fixes that icon; without file and reset it fixes the icon that the launcher has now, and is refused when that icon lacks nothing that can be made. Without it an icon file that lacks a size is refused, and the refusal names the sizes. The 256 pixel image cannot be made from a smaller one. False by default. |
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
 
 **Answer**
@@ -784,7 +866,7 @@ Writes an icon into the launcher of a project, from an .ico file or the default 
 
 **Change Splash Picture**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Sets or removes the picture that the launcher shows on its splash screen (splash.bmp in the engine folder), as the Splash screen section of the Game page does. The launcher takes a 2 to 1 picture of 512 x 256, 768 x 384 or 1024 x 512 pixels; another size needs a fix. The bars and colors of the splash screen are not changed. Answers the picture as it is after the command.
+Sets or removes the picture that the launcher shows on its splash screen (splash.bmp in the engine folder), as the Splash screen section of the Game page does. The launcher takes a 2 to 1 picture of 512 x 256, 768 x 384 or 1024 x 512 pixels; another size needs a fix. The bars and colors of the splash screen are not changed (game.setSplashSettings changes them). Answers the picture as it is after the command.
 
 **Arguments**
 
@@ -792,7 +874,7 @@ Sets or removes the picture that the launcher shows on its splash screen (splash
 |---|---|---|---|---|
 | `file` | string or null | no |  | The full path of the picture (.bmp, .png, .jpg or .tga) to show on the splash screen of the launcher. A 24-bit bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels is copied as it is; another type is converted to a bitmap. Give either file or remove. |
 | `remove` | boolean | no | `false` | True to remove the picture of the splash screen (the file goes to the recycle bin), so the launcher shows no splash screen, instead of a file. False by default. |
-| `fix` | one of: resize, fit, fill, null | no |  | For a picture whose size the launcher does not take: resize scales a 2 to 1 picture down, fit scales it down inside the size with black bars, fill crops its middle to 2 to 1 and scales it down. Without it such a picture is refused, and the refusal names the fixes that it can take. Empty by default. |
+| `fix` | one of: resize, fit, fill, roundAlpha, cropToShape, saveBothAsPng, null | no |  | For a picture whose size the launcher does not take: resize scales a 2 to 1 picture down, fit scales it down inside the size with black bars, fill crops its middle to 2 to 1 and scales it down; the other fixes are not offered for the splash screen. Without it such a picture is refused, and the refusal names the fixes that it can take. Empty by default. |
 | `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
 
 **Answer**
@@ -805,6 +887,107 @@ Sets or removes the picture that the launcher shows on its splash screen (splash
 | `width` | integer or null | The width of the picture in pixels, or nothing. |
 | `height` | integer or null | The height of the picture in pixels, or nothing. |
 | `problems` | array of string | What is wrong with the picture that the project has, such as a size that the launcher does not take; empty when nothing is. |
+
+### `game.setSplashSettings`
+
+**Change Splash Settings**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Changes the settings of the splash screen of the launcher (splash.xml in the engine folder), as the controls and Restore Defaults of the Splash screen section of the Game page do: the values that are given change, the others are kept. A value outside the range of its control is refused, not brought into it. The bars need a picture, and a splash.xml that cannot be read or is not a settings file is never written over. The picture is changed by game.changeSplash. Answers the splash screen as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `topBar` | object or null | no |  | The bar at the top: the values to change; the others are kept. The bars are drawn only around a picture, so they can be changed only while the splash screen has one (game.changeSplash). |
+| `topBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | no |  | The direction in which the color changes. Leave it out to keep it. |
+| `topBar.startColor` | string or null | no |  | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `topBar.startOpacity` | integer or null | no |  | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `topBar.endColor` | string or null | no |  | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `topBar.endOpacity` | integer or null | no |  | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `bottomBar` | object or null | no |  | The bar at the bottom: the values to change; the others are kept. Like the top bar, it needs a picture. |
+| `bottomBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | no |  | The direction in which the color changes. Leave it out to keep it. |
+| `bottomBar.startColor` | string or null | no |  | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `bottomBar.startOpacity` | integer or null | no |  | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `bottomBar.endColor` | string or null | no |  | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `bottomBar.endOpacity` | integer or null | no |  | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `textColor` | string or null | no |  | The color of the text, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `accent` | one of: none, gradient, transparentGradient, blurBehind, acrylicBlur, invalid, null | no |  | The accent of the window: none (the bars over black) or acrylicBlur (the desktop blurred behind them), or the accent that the file has already (allowedAccents of game.getSplash). Leave it out to keep it. |
+| `displaySeconds` | number or null | no |  | How long the splash screen is shown, in seconds from 1.0 to 5.0; the Game page keeps one decimal. Leave it out to keep it. |
+| `restoreDefaults` | boolean | no | `false` | True to start from the settings of a new project, as Restore Defaults does, and then apply the other values that are given. False by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the command wrote splash.xml; false for a read, and when the file says what was asked already. |
+| `picture` | object | The picture of the splash screen, as game.changeSplash answers it. |
+| `picture.changed` | boolean | Whether the picture was written or removed; false for a remove when the project had no picture. |
+| `picture.status` | string | What the splash screen holds after the command: Custom (a picture), NotSet (no picture, so no splash screen), or Unreadable. |
+| `picture.pictureFile` | string or null | The full path of the picture (splash.bmp in the engine folder), or nothing when there is none. |
+| `picture.width` | integer or null | The width of the picture in pixels, or nothing. |
+| `picture.height` | integer or null | The height of the picture in pixels, or nothing. |
+| `picture.problems` | array of string | What is wrong with the picture that the project has, such as a size that the launcher does not take; empty when nothing is. |
+| `settingsFile` | string | The full path of splash.xml in the engine folder; it is made by the first change when the project has none. |
+| `fileStatus` | string | What splash.xml is like: Read, Missing (the defaults, and the first change makes the file), Unreadable or Invalid (the defaults are shown, and the file is never written over). |
+| `canChangeSettings` | boolean | Whether the settings can be changed: the file is a settings file, or there is none. |
+| `topBar` | object | The bar at the top. |
+| `topBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | The direction in which the color changes. Leave it out to keep it. |
+| `topBar.startColor` | string or null | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `topBar.startOpacity` | integer or null | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `topBar.endColor` | string or null | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `topBar.endOpacity` | integer or null | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `bottomBar` | object | The bar at the bottom. |
+| `bottomBar.flow` | one of: leftToRight, topToBottom, rightToLeft, bottomToTop, null | The direction in which the color changes. Leave it out to keep it. |
+| `bottomBar.startColor` | string or null | The color at the start, as #RRGGBB, #RGB or an HTML color name such as Black. Leave it out to keep it. |
+| `bottomBar.startOpacity` | integer or null | The opacity of the start color, from 0 (transparent) to 255 (opaque). Leave it out to keep it. |
+| `bottomBar.endColor` | string or null | The color at the end, as #RRGGBB, #RGB or an HTML color name. Leave it out to keep it. |
+| `bottomBar.endOpacity` | integer or null | The opacity of the end color, from 0 to 255. Leave it out to keep it. |
+| `textColor` | string | The color of the text, as #RRGGBB. |
+| `accent` | one of: none, gradient, transparentGradient, blurBehind, acrylicBlur, invalid | The accent of the window. |
+| `allowedAccents` | array of (one of: none, gradient, transparentGradient, blurBehind, acrylicBlur, invalid) | The accents that game.setSplashSettings takes. |
+| `displaySeconds` | number | How long the splash screen is shown, in seconds. |
+
+### `game.setImage`
+
+**Set In-Game Picture**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Sets an in-game picture of a project from a file, writes its blank (Use Blank), brings back the picture of the engine (Reset to default), or sets or removes the version of the picture for a shape of screen, as the In-game pictures section of the Game page does. A picture that the slot does not take as it is needs the fixes that the page offers for it, and is refused without them. A script that names the picture is changed when the type of the picture changes, and a script that is open with unsaved changes is not changed: the command is refused until it is saved. Answers the slot as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `slot` | string | yes |  | The id of the slot, as game.listImages lists it, such as loading-screen or title-logo. |
+| `file` | string or null | no |  | The full path of the picture to use for the slot, of a type that the slot accepts (game.listImages lists them). A picture that the game reads as it is is copied; another is converted, and a picture that the script names under another type changes that name in the script. With shape, the picture becomes the version for that shape of screen instead. Give file, blank, reset or removeVersion. |
+| `fixes` | array of (one of: resize, fit, fill, roundAlpha, cropToShape, saveBothAsPng) or null | no |  | For a picture that the slot does not take as it is: resize scales a picture of the right shape down, fit scales it down inside the size with bars, fill crops its middle to the shape and scales it down, roundAlpha makes every pixel transparent or opaque for a game that does not blend, cropToShape crops the middle of a version to the shape of its screen, saveBothAsPng saves the picture, its versions and the name in the script as PNG. Each fix must be offered for a problem of the picture; without the fixes it needs the picture is refused, and the refusal names the problems and their fixes. To fix the picture that a slot has already, give its pictureFile from game.listImages as file, with the fixes that its problems name. Empty by default. |
+| `blank` | boolean | no | `false` | True to write what Use Blank writes, instead of a picture: a black screen for a full-screen picture, or no logo. Only a slot that game.listImages says canUseBlank has one. False by default. |
+| `reset` | boolean | no | `false` | True to bring back the picture of the engine, as Reset to default does, and the name that the script gives it. Only a slot that game.listImages says canReset has one. False by default. |
+| `shape` | string or null | no |  | The shape of screen of a version of the picture, as game.listImages names it, such as 4:3: with file, the file becomes the version for that shape (one of the slot's versionShapes); with removeVersion, that version is removed. The game shows the version on a screen of that shape instead of the picture. Leave it out for the picture itself. |
+| `removeVersion` | boolean | no | `false` | True to remove the version of the picture for shape (the file goes to the recycle bin), as Remove version does; the picture itself stays. False by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether a file was written; false when the slot held what was asked already. |
+| `slot` | object | The slot as it is after the command. |
+| `slot.id` | string | The id of the slot, which game.setImage takes. |
+| `slot.status` | string | What the slot holds: Default (the picture of the engine), Custom, Blank, NotSet (the script names none), Missing, Unreadable or ScriptMissing. |
+| `slot.pictureFile` | string or null | The full path of the picture, or nothing when the slot has no file. |
+| `slot.scriptName` | string or null | The name that the script gives the picture, or nothing for a slot that no script names. |
+| `slot.scriptFile` | string or null | The full path of the script that names the picture, or nothing. |
+| `slot.width` | integer or null | The width of the picture in pixels, or nothing. |
+| `slot.height` | integer or null | The height of the picture in pixels, or nothing. |
+| `slot.allowedSizes` | array of string | The sizes that the game takes, as width x height; empty when it takes any size. |
+| `slot.acceptedExtensions` | array of string | The extensions of the files that the slot takes. |
+| `slot.canChoose` | boolean | Whether a picture can be set; false when the script has no place for its name. |
+| `slot.canUseBlank` | boolean | Whether blank true is offered: the slot has a blank and does not hold it. |
+| `slot.canReset` | boolean | Whether reset true is offered: the engine has a picture for the slot that it does not hold. |
+| `slot.versions` | array of string | The shapes of screen (such as 4:3) that the picture has versions for, which the game picks among; game.setImage with shape sets or removes one. |
+| `slot.versionShapes` | array of string | The shapes of screen that game.setImage with shape and file can set a version for; empty when the game has no versions of this picture. |
+| `slot.problems` | array of string | What is wrong with the picture, each with the fixes that game.setImage takes for it; empty when nothing is. |
 
 ## Build
 

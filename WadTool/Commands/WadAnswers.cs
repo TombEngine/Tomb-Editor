@@ -123,7 +123,8 @@ internal static class WadAnswers
     /// <param name="sequence">The sequence.</param>
     /// <returns>The sprites, in the order of their indices.</returns>
     public static IReadOnlyList<SpriteSummary> DescribeSprites(WadSpriteSequence sequence)
-        => [.. sequence.Sprites.Select(static (sprite, index) => new SpriteSummary(index, sprite.Texture.Image.Width, sprite.Texture.Image.Height))];
+        => [.. sequence.Sprites.Select(static (sprite, index) => new SpriteSummary(
+            index, sprite.Texture.Image.Width, sprite.Texture.Image.Height, sprite.Alignment.X0, sprite.Alignment.Y0, sprite.Alignment.X1, sprite.Alignment.Y1))];
 
     /// <summary>Lists the textures of an object.</summary>
     /// <param name="area">The wad of the object, by name.</param>

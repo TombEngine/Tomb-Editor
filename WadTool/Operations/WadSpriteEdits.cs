@@ -16,21 +16,22 @@ namespace WadTool.Operations;
 /// </summary>
 internal static class WadSpriteEdits
 {
-    /// <summary>Makes a sprite of an image file as the sprite editor adds or replaces one: aligned to the center and the bottom at the default scale, with black under its transparent pixels.</summary>
+    /// <summary>Makes a sprite of an image file as the sprite editor adds or replaces one, with black under its transparent pixels.</summary>
     /// <param name="path">The image file.</param>
+    /// <param name="alignment">The alignment of the sprite; the editor gives <see cref="SpriteAlignment.New"/>.</param>
     /// <returns>The sprite.</returns>
     /// <exception cref="Exception">The file could not be read as an image (the exception of <see cref="ImageC.FromFile"/>).</exception>
-    public static WadSprite Load(string path)
+    public static WadSprite Load(string path, SpriteAlignment alignment)
     {
         var sprite = new WadSprite { Texture = new WadTexture(ImageC.FromFile(path)) };
 
-        sprite.RecalculateAlignment();
+        alignment.Apply(ref sprite);
         sprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
 
         return sprite;
     }
 
-    /// <summary>Computes the fingerprint of the sprites of a sequence: what the indices name.</summary>
+    /// <summary>Computes the fingerprint of the sprites of a sequence: what the indices name, the images in their order. The alignment is not part of it, so an alignment does not make the indices stale.</summary>
     /// <param name="sequence">The sequence.</param>
     /// <returns>Sixteen hexadecimal digits.</returns>
     public static string Fingerprint(WadSpriteSequence sequence)
@@ -81,6 +82,32 @@ internal static class WadSpriteEdits
         copy.Sprites[index] = sprite;
 
         return copy;
+    }
+
+    /// <summary>Makes a copy of a sequence with the alignment of some sprites recalculated, as Recalculate alignment of the sprite editor does for the selected sprite.</summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="indices">The indices of the sprites; an index named twice is aligned once.</param>
+    /// <param name="alignment">The alignment.</param>
+    /// <returns>The copy, or <see langword="null"/> when every sprite has that alignment already.</returns>
+    /// <exception cref="ArgumentException">The sequence has no sprite with an index.</exception>
+    public static WadSpriteSequence? WithAligned(WadSpriteSequence sequence, IReadOnlyCollection<int> indices, SpriteAlignment alignment)
+    {
+        foreach (int index in indices)
+            RequireIndex(sequence, index);
+
+        var copy = sequence.Clone();
+        bool changed = false;
+
+        foreach (int index in indices.Distinct())
+        {
+            var sprite = copy.Sprites[index];
+
+            alignment.Apply(ref sprite);
+            changed |= sprite.Alignment != sequence.Sprites[index].Alignment;
+            copy.Sprites[index] = sprite;
+        }
+
+        return changed ? copy : null;
     }
 
     /// <summary>Makes a copy of a sequence without some sprites, as Delete of the sprite editor does.</summary>

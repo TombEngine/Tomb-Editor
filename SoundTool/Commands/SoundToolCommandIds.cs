@@ -57,6 +57,9 @@ public static class SoundToolCommandIds
     public const string SampleBrowse = "sample.browse";
     public const string SampleDelete = "sample.delete";
 
+    // Samples from files without a dialog, for agents.
+    public const string SampleAddFiles = "sample.addFiles";
+
     // MAIN.SFX.
     public const string SfxBuildTr2 = "sfx.buildTr2";
     public const string SfxBuildTr3 = "sfx.buildTr3";

@@ -702,3 +702,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   in selected rooms (each asks first); the toolbar's Copy and Paste buttons.
 - By hand: each Add light command (point, shadow, sun, spot, effect, fog bulb) from the command palette starts the
   placement of its light; Ctrl+T or the object context menu's Transform opens the transform window.
+
+## Agent command gaps closed: sample files, sprite alignment, splash settings, in-game pictures
+- AG-GAPS-3 (NOTES-AG-GAPS-3.md, "Check on Windows"): `sound.create` with `sampleFiles` and `sample.addFiles` in
+  SoundTool; alignment arguments for `sprite.add` and `sprite.replace` and `sprite.align` in WadTool;
+  `game.getSplash`, `game.setSplashSettings`, `game.listImages`, `game.setImage` and `game.changeIcon` with
+  `addMissingSizes` alone in TombIDE.
+- Run `SoundToolFileCommandTests`, `SoundToolUndoTests`, `SoundToolCommandTests`, `SoundToolAgentBridgeTests`,
+  `WadToolSpriteCommandTests`, `WadToolCommandTests`, `WadToolAgentBridgeTests`, `BrandingCommandsTests`,
+  `GameImageCommandsTests`, `ProjectAgentBridgeTests`, `ProjectAgentReferenceTests` and `SplashSettingsChangeTests`.
+  The WadTool `AgentCommands` golden was written on Linux; if it differs, report the difference before
+  regenerating it.
+- By hand: Browse in SoundTool still adds, skips and warns as before; Recalculate alignment of the sprite editor
+  still aligns as before. In TombIDE with the Game page open, change the splash bars and text color through an
+  agent and see the controls follow (a change made in the page a moment before is kept); set the loading screen and
+  the logo (fit and roundAlpha), use the blank, reset; on a TR1X project, add a 4:3 version of the legal screen from
+  a 16:9 picture (cropToShape and saveBothAsPng) and see the shape menu of the page list it, then remove it; and
+  complete a launcher icon that lacks 32 and 16 pixels.

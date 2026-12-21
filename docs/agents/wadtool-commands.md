@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -46,6 +46,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`sprite.add`](#spriteadd) | Action | runs | Add sprites from image files |
 | [`sprite.replace`](#spritereplace) | Action | runs | Replace a sprite with an image file |
 | [`sprite.remove`](#spriteremove) | Action | runs | Remove sprites |
+| [`sprite.align`](#spritealign) | Action | runs | Recalculate the alignment of sprites |
 | [`animation.add`](#animationadd) | Action | runs | Add an animation |
 | [`animation.delete`](#animationdelete) | Action | runs | Delete an animation |
 | [`animation.setProperties`](#animationsetproperties) | Action | runs | Set the parameters of an animation |
@@ -186,6 +187,10 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -316,6 +321,10 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -923,11 +932,15 @@ Lists the sprites of a sprite sequence of either wad with the size of each image
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 
 ### `object.create`
 
@@ -1011,6 +1024,10 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -1193,6 +1210,10 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -1285,6 +1306,10 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -1396,6 +1421,10 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 | `luaProperties` | array of object | The Lua properties that are set on the object (TombEngine), as Lua text. |
 | `luaProperties[].name` | string | The internal name of the property, as availableLuaProperties of object.get lists it. |
 | `luaProperties[].value` | string or null | The value as Lua text, for example true, 42, 1.5, "text" or TEN.Vec3(0, 256, 0). Null removes the value, so the default of the property applies. |
@@ -1410,7 +1439,7 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 
 **Add sprites from image files**. Action, recommended: Auto runs it without asking.
 
-Adds sprites from image files at the end of a sprite sequence of the destination wad, as Add of the sprite editor does: each aligned to the center and the bottom at the default scale, with black under its transparent pixels. Answers the sprites with the new fingerprint.
+Adds sprites from image files at the end of a sprite sequence of the destination wad, as Add of the sprite editor does, with black under their transparent pixels. Each is aligned as horizontal, vertical and scale say; left out, as the editor aligns a new sprite (center, bottom, scale 5). Answers the sprites with their alignment and the new fingerprint.
 
 **Arguments**
 
@@ -1419,8 +1448,11 @@ Adds sprites from image files at the end of a sprite sequence of the destination
 | `id` | object | yes |  | The sprite sequence of the destination wad. |
 | `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `paths` | array of string | yes |  | The full paths of the image files (.png, .tga, .bmp and the other formats of the sprite editor), one sprite each, added at the end in this order. Each sprite is aligned to the center and the bottom at the default scale, as the sprite editor adds it. An image that cannot be read refuses the whole command. |
+| `paths` | array of string | yes |  | The full paths of the image files (.png, .tga, .bmp and the other formats of the sprite editor), one sprite each, added at the end in this order. An image that cannot be read refuses the whole command. |
 | `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor adds a sprite. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor adds a sprite. |
+| `scale` | number or null | no |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. Left out: 5, as the sprite editor adds a sprite. |
 
 **Answer**
 
@@ -1430,17 +1462,21 @@ Adds sprites from image files at the end of a sprite sequence of the destination
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 
 ### `sprite.replace`
 
 **Replace a sprite with an image file**. Action, recommended: Auto runs it without asking.
 
-Replaces one sprite of a sprite sequence of the destination wad with an image file, as Replace of the sprite editor does; the new sprite is aligned to the center and the bottom at the default scale. Answers the sprites with the new fingerprint.
+Replaces one sprite of a sprite sequence of the destination wad with an image file, as Replace of the sprite editor does. The new sprite is aligned as horizontal, vertical and scale say; left out, as the editor aligns a new sprite (center, bottom, scale 5). Answers the sprites with their alignment and the new fingerprint.
 
 **Arguments**
 
@@ -1450,8 +1486,11 @@ Replaces one sprite of a sprite sequence of the destination wad with an image fi
 | `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `index` | integer | yes |  | The index of the sprite, as sprites.list gave it. |
-| `path` | string | yes |  | The full path of the image file of the new sprite; it is aligned to the center and the bottom at the default scale, as the sprite editor replaces one. |
+| `path` | string | yes |  | The full path of the image file of the new sprite. |
 | `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the index may name another sprite. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, as the sprite editor replaces a sprite. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, as the sprite editor replaces a sprite. |
+| `scale` | number or null | no |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. Left out: 5, as the sprite editor replaces a sprite. |
 
 **Answer**
 
@@ -1461,11 +1500,15 @@ Replaces one sprite of a sprite sequence of the destination wad with an image fi
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 
 ### `sprite.remove`
 
@@ -1491,11 +1534,52 @@ Removes sprites of a sprite sequence of the destination wad by their indices, as
 | `id` | object | The sprite sequence. |
 | `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
-| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
 | `sprites` | array of object | The sprites, in the order of their indices. |
 | `sprites[].index` | integer | The index of the sprite in the sequence. |
 | `sprites[].width` | integer | The width of its image, in pixels. |
 | `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
+
+### `sprite.align`
+
+**Recalculate the alignment of sprites**. Action, recommended: Auto runs it without asking.
+
+Recalculates the alignment rectangle of sprites of a sprite sequence of the destination wad from the sizes of their images, as Recalculate alignment of the sprite editor does: which side of the image sits on the point of the sprite, and the world units of one pixel. One undo step; none when every sprite has that alignment already. Answers the sprites with their alignment and the fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The sprite sequence of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer | yes |  | The indices of the sprites to align, as sprites.list gave them. |
+| `scale` | number | yes |  | The size of one pixel of the image in world units (one sector is 1024 units), from 0.1 to 100, so a 64 pixel image at 5 is 320 units wide. The Scale box of the sprite editor starts at 1; a sprite that the editor adds has 5. |
+| `horizontal` | one of: left, center, right, null | no |  | Which side of the image sits on the point of the sprite: left (the image extends to the right of the point), center or right. Left out: center, the first choice of the sprite editor. |
+| `vertical` | one of: top, center, bottom, null | no |  | Which edge of the image sits on the point of the sprite: top (the image hangs below the point), center or bottom (it stands on the point). Left out: bottom, the first choice of the sprite editor. |
+| `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the indices may name other sprites. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the sequence: destination or source. |
+| `id` | object | The sprite sequence. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. It covers the images and their order, not their alignment. |
+| `sprites` | array of object | The sprites, in the order of their indices. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+| `sprites[].left` | integer | The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left). |
+| `sprites[].top` | integer | The top edge of that rectangle, in world units from the point of the sprite (negative is above it). |
+| `sprites[].right` | integer | The right edge of that rectangle, in world units from the point of the sprite. |
+| `sprites[].bottom` | integer | The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point). |
 
 ## File
 

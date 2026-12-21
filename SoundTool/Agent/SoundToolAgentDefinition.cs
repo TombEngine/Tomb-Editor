@@ -16,7 +16,7 @@ public static class SoundToolAgentDefinition
     /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the catalog.</summary>
     public const string Instructions =
         "This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. "
-        + "Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. "
+        + "Create a sound with sound.create (id, optional name and .wav sample files by full path) and show it with sound.select; sample.addFiles adds .wav files as samples of a sound, and sound.setSamples sets them by file name. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. "
         + "Files take full paths: catalog.new and catalog.open replace the catalog (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), catalog.save writes "
         + "it to its XML file and catalog.saveAs to another one. reference.open loads the Tomb Editor project whose sound folders hold the samples. sfx.build writes the MAIN.SFX file of TR2 or TR3 "
         + "from the included sounds, and sfx.extract unpacks one that was built from the open catalog into its samples. Files are written at once and are not undone. "

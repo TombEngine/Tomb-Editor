@@ -54,7 +54,8 @@ public static class ProjectAgentReference
 
 		_ = host.Register(new LevelCommands(shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), DescribeOnlyService.For<ILevelList>(), DescribeOnlyService.For<ILevelRenamer>()));
 		_ = host.Register(new PluginCommands(shell, DescribeOnlyService.For<IPluginService>()));
-		_ = host.Register(new BrandingCommands(shell, DescribeOnlyService.For<ILauncherRenamer>(), DescribeOnlyService.For<ILauncherIconService>(), DescribeOnlyService.For<IImageSlotStore>()));
+		_ = host.Register(new BrandingCommands(shell, DescribeOnlyService.For<ILauncherRenamer>(), DescribeOnlyService.For<ILauncherIconService>(), DescribeOnlyService.For<IImageSlotStore>(), DescribeOnlyService.For<ISplashSettingsStore>()));
+		_ = host.Register(new GameImageCommands(shell, DescribeOnlyService.For<IImageSlotStore>()));
 
 		_ = host.Register(new PlayCommands(
 			shell,

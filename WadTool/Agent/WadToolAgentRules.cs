@@ -61,6 +61,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.SpriteAdd,
         WadToolCommandIds.SpriteReplace,
         WadToolCommandIds.SpriteRemove,
+        WadToolCommandIds.SpriteAlign,
         WadToolCommandIds.AnimationAdd,
         WadToolCommandIds.AnimationDelete,
         WadToolCommandIds.AnimationSetProperties,

@@ -159,4 +159,16 @@ public static class AgentCommandIds
 
 	/// <summary>Sets or removes the picture of the splash screen of the launcher.</summary>
 	public const string ChangeSplash = "game.changeSplash";
+
+	/// <summary>Reads the picture and the settings of the splash screen of the launcher.</summary>
+	public const string GetSplash = "game.getSplash";
+
+	/// <summary>Changes the bars, colors, accent and time of the splash screen of the launcher.</summary>
+	public const string SetSplashSettings = "game.setSplashSettings";
+
+	/// <summary>Lists the in-game pictures of a project.</summary>
+	public const string ListGameImages = "game.listImages";
+
+	/// <summary>Sets an in-game picture of a project, its blank, or the picture of the engine.</summary>
+	public const string SetGameImage = "game.setImage";
 }

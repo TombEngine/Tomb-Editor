@@ -47,12 +47,12 @@ public class SoundToolAgentBridgeTests
             foreach (string id in new[] { SoundToolCommandIds.CatalogList, SoundToolCommandIds.SoundCreate, SoundToolCommandIds.SoundSelect, SoundToolCommandIds.SoundIncludeAll,
                 SoundToolCommandIds.SampleDelete, SoundToolCommandIds.SoundGet, SoundToolCommandIds.SoundEdit, SoundToolCommandIds.SoundSetSamples, SoundToolCommandIds.SoundAssignId,
                 SoundToolCommandIds.SoundRemove, SoundToolCommandIds.SoundSetIncluded, SoundToolCommandIds.CatalogNew, SoundToolCommandIds.CatalogOpen, SoundToolCommandIds.CatalogSave,
-                SoundToolCommandIds.CatalogSaveAs, SoundToolCommandIds.ReferenceOpen, SoundToolCommandIds.SfxBuild, SoundToolCommandIds.SfxExtract })
+                SoundToolCommandIds.CatalogSaveAs, SoundToolCommandIds.ReferenceOpen, SoundToolCommandIds.SfxBuild, SoundToolCommandIds.SfxExtract, SoundToolCommandIds.SampleAddFiles })
             {
                 Assert.IsTrue(rule.CommandIds.Contains(id), id + " is in reach of an agent.");
             }
 
-            foreach (string id in new[] { SoundToolCommandIds.FileOpen, SoundToolCommandIds.FileSave, SoundToolCommandIds.SoundAdd, SoundToolCommandIds.SoundDelete, SoundToolCommandIds.SfxUnpack,
+            foreach (string id in new[] { SoundToolCommandIds.FileOpen, SoundToolCommandIds.FileSave, SoundToolCommandIds.SoundAdd, SoundToolCommandIds.SoundDelete, SoundToolCommandIds.SfxUnpack, SoundToolCommandIds.SampleBrowse,
                 SoundToolCommandIds.SoundCopy, SoundToolCommandIds.SoundPaste, UndoCommandSet.UndoCommandId, UndoCommandSet.RedoCommandId })
             {
                 Assert.IsFalse(rule.CommandIds.Contains(id), id + " is out of reach.");

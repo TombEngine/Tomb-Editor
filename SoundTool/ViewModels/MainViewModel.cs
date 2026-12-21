@@ -261,10 +261,11 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Adds a sound with the defaults of a new sound and selects it, without asking the user.</summary>
     /// <param name="id">The id of the sound; it must not be negative or assigned already.</param>
     /// <param name="name">The name of the sound, or <see langword="null"/> or blank for the default name.</param>
+    /// <param name="sampleFiles">The sample files of the sound, added as Browse adds them (see <see cref="AddSampleFiles(int, IReadOnlyList{string})"/>), or <see langword="null"/> for none.</param>
     /// <returns>The new sound.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="id"/> is negative.</exception>
     /// <exception cref="InvalidOperationException">The id is assigned already.</exception>
-    public SoundInfoViewModel CreateSound(int id, string? name = null)
+    public SoundInfoViewModel CreateSound(int id, string? name = null, IReadOnlyList<string>? sampleFiles = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(id);
 
@@ -279,6 +280,7 @@ public partial class MainViewModel : ObservableObject
         {
             var sound = new SoundInfoViewModel(info);
             Add(sound);
+            _ = AddSamples(sound, sampleFiles ?? []);
             SelectedSound = sound;
 
             return sound;
@@ -509,19 +511,71 @@ public partial class MainViewModel : ObservableObject
         var sound = SelectedSound;
         string[] files = _dialogs.OpenSamples(GetFirstReferenceSamplePath());
 
-        Edit(() =>
-        {
-            foreach (var file in files)
-            {
-                var name = Path.GetFileName(file);
-                if (!sound.Samples.Any(sample => sample.FileName.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    sound.Samples.Add(new SampleViewModel(name));
-            }
-        });
+        _ = Edit(() => AddSamples(sound, files));
 
         ResolveSamples();
-        if (HasReferenceLevel && SelectedSound.Samples.Any(sample => sample.ResolvedPath == "[not found]"))
+        if (FindSamplesOutsideReference(sound) is { Length: > 0 })
             Warn("Some samples are outside the reference project's sample paths. Copy them to a sample path or update the reference project.");
+    }
+
+    /// <summary>Adds sample files to a sound as one change of the catalog, as Browse adds the files that the user chose, without asking the user and without moving the selection.</summary>
+    /// <param name="id">The id of the sound.</param>
+    /// <param name="files">The sample files; the caller checked that each is a <c>.wav</c> file that exists.</param>
+    /// <returns>The file names that were added and the ones that were skipped: a sample is named by the file name of its file, and a name that the sound has already is not added again.</returns>
+    /// <exception cref="InvalidOperationException">No sound has the id.</exception>
+    public SampleAddition AddSampleFiles(int id, IReadOnlyList<string> files)
+    {
+        var sound = FindSound(id);
+
+        // A list whose names the sound has already changes nothing, so it is no step of the history.
+        if (files.All(file => HasSample(sound, Path.GetFileName(file))))
+            return new([], [.. files.Select(Path.GetFileName).OfType<string>()]);
+
+        var addition = Edit(() => AddSamples(sound, files));
+
+        ResolveSamples();
+
+        return addition;
+    }
+
+    /// <summary>Finds the samples of a sound that the sound folders of the reference project do not hold, as Browse warns about them.</summary>
+    /// <param name="id">The id of the sound.</param>
+    /// <returns>The file names of those samples, in the order of the sound, or <see langword="null"/> while no reference project is loaded.</returns>
+    /// <exception cref="InvalidOperationException">No sound has the id.</exception>
+    public IReadOnlyList<string>? FindSamplesOutsideReference(int id)
+        => FindSamplesOutsideReference(FindSound(id));
+
+    // The rule of Browse: a sample is named by the file name of its file, and a name that the sound has already is not added again.
+    private static SampleAddition AddSamples(SoundInfoViewModel sound, IEnumerable<string> files)
+    {
+        var added = new List<string>();
+        var skipped = new List<string>();
+
+        foreach (var file in files)
+        {
+            var name = Path.GetFileName(file);
+
+            if (HasSample(sound, name))
+            {
+                skipped.Add(name);
+                continue;
+            }
+
+            sound.Samples.Add(new SampleViewModel(name));
+            added.Add(name);
+        }
+
+        return new(added, skipped);
+    }
+
+    private static bool HasSample(SoundInfoViewModel sound, string name)
+        => sound.Samples.Any(sample => sample.FileName.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    private string[]? FindSamplesOutsideReference(SoundInfoViewModel sound)
+    {
+        var paths = _referenceLevel?.Settings.GetRecursiveListOfSoundPaths();
+
+        return paths is null ? null : [.. sound.Samples.Select(sample => sample.FileName).Where(name => WadSounds.TryGetSamplePath(paths, name) is null)];
     }
 
     private string? GetFirstReferenceSamplePath()

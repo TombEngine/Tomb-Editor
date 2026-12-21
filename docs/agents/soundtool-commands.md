@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name) and show it with sound.select. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. Files take full paths: catalog.new and catalog.open replace the catalog (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), catalog.save writes it to its XML file and catalog.saveAs to another one. reference.open loads the Tomb Editor project whose sound folders hold the samples. sfx.build writes the MAIN.SFX file of TR2 or TR3 from the included sounds, and sfx.extract unpacks one that was built from the open catalog into its samples. Files are written at once and are not undone. file.clearRecent, reference.open and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is SoundTool, the editor of the sound catalog (SAMPLE INFOS) of Tomb Raider levels. Call catalog.list to see the sounds of the open catalog: id, name, number of samples and whether the sound is included for MAIN.SFX. Create a sound with sound.create (id, optional name and .wav sample files by full path) and show it with sound.select; sample.addFiles adds .wav files as samples of a sound, and sound.setSamples sets them by file name. Every change you make to the catalog is an undo step of the user, who can take it back with Undo; you cannot undo yourself. Files take full paths: catalog.new and catalog.open replace the catalog (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), catalog.save writes it to its XML file and catalog.saveAs to another one. reference.open loads the Tomb Editor project whose sound folders hold the samples. sfx.build writes the MAIN.SFX file of TR2 or TR3 from the included sounds, and sfx.extract unpacks one that was built from the open catalog into its samples. Files are written at once and are not undone. file.clearRecent, reference.open and reference.unload change the setup of SoundTool, not the catalog, and are not undone; sound.select, sound.play and sound.stop do not change the catalog. Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -38,6 +38,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`sound.includeAll`](#soundincludeall) | Action | runs | Include all sounds for MAIN.SFX |
 | [`sound.excludeAll`](#soundexcludeall) | Action | runs | Exclude all sounds from MAIN.SFX |
 | [`sample.delete`](#sampledelete) | Action | runs | Delete samples |
+| [`sample.addFiles`](#sampleaddfiles) | Action | runs | Add sample files |
 | [`sfx.build`](#sfxbuild) | Action | asks | Build a MAIN.SFX file |
 | [`sfx.extract`](#sfxextract) | Action | asks | Unpack a MAIN.SFX file into samples |
 
@@ -224,7 +225,7 @@ None.
 
 **Create sound info**. Action, recommended: Auto runs it without asking.
 
-Adds a sound with the defaults of a new sound and selects it. The id must not be negative or assigned already. The name is optional.
+Adds a sound with the defaults of a new sound and selects it, as Add new sound info does. The id must not be negative or assigned already. The name is optional, and sampleFiles gives the sound its samples from .wav files by full path in the same step, as sample.addFiles does.
 
 **Arguments**
 
@@ -232,6 +233,7 @@ Adds a sound with the defaults of a new sound and selects it. The id must not be
 |---|---|---|---|---|
 | `id` | integer | yes |  | The id of the new sound: the number that the level and the scripts play it by. It must not be negative or assigned already. |
 | `name` | string or null | no |  | The name of the sound; without it the default name of a new sound (NEW_SOUND). |
+| `sampleFiles` | array of string or null | no |  | The full paths of .wav files that become the samples of the new sound, as sample.addFiles adds them: each sample is named by its file name, and a name given twice is added once. Without it the sound has no samples. |
 
 **Answer**
 
@@ -536,6 +538,42 @@ None.
 **Answer**
 
 No data: the command answers whether it ran.
+
+### `sample.addFiles`
+
+**Add sample files**. Action, recommended: Auto runs it without asking.
+
+Adds .wav files by full path as samples of a sound, after the samples it has, as Browse does with the files that the user chooses, as one undo step. A sample is named by the file name of its file; a name that the sound has already is skipped. The file is not copied: the game and the preview find a sample in the sound folders of the level, and the answer names the samples that the reference project does not find. Answers the sound with its samples. sound.setSamples sets the samples by file name instead.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | integer | yes |  | The id of the sound that gets the samples. |
+| `files` | array of string | yes |  | The full paths of the .wav files to add as samples of the sound, after the samples it has, in this order, as Browse adds the files that the user chooses. A sample is named by the file name of its file (the catalog keeps no folder), so a name that the sound has already, or that the list gives twice, is skipped. The game finds a sample in the sound folders of the level, so a file outside them is added but not found until it is copied there. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `sound` | object | The sound with its samples after the command, as sound.get answers it. |
+| `sound.id` | integer | The id of the sound: the number that the level and the scripts play it by. |
+| `sound.name` | string | The name of the sound. |
+| `sound.volume` | integer | The volume, in percent of the full volume (0 to 100). |
+| `sound.pitch` | integer | The pitch offset, in percent (-100 to 100); 0 plays the samples at their own pitch. |
+| `sound.range` | integer | The distance at which the sound fades out, in sectors (one sector is 1024 units). |
+| `sound.chance` | integer | The chance that the sound plays each time the game asks for it, in percent; 100 plays it every time. |
+| `sound.randomizeVolume` | boolean | Whether the volume is lowered by a random amount, up to an eighth of the full volume, each time the sound plays. |
+| `sound.randomizePitch` | boolean | Whether the pitch is raised or lowered by a random amount each time the sound plays. |
+| `sound.disablePanning` | boolean | Whether the sound is not positioned in 3D: it plays at the same volume from both speakers wherever its source is. |
+| `sound.global` | boolean | Whether every level that uses the catalog gets the sound, even when no object of the level plays it. |
+| `sound.included` | boolean | Whether the sound is included in a MAIN.SFX file built for TR2 or TR3. |
+| `sound.mode` | one of: none, oneShotWait, oneShotRewound, looped | What the sound does when the game plays it again while it is playing: none, oneShotWait, oneShotRewound or looped. |
+| `sound.samples` | array of string | The file names of the samples, in order. The game picks one of them at random each time the sound plays. |
+| `sound.fingerprint` | string | The fingerprint of the sound as this answer read it: sixteen hexadecimal digits that change whenever a property or a sample of the sound changes. |
+| `added` | array of string | The file names of the samples that were added, in order. |
+| `skipped` | array of string | The file names of the files that were not added because the sound has a sample of that name already (the names are compared without regard to case). |
+| `notInSampleFolders` | array of string or null | The samples of the sound that the sound folders of the reference project do not hold, so neither the preview nor a level of that project finds them; copy the files into one of the folders that reference.open answered. Null while no reference project is loaded. |
 
 ## MAIN.SFX
 

@@ -165,10 +165,18 @@ public sealed record StaticDetails(
 /// <param name="Index">The index of the sprite in the sequence.</param>
 /// <param name="Width">The width of its image.</param>
 /// <param name="Height">The height of its image.</param>
+/// <param name="Left">The left edge of its alignment rectangle.</param>
+/// <param name="Top">The top edge of its alignment rectangle.</param>
+/// <param name="Right">The right edge of its alignment rectangle.</param>
+/// <param name="Bottom">The bottom edge of its alignment rectangle.</param>
 public sealed record SpriteSummary(
     [property: Description("The index of the sprite in the sequence.")] int Index,
     [property: Description("The width of its image, in pixels.")] int Width,
-    [property: Description("The height of its image, in pixels.")] int Height);
+    [property: Description("The height of its image, in pixels.")] int Height,
+    [property: Description("The left edge of the rectangle that the game draws the sprite in, in world units from the point of the sprite (negative is to the left).")] int Left,
+    [property: Description("The top edge of that rectangle, in world units from the point of the sprite (negative is above it).")] int Top,
+    [property: Description("The right edge of that rectangle, in world units from the point of the sprite.")] int Right,
+    [property: Description("The bottom edge of that rectangle, in world units from the point of the sprite (0 when the sprite stands on the point).")] int Bottom);
 
 /// <summary>A Lua property that an object can have, from the property catalogs.</summary>
 /// <param name="Name">The internal name.</param>

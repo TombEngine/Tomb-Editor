@@ -208,7 +208,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 			}
 		}
 
-		_accentChoices = [.. SplashSettings.OfferedAccents.Append(_settings.WindowAccent).Distinct().Select(accent => new SplashChoice<SplashAccent>(accent, _text["TombIDE.Shell.Game.Splash.Accent." + accent]))];
+		_accentChoices = [.. _settings.AllowedAccents.Select(accent => new SplashChoice<SplashAccent>(accent, _text["TombIDE.Shell.Game.Splash.Accent." + accent]))];
 
 		ApplySettingsToViewModels();
 
