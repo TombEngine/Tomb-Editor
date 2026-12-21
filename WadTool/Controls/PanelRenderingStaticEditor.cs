@@ -1,6 +1,5 @@
 #nullable enable
 
-using DrawingPoint = System.Drawing.Point;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
@@ -147,7 +146,6 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private WadToolClass? _tool;
 
     // Interaction state
-    private DrawingPoint _lastMousePosition;
     private bool _drawGizmo;
     private bool _drawLights;
     private WadLight? _selectedLight;
@@ -374,8 +372,6 @@ public class PanelRenderingStaticEditor : RenderingPanel
         }
 
         Invalidate();
-
-        _lastMousePosition = e.Location;
     }
 
     protected override void OnKeyDown(EditorKeyEventArgs e)
@@ -416,8 +412,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            var delta = Delta(e.Location, _lastMousePosition);
-            _lastMousePosition = e.Location;
+            var delta = NavigationDelta(e.Location);
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, Configuration.RenderingItem_NavigationSpeedMouseRotate,
                 Configuration.RenderingItem_NavigationSpeedMouseZoom, Configuration.RenderingItem_NavigationSpeedMouseTranslate);
 

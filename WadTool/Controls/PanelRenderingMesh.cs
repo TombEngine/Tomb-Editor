@@ -5,7 +5,6 @@ using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
 using System.Numerics;
 using System.Windows.Threading;
 using TombLib;
@@ -270,7 +269,6 @@ public class PanelRenderingMesh : RenderingPanel
     // Interaction state
     private bool _actionStarted;
     private bool _highlightFace;
-    private Point _lastMousePosition;
     private int _lastPickedVertex = -1;
     private float _normalLength = 1.0f;
     private readonly WadMeshPicker _facePicker = new();
@@ -584,8 +582,6 @@ public class PanelRenderingMesh : RenderingPanel
     {
         base.OnMouseDown(e);
 
-        _lastMousePosition = e.Location;
-
         if (e.Button == PointerButtons.Left && EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
             var result = PickSphereGizmo(_viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _));
@@ -604,7 +600,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            var delta = WarpMouseCursor(e.Location, _lastMousePosition);
+            var delta = NavigationDelta(e.Location, wrap: true);
             var config = _tool.Configuration;
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
                 config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
@@ -628,8 +624,6 @@ public class PanelRenderingMesh : RenderingPanel
             if (_gizmo.MouseMoved(viewProjection, ray))
                 Invalidate();
         }
-
-        _lastMousePosition = e.Location;
     }
 
     protected override void OnPointerCanceled()

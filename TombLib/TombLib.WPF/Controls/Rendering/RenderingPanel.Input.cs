@@ -1,6 +1,8 @@
 #nullable enable
 
+using DrawingPoint = System.Drawing.Point;
 using System;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -15,6 +17,7 @@ namespace TombLib.WPF.Controls.Rendering;
 public partial class RenderingPanel
 {
     protected PointerButtons PressedButtons { get; private set; }
+    private DrawingPoint _navigationOrigin;
     private bool _manualCapture;
     private bool _mouseInside;
     private bool _eatCharMessages;
@@ -66,8 +69,28 @@ public partial class RenderingPanel
     }
     protected virtual void OnMouseMove(PointerEventArgs e) { }
     protected virtual void OnMouseWheel(PointerEventArgs e) { }
-    protected virtual void OnMouseDown(PointerEventArgs e) => MouseDown?.Invoke(this, e);
-    protected virtual void OnMouseUp(PointerEventArgs e) => MouseUp?.Invoke(this, e);
+
+    protected virtual void OnMouseDown(PointerEventArgs e)
+    {
+        _navigationOrigin = e.Location;
+        MouseDown?.Invoke(this, e);
+    }
+
+    protected virtual void OnMouseUp(PointerEventArgs e)
+    {
+        // Resume navigation from the release point when another button remains down.
+        _navigationOrigin = e.Location;
+        MouseUp?.Invoke(this, e);
+    }
+
+    /// <summary>Returns normalized camera motion since the last navigation move or button transition.</summary>
+    protected Vector2 NavigationDelta(DrawingPoint location, bool wrap = false)
+    {
+        var previous = _navigationOrigin;
+        _navigationOrigin = location;
+        return wrap ? WarpMouseCursor(location, previous) : Delta(location, previous);
+    }
+
     protected virtual void OnMouseDoubleClick(PointerEventArgs e) => MouseDoubleClick?.Invoke(this, e);
     protected virtual void OnKeyDown(EditorKeyEventArgs e) { }
     protected virtual void OnKeyUp(EditorKeyEventArgs e) { }

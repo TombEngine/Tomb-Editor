@@ -10,7 +10,6 @@ using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Rendering;
-using DrawingPoint = System.Drawing.Point;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
@@ -126,9 +125,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private WadMoveable? _display;
     private Matrix4x4[] _displayedTransforms = [];
 
-    // Interaction state
-    private DrawingPoint _lastMousePosition;
-
     // Rendering state
     private WadViewportRenderer? _viewport;
     private GizmoAnimationEditor? _gizmo;
@@ -170,7 +166,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
             throw;
         }
     }
-
 
     private static ArcBallCamera CreateCamera()
     {
@@ -363,8 +358,6 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         }
 
         Invalidate();
-
-        _lastMousePosition = e.Location;
     }
 
     protected override void OnMouseMove(PointerEventArgs e)
@@ -391,8 +384,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
         if (isNavigating)
         {
-            var delta = Delta(e.Location, _lastMousePosition);
-            _lastMousePosition = e.Location;
+            var delta = NavigationDelta(e.Location);
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, Configuration.RenderingItem_NavigationSpeedMouseRotate,
                 Configuration.RenderingItem_NavigationSpeedMouseZoom, Configuration.RenderingItem_NavigationSpeedMouseTranslate);
 

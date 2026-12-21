@@ -17,6 +17,60 @@ public sealed class PanelRenderingAnimationEditorTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void OrbitResumesAtTheReleasePointAfterAMultiButtonDrag()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var moveable = CreateMoveable();
+            var wad = new Wad2();
+            wad.Add(moveable.Id, moveable);
+            var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);
+            editor.CurrentAnim = editor.Animations[0];
+            using var panel = new PanelRenderingAnimationEditor();
+            panel.InitializeRendering(editor, null);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                nint start = (100 << 16) | 100;
+                nint release = start + 80;
+                float initial = panel.Camera.RotationY;
+                SendMessage(panel.Handle, 0x0204, 2, start);
+                SendMessage(panel.Handle, 0x0207, 18, start);
+                SendMessage(panel.Handle, 0x0200, 18, release);
+                SendMessage(panel.Handle, 0x0208, 2, release);
+                Assert.IsTrue(panel.Capture);
+                SendMessage(panel.Handle, 0x0200, 2, release);
+                Assert.AreEqual(initial, panel.Camera.RotationY);
+
+                SendMessage(panel.Handle, 0x0200, 2, release + 12);
+                Assert.AreNotEqual(initial, panel.Camera.RotationY);
+                SendMessage(panel.Handle, 0x0205, 0, release + 12);
+                Assert.IsFalse(panel.Capture);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void RotationRingRequiresASelectedBoneAndPublishesTheUpdatedPoseDuringDrag()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

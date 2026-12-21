@@ -1,6 +1,5 @@
 #nullable enable
 
-using DrawingPoint = System.Drawing.Point;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
@@ -108,7 +107,6 @@ public class PanelRenderingSkeleton : RenderingPanel
     private WadViewportRenderer? _viewport;
 
     // Interaction state
-    private DrawingPoint _lastMousePosition;
     private bool _drawGizmo = true;
     private WadMeshBoneNode? _selectedNode;
     private GizmoSkeletonEditor? _gizmo;
@@ -210,7 +208,6 @@ public class PanelRenderingSkeleton : RenderingPanel
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
-        _lastMousePosition = e.Location;
 
         if (e.Button != PointerButtons.Left || _tool is null || _viewport is null)
             return;
@@ -253,8 +250,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            var delta = Delta(e.Location, _lastMousePosition);
-            _lastMousePosition = e.Location;
+            var delta = NavigationDelta(e.Location);
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, Configuration.RenderingItem_NavigationSpeedMouseRotate,
                 Configuration.RenderingItem_NavigationSpeedMouseZoom, Configuration.RenderingItem_NavigationSpeedMouseTranslate);
 

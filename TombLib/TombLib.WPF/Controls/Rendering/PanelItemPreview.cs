@@ -1,4 +1,3 @@
-using DrawingPoint = System.Drawing.Point;
 using System;
 using System.Diagnostics;
 using System.Numerics;
@@ -29,7 +28,6 @@ public abstract class PanelItemPreview : RenderingPanel
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private TimeSpan _lastTick;
     private float _rotationFactor;
-    private DrawingPoint _lastMousePosition;
 
     /// <summary>Gets or sets the object displayed by this viewport.</summary>
     public IWadObject? CurrentObject
@@ -205,7 +203,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
-        _lastMousePosition = e.Location;
+
         if (CurrentObject is not WadSpriteSequence && e.Button != PointerButtons.Left)
         {
             _animationTimer.Stop();
@@ -227,8 +225,7 @@ public abstract class PanelItemPreview : RenderingPanel
         if (CurrentObject is null || (e.Button != PointerButtons.Right && e.Button != PointerButtons.Middle))
             return;
 
-        var delta = Delta(e.Location, _lastMousePosition);
-        _lastMousePosition = e.Location;
+        var delta = NavigationDelta(e.Location);
         ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys,
             NavigationSpeedMouseRotate, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate);
 
