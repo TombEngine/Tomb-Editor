@@ -16,8 +16,9 @@ namespace TombEditor.Commands.Shell;
 /// (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
-/// The level settings and the editor options are windows of feature slices, and the command groups do not reference the feature slices, so the table that builds the family passes their bodies in.
-/// The keyboard layout dialog reads its services from the service locator: the legacy table that runs the body has no container.
+/// <c>Commands/</c> adds no new reference to a feature slice (AGENTS.md, Feature Slices). The level settings and the editor options are windows of feature slices, so the table that builds the family
+/// passes their bodies in. The keyboard layout dialog is reached through the existing <see cref="KeyboardDialogLauncher"/>; the body reads the services that it passes to the launcher from the
+/// service locator, because the legacy table that runs the body has no container.
 /// </remarks>
 internal static class SettingsLegacyCommands
 {
