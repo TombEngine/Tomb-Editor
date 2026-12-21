@@ -585,6 +585,7 @@ SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
 default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
+Commands/CopyPaste/ClipboardLegacyCommands.cs: Copy
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
 Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves
 Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserViewModel.cs: AddImportedGeometry

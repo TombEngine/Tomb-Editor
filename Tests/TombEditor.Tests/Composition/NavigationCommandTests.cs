@@ -10,13 +10,24 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// <c>view.focus</c>: run by an agent, it selects the room, the area or the object that it names, asks the 3D view to look at it, answers what is selected and where the camera looks, and makes
-/// no undo step.
+/// The Navigation group: the claim of Search and of the widening of a half selection, and <c>view.focus</c>: run by an agent, it selects the room, the area or the object that it names, asks
+/// the 3D view to look at it, answers what is selected and where the camera looks, and makes no undo step.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class NavigationCommandTests
 {
+    [TestMethod]
+    public void TheGroupClaimsSearchAndTheWideningOfAHalfSelection()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null);
+
+            LegacyClaim.Verify<NavigationCommandContributor>(rig, ["Search", "WidenHalfSelection"]);
+        });
+    }
+
     [TestMethod]
     public void AFocusOnAnAreaSelectsTheRoomAndTheSectors_MovesTheCameraThere_AndMakesNoUndoStep()
     {

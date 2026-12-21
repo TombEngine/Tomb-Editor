@@ -1,8 +1,6 @@
 #nullable enable
 
-using Clipboard = System.Windows.Clipboard;
 using Keys = TombLib.Input.EditorKey;
-using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -14,7 +12,6 @@ using TombEditor.Commands.Lights;
 using TombEditor.Commands.Objects;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.ColorEditing;
-using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -328,204 +325,10 @@ namespace TombEditor
 
             LevelFileLegacyCommands.AddTo(table);
 
-            AddCommand("Cut", "Cut", CommandType.Edit, delegate (CommandArgs args)
-            {
-                GetCommand("Copy").Execute.Invoke(args);
-
-                if (args.Editor.Mode == EditorMode.Map2D)
-                {
-                    if (args.Editor.SelectedObject == null)
-                        EditorActions.DeleteRooms(args.Editor.SelectedRooms);
-                }
-                else
-                {
-                    if (args.Editor.SelectedObject == null && args.Editor.SelectedSectors.Valid)
-                    {
-                        Room room = args.Editor.SelectedRoom;
-                        SectorRegion region = args.Editor.SelectedSectors.Region;
-
-                        args.Editor.UndoManager.PushGeometryChanged(room);
-                        SurfaceHeightEdits.Flatten(room, region, null, false, true);
-                        SectorShapeEdits.SetSurface(room, region, false);
-                        SectorShapeEdits.SetSurface(room, region, true);
-                        SurfaceHeightEdits.Flatten(room, region, null, true, true);
-                        EditorActions.SmartBuildGeometry(room, region.Bounds);
-                    }
-                    else if (args.Editor.SelectedObject != null && args.Editor.SelectedObject is ICopyable)
-                        EditorActions.DeleteObject(args.Editor.SelectedObject);
-                }
-            });
-
-            AddCommand("Copy", "Copy", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (args.Editor.Mode != EditorMode.Map2D)
-                {
-                    if (args.Editor.SelectedObject != null)
-                        EditorActions.TryCopyObject(args.Editor.SelectedObject, args.Window);
-                    else if (args.Editor.SelectedSectors.Valid)
-                        EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
-                }
-                else
-                    Clipboard.SetDataObject(new RoomClipboardData(args.Editor), true);
-            });
-
-            AddCommand("Paste", "Paste", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (args.Editor.Mode != EditorMode.Map2D)
-                {
-                    if (Clipboard.ContainsData(typeof(ObjectClipboardData).FullName))
-                    {
-                        var data = Clipboard.GetDataObject().GetData(typeof(ObjectClipboardData)) as ObjectClipboardData;
-                        if (data == null)
-                            args.Editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
-                        else
-                        {
-                            var obj = data.MergeGetSingleObject(args.Editor);
-                            if (obj is TriggerInstance)
-                            {
-                                if (args.Editor.SelectedSectors == SectorSelection.None)
-                                    args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
-                                else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
-                                    EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
-                            }
-                            else if (obj is ISpatial)
-                                args.Editor.Action = new EditorActionPlace(false, (level, room) => data.MergeGetSingleObject(args.Editor));
-                            else
-                            {
-                                args.Editor.SendMessage("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
-                                Clipboard.Clear();
-                            }
-                        }
-                    }
-                    else if (args.Editor.SelectedSectors.Valid && Clipboard.ContainsData(typeof(SectorsClipboardData).FullName))
-                    {
-                        var data = Clipboard.GetDataObject().GetData(typeof(SectorsClipboardData)) as SectorsClipboardData;
-                        if (data == null)
-                            args.Editor.SendMessage("Clipboard contains no sector data.", PopupType.Error);
-                        else
-                            EditorActions.TryPasteSectors(data, args.Window);
-                    }
-                }
-                else
-                {
-                    var roomClipboardData = Clipboard.GetDataObject().GetData(typeof(RoomClipboardData)) as RoomClipboardData;
-                    if (roomClipboardData == null)
-                        args.Editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
-                    else
-                        roomClipboardData.MergeInto(args.Editor, new VectorInt2());
-                }
-            });
-
-            AddCommand("Delete", "Delete", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
-                {
-                    EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
-                    return;
-                }
-
-                if (args.Editor.Mode == EditorMode.Map2D)
-                    EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
-            });
-
-            AddCommand("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, delegate (CommandArgs args)
-            {
-                var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
-
-                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
-                                       "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-                {
-                    foreach (var room in args.Editor.Level.ExistingRooms)
-                    {
-                        var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
-
-                        if (objects.Count > 0)
-                            for (int i = objects.Count - 1; i >= 0; i--)
-                            {
-                                var obj = objects[i];
-                                EditorActions.DeleteObjectWithoutUpdate(obj);
-                                objects.RemoveAt(i);
-                            }
-                    }
-                }
-            });
-
-            AddCommand("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, delegate (CommandArgs args)
-            {
-                // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
-                if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
-                                       "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-                {
-
-                    foreach (var room in args.Editor.SelectedRooms)
-                    {
-                        var objects = room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance)).ToList();
-                        if (objects.Count > 0)
-                            for (int i = objects.Count - 1; i >= 0; i--)
-                            {
-                                var obj = objects[i];
-                                EditorActions.DeleteObjectWithoutUpdate(obj);
-                                objects.RemoveAt(i);
-                            }
-                    }
-                }
-            });
-
-            AddCommand("DeleteAllTriggers", "Delete triggers in selected rooms", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
-                                       "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-                {
-                    foreach (var room in args.Editor.SelectedRooms)
-                    {
-                        var triggers = room.Triggers.ToList();
-                        if (triggers.Count > 0)
-                            for (int i = triggers.Count - 1; i >= 0; i--)
-                            {
-                                var obj = triggers[i];
-                                EditorActions.DeleteObjectWithoutUpdate(obj);
-                                triggers.RemoveAt(i);
-                            }
-                    }
-                }
-            });
-
-            AddCommand("SelectAll", "Select all", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (args.Editor.Mode == EditorMode.Map2D)
-                    args.Editor.SelectRooms(args.Editor.Level.ExistingRooms, true);
-                else
-                    args.Editor.SelectedSectors = new SectorSelection { Region = args.Editor.SelectedRoom.LocalArea };
-            });
-
-            AddCommand("WidenHalfSelection", "Widen half selection to whole sectors", CommandType.Edit, delegate (CommandArgs args)
-            {
-                SectorSelection selection = args.Editor.SelectedSectors;
-
-                // Every selected half becomes its whole sector; the shape and the arrow stay.
-                if (selection.Valid && selection.Region.HasHalves)
-                    args.Editor.SelectedSectors = new SectorSelection { Region = selection.Region.Widened(), Arrow = selection.Arrow };
-            });
-
-            AddCommand("Search", "Search...", CommandType.Edit, delegate (CommandArgs args)
-            {
-                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow);
-            });
-
-            AddCommand("EditVolumeEventSets", "Edit volume event sets...", CommandType.Edit, delegate (CommandArgs args)
-            {
-                EditorActions.EditEventSets(args.Window, false);
-            });
-
-            AddCommand("EditGlobalEventSets", "Edit global event sets...", CommandType.Edit, delegate (CommandArgs args)
-            {
-                EditorActions.EditEventSets(args.Window, true);
-            });
-
-            AddCommand("SearchAndReplaceObjects", "Search and replace objects...", CommandType.Edit, delegate (CommandArgs args)
-            {
-                EditorActions.ReplaceObject(args.Window);
-            });
+            // The Edit family declares its entries itself; the search opens a window of a feature slice and gets its body from here.
+            EditLegacyCommands.AddTo(
+                table,
+                search: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor), System.Windows.Application.Current.MainWindow));
 
             AddCommand("ShowFlybyTimeline", "Flyby timeline", CommandType.Windows, delegate (CommandArgs args)
             {
@@ -1048,25 +851,6 @@ namespace TombEditor
             AddCommand(CommandPaletteCommand.Name, "Command palette...", CommandType.General, delegate (CommandArgs args)
             {
                 args.Editor.RequestCommandPalette();
-            });
-
-            AddCommand("DeleteAllLights", "Delete lights in selected rooms", CommandType.Edit, delegate (CommandArgs args)
-            {
-                if (UserDialogs.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
-                                   "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
-                    return;
-
-                foreach (var room in args.Editor.SelectedRooms)
-                {
-                    var objects = room.Objects.Where(ob => ob is LightInstance).ToList();
-                    if (objects.Count > 0)
-                        for (int i = objects.Count - 1; i >= 0; i--)
-                        {
-                            var obj = objects[i];
-                            EditorActions.DeleteObjectWithoutUpdate(obj);
-                            objects.RemoveAt(i);
-                        }
-                }
             });
 
             AddCommand("IncreaseStepHeight", "Increase step height", CommandType.General, delegate (CommandArgs args)

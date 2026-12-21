@@ -18,7 +18,8 @@ public class LegacyCommandFamilyTests
         [
             [CommandType.Objects, "Commands/Objects/ObjectLegacyCommands.cs"],
             [CommandType.Lighting, "Commands/Lights/LightLegacyCommands.cs"],
-            [CommandType.File, "Commands/LevelFiles/LevelFileLegacyCommands.cs"]
+            [CommandType.File, "Commands/LevelFiles/LevelFileLegacyCommands.cs"],
+            [CommandType.Edit, "Commands/Objects/EditLegacyCommands.cs"]
         ];
 
     [TestMethod]

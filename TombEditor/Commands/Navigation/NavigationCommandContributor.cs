@@ -11,7 +11,9 @@ namespace TombEditor.Commands.Navigation;
 
 /// <summary>
 /// The Navigation command group: <c>view.focus</c>, which moves the selection and the view of the user to what an agent works on, so the user can follow it (<see cref="INavigationServices"/>),
-/// and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). The group claims no legacy command.
+/// and <c>view.look</c>, a Query that answers a picture of the level drawn offscreen with a camera of its own (<see cref="ILookServices"/>). Under their legacy ids (Interactive wrappers) the
+/// group declares two commands of the Edit menu that find things for the user: Search, which opens the search window, and the widening of a half selection to whole sectors
+/// (<see cref="NavigationLegacyCommands"/>).
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -26,7 +28,7 @@ public sealed class NavigationCommandContributor(
     ILookServices look,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.None.Including("Search", "WidenHalfSelection"), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "navigation";

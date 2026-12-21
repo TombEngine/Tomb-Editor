@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,6 +11,7 @@ using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF;
 using TombLib.WPF.Input;
 using Clipboard = System.Windows.Clipboard;
 using Keys = TombLib.Input.EditorKey;
@@ -321,5 +323,117 @@ internal static class ObjectLegacyCommands
         sb.AppendLine("Total Statics :\t\t\t" + totalStaticsCount);
         Clipboard.SetText(sb.ToString());
         args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
+    }
+
+    /// <summary>Deletes the selected object, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void Delete(CommandArgs args)
+    {
+        if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
+        {
+            EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
+            return;
+        }
+
+        if (args.Editor.Mode == EditorMode.Map2D)
+            EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
+    }
+
+    /// <summary>Deletes, after a question, the objects of the level whose wad object or model is missing.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void DeleteMissing(CommandArgs args)
+    {
+        var missing = args.Editor.Level.ExistingRooms.SelectMany(room => EditorActions.FindMissingObjects(args.Editor.Level, room));
+
+        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
+                               "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        {
+            foreach (var room in args.Editor.Level.ExistingRooms)
+            {
+                var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
+
+                if (objects.Count > 0)
+                    for (int i = objects.Count - 1; i >= 0; i--)
+                    {
+                        var obj = objects[i];
+                        EditorActions.DeleteObjectWithoutUpdate(obj);
+                        objects.RemoveAt(i);
+                    }
+            }
+        }
+    }
+
+    /// <summary>Deletes, after a question, the positioned objects but the lights of the selected rooms.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void DeleteAllObjects(CommandArgs args)
+    {
+        // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
+        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
+                               "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        {
+            foreach (var room in args.Editor.SelectedRooms)
+            {
+                var objects = room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance)).ToList();
+                if (objects.Count > 0)
+                    for (int i = objects.Count - 1; i >= 0; i--)
+                    {
+                        var obj = objects[i];
+                        EditorActions.DeleteObjectWithoutUpdate(obj);
+                        objects.RemoveAt(i);
+                    }
+            }
+        }
+    }
+
+    /// <summary>Deletes, after a question, the triggers of the selected rooms.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void DeleteAllTriggers(CommandArgs args)
+    {
+        if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms? This action can't be undone.",
+                               "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        {
+            foreach (var room in args.Editor.SelectedRooms)
+            {
+                var triggers = room.Triggers.ToList();
+                if (triggers.Count > 0)
+                    for (int i = triggers.Count - 1; i >= 0; i--)
+                    {
+                        var obj = triggers[i];
+                        EditorActions.DeleteObjectWithoutUpdate(obj);
+                        triggers.RemoveAt(i);
+                    }
+            }
+        }
+    }
+
+    /// <summary>Selects every room in the 2D map, or every sector of the selected room in the other modes.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void SelectAll(CommandArgs args)
+    {
+        if (args.Editor.Mode == EditorMode.Map2D)
+            args.Editor.SelectRooms(args.Editor.Level.ExistingRooms, true);
+        else
+            args.Editor.SelectedSectors = new SectorSelection { Region = args.Editor.SelectedRoom.LocalArea };
+    }
+
+    /// <summary>Deletes, after a question, the lights of the selected rooms.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void DeleteAllLights(CommandArgs args)
+    {
+        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in level? This action can't be undone.",
+                           "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
+            return;
+
+        foreach (var room in args.Editor.SelectedRooms)
+        {
+            var objects = room.Objects.Where(ob => ob is LightInstance).ToList();
+            if (objects.Count > 0)
+                for (int i = objects.Count - 1; i >= 0; i--)
+                {
+                    var obj = objects[i];
+                    EditorActions.DeleteObjectWithoutUpdate(obj);
+                    objects.RemoveAt(i);
+                }
+        }
     }
 }

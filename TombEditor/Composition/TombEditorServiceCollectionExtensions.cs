@@ -10,6 +10,7 @@ using TombEditor.Commands.AgentSession;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Building;
 using TombEditor.Commands.Cameras;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.EnemyPathfinding;
 using TombEditor.Commands.FlipMaps;
 using TombEditor.Commands.ImportedGeometries;
@@ -131,6 +132,9 @@ public static class TombEditorServiceCollectionExtensions
         // Objects.
         services.AddSingleton<IObjectServices, ObjectServices>();
         services.AddCommandGroup<ObjectsCommandContributor>();
+
+        // Clipboard: Cut, Copy and Paste of the Edit menu, over the clipboard of the system.
+        services.AddCommandGroup<ClipboardCommandContributor>();
 
         // Level info: the queries that read the level as a whole and its lists of portals, triggers, lights, volumes, event sets and textures.
         services.AddSingleton<ILevelInfoServices, LevelInfoServices>();

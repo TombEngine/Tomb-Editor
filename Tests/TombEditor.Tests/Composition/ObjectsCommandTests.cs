@@ -60,17 +60,18 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLevelSetupGroup()
+    public void TheGroupClaimsTheObjectsCommandsAndTheObjectCommandsOfTheEditMenu_AndLeavesTheAssetCommandsToTheLevelSetupGroup()
     {
         StaUiThread.Run(() =>
         {
             using var editor = UndoTestSupport.CreateEditor();
             using var rig = GroupHostRig.Create(editor);
 
+            string[] editCommands = ["Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects"];
             string[] expected =
             [
                 .. CommandHandler.Commands
-                    .Where(static command => command.Type == CommandType.Objects || command.Name is "Delete" or "SelectAll")
+                    .Where(command => command.Type == CommandType.Objects || editCommands.Contains(command.Name))
                     .Select(static command => command.Name)
                     .Except(LevelSetupCommandContributor.LegacyCommandIds)
             ];

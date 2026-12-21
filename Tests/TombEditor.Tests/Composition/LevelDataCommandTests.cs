@@ -69,7 +69,7 @@ public class LevelDataCommandTests
     private static readonly Lazy<string> s_files = new(WriteFiles);
 
     [TestMethod]
-    public void TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupGroupClaimsLegacyCommands()
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupAndVolumesGroupsClaimLegacyCommands()
     {
         StaUiThread.Run(() =>
         {
@@ -78,10 +78,13 @@ public class LevelDataCommandTests
             GroupCommandRow.Verify(rig.Host, s_rows);
 
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>().Where(static group =>
-                group is TriggersCommandContributor or VolumesCommandContributor or FlipMapsCommandContributor or CamerasCommandContributor or ImportedGeometryCommandContributor)];
+                group is TriggersCommandContributor or FlipMapsCommandContributor or CamerasCommandContributor or ImportedGeometryCommandContributor)];
 
-            Assert.AreEqual(5, groups.Length);
+            Assert.AreEqual(4, groups.Length);
             Assert.IsTrue(groups.All(static group => group.ClaimedIds.Count == 0));
+
+            // The Volumes group claims the two event set editors of the Edit menu.
+            LegacyClaim.Verify<VolumesCommandContributor>(rig, ["EditVolumeEventSets", "EditGlobalEventSets"]);
         });
     }
 
