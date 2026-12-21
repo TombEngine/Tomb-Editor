@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
+using System.Text;
 using Silk.NET.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using VkFormat  = Silk.NET.Vulkan.Format;
@@ -154,16 +154,36 @@ public unsafe sealed partial class VkDevice
 
     private Pipeline CompilePipeline(PipelineDesc desc, RenderPass renderPass, int samples)
     {
-        // ---- Shader stages -- load SPIR-V into shader modules ----
-        var vertexShaderSpirv = desc.VertexShader.SpirvBytes;
-        var pixelShaderSpirv = desc.FragmentShader.SpirvBytes;
-        var vertexShaderModule = CreateShaderModule(vertexShaderSpirv);
-        var pixelShaderModule = CreateShaderModule(pixelShaderSpirv);
+        var vertexShaderModule = CreateShaderModule(desc.VertexShader.SpirvBytes);
+        ShaderModule pixelShaderModule = default;
 
-        // DXC preserves the HLSL entry point names in SPIR-V.
+        try
+        {
+            pixelShaderModule = CreateShaderModule(desc.FragmentShader.SpirvBytes);
 
-        byte* vertexEntryPoint = (byte*)Marshal.StringToHGlobalAnsi(desc.VertexShader.EntryPoint   ?? "vs_main");
-        byte* pixelEntryPoint  = (byte*)Marshal.StringToHGlobalAnsi(desc.FragmentShader.EntryPoint ?? "ps_main");
+            // DXC preserves the HLSL entry point names in SPIR-V.
+            fixed (byte* vertexEntryPoint = EntryPoint(desc.VertexShader.EntryPoint ?? "vs_main"))
+            fixed (byte* pixelEntryPoint = EntryPoint(desc.FragmentShader.EntryPoint ?? "ps_main"))
+            {
+                return CreateGraphicsPipeline(desc, renderPass, samples, vertexShaderModule, pixelShaderModule, vertexEntryPoint, pixelEntryPoint);
+            }
+        }
+        finally
+        {
+            Api.DestroyShaderModule(Device, pixelShaderModule, null);
+            Api.DestroyShaderModule(Device, vertexShaderModule, null);
+        }
+    }
+
+    private static ReadOnlySpan<byte> EntryPoint(string name) => name switch
+    {
+        "vs_main" => "vs_main\0"u8,
+        "ps_main" => "ps_main\0"u8,
+        _ => Encoding.UTF8.GetBytes(name + '\0')
+    };
+    private Pipeline CreateGraphicsPipeline(PipelineDesc desc, RenderPass renderPass, int samples,
+        ShaderModule vertexShaderModule, ShaderModule pixelShaderModule, byte* vertexEntryPoint, byte* pixelEntryPoint)
+    {
         var shaderStages = stackalloc PipelineShaderStageCreateInfo[2]
         {
             new()
@@ -348,11 +368,6 @@ public unsafe sealed partial class VkDevice
                     "location not declared in the shader, push-constant size > device max, " +
                     "or render-pass attachment count mismatch.");
 
-            Api.DestroyShaderModule(Device, vertexShaderModule, null);
-            Api.DestroyShaderModule(Device, pixelShaderModule, null);
-            Marshal.FreeHGlobal((IntPtr)vertexEntryPoint);
-            Marshal.FreeHGlobal((IntPtr)pixelEntryPoint);
-
             return pipeline;
         }
     }
@@ -367,7 +382,7 @@ public unsafe sealed partial class VkDevice
                 CodeSize = (nuint)spirv.Length,
                 PCode    = (uint*)pSpirv,
             };
-            Api.CreateShaderModule(Device, in createInfo, null, out var module);
+            CheckResult(Api.CreateShaderModule(Device, in createInfo, null, out var module), "vkCreateShaderModule");
             return module;
         }
     }
