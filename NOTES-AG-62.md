@@ -5,7 +5,7 @@ no new warnings in the touched files.
 
 ## What was built
 
-### `agent.summary` (Tomb Editor)
+### `edit.session-summary` (Tomb Editor)
 
 A Query that lists the undo steps that agents made in this session, oldest first, for the user to review:
 
@@ -19,7 +19,7 @@ A Query that lists the undo steps that agents made in this session, oldest first
   the answer counts the applied and undone steps of the whole session, the steps the journal dropped (it keeps the
   newest 1000), whether the session is open, and a fingerprint of its values.
 
-It is on `TombEditorAgentRules.CommandIds` (History and view, after `agent.undo`), so it is recommended in Auto. Texts
+It is on `TombEditorAgentRules.CommandIds` (History and view, after `edit.undo-own`), so it is recommended in Auto. Texts
 in `TombEditor.json` (`Commands.AgentSession`); one sentence in the agent instructions names it.
 
 ### How the steps are followed
@@ -63,13 +63,13 @@ Run on Linux:
 
 Need Windows (they build the editor and fail on Linux for want of `WindowsBase`, like the rest of `TombEditor.Tests`):
 - `Tests/TombEditor.Tests/Composition/AgentSessionQueryTests.cs` (new): the English text and kind; steps of agents in
-  order with command, rooms and kinds, user steps left out, no undo step of its own; undo by `agent.undo` and redo by
+  order with command, rooms and kinds, user steps left out, no undo step of its own; undo by `edit.undo-own` and redo by
   the user followed with who played them, an undone step whose redo list a user step ended; filters, pages and refusals.
 - `Tests/TombEditor.Tests/Undo/UndoStepChangesTests.cs` (new): objects created or deleted by the direction of their
   instance, a batch read instance by instance, the rooms of a move in slot order with a room outside the level last.
-- `TombEditorAgentRulesTests`: `agent.summary` is counted as a Query and as a history command (left out of the strict
+- `TombEditorAgentRulesTests`: `edit.session-summary` is counted as a Query and as a history command (left out of the strict
   runs, which need a run table entry; it has tests of its own).
-- `Composition/Goldens/AgentCommands.txt`: the block of `agent.summary` was inserted after `agent.undo` with a scratch
+- `Composition/Goldens/AgentCommands.txt`: the block of `edit.session-summary` was inserted after `edit.undo-own` with a scratch
   tool that calls `CommandDescriptor.Create` with the real argument and answer types from the built `TombEditor.dll`
   (the same tool reproduces the `seams.list` block of the golden byte for byte). `TE_UPDATE_GOLDENS=1` could not run here.
 - `LegacyUndoBridgeTests`, `AgentUndoTests`, `UndoBridgeHostTests`: unchanged, but the bridge now raises an event from
