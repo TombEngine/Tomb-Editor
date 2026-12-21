@@ -71,7 +71,9 @@ the behaviour (its description says so).
 The fixture hall has a diagonal step at (3, 2) inside the characterization selection (2, 2)-(5, 4), whose level half
 meets the floor of (4, 2). With the option on by default, five command goldens change: `RaiseQA1Click`,
 `RaiseQA4Click` (the step now rises whole instead of tearing from (4, 2)), `LowerQA1Click`, `LowerQA4Click` (the level
-half now follows (4, 2) down; before, the sector did not move) and `Redo.after-undo` (it redoes `RaiseQA1Click`). The
+half now follows (4, 2) down; before, the sector did not move), `Redo.after-undo` (it redoes `RaiseQA1Click`) and
+`Undo.after-edit` (its "-" side is the level after `RaiseQA1Click`, so its geometry line and the line of (3, 2) now
+match the "+" side of `RaiseQA1Click`; it was missed at first and fixed after the review). The
 goldens need WPF, so they were not regenerated with `TE_UPDATE_GOLDENS=1`: the level-difference sections were produced
 on Linux by a throwaway test that ran the same edit as `EditSectorGeometry` on the fixture (plan, per-sector raise, the
 wall-portal twin, `SmartBuildGeometry`) and diffed `LevelTextDump`s. The same throwaway run with the plan off reproduced
@@ -133,7 +135,7 @@ Full solution build: 0 errors; no new warnings in the touched files.
 ## Not verified / check on Windows
 
 - `TombEditor.Tests`: `CommandEffectsTests.TheCommandDoesWhatTheGoldenSays` for `RaiseQA1Click`, `RaiseQA4Click`,
-  `LowerQA1Click`, `LowerQA4Click` and `Redo.after-undo` (hand-produced goldens, see Goldens), the
+  `LowerQA1Click`, `LowerQA4Click`, `Redo.after-undo` and `Undo.after-edit` (hand-produced goldens, see Goldens), the
   `CommandEffectsThroughTheHostTests` smoke case `RaiseQA1Click`, `UndoRoundTripTests` (`RaiseQA1Click`),
   `SectorGroupTests` (the legacy/core pairs `RaiseQA1Click` and `LowerWS4Click` and the new option test). If a golden
   differs only in its geometry hash, regenerate it with `TE_UPDATE_GOLDENS=1` and check that the sector lines match the
@@ -143,6 +145,16 @@ Full solution build: 0 errors; no new warnings in the touched files.
   W/S, and drag the floor with the Drag tool: the step halves and the open half of the wall follow the area, the main
   halves facing the room floor stay, nothing tears; one Ctrl+Z undoes each key press. Turn the option off: the old
   per-sector behaviour. Y/H, edge and corner arrows, Alt smoothing and a one-sector selection behave as before.
+
+## Review fixes
+
+- `Undo.after-edit` golden updated (blocking finding): no other golden still carried the old `RaiseQA1Click` state
+  (the old geometry hash `3d8d1cde760716c0` no longer appears anywhere under `Tests`).
+- `ConnectedHalvesPlan.StepHalfPassesMainHalf` no longer allocates an array per call; it checks the two diagonal
+  corners through a small helper.
+- Not changed, left for the owner (review nits): `geometry.raise` still follows the user option with no argument to
+  override it and no report of the halves the plan moved (see Agents and "Left out"); the "main half only" case keeps
+  today's refusal, so a neighbour's half can follow while a refused main half stays (see "Main half only").
 
 ## Left out
 

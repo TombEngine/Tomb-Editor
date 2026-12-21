@@ -204,16 +204,16 @@ public sealed class ConnectedHalvesPlan
 
         (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
 
-        foreach (SectorEdge corner in new[] { atLowXEnd, atHighXEnd })
-        {
-            int step = surface.GetHeight(corner, SurfaceHalf.Step) + increment;
-            int main = surface.GetHeight(corner, SurfaceHalf.Main);
+        return StepPassesMainAt(surface, atLowXEnd, isFloor, increment)
+            || StepPassesMainAt(surface, atHighXEnd, isFloor, increment);
+    }
 
-            if (isFloor ? step > main : step < main)
-                return true;
-        }
+    private static bool StepPassesMainAt(SectorSurface surface, SectorEdge corner, bool isFloor, int increment)
+    {
+        int step = surface.GetHeight(corner, SurfaceHalf.Step) + increment;
+        int main = surface.GetHeight(corner, SurfaceHalf.Main);
 
-        return false;
+        return isFloor ? step > main : step < main;
     }
 
     // The apex and, while the step half is detached, its own heights at the diagonal corners.
