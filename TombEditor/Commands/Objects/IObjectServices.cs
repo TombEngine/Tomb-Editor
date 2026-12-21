@@ -104,11 +104,11 @@ public interface IObjectServices
     /// <param name="instance">The object, which is not part of a room yet.</param>
     void Place(Room room, VectorInt2 sector, ObjectInstance instance);
 
-    /// <summary>Adds ghost blocks to the sectors of an area that have none and are no wall.</summary>
+    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no wall.</summary>
     /// <param name="room">The room.</param>
-    /// <param name="area">The area, in the sectors of the room.</param>
+    /// <param name="region">The sectors, in the coordinates of the room.</param>
     /// <returns>The number of ghost blocks that were added.</returns>
-    int AddGhostBlocks(Room room, RectangleInt2 area);
+    int AddGhostBlocks(Room room, SectorRegion region);
 
     /// <summary>Puts the Lara object in a sector: it moves the one of the level, or adds one.</summary>
     /// <param name="room">The room.</param>

@@ -121,12 +121,14 @@ internal sealed class RoomCommandWrappers
             return;
 
         Room room = _editor.SelectedRoom;
-        RectangleInt2 area = _editor.SelectedSectors.Area.Intersect(room.LocalArea);
+        SectorRegion selected = _editor.SelectedSectors.Region;
 
         CommandRefusedException.ReportOn(
             _editor,
             () =>
             {
+                RectangleInt2 area = RectangularRegion.Require(selected, "Splitting a room").Intersect(room.LocalArea);
+
                 // A selection that does not touch the room leaves nothing to split, as it always did.
                 if (area.X0 > area.X1 || area.Y0 > area.Y1)
                     throw new CommandRefusedException("Selected area is not suitable for splitting.", PopupType.Error);
@@ -155,12 +157,14 @@ internal sealed class RoomCommandWrappers
 
                 if (!selection.Empty)
                 {
+                    RectangularRegion.Require(selection.Region, "Creating an adjoining room");
+
                     // The old command moved a selection that sticks out of the room into the room (the selection of an older room size) the way the room does for this side,
                     // and the core takes a rectangle inside the room.
                     SectorSelection clamped = selection.ClampToRoom(room, PortalInstance.GetDirection(RoomServices.ToPortalDirection(side)))
                         ?? throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
-                    area = SectorRect.From(clamped.Area);
+                    area = SectorRect.From(clamped.Bounds);
                 }
 
                 _services.CreateAdjoining(new CreateAdjoiningRoomArguments(_services.GetSlot(room), side, area));

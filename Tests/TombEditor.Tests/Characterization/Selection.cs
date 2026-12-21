@@ -85,7 +85,7 @@ public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, Rectang
         editor.SelectedRooms = rooms;
 
         if (Sectors is { } area)
-            editor.SelectedSectors = new SectorSelection { Area = area, Arrow = ArrowType.EntireFace };
+            editor.SelectedSectors = new SectorSelection { Region = area, Arrow = ArrowType.EntireFace };
 
         if (selected is not null)
             editor.SelectedObject = selected;

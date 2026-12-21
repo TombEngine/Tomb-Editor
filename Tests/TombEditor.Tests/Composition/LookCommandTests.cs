@@ -86,7 +86,7 @@ public class LookCommandTests
             Room room = editor.Level.Rooms[0] ?? throw new InvalidOperationException("The level has a room.");
             var cameraEvents = 0;
 
-            editor.SelectedSectors = new SectorSelection { Area = new RectangleInt2(1, 1, 1, 1) };
+            editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 1, 1) };
             editor.EditorEventRaised += eventObject =>
             {
                 if (eventObject is IEditorCameraEvent)

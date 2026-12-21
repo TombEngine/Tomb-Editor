@@ -55,7 +55,7 @@ public sealed class NavigationServices(EditorAccessor editor, IObjectServices ob
 
         RectangleInt2 area = rectangle.ToArea(slot, room);
 
-        current.SelectedSectors = new SectorSelection { Area = area };
+        current.SelectedSectors = new SectorSelection { Region = area };
 
         return Show(current, room, ViewFocus.OfArea(room, area), SectorRect.From(area), null);
     }

@@ -463,7 +463,7 @@ public class TombEditorAgentRulesTests
     private sealed record SelectionState(Room? Room, IReadOnlyList<Room> Rooms, string Sectors, ObjectInstance? Object, object? Action)
     {
         public static SelectionState Of(Editor editor)
-            => new(editor.SelectedRoom, [.. editor.SelectedRooms], editor.SelectedSectors.Valid ? editor.SelectedSectors.Area.ToString() : "none", editor.SelectedObject, editor.Action);
+            => new(editor.SelectedRoom, [.. editor.SelectedRooms], editor.SelectedSectors.Valid ? editor.SelectedSectors.Bounds.ToString() : "none", editor.SelectedObject, editor.Action);
 
         public bool Equals(SelectionState? other)
             => other is not null

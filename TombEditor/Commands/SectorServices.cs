@@ -92,120 +92,124 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Amount == 0)
             throw new CommandInvalidArgumentsException("The amount must not be zero: a change of nothing would still be recorded as a step.");
 
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.EditSectorGeometry(room, area, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
+        if (arguments.Smooth)
+            RectangularRegion.Require(region, "Smoothing the edges into the sectors around");
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
+
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Randomize(RandomizeArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
         int stepHeight = GetStepHeight(arguments.StepHeight);
 
         if (arguments.Sharp)
-            EditorActions.SharpRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
+            EditorActions.SharpRandom(room, region, strength, ToPart(arguments.Surface), random, stepHeight);
         else
-            EditorActions.SmoothRandom(room, area, strength, ToPart(arguments.Surface), random, stepHeight);
+            EditorActions.SmoothRandom(room, region, strength, ToPart(arguments.Surface), random, stepHeight);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Realign(SurfaceStepArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.RealignToStepHeight(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        EditorActions.RealignToStepHeight(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult ConvertToQuads(SurfaceStepArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.ConvertAreaToQuads(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        EditorActions.ConvertAreaToQuads(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Smooth(SurfaceStepArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.SmoothArea(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        EditorActions.SmoothArea(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Average(SurfaceStepArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.AverageSectors(room, area, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        EditorActions.AverageSectors(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult FlipSplit(FlipSplitArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         if (ToPart(arguments.Surface) == SectorVerticalPart.QA)
-            EditorActions.FlipFloorSplit(room, area);
+            EditorActions.FlipFloorSplit(room, region);
         else
-            EditorActions.FlipCeilingSplit(room, area);
+            EditorActions.FlipCeilingSplit(room, region);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult GridWalls(GridWallsArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         if (arguments.Squares)
-            EditorActions.GridWallsSquares(room, area, arguments.FiveDivisions);
+            EditorActions.GridWallsSquares(room, region, arguments.FiveDivisions);
         else
-            EditorActions.GridWalls(room, area, arguments.FiveDivisions);
+            EditorActions.GridWalls(room, region, arguments.FiveDivisions);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Flatten(FlattenArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.FlattenRoomArea(room, area, null, ToPart(arguments.Surface) == SectorVerticalPart.WS, false, true);
+        EditorActions.FlattenRoomArea(room, region, null, ToPart(arguments.Surface) == SectorVerticalPart.WS, false, true);
 
-        return Result(arguments.Room, area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult Reset(ResetGeometryArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.FlattenRoomArea(room, area, null, false, true, false);
-        EditorActions.FlattenRoomArea(room, area, null, true, true, true, true);
+        EditorActions.FlattenRoomArea(room, region, null, false, true, false);
+        EditorActions.FlattenRoomArea(room, region, null, true, true, true, true);
 
-        return Result(arguments.Room, area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult AddPortal(AddPortalArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
 
         if (room.CornerSelected(area))
             throw new CommandRefusedException(EditorActions.PortalCornerMessage, PopupType.Error);
@@ -239,33 +243,33 @@ public sealed class SectorServices : ISectorServices
     /// <inheritdoc />
     public SectorEditResult SetKind(SetSectorKindArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         switch (arguments.Kind)
         {
             case SectorKind.Floor:
-                EditorActions.SetFloor(room, area);
+                EditorActions.SetFloor(room, region);
                 break;
 
             case SectorKind.Ceiling:
-                EditorActions.SetCeiling(room, area);
+                EditorActions.SetCeiling(room, region);
                 break;
 
             case SectorKind.Wall:
-                EditorActions.SetWall(room, area);
+                EditorActions.SetWall(room, region);
                 break;
 
             default:
                 throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.");
         }
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult SetFlag(SetSectorFlagArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
         TRVersion.Game version = Level.Settings.GameVersion;
 
         if (arguments.Flag is SectorFlag.DeathLava or SectorFlag.DeathElectricity)
@@ -276,45 +280,45 @@ public sealed class SectorServices : ISectorServices
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
 
-        EditorActions.ToggleSectorFlag(room, area, flag);
+        EditorActions.ToggleSectorFlag(room, region, flag);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult SetDiagonal(SetDiagonalArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
         switch (arguments.Target)
         {
             case DiagonalTarget.FloorStep:
-                EditorActions.SetDiagonalFloorSplit(room, area);
+                EditorActions.SetDiagonalFloorSplit(room, region);
                 break;
 
             case DiagonalTarget.CeilingStep:
-                EditorActions.SetDiagonalCeilingSplit(room, area);
+                EditorActions.SetDiagonalCeilingSplit(room, region);
                 break;
 
             case DiagonalTarget.Wall:
-                EditorActions.SetDiagonalWall(room, area);
+                EditorActions.SetDiagonalWall(room, region);
                 break;
 
             default:
                 throw new CommandInvalidArgumentsException($"The diagonal target {arguments.Target} is not known.");
         }
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     /// <inheritdoc />
     public SectorEditResult ToggleForceFloorSolid(SectorAreaArguments arguments)
     {
-        (Room room, RectangleInt2 area) = Resolve(arguments.Room, arguments.Area);
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.ToggleForceFloorSolid(room, area);
+        EditorActions.ToggleForceFloorSolid(room, region);
 
-        return new SectorEditResult(arguments.Room, arguments.Area);
+        return Result(arguments.Room, region, arguments.Cells);
     }
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
@@ -398,8 +402,9 @@ public sealed class SectorServices : ISectorServices
         };
     }
 
-    private static SectorEditResult Result(int room, RectangleInt2 area)
-        => new(room, SectorRect.From(area));
+    // The cells are answered as they were given, so the answer is no longer than the arguments; a shape split into rectangles can need many more of them.
+    private static SectorEditResult Result(int room, SectorRegion region, IReadOnlyList<SectorRect>? cells)
+        => new(room, SectorRect.From(region.Bounds), region.IsWholeRectangle ? null : cells);
 
     private static int GetStepHeight(int? requested)
     {
@@ -409,11 +414,19 @@ public sealed class SectorServices : ISectorServices
         return stepHeight > 0 ? stepHeight : throw new CommandInvalidArgumentsException($"The step height {stepHeight} must be greater than zero.");
     }
 
-    // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected.
-    private (Room Room, RectangleInt2 Area) Resolve(int slot, SectorRect? rectangle)
+    // Without a rectangle the area is the whole room without its border sectors, which is what the flatten commands take when nothing is selected; cells need the rectangle that bounds them.
+    private (Room Room, SectorRegion Region) Resolve(int slot, SectorRect? rectangle, IReadOnlyList<SectorRect>? cells)
     {
         Room room = RoomLookup.Get(Level, slot);
 
-        return (room, rectangle is null ? room.LocalArea.Inflate(-1) : rectangle.ToArea(slot, room));
+        if (rectangle is null)
+        {
+            if (cells is not null)
+                throw new CommandInvalidArgumentsException("The cells need the area: give the area as the bounds of the cells.");
+
+            return (room, room.LocalArea.Inflate(-1));
+        }
+
+        return (room, SectorRect.ToRegion(rectangle.ToArea(slot, room), cells, slot, room));
     }
 }

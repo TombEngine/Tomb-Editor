@@ -232,7 +232,7 @@ public class SurfaceParityTests
     private static void SelectSectors(SurfaceRig rig)
     {
         rig.Editor.SelectedRooms = [rig.Handles.Hall];
-        rig.Editor.SelectedSectors = new SectorSelection { Area = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
+        rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
     }
 
     private static void ChangePortal(SurfaceRig rig, Action<PortalInstance> change)

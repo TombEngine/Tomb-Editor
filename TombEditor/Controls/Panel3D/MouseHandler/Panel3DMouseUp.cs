@@ -21,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
                 if (newSectorPicking != null && !_toolHandler.Dragged)
                 {
                     var pos = newSectorPicking.Pos;
-                    var zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Area;
+                    SectorRegion zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Region;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
                     if (ModifierKeys.HasFlag(Keys.Alt) && zone.Contains(pos))
@@ -42,7 +42,7 @@ namespace TombEditor.Controls.Panel3D
                     else if (_editor.Tool.Tool == EditorToolType.Selection ||
                             (_editor.Tool.Tool >= EditorToolType.Drag && _editor.Tool.Tool < EditorToolType.PortalDigger))
                     {
-                        if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos))
+                        if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
                             // Rotate the arrows
                             if (ModifierKeys.HasFlag(Keys.Control))
@@ -116,9 +116,9 @@ namespace TombEditor.Controls.Panel3D
             }
             else if (picking is PickingResultSector pickedSector)
             {
-                if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pickedSector.Pos))
+                if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pickedSector.Pos))
                     _currentWpfContextMenu = SelectedGeometryWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Area, pickedSector.Pos, screen);
+                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, screen);
                 else
                     _currentWpfContextMenu = SectorWpfContextMenu.Show(
                         _editor, this, pickedSector.Room, pickedSector.Pos, screen);

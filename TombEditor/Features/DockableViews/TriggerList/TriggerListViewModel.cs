@@ -119,13 +119,18 @@ public partial class TriggerListViewModel : ObservableObject
         if (_editor.Level is null || !_editor.SelectedSectors.Valid || _editor.SelectedRoom is null)
             return;
 
-        var area = _editor.SelectedSectors.Area;
+        SectorRegion region = _editor.SelectedSectors.Region;
+        RectangleInt2 area = region.Bounds;
         var origin = new VectorInt2(-1);
         var collected = new List<TriggerInstance>();
         bool noSort = true;
 
         for (int x = area.X0; x <= area.X1; x++)
             for (int z = area.Y0; z <= area.Y1; z++)
+            {
+                if (!region.Contains(x, z))
+                    continue;
+
                 foreach (var trigger in _editor.SelectedRoom.GetSectorTry(x, z)?.Triggers ?? new List<TriggerInstance>())
                 {
                     if (collected.Contains(trigger))
@@ -138,6 +143,7 @@ public partial class TriggerListViewModel : ObservableObject
                     noSort = origin.X != x || origin.Y != z;
                     collected.Add(trigger);
                 }
+            }
 
         if (collected.Count == 1)
             noSort = true;

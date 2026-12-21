@@ -178,7 +178,7 @@ internal static class MaterialObjectWpfContextMenu
                     {
                         editor.SelectRoom(trigger.Room);
                         editor.MoveCameraToSector(trigger.Area.Start);
-                        editor.SelectedSectors = new SectorSelection { Area = trigger.Area };
+                        editor.SelectedSectors = new SectorSelection { Region = trigger.Area };
                     }));
             }
         }

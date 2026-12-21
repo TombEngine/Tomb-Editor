@@ -5,19 +5,20 @@ using TombLib.LevelData;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Geometry and Sectors commands: each one changes the sectors of a rectangle of a room, named by the slot of the room in <c>Level.Rooms</c> and by room-local sector
-/// coordinates, with the amounts and the flags as arguments. A core reads no selection, shows no dialog and no toast, and pushes the undo instances that the legacy command pushed.
+/// The cores of the Geometry and Sectors commands: each one changes the sectors of a rectangle of a room, or only the cells of it that the arguments name, addressed by the slot of the room in
+/// <c>Level.Rooms</c> and by room-local sector coordinates, with the amounts and the flags as arguments. A core reads no selection, shows no dialog and no toast, and pushes the undo instances that the
+/// legacy command pushed.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A core throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/> for a room that does not exist or a rectangle that is not inside the room, and
-/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a feature that the game version of the level lacks, a portal with no possible destination). The legacy wrapper
-/// of the command turns the refusal into the toast that the old command showed.
+/// A core throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/> for a room that does not exist, a rectangle that is not inside the room, or cells whose bounds are not the
+/// rectangle, and <see cref="CommandRefusedException"/> for a state that cannot take the change (a feature that the game version of the level lacks, a portal with no possible destination, a smooth
+/// raise of cells that are not a whole rectangle). The legacy wrapper of the command turns the refusal into the toast that the old command showed.
 /// </para>
 /// <para>
 /// <b>What a core changes beyond its rectangle.</b> The room and the rectangle say where a core is addressed, not everything that it changes. The geometry edits follow the level through its portals: a
 /// raise updates the sectors of the connected rooms that share the edited edges, and a smooth raise, <see cref="Smooth"/> and the edits that rebuild a room also change the adjoining rooms (each is part
-/// of the one undo step). <see cref="SetFlag"/> writes the flag of the lowest sector that the portals lead to when the user setting <c>UI_ProbeAttributesThroughPortals</c> is on, so the sectors that
+/// of the one undo step). <see cref="Smooth"/> moves the corners that the area shares with the sectors around it, so with cells the sectors between the cells can change too. <see cref="SetFlag"/> writes the flag of the lowest sector that the portals lead to when the user setting <c>UI_ProbeAttributesThroughPortals</c> is on, so the sectors that
 /// change may be in another room, and when <c>UI_SetAttributesAtOnce</c> is on the flag is set or cleared for the whole area by what most of it holds, not toggled one by one.
 /// <see cref="AddPortal"/> adds the portal to the destination room and to the flip rooms of both rooms, cuts the splits of a wall portal, and, when the service selects results (the commands of the user), resets the selection of the user (the sectors, the object,
 /// the action and the selected rooms); the service of the agent leaves the selection and the tool action alone. A list of the rooms that a run changed is not returned; an agent that needs one compares the rooms before and after.

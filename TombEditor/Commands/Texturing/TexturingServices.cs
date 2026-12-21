@@ -163,7 +163,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             if (!stretchWalls)
                 return;
 
-            var selection = new SectorSelection { Area = area };
+            var selection = new SectorSelection { Region = area };
 
             foreach (Direction direction in s_wallDirections)
                 EditorActions.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);

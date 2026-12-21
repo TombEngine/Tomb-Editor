@@ -2,7 +2,10 @@
 
 Scope: `SectorSelection` (TombEditor.Core/EditorState.cs:61-143) is a value struct: Start, End, Arrow; `Area`
 (get **and set**, 93-104) is the inclusive rectangle. Paths are relative to the repository root; line numbers are from when this was written.
-Status: design proposal for after the agent work (see [agents.md](agents.md)); nothing is built.
+Status: the data model of section 2 without halves is built (`SectorRegion` in TombLib/TombLib/LevelData/SectorRegion.cs,
+`SectorSelection.Region` and `Bounds`, `Area` removed), the sites of section 1 read the region with rectangle-identical behaviour,
+and the sector commands of the agents take `cells` (3.4). No gesture makes a selection of another shape yet, and rendering
+still draws the bounds.
 Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
 area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
 

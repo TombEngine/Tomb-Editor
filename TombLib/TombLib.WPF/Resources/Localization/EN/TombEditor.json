@@ -1496,7 +1496,7 @@
             "ConvertToQuads": "Convert to quads",
             "ConvertToQuadsDescription": "Converts a surface of an area to quads, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar).",
             "Smooth": "Smooth surface",
-            "SmoothDescription": "Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). The sectors of the adjoining rooms that touch the area can change too.",
+            "SmoothDescription": "Smooths a surface of an area, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar). Smoothing moves the corners that the area shares with the sectors around it, so the sectors of the adjoining rooms that touch the area can change too, and with cells so can the sectors between the cells.",
             "Average": "Average heights",
             "AverageDescription": "Gives every sector of an area the average height of its corners, using the step height (256 units, one click, when none is given; the commands of the menu pass the step height of the toolbar).",
             "FlipSplit": "Flip split",

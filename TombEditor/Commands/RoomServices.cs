@@ -302,7 +302,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         SectorSelection selection = arguments.Area is { } rectangle
-            ? new SectorSelection { Area = rectangle.ToArea(arguments.Room, room) }
+            ? new SectorSelection { Region = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
         return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
