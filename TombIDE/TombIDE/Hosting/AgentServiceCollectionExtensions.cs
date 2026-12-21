@@ -56,7 +56,7 @@ public static class AgentServiceCollectionExtensions
 				{
 					Name = AgentInstance.CreateBridgeName(AgentTools.TombIdeProjectsId),
 					Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(provider.GetRequiredService<StudioContainers>().AgentSettings.FilePath), AgentTools.TombIdeProjectsId),
-					Instructions = ProjectAgentController.Instructions,
+					Instructions = ProjectAgentDefinition.Instructions,
 					IsOpenFor = descriptor => agentSwitch.IsOpenFor(descriptor.Id),
 					RunsWithoutAsking = agentSwitch.RunsWithoutAsking
 				};

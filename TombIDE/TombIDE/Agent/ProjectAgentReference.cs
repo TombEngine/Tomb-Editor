@@ -64,7 +64,7 @@ public static class ProjectAgentReference
 			AppLocalization.CreateEnglish().Localizer,
 			TimeProvider.System));
 
-		return new AgentToolReference(AgentTools.TombIdeProjects, ProjectAgentController.Instructions, ProjectAgentDefinition.CreatePermissions(host), [.. host.Catalog.Descriptors])
+		return new AgentToolReference(AgentTools.TombIdeProjects, ProjectAgentDefinition.Instructions, ProjectAgentDefinition.CreatePermissions(host), [.. host.Catalog.Descriptors])
 			.RequireEvery(ProjectAgentDefinition.CommandIds);
 	}
 }
