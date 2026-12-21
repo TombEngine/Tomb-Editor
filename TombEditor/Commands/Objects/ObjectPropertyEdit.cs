@@ -288,7 +288,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         if (changed.Contains("opacity") && portal.Room is { } room)
         {
-            room.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview);
+            room.Rebuild(editor.ShouldRelight, editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             editor.RoomGeometryChange(room);
         }
 

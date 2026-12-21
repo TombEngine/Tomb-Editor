@@ -354,7 +354,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         foreach ((_, Room room) in changedRooms)
         {
-            room.Rebuild(current.ShouldRelight, current.Configuration.Rendering3D_HighQualityLightPreview);
+            room.Rebuild(current.ShouldRelight, current.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             current.RoomTextureChange(room);
         }
 
