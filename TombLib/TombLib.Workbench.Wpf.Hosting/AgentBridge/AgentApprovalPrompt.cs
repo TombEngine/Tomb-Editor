@@ -17,9 +17,10 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// itself when the bridge stops waiting (the token is canceled), which counts as a refusal.
 /// </para>
 /// <para>
-/// One question is open at a time. A second request (two agents, or one agent calling two listed commands) waits for the first to
-/// be answered, so the answers keep their order and a box never opens inside another's modal loop. The token of a request (the
-/// approval timeout of the bridge) runs from the call, so a request that waits too long behind another is refused without a box.
+/// One question is open at a time in the process, whichever prompt asks it: TombIDE has a prompt for the bridge of its projects and one for the
+/// bridge of each open project, and their boxes open in one window. A second request (two agents, two bridges, or one agent calling two listed
+/// commands) waits for the first to be answered, so the answers keep their order and a box never opens inside another's modal loop. The token
+/// of a request (the approval timeout of the bridge) runs from the call, so a request that waits too long behind another is refused without a box.
 /// </para>
 /// <para>
 /// The command, its description and its arguments are shown as the agent sent them, and the name of the client as a claim, so the
@@ -28,8 +29,9 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// </remarks>
 public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
 {
+    private static readonly SemaphoreSlim s_oneAtATime = new(1, 1);
+
     private readonly IMessageBoxService _messages;
-    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentApprovalPrompt"/> class.
@@ -60,7 +62,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
 
         try
         {
-            await _oneAtATime.WaitAsync(cancellationToken);
+            await s_oneAtATime.WaitAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -77,7 +79,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         }
         finally
         {
-            _oneAtATime.Release();
+            s_oneAtATime.Release();
         }
     }
 }
