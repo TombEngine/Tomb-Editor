@@ -189,6 +189,27 @@ public partial class TexturePanelViewModel : ObservableObject
         _editor.EditorEventRaised -= OnEditorEventRaised;
     }
 
+    /// <summary>Shows a texture area of a level texture: selects its texture and its area, scrolls the map to it and asks to bring the panel forward.</summary>
+    /// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
+    public void ShowTexture(TextureArea texture)
+    {
+        if (texture.Texture is not LevelTexture levelTexture)
+            return;
+
+        _suppressEditorSync = true;
+        try
+        {
+            SelectedTexture = levelTexture;
+            ApplyTextureControls(texture);
+            RequestShowTexture?.Invoke(this, texture);
+            RequestActivation?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            _suppressEditorSync = false;
+        }
+    }
+
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         if (obj is Editor.InitEvent || obj is Editor.GameVersionChangedEvent || obj is Editor.LevelChangedEvent)
@@ -221,25 +242,6 @@ public partial class TexturePanelViewModel : ObservableObject
                     SelectedTexture = toSelect;
                 ApplyTextureControls(e.Current);
                 RequestSelectTexture?.Invoke(this, e.Current);
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
-        }
-
-        if (obj is Editor.SelectTextureAndCenterViewEvent center)
-        {
-            if (center.Texture.Texture is not LevelTexture tex)
-                return;
-
-            _suppressEditorSync = true;
-            try
-            {
-                SelectedTexture = tex;
-                ApplyTextureControls(center.Texture);
-                RequestShowTexture?.Invoke(this, center.Texture);
-                RequestActivation?.Invoke(this, EventArgs.Empty);
             }
             finally
             {

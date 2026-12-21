@@ -12,7 +12,7 @@ namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 
 /// <summary>
 /// Sector-tile painting shared by the WPF 2D grids (<see cref="Panel2DGrid"/> and the
-/// resize-room preview): renders the <see cref="SectorColoringManager"/> shapes for one
+/// resize-room preview): renders the <see cref="Viewport.ISectorColoring"/> shapes for one
 /// sector into a <see cref="DrawingContext"/>.
 /// </summary>
 internal static class SectorTileRenderer
@@ -23,7 +23,7 @@ internal static class SectorTileRenderer
 
     internal static void PaintSectorTile(DrawingContext dc, Editor editor, ColorScheme colors, bool probeThroughPortals, Room room, Resources resources, Rect sectorArea, int x, int z)
     {
-        var coloringInfos = editor.SectorColoringManager.ColoringInfo.GetColors(colors, room, x, z, probeThroughPortals);
+        var coloringInfos = editor.SectorColoringInfo.GetColors(colors, room, x, z, probeThroughPortals);
 
         if (coloringInfos is null)
             return;

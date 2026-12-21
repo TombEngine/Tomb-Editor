@@ -159,7 +159,7 @@ namespace TombEditor.Controls.Panel3D
                 StaticInstance stat => ShowStatics && (ShowOtherObjects || settings.WadTryGetStatic(stat.WadObjectId) is not null),
                 ImportedGeometryInstance geometry => ShowImportedGeometry &&
                     (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.LoadedModel is { Meshes.Count: > 0 })),
-                CameraInstance or FlybyCameraInstance => ShowOtherObjects && _editor.CameraPreviewMode == CameraPreviewType.None,
+                CameraInstance or FlybyCameraInstance => ShowOtherObjects && _viewport.CameraPreview == CameraPreviewType.None,
                 _ => ShowOtherObjects
             };
         }

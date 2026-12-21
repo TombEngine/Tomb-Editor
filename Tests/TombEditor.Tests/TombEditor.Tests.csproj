@@ -18,6 +18,8 @@
   <ItemGroup>
     <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
     <Compile Include="../Shared/RecordingAgentPrompt.cs" Link="Shared/RecordingAgentPrompt.cs" />
+    <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
+    <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />

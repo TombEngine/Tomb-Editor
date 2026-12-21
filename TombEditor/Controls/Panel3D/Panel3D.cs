@@ -22,6 +22,7 @@ using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -32,7 +33,7 @@ using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D : RenderingPanel
+    public partial class Panel3D : RenderingPanel, ICameraRequests
     {
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -135,7 +136,11 @@ namespace TombEditor.Controls.Panel3D
         private readonly Editor _editor;
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
-        private readonly Func<Camera> _getViewportCamera;
+        // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
+        // attachment through which the camera requests of the editor reach this view.
+        private readonly IViewportService _viewport;
+        private readonly ISectorColoring _coloring;
+        private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
         // Camera state
@@ -191,21 +196,21 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions)
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
             _sessions = sessions;
+            _viewport = viewport;
+            _coloring = coloring;
 
             if (Editor.Instance is not null)
             {
-                _getViewportCamera = () => Camera;
-
                 _editor = Editor.Instance;
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
                 RenderingFailed += (_, _) => _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
                 _editor.EditorEventRaised += EditorEventRaised;
-                _editor.GetViewportCamera = _getViewportCamera;
+                _cameraAttachment = cameraRequests.Attach(this);
 
                 _viewProjection = Matrix4x4.Identity;
 
@@ -230,9 +235,7 @@ namespace TombEditor.Controls.Panel3D
                 {
                     _editor.EditorEventRaised -= EditorEventRaised;
                     _view?.Dispose();
-
-                    if (_editor.GetViewportCamera == _getViewportCamera)
-                        _editor.GetViewportCamera = null;
+                    _cameraAttachment?.Dispose();
                 }
 
                 _levelRenderer?.Dispose();
@@ -250,7 +253,7 @@ namespace TombEditor.Controls.Panel3D
 
         private bool CanUseGizmo()
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None || _editor.SelectedObject is null || Camera is null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _editor.SelectedObject is null || Camera is null)
                 return false;
 
             if (_editor.SelectedObject is FlybyCameraInstance flyby)
@@ -363,24 +366,12 @@ namespace TombEditor.Controls.Panel3D
                 Cursor = hasCrossCursor ? Cursors.Cross : Cursors.Arrow;
             }
 
-            // Center camera
-            if (obj is Editor.ResetCameraEvent resetEvent)
-                ResetCamera(resetEvent.NewCamera, resetEvent.Room);
-
-            // Toggle FlyMode
-            if (obj is Editor.ToggleFlyModeEvent)
-                ToggleFlyMode(((Editor.ToggleFlyModeEvent)obj).FlyModeState);
-
-            // Toggle camera preview
-            if (obj is Editor.ToggleCameraPreviewEvent previewEvent)
-                ToggleCameraPreview(previewEvent.PreviewState, previewEvent.Object);
-
             // Update camera preview from dialog or timeline scrub.
             if (obj is Editor.CameraPreviewFrameEvent frameEvent)
             {
                 if (frameEvent.FlybyCameraInstance != null)
                     UpdateFlybyFramePreview(frameEvent.FlybyCameraInstance);
-                else if (frameEvent.Frame.HasValue && _editor.CameraPreviewMode == CameraPreviewType.Static && _flybyPreview != null)
+                else if (frameEvent.Frame.HasValue && _viewport.CameraPreview == CameraPreviewType.Static && _flybyPreview != null)
                 {
                     _flybyPreview.SetStaticFrame(Camera, frameEvent.Frame.Value);
                     Invalidate();
@@ -393,25 +384,8 @@ namespace TombEditor.Controls.Panel3D
                 ExitFlyMode(centerCursor: false);
                 _movementTimer.Stop(true);
 
-                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                if (_viewport.CameraPreview != CameraPreviewType.None)
                     ToggleCameraPreview(false);
-            }
-
-            // Move camera to sector
-            if (obj is Editor.MoveCameraToSectorEvent)
-            {
-                var e = (Editor.MoveCameraToSectorEvent)obj;
-
-                Vector3 center = _editor.SelectedRoom.GetLocalCenter();
-                var nextPos = new Vector3(e.Sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, e.Sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + _editor.SelectedRoom.WorldPos;
-
-                if (_editor.Settings.Get(ViewportSettings.AnimateCameraOnRelocation))
-                    AnimateCamera(nextPos);
-                else
-                {
-                    Camera.Target = nextPos;
-                    Invalidate();
-                }
             }
 
             // Move the camera to what an agent shows the user.
@@ -442,10 +416,10 @@ namespace TombEditor.Controls.Panel3D
 
             // Block keyboard input during camera preview. Escape, which leaves the preview, is the gate of the key router's business: this handler runs before the router sees the key,
             // so leaving the preview here would let the same key run the command of Escape (cancel any action, which clears the selection) as well.
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
-            if (!_editor.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
+            if (!_viewport.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
         }
 
@@ -455,7 +429,7 @@ namespace TombEditor.Controls.Panel3D
 
             _movementTimer.Release(e.KeyCode);
 
-            if (_editor.FlyMode && e.KeyCode == Keys.Menu)
+            if (_viewport.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
             if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(key => (key & Keys.KeyCode) == e.KeyCode))

@@ -179,6 +179,6 @@ public partial class SectorOptionsViewModel : ObservableObject
         if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
-        _editor.SectorColoringManager.SetPriority(type);
+        _editor.SetSectorColoringPriority(type);
     }
 }

@@ -366,7 +366,7 @@ namespace TombEditor.Controls.Panel3D
             var tool = _editor.Tool.Tool;
 
             if (_editor.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection ||
-                _editor.CameraPreviewMode != CameraPreviewType.None || _brushCursorPosition is not { } cursor || _brushCursorRoom is null)
+                _viewport.CameraPreview != CameraPreviewType.None || _brushCursorPosition is not { } cursor || _brushCursorRoom is null)
                 return null;
 
             var brush = View.Brush;

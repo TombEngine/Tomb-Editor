@@ -99,7 +99,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
         if (!EnsureStaticPreviewActive())
             return;
 
-        var camera = _editor.GetViewportCamera?.Invoke();
+        var camera = _editor.ViewportCamera;
 
         if (camera is null)
             return;

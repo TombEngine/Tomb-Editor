@@ -5,16 +5,20 @@ the repository root; line numbers are from when this was written. Counts are non
 `.claude/`), matched as `editor.X`, `_editor.X`, `Editor.Instance.X` or `_editor.Current.X`, so they are rough.
 Status: the level session (section 4, `TombEditor.Core/Sessions`), the selection (A and B, section 3,
 `TombEditor.Core/Selection`), the other picks (C, `TombEditor.Core/Picks`), the notifications (G,
-`TombEditor.Core/Notifications`, app-wide) and the mode and tool (D, `TombEditor.Core/Modes`, app-wide) are built, all
-forwarded by `TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the other slices are design.
+`TombEditor.Core/Notifications`, app-wide), the mode and tool (D, `TombEditor.Core/Modes`, app-wide), the view state and
+camera requests (E, `TombEditor.Core/Viewport`, app-wide) and the shell requests (F, `TombEditor.Core/Shell`, app-wide)
+are built, all forwarded by `TombEditor/Editor.Forwarding.cs`; the settings (H) moved to `ISettings`; the other slices
+are design.
 Consistent with the AGENTS.md rule in "Architecture and Composition" (no new
 state, events or members on `Editor`, no new `Editor.Instance`; a change that reworks a slice moves it).
 
 ## 0. What already exists (build on it)
 
 - Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
-  `IEditorMode` (fly mode, camera requests; the mode, tool and action left it for `IModeService`), `IUndoService`,
-  `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left it for `INotificationService`).
+  `IEditorMode` (fly mode and camera requests as the key gate reads them, forwarded to `IViewportService` and
+  `ICameraRequests`; the mode, tool and action left it for `IModeService`), `IUndoService`, `IEditorChanges` (hub +
+  every `*Change` raiser; `SendMessage` left it for `INotificationService`). `IShellCommands` left for
+  `TombEditor.Core/Shell`, where the main window implements it.
   They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
   camera request). They are the facade during the move, not the target.
 - Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), one
@@ -48,8 +52,8 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 | B. Room/object selection | `SelectedRooms` 264-311 (validates, previous-room index, writes `Level.Settings.LastSelectedRoom`, resets sectors), `SelectedRoom` 318, `PreviousRoom` 335, `SelectedObject` 354-382 (validates against Level), `SelectRoom/SelectRooms/SelectRoomsAndResetCamera/ShowObject` 1010-1088; moved: `ISelectionService` (rooms, object and the sectors of A in one state), Editor forwards; the previous-room index, the level checks and `LastSelectedRoom` stay in the bridge | SelectedRoom 201/40, SelectedRooms 50/16, SelectedObject 237/36 |
 | C. Other picks | `SelectedTexture` 421, `ChosenItems` 171, `BookmarkedObject` 462, `LastUsedPaletteColor` 862; moved: `IPickService`, Editor forwards; the level check of the bookmark stays in the forwarder | 53/10, 21/8, 7/3, 23/6 |
 | D. Mode, tool, action | `Mode` 208, `Tool` 227 + last tool per mode 245-247, `Action` 149, `ObjectBrushSettingsChange` 251, `HighlightedSplit` 1753 (not level state: it outlives a level); moved: `IModeService` (app-wide: mode, tool, action, split; the reactions of a mode switch and a tool change run in it before its message), Editor forwards; the relight of a switch to the lighting mode stays in the bridge (K), the `Level` setter ends the action before the session changes; `ObjectBrushSettingsChange` stays (a notice of settings, not state) | Mode 50/14, Tool 182/27, Action 19/8 |
-| E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897) | CameraPreviewMode 30/13, FlyMode 13/6 |
-| F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616) | few each |
+| E. View and camera | `ResetCamera`, `MoveCameraToSector`, fly mode, camera preview, `SelectedFlybySequence`, `GetViewportCamera` (set by Panel3D.cs:178), hidden selection, `SelectTextureAndCenterView`, `SectorColoringManager` 981 (783-897); moved: `IViewportService` (app-wide: fly mode, camera preview, hidden selection, one message each), `ICameraRequests` (reset, move to sector, fly mode, preview; the 3D view attaches itself to `CameraRequests` and answers its camera), `ISectorColoring` (app-wide, no level data; `SectorColoringManager` implements it over a UI timer), the flyby sequence is `IPickService.FlybySequence` (session), `SelectTextureAndCenterView` is `IShellCommands.ShowTexture`; Editor forwards, a request through the editor also raises its legacy event; the preview frames (`CameraPreviewFrameEvent`) and `FocusViewEvent` stay on the hub | CameraPreviewMode 30/13, FlyMode 13/6 |
+| F. Shell requests | `Quit`, `Focus`, `ToggleToolWindow`, `SwitchLayout`, `ActivateDefaultControl`, `RequestCommandPalette`, Suspend/ResumeRendering (911-962, 1616); moved: `IShellCommands` (app-wide; the main window implements it and attaches itself to `ShellCommands`), `Focus` became `ShellActivatedMessage` (bridged to `EditorFocusedEvent`); Editor forwards and raises the legacy event before the window acts, as the window was the last subscriber | few each |
 | G. Notifications | `SendMessage` -> `MessageEvent` 898-908; moved: `INotificationService` (`Notify`, `Clear`) sends `NotificationPostedMessage` / `NotificationsClearedMessage`, Editor forwards and bridges to `MessageEvent` | 92/29 |
 | H. Configuration | `Configuration` 440-460, `ConfigurationChange` 983, config file watcher 1224-1254; moved: every reader takes `ISettings` (`Editor.Settings` forwards for the legacy callers), the configuration object, its forwarder, sync and bridge are deleted, the settings file watcher is `SettingsFileWatcher`, undo depth is followed by `EditorUndoManager`, autosave is `LevelAutoSave`, the last tool per mode is `LastToolPerMode`; `ConfigurationChange` and `ConfigurationChangedEvent` stay as the legacy notice of a change, and the level-settings watcher stays in Editor with J | 317/76 |
 | I. Undo | `UndoManager` 965 (`new EditorUndoManager(this, ...)` in the ctor), `UndoStackChanged` 974, `UpdateLevelSettingsWithUndo` 1161, `BeginResourceChange` 1204 | 125/26 |
@@ -231,10 +235,11 @@ the host, so the old session stays). Replace order: build the new session, set `
 | configuration and its watcher, themes, localization | the level, unsaved flag, level-settings file watcher |
 | command host, command catalog, key bindings, palette | selection (A, B, C), flyby sequence pick, bookmark |
 | agent bridge host, agent switch and guard | undo history (instances reference the level's rooms) |
-| messenger, dialogs, message service | camera and view state, statistics, lighting jobs |
+| messenger, dialogs, message service | statistics, lighting jobs |
 | mode, tool, action and highlighted split (the tools persist through the settings) | render caches keyed by rooms/textures of the level |
 | clipboard (copying between levels is a real workflow) | the "backed up" flag of the agent session backup, keyed by session Id (the backup service stays app-wide) |
-| autosave timer (it saves `Current`) | sector coloring info if it holds level data (decide when E moves) |
+| autosave timer (it saves `Current`) | |
+| the state of the 3D view (fly mode, camera preview, hidden selection), the camera and shell requests, the sector coloring (no level data) | |
 
 Rules:
 - One app-wide messenger, as TombIDE. Scoped services register in their constructor and unregister in `Dispose`,
@@ -285,7 +290,12 @@ Rules:
    restore and remember the tool, end the highlight) run in it before it sends its message, so the legacy views still
    hear the switch after them.
 6. E + F, camera/view and shell requests: one-way requests to Panel3D and the main window; request services
-   (`ICameraRequests`, shell-owned `IShellCommands`), not bus messages.
+   (`ICameraRequests`, shell-owned `IShellCommands`), not bus messages. Done: the view and the window attach
+   themselves to the request services (`CameraRequests`, `ShellCommands`; a request with none attached does nothing),
+   the state is `IViewportService` and `ISectorColoring` (section 1, rows E and F). A request through the editor still
+   raises its legacy event, for the subscribers that remain: the 3D view acts first and the flyby timeline hears the
+   preview event after it, as before; the window acts after the legacy event of a shell request, as it was the last
+   subscriber. Callers of the preview request stay on the editor while the timeline listens to its legacy event.
 7. I, undo: `EditorUndoManager` takes Editor and is used by 26 files; move it after the state it restores.
 8. J + K + L in parts: document and unsaved flag, room/object change messages (replacing the marker interfaces),
    lighting, statistics, autosave, watchers. Then delete Editor, `Editor.Instance`, `EditorAccessor`, the legacy

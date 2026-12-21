@@ -18,7 +18,7 @@ public partial class Panel3D
             return;
 
         var size = ClientSize;
-        _viewProjection = _editor.CameraPreviewMode != CameraPreviewType.None && _flybyPreview is { } preview &&
+        _viewProjection = _viewport.CameraPreview != CameraPreviewType.None && _flybyPreview is { } preview &&
             (preview.StaticFrame.HasValue || !preview.IsFinished)
             ? preview.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView)
             : Camera.GetViewProjectionMatrix(size.Width, size.Height);
@@ -35,7 +35,7 @@ public partial class Panel3D
             selection: _editor.SelectedSectors.Region,
             highlightArea: _editor.HighlightedSectors.Bounds,
             selectionArrow: _editor.SelectedSectors.Arrow,
-            coloringInfo: _editor.SectorColoringManager.ColoringInfo,
+            coloringInfo: _coloring.Info,
             showIllegalSlopes: ShowIllegalSlopes,
             showSeamCracks: ShowSeamCracks,
             showSlideDirections: ShowSlideDirections,
@@ -45,7 +45,7 @@ public partial class Panel3D
             showStatics: ShowStatics,
             showImportedGeometry: ShowImportedGeometry,
             showOtherObjects: ShowOtherObjects,
-            cameraPreview: _editor.CameraPreviewMode != CameraPreviewType.None,
+            cameraPreview: _viewport.CameraPreview != CameraPreviewType.None,
             showLightMeshes: ShowLightMeshes,
             useServiceSprites: view.UseSpritesForServiceObjects,
             showLightingWhiteTextureOnly: ShowLightingWhiteTextureOnly,
@@ -76,7 +76,7 @@ public partial class Panel3D
             showBrushTextures: view.Brush.ShowTextures,
             showRealTintForObjects: ShowRealTintForObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
-            hideObjectSelection: _editor.Mode == EditorMode.Lighting && _editor.HiddenSelection);
+            hideObjectSelection: _editor.Mode == EditorMode.Lighting && _viewport.SelectionHidden);
         _levelRenderer.RenderFrame(commands, scene, rooms);
     }
 

@@ -10,6 +10,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
@@ -467,7 +468,11 @@ public sealed class LevelViewportTests
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel(rig.Provider.GetRequiredService<ILevelSessionHost>());
+            using var panel = new LevelPanel(
+                rig.Provider.GetRequiredService<ILevelSessionHost>(),
+                rig.Provider.GetRequiredService<IViewportService>(),
+                rig.Provider.GetRequiredService<ISectorColoring>(),
+                rig.Provider.GetRequiredService<CameraRequests>());
             panel.InitializeRendering();
             var window = new Window
             {

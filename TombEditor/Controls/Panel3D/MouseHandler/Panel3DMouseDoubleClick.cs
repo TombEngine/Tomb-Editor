@@ -58,7 +58,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseDoubleClickedRight(Point location)
         {
-            _editor.ResetCamera();
+            ResetCamera();
         }
     }
 }

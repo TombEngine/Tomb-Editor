@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Windows.Controls;
+using TombLib.Utils;
 
 namespace TombEditor.Features.DockableViews.TexturePanel;
 
@@ -30,6 +31,10 @@ public partial class TexturePanelView : UserControl
 	public event System.EventHandler? ActivationRequested;
 
 	public void FocusSearch() => TexturesCombo.OpenAndFocusSearch();
+
+	/// <summary>Shows a texture area of a level texture, scrolled to it and selected, and asks to be brought to the front.</summary>
+	/// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
+	public void ShowTexture(TextureArea texture) => _viewModel.ShowTexture(texture);
 
 	public void Cleanup() => _viewModel.Cleanup();
 }

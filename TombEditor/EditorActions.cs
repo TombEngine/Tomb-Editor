@@ -100,7 +100,7 @@ namespace TombEditor
 
         public static void SmartBuildGeometry(Room room, RectangleInt2 area)
         {
-            _editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+            _editor.SuspendRendering();
 
             var watch = new Stopwatch();
             watch.Start();
@@ -109,7 +109,7 @@ namespace TombEditor
             logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
             _editor.RoomGeometryChange(room);
 
-            _editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            _editor.ResumeRendering();
         }
 
         public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)

@@ -10,6 +10,8 @@ using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Shell;
+using TombEditor.Viewport;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 
@@ -62,6 +64,35 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorModes(this IServiceCollection services)
     {
         services.TryAddSingleton<IModeService, ModeService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the state of the 3D view and the requests to it (one each for the program): the view outlives a level, and it leaves the fly mode and the preview itself when
+    /// another level is opened. The view attaches itself to <see cref="CameraRequests"/>, which is also registered as <see cref="ICameraRequests"/>.
+    /// </summary>
+    /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorViewport(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IViewportService, ViewportService>();
+        services.TryAddSingleton<CameraRequests>();
+        services.TryAddSingleton<ICameraRequests>(static provider => provider.GetRequiredService<CameraRequests>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the requests to the main window (one for the program). The window attaches itself to <see cref="ShellCommands"/>, which is also registered as
+    /// <see cref="IShellCommands"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorShell(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ShellCommands>();
+        services.TryAddSingleton<IShellCommands>(static provider => provider.GetRequiredService<ShellCommands>());
 
         return services;
     }

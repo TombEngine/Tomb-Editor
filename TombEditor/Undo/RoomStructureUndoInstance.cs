@@ -143,7 +143,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         var editor = Parent.Editor;
         var level = editor.Level;
 
-        editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+        editor.SuspendRendering();
 
         try
         {
@@ -171,7 +171,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         }
         finally
         {
-            editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            editor.ResumeRendering();
         }
     }
 
