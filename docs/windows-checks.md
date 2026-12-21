@@ -377,3 +377,15 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
     are no candidates.
   - New, adjoining and new-level rooms get their walls gridded as before.
+
+## Agent command gaps of SoundTool, WadTool and TombIDE
+- AG-GAPS-SUITE (NOTES-AG-GAPS-SUITE.md, "Check on Windows"): new agent commands for SoundTool files and MAIN.SFX,
+  WadTool state changes, animation commands and sprites, and TombIDE level rename, move and delete.
+- Run the new tests: `SoundToolFileCommandTests`, `WadToolAnimationDetailTests`, `WadToolSpriteCommandTests` and
+  `LevelCommandsTests`; and the changed `SoundToolCommandTests`, `SoundToolAgentBridgeTests`, `WadToolCommandTests`,
+  `WadToolAgentBridgeTests`, `ProjectAgentBridgeTests` and `PlayTestWalkthroughTests`.
+- The WadTool `AgentCommands` golden was written on Linux; if it differs, report the difference before
+  regenerating it.
+- By hand: the state changes editor clamps and groups rows as before, the animation command editor offers the same
+  types and conditions per game version, the sprite editor adds and replaces sprites as before, and the SoundTool
+  menu commands for files, the reference project and MAIN.SFX still ask as before.
