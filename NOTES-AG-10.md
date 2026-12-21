@@ -115,7 +115,7 @@ Need Windows (they build the editor on a WPF thread and fail on Linux for want o
    box and asks about the level files; Ask before every edit asks about every edit; Full control asks about nothing
    and lists `edit.undo` and `edit.redo`, which the other modes do not show. A call is refused while a modal dialog is
    open, and with the switch off.
-5. Make an edit through the agent: the Edit menu shows "Agent: ..."; `agent.undo` takes it back; with a user edit on
+5. Make an edit through the agent: the Edit menu shows "Agent: ..."; `edit.undo-own` takes it back; with a user edit on
    top it is refused; Ctrl+Z still undoes everything.
 6. `view.focus` on a room, an area and an object: the selection and the 3D camera move there (animated or not per
    the option); the 2D map keeps working. Reset camera still frames the room as before.

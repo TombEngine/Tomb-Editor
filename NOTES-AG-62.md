@@ -78,11 +78,11 @@ Need Windows (they build the editor and fail on Linux for want of `WindowsBase`,
 ## Check on Windows
 
 1. Run `Tests/TombEditor.Tests` (the tests above, the golden test, `LegacyCommandContributorTests`). If the golden fails,
-   regenerate with `TE_UPDATE_GOLDENS=1` and review the diff: only the `agent.summary` block should be new.
+   regenerate with `TE_UPDATE_GOLDENS=1` and review the diff: only the `edit.session-summary` block should be new.
 2. Connect an agent, make a few edits (`rooms.add`, `geometry.raise`, `objects.add`, `objects.delete`, `rooms.move`),
-   then `agent.summary`: the steps, their commands, rooms and kinds. Undo one with Ctrl+Z, redo it, undo it and make a
-   change of your own: the summary follows (undone by user, then no longer in the undo history). `agent.undo` shows as
-   played by agent. Disconnect and reconnect the agent: the next session starts empty.
+   then `edit.session-summary`: the steps, their commands, rooms and kinds. Undo one with Ctrl+Z, redo it, undo it and
+   make a change of your own: the summary follows (undone by user, then no longer in the undo history). `edit.undo-own`
+   shows as played by agent. Disconnect and reconnect the agent: the next session starts empty.
 3. `level.open` or `level.new` by the agent: the earlier steps show as no longer in the undo history.
 
 ## Left out / not verified

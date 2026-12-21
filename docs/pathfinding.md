@@ -231,9 +231,9 @@ generator did, with golden tests first.
 
 | Code | Classic | TombEngine | Difference |
 | --- | --- | --- | --- |
-| Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | `LevelCompilerClassicTR.cs:375-440` | `TombEngine/LevelCompilerTombEngine.cs:357-422` | room list and portal list used |
-| `FindBottomFloor`, `FindMonkeyFloor` | `LevelCompilerClassicTR.cs:442-457` | `TombEngine/LevelCompilerTombEngine.cs:424-439` | none |
+| Rooms reachable through portals (`GetAllReachableRooms`, `...Up`, `...Down`) | `LevelCompilerClassicTR.cs:376-441` | `TombEngine/LevelCompilerTombEngine.cs:357-422` | room list and portal list used |
+| `FindBottomFloor`, `FindMonkeyFloor` | `LevelCompilerClassicTR.cs:443-458` | `TombEngine/LevelCompilerTombEngine.cs:424-439` | none |
 | Monkey swing fix before pathfinding | `Pathfinding.cs:22-34` | `TombEngine/Pathfinding.cs:35-48` | none |
-| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:187-373` | `TombEngine/LevelCompilerTombEngine.cs:168-355` | output structures |
+| Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:188-374` | `TombEngine/LevelCompilerTombEngine.cs:168-355` | output structures |
 | Footstep sounds (`GetTextureSound`) | `Textures.cs:56-80` | `TombEngine/Textures.cs:20-44` | small |
 | Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | large: units, triangles, materials |

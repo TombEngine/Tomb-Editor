@@ -20,15 +20,15 @@ The references are generated from the command catalogs of the tools by `Tools/Ag
 
 Each tool has the same control: in Tomb Editor on the AI agents page of Tools > Editor options, in WadTool and SoundTool on
 the AI agents page of their Options window, and in TombIDE on its AI agents page, which shows the control once for every
-tool of the suite.
+tool of the suite. The Tools menu of Tomb Editor, WadTool and SoundTool also has the switch and **Copy agent setup**.
 
 - **Let AI agents work in (tool)** is off by default. While it is off the tool does not listen. When it is on, an agent
   connects through a named pipe of the Windows account of the user, never through the network.
 - With the switch on, one mode decides what an agent may do without asking:
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
-    that are one undo step and, in Tomb Editor, the agent undoing its own steps. Saving the work of the user, opening or
-    replacing a document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out
-    of reach.
+    that are one undo step and, in Tomb Editor, the agent undoing its own steps, except the edits that reload the wads
+    or the sound catalogs of a level. Saving the work of the user, opening or replacing a document, building, deleting
+    files and exporting ask first. Undo and redo of the user's own steps are out of reach.
   - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
     out of reach.
   - **Full control**. Nothing asks, saving and building included. In Tomb Editor only here can an agent undo and redo
@@ -42,9 +42,10 @@ The switch, the mode and the choices are kept for every tool in one settings fil
 (`%AppData%\TombEditor\Shared\AgentSettings.json`), so every window of a tool and the AI agents page of TombIDE show the
 same settings, and a change in one takes effect in all of them at once.
 
-While an agent is connected, the status bar of the tool says so and names the command that runs. Its **Stop** button
-disconnects the agent, cancels the command it runs and sets the tool to Ask before every edit, so the agent asks before
-its next change.
+While an agent is connected, the status indicator of the tool says so and names the command that runs: at the right of
+the main menu in Tomb Editor and WadTool, and in the status bar in SoundTool and in the Scripting Studio of TombIDE.
+Its **Stop** button disconnects the agent, cancels the command it runs and sets the tool to Ask before every edit, so the
+agent asks before its next change.
 
 ## Set up the agent
 
@@ -143,8 +144,9 @@ command again for 30 seconds. `list_commands` and `describe_command` never ask.
 
 An agent can:
 
-- read the state of the tool with queries, which carry a fingerprint of what they read, and are paged or capped where a
-  list grows with the level, saying how much is left;
+- read the state of the tool with queries, which carry a fingerprint of what they read; most lists that grow with the
+  level are paged or capped and say how much is left (in Tomb Editor `offset` and `limit`, answering `total`, `offset`
+  and `remaining`); the lists of rooms, of the objects of a room and of event sets answer everything;
 - change it with actions that name what they change by id (rooms by slot, sectors by room and coordinates, objects by
   id, textures by name and index) and never act on what the user has selected; in Tomb Editor `view.focus` moves the
   selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
