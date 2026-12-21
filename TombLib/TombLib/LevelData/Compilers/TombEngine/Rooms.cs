@@ -102,7 +102,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             ReportProgress(25, "    Vertex colors on portals matched.");
         }
 
-        private static Vector3 NormalizeColorRange(Vector3 color)
+        internal static Vector3 NormalizeColorRange(Vector3 color)
         {
             return color * 0.5f;
         }
@@ -287,131 +287,77 @@ namespace TombLib.LevelData.Compilers.TombEngine
             {
                 // Add room geometry
 
-                var vertexPositions = room.RoomGeometry.VertexPositions;
-                var vertexColors = room.RoomGeometry.VertexColors;
-
                 var roomVertices = new List<TombEngineVertex>();
-                var roomVertexMerger = new VertexMerger<TombEngineVertex>(roomVertices, TombEngineRoomVertexComparer.Instance);
+                var roomVertexMerger = new RoomVertexMerger<TombEngineVertex>(room, roomVertices, TombEngineRoomGeometryRules.Instance);
                 var roomPolygons = new List<TombEnginePolygon>();
 
                 // Add room's own geometry
 
-                if (!room.Properties.Hidden)
-                    for (int z = 0; z < room.NumZSectors; ++z)
-                        for (int x = 0; x < room.NumXSectors; ++x)
-                            foreach (SectorFace face in room.Sectors[x, z].GetFaceTextures().Keys)
-                            {
-                                var range = room.RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
-                                var shape = room.GetFaceShape(x, z, face);
-								
-                                if (range.Count == 0)
-                                    continue;
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, TombEngineRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                {
+                    TextureArea texture = face.Texture;
 
-                                TextureArea texture = room.Sectors[x, z].GetFaceTexture(face);
-                                if (texture.TextureIsInvisible)
-                                    continue;
+                    var realBlendMode = texture.BlendMode;
+                    if (texture.BlendMode == BlendMode.Normal)
+                        realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
 
-                                if (texture.TextureIsUnavailable)
-                                {
-                                    _progressReporter.ReportWarn("Missing texture at sector (" + x + "," + z + ") in room " + room.Name + ". Check texture file location.");
-                                    continue;
-                                }
+                    var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
+                    if (materialIndex == -1)
+                        materialIndex = 0;
 
-                                if ((shape == FaceShape.Triangle && texture.AreTriangleCoordsOutOfBounds(1024.0f)) || (shape == FaceShape.Quad && texture.AreQuadCoordsOutOfBounds(1024.0f)))
-                                {
-                                    _progressReporter.ReportWarn("Texture is out of bounds at sector (" + x + "," + z + ") in room " + room.Name + ". Wrong or resized texture file?");
-                                    continue;
-                                }
+                    int vertex0Index = roomVertexMerger.GetOrAdd(face.Corner0, 0);
+                    int vertex1Index = roomVertexMerger.GetOrAdd(face.Corner1, 1);
+                    int vertex2Index = roomVertexMerger.GetOrAdd(face.Corner2, 2);
 
-								var realBlendMode = texture.BlendMode;
-								if (texture.BlendMode == BlendMode.Normal)
-									realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
-                           
-                                var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
-                                if (materialIndex == -1)
-                                    materialIndex = 0;
+                    if (face.Shape == FaceShape.Quad)
+                    {
+                        int vertex3Index = roomVertexMerger.GetOrAdd(face.Corner3, 3);
 
-                                int rangeEnd = range.Start + range.Count;
-                                for (int i = range.Start; i < rangeEnd; i += 3)
-                                {
-                                    int vertex0Index, vertex1Index, vertex2Index;
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                        var poly = result.CreateTombEnginePolygon4(new int[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
+                                         realBlendMode, materialIndex, roomVertices);
+                        roomPolygons.Add(poly);
+                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
+                        if (texture.DoubleSided)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                            poly = result.CreateTombEnginePolygon4(new int[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
+                                            realBlendMode, materialIndex, roomVertices);
+                            roomPolygons.Add(poly);
 
-                                    if (shape == FaceShape.Quad)
-                                    {
-                                        int vertex3Index;
+                            // TODO: Solve problems with averaging normals on double-sided triangles
+                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
+                        }
+                    }
+                    else
+                    {
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                        var poly = result.CreateTombEnginePolygon3(new int[] { vertex0Index, vertex1Index, vertex2Index },
+                                        realBlendMode, materialIndex, roomVertices);
+                        roomPolygons.Add(poly);
+                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        if (texture.DoubleSided)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                            poly = result.CreateTombEnginePolygon3(new int[] { vertex2Index, vertex1Index, vertex0Index },
+                                            realBlendMode, materialIndex, roomVertices);
+                            roomPolygons.Add(poly);
 
-                                        if (face == SectorFace.Ceiling)
-                                        {
-                                            texture.Mirror();
-                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 0);
-                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 1);
-                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 2);
-                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 5], vertexColors[i + 5], 3);
-                                        }
-                                        else
-                                        {
-                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 3], vertexColors[i + 3], 0);
-                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 1);
-                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 2);
-                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 3);
-                                        }
-
-                                        var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, false, realBlendMode);
-                                        var poly = result.CreateTombEnginePolygon4(new int[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
-                                                         realBlendMode, materialIndex, roomVertices);
-                                        roomPolygons.Add(poly);
-                                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        if (texture.DoubleSided)
-                                        {
-                                            texture.Mirror();
-                                            result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, false, realBlendMode);
-                                            poly = result.CreateTombEnginePolygon4(new int[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
-                                                            realBlendMode, materialIndex, roomVertices);
-                                            roomPolygons.Add(poly);
-
-                                            // TODO: Solve problems with averaging normals on double-sided triangles
-                                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
-                                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
-                                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
-                                            // roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        }
-                                        i += 3;
-                                    }
-                                    else
-                                    {
-                                        if (face == SectorFace.Ceiling || face == SectorFace.Ceiling_Triangle2)
-                                            texture.Mirror(true);
-
-                                        vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0], 0);
-                                        vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1], 1);
-                                        vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2], 2);
-
-                                        var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, true, realBlendMode);
-                                        var poly = result.CreateTombEnginePolygon3(new int[] { vertex0Index, vertex1Index, vertex2Index },
-                                                        realBlendMode, materialIndex, roomVertices);
-                                        roomPolygons.Add(poly);
-                                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        if (texture.DoubleSided)
-                                        {
-                                            texture.Mirror(true);
-                                            result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, true, realBlendMode);
-                                            poly = result.CreateTombEnginePolygon3(new int[] { vertex2Index, vertex1Index, vertex0Index },
-                                                            realBlendMode, materialIndex, roomVertices);
-                                            roomPolygons.Add(poly);
-
-                                            // TODO: Solve problems with averaging normals on double-sided triangles
-                                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
-                                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
-                                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
-                                        }
-                                    }
-                                }
-                            }
+                            // TODO: Solve problems with averaging normals on double-sided triangles
+                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        }
+                    }
+                }
 
                 // Merge static meshes
 
@@ -914,20 +860,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             return newRoom;
         }
-
-#nullable enable
-        internal static int GetOrAddVertex(Room room, VertexMerger<TombEngineVertex> roomVertexMerger, Vector3 Position, Vector3 color, int index)
-        {
-            var trVertex = new TombEngineVertex();
-
-            trVertex.Position = new Vector3(Position.X, -(Position.Y + room.WorldPos.Y), Position.Z);
-            trVertex.Color = NormalizeColorRange(color);
-            trVertex.IsOnPortal = false;
-            trVertex.IndexInPoly = index;
-
-            return roomVertexMerger.GetOrAdd(trVertex);
-        }
-#nullable restore
 
         private void ConvertLights(Room room, TombEngineRoom newRoom)
         {

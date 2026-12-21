@@ -335,150 +335,62 @@ namespace TombLib.LevelData.Compilers
             {
                 // Add room geometry
 
-                var vertexPositions = room.RoomGeometry.VertexPositions;
-                var vertexColors = room.RoomGeometry.VertexColors;
-
                 var roomVertices = new List<tr_room_vertex>();
-                var roomVertexMerger = new VertexMerger<tr_room_vertex>(roomVertices, ClassicRoomVertexComparer.Instance);
+                var roomVertexMerger = new RoomVertexMerger<tr_room_vertex>(room, roomVertices, ClassicRoomGeometryRules.Instance);
 
                 var roomTriangles = new List<tr_face3>();
                 var roomQuads = new List<tr_face4>();
 
                 // Add room's own geometry
 
-                if (!room.Properties.Hidden)
-                    for (int z = 0; z < room.NumZSectors; ++z)
-                        for (int x = 0; x < room.NumXSectors; ++x)
-                            foreach (SectorFace face in room.Sectors[x, z].GetFaceTextures().Keys)
-                            {
-                                var range = room.RoomGeometry.VertexRangeLookup.TryGetOrDefault(new SectorFaceIdentity(x, z, face));
-                                var shape = room.GetFaceShape(x, z, face);
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, ClassicRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                {
+                    var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && face.Texture.DoubleSided;
+                    var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && face.Texture.DoubleSided;
 
-                                if (range.Count == 0)
-                                    continue;
+                    ushort vertex0Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner0, 0);
+                    ushort vertex1Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner1, 1);
+                    ushort vertex2Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner2, 2);
 
-                                TextureArea texture = room.Sectors[x, z].GetFaceTexture(face);
-                                if(texture.TextureIsInvisible)
-                                    continue;
+                    if (face.Shape == FaceShape.Quad)
+                    {
+                        ushort vertex3Index = (ushort)roomVertexMerger.GetOrAdd(face.Corner3, 3);
 
-                                if(texture.TextureIsUnavailable)
-                                {
-                                    _progressReporter.ReportWarn("Missing texture at sector (" + x + "," + z + ") in room " + room.Name + ". Check texture file location.");
-                                    continue;
-                                }
+                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+                            SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index, vertex3Index);
 
-                                if((shape == FaceShape.Triangle && texture.AreTriangleCoordsOutOfBounds(256.0f)) || (shape == FaceShape.Quad && texture.AreQuadCoordsOutOfBounds(256.0f)))
-                                {
-                                    _progressReporter.ReportWarn("Texture is out of bounds at sector (" + x + "," + z + ") in room " + room.Name + ". Wrong or resized texture file?");
-                                    continue;
-                                }
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, true, false);
+                        roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
+                                        doubleSided, 0));
+                        if (copyFace)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, true, false);
+                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
+                                            doubleSided, 0));
+                        }
+                    }
+                    else
+                    {
+                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
+                            SetRoomNormal(room, roomVertices, face, vertex0Index, vertex1Index, vertex2Index);
 
-                                var doubleSided = _level.Settings.GameVersion.Native() > TRVersion.Game.TR2 && texture.DoubleSided;
-                                var copyFace    = _level.Settings.GameVersion.Native() <= TRVersion.Game.TR2 && texture.DoubleSided;
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, true, true);
 
-                                int rangeEnd = range.Start + range.Count;
-                                for (int i = range.Start; i < rangeEnd; i += 3)
-                                {
-                                    ushort vertex0Index, vertex1Index, vertex2Index;
+                        if (result.ConvertToQuad)
+                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex2Index },
+                                            doubleSided, 0));
+                        else
+                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex0Index, vertex1Index, vertex2Index },
+                                            doubleSided, 0));
 
-                                    if (shape == FaceShape.Quad)
-                                    {
-                                        ushort vertex3Index;
-
-                                        if (face == SectorFace.Ceiling)
-                                        {
-                                            texture.Mirror();
-                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
-                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
-                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
-                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 5], vertexColors[i + 5]);
-                                        }
-                                        else
-                                        {
-                                            vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 3], vertexColors[i + 3]);
-                                            vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
-                                            vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
-                                            vertex3Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
-                                        }
-
-                                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
-                                        {
-                                            var normal = GetRoomNormal(vertexPositions[i + 0], vertexPositions[i + 1], vertexPositions[i + 2]);
-
-                                            var trVertex = roomVertices[vertex0Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex0Index] = trVertex;
-
-                                            trVertex = roomVertices[vertex1Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex1Index] = trVertex;
-
-                                            trVertex = roomVertices[vertex2Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex2Index] = trVertex;
-
-                                            trVertex = roomVertices[vertex3Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex3Index] = trVertex;
-                                        }
-
-                                        var result = _textureInfoManager.AddTexture(texture, true, false);
-                                        roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
-                                                        doubleSided, 0));
-                                        if (copyFace)
-                                        {
-                                            texture.Mirror();
-                                            result = _textureInfoManager.AddTexture(texture, true, false);
-                                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
-                                                            doubleSided, 0));
-                                        }
-                                        i += 3;
-                                    }
-                                    else
-                                    {
-                                        if (face == SectorFace.Ceiling || face == SectorFace.Ceiling_Triangle2)
-                                            texture.Mirror(true);
-
-                                        vertex0Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 0], vertexColors[i + 0]);
-                                        vertex1Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 1], vertexColors[i + 1]);
-                                        vertex2Index = GetOrAddVertex(room, roomVertexMerger, vertexPositions[i + 2], vertexColors[i + 2]);
-
-                                        if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
-                                        {
-                                            var normal = GetRoomNormal(vertexPositions[i + 0], vertexPositions[i + 1], vertexPositions[i + 2]);
-
-                                            var trVertex = roomVertices[vertex0Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex0Index] = trVertex;
-
-                                            trVertex = roomVertices[vertex1Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex1Index] = trVertex;
-
-                                            trVertex = roomVertices[vertex2Index];
-                                            trVertex.Normal = normal;
-                                            roomVertices[vertex2Index] = trVertex;
-                                        }
-
-                                        var result = _textureInfoManager.AddTexture(texture, true, true);
-
-                                        if (result.ConvertToQuad)
-                                            roomQuads.Add(result.CreateFace4(new ushort[] { vertex0Index, vertex1Index, vertex2Index, vertex2Index },
-                                                            doubleSided, 0));
-                                        else
-                                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex0Index, vertex1Index, vertex2Index },
-                                                            doubleSided, 0));
-
-                                        if (copyFace)
-                                        {
-                                            texture.Mirror(true);
-                                            result = _textureInfoManager.AddTexture(texture, true, true);
-                                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex2Index, vertex1Index, vertex0Index },
-                                                            doubleSided, 0));
-                                        }
-                                    }
-                                }
-                            }
+                        if (copyFace)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, true, true);
+                            roomTriangles.Add(result.CreateFace3(new ushort[] { vertex2Index, vertex1Index, vertex0Index },
+                                            doubleSided, 0));
+                        }
+                    }
+                }
 
                 // Merge static meshes
 
@@ -1100,38 +1012,6 @@ namespace TombLib.LevelData.Compilers
 
             return newRoom;
         }
-
-#nullable enable
-        public static ushort GetOrAddVertex(Room room, VertexMerger<tr_room_vertex> roomVertexMerger, Vector3 Position, Vector3 Color)
-        {
-            tr_room_vertex trVertex;
-            trVertex.Position = new tr_vertex
-            {
-                X = (short)Position.X,
-                Y = (short)-(Position.Y + room.WorldPos.Y),
-                Z = (short)Position.Z
-            };
-
-            trVertex.Lighting1 = 0;
-            trVertex.Attributes = 0;
-            trVertex.Lighting2 = 0;
-            trVertex.Color = 0;
-            trVertex.IsOnPortal = false;
-            trVertex.Normal = new Vector3(0, 0, 0);
-
-            // Ignore this for TRNG and TR4
-            if (room.Level.Settings.GameVersion == TRVersion.Game.TR5)
-                trVertex.Color = PackColorTo32Bit(Color);
-            else
-            {
-                var color = PackLightColor(Color, room.Level.Settings);
-                trVertex.Lighting1 = color.Item1;
-                trVertex.Lighting2 = color.Item2;
-            }
-
-            return (ushort)roomVertexMerger.GetOrAdd(trVertex);
-        }
-#nullable restore
 
         private void ConvertLights(Room room, tr_room newRoom)
         {
@@ -1882,7 +1762,7 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private static Tuple<ushort, ushort> PackLightColor(Vector3 color, LevelSettings settings)
+        internal static Tuple<ushort, ushort> PackLightColor(Vector3 color, LevelSettings settings)
         {
             ushort packed1 = 0;
             ushort packed2 = 0;
@@ -1935,7 +1815,7 @@ namespace TombLib.LevelData.Compilers
             return value;
         }
 
-        private static uint PackColorTo32Bit(Vector3 color)
+        internal static uint PackColorTo32Bit(Vector3 color)
         {
             color *= 128.0f;
             color += new Vector3(0.5f); // Round correctly
@@ -1964,6 +1844,20 @@ namespace TombLib.LevelData.Compilers
             Vector3 e1 = v1 - v0;
             Vector3 e2 = v2 - v0;
             return Vector3.Normalize(Vector3.Cross(e1, e2));
+        }
+
+        // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
+        private static void SetRoomNormal(Room room, List<tr_room_vertex> roomVertices, RoomGeometryFace face, params ushort[] vertexIndices)
+        {
+            var positions = room.RoomGeometry.VertexPositions;
+            var normal = GetRoomNormal(positions[face.GeometryStart + 0], positions[face.GeometryStart + 1], positions[face.GeometryStart + 2]);
+
+            foreach (ushort index in vertexIndices)
+            {
+                var trVertex = roomVertices[index];
+                trVertex.Normal = normal;
+                roomVertices[index] = trVertex;
+            }
         }
 
         private static ushort PackColorTo24BitHigh(Vector3 color)
