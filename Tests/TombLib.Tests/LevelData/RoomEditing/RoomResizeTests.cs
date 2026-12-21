@@ -1,0 +1,62 @@
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
+
+namespace TombLib.Tests.LevelData.RoomEditing;
+
+/// <summary>
+/// The rules of the Resize room window that <c>rooms.resize</c> shares: the new area from the moves of the four sides, how far a side may move while the side across moves, and the
+/// largest size of a room with and without oversized rooms.
+/// </summary>
+[TestClass]
+public class RoomResizeTests
+{
+    [ClassInitialize]
+    public static void LoadCatalogs(TestContext _)
+        => CatalogSetup.EnsureLoaded();
+
+    [TestMethod]
+    public void TheNewAreaGrowsOutwardsFromEachSide()
+    {
+        RectangleInt2 area = RoomResize.NewArea(new VectorInt2(10, 8), new RoomSides(West: 2, East: 1, South: 3, North: -1));
+
+        Assert.AreEqual(new RectangleInt2(-2, -3, 10, 6), area, "West and south move the start below 0; east and north move the end.");
+    }
+
+    [TestMethod]
+    public void NoMoveKeepsTheArea()
+    {
+        RectangleInt2 area = RoomResize.NewArea(new VectorInt2(5, 6), default);
+
+        Assert.AreEqual(new RectangleInt2(0, 0, 4, 5), area);
+        Assert.IsTrue(default(RoomSides).IsNone);
+        Assert.IsFalse(new RoomSides(0, 0, 0, 1).IsNone);
+    }
+
+    [TestMethod]
+    public void ASideMovesWithinTheMinimumAndTheMaximumSize()
+    {
+        (int min, int max) = RoomResize.SideRange(size: 10, opposite: 2, maxDimensions: 32);
+
+        Assert.AreEqual(3 - 10 - 2, min, "The room keeps at least 3 sectors with its border walls.");
+        Assert.AreEqual(32 - 10 - 2, max);
+    }
+
+    [TestMethod]
+    public void TheMaximumSizeIsTheEngineSizeUnlessOversizedRoomsAreAllowed()
+    {
+        Assert.AreEqual(32, RoomResize.MaxDimensions(32, allowOversized: false));
+        Assert.AreEqual(RoomResize.MaxOversizedDimensions, RoomResize.MaxDimensions(32, allowOversized: true));
+    }
+
+    [TestMethod]
+    public void TheClassicEnginesTakeRoomsOf32Sectors()
+        => Assert.AreEqual(32, RoomResize.RecommendedDimensions(TRVersion.Game.TR4));
+
+    [TestMethod]
+    public void AnAreaAsLargeAsTheEngineSizeIsOversized()
+    {
+        Assert.IsFalse(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(31, 10), default), 31));
+        Assert.IsTrue(RoomResize.IsOversized(RoomResize.NewArea(new VectorInt2(32, 10), default), 31));
+    }
+}

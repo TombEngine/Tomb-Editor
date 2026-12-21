@@ -82,6 +82,10 @@ public interface IRoomServices
     /// <param name="arguments">The arguments.</param>
     RoomResult Crop(CropRoomArguments arguments);
 
+    /// <summary>Grows or shrinks each side of a room, as the Resize room window does.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResizeResult Resize(ResizeRoomArguments arguments);
+
     /// <summary>Creates a room next to a room, connected by a portal.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments);

@@ -8,6 +8,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -271,6 +272,62 @@ public sealed class RoomServices : IRoomServices
         EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
 
         return new RoomResult(arguments.Room);
+    }
+
+    /// <inheritdoc />
+    public RoomResizeResult Resize(ResizeRoomArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        var sides = new RoomSides(arguments.West, arguments.East, arguments.South, arguments.North);
+
+        if (sides.IsNone)
+            throw new CommandInvalidArgumentsException("Give at least one side to move: west, east, south or north, in sectors.");
+
+        int recommended = RoomResize.RecommendedDimensions(Level.Settings.GameVersion);
+        // Tomb Engine takes rooms of any size, so its window bounds the boxes only with oversized rooms on; a room has at most 255 sectors on an axis either way.
+        int maxDimensions = Math.Min(RoomResize.MaxDimensions(recommended, arguments.AllowOversized), RoomResize.MaxOversizedDimensions);
+
+        CheckResizeAxis("X", "west", "east", room.NumXSectors, sides.West, sides.East, recommended, maxDimensions);
+        CheckResizeAxis("Z", "south", "north", room.NumZSectors, sides.South, sides.North, recommended, maxDimensions);
+
+        RectangleInt2 area = RoomResize.NewArea(room.SectorSize, sides);
+
+        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        {
+            throw new CommandRefusedException(
+                "If you shrink this room, all portals on its sides and triggers outside the new area will be deleted. Pass removeOutside to go on.",
+                PopupType.Warning);
+        }
+
+        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+
+        return new RoomResizeResult(arguments.Room, room.NumXSectors, room.NumZSectors, sides.West, sides.South, RoomResize.IsOversized(area, recommended));
+    }
+
+    // Checks one axis of a resize against the limits of the Resize room window: at least 3 sectors with the border walls, and at most the size that the engine takes, or 255 when allowed.
+    private static void CheckResizeAxis(string axis, string lowSide, string highSide, int size, int low, int high, int recommended, int maxDimensions)
+    {
+        (int min, int max) = RoomResize.SideRange(size, high, maxDimensions);
+
+        if (low >= min && low <= max)
+            return;
+
+        int newSize = size + low + high;
+
+        if (newSize < RoomResize.MinDimensions)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The room would be {newSize} sectors along {axis}; it must keep at least {RoomResize.MinDimensions} with its border walls (it has {size}, so {lowSide} and {highSide} together may shrink it by at most {size - RoomResize.MinDimensions}).");
+        }
+
+        if (maxDimensions == recommended && recommended < RoomResize.MaxOversizedDimensions && newSize <= RoomResize.MaxOversizedDimensions)
+        {
+            throw new CommandRefusedException(
+                $"The room would be {newSize} sectors along {axis}, and the engine of the level takes at most {recommended} with the border walls. Pass allowOversized to go on; the game may not load the room.",
+                PopupType.Warning);
+        }
+
+        throw new CommandInvalidArgumentsException($"The room would be {newSize} sectors along {axis}; a room has at most {RoomResize.MaxOversizedDimensions}.");
     }
 
     /// <inheritdoc />

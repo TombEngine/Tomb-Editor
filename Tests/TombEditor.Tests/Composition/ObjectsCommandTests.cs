@@ -13,6 +13,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 
@@ -47,10 +48,23 @@ public class ObjectsCommandTests
         new(ObjectsCommandIds.ColorStaticMeshes, CommandKind.Action, "Objects.ColorStaticMeshes"),
         new(ObjectsCommandIds.Edit, CommandKind.Action, "Objects.Edit"),
         new(ObjectsCommandIds.Duplicate, CommandKind.Action, "Objects.Duplicate"),
-        new(ObjectsCommandIds.Replace, CommandKind.Action, "Objects.Replace")
+        new(ObjectsCommandIds.Replace, CommandKind.Action, "Objects.Replace"),
+        new(ObjectsCommandIds.GetLuaProperties, CommandKind.Query, "Objects.GetLuaProperties"),
+        new(ObjectsCommandIds.SetLuaProperties, CommandKind.Action, "Objects.SetLuaProperties")
     ];
 
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
+
+    // The door has a Lua property for the class, so the strict run of objects.set-lua-properties has one to set.
+    private static IDisposable? s_doorProperties;
+
+    [ClassInitialize]
+    public static void GiveTheDoorLuaProperties(TestContext _)
+        => s_doorProperties = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
+
+    [ClassCleanup]
+    public static void PutTheCatalogBack()
+        => s_doorProperties?.Dispose();
 
     [TestMethod]
     public void TheCoresAreDeclaredOnceWithTheirKindAndTheirEnglishTexts()
@@ -699,6 +713,121 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
+    public void TheCornersOfAGhostBlockAndTheReflectionsOfAPortalAreEditedAndReadBack()
+    {
+        WithRig(rig =>
+        {
+            ObjectEditResult ghost = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } }))
+                .ReadValue<ObjectEditResult>()!;
+
+            CollectionAssert.AreEquivalent(new[] { "floorCorners", "ceilingCorners" }, ghost.Changed.ToArray());
+            Assert.AreEqual(256, ghost.Object.GhostBlock!.Floor.XnZn);
+            Assert.AreEqual(-256, ghost.Object.GhostBlock.Floor.XpZp);
+            Assert.AreEqual(-512, ghost.Object.GhostBlock.Ceiling.XpZn);
+            Assert.AreEqual(ghost.Object, rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.Ghost) })).ReadValue<ObjectDetailsResult>()!);
+
+            ObjectEditResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false }))
+                .ReadValue<ObjectEditResult>()!;
+
+            CollectionAssert.AreEquivalent(new[] { "mirror", "reflectLara", "reflectLights" }, portal.Changed.ToArray());
+            Assert.AreEqual(new PortalReflections(false, true, true, true, false), portal.Object.Portal!.Reflections);
+
+            int steps = rig.UndoSteps;
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.AreEqual(new PortalReflections(true, true, true, true, true), rig.Run(ObjectsCommandIds.Get, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal) })).ReadValue<ObjectDetailsResult>()!.Portal!.Reflections,
+                "One undo step takes back the mirror and the reflections together.");
+            Assert.AreEqual(steps - 1, rig.UndoSteps);
+        });
+    }
+
+    [TestMethod]
+    public void TheTrngFlagsOfAStaticMeshAreSetByName_AndTheScaleTakesTheBitsOfTheStandardFlags()
+    {
+        WithRig(rig =>
+        {
+            rig.Editor.Level.Settings.GameVersion = TRVersion.Game.TRNG;
+
+            object statue = Target(rig.Editor, rig.Handles.Statue);
+            ObjectEditResult flags = rig.Run(ObjectsCommandIds.Edit, Json(new { target = statue, ngFlags = new { disableCollision = true, hardShatter = true } })).ReadValue<ObjectEditResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "ngFlags" }, flags.Changed.ToArray());
+            Assert.AreEqual((short)(4 | 1024), flags.Object.Item!.Ocb);
+            Assert.IsTrue(flags.Object.Item.NgFlags!.DisableCollision);
+            Assert.IsTrue(flags.Object.Item.NgFlags.HardShatter);
+            Assert.IsFalse(flags.Object.Item.NgFlags.Scalable);
+
+            ObjectEditResult scaled = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { scale = 150 } })).ReadValue<ObjectEditResult>()!;
+
+            Assert.IsTrue(scaled.Object.Item!.NgFlags!.Scalable);
+            Assert.AreEqual(150, scaled.Object.Item.NgFlags.Scale);
+            Assert.IsFalse(scaled.Object.Item.NgFlags.DisableCollision, "The standard flags read false while the mesh is scalable.");
+
+            string before = rig.Dump();
+            CommandRunResult both = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 1, ngFlags = new { hardShatter = true } }));
+            CommandRunResult standard = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { hardShatter = true } }));
+            CommandRunResult tooLarge = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ngFlags = new { scale = 1024 } }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, both.Outcome, both.Message);
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, standard.Outcome, standard.Message);
+            StringAssert.Contains(standard.Message, "scalable: false");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooLarge.Outcome, tooLarge.Message);
+            Assert.AreEqual(before, rig.Dump(), "The refused edits changed nothing.");
+
+            ObjectEditResult raw = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 8 })).ReadValue<ObjectEditResult>()!;
+
+            Assert.IsTrue(raw.Object.Item!.NgFlags!.GlassTransparency, "A raw OCB still works and reads back by name.");
+        });
+    }
+
+    [TestMethod]
+    public void TheLuaPropertiesOfAMoveableAreSetAsTheirTypesTakeThem_ReadBack_AndUndoneInOneStep()
+    {
+        LuaPropertyDefinition speed = DoorLuaCatalog.Speed;
+        var mode = new LuaPropertyDefinition { InternalName = "Mode", DisplayName = "Mode", Type = LuaPropertyType.Enum, DefaultValue = "0", EnumValues = ["Off", "Slow", "Fast"] };
+        var byOcb = new LuaPropertyDefinition { InternalName = "Range", DisplayName = "Range", Type = LuaPropertyType.Float, DefaultValue = "1", ReplacesOCB = true };
+
+        using IDisposable catalog = DoorLuaCatalog.Use(speed, mode, byOcb);
+
+        WithRig(rig =>
+        {
+            LuaPropertiesResult read = rig.Run(ObjectsCommandIds.GetLuaProperties, Json(new { target = new { luaName = "door_main" } })).ReadValue<LuaPropertiesResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "Speed", "Mode", "Range" }, read.Properties.Select(static entry => entry.Name).ToArray());
+            Assert.IsFalse(read.Properties[0].IsSet);
+            Assert.AreEqual("5", read.Properties[0].Value);
+
+            int steps = rig.UndoSteps;
+            SetLuaPropertiesResult set = rig.Run(ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "speed", value = "8" }, new { name = "Mode", value = "fast" } } }))
+                .ReadValue<SetLuaPropertiesResult>()!;
+
+            CollectionAssert.AreEqual(new[] { "Speed", "Mode" }, set.Changed.ToArray());
+            Assert.AreEqual("8", set.Properties.Properties[0].Value);
+            Assert.AreEqual("2", set.Properties.Properties[1].Value);
+            Assert.AreEqual(steps + 1, rig.UndoSteps, "One undo step.");
+            Assert.AreEqual(set.Properties, rig.Run(ObjectsCommandIds.GetLuaProperties, Json(new { target = new { luaName = "door_main" } })).ReadValue<LuaPropertiesResult>()!);
+
+            string before = rig.Dump();
+            CommandRunResult outOfRange = rig.Run(ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "11" } } }));
+            CommandRunResult unknown = rig.Run(ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Nope", value = "1" } } }));
+            CommandRunResult overridden = rig.Run(ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Range", value = "2" } } }));
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, outOfRange.Outcome, outOfRange.Message);
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome, unknown.Message);
+            StringAssert.Contains(unknown.Message, "Speed, Mode, Range");
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, overridden.Outcome, "The door has OCB 5, which overrides Range: " + overridden.Message);
+
+            Assert.AreEqual(before, rig.Dump(), "The refused changes changed nothing.");
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.IsFalse(rig.Run(ObjectsCommandIds.GetLuaProperties, Json(new { target = new { luaName = "door_main" } })).ReadValue<LuaPropertiesResult>()!.Properties[0].IsSet);
+        });
+    }
+
+    [TestMethod]
     public void ADuplicateCopiesEveryPropertyButTheTriggersAndTheNames_AndAnswersTheCopies()
     {
         WithRig(rig =>
@@ -786,6 +915,9 @@ public class ObjectsCommandTests
         yield return ("edit portal", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), opacity = "traversableFaces", mirror = true })));
         yield return ("duplicate", rig => (ObjectsCommandIds.Duplicate, Json(new { target = new { luaName = "door_main" }, placements = new object[] { new { room = 0, x = 1, z = 1 }, new { room = 1, x = 2, z = 2, height = 256 } } })));
         yield return ("replace", rig => (ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20 })));
+        yield return ("edit ghost block corners", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Ghost), floorCorners = new { xnZn = 256, xpZp = -256 }, ceilingCorners = new { xpZn = -512 } })));
+        yield return ("set lua properties", rig => (ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } })));
+        yield return ("edit portal reflections", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), mirror = true, reflectLara = false, reflectLights = false })));
     }
 
     internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
@@ -808,6 +940,10 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.Edit, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, ocb = 9, invisible = true }));
         yield return (ObjectsCommandIds.Duplicate, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 } } }));
         yield return (ObjectsCommandIds.Replace, Done, (_, _) => Json(new { kind = "static", from = 3, to = 5, rooms = new[] { 0 } }));
+        yield return (ObjectsCommandIds.Edit, Done, (editor, handles) => Json(new { target = Target(editor, handles.Ghost), floorCorners = new { xnZn = 256 } }));
+        yield return (ObjectsCommandIds.Edit, Done, (editor, handles) => Json(new { target = Target(editor, handles.WallPortal), reflectSprites = false }));
+        yield return (ObjectsCommandIds.GetLuaProperties, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
+        yield return (ObjectsCommandIds.SetLuaProperties, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "8" } } }));
 
         // A refusal of the state, bad input and a stale address: nothing is shown and nothing changes.
         yield return (ObjectsCommandIds.Add, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sprite" }));
@@ -823,6 +959,11 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 }, new { room = 0, x = 500, z = 1 } } }));
         yield return (ObjectsCommandIds.Replace, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { kind = "moveable", from = 10, to = 10 }));
         yield return (ObjectsCommandIds.Replace, CommandRunOutcome.Unavailable, (_, _) => Json(new { kind = "static", from = 3, to = 5, ocb = 2 }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Statue), ngFlags = new { hardShatter = true } }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { target = Target(editor, handles.Ghost), reflectLara = true }));
+        yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, values = Array.Empty<object>() }));
+        yield return (ObjectsCommandIds.SetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light), values = new[] { new { name = "x", value = "1" } } }));
+        yield return (ObjectsCommandIds.GetLuaProperties, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Light) }));
     }
 
     private static string Json(object value)

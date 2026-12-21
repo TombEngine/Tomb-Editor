@@ -11,6 +11,7 @@ using TombEditor.Commands;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -339,9 +340,8 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
         }
 
-        IsTextureSoundsEnabled = AreMainButtonsEnabled && level.Settings.GameVersion.Native() >= TRVersion.Game.TR3;
-        IsBumpMapsEnabled = AreMainButtonsEnabled &&
-            (level.Settings.GameVersion.Native() == TRVersion.Game.TR4 || level.IsTombEngine);
+        IsTextureSoundsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasFootStepSounds(level.Settings.GameVersion);
+        IsBumpMapsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasBumpMaps(level.Settings.GameVersion);
         IsMaterialsVisible = level.IsTombEngine;
     }
 

@@ -12,8 +12,8 @@ namespace TombEditor.Commands.Texturing;
 /// <summary>
 /// The Texturing command group: every legacy command of the type Textures but the three of the portal opacity, each declared under its legacy id, and the cores <c>textures.*</c> and
 /// <c>animatedSets.*</c> for an agent (<see cref="ITexturingServices"/>). Two Queries answer pictures of texture tiles, cut from the texture images without the renderer, so an agent that
-/// can see tells the textures apart by what they show; the Actions texture faces by rule or by list, clear them, copy texturing between rooms, load and remove level textures and add,
-/// change and remove animated texture sets.
+/// can see tells the textures apart by what they show, and one reads the footstep sounds and bump levels of texture squares; the Actions texture faces by rule or by list, clear them, copy texturing between rooms, load and remove level textures, add,
+/// change and remove animated texture sets and set the footstep sounds and bump levels of texture squares.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -54,6 +54,7 @@ public sealed class TexturingCommandContributor(
     {
         yield return Query<TexturePreviewArguments, TexturePreviewResult>(TexturingCommandIds.Preview, "Texturing.Preview", (arguments, context) => Attach(services.Preview(arguments), context));
         yield return Query<TextureSheetArguments, TextureSheetResult>(TexturingCommandIds.Sheet, "Texturing.Sheet", (arguments, context) => Attach(services.Sheet(arguments), context));
+        yield return Query<GetTileMapsArguments, TileMapsResult>(TexturingCommandIds.GetTileMaps, "Texturing.GetTileMaps", services.GetTileMaps);
 
         yield return Core<ApplyTextureArguments, TexturingResult>(TexturingCommandIds.Apply, "Texturing.Apply", services.Apply);
         yield return Core<ApplyFaceTexturesArguments, TexturingResult>(TexturingCommandIds.ApplyFaces, "Texturing.ApplyFaces", services.ApplyFaces);
@@ -62,6 +63,8 @@ public sealed class TexturingCommandContributor(
         yield return Core<LoadTexturesArguments, LoadTexturesResult>(TexturingCommandIds.Load, "Texturing.Load", services.Load);
         yield return Core<RemoveTextureArguments, RemoveTextureResult>(TexturingCommandIds.Remove, "Texturing.Remove", services.Remove);
         yield return Core<ReplaceTextureArguments, ReplaceTextureResult>(TexturingCommandIds.Replace, "Texturing.Replace", services.Replace);
+        yield return Core<SetFootstepArguments, SetFootstepResult>(TexturingCommandIds.SetFootstep, "Texturing.SetFootstep", services.SetFootstep);
+        yield return Core<SetBumpArguments, SetBumpResult>(TexturingCommandIds.SetBump, "Texturing.SetBump", services.SetBump);
         yield return Core<AddAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.AddAnimatedSet, "Texturing.AddAnimatedSet", services.AddAnimatedSet);
         yield return Core<EditAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.EditAnimatedSet, "Texturing.EditAnimatedSet", services.EditAnimatedSet);
         yield return Core<RemoveAnimatedSetArguments, RemoveAnimatedSetResult>(TexturingCommandIds.RemoveAnimatedSet, "Texturing.RemoveAnimatedSet", services.RemoveAnimatedSet);

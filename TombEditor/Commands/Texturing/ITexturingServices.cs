@@ -68,4 +68,19 @@ public interface ITexturingServices
     /// <param name="arguments">The arguments.</param>
     /// <returns>What changed.</returns>
     ReplaceTextureResult Replace(ReplaceTextureArguments arguments);
+
+    /// <summary>Reads the footstep sounds and the bump mapping levels of the squares of an area of a level texture.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The sounds and levels.</returns>
+    TileMapsResult GetTileMaps(GetTileMapsArguments arguments);
+
+    /// <summary>Gives the squares of an area of a level texture a footstep sound, as one undo step of the level settings.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    SetFootstepResult SetFootstep(SetFootstepArguments arguments);
+
+    /// <summary>Gives the squares of an area of a level texture a bump mapping level, as one undo step of the level settings.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    SetBumpResult SetBump(SetBumpArguments arguments);
 }

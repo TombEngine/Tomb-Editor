@@ -51,6 +51,9 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     /// <summary>The most times that a frame is repeated.</summary>
     public const int MaxRepeat = 255;
 
+    /// <summary>The most squares of 64 pixels that <c>textures.get-tile-maps</c> reads, those of a texture of 2048 by 2048 pixels.</summary>
+    public const int MaxReadSquares = 1024;
+
     private const int MaxSheetCell = 128;
 
     private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
@@ -441,6 +444,154 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         return new RemoveAnimatedSetResult(removed, levelInfo.ListTextures().Fingerprint);
     }
+
+    /// <inheritdoc />
+    public TileMapsResult GetTileMaps(GetTileMapsArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+        TRVersion.Game version = settings.GameVersion;
+        LevelTexture texture = TextureLookup.GetLoaded(settings, arguments.Texture);
+        var region = new TextureRegion(arguments.Texture, Area: arguments.Area ?? new TextureRect(0, 0, texture.Image.Width, texture.Image.Height));
+        (_, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, region, LevelTexture.FootStepSoundGranularity, static loaded => (loaded.FootStepSoundWidth, loaded.FootStepSoundHeight));
+        int squares = CountOf(tiles);
+
+        if (squares > MaxReadSquares)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area holds {squares} squares of 64 pixels, more than the {MaxReadSquares} that one answer reads: give an area of texture {arguments.Texture} with fewer squares and read the rest in a second call.");
+        }
+
+        string? bumpFile = string.IsNullOrEmpty(texture.BumpPath) ? null : settings.MakeAbsolute(texture.BumpPath);
+        IReadOnlyList<IReadOnlyList<BumpMappingLevel>>? bumpLevels = null;
+
+        if (TextureTileMaps.HasBumpMaps(version) && bumpFile is null)
+        {
+            (_, _, TextureTileRange bumpTiles) = GetTileArea(settings, region, LevelTexture.BumpMappingGranularity, static loaded => (loaded.BumpMappingWidth, loaded.BumpMappingHeight));
+            bumpLevels = TextureTileMaps.GetBumpMappingLevels(texture, bumpTiles);
+        }
+
+        return new TileMapsResult(
+            arguments.Texture,
+            ToRect(pixels),
+            tiles.XMax - tiles.XMin,
+            tiles.YMax - tiles.YMin,
+            TextureTileMaps.HasFootStepSounds(version) ? TextureTileMaps.GetFootStepSounds(texture, tiles) : null,
+            bumpLevels,
+            bumpFile,
+            levelInfo.ListTextures().Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public SetFootstepResult SetFootstep(SetFootstepArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+        TRVersion.Game version = settings.GameVersion;
+
+        if (!TextureTileMaps.HasFootStepSounds(version))
+            throw new CommandRefusedException($"{version} levels have no footstep sounds of textures; they start with TR3.", PopupType.Info);
+
+        // The schema lists count, the end of the enumeration, among the sounds; it is no sound in any version.
+        if (!TextureTileMaps.FootStepSounds(TRVersion.Game.TombEngine).Contains(arguments.Sound))
+        {
+            throw new CommandInvalidArgumentsException(
+                $"{EnumNames.Of(arguments.Sound)} is not a footstep sound; {version} levels have {string.Join(", ", TextureTileMaps.FootStepSounds(version).Select(EnumNames.Of))}.");
+        }
+
+        if (!TextureTileMaps.FootStepSounds(version).Contains(arguments.Sound))
+        {
+            throw new CommandRefusedException(
+                $"The footstep sound {EnumNames.Of(arguments.Sound)} is for Tomb Engine levels only; {version} levels have the sounds up to {EnumNames.Of(TextureFootStep.Type.Custom2)}.", PopupType.Info);
+        }
+
+        (int index, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, arguments.Area, LevelTexture.FootStepSoundGranularity, static texture => (texture.FootStepSoundWidth, texture.FootStepSoundHeight));
+        LevelSettings replacement = settings.Clone();
+        LevelTexture texture = replacement.Textures[index];
+
+        texture.DetachTileMaps();
+        int changed = TextureTileMaps.SetFootStepSounds(texture, tiles, arguments.Sound);
+
+        if (changed > 0)
+        {
+            CommandResources.EnsureNoChangePending(Current);
+            Current.UpdateLevelSettingsWithUndo(replacement);
+            Current.TextureSoundsChange();
+        }
+
+        return new SetFootstepResult(index, ToRect(pixels), arguments.Sound, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public SetBumpResult SetBump(SetBumpArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+        TRVersion.Game version = settings.GameVersion;
+
+        if (!TextureTileMaps.HasBumpMaps(version))
+            throw new CommandRefusedException($"{version} levels have no bump maps; only TR4, TRNG and Tomb Engine levels have them.", PopupType.Info);
+
+        if (!Enum.IsDefined(arguments.Level))
+            throw new CommandInvalidArgumentsException($"The bump level {(int)arguments.Level} is not none, level1, level2 or level3.");
+
+        (int index, RectangleInt2 pixels, TextureTileRange tiles) = GetTileArea(settings, arguments.Area, LevelTexture.BumpMappingGranularity, static texture => (texture.BumpMappingWidth, texture.BumpMappingHeight));
+
+        if (!string.IsNullOrEmpty(settings.Textures[index].BumpPath))
+        {
+            throw new CommandRefusedException(
+                $"Texture {index} uses the custom bump map file '{settings.MakeAbsolute(settings.Textures[index].BumpPath)}', so its squares have no bump levels; remove the file in the Bump maps window first.",
+                PopupType.Info);
+        }
+
+        LevelSettings replacement = settings.Clone();
+        LevelTexture texture = replacement.Textures[index];
+
+        texture.DetachTileMaps();
+        int changed = TextureTileMaps.SetBumpMappingLevels(texture, tiles, arguments.Level);
+
+        if (changed > 0)
+        {
+            CommandResources.EnsureNoChangePending(Current);
+            Current.UpdateLevelSettingsWithUndo(replacement);
+            Current.BumpmapsChange();
+        }
+
+        return new SetBumpResult(index, ToRect(pixels), arguments.Level, CountOf(tiles), changed, levelInfo.ListTextures().Fingerprint);
+    }
+
+    // The windows snap their selection to squares of 64 pixels; an area off that grid is refused rather than widened, so the answer never covers more than was asked.
+    private static (int Index, RectangleInt2 Pixels, TextureTileRange Tiles) GetTileArea(LevelSettings settings, TextureRegion region, float granularity, Func<LevelTexture, (int Columns, int Rows)> getMapSize)
+    {
+        LevelTexture texture = TextureLookup.GetLoaded(settings, region.Texture);
+        Rectangle2 area = TextureLookup.GetPixels(texture, region.Texture, region.Tile, region.TileSize, region.Area);
+        int width = texture.Image.Width;
+        int height = texture.Image.Height;
+        int square = (int)granularity;
+
+        bool OnGrid(float edge, int limit)
+            => edge == MathF.Floor(edge) && ((int)edge % square == 0 || (int)edge == limit);
+
+        if (!OnGrid(area.Start.X, width) || !OnGrid(area.Start.Y, height) || !OnGrid(area.End.X, width) || !OnGrid(area.End.Y, height))
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The area ({area.Start.X}, {area.Start.Y})-({area.End.X}, {area.End.Y}) of texture {region.Texture} is not on the grid of squares of {square} pixels: give edges that are multiples of {square} or the edges of the texture ({width} by {height} pixels).");
+        }
+
+        var pixels = new RectangleInt2((int)area.Start.X, (int)area.Start.Y, (int)area.End.X, (int)area.End.Y);
+        var tiles = new TextureTileRange(
+            pixels.X0 / square,
+            (pixels.X1 + square - 1) / square,
+            pixels.Y0 / square,
+            (pixels.Y1 + square - 1) / square);
+
+        (int columns, int rows) = getMapSize(texture);
+
+        if (tiles.XMax > columns || tiles.YMax > rows)
+            throw new CommandRefusedException($"The squares of texture {region.Texture} are not ready; reload the texture and try again.", PopupType.Warning);
+
+        return (region.Texture, pixels, tiles);
+    }
+
+    private static int CountOf(TextureTileRange tiles)
+        => (tiles.XMax - tiles.XMin) * (tiles.YMax - tiles.YMin);
 
     // Textures each face as the Fill tool does: the whole texture on every face, mirrored first on a ceiling as Texture ceiling mirrors it.
     private TexturingResult Texture(int slot, Room room, RectangleInt2 area, IReadOnlyList<SectorFaceIdentity> faces, TextureArea texture, FaceTexturingOptions options)

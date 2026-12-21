@@ -255,7 +255,7 @@ public partial class LuaPropertyRowViewModel : ObservableObject
     public LuaPropertyRowViewModel(LuaPropertyDefinition definition, string? initialBoxedValue = null, string? globalDefault = null)
     {
         Definition = definition;
-        EffectiveDefault = globalDefault ?? definition.DefaultValue ?? LuaValueParser.GetDefaultBoxedValue(definition.Type);
+        EffectiveDefault = definition.GetEffectiveDefault(globalDefault);
         _boxedValue = initialBoxedValue ?? EffectiveDefault;
     }
 

@@ -149,6 +149,20 @@ public interface IObjectServices
     /// <returns>The names of the values that changed.</returns>
     IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments);
 
+    /// <summary>Reads the Lua properties of a moveable or a static mesh, as the item properties panel lists them.</summary>
+    /// <param name="target">The object.</param>
+    /// <returns>The object with every property that the catalog of its slot defines.</returns>
+    /// <exception cref="CommandRefusedException">The object is not a moveable or a static mesh, or the game version has no Lua properties.</exception>
+    LuaPropertiesResult GetLuaProperties(ObjectInstance target);
+
+    /// <summary>Sets Lua properties of a moveable or a static mesh as one undo step; every value is checked before any changes.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="changes">The properties to set, a value of <see langword="null"/> resetting one to its default.</param>
+    /// <returns>The names of the properties whose value changed; empty when nothing changed, and then no undo step was made.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">A name is unknown or given twice, or a value does not fit its property.</exception>
+    /// <exception cref="CommandRefusedException">The object or the game version has no Lua properties, or a nonzero OCB overrides a property.</exception>
+    IReadOnlyList<string> SetLuaProperties(ObjectInstance target, IReadOnlyList<LuaPropertyChange>? changes);
+
     /// <summary>Places copies of an object, with all its properties, in sectors of rooms, as Stamp does; the triggers that point at the object are not copied.</summary>
     /// <param name="source">The object to copy.</param>
     /// <param name="placements">Where the copies go; every placement is checked before the first copy is placed.</param>

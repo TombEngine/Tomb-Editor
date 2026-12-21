@@ -3,8 +3,9 @@
 namespace TombEditor.Commands.Texturing;
 
 /// <summary>
-/// The ids of the cores of the Texturing command group: the two queries that show texture tiles as pictures, and the Actions that texture faces, copy texturing between
-/// rooms, load and remove level textures and edit the animated texture sets.
+/// The ids of the cores of the Texturing command group: the two queries that show texture tiles as pictures, the query that reads the footstep sounds and bump levels of texture
+/// squares, and the Actions that texture faces, copy texturing between rooms, load and remove level textures, edit the animated texture sets and set the footstep sounds and bump
+/// levels of texture squares.
 /// </summary>
 public static class TexturingCommandIds
 {
@@ -43,4 +44,13 @@ public static class TexturingCommandIds
 
     /// <summary>Moves every face that uses one area of a texture to another area, as Remap texture does.</summary>
     public const string Replace = "textures.replace";
+
+    /// <summary>Reads the footstep sounds and the bump mapping levels of the squares of a level texture, as the Texture sounds and Bump maps windows show them (<see cref="GetTileMapsArguments"/>, answering <see cref="TileMapsResult"/>).</summary>
+    public const string GetTileMaps = "textures.get-tile-maps";
+
+    /// <summary>Gives the squares of an area of a level texture a footstep sound, as the Texture sounds window does (<see cref="SetFootstepArguments"/>, answering <see cref="SetFootstepResult"/>).</summary>
+    public const string SetFootstep = "textures.set-footstep";
+
+    /// <summary>Gives the squares of an area of a level texture a bump mapping level, as the Bump maps window does (<see cref="SetBumpArguments"/>, answering <see cref="SetBumpResult"/>).</summary>
+    public const string SetBump = "textures.set-bump";
 }

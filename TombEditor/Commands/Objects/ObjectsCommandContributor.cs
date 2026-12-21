@@ -76,6 +76,8 @@ public sealed class ObjectsCommandContributor(
         yield return Core<EditObjectArguments, ObjectEditResult>(ObjectsCommandIds.Edit, "Objects.Edit", Edit);
         yield return Core<DuplicateObjectArguments, DuplicateObjectResult>(ObjectsCommandIds.Duplicate, "Objects.Duplicate", Duplicate);
         yield return Core<ReplaceObjectsArguments, ReplaceObjectsResult>(ObjectsCommandIds.Replace, "Objects.Replace", Replace);
+        yield return Query<GetLuaPropertiesArguments, LuaPropertiesResult>(ObjectsCommandIds.GetLuaProperties, "Objects.GetLuaProperties", arguments => objects.GetLuaProperties(objects.Resolve(arguments.Target)));
+        yield return Core<SetLuaPropertiesArguments, SetLuaPropertiesResult>(ObjectsCommandIds.SetLuaProperties, "Objects.SetLuaProperties", SetLuaProperties);
     }
 
     private ObjectResult Rotate(RotateObjectArguments arguments)
@@ -180,6 +182,14 @@ public sealed class ObjectsCommandContributor(
         IReadOnlyList<string> changed = objects.Edit(target, arguments);
 
         return new ObjectEditResult(objects.Get(target), changed);
+    }
+
+    private SetLuaPropertiesResult SetLuaProperties(SetLuaPropertiesArguments arguments)
+    {
+        ObjectInstance target = objects.Resolve(arguments.Target);
+        IReadOnlyList<string> changed = objects.SetLuaProperties(target, arguments.Values);
+
+        return new SetLuaPropertiesResult(objects.GetLuaProperties(target), changed);
     }
 
     private DuplicateObjectResult Duplicate(DuplicateObjectArguments arguments)

@@ -49,6 +49,9 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class TombEditorAgentRulesTests
 {
+    // The door has a Lua property for the class, so the run of objects.set-lua-properties has one to set.
+    private static IDisposable? s_doorProperties;
+
     private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombEditor.Tests", "Composition", "Goldens");
 
     // The cores that stay off the list on purpose, each with the reason (see the remarks of TombEditorAgentRules).
@@ -69,6 +72,7 @@ public class TombEditorAgentRulesTests
         [RoomCommandIds.Merge] = "the selected room is merged into the first room, so it leaves the selection",
         [RoomCommandIds.Split] = "the selection of sectors of the selected room is cleared, because the sectors moved to the new room",
         [RoomCommandIds.Crop] = "the selection of sectors of the cropped room follows the crop",
+        [RoomCommandIds.Resize] = "the selection of sectors of the resized room follows the resize, as it follows a crop",
         [RoomCommandIds.Transform] = "the transformed rooms are replaced by new rooms, so a selected one is replaced in the selection (the camera stays; the previous-room memory resets, as on the menu path)",
         [ObjectsCommandIds.Delete] = "the selected object is deleted, so it leaves the selection",
         [ObjectsCommandIds.SplitSectorObject] = "the selected object is replaced by its piece, which takes its place in the selection",
@@ -121,6 +125,7 @@ public class TombEditorAgentRulesTests
         SectorCommandIds.Get,
         ObjectsCommandIds.List,
         ObjectsCommandIds.Get,
+        ObjectsCommandIds.GetLuaProperties,
         TextViewCommandIds.Map,
         TextViewCommandIds.Section,
         SeamCommandIds.List,
@@ -130,6 +135,7 @@ public class TombEditorAgentRulesTests
         PathfindingCommandIds.Reach,
         TexturingCommandIds.Preview,
         TexturingCommandIds.Sheet,
+        TexturingCommandIds.GetTileMaps,
         TexturingAssistantCommandIds.Tiles,
         TexturingAssistantCommandIds.Check,
         PlaceablesCommandIds.List,
@@ -145,11 +151,17 @@ public class TombEditorAgentRulesTests
     };
 
     // The cores that have a room of the island or of the annex in their arguments, so the unrelated selection of the test sits on the other one of the two.
-    private static readonly HashSet<string> s_touchesIsland = new(StringComparer.Ordinal) { RoomCommandIds.Delete, RoomCommandIds.Move, RoomCommandIds.Crop };
+    private static readonly HashSet<string> s_touchesIsland = new(StringComparer.Ordinal) { RoomCommandIds.Delete, RoomCommandIds.Move, RoomCommandIds.Crop, RoomCommandIds.Resize };
+
+    [ClassInitialize]
+    public static void GiveTheDoorLuaProperties(TestContext _)
+        => s_doorProperties = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
 
     [ClassCleanup]
     public static void DeleteFiles()
     {
+        s_doorProperties?.Dispose();
+
         if (Directory.Exists(s_files))
             Directory.Delete(s_files, recursive: true);
     }
@@ -447,7 +459,7 @@ public class TombEditorAgentRulesTests
 
         return id switch
         {
-            RoomCommandIds.Delete or RoomCommandIds.Move or RoomCommandIds.Crop => (new("affected", EditorMode.Geometry, [FixtureLevel.IslandSlot], area, "IslandStatic"), null),
+            RoomCommandIds.Delete or RoomCommandIds.Move or RoomCommandIds.Crop or RoomCommandIds.Resize => (new("affected", EditorMode.Geometry, [FixtureLevel.IslandSlot], area, "IslandStatic"), null),
             RoomCommandIds.Merge => (new("affected", EditorMode.Geometry, [FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot], area, null), null),
             RoomCommandIds.Transform => (new("affected", EditorMode.Map2D, [FixtureLevel.HallSlot, FixtureLevel.AnnexSlot, FixtureLevel.UpperSlot, FixtureLevel.FlippedSlot], null, null), null),
             ObjectsCommandIds.SplitSectorObject => (Characterization.Selection.ObjectAndSectors("SwitchTrigger", new RectangleInt2(6, 2, 6, 2)), null),

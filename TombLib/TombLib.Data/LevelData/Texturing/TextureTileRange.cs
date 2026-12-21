@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using TombLib.Utils;
 
-namespace TombEditor.Controls;
+namespace TombLib.LevelData.Texturing;
 
 /// <summary>
 /// The tiles of a texture grid that a texture selection covers, for a grid whose tiles are a fixed number of texels wide. The maximum tile is exclusive.

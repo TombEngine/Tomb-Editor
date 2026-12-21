@@ -226,6 +226,16 @@ namespace TombLib.LevelData
             }
         }
 
+        /// <summary>
+        /// Gives the texture copies of its footstep sounds and bump mapping levels. A clone shares them with the texture it was made from, so call this
+        /// on a clone before its tiles change, when the original must keep its values (for example as the state that an undo step restores).
+        /// </summary>
+        public void DetachTileMaps()
+        {
+            _footStepSounds = (TextureFootStep.Type[,])_footStepSounds.Clone();
+            _bumpMappingLevel = (BumpMappingLevel[,])_bumpMappingLevel.Clone();
+        }
+
         public BumpMappingLevel GetBumpMapLevel(int x, int y)
         {
             return _bumpMappingLevel[x, y];

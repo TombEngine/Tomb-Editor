@@ -91,11 +91,11 @@ What each window or panel sets, and which agent command sets and reads it.
 | Room options panel | `rooms.edit`, `rooms.rename`, `rooms.set-flag`, `lights.set-room-ambient`, `flipMaps.*`, `rooms.get` | none |
 | Sector options panel | `sectors.*`, `geometry.*` | none found |
 | Moveable window | `objects.edit` | none |
-| Static mesh window | `objects.edit` (`ocb` raw in TRNG) | the TRNG flags by name (see below) |
+| Static mesh window | `objects.edit` (`ocb` raw, or `ngFlags` by name in TRNG; AG-GAPS-2) | none |
 | Sound source window | `objects.edit` | none |
 | Sprite window | `objects.edit` | none |
 | Memo window | `objects.edit` | none |
-| Portal window (reflection flags, TEN) | none | reflection of Lara, moveables, statics, sprites, lights |
+| Portal window (reflection flags, TEN) | `objects.edit` `reflect*`, read by `objects.get` (AG-GAPS-2) | none |
 | Camera window | `cameras.edit` | none |
 | Flyby camera window | `flybys.edit` | none |
 | Sink window | `sinks.edit` | none |
@@ -103,26 +103,16 @@ What each window or panel sets, and which agent command sets and reads it.
 | Volume and event set editor | `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove` | node graphs are replaced whole (`replaceNodes`), not edited node by node |
 | Trigger window | `triggers.add`, `triggers.edit`, `triggers.options` | none |
 | Imported geometry window | `importedGeometry.edit` | none |
-| Ghost block (3D handles) | `objects.add-ghost-blocks`, `objects.get` | the corner heights |
-| Item properties panel (Lua properties) | read by `objects.get` | setting them |
-| Level settings | `levelSettings.edit`, `wads.*`, `soundCatalogs.*`, `textures.load/remove`, `importedGeometry.load/remove`, `rules.*` | footstep sounds and bump maps of texture areas (their own windows) |
-| Resize room window | `rooms.crop` (shrink) | growing a room on its sides |
+| Ghost block (3D handles) | `objects.add-ghost-blocks`, `objects.edit` `floorCorners` and `ceilingCorners` (AG-GAPS-2), `objects.get` | none |
+| Item properties panel (Lua properties) | `objects.get-lua-properties`, `objects.set-lua-properties` (AG-GAPS-2) | none |
+| Level settings | `levelSettings.edit`, `wads.*`, `soundCatalogs.*`, `textures.load/remove`, `importedGeometry.load/remove`, `rules.*`, `textures.set-footstep` and `textures.set-bump` (AG-GAPS-2) | none |
+| Resize room window | `rooms.resize` (AG-GAPS-2), `rooms.crop` | none |
 
 ### Gaps left
 
-- **Portal reflection flags (TEN)**: `reflectLara`, `reflectMoveables`, `reflectStatics`, `reflectSprites`,
-  `reflectLights` in `objects.edit` and `objects.get`, with a capture for `ObjectStateUndoInstance` (the window sets
-  them without undo today). Size S.
-- **Static mesh flags of TRNG by name** (collision off, glass, ice, shatter kinds, burn, damage, poison, heavy
-  trigger, explode, huge collision, scale): today an agent passes the raw `ocb`. Extract the bit layout from the
-  static window into `ObjectPropertySupport` and add named values to `objects.edit` and `objects.get`. Size S-M.
-- **Lua properties of moveables and statics** (item properties panel): `objects.get` reads them, nothing sets them. An
-  `objects.set-lua-properties` with the property catalog of the item and its value types. Size M.
-- **Ghost block corner heights**: `ghostBlocks.edit` for the floor and ceiling corners. Size S.
-- **Footstep sounds and bump maps of texture areas** (their windows from the level settings): `textures.set-footstep`
-  and `textures.set-bump` per texture area, as undo steps of the level settings. Size M each.
-- **Growing a room** (Resize room window): a `rooms.resize` that grows or shrinks each side. Size S-M (the window's
-  apply code is to be moved out of the view model first).
+AG-GAPS-2 closed the portal reflections, the TRNG static mesh flags by name, the Lua properties, the ghost block
+corners, the footstep sounds and bump maps of texture areas and `rooms.resize` (`NOTES-AG-GAPS-2.md`). Left:
+
 - **Event set node graphs node by node**: `eventSets.edit` replaces chains whole. Size L; probably not worth it.
 
 ### Menu commands deliberately not exposed

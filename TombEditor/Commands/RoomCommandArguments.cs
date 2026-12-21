@@ -207,6 +207,40 @@ public sealed record CropRoomArguments(
     [property: Description("Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.")] bool UseFloor = false,
     [property: Description("Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.")] bool RemoveOutside = false);
 
+/// <summary>The arguments of <c>rooms.resize</c>: how far each side of the room moves, in sectors. A side that is left out stays.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="West">How far the side of the lower X moves outwards; negative moves it inwards.</param>
+/// <param name="East">How far the side of the higher X moves outwards.</param>
+/// <param name="South">How far the side of the lower Z moves outwards.</param>
+/// <param name="North">How far the side of the higher Z moves outwards.</param>
+/// <param name="UseFloor">Whether the new sectors become floor sectors instead of walls.</param>
+/// <param name="AllowOversized">Whether the room may become larger than the engine takes.</param>
+/// <param name="RemoveOutside">Whether to go on when the resize deletes portals on a side or triggers.</param>
+public sealed record ResizeRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("How many sectors the west side (the lower X) moves outwards; a negative number moves it inwards and cuts the sectors off.")] int West = 0,
+    [property: Description("How many sectors the east side (the higher X) moves outwards; negative moves it inwards.")] int East = 0,
+    [property: Description("How many sectors the south side (the lower Z) moves outwards; negative moves it inwards.")] int South = 0,
+    [property: Description("How many sectors the north side (the higher Z) moves outwards; negative moves it inwards.")] int North = 0,
+    [property: Description("Whether the new sectors, and the old border walls that end up inside the room, become floor sectors (true, the default: Fill new sectors with floor of the window) or walls (false). New floor sectors lie at the lowest floor and the highest ceiling of the room.")] bool UseFloor = true,
+    [property: Description("Whether the room may become larger than the engine of the level takes on a side (Allow oversized rooms of the window), up to 255 sectors; the game may not load such a room.")] bool AllowOversized = false,
+    [property: Description("Whether to go on when the resize deletes portals on a side or triggers that lie outside the new area; without it the command is refused then.")] bool RemoveOutside = false);
+
+/// <summary>What <c>rooms.resize</c> answers.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="SizeX">The size of the room along X after the resize.</param>
+/// <param name="SizeZ">The size of the room along Z after the resize.</param>
+/// <param name="ShiftX">How far the sector coordinates of the room moved along X.</param>
+/// <param name="ShiftZ">How far the sector coordinates of the room moved along Z.</param>
+/// <param name="Oversized">Whether the room is larger than the engine takes.</param>
+public sealed record RoomResizeResult(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The size of the room along X, in sectors with the border walls.")] int SizeX,
+    [property: Description("The size of the room along Z, in sectors with the border walls.")] int SizeZ,
+    [property: Description("How many sectors the sector coordinates of the room moved along X: a sector that was at x is now at x + shiftX (the west side grew by shiftX). Read rooms.get, sectors.get and objects.list again with the new coordinates.")] int ShiftX,
+    [property: Description("How many sectors the sector coordinates of the room moved along Z: a sector that was at z is now at z + shiftZ.")] int ShiftZ,
+    [property: Description("Whether the room is now larger than the engine of the level takes on a side (only with allowOversized).")] bool Oversized);
+
 /// <summary>The arguments of <c>rooms.create-adjoining</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Side">Where the new room is.</param>

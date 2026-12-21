@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Wad.Catalog;
+using TombLib.LevelData.RoomEditing;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -50,14 +50,11 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
     [ObservableProperty] private int _minZPositive;
     [ObservableProperty] private int _maxZPositive;
 
-    public RectangleInt2 NewArea => new(
-        -ExpandXNegative,
-        -ExpandZNegative,
-        Room.NumXSectors + ExpandXPositive - 1,
-        Room.NumZSectors + ExpandZPositive - 1);
+    public RectangleInt2 NewArea
+        => RoomResize.NewArea(Room.SectorSize, new RoomSides(ExpandXNegative, ExpandXPositive, ExpandZNegative, ExpandZPositive));
 
-    public bool IsOversized => AllowOversizedRooms
-        && (NewArea.Width >= RecommendedDimensions || NewArea.Height >= RecommendedDimensions);
+    public bool IsOversized
+        => AllowOversizedRooms && RoomResize.IsOversized(NewArea, RecommendedDimensions);
 
     public string AllowOversizedText => _localizationService.Format("AllowOversizedRooms", RecommendedDimensions - 2);
 
@@ -75,7 +72,7 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
         Room = roomToResize;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        RecommendedDimensions = TrCatalog.GetLimit(editor.Level.Settings.GameVersion, Limit.RoomDimensions);
+        RecommendedDimensions = RoomResize.RecommendedDimensions(editor.Level.Settings.GameVersion);
         VisibleDimensions = $"{RecommendedDimensions - 2}x{RecommendedDimensions - 2}";
 
         _updatingBounds = true;
@@ -102,17 +99,12 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
 
         _updatingBounds = true;
 
-        int maxDimensions = AllowOversizedRooms ? 255 : RecommendedDimensions;
+        int maxDimensions = RoomResize.MaxDimensions(RecommendedDimensions, AllowOversizedRooms);
 
-        MinXNegative = (3 - Room.NumXSectors) - ExpandXPositive;
-        MinZNegative = (3 - Room.NumZSectors) - ExpandZPositive;
-        MinXPositive = (3 - Room.NumXSectors) - ExpandXNegative;
-        MinZPositive = (3 - Room.NumZSectors) - ExpandZNegative;
-
-        MaxXNegative = (maxDimensions - Room.NumXSectors) - ExpandXPositive;
-        MaxXPositive = (maxDimensions - Room.NumXSectors) - ExpandXNegative;
-        MaxZNegative = (maxDimensions - Room.NumZSectors) - ExpandZPositive;
-        MaxZPositive = (maxDimensions - Room.NumZSectors) - ExpandZNegative;
+        (MinXNegative, MaxXNegative) = RoomResize.SideRange(Room.NumXSectors, ExpandXPositive, maxDimensions);
+        (MinXPositive, MaxXPositive) = RoomResize.SideRange(Room.NumXSectors, ExpandXNegative, maxDimensions);
+        (MinZNegative, MaxZNegative) = RoomResize.SideRange(Room.NumZSectors, ExpandZPositive, maxDimensions);
+        (MinZPositive, MaxZPositive) = RoomResize.SideRange(Room.NumZSectors, ExpandZNegative, maxDimensions);
 
         OnPropertyChanged(nameof(NewArea));
         OnPropertyChanged(nameof(IsOversized));

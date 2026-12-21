@@ -70,6 +70,21 @@ namespace TombLib.LuaProperties
         }
 
         /// <summary>
+        /// Stores a value only when it differs from the default of its property, and removes the property otherwise,
+        /// so the holder follows the default if the default changes.
+        /// </summary>
+        /// <param name="internalName">The internal name of the property.</param>
+        /// <param name="boxedValue">The value in boxed Lua format.</param>
+        /// <param name="defaultValue">The default in boxed Lua format, as <see cref="LuaPropertyDefinition.GetEffectiveDefault"/> gives it.</param>
+        public void SetUnlessDefault(string internalName, string boxedValue, string defaultValue)
+        {
+            if (string.Equals(boxedValue, defaultValue, StringComparison.Ordinal))
+                _properties.Remove(internalName);
+            else
+                SetValue(internalName, boxedValue);
+        }
+
+        /// <summary>
         /// Removes a property by its internal name.
         /// </summary>
         public bool Remove(string internalName)
