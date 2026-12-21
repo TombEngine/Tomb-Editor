@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -38,6 +39,19 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorMessenger(this IServiceCollection services)
     {
         services.TryAddSingleton<IMessenger>(static _ => new StrongReferenceMessenger());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the hub of the legacy events of the editor (<see cref="IEditorEvents"/>, one for the program): the subscribers that still listen to the events hear them there,
+    /// and the editor raises its events on it.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorEvents(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IEditorEvents, EditorEventHub>();
 
         return services;
     }

@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,6 +11,7 @@ using System.Threading;
 using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -42,15 +42,6 @@ namespace TombEditor
 
     public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IUndoService
     {
-        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
-
-        public event Action<IEditorEvent> EditorEventRaised;
-
-        public void RaiseEvent(IEditorEvent eventObj)
-        {
-            SynchronizationContext.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
-        }
-
         // --- State of the editor ---
         // Unfortunately implementing this pattern is slightly elaborate in C#.
         // On the positive side, this allows us to catch any state changes from all known and unknown components
@@ -632,13 +623,14 @@ namespace TombEditor
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
-        // The level session host holds the level and the state of the level, and the opener makes a level the open one; the messenger carries the changes of that state, the
-        // notifications post the messages for the user on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D
+        // The level session host holds the level and the state of the level, and the opener makes a level the open one; the messenger carries the changes of that state, the hub
+        // carries the legacy events to their subscribers, the notifications post the messages for the user on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D
         // view; the camera requests and the shell commands reach the 3D view and the main window that attached themselves. The program passes the ones of its container, and an
         // editor made without them (tests, tools) makes a small container of its own, to which no view attaches.
         private readonly ILevelSessionHost _sessions;
         private readonly ILevelOpener _opener;
         private readonly IMessenger _messenger;
+        private readonly IEditorEvents _events;
         private readonly INotificationService _notifications;
         private readonly IModeService _modes;
         private readonly IViewportService _viewport;
@@ -659,6 +651,7 @@ namespace TombEditor
             _sessions = services.Sessions;
             _opener = services.Opener;
             _messenger = services.Messenger;
+            _events = services.Events;
             _notifications = services.Notifications;
             _modes = services.Modes;
             _viewport = services.Viewport;
