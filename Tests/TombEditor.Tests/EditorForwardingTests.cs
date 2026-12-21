@@ -6,6 +6,7 @@ using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -74,7 +75,7 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
 
-        rig.Editor.Configuration.UI_DiscardSelectionOnModeSwitch = discard;
+        _ = rig.Editor.Settings.SetAsync(InterfaceSettings.DiscardSelectionOnModeSwitch, discard).Result;
         rig.Editor.SelectedSectors = s_area;
         rig.Editor.HighlightedSectors = s_area;
         rig.Editor.Mode = EditorMode.FaceEdit;

@@ -226,9 +226,8 @@ namespace TombEditor
                 RaiseEvent(new ToolChangedEvent { Previous = previous, Current = value });
             }
         }
-        private EditorTool _lastGeometryTool = new EditorTool();
-        private EditorTool _lastFaceEditTool = new EditorTool();
-        private EditorTool _lastObjectPlacementTool = new EditorTool();
+        // The tool that each mode used last, kept in the settings.
+        private readonly LastToolPerMode _lastTools;
 
         // Raised when brush settings (radius, density, rotation, etc.) change in the toolbox.
         // Only Panel3D needs to respond, so this avoids the heavier ConfigurationChangedEvent.
@@ -491,7 +490,7 @@ namespace TombEditor
         private void RelightRoomsCore(IReadOnlyCollection<Room> rooms)
         {
             Parallel.ForEach(rooms,
-                room => room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview));
+                room => room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (var room in rooms)
                 RoomLightingChange(room);
@@ -505,7 +504,7 @@ namespace TombEditor
                 return;
             }
 
-            room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview);
+            room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview));
             RoomLightingChange(room);
         }
 
@@ -796,7 +795,7 @@ namespace TombEditor
 
         private void UpdateLightingForPreviewQualityChange()
         {
-            bool highQualityLightPreview = Configuration.Rendering3D_HighQualityLightPreview;
+            bool highQualityLightPreview = Settings.Get(ViewportSettings.HighQualityLightPreview);
 
             if (highQualityLightPreview == _lastHighQualityLightPreview)
                 return;
@@ -815,7 +814,7 @@ namespace TombEditor
             Selection.ClearSectors();
             SelectedRoom = newRoom;
 
-            if (Configuration.Rendering3D_ResetCameraOnRoomSwitch)
+            if (Settings.Get(ViewportSettings.ResetCameraOnRoomSwitch))
                 ResetCamera(true);
         }
 
@@ -929,7 +928,7 @@ namespace TombEditor
             if (gameVersionChanged)
                 GameVersionChange();
 
-            if (lightQualityChanged && Configuration.Rendering3D_HighQualityLightPreview)
+            if (lightQualityChanged && Settings.Get(ViewportSettings.HighQualityLightPreview))
                 UpdateRoomsLighting(Level.ExistingRooms);
 
             _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
@@ -1011,7 +1010,7 @@ namespace TombEditor
 
 #nullable restore
 
-        // Configuration
+        // The watcher of the files of the level, which the settings switch on and off
         private LevelSettingsWatcher _levelSettingsWatcher;
 
         private void Editor_EditorEventRaised(IEditorEvent obj)
@@ -1019,12 +1018,12 @@ namespace TombEditor
             // Apply the configuration to the timers and the watchers of the editor
             if (obj is ConfigurationChangedEvent)
             {
-                _autoSavingTimer.Interval = Configuration.AutoSave_TimeInSeconds > 0
-                    ? TimeSpan.FromSeconds(Configuration.AutoSave_TimeInSeconds) : TimeSpan.FromMilliseconds(int.MaxValue);
-                _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable && HasUnsavedChanges;
+                _autoSave.ApplySettings();
 
-                if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged != (_levelSettingsWatcher != null))
-                    if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged)
+                bool reloadFiles = Settings.Get(GeneralSettings.ReloadFilesAutomaticallyWhenChanged);
+
+                if (reloadFiles != (_levelSettingsWatcher != null))
+                    if (reloadFiles)
                     {
                         _levelSettingsWatcher = new LevelSettingsWatcher(
                             (sender, e) => LoadedTexturesChange(null, false),
@@ -1039,18 +1038,8 @@ namespace TombEditor
                         _levelSettingsWatcher = null;
                     }
 
-                // Resize undo stack if needed
-                UndoManager.Resize(Configuration.Editor_UndoDepth);
-
-                // Update tools
-                _lastFaceEditTool = Configuration.UI_LastTexturingTool;
-                _lastGeometryTool = Configuration.UI_LastGeometryTool;
-                _lastObjectPlacementTool = Configuration.UI_LastObjectPlacementTool;
-
-                if (Mode == EditorMode.Geometry)
-                    Tool = Configuration.UI_LastGeometryTool;
-                else
-                    Tool = Configuration.UI_LastTexturingTool;
+                // The tool of the geometry mode, or of the texturing modes for every other mode.
+                Tool = _lastTools.For(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
             }
 
             if (obj is IEditorObjectChangedEvent ||
@@ -1096,15 +1085,10 @@ namespace TombEditor
                 var @event = (ModeChangedEvent)obj;
                 if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
                     _notifications.Clear();
-                if (Configuration.UI_DiscardSelectionOnModeSwitch)
+                if (Settings.Get(InterfaceSettings.DiscardSelectionOnModeSwitch))
                     Selection.ClearSectors();
 
-                if (@event.Current == EditorMode.Geometry)
-                    Tool = _lastGeometryTool;
-                else if (@event.Current == EditorMode.ObjectPlacement)
-                    Tool = _lastObjectPlacementTool;
-                else
-                    Tool = _lastFaceEditTool;
+                Tool = _lastTools.For(@event.Current);
 
                 // If the mode switched to lighting mode, relight all rooms which have `PendingRelight` set to true
                 if (@event.Current == EditorMode.Lighting)
@@ -1117,21 +1101,7 @@ namespace TombEditor
             if (obj is ToolChangedEvent)
             {
                 var @event = (ToolChangedEvent)obj;
-                if (Mode == EditorMode.Geometry)
-                {
-                    _lastGeometryTool = @event.Current;
-                    Configuration.UI_LastGeometryTool = _lastGeometryTool;
-                }
-                else if (Mode == EditorMode.ObjectPlacement)
-                {
-                    _lastObjectPlacementTool = @event.Current;
-                    Configuration.UI_LastObjectPlacementTool = _lastObjectPlacementTool;
-                }
-                else
-                {
-                    _lastFaceEditTool = @event.Current;
-                    Configuration.UI_LastTexturingTool = _lastFaceEditTool;
-                }
+                _lastTools.Remember(Mode, @event.Current);
             }
 
             // Reset highlight, because otherwise it will stuck until _toolHandler.Disengage() is
@@ -1161,7 +1131,7 @@ namespace TombEditor
             if (obj is IEditorEventCausesUnsavedChanges)
             {
                 HasUnsavedChanges = true;
-                _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable;
+                _autoSave.LevelChanged();
             }
 
             // Make sure an object that was removed is neither selected nor bookmarked
@@ -1180,7 +1150,7 @@ namespace TombEditor
         {
             // Don't update stats if option is unset or there is no level
 
-            if (!Configuration.Window_Layout.ShowStats || Level == null)
+            if (!Settings.Get(UiStateSettings.CurrentLayout).ShowStats || Level == null)
                 return;
 
             // Don't update stats if already updating
@@ -1347,89 +1317,7 @@ namespace TombEditor
         public class ResumeRenderingEvent : IEditorEvent { }
 
         // Auto saving
-#nullable enable
-        private readonly DispatcherTimer _autoSavingTimer = new(DispatcherPriority.Background);
-        private volatile bool _currentlyAutoSaving;
-        private void OnAutoSaveTick(object? sender, EventArgs e) => AutoSave();
-#nullable restore
-
-        private void AutoSave()
-        {
-            Level level = Level; // Copy the member variables to local variables so that the we will have slightly higher chance to succeed in the parallel thread.
-            Configuration configuration = Configuration;
-            if (!configuration.AutoSave_Enable)
-                return;
-            if (!HasUnsavedChanges || level == null)
-                return;
-
-            // Start a new thread
-            // This may be a little bit unsafe and produce a corrupt file but let's hope for the best :/
-            var threadAutosave = new Thread(() =>
-            {
-                if (_currentlyAutoSaving)
-                    return;
-                try
-                {
-                    _currentlyAutoSaving = true;
-
-                    // Figure out data folder
-                    string path;
-                    string fileNameBase;
-                    if (string.IsNullOrEmpty(level.Settings.LevelFilePath))
-                    {
-                        // An untitled level has no folder of its own: its backups go to the user data of Tomb Editor, never to the install folder.
-                        path = Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.TombEditor), "Autosave");
-                        Directory.CreateDirectory(path);
-                        fileNameBase = "Untitled";
-                    }
-                    else
-                    {
-                        path = Path.GetDirectoryName(level.Settings.LevelFilePath);
-                        fileNameBase = Path.GetFileNameWithoutExtension(level.Settings.LevelFilePath);
-                    }
-
-                    // Create the new filename
-                    DateTime Now = DateTime.Now;
-                    string fileName;
-                    if (configuration.AutoSave_NamePutDateFirst)
-                        fileName = Now.ToString(configuration.AutoSave_DateTimeFormat, System.Globalization.CultureInfo.CurrentCulture) + configuration.AutoSave_NameSeparator + fileNameBase;
-                    else
-                        fileName = fileNameBase + configuration.AutoSave_NameSeparator + Now.ToString(configuration.AutoSave_DateTimeFormat, System.Globalization.CultureInfo.CurrentCulture);
-                    fileName = Path.Combine(path, fileName + ".backup.prj2");
-
-                    // Save project
-                    Prj2Writer.SaveToPrj2(fileName, level);
-
-                    // Consider cleaning up directory
-                    if (configuration.AutoSave_CleanupEnable)
-                    {
-                        // Get all compatible projects
-                        var directory = new DirectoryInfo(path);
-                        var filesOrdered = directory.EnumerateFiles(configuration.AutoSave_NamePutDateFirst ? "*" + configuration.AutoSave_NameSeparator + fileNameBase + ".backup.prj2" : fileNameBase + configuration.AutoSave_NameSeparator + "*.backup.prj2")
-                                                    .OrderBy(d => d.Name)
-                                                    .Select(d => d.Name)
-                                                    .ToList();
-
-                        // Clean a bit the directory
-                        int numFilesToDelete = filesOrdered.Count - configuration.AutoSave_CleanupMaxAutoSaves;
-                        for (int i = 0; i < numFilesToDelete; i++)
-                            File.Delete(Path.Combine(path, filesOrdered[i]));
-                    }
-
-                    AutoSaveCompleted(null, fileName, Now);
-                }
-                catch (Exception exc)
-                {
-                    logger.Error(exc, "Auto save failed!");
-                    AutoSaveCompleted(exc, "", DateTime.Now);
-                }
-                finally
-                {
-                    _currentlyAutoSaving = false;
-                }
-            });
-            threadAutosave.Start();
-        }
+        private readonly LevelAutoSave _autoSave;
 
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
@@ -1465,24 +1353,24 @@ namespace TombEditor
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
             SectorColoringManager = new SectorColoringManager(this);
-            UndoManager = new EditorUndoManager(this, configuration.Editor_UndoDepth);
+            _lastTools = new LastToolPerMode(settings);
+            UndoManager = new EditorUndoManager(this, settings.Get(GeneralSettings.UndoDepth));
             EditorEventRaised += Editor_EditorEventRaised;
 
-            _autoSavingTimer.Tick += OnAutoSaveTick;
+            _autoSave = new LevelAutoSave(this);
 
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
             Level = level;
 
             // Make border wall grids, as in dxtre3d
-            if (configuration.Editor_GridNewRoom)
+            if (settings.Get(GeneralSettings.GridNewRoom))
                 EditorActions.GridWallsSquares(level.Rooms[0], level.Rooms[0].LocalArea, false, false);
         }
 
         public void Dispose()
         {
             SectorColoringManager?.Dispose();
-            _autoSavingTimer.Stop();
-            _autoSavingTimer.Tick -= OnAutoSaveTick;
+            _autoSave.Dispose();
             _levelSettingsWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
@@ -1520,9 +1408,9 @@ namespace TombEditor
         }
 
         public bool IsPreciseGeometryAllowed
-            => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines;
+            => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
-        public int IncrementReference => IsPreciseGeometryAllowed ? Configuration.Editor_StepHeight : Level.FullClickHeight;
+        public int IncrementReference => IsPreciseGeometryAllowed ? Settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
 
         public bool ShouldRelight => Mode is EditorMode.Lighting;
     }

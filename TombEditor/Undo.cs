@@ -533,6 +533,9 @@ namespace TombEditor
 
             UndoStackChanged += (s, e) => Editor.UndoStackChanged();
             MessageSent += (s, e) => Editor.SendMessage(e.Message, TombLib.Utils.PopupType.Warning);
+
+            // The history follows the undo depth of the settings for as long as the settings live.
+            _ = editor.Settings.Subscribe(GeneralSettings.UndoDepth, Resize);
         }
 
 #nullable enable

@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
@@ -473,7 +474,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);
@@ -484,7 +485,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = false;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, false).Result;
         editor.ConfigurationChange();
 
         Assert.IsFalse(room.PendingRelight);
@@ -514,7 +515,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(0, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);

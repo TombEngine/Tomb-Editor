@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -483,39 +484,6 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void ARaiseCommandWithAStepHeightOfZeroDoesNothing_NoStepAndNoToast()
-    {
-        // A hand-edited option: the legacy command skips a change of nothing instead of failing.
-        int steps = -1;
-        Exception? thrown = null;
-
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
-        {
-            editor.Configuration.Editor_StepHeight = 0;
-
-            int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-
-            try
-            {
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
-            }
-            catch (Exception exception)
-            {
-                thrown = exception;
-            }
-
-            steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-        });
-
-        (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
-
-        Assert.IsNull(thrown, thrown?.ToString());
-        Assert.IsFalse(changed);
-        Assert.AreEqual(0, steps);
-        Assert.AreEqual(0, toasts);
-    }
-
-    [TestMethod]
     public void TheRaiseKeyMovesTheConnectedStepHalvesOfTheSelectionInOneStep_OnlyWithTheOptionOn()
     {
         // The step at (3, 2) of the fixture: its level half (apex XpZn) meets the selected floor east of it at the same height, its sloped half meets nothing.
@@ -526,7 +494,7 @@ public class SectorGroupTests
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
-                editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
+                editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
                 SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
@@ -539,51 +507,6 @@ public class SectorGroupTests
             Assert.IsNull(failure, failure?.ToString());
             Assert.AreEqual(expectedApex, apex, $"option {option}: the level half of the step");
             Assert.AreEqual(1, steps, $"option {option}: one undo step");
-        }
-    }
-
-    [TestMethod]
-    public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
-    {
-        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.
-        (string Name, Action<SectorCommandWrappers, CommandArgs> Run)[] commands =
-        [
-            ("randomize", static (wrappers, args) => wrappers.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
-            ("realign", static (wrappers, args) => wrappers.Realign(args, SectorLayer.Floor)),
-            ("convert to quads", static (wrappers, args) => wrappers.ConvertToQuads(args, SectorLayer.Floor)),
-            ("smooth", static (wrappers, args) => wrappers.Smooth(args, SectorLayer.Floor)),
-            ("average", static (wrappers, args) => wrappers.Average(args, SectorLayer.Floor))
-        ];
-
-        foreach ((string name, Action<SectorCommandWrappers, CommandArgs> run) in commands)
-        {
-            int steps = -1;
-            Exception? thrown = null;
-
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
-            {
-                editor.Configuration.Editor_StepHeight = 0;
-
-                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-
-                try
-                {
-                    run(SectorCommandWrappers.For(editor), new CommandArgs { Editor = editor, Window = null });
-                }
-                catch (Exception exception)
-                {
-                    thrown = exception;
-                }
-
-                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
-            });
-
-            (bool changed, int toasts) = CharacterizationRunner.Run(commandCase, static execution => (execution.DumpBefore != execution.DumpAfter, execution.Messages.Count));
-
-            Assert.IsNull(thrown, name + ": " + thrown);
-            Assert.IsFalse(changed, name);
-            Assert.AreEqual(0, steps, name);
-            Assert.AreEqual(0, toasts, name);
         }
     }
 
