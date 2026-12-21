@@ -958,6 +958,16 @@ namespace TombLib.LevelData.IO
                                         sector.Ceiling.SplitDirectionIsXEqualsZ = (flag & 1) != 0;
                                         sector.Ceiling.DiagonalSplit = (DiagonalSplit)(flag >> 1);
                                     }
+                                    else if (id4 == Prj2Chunks.SectorFloorStepHalf)
+                                    {
+                                        int atLowXEnd = LEB128.ReadInt(chunkIO.Raw);
+                                        sector.Floor.SetStepDiagonal(atLowXEnd, LEB128.ReadInt(chunkIO.Raw));
+                                    }
+                                    else if (id4 == Prj2Chunks.SectorCeilingStepHalf)
+                                    {
+                                        int atLowXEnd = LEB128.ReadInt(chunkIO.Raw);
+                                        sector.Ceiling.SetStepDiagonal(atLowXEnd, LEB128.ReadInt(chunkIO.Raw));
+                                    }
                                     else if (id4 == Prj2Chunks.SectorFloorSubdivisions2)
                                     {
                                         byte extraSplitCount = LEB128.ReadByte(chunkIO.Raw);

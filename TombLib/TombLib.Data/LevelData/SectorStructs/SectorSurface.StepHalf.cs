@@ -1,0 +1,215 @@
+#nullable enable
+
+using System;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+
+namespace TombLib.LevelData.SectorStructs;
+
+// The two halves of a diagonally split surface. A point of the surface is addressed by its corner and its half: the main half has the corner the split
+// is named after and the two diagonal corners, the step half has the apex and its own copies of the two diagonal corners.
+public partial struct SectorSurface
+{
+    /// <summary>
+    /// Gets whether the step half has heights of its own at the two diagonal corners. When it does not, or the surface has no diagonal split, the step
+    /// half is flat at the height of the apex.
+    /// </summary>
+    public readonly bool StepHalfDetached
+        => _stepHalfDetached && DiagonalSplit != DiagonalSplit.None;
+
+    /// <summary>
+    /// Gets the height of a corner of one half. The main half reads the stored corners; the step half reads the apex, and its own heights at the diagonal
+    /// corners, which are the apex while it is not detached. A corner that a half does not have, and any corner of a surface with no diagonal split, reads
+    /// the stored corner.
+    /// </summary>
+    /// <param name="corner">The corner.</param>
+    /// <param name="half">The half.</param>
+    /// <returns>The height, in world units.</returns>
+    public readonly int GetHeight(SectorEdge corner, SurfaceHalf half)
+    {
+        if (half == SurfaceHalf.Main || DiagonalSplit == DiagonalSplit.None || !DiagonalSplit.IsDiagonalCorner(corner))
+            return GetHeight(corner);
+
+        if (!_stepHalfDetached)
+            return GetHeight(DiagonalSplit.GetApex());
+
+        return corner == DiagonalSplit.GetDiagonalCorners().AtLowXEnd ? _stepAtLowXEnd : _stepAtHighXEnd;
+    }
+
+    /// <summary>
+    /// Sets the height of a corner of one half. A main half corner sets the stored corner, and so does the apex of the step half. Setting a diagonal corner
+    /// of the step half detaches the step half first, with both its diagonal corners at the apex, so the other one keeps its place.
+    /// </summary>
+    /// <param name="corner">The corner.</param>
+    /// <param name="half">The half.</param>
+    /// <param name="value">The height, in world units.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="half"/> is the step half and the surface has no diagonal split.</exception>
+    /// <exception cref="ArgumentException"><paramref name="half"/> is the step half and <paramref name="corner"/> is the corner only the main half has.</exception>
+    public void SetHeight(SectorEdge corner, SurfaceHalf half, int value)
+    {
+        if (half == SurfaceHalf.Main)
+        {
+            SetHeight(corner, value);
+            return;
+        }
+
+        if (DiagonalSplit == DiagonalSplit.None)
+            throw new InvalidOperationException("A surface with no diagonal split has no step half.");
+
+        if (corner == DiagonalSplit.GetMainCorner())
+            throw new ArgumentException("The step half has no corner " + corner + " when the split is " + DiagonalSplit + ".", nameof(corner));
+
+        if (corner == DiagonalSplit.GetApex())
+        {
+            SetHeight(corner, value);
+            return;
+        }
+
+        if (!_stepHalfDetached)
+            DetachStepHalf();
+
+        if (corner == DiagonalSplit.GetDiagonalCorners().AtLowXEnd)
+            _stepAtLowXEnd = value;
+        else
+            _stepAtHighXEnd = value;
+    }
+
+    /// <summary>
+    /// Gets the heights of the step half at the two diagonal corners: its own heights when it is detached, otherwise the apex at both.
+    /// </summary>
+    /// <returns>The heights in world units, the corner with the lower X first (<see cref="DiagonalSplitExtensions.GetDiagonalCorners"/>).</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (int AtLowXEnd, int AtHighXEnd) GetStepDiagonal()
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            throw new InvalidOperationException("A surface with no diagonal split has no step half.");
+
+        (SectorEdge atLowXEnd, SectorEdge atHighXEnd) = DiagonalSplit.GetDiagonalCorners();
+        return (GetHeight(atLowXEnd, SurfaceHalf.Step), GetHeight(atHighXEnd, SurfaceHalf.Step));
+    }
+
+    /// <summary>
+    /// Detaches the step half and gives it its own heights at the two diagonal corners. The heights are kept by their place on the diagonal, so they can be
+    /// set before the diagonal split is, as a file loader does; they count while the surface has a diagonal split.
+    /// </summary>
+    /// <param name="atLowXEnd">The height at the diagonal corner with the lower X, in world units.</param>
+    /// <param name="atHighXEnd">The height at the diagonal corner with the higher X, in world units.</param>
+    public void SetStepDiagonal(int atLowXEnd, int atHighXEnd)
+    {
+        _stepHalfDetached = true;
+        _stepAtLowXEnd = atLowXEnd;
+        _stepAtHighXEnd = atHighXEnd;
+    }
+
+    /// <summary>
+    /// Joins the step half to its apex again: it drops its own heights at the diagonal corners and is flat at the apex.
+    /// </summary>
+    public void JoinStepHalf()
+    {
+        _stepHalfDetached = false;
+        _stepAtLowXEnd = 0;
+        _stepAtHighXEnd = 0;
+    }
+
+    /// <summary>
+    /// Gets the half that a cardinal edge of the sector belongs to: the step half has the two edges at the apex, the main half the other two. Every edge of
+    /// a surface with no diagonal split belongs to the main half.
+    /// </summary>
+    /// <param name="side">The edge: one of the four axis directions.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="side"/> is not an axis direction.</exception>
+    public readonly SurfaceHalf HalfOf(Direction side)
+    {
+        (SectorEdge first, SectorEdge second) = GetEdgeCorners(side);
+
+        if (DiagonalSplit == DiagonalSplit.None)
+            return SurfaceHalf.Main;
+
+        SectorEdge apex = DiagonalSplit.GetApex();
+        return first == apex || second == apex ? SurfaceHalf.Step : SurfaceHalf.Main;
+    }
+
+    /// <summary>
+    /// Gets the half that a floor or ceiling face of the sector shows for the current split. With no diagonal split, both faces belong to the main half.
+    /// </summary>
+    /// <param name="face">One of <see cref="SectorFace.Floor"/>, <see cref="SectorFace.Floor_Triangle2"/>, <see cref="SectorFace.Ceiling"/> and
+    /// <see cref="SectorFace.Ceiling_Triangle2"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="face"/> is not a floor or ceiling face.</exception>
+    public readonly SurfaceHalf HalfOf(SectorFace face)
+    {
+        bool isFirstTriangle = face switch
+        {
+            SectorFace.Floor or SectorFace.Ceiling => true,
+            SectorFace.Floor_Triangle2 or SectorFace.Ceiling_Triangle2 => false,
+            _ => throw new ArgumentOutOfRangeException(nameof(face), face, "Not a floor or ceiling face.")
+        };
+
+        // The room geometry draws the step half as the first triangle when the split is on positive X and negative Z or on negative X and negative Z.
+        return DiagonalSplit switch
+        {
+            DiagonalSplit.None => SurfaceHalf.Main,
+            DiagonalSplit.XpZn or DiagonalSplit.XnZn => isFirstTriangle ? SurfaceHalf.Step : SurfaceHalf.Main,
+            _ => isFirstTriangle ? SurfaceHalf.Main : SurfaceHalf.Step
+        };
+    }
+
+    /// <summary>
+    /// Gets the height at a corner of the sector as seen from one of its cardinal edges: the height of that corner in the half the edge belongs to.
+    /// </summary>
+    /// <param name="side">The edge: one of the four axis directions.</param>
+    /// <param name="corner">One of the two corners of that edge.</param>
+    /// <returns>The height, in world units.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="side"/> is not an axis direction.</exception>
+    /// <exception cref="ArgumentException"><paramref name="corner"/> is not a corner of the edge.</exception>
+    public readonly int GetEdgeHeight(Direction side, SectorEdge corner)
+    {
+        (SectorEdge first, SectorEdge second) = GetEdgeCorners(side);
+
+        if (corner != first && corner != second)
+            throw new ArgumentException("The corner " + corner + " is not on the edge " + side + ".", nameof(corner));
+
+        return GetHeight(corner, HalfOf(side));
+    }
+
+    /// <summary>
+    /// Gets the three corners of one half and their heights, in the order <see cref="SectorEdge.XnZp"/>, <see cref="SectorEdge.XpZp"/>,
+    /// <see cref="SectorEdge.XpZn"/>, <see cref="SectorEdge.XnZn"/> without the corner the half does not have.
+    /// </summary>
+    /// <param name="half">The half.</param>
+    /// <returns>The corners and their heights, in world units.</returns>
+    /// <exception cref="InvalidOperationException">The surface has no diagonal split.</exception>
+    public readonly (SectorEdge Corner, int Height)[] GetTriangle(SurfaceHalf half)
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            throw new InvalidOperationException("A surface with no diagonal split has no halves.");
+
+        SectorEdge missing = half == SurfaceHalf.Main ? DiagonalSplit.GetApex() : DiagonalSplit.GetMainCorner();
+        var triangle = new (SectorEdge Corner, int Height)[3];
+        int index = 0;
+
+        for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+        {
+            if (corner != missing)
+                triangle[index++] = (corner, GetHeight(corner, half));
+        }
+
+        return triangle;
+    }
+
+    /// <summary>
+    /// Copies the apex into both diagonal corners of the step half and detaches it, so its shape stays the same.
+    /// </summary>
+    private void DetachStepHalf()
+    {
+        int apex = GetHeight(DiagonalSplit.GetApex());
+        SetStepDiagonal(apex, apex);
+    }
+
+    private static (SectorEdge First, SectorEdge Second) GetEdgeCorners(Direction side) => side switch
+    {
+        Direction.PositiveZ => (SectorEdge.XnZp, SectorEdge.XpZp),
+        Direction.PositiveX => (SectorEdge.XpZp, SectorEdge.XpZn),
+        Direction.NegativeZ => (SectorEdge.XpZn, SectorEdge.XnZn),
+        Direction.NegativeX => (SectorEdge.XnZn, SectorEdge.XnZp),
+        _ => throw new ArgumentOutOfRangeException(nameof(side), side, "Not an axis direction.")
+    };
+}

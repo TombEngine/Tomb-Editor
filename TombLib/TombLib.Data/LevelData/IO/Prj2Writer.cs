@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using TombLib.IO;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.VisualScripting;
 using TombLib.LuaProperties;
@@ -473,6 +474,8 @@ namespace TombLib.LevelData.IO
                                             for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                                                 LEB128.Write(chunkIO.Raw, b.Ceiling.GetHeight(edge));
                                         }
+                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorFloorStepHalf, b.Floor);
+                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorCeilingStepHalf, b.Ceiling);
 
                                         var validFloorSplits = room.GetValidFloorSplitsForSector(x, z).ToArray();
                                         var validCeilingSplits = room.GetValidCeilingSplitsForSector(x, z).ToArray();
@@ -560,6 +563,29 @@ namespace TombLib.LevelData.IO
                         chunkIO.WriteChunkEnd();
                     }
                 chunkIO.WriteChunkEnd();
+            }
+        }
+
+        /// <summary>
+        /// Writes the step half's own heights at the two diagonal corners of a surface, the corner with the lower X first. Only a detached step half that
+        /// differs from its apex is written, so a level with flat steps keeps the bytes it had, and an editor that does not know the chunk skips it and
+        /// sees the flat step.
+        /// </summary>
+        private static void WriteStepHalf(ChunkWriter chunkIO, ChunkId id, SectorSurface surface)
+        {
+            if (!surface.StepHalfDetached)
+                return;
+
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+            int apex = surface.GetHeight(surface.DiagonalSplit.GetApex());
+
+            if (atLowXEnd == apex && atHighXEnd == apex)
+                return;
+
+            using (var chunk = chunkIO.WriteChunk(id, LEB128.MaximumSize1Byte))
+            {
+                LEB128.Write(chunkIO.Raw, atLowXEnd);
+                LEB128.Write(chunkIO.Raw, atHighXEnd);
             }
         }
 
