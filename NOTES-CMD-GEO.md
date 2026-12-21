@@ -12,18 +12,20 @@ Commands and their ids are unchanged:
   results. `Tools/AgentReference` regenerates every reference with no change.
 
 Commits, in order:
-1. **Move the Geometry and Sectors legacy commands out of Command.cs.**
+1. **Rename SectorCommandWrappers to GeometryLegacyCommands.** A `git mv` of the file and the rename of the type and its
+   references (Command.cs, `SectorGroupTests`, the docs), with no other change, so history follows the file.
+2. **Move the Geometry and Sectors legacy commands out of Command.cs.**
    - The bodies of the 70 Geometry and 17 Sectors entries moved to `TombEditor/Commands/GeometryLegacyCommands.cs`
      and `TombEditor/Commands/SectorLegacyCommands.cs`, following the pattern of `ObjectLegacyCommands`.
-   - `SectorCommandWrappers.cs` became `GeometryLegacyCommands.cs`.
+   - The class became static, and the Sectors commands moved on to `SectorLegacyCommands.cs`.
    - The selection reading moved to `SectorSelectionArguments.cs`.
    - Each table entry is now one line that calls its legacy command.
-   - `ChoosePortalDestination` moved from EditorActions into `GeometryLegacyCommands`, its only caller.
+   - `ChoosePortalDestination` stays in EditorActions (see below), and `GeometryLegacyCommands.AddPortal` passes it.
    - `SectorGroupTests` now checks that every entry of the two groups is one call of its legacy command class.
-2. **Share the selection steps of the Geometry and Sectors legacy commands.** `SectorSelectionArguments.Run` holds the
+3. **Share the selection steps of the Geometry and Sectors legacy commands.** `SectorSelectionArguments.Run` holds the
    read, run and report steps that each command repeated. `RunWithStepHeight` does the same for the four step-height
    commands.
-3. **Move the sector edits of the Geometry and Sectors cores out of EditorActions.**
+4. **Move the sector edits of the Geometry and Sectors cores out of EditorActions.**
    - The sector edits the cores call are now WPF-free static classes in `TombEditor.Core/SectorEditing`:
      - `SectorRegionRaise`: the former `EditSectorGeometry`;
      - `SurfaceHeightEdits`: smooth, random, average, flatten, realign and quads;
@@ -42,7 +44,7 @@ Commits, in order:
      `SectorServices.For(editor)`.
    - The Cut command and `CreateAdjoiningRoom` call the Core edits directly.
    - The portal message constants moved to `SectorServices`.
-4. **Test the sector edits that moved to TombEditor.Core.** Linux tests in
+5. **Test the sector edits that moved to TombEditor.Core.** Linux tests in
    `Tests/TombEditor.Core.Tests/SectorEditing/` cover:
    - the corner guess of the diagonal step and its quarter turn, and the diagonal wall following the floor step;
    - the flip rules, and border walls staying as they are;
@@ -50,18 +52,20 @@ Commits, in order:
    - the wall grid in thirds and in fifths, the squares variant, and a floor sector that is not gridded;
    - smooth corner, smooth random (shared corners), average, flatten and realign;
    - a plain raise against a smooth raise.
-5. **Merge the floor and ceiling copies of the moved sector edits.** This commit does not change behaviour:
+6. **Merge the floor and ceiling copies of the moved sector edits.** This commit does not change behaviour:
    - the floor and ceiling flips are one method, and so are the floor and ceiling diagonal steps;
    - the diagonal step and the diagonal wall share one corner guess;
    - the two wall grids share their helpers.
    - The order of the corner guess and its strict comparisons are kept. The loop order of the wall grid is kept too,
      because each wall reads the heights of the walls before it.
+7. **Note the Geometry and Sectors command move and its Windows checks.** This file and `docs/windows-checks.md`.
+8. **Review fixes** (see "Review fixes" below).
 
 Sizes on the base and now:
 
 | File | Base (lines) | Now (lines) |
 | --- | --- | --- |
-| `EditorActions.cs` | 6399 | 5203 |
+| `EditorActions.cs` | 6399 | 5218 |
 | `Command.cs` | 2210 | 1873 |
 
 ## What is left in EditorActions, and why
@@ -79,6 +83,9 @@ Sizes on the base and now:
   - the `Editor` constructor;
   - `LevelFileServices.CreateLevel`.
 - **`CheckForRoomAndSectorSelection`**: other families use it.
+- **`ChoosePortalDestination`**: the room chooser dialog of Add portal. `Commands/` is core and must not reference a
+  `Features` slice (AGENTS.md, Feature Slices), and EditorActions already does, so the dialog stays there until a
+  prompt seam replaces it. `GeometryLegacyCommands.AddPortal` takes the chooser as a `Func`, so tests give an answer.
 
 No one-line forwarders were left behind for the deleted methods. All of their callers were migrated.
 
@@ -94,6 +101,10 @@ No one-line forwarders were left behind for the deleted methods. All of their ca
 - **`SectorGroupTests.TheEntryOfEveryLegacyCommandOfTheGroupsIsOneCallOfItsLegacyCommands` and the matching
   `RoomGroupTests` check:** passed.
 - **`Tools/AgentReference`:** no change.
+- **After the review fixes:** full solution build with 0 errors (the only warning in a touched file is the old one in
+  EditorActions, now at line 1128); `newfail.sh` over TombEditor.Tests and TombEditor.Core.Tests: no new failures
+  (TombEditor.Core.Tests 192 passed, 49 Vulkan tests skipped without a device, 0 failed; in `SectorGroupTests` only the
+  table check runs on Linux, the rest need WindowsBase and are in the baseline).
 
 ## What is not verified
 
@@ -126,6 +137,20 @@ No one-line forwarders were left behind for the deleted methods. All of their ca
     area is at a corner or has no candidates.
   - A new room, an adjoining room and a new level get their walls gridded as before.
   - The 3D view repaints after each edit.
+
+## Review fixes
+
+- The rename of `SectorCommandWrappers.cs` is now its own commit with only the rename (AGENTS.md, Moving Files and
+  Types); the content changes follow in the next commit. The branch was rebuilt from the base for this; the trees of
+  the later commits are those of the first round apart from the fixes listed here.
+- `ChoosePortalDestination` went back to EditorActions, so `TombEditor/Commands` gained no reference to
+  `TombEditor.Features` and no dialog code.
+- EditorActions lost two unused `using` directives (`TombLib.LevelData.SectorEditing` and
+  `TombLib.LevelData.SectorServices`).
+- `docs/selection-mask.md` names `SectorRegionRaise.Apply`, `SectorRegionRaise.RoomsTouched` and
+  `Room.RaiseSectorStepWise` where it still named `EditSectorGeometry` with old EditorActions lines.
+- `Randomize` shares the read, the step-height guard and the report of `RunWithStepHeight`, which now has an overload
+  that hands the core the selection and the step height.
 
 ## DRY notes
 

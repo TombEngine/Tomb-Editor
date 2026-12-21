@@ -37,11 +37,12 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 - Brush-like tools constrained to the selection: ToolHandler.cs:358-366 (`Process` = Area.Contains).
 - Ghost blocks: Command.cs:1887 -> ObjectServices.cs:296-315 (one ghost block per sector).
 - With a mask: correct as soon as the loop walks cells instead of the rectangle. Undo pushes
-  (`GetAdjoiningRoomsFromArea(area)`, EditorActions 132-135) may keep using Bounds (a superset is harmless).
+  (`GetAdjoiningRoomsFromArea(area)` in `SectorRegionRaise.RoomsTouched`) may keep using Bounds (a superset is harmless).
 
 **B. Area shape tools** (one shape over the area): ShapeGroup 611 (ramp, quarter/half pipe, bowl, pyramid),
 ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds' vertices), smooth drag
-(EditSectorGeometry 139-262: edge/corner arrow trims a row, then edits the ring around the rectangle),
+(the smooth branch of `SectorRegionRaise.Apply`, TombEditor.Core/SectorEditing/SectorRegionRaise.cs: edge/corner
+arrow trims a row, then edits the ring around the rectangle),
 SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area; also TexturingServices.cs:166).
 Dispatch: Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the
 rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
@@ -115,7 +116,8 @@ shapes come from detail geometry (vertex pulling, `docs/detail-geometry.md`), no
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names
 do not map to fixed triangles (RoomGeometry.cs:578-640: `face1` is the flat triangle for XpZn/XnZn but the sloped one
-for XnZp/XpZp), and a 180 deg transform (EditSectorGeometry 361, Room.cs:1982) keeps the same corner valid.
+for XnZp/XpZp), and a 180 deg transform (`Room.RaiseSectorStepWise`, Room.cs:1982, which `SectorRegionRaise.Apply` reaches
+through `SectorArrowEdit.Apply`) keeps the same corner valid.
 - **Valid only where that surface has `DiagonalSplit != None`** (incl. diagonal walls). Non-planar quads that render as two
   triangles stay Whole for now: raising one triangle would move shared corners; when the independent-half-heights
   design lands, widen this one validity rule, the model does not change.
@@ -348,7 +350,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
   arrow type on each split direction, floor and ceiling, for both mappings, so the choice is made by eye, not guessed.
 
 ### 5.4 Checks and effort
-- Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `EditSectorGeometry`'s core to a copy of a sector
+- Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `SectorRegionRaise.Apply` to a copy of a sector
   and diff the corner heights; assert it equals `MovedCorners`.
 - Render test: TombEditor.Core.Tests already has Vulkan offscreen tests (Tests/TombEditor.Core.Tests/Rendering/
   LevelRendererTests.cs, `OffscreenSurface`, category "Vulkan"; skipped without a device, runnable on Lavapipe). Render a room

@@ -78,16 +78,8 @@ internal static class GeometryLegacyCommands
     /// <param name="sharp">Whether every corner moves on its own.</param>
     public static void Randomize(CommandArgs args, SectorLayer layer, VerticalDirection direction, bool sharp)
     {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: args.Editor.IncrementReference, Cells: selected.Cells)));
+        RunWithStepHeight(args, (services, selected, stepHeight)
+            => services.Randomize(new RandomizeArguments(selected.Room, selected.Area, layer, direction, sharp, StepHeight: stepHeight, Cells: selected.Cells)));
     }
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>
@@ -232,6 +224,10 @@ internal static class GeometryLegacyCommands
 
     // The commands that pass the step height of the editor to a core that takes a surface and a step height.
     private static void RunWithStepHeight(CommandArgs args, SectorLayer layer, Func<SectorServices, SurfaceStepArguments, SectorEditResult> core)
+        => RunWithStepHeight(args, (services, selected, stepHeight) => core(services, new SurfaceStepArguments(selected.Room, selected.Area, layer, stepHeight, selected.Cells)));
+
+    // Runs a core on the selection with the step height of the editor.
+    private static void RunWithStepHeight(CommandArgs args, Func<SectorServices, SelectedSectors, int, SectorEditResult> core)
     {
         SectorServices services = SectorServices.For(args.Editor);
 
@@ -239,10 +235,12 @@ internal static class GeometryLegacyCommands
             return;
 
         // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
+        int stepHeight = args.Editor.IncrementReference;
+
+        if (stepHeight <= 0)
             return;
 
-        CommandRefusedException.ReportOn(args.Editor, () => core(services, new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
+        CommandRefusedException.ReportOn(args.Editor, () => core(services, selected, stepHeight));
     }
 
     // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
