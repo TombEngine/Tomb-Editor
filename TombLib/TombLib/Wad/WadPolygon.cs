@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -26,7 +28,21 @@ namespace TombLib.Wad
         public TextureArea Texture;
         public byte ShineStrength;
 
-        public bool IsTriangle => Shape == WadPolygonShape.Triangle;
+        public readonly bool IsTriangle => Shape == WadPolygonShape.Triangle;
+
+        /// <summary>Copies the active UV corners into scratch storage and returns the occupied slice.</summary>
+        public readonly Span<Vector2> CopyTextureCoordinates(Span<Vector2> destination)
+        {
+            var corners = destination[..(IsTriangle ? 3 : 4)];
+            corners[0] = Texture.TexCoord0;
+            corners[1] = Texture.TexCoord1;
+            corners[2] = Texture.TexCoord2;
+
+            if (!IsTriangle)
+                corners[3] = Texture.TexCoord3;
+
+            return corners;
+        }
 
         public Vector2[] CorrectTexCoords(float margin = 0.5f) =>
             MathC.CorrectTexCoords(Texture.TexCoords, IsTriangle, margin);
@@ -106,7 +122,7 @@ namespace TombLib.Wad
                    a.Index3 == b.Index3;
         }
 
-        public override bool Equals(object obj) => obj is WadPolygon other && Equals(other);
+        public override bool Equals(object? obj) => obj is WadPolygon other && Equals(other);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public override int GetHashCode()

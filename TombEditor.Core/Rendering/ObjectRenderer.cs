@@ -569,41 +569,40 @@ internal sealed class ObjectRenderer : IDisposable
 
     private void AppendWadMesh(WadMesh mesh, Matrix4x4 transform, bool normalLit = false)
     {
-        if (mesh == null) return;
+        if (mesh is null)
+            return;
+
         var pos = mesh.VertexPositions;
         var col = mesh.VertexColors;
-        bool hasColors = col != null && col.Count == pos.Count;
+        bool hasColors = col is not null && col.Count == pos.Count;
         List<ObjectVertex> verts;
+        Span<Vector2> coords = stackalloc Vector2[4];
 
-        foreach (var poly in mesh.Polys)
+        foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
         {
-            var ta = poly.Texture;
+            ref readonly var ta = ref poly.Texture;
             verts = _vertices[MaterialIndex(ta.DoubleSided, ta.BlendMode == BlendMode.Additive)];
-            bool isTriangle = poly.Shape == WadPolygonShape.Triangle;
+            var corners = poly.CopyTextureCoordinates(coords);
 
-            // Resolve the packed atlas region from the polygon's texcoords.
-            var mapper = isTriangle
-                ? Atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2)
-                : Atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2, ta.TexCoord3);
-            Vector2 uv0 = mapper.Map(ta.TexCoord0);
-            Vector2 uv1 = mapper.Map(ta.TexCoord1);
-            Vector2 uv2 = mapper.Map(ta.TexCoord2);
-            uint    layer = (uint)mapper.Layer;
+            // Atlas keys use the original bounds. Only the sampled coordinates move inward.
+            var mapper = Atlas.MapFace(ta.Texture, corners);
+            MathC.InsetTextureCoordinates(corners, 0.5f);
+            uint layer = (uint)mapper.Layer;
 
-            if (isTriangle)
+            foreach (ref var uv in corners)
+                uv = mapper.Map(uv);
+
+            Push(poly.Index0, coords[0], layer);
+            Push(poly.Index1, coords[1], layer);
+
+            if (!poly.IsTriangle)
             {
-                Push(poly.Index0, uv0, layer); Push(poly.Index1, uv1, layer); Push(poly.Index2, uv2, layer);
+                Push(poly.Index3, coords[3], layer);
+                Push(poly.Index3, coords[3], layer);
+                Push(poly.Index1, coords[1], layer);
             }
-            else
-            {
-                Vector2 uv3 = mapper.Map(ta.TexCoord3);
-                Push(poly.Index0, uv0, layer);
-                Push(poly.Index1, uv1, layer);
-                Push(poly.Index3, uv3, layer);
-                Push(poly.Index3, uv3, layer);
-                Push(poly.Index1, uv1, layer);
-                Push(poly.Index2, uv2, layer);
-            }
+
+            Push(poly.Index2, coords[2], layer);
         }
 
         void Push(int i, Vector2 uv, uint layer)

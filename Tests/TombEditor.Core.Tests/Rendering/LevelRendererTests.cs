@@ -1520,6 +1520,58 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void WadFaceSamplesMatchBetweenTheLevelAndPreviewAfterAtlasPacking()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(8, 8);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+                image.SetPixel(x, y, (byte)(x == 4 ? 255 : 0), 0, 0);
+        }
+
+        var mesh = CreateMesh();
+        var face = mesh.Polys[0];
+        face.Texture.Texture = new WadTexture(image);
+        face.Texture.TexCoord0 = new Vector2(3, 2);
+        face.Texture.TexCoord1 = new Vector2(5, 2);
+        face.Texture.TexCoord2 = new Vector2(3, 6);
+        mesh.Polys[0] = face;
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+        room.AddObject(level, new StaticInstance { WadObjectId = item.Id, Position = center });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var projection = Matrix4x4.CreateScale(1.0f / 512.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65),
+            Matrix4x4.CreateTranslation(-center - room.WorldPos) * projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            false, true, false, false, false, false, false, EditorMode.FaceEdit, 10, bilinearFilter: true);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var preview = new WadObjectPreviewRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+        const int centerRed = (32 * 65 + 32) * 4 + 2;
+        byte previewRed = surface.Draw(Vector4.Zero, commands => preview.Render(commands, item, projection))[centerRed];
+        byte levelRed = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]))[centerRed];
+
+        // The triangle center samples a quarter of the distance between the two texel centers.
+        Assert.AreEqual(64.0, previewRed, 10.0);
+        Assert.AreEqual((double)previewRed, levelRed, 12.0);
+    }
+
     private static WadMesh CreateMesh()
     {
         var mesh = new WadMesh { LightingType = WadMeshLightingType.Normals };

@@ -1206,14 +1206,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             if (material >= 0 && material != group)
                 continue;
 
-            coords[0] = ta.TexCoord0;
-            coords[1] = ta.TexCoord1;
-            coords[2] = ta.TexCoord2;
-            coords[3] = ta.TexCoord3;
-            var corners = coords[..(poly.Shape == WadPolygonShape.Triangle ? 3 : 4)];
+            var corners = poly.CopyTextureCoordinates(coords);
 
-            if (Bilinear)
-                MathC.InsetTextureCoordinates(corners, 0.5f);
+            // A smaller inset keeps point samples inside the face at antialiased edges.
+            MathC.InsetTextureCoordinates(corners, Bilinear ? 0.5f : 0.15f);
 
             var entry = EnsurePacked(ta.Texture);
             uint layer = (uint)entry.Layer;
