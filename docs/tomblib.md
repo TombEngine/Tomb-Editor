@@ -1,0 +1,99 @@
+# TombLib and TombLib.Data
+
+TombLib is the shared library of the suite: the level and wad data, the level compilers and the support code that the
+applications share. It is two projects:
+
+| Project | Folder | Target | Holds |
+|---|---|---|---|
+| `TombLib.Data` | `TombLib/TombLib.Data` | plain .NET | the level and wad data: reading and writing levels and wads on every platform |
+| `TombLib` | `TombLib/TombLib` | plain .NET | the level compilers, the native image decoders, the renderer support, input, and the support code of the applications |
+
+`TombLib` references `TombLib.Data`, and project references pass on, so a project that references `TombLib` sees both.
+A program that only reads and writes levels or wads can reference `TombLib.Data` alone; its tests
+(`Tests/TombLib.Data.Tests`) reference nothing else and run with a plain `dotnet test` on Windows, Linux and macOS.
+
+## One folder layout, one root namespace
+
+Both projects use the root namespace `TombLib` and the same folder layout, so a folder has the same namespace in either
+project: `Wad/Wad2.cs` is in `TombLib.Data` and in namespace `TombLib.Wad`; `LevelData/Compilers/Rooms.cs` is in `TombLib`
+and in namespace `TombLib.LevelData.Compilers`. Moving a folder from one project to the other changes no namespace and no
+`using` directive anywhere.
+
+## The layers
+
+The code is layered into five libraries, from the bottom up. A library may use only itself and the libraries below it.
+`TombLib.Data` compiles the first three, `TombLib` the last two.
+
+| Rank | Library | Project | Folders | What it is |
+|---:|---|---|---|---|
+| 0 | Core | `TombLib.Data` | `Types/`, `IO/`, `Utils/`, `Imaging/`, `Wad/Catalog/`, the cameras, `Spline`, `Material` and `Submesh` in `Graphics/` | primitives, chunk IO, math, the image buffer (`ImageC`) and the managed image decoders, textures, hashing, compression, packers, the engine catalogs |
+| 1 | Wad | `TombLib.Data` | `Wad/`, `GeometryIO/`, `LuaProperties/`, `NG/NgEncryption.cs`, `LevelData/AnimatedTextureSet.cs` | the wad model, WAD2 IO, the WAD and level imports, geometry import and export, Lua properties |
+| 2 | LevelData | `TombLib.Data` | `LevelData/`, `NG/`, `ResourcesC/`, `GeometryIO/RoomGeometryExporter.cs` | the level model, sector geometry, PRJ2 and PRJ IO, NG triggers, visual scripting, the analysis over the level model, the embedded default pages |
+| 3 | Compilers | `TombLib` | `LevelData/Compilers/` | the classic and TombEngine level compilers and the pathfinding generators |
+| 4 | TombLib | `TombLib` | the rest of `Graphics/`, `Imaging/SkiaImageDecoder.cs`, `Input/`, `Services/`, `UserData/`, `Wad/WadSoundPlayer.cs`, the application support files of `Utils/` | renderer support, the native image decoders, input events, user data, logging, configuration, undo, single instance |
+
+The map is code: `Tests/TombLib.Tests/Architecture/TombLibLayerMap.cs`. The layering tests next to it scan the sources of
+both projects and fail when a file
+
+- sits in a folder that the map does not place, or in the project that does not compile its library,
+- uses a type of a higher library,
+- uses a Windows-only or GPU-bound API (GDI+ beyond the `System.Drawing` primitives, SharpDX, DirectXTexNet, the
+  registry, platform invoke) outside the files that already do,
+- is a new file in `Utils/` that names any other TombLib type,
+- is analysis or pathfinding code that names renderer or compiler types (see below).
+
+The known debts are listed in `TombLibLayerExceptions.cs` with what removes each; the lists only shrink. Most of them are
+uses of the game version (`TRVersion`, declared with the level enumerations) by wad and catalog code, which is harmless
+while the three lower libraries share one assembly.
+
+`Tests/TombLib.Data.Tests/Architecture/TombLibDataReferenceTests.cs` checks the built assembly: `TombLib.Data` targets
+plain .NET, references no other assembly of the suite, no renderer, user interface framework or native image decoder, and
+no Windows-only assembly but NAudio.Flac (FLAC samples).
+
+## Where new code goes
+
+- **Level and wad data, IO, and pure logic over them**: `TombLib.Data`, in the folder of what it works on.
+- **Pure analysis over the level model** (spatial queries, checks, estimates, text views): `LevelData/Analysis/` of
+  `TombLib.Data`, one sub-folder per capability. It uses the level and wad model, the types, `MathC` and `Collision`; no
+  renderer or compiler types, no `System.Drawing` beyond `Color` and `Point`, no NLog: problems go into the result, which
+  is a plain record that the editors and the agent answers share.
+- **Code that needs compiled room data**: `LevelData/Compilers/` of `TombLib`; pathfinding in
+  `LevelData/Compilers/Pathfinding/`, with no renderer, image or drawing types. The compilers may use the analysis code.
+- **The classic and the TombEngine compiler** share only what is truly the same, one piece at a time, with the compiled
+  output goldens byte for byte unchanged; each real difference is a named point of a small rules object (as
+  `PathfindingRules` is for the pathfinding).
+- **`Utils/`** takes only pure files that name no other TombLib type.
+- **No new members** on `Room`, `Level` or `LevelSettings` that reference compiler or renderer types. A method of a data
+  type that needs a higher library becomes an extension method in that library, in the namespace of its folder (for
+  example `RoomGeometryStatistics.GetGeometryStatistics` in `LevelData/Compilers/`).
+- **Settings, processes and user interface**: not in TombLib. They go to `TombLib.Workbench` or the applications.
+
+## How the parts are put together
+
+- **Image decoding.** `Imaging/ImageDecoders` in `TombLib.Data` reads PNG, BMP, PCX, PSD and TGA with the managed
+  decoders of the Toolkit and DDS with Pfim, so reading levels and wads needs no native library. JPEG and GIF are read by
+  `SkiaImageDecoder` in `TombLib`, which adds itself to `ImageDecoders` with a module initializer when code of the
+  `TombLib` assembly first runs. The applications use `TombLib` from the start of `Main`; a program or test that uses
+  `TombLib.Data` alone reads neither format unless it adds that decoder.
+- **Catalogs.** The engine, sound, NG, material, node and property catalogs stay in `TombLib/TombLib/Catalogs`, which an
+  external team curates (see `AGENTS.md`). `TombLib.Data` links them and copies them to `Catalogs/` next to the
+  executable, where `DefaultPaths` finds them.
+- **`DefaultPaths`** (`SharedSources/GlobalPaths.cs`) is compiled into each assembly that sets `LinkGlobalPaths`; only
+  `TombLib.Data` needs it. Every library and application writes to the shared output folder, so the program folder is
+  the same for all.
+- **Embedded resources.** The default font, sky and TR5 extra pages and the default palette are embedded in
+  `TombLib.Data` (`ResourcesC/`) under their `TombLib.ResourcesC.*` names.
+- **Internals.** `TombLib.Data` lets `TombLib` see its internals: the compilers draw the pathfinding preview on
+  `TextGrid` of the level text views and quantize textures with `QuantizationHelper.ConvertAlpha`. The test projects of
+  both libraries see the internals too.
+
+## Tests
+
+- `Tests/TombLib.Data.Tests` (plain .NET, `TombLib.Data` alone): the PRJ2 and WAD2 save and load goldens, the goldens of
+  the managed image decoders, of the embedded pages and of the PNG writer, and the reference guard. It runs on Linux in
+  the TombLib.Data workflow and on Windows in the build.
+- `Tests/TombLib.Tests` (Windows desktop, references everything): the layering tests, the room geometry goldens (their
+  dumps include the counts of `GetGeometryStatistics`, a compiler method), the compiled output and pathfinding goldens,
+  the goldens of the native image decoders, and the other TombLib tests. On Linux the tests that need no WPF run through
+  `Tools/CloudSession/run-tests-linux.sh`.
+- The fixtures, dumps and golden helpers shared by these and the application tests are in `Tests/Shared/Characterization`.

@@ -2,28 +2,26 @@ using System.Text;
 using TestSupport;
 using TombLib.Imaging;
 using TombLib.LevelData;
-using TombLib.Tests.Infrastructure;
 using TombLib.Utils;
 
-namespace TombLib.Tests.Utils;
+namespace TombLib.Data.Tests.Utils;
 
 /// <summary>
-/// The pixels that the image decoders of the suite give for a committed corpus of small pictures in every format and variant they read, and for the
+/// The pixels that the managed image decoders give for a committed corpus of small pictures in every format and variant they read, and for the
 /// textures embedded in TombLib, compared with goldens. They say whether another decoder gives the same pixels: run it over the same files with
-/// <see cref="ImageCorpus.Dump"/> and compare with the golden of the decoder it replaces.
+/// <see cref="ImageCorpus.Dump"/> and compare with the golden of the decoder it replaces. The formats that a native library reads are compared in
+/// <c>NativeImageDecodingGoldenTests</c> of TombLib.Tests, as they need the image layer of TombLib.
 /// </summary>
 /// <remarks>
 /// <see cref="ImageC.DecodeTexture"/> reads with <see cref="ImageDecoders"/> alone: the managed decoders of the Toolkit for PNG, BMP, PCX, PSD and TGA
-/// and Pfim for DDS, which give the same pixels everywhere, and SkiaSharp for JPEG and GIF, so those goldens are shared.
-/// <see cref="ImageC.FromStream"/> uses the same decoders, but reads an RGB PSD with an extra channel through bzPSD and System.Drawing, and on Windows
-/// reads a PNG that states its gamma, and every format that no decoder recognizes, through GDI+. System.Drawing is libgdiplus outside Windows. Its
-/// results have one golden per platform. A platform without its golden yet reports the test as inconclusive; a run with <c>TE_UPDATE_GOLDENS=1</c> on
-/// that platform writes it.
+/// and Pfim for DDS, which give the same pixels everywhere, so those goldens are shared. The embedded textures are also read with
+/// <see cref="ImageC.FromStream"/>, which on Windows reads a PNG that states its gamma through GDI+, so that dump has one golden per platform. A
+/// platform without its golden yet reports the test as inconclusive; a run with <c>TE_UPDATE_GOLDENS=1</c> on that platform writes it.
 /// </remarks>
 [TestClass]
 public class ImageDecodingGoldenTests
 {
-    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Tests", "Utils", "Goldens", "ImageCodecs");
+    private static readonly string s_goldenFolder = Path.Combine(Golden.RepositoryRoot, "Tests", "TombLib.Data.Tests", "Utils", "Goldens", "ImageCodecs");
 
     private static readonly string[] s_embeddedTextures = ["Extra.Tr5.pc.png", "Font.pc.png", "pcsky.raw.png"];
 
@@ -33,18 +31,6 @@ public class ImageDecodingGoldenTests
         string[] files = [.. ImageCorpus.Png, .. ImageCorpus.Bmp, .. ImageCorpus.Pcx, .. ImageCorpus.Psd, .. ImageCorpus.Tga, .. ImageCorpus.Dds];
 
         Golden.Verify(s_goldenFolder, "Managed", ImageCorpus.Dump(files, ImageC.DecodeTexture));
-    }
-
-    [TestMethod]
-    public void TheFormatsThatSkiaSharpReadsDecodeToThePixelsOfTheGolden()
-        => Golden.Verify(s_goldenFolder, "SkiaSharp", ImageCorpus.Dump([.. ImageCorpus.Jpeg, .. ImageCorpus.Gif], ImageC.DecodeTexture));
-
-    [TestMethod]
-    public void TheFormatsThatThePlatformReadsDecodeToThePixelsOfThePlatformGolden()
-    {
-        string[] files = [.. ImageCorpus.Png, .. ImageCorpus.Bmp, .. ImageCorpus.Pcx, .. ImageCorpus.Psd, .. ImageCorpus.Jpeg, .. ImageCorpus.Gif];
-
-        VerifyForPlatform("Platform", ImageCorpus.Dump(files, ImageC.FromStream));
     }
 
     // The default font, sky and TR5 extra textures of a level come from embedded PNG files through the managed texture decoder. Reading the same bytes
@@ -66,7 +52,7 @@ public class ImageDecodingGoldenTests
             text.Append(name).Append(" (stream): ").Append(ImageDump.Bands(ImageC.FromStream(stream)));
         }
 
-        VerifyForPlatform("Embedded", text.ToString());
+        Golden.VerifyForPlatform(s_goldenFolder, "Embedded", text.ToString());
     }
 
     [TestMethod]
@@ -96,33 +82,9 @@ public class ImageDecodingGoldenTests
         Golden.Verify(s_goldenFolder, "Embedded", text.ToString());
     }
 
-    private static string PlatformName
-    {
-        get
-        {
-            if (OperatingSystem.IsWindows())
-                return "Windows";
-
-            return OperatingSystem.IsLinux() ? "Linux" : "Other";
-        }
-    }
-
-    private static void VerifyForPlatform(string caseName, string actual)
-    {
-        string platformCase = caseName + "." + PlatformName;
-
-        if (!Golden.Updating && !File.Exists(Path.Combine(s_goldenFolder, platformCase + ".txt")))
-        {
-            Assert.Inconclusive($"There is no golden {platformCase} for this platform yet. Run the test with {Golden.UpdateVariable}=1 on this platform, "
-                + "review the file and commit it.");
-        }
-
-        Golden.Verify(s_goldenFolder, platformCase, actual);
-    }
-
     private static Stream OpenEmbedded(string name)
         => typeof(ImageC).Assembly.GetManifestResourceStream("TombLib.ResourcesC." + name)
-            ?? throw new InvalidOperationException($"TombLib has no embedded resource {name}.");
+            ?? throw new InvalidOperationException($"TombLib.Data has no embedded resource {name}.");
 
     private static byte[] ReadEmbedded(string name)
     {

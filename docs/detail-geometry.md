@@ -34,7 +34,7 @@ Anything marked **(guess)** has not been checked in code.
 
 ### Tomb Editor / TombLib model
 
-- `Sector` (`TombLib/TombLib/LevelData/Sector.cs`) holds `Floor` and `Ceiling` as `SectorSurface` structs (four
+- `Sector` (`TombLib/TombLib.Data/LevelData/Sector.cs`) holds `Floor` and `Ceiling` as `SectorSurface` structs (four
   corner heights `XnZp/XpZp/XpZn/XnZn`, `DiagonalSplit`, `SplitDirectionToggled`;
   `SectorStructs/SectorSurface.cs`). It also holds `ExtraFloorSplits` and `ExtraCeilingSplits` (wall subdivisions, at
   most 8) and a `Dictionary<SectorFace, TextureArea>` of face textures (`Sector.cs:29-31`). Each surface is two
@@ -171,7 +171,7 @@ The visual-only cost is the gap between what is drawn and what is solid. It is c
 ### 5.1 Model
 
 ```csharp
-// TombLib/TombLib/LevelData/SectorStructs/SurfaceDetail.cs (new)
+// TombLib/TombLib.Data/LevelData/SectorStructs/SurfaceDetail.cs (new)
 public sealed class SurfaceDetail            // null on the Sector = no detail (today's geometry)
 {
     public byte Level;                        // 1, 2, 3 -> 2, 4, 8 cells per side

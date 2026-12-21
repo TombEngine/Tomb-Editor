@@ -31,8 +31,8 @@ precedence for the files they cover.
     `TombLib/TombLib.Icons/Tools/IconPipeline` are listed in its Tools folder
     but are not built with it; they build on their own.
 - Durable design documentation is in `docs/` (`darkui-wpf.md`,
-    `scripting-studio.md`, `tombide.md`, and `wpf-apps.md`). Read the file for an
-    area before changing it.
+    `scripting-studio.md`, `tombide.md`, `tomblib.md`, and `wpf-apps.md`). Read
+    the file for an area before changing it.
 
 ## Repository Workflow
 
@@ -113,6 +113,11 @@ mention the fallback when it materially limits repository context.
     forwarding to it until its last caller has moved. Do not move unrelated
     slices in the same change. The slices, their order, the level session and
     the checklist for moving one are in `docs/editor-state.md`.
+- TombLib is two projects: `TombLib.Data` (the level and wad data, plain .NET,
+    usable alone) and `TombLib` (the level compilers, the native image
+    decoders, and the renderer and application support) on top of it. Put new
+    TombLib code in the layer and project that `docs/tomblib.md` names for it;
+    the layering tests in `Tests/TombLib.Tests/Architecture` enforce the map.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
 - When the intent of a change shifts while it is being built, or an earlier
@@ -173,9 +178,12 @@ mention the fallback when it materially limits repository context.
     `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
     `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
     namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project.
-    WadTool's animation editor namespace ends in `AnimEditor`, because a
-    namespace named `AnimationEditor` would shadow the class
-    `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
+    `TombLib.Data` sets its root namespace to `TombLib`, so its folders keep
+    the namespaces they have in `TombLib` (`TombLib.Wad`, `TombLib.LevelData`
+    and the others) and a folder can move between the two projects without
+    a namespace change. WadTool's animation editor namespace ends in
+    `AnimEditor`, because a namespace named `AnimationEditor` would shadow the
+    class `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
     their namespace until they are moved deliberately.
 
 ### Moving Files and Types

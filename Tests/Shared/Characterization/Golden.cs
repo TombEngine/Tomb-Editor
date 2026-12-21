@@ -91,6 +91,28 @@ public static class Golden
         Verify(folder, caseName, actual, extension);
     }
 
+    /// <summary>
+    /// Compares a golden that has one file per platform, because what it measures comes from the platform (a decoder of the operating system, for
+    /// example), or rewrites the one of this platform when regenerating. The golden is <c>&lt;caseName&gt;.&lt;platform&gt;.txt</c>, where the
+    /// platform is <c>Windows</c>, <c>Linux</c> or <c>Other</c>. While the golden of this platform does not exist yet, the test ends inconclusive.
+    /// </summary>
+    /// <param name="folder">The folder of the committed goldens.</param>
+    /// <param name="caseName">The case name without the platform.</param>
+    /// <param name="actual">The text that the test measured.</param>
+    public static void VerifyForPlatform(string folder, string caseName, string actual)
+        => VerifyOnceWritten(folder, caseName + "." + PlatformName, actual, ".txt", "on this platform");
+
+    private static string PlatformName
+    {
+        get
+        {
+            if (OperatingSystem.IsWindows())
+                return "Windows";
+
+            return OperatingSystem.IsLinux() ? "Linux" : "Other";
+        }
+    }
+
     private static void ValidateCaseName(string caseName)
     {
         if (caseName.Length == 0 || caseName.Contains("..", StringComparison.Ordinal) || caseName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)

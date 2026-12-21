@@ -41,7 +41,8 @@
     <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Lua\FakeLanguageServerFeatureProvider.cs" />
   </ItemGroup>
 
-  <!-- The characterization kit shared with the TombEditor and WadTool tests: the fixture level and its builder, the fixture wad, the text dumps and the golden files. -->
+  <!-- The characterization kit shared with the TombEditor, WadTool and TombLib.Data tests: the fixture level and its builder, the fixture wad, the text dumps, the image corpus
+       and the golden files. -->
   <ItemGroup>
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\ChunkTreeDump.cs" Link="Shared\Characterization\ChunkTreeDump.cs" />
@@ -53,6 +54,8 @@
     <Compile Include="..\Shared\Characterization\CompilerStateText.cs" Link="Shared\Characterization\CompilerStateText.cs" />
     <Compile Include="..\Shared\Characterization\FixtureLevel.cs" Link="Shared\Characterization\FixtureLevel.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
+    <Compile Include="..\Shared\Characterization\ImageCorpus.cs" Link="Shared\Characterization\ImageCorpus.cs" />
+    <Compile Include="..\Shared\Characterization\ImageDump.cs" Link="Shared\Characterization\ImageDump.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />
     <Compile Include="..\Shared\Characterization\LevelBuilder.cs" Link="Shared\Characterization\LevelBuilder.cs" />
     <Compile Include="..\Shared\Characterization\LevelTextDump.cs" Link="Shared\Characterization\LevelTextDump.cs" />

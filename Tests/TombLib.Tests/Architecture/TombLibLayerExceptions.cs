@@ -1,7 +1,7 @@
 namespace TombLib.Tests.Architecture;
 
 /// <summary>
-/// The uses of a higher layer and of platform-bound APIs that <c>TombLib/TombLib</c> still has. Each entry is a known debt with the change that removes
+/// The uses of a higher layer and of platform-bound APIs that TombLib and TombLib.Data still have. Each entry is a known debt with the change that removes
 /// it. The lists only shrink: an entry whose use is gone fails the tests until it is deleted, and a new use is fixed in the code, not added here.
 /// </summary>
 internal static class TombLibLayerExceptions
@@ -82,12 +82,12 @@ internal static class TombLibLayerExceptions
 }
 
 /// <summary>A file that still uses types of a higher library.</summary>
-/// <param name="file">The path relative to <c>TombLib/TombLib</c>, with forward slashes.</param>
+/// <param name="file">The path relative to the folder of its project, with forward slashes.</param>
 /// <param name="reason">Why the use is there and what removes it.</param>
 /// <param name="types">The namespace-qualified names of the higher types the file may still use.</param>
 internal sealed class LayerException(string file, string reason, params string[] types)
 {
-    /// <summary>Gets the path relative to <c>TombLib/TombLib</c>.</summary>
+    /// <summary>Gets the path relative to the folder of its project.</summary>
     public string File { get; } = file;
 
     /// <summary>Gets why the use is there and what removes it.</summary>
@@ -100,7 +100,7 @@ internal sealed class LayerException(string file, string reason, params string[]
 /// <summary>Files that already use a platform-bound API.</summary>
 /// <param name="api">The API.</param>
 /// <param name="reason">What the files use it for.</param>
-/// <param name="files">The paths relative to <c>TombLib/TombLib</c>, with forward slashes.</param>
+/// <param name="files">The paths relative to the folder of their project, with forward slashes.</param>
 internal sealed class PlatformException(PlatformApi api, string reason, params string[] files)
 {
     /// <summary>Gets the API.</summary>
@@ -109,7 +109,7 @@ internal sealed class PlatformException(PlatformApi api, string reason, params s
     /// <summary>Gets what the files use the API for.</summary>
     public string Reason { get; } = reason;
 
-    /// <summary>Gets the paths relative to <c>TombLib/TombLib</c>.</summary>
+    /// <summary>Gets the paths relative to the folder of their project.</summary>
     public IReadOnlyList<string> Files { get; } = files;
 }
 

@@ -10,5 +10,5 @@ Tests/TombLib.Scripting.Tests/Engines/Golden/** text eol=crlf
 *.snupkg binary
 
 # The picture corpus of the image codec tests holds binary files; only its generator script is text.
-Tests/TombLib.Tests/Utils/ImageCorpus/** binary
-Tests/TombLib.Tests/Utils/ImageCorpus/*.py text diff merge
+Tests/TombLib.Data.Tests/Utils/ImageCorpus/** binary
+Tests/TombLib.Data.Tests/Utils/ImageCorpus/*.py text diff merge

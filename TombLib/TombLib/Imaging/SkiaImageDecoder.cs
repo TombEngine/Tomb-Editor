@@ -14,9 +14,10 @@ namespace TombLib.Imaging;
 /// with the rest of the image as SkiaSharp fills it.
 /// </summary>
 /// <remarks>
-/// SkiaSharp calls a native library, so this decoder belongs to the image layer of TombLib and not to the libraries that read level and wad files:
-/// it adds itself to <see cref="ImageDecoders"/> before any code of the TombLib assembly runs. That holds while <see cref="ImageDecoders"/> is in the
-/// same assembly: a library that holds it alone could decode before this one is added.
+/// SkiaSharp calls a native library, so this decoder belongs to the image layer of TombLib and not to TombLib.Data, which reads level and wad files:
+/// it adds itself to <see cref="ImageDecoders"/> before any code of the TombLib assembly runs. A decode reads JPEG and GIF only once that has
+/// happened: the applications use TombLib from the start, and a program or test that uses TombLib.Data alone reads neither format unless it adds this
+/// decoder itself.
 /// </remarks>
 public sealed class SkiaImageDecoder : IImageDecoder
 {
@@ -72,8 +73,8 @@ public sealed class SkiaImageDecoder : IImageDecoder
             return codec.GetPixels(target, (IntPtr)address);
     }
 
-    // The module initializer is the composition point of the image layer: every host that loads TombLib reads JPEG and GIF without composing
-    // anything itself, and the libraries below TombLib never name this type.
+    // The module initializer is the composition point of the image layer: every host that runs code of TombLib reads JPEG and GIF without
+    // composing anything itself, and TombLib.Data never names this type.
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255:The 'ModuleInitializer' attribute should not be used in libraries",
         Justification = "TombLib adds its native decoders to the decoders of the libraries below it, before any of its code runs.")]

@@ -8,15 +8,17 @@ using TestSupport;
 namespace TombLib.Tests.Infrastructure;
 
 /// <summary>
-/// A syntax-level index of the C# sources of <c>TombLib/TombLib</c>: which TombLib types each file names, and which platform-bound APIs it uses.
+/// A syntax-level index of the C# sources of TombLib and TombLib.Data (<c>TombLib/TombLib</c> and <c>TombLib/TombLib.Data</c>): which TombLib types each
+/// file names, and which platform-bound APIs it uses.
 /// </summary>
 /// <remarks>
 /// The scan is lexical: a name counts as a use of a TombLib type when the type is declared in a namespace that the name can see (the enclosing
 /// namespaces, the using directives, or the qualifier written before it, with a leading alias of a using directive expanded). Comments and
 /// literals never count. Each file is parsed twice, with and without the <c>DEBUG</c> symbol, so code in either branch of a conditional block is
 /// seen. A type that is reached only through <c>var</c> or a member chain, without its name being written, is not seen; the build of each split
-/// library is the final check for those. Only the files under <c>TombLib/TombLib</c> are read: sources the project links from elsewhere, such as
-/// <c>SharedSources/GlobalPaths.cs</c> (through <c>LinkGlobalPaths</c>, with a shell32 import), are outside the scan.
+/// library is the final check for those. Only the files under the folders of the two projects are read: sources a project links from elsewhere, such as
+/// <c>SharedSources/GlobalPaths.cs</c> (through <c>LinkGlobalPaths</c>, with a shell32 import), are outside the scan. Both projects keep the same folder
+/// layout under the same root namespace, so a file is known by its path relative to the folder of its project.
 /// </remarks>
 internal sealed class TombLibSourceScan
 {
@@ -41,30 +43,34 @@ internal sealed class TombLibSourceScan
     private readonly HashSet<string> _namespaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _typeFiles = new(StringComparer.Ordinal);
 
-    private TombLibSourceScan(IReadOnlyList<(string Path, string Text)> sources)
+    private TombLibSourceScan(IReadOnlyList<(string Path, string Project, string Text)> sources)
     {
-        List<(string Path, SyntaxTree[] Trees)> parsed = [.. sources
+        List<(string Path, string Project, SyntaxTree[] Trees)> parsed = [.. sources
             .OrderBy(source => source.Path, StringComparer.Ordinal)
-            .Select(source => (source.Path, s_parseOptions.Select(options => CSharpSyntaxTree.ParseText(source.Text, options, source.Path)).ToArray()))];
+            .Select(source => (source.Path, source.Project,
+                s_parseOptions.Select(options => CSharpSyntaxTree.ParseText(source.Text, options, source.Path)).ToArray()))];
 
-        foreach ((string path, SyntaxTree[] trees) in parsed)
+        foreach ((string path, _, SyntaxTree[] trees) in parsed)
             IndexDeclarations(path, trees);
 
-        Files = [.. parsed.Select(source => ScanFile(source.Path, source.Trees))];
+        Files = [.. parsed.Select(source => ScanFile(source.Path, source.Project, source.Trees))];
     }
 
-    /// <summary>Gets the scan of <c>TombLib/TombLib</c> in the working tree, made once per test run.</summary>
+    /// <summary>Gets the projects whose sources are scanned, each a folder under <c>TombLib/</c> named like its assembly.</summary>
+    public static IReadOnlyList<string> Projects { get; } = ["TombLib.Data", "TombLib"];
+
+    /// <summary>Gets the scan of TombLib and TombLib.Data in the working tree, made once per test run.</summary>
     public static TombLibSourceScan Instance
         => s_instance.Value;
 
     /// <summary>Gets the scanned files, ordered by path.</summary>
     public IReadOnlyList<ScannedSourceFile> Files { get; }
 
-    /// <summary>Scans the given sources as if they were the whole of <c>TombLib/TombLib</c>.</summary>
+    /// <summary>Scans the given sources as if they were the whole of TombLib, all in one project.</summary>
     /// <param name="sources">The paths, relative and with forward slashes, and the C# text of the files.</param>
     /// <returns>The scan.</returns>
     public static TombLibSourceScan Parse(IReadOnlyList<(string Path, string Text)> sources)
-        => new(sources);
+        => new([.. sources.Select(source => (source.Path, "TombLib", source.Text))]);
 
     /// <summary>Gets the namespace-qualified names of the top-level types the sources declare, without generic arity.</summary>
     public IEnumerable<string> TypeNames
@@ -72,24 +78,29 @@ internal sealed class TombLibSourceScan
 
     /// <summary>Gets the files that declare a TombLib type.</summary>
     /// <param name="fullTypeName">The namespace-qualified name of a top-level type, without generic arity.</param>
-    /// <returns>The paths relative to <c>TombLib/TombLib</c>, with forward slashes; empty when the type is not declared.</returns>
+    /// <returns>The paths relative to the folder of their project, with forward slashes; empty when the type is not declared.</returns>
     public IReadOnlyList<string> GetDeclaringFiles(string fullTypeName)
         => _typeFiles.TryGetValue(fullTypeName, out List<string>? files) ? files : [];
 
-    /// <summary>Gets the full path of <c>TombLib/TombLib</c> in the working tree.</summary>
+    /// <summary>Gets the full path of the folder of a scanned project in the working tree.</summary>
+    /// <param name="project">One of <see cref="Projects"/>.</param>
     /// <returns>The folder path.</returns>
-    public static string GetSourceRoot()
-        => Path.Combine(RepositoryLocator.FindRoot(), "TombLib", "TombLib");
+    public static string GetProjectRoot(string project)
+        => Path.Combine(RepositoryLocator.FindRoot(), "TombLib", project);
 
     private static TombLibSourceScan LoadWorkingTree()
     {
-        string sourceRoot = GetSourceRoot();
         string obj = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
         string bin = Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar;
 
-        return new TombLibSourceScan([.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains(obj, StringComparison.Ordinal) && !file.Contains(bin, StringComparison.Ordinal))
-            .Select(file => (Path.GetRelativePath(sourceRoot, file).Replace(Path.DirectorySeparatorChar, '/'), File.ReadAllText(file)))]);
+        return new TombLibSourceScan([.. Projects.SelectMany(project =>
+        {
+            string projectRoot = GetProjectRoot(project);
+
+            return Directory.EnumerateFiles(projectRoot, "*.cs", SearchOption.AllDirectories)
+                .Where(file => !file.Contains(obj, StringComparison.Ordinal) && !file.Contains(bin, StringComparison.Ordinal))
+                .Select(file => (Path.GetRelativePath(projectRoot, file).Replace(Path.DirectorySeparatorChar, '/'), project, File.ReadAllText(file)));
+        })]);
     }
 
     /// <summary>Gets the namespace-qualified names of the System.Drawing types that are primitives: plain values and colors that need no GDI+.</summary>
@@ -171,7 +182,7 @@ internal sealed class TombLibSourceScan
         return name;
     }
 
-    private ScannedSourceFile ScanFile(string path, SyntaxTree[] trees)
+    private ScannedSourceFile ScanFile(string path, string project, SyntaxTree[] trees)
     {
         var typeReferences = new HashSet<string>(StringComparer.Ordinal);
         var drawingTypes = new HashSet<string>(StringComparer.Ordinal);
@@ -205,7 +216,7 @@ internal sealed class TombLibSourceScan
             usesNativeInterop |= UsesNativeInterop(root);
         }
 
-        return new ScannedSourceFile(path, typeReferences, drawingTypes, nameChains, identifiers, usesNativeInterop);
+        return new ScannedSourceFile(path, project, typeReferences, drawingTypes, nameChains, identifiers, usesNativeInterop);
     }
 
     private static bool UsesNativeInterop(SyntaxNode root)
@@ -508,8 +519,9 @@ internal sealed class TombLibSourceScan
     }
 }
 
-/// <summary>What one source file of <c>TombLib/TombLib</c> uses.</summary>
-/// <param name="Path">The path relative to <c>TombLib/TombLib</c>, with forward slashes.</param>
+/// <summary>What one source file of TombLib or TombLib.Data uses.</summary>
+/// <param name="Path">The path relative to the folder of its project, with forward slashes.</param>
+/// <param name="Project">The project that compiles the file: one of <see cref="TombLibSourceScan.Projects"/>.</param>
 /// <param name="TypeReferences">The namespace-qualified names of the TombLib types the file names, without the types it declares itself.</param>
 /// <param name="DrawingTypes">The namespace-qualified names of the System.Drawing types the file names.</param>
 /// <param name="NameChains">The dotted names as written (a using directive, a qualified name, or the qualifier part of one).</param>
@@ -519,6 +531,7 @@ internal sealed class TombLibSourceScan
 /// </param>
 internal sealed record ScannedSourceFile(
     string Path,
+    string Project,
     IReadOnlySet<string> TypeReferences,
     IReadOnlySet<string> DrawingTypes,
     IReadOnlySet<string> NameChains,

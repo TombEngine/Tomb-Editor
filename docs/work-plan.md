@@ -94,6 +94,10 @@ split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts ar
 TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
 the agent waves put new TombLib code.
 
+The lean split is done: `TombLib.Data` holds the level and wad data and `TombLib` the compilers and the support code
+above it. [tomblib.md](tomblib.md) describes the two projects, their layers and where new code goes; the full split
+(TL-30 to TL-34) stays optional.
+
 Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first (P1), then the quick wins (P1.5). The
 TombLib lanes are P2: they run only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item
 does anyway (AG-29's shared pathfinding code, new code placed per section 7) is welcome; the moves wait until the agent
@@ -313,8 +317,8 @@ lane L10. Everything under */Features and every project born on the rework branc
 reshape. Reason: develop is still active, and moves of its files create merge work for little
 gain.
 
-Exception (owner decision, 2026-12-20): TombLib core (`TombLib/TombLib`) may be moved, split and cleaned up by the
-lanes of [tomblib-architecture.md](tomblib-architecture.md). Moves still follow the move protocol (`git mv`, moves
+Exception (owner decision, 2026-12-20): TombLib core (`TombLib/TombLib`, and `TombLib/TombLib.Data` that the split
+made from it) may be moved, split and cleaned up by the lanes of [tomblib-architecture.md](tomblib-architecture.md). Moves still follow the move protocol (`git mv`, moves
 in commits of their own) so rename detection keeps working; conflicts with later fixes on `develop` are resolved by
 hand when it is merged.
 
@@ -334,6 +338,11 @@ hand when it is merged.
 - Risk: medium [API] [PATH]. Check: B, T(TombLib.Tests, DarkUI.WPF.Tests), TOOLS (IconPipeline
     from its new path), OUT.
 - Depends on: L38, L29.
+- Superseded in part: the TombLib lanes moved LevelSettingsWatcher, TombEngineTexInfoManager,
+    BatchCompileList.cs and the install helpers (TL-03), and DeviceManager, the shader targets and
+    the fxc locator went with SharpDX. What is left is the icon tool items and the geometry preset
+    service; check its target against [tomblib.md](tomblib.md), which keeps settings and process
+    code out of TombLib.
 - Findings: tomblib-9, tomblib-10, tomblib-18, rendering-updates-8, rendering-updates-11, icons-5,
     build-config-17, icons-16, icons-10, icons-15, tomblib-wpf-1.
 
