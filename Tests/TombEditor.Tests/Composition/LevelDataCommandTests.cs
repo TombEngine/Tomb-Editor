@@ -69,7 +69,7 @@ public class LevelDataCommandTests
     private static readonly Lazy<string> s_files = new(WriteFiles);
 
     [TestMethod]
-    public void TheCoresHaveTheirKindsAndEnglishTexts_AndTheGroupsClaimNoLegacyCommand()
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndOnlyTheLevelSetupGroupClaimsLegacyCommands()
     {
         StaUiThread.Run(() =>
         {
@@ -78,10 +78,40 @@ public class LevelDataCommandTests
             GroupCommandRow.Verify(rig.Host, s_rows);
 
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>().Where(static group =>
-                group is TriggersCommandContributor or VolumesCommandContributor or FlipMapsCommandContributor or CamerasCommandContributor or ImportedGeometryCommandContributor or LevelSetupCommandContributor)];
+                group is TriggersCommandContributor or VolumesCommandContributor or FlipMapsCommandContributor or CamerasCommandContributor or ImportedGeometryCommandContributor)];
 
-            Assert.AreEqual(6, groups.Length);
+            Assert.AreEqual(5, groups.Length);
             Assert.IsTrue(groups.All(static group => group.ClaimedIds.Count == 0));
+        });
+    }
+
+    [TestMethod]
+    public void TheLevelSetupGroupClaimsTheWadAndSoundCatalogCommands_AsInteractiveWrappersWithTheTitlesOfBefore()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null);
+
+            string[] expected = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+            var group = rig.Services.GetServices<ICommandGroup>().OfType<LevelSetupCommandContributor>().Single();
+            var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
+            string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
+
+            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray());
+
+            foreach (string id in expected)
+            {
+                CommandObj command = CommandHandler.GetCommand(id);
+
+                Assert.AreEqual(CommandType.Objects, command.Type, id);
+                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
+                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
+                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
+                Assert.AreEqual(command.FriendlyName, descriptor.Title, id);
+                Assert.AreEqual(command.Type.ToString(), descriptor.Category, id);
+                Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor.");
+                CollectionAssert.DoesNotContain(declaredByLegacy, id);
+            }
         });
     }
 

@@ -11,7 +11,8 @@ namespace TombEditor.Commands.LevelSetup;
 
 /// <summary>
 /// The LevelSetup command group: the Query <c>levelSettings.get</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and
-/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>). The group claims no legacy command: the level settings window and the wad commands of the menu open dialogs.
+/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>), and the four legacy commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
+/// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), declared exactly as before.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -24,7 +25,7 @@ public sealed class LevelSetupCommandContributor(
     ILevelSetupServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.None.Including("AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "level-setup";
