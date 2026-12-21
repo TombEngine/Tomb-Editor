@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData.SectorEnums;
@@ -100,6 +102,7 @@ namespace TombLib.LevelData
             TriangleSectorInfo.Clear();
             SharedVertices.Clear();
             VertexRangeLookup.Clear();
+            _pickBounds = null;
             DoubleSidedTriangleCount = 0;
         }
 
@@ -217,7 +220,7 @@ namespace TombLib.LevelData
             {
                 Vector3 position = VertexPositions[i];
 
-                if (!SharedVertices.TryGetValue(position, out List<int> list))
+                if (!SharedVertices.TryGetValue(position, out var list))
                     SharedVertices.Add(position, list = new List<int>());
 
                 list.Add(i);
@@ -791,10 +794,12 @@ namespace TombLib.LevelData
 
             TextureArea texture = sector.GetFaceTexture(face.Face);
 
-            if (face.IsQuad)
-                AddQuad(x, z, face.Face, face.P0, face.P1, face.P2, face.P3.Value, texture, face.UV0, face.UV1, face.UV2, face.UV3.Value);
+            if (face.IsQuad && face.P3 is { } p3 && face.UV3 is { } uv3)
+                AddQuad(x, z, face.Face, face.P0, face.P1, face.P2, p3, texture, face.UV0, face.UV1, face.UV2, uv3);
+            else if (face.IsXEqualYDiagonal is { } diagonal)
+                AddTriangle(x, z, face.Face, face.P0, face.P1, face.P2, texture, face.UV0, face.UV1, face.UV2, diagonal);
             else
-                AddTriangle(x, z, face.Face, face.P0, face.P1, face.P2, texture, face.UV0, face.UV1, face.UV2, face.IsXEqualYDiagonal.Value);
+                throw new InvalidOperationException("Incomplete sector face geometry.");
         }
 
         private void AddQuad(int x, int z, SectorFace face, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
@@ -1350,17 +1355,93 @@ namespace TombLib.LevelData
             public float VerticalCoord;
         }
 
+        private const int FacesPerLeaf = 16;
+        private BoundingBox[]? _pickBounds;
+
         public IntersectionInfo? RayIntersectsGeometry(Ray ray)
         {
+            int count = VertexRangeLookup.Count;
             var result = new IntersectionInfo { Distance = float.NaN };
 
-            foreach (var entry in VertexRangeLookup)
+            if (count <= FacesPerLeaf)
             {
-                for (int i = 0; i < entry.Value.Count; i += 3)
+                PickFaces(ray, 0, count, ref result);
+            }
+            else
+            {
+                var bounds = _pickBounds ??= BuildPickBounds(count);
+                PickRange(ray, bounds, 1, 0, count, ref result);
+            }
+
+            return float.IsNaN(result.Distance) ? null : result;
+        }
+
+        // Sector ordering already groups neighboring faces. Keep it intact so shared edges
+        // select the same face when two triangles are at exactly the same distance.
+        private BoundingBox[] BuildPickBounds(int count)
+        {
+            int leaves = (int)BitOperations.RoundUpToPowerOf2((uint)((count + FacesPerLeaf - 1) / FacesPerLeaf));
+            var bounds = new BoundingBox[2 * leaves];
+            BuildRange(bounds, 1, 0, count);
+            return bounds;
+        }
+
+        private void BuildRange(BoundingBox[] bounds, int node, int start, int end)
+        {
+            if (end - start > FacesPerLeaf)
+            {
+                int middle = (start + end) / 2;
+                BuildRange(bounds, node * 2, start, middle);
+                BuildRange(bounds, node * 2 + 1, middle, end);
+                bounds[node] = bounds[node * 2].Union(bounds[node * 2 + 1]);
+                return;
+            }
+
+            var min = new Vector3(float.MaxValue);
+            var max = new Vector3(float.MinValue);
+
+            for (int face = start; face < end; face++)
+            {
+                var range = VertexRangeLookup.GetValueAtIndex(face);
+
+                for (int i = range.Start; i < range.Start + range.Count; i++)
                 {
-                    Vector3 p0 = VertexPositions[entry.Value.Start + i];
-                    Vector3 p1 = VertexPositions[entry.Value.Start + i + 1];
-                    Vector3 p2 = VertexPositions[entry.Value.Start + i + 2];
+                    min = Vector3.Min(min, VertexPositions[i]);
+                    max = Vector3.Max(max, VertexPositions[i]);
+                }
+            }
+
+            // Give flat surfaces and grazing rays some room for floating-point rounding.
+            bounds[node] = new BoundingBox(min - Vector3.One, max + Vector3.One);
+        }
+
+        private void PickRange(Ray ray, BoundingBox[] bounds, int node, int start, int end, ref IntersectionInfo result)
+        {
+            if (!Collision.RayIntersectsBox(ray, bounds[node], out float _))
+                return;
+
+            if (end - start <= FacesPerLeaf)
+            {
+                PickFaces(ray, start, end, ref result);
+                return;
+            }
+
+            int middle = (start + end) / 2;
+            PickRange(ray, bounds, node * 2, start, middle, ref result);
+            PickRange(ray, bounds, node * 2 + 1, middle, end, ref result);
+        }
+
+        private void PickFaces(Ray ray, int start, int end, ref IntersectionInfo result)
+        {
+            for (int face = start; face < end; face++)
+            {
+                var range = VertexRangeLookup.GetValueAtIndex(face);
+
+                for (int i = range.Start; i < range.Start + range.Count; i += 3)
+                {
+                    Vector3 p0 = VertexPositions[i];
+                    Vector3 p1 = VertexPositions[i + 1];
+                    Vector3 p2 = VertexPositions[i + 2];
 
                     if (!Collision.RayIntersectsTriangle(ray, p0, p1, p2, true, out Vector3 hitPosition))
                         continue;
@@ -1368,21 +1449,20 @@ namespace TombLib.LevelData
                     float distance = (hitPosition - ray.Position).Length();
                     Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0);
 
-                    // Only consider front-facing triangles that are closer than current best
+                    // Later faces win ties at sector boundaries.
                     if (Vector3.Dot(ray.Direction, normal) <= 0 && !(distance > result.Distance))
                     {
+                        var identity = VertexRangeLookup.GetKeyAtIndex(face);
                         result = new IntersectionInfo
                         {
                             Distance = distance,
-                            Face = entry.Key.Face,
-                            Pos = entry.Key.Position,
+                            Face = identity.Face,
+                            Pos = identity.Position,
                             VerticalCoord = hitPosition.Y
                         };
                     }
                 }
             }
-
-            return float.IsNaN(result.Distance) ? null : result;
         }
     }
 
