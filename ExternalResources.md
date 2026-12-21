@@ -31,7 +31,7 @@ A version that is set by a property is named by that property: it is defined in 
 | Microsoft.Extensions (DependencyInjection, Logging and their abstractions) | NuGet | `MicrosoftExtensionsVersion` | MIT | https://dot.net |
 | Blake3                 | NuGet                      | 0.6.1      | BSD 2-clause  | https://github.com/xoofx/Blake3.NET |
 | DirectXTexNet          | NuGet                      | 1.0.7      | MIT           | https://github.com/deng0/DirectXTexNet |
-| K4os.Compression.LZ4 (with .Streams) | NuGet        | 1.3.8      | MIT           | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 |
+| K4os.Compression.LZ4   | NuGet                      | 1.3.8      | MIT           | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 |
 | CoreCLR-NCalc          | NuGet                      | 2.2.101    | MIT           | https://github.com/sklose/NCalc2 |
 | Microsoft.IO.RecyclableMemoryStream | NuGet         | 3.0.1      | MIT           | https://github.com/Microsoft/Microsoft.IO.RecyclableMemoryStream |
 | System.IO.Hashing, System.Drawing.Common | NuGet    | 6.0.0      | MIT           | https://dot.net |
