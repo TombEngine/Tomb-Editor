@@ -24,6 +24,7 @@ public sealed class GizmoRenderer : IDisposable
 {
     private readonly IRhiDevice    _device;
     private readonly PipelineHandle _pipeline;
+    private readonly PipelineHandle _spokePipeline;
     private readonly BufferHandle   _viewCb;
 
     private BufferHandle _vb;
@@ -61,7 +62,7 @@ public sealed class GizmoRenderer : IDisposable
         _device = device;
 
         var (vs, ps) = ShaderLibrary.Load("Gizmo");
-        _pipeline = device.CreatePipeline(new PipelineDesc
+        PipelineHandle CreatePipeline(PrimitiveTopology topology, string name) => device.CreatePipeline(new PipelineDesc
         {
             VertexShader   = vs,
             FragmentShader = ps,
@@ -71,7 +72,7 @@ public sealed class GizmoRenderer : IDisposable
                 new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm,  bufferSlot: 0, offset: 12),
             },
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: VertexStride) },
-            Topology               = PrimitiveTopology.TriangleList,
+            Topology               = topology,
             Rasterizer             = new RasterizerState(CullMode.None),
             DepthStencil           = DepthStencilState.Default,
             // Alpha-blend so the rotation pie (drawn at ~0.58 alpha) shows
@@ -79,8 +80,11 @@ public sealed class GizmoRenderer : IDisposable
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = [Format.B8G8R8A8_UNorm],
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
-            DebugName              = "GizmoPipeline",
+            DebugName              = name,
         });
+
+        _pipeline = CreatePipeline(PrimitiveTopology.TriangleList, "GizmoPipeline");
+        _spokePipeline = CreatePipeline(PrimitiveTopology.LineList, "GizmoSpoke");
 
         _viewCb = device.CreateBuffer(
             new BufferDesc(
@@ -144,7 +148,17 @@ public sealed class GizmoRenderer : IDisposable
         cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
         _scratchVbs[0] = new VertexBufferBinding(_vb, 0);
         cl.SetVertexBuffers(_scratchVbs);
-        cl.Draw(n);
+        bool rotating = s.ActiveMode is GizmoMode.RotateX or GizmoMode.RotateY or GizmoMode.RotateZ;
+        int triangleVertices = rotating ? n - 2 : n;
+        cl.Draw(triangleVertices);
+
+        if (rotating)
+        {
+            cl.SetPipeline(_spokePipeline);
+            cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
+            cl.SetVertexBuffers(_scratchVbs);
+            cl.Draw(2, firstVertex: triangleVertices);
+        }
     }
 
     public void Dispose()
@@ -152,6 +166,7 @@ public sealed class GizmoRenderer : IDisposable
         if (_vb.IsValid)        _device.Destroy(_vb);
         if (_viewCb.IsValid)    _device.Destroy(_viewCb);
         if (_pipeline.IsValid)  _device.Destroy(_pipeline);
+        if (_spokePipeline.IsValid) _device.Destroy(_spokePipeline);
     }
 
     // =========================================================== Geometry
@@ -249,20 +264,20 @@ public sealed class GizmoRenderer : IDisposable
         switch (s.ActiveMode)
         {
             case GizmoMode.RotateY:
-                EmitRotationPie(s, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+                EmitRotationPie(s, Vector3.UnitX, Vector3.UnitZ,
                                 s.FrozenRotateMatrixY,
                                 s.RotationPickAngle, s.RotationLastMouseAngle, PieY, v, ref n);
                 break;
             case GizmoMode.RotateX:
                 // Legacy: startAngle = -pi/2 - rotationPickAngle, around X (loop in YZ).
-                EmitRotationPie(s, Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ,
+                EmitRotationPie(s, Vector3.UnitY, Vector3.UnitZ,
                                 s.FrozenRotateMatrixX,
                                 -(float)Math.PI * 0.5f - s.RotationPickAngle,
                                 -(float)Math.PI * 0.5f - s.RotationLastMouseAngle, PieX, v, ref n);
                 break;
             case GizmoMode.RotateZ:
                 // The XZ sector rotated by +90 degrees about X maps local Z to -Y.
-                EmitRotationPie(s, Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitY,
+                EmitRotationPie(s, Vector3.UnitX, -Vector3.UnitY,
                                 s.FrozenRotateMatrixZ,
                                 (float)Math.PI + s.RotationPickAngle,
                                 (float)Math.PI + s.RotationLastMouseAngle, PieZ, v, ref n);
@@ -432,7 +447,7 @@ public sealed class GizmoRenderer : IDisposable
     // matching ring so it sits flat on top of it.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitRotationPie(in BaseGizmo.PublicState s,
-                                         Vector3 axisLocal, Vector3 perpALocal, Vector3 perpBLocal,
+                                         Vector3 perpALocal, Vector3 perpBLocal,
                                          Matrix4x4 frozenRot,
                                          float startAngle, float endAngle, uint color,
                                          Span<GizmoVertex> v, ref int n)
@@ -461,21 +476,11 @@ public sealed class GizmoRenderer : IDisposable
             prev = cur;
         }
 
-        // Thin radial spoke from origin to the current mouse position.
-        // Drawn as a flat triangle pair around the ideal line, since this
-        // pipeline only supports triangles.
-        Vector3 spokeDir   = pa * (float)Math.Cos(mouseAngle) + pb * (float)-Math.Sin(mouseAngle);
-        Vector3 spokeTip   = s.Position + spokeDir * s.RotationLastMouseRadius;
-        Vector3 spokeSide  = Vector3.Cross(spokeDir, Vector3.TransformNormal(axisLocal, frozenRot));
-        if (spokeSide.LengthSquared() > 1e-6f)
-            spokeSide = Vector3.Normalize(spokeSide) * (s.LineThickness * 0.5f);
+        // Append a line after the triangles so the spoke stays one pixel wide at any zoom.
+        Vector3 spokeDir = pa * (float)Math.Cos(mouseAngle) + pb * (float)-Math.Sin(mouseAngle);
         const uint spokeColor = 0xFF_FF_FF_FFu;
-        Push(s.Position + spokeSide, spokeColor, v, ref n);
-        Push(s.Position - spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   + spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   + spokeSide, spokeColor, v, ref n);
-        Push(s.Position - spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   - spokeSide, spokeColor, v, ref n);
+        Push(s.Position, spokeColor, v, ref n);
+        Push(s.Position + spokeDir * s.RotationLastMouseRadius, spokeColor, v, ref n);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

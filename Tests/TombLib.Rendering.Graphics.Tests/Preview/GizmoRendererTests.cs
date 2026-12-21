@@ -160,6 +160,8 @@ public sealed class GizmoRendererTests
             uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
 
             Assert.AreEqual(0xFFFFFFFFu, Pixel(0, side * 145));
+            Assert.AreEqual(0u, Pixel(-1, side * 145));
+            Assert.AreEqual(0u, Pixel(1, side * 145));
             Assert.AreEqual(0u, Pixel(0, -side * 145));
             Assert.IsTrue((Pixel(-50, side * 60) & 0xFF) > 0);
             Assert.AreEqual(0u, Pixel(-50, -side * 60));
