@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using TombEditor.Selection;
 using TombLib.LevelData;
@@ -13,11 +14,26 @@ namespace TombEditor.Commands;
 /// </summary>
 internal static class SectorSelectionArguments
 {
+    /// <summary>
+    /// Runs a core on the selected room and sectors and shows its refusal as a toast; with no selection that a core takes, it shows the toast that asks for one and runs nothing.
+    /// </summary>
+    /// <param name="args">The arguments of the command.</param>
+    /// <param name="core">Runs the core with the arguments of the selection.</param>
+    public static void Run(CommandArgs args, Func<SectorServices, SelectedSectors, SectorEditResult> core)
+    {
+        SectorServices services = SectorServices.For(args.Editor);
+
+        if (Read(args, services) is not { } selected)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => core(services, selected));
+    }
+
     /// <summary>Reads the selected room and sectors, or shows the toast that asks for them.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="services">Gives the slot of the room.</param>
     /// <returns>The slot, the bounds and the cells, or <see langword="null"/> when there is no selection that a core takes.</returns>
-    public static (int Room, SectorRect Area, IReadOnlyList<SectorRect>? Cells)? Read(CommandArgs args, ISectorServices services)
+    public static SelectedSectors? Read(CommandArgs args, ISectorServices services)
     {
         if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
             return null;
@@ -27,7 +43,7 @@ internal static class SectorSelectionArguments
         if (!TryGetCells(args.Editor, selection, out IReadOnlyList<SectorRect>? cells))
             return null;
 
-        return (services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(selection.Bounds), cells);
+        return new SelectedSectors(services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(selection.Bounds), cells);
     }
 
     /// <summary>Gives the cells argument of a selection, or shows the toast that refuses a shape that splits into more rectangles than a sector command takes.</summary>
@@ -46,3 +62,9 @@ internal static class SectorSelectionArguments
         return false;
     }
 }
+
+/// <summary>The arguments of a sector core that the selection gives.</summary>
+/// <param name="Room">The slot of the selected room.</param>
+/// <param name="Area">The bounds of the selected sectors.</param>
+/// <param name="Cells">The rectangles of the selected sectors, or <see langword="null"/> when they are a whole rectangle.</param>
+internal readonly record struct SelectedSectors(int Room, SectorRect Area, IReadOnlyList<SectorRect>? Cells);

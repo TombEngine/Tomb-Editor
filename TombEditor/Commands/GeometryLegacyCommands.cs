@@ -94,82 +94,31 @@ internal static class GeometryLegacyCommands
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void Realign(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.Realign(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
-    }
+        => RunWithStepHeight(args, layer, static (services, arguments) => services.Realign(arguments));
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void ConvertToQuads(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.ConvertToQuads(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
-    }
+        => RunWithStepHeight(args, layer, static (services, arguments) => services.ConvertToQuads(arguments));
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void Smooth(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.Smooth(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
-    }
+        => RunWithStepHeight(args, layer, static (services, arguments) => services.Smooth(arguments));
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void Average(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        if (args.Editor.IncrementReference <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.Average(new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
-    }
+        => RunWithStepHeight(args, layer, static (services, arguments) => services.Average(arguments));
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void FlipSplit(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer, selected.Cells)));
-    }
+        => SectorSelectionArguments.Run(args, (services, selected) => services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer, selected.Cells)));
 
     /// <summary>
     /// Detaches the diagonal halves of a surface of the selected sectors. With a corner arrow selected, a surface with no split takes the triangle at that corner as its step half.
@@ -178,11 +127,6 @@ internal static class GeometryLegacyCommands
     /// <param name="layer">The surface.</param>
     public static void DetachHalves(CommandArgs args, SectorLayer layer)
     {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
         SectorEdge? stepCorner = args.Editor.SelectedSectors.Arrow switch
         {
             ArrowType.CornerNW => SectorEdge.XnZp,
@@ -192,35 +136,21 @@ internal static class GeometryLegacyCommands
             _ => null
         };
 
-        CommandRefusedException.ReportOn(args.Editor, () => services.DetachHalves(new DetachHalvesArguments(selected.Room, selected.Area, layer, stepCorner, selected.Cells)));
+        SectorSelectionArguments.Run(args, (services, selected) => services.DetachHalves(new DetachHalvesArguments(selected.Room, selected.Area, layer, stepCorner, selected.Cells)));
     }
 
     /// <summary>Joins the detached diagonal halves of a surface of the selected sectors again.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="layer">The surface.</param>
     public static void JoinHalves(CommandArgs args, SectorLayer layer)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.JoinHalves(new JoinHalvesArguments(selected.Room, selected.Area, layer, selected.Cells)));
-    }
+        => SectorSelectionArguments.Run(args, (services, selected) => services.JoinHalves(new JoinHalvesArguments(selected.Room, selected.Area, layer, selected.Cells)));
 
     /// <summary>Grids the walls of the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
     /// <param name="fiveDivisions">Whether to divide in five instead of three.</param>
     /// <param name="squares">Whether to grid in squares.</param>
     public static void GridWalls(CommandArgs args, bool fiveDivisions, bool squares)
-    {
-        SectorServices services = SectorServices.For(args.Editor);
-
-        if (SectorSelectionArguments.Read(args, services) is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(args.Editor, () => services.GridWalls(new GridWallsArguments(selected.Room, selected.Area, fiveDivisions, squares, selected.Cells)));
-    }
+        => SectorSelectionArguments.Run(args, (services, selected) => services.GridWalls(new GridWallsArguments(selected.Room, selected.Area, fiveDivisions, squares, selected.Cells)));
 
     /// <summary>Flattens a surface of the selected sectors, or of the room without its border when no sectors are selected.</summary>
     /// <param name="args">The arguments of the command.</param>
@@ -298,6 +228,21 @@ internal static class GeometryLegacyCommands
             s_logger.Error(exception, "Unable to create portal");
             editor.SendMessage("Unable to create portal. \nException: " + exception.Message, PopupType.Error);
         }
+    }
+
+    // The commands that pass the step height of the editor to a core that takes a surface and a step height.
+    private static void RunWithStepHeight(CommandArgs args, SectorLayer layer, Func<SectorServices, SurfaceStepArguments, SectorEditResult> core)
+    {
+        SectorServices services = SectorServices.For(args.Editor);
+
+        if (SectorSelectionArguments.Read(args, services) is not { } selected)
+            return;
+
+        // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
+        if (args.Editor.IncrementReference <= 0)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => core(services, new SurfaceStepArguments(selected.Room, selected.Area, layer, args.Editor.IncrementReference, selected.Cells)));
     }
 
     // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
