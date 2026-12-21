@@ -8,7 +8,7 @@
     },
     "ContentBrowser": {
         "SearchPlaceholder": "Search assets...",
-        "EmptyStateMessage": "Click here to load a new WAD file.",
+        "EmptyStateMessage": "Click here to load new WAD file.",
         "Size": "Size",
         "FilterAll": "All",
         "FilterMoveables": "Moveables",
