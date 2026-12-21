@@ -1,4 +1,5 @@
 using Keys = TombLib.Input.EditorKey;
+using Microsoft.Extensions.DependencyInjection;
 using System.Drawing;
 using TombEditor.Selection;
 using TombLib;
@@ -290,7 +291,7 @@ namespace TombEditor.Controls.Panel3D
                     _dragObjectPicked = true; // Prepare for drag-n-drop
 
                 if (obj is ISpatial)
-                    _editor.LastSelection = LastSelectionType.SpatialObject;
+                    _sessions.Current?.Services.GetRequiredService<ISectorSelectionService>().NoteObjectSelected();
             }
             else if (newPicking == null)
             {

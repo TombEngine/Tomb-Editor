@@ -23,6 +23,7 @@ using TombEditor.Features.DockableViews;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
+using TombEditor.Sessions;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -148,7 +149,7 @@ public partial class MainWindow : Window
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
         WindowConfiguration.ConfigureWindow(this, _editor.Configuration, "FormMain");
 
-        _panel3D = new Panel3D();
+        _panel3D = new Panel3D(ServiceLocator.ResolveService<ILevelSessionHost>());
 
         if (initializeViewports)
             _panel3D.InitializeRendering();

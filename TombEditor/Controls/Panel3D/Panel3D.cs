@@ -19,6 +19,7 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -129,6 +130,8 @@ namespace TombEditor.Controls.Panel3D
 
         // Overall state
         private readonly Editor _editor;
+        // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
+        private readonly ILevelSessionHost _sessions;
         private readonly Func<Camera> _getViewportCamera;
         private Vector3? _currentRoomLastPos;
 
@@ -178,10 +181,11 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D()
+        public Panel3D(ILevelSessionHost sessions)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
+            _sessions = sessions;
 
             if (Editor.Instance is not null)
             {
