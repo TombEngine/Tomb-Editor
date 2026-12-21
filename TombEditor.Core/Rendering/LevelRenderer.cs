@@ -435,8 +435,7 @@ public sealed class LevelRenderer : IDisposable
             if (_editorGeo != null)
                 _editorGeo.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
 
-            // Gizmo overlay - depth-disabled, drawn last so it's always
-            // visible over the selected object.
+            // The gizmo starts its own depth layer above the scene.
             if (_gizmo != null && scene.GizmoState.HasValue)
                 _gizmo.Render(cl, scene.GizmoState.Value, scene.ViewProjection);
 

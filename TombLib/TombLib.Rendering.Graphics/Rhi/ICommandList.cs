@@ -19,6 +19,9 @@ public interface ICommandList
     /// <summary>Returns false when the window has no drawable image.</summary>
     bool TryBeginPass(in PassDesc desc);
 
+    /// <summary>Reset depth to the far plane for an independent overlay, preserving color and stencil.</summary>
+    void ClearDepth();
+
     /// <summary>End the currently open pass.</summary>
     void EndPass();
 

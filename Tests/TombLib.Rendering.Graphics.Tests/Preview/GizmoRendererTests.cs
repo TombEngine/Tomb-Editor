@@ -38,6 +38,36 @@ public sealed class GizmoRendererTests
     }
 
     [TestMethod]
+    public void ClosestHandleWinsWithinEachGizmoWithoutOcclusionFromPreviousGeometry()
+    {
+        using var device = CreateDevice();
+        using var first = new GizmoRenderer(device);
+        using var second = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo();
+        var projection = Matrix4x4.CreateScale(0.005f, 0.005f, 0.002f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+
+        uint Center(bool overlay)
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                first.Render(commands, gizmo.GetPublicState(), projection);
+
+                if (overlay)
+                    second.Render(commands, gizmo.GetPublicState(), Matrix4x4.CreateTranslation(-100, 0, 0) * projection);
+            });
+
+            return BitConverter.ToUInt32(pixels, (200 * 401 + 201) * 4);
+        }
+
+        // The near side of the X ring crosses in front of the blue Z scale cube.
+        gizmo.GizmoUpdateHoverEffect(gizmo.DoPicking(new Ray(new Vector3(144, 0, -100), Vector3.UnitZ)));
+        Assert.AreEqual(0xFFFF0000u, Center(false));
+        Assert.AreEqual(0xFFFF9999u, Center(true));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void TranslationHighlightPersistsDuringDragAndClearsOnCancellation()
     {
         using var device = CreateDevice();

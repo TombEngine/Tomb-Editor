@@ -26,6 +26,7 @@ public unsafe sealed class VkCommandList : ICommandList
 
     private int _passSamples;
     private RenderPass _renderPass;
+    private Rect2D _renderArea;
     private bool _measuring;
     internal bool TimingRecorded { get; private set; }
     private PipelineHandle _boundPipeline;
@@ -118,6 +119,7 @@ public unsafe sealed class VkCommandList : ICommandList
             _device.BeginTiming(_commandBuffer);
 
         _device.Api.CmdBeginRenderPass(_commandBuffer, in passBeginInfo, SubpassContents.Inline);
+        _renderArea = passBeginInfo.RenderArea;
         _passActive = true;
 
         // Default viewport + scissor cover the pass area; pipelines declare
@@ -125,6 +127,20 @@ public unsafe sealed class VkCommandList : ICommandList
         SetViewport(desc.ViewportX, desc.ViewportY, width, height);
         SetScissor(desc.ViewportX, desc.ViewportY, width, height);
         return true;
+    }
+
+    public void ClearDepth()
+    {
+        if (Disowned || !_passActive)
+            return;
+
+        var attachment = new ClearAttachment
+        {
+            AspectMask = ImageAspectFlags.DepthBit,
+            ClearValue = new ClearValue { DepthStencil = new ClearDepthStencilValue(1.0f, 0) }
+        };
+        var area = new ClearRect { Rect = _renderArea, LayerCount = 1 };
+        _device.Api.CmdClearAttachments(_commandBuffer, 1, &attachment, 1, &area);
     }
 
     public void EndPass()

@@ -72,11 +72,8 @@ public sealed class GizmoRenderer : IDisposable
             },
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: VertexStride) },
             Topology               = PrimitiveTopology.TriangleList,
-            // Disable depth-test so the gizmo is always visible -- it's an
-            // editor overlay, even if the camera goes through a wall the
-            // user should still see the handles for their selection.
             Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = DepthStencilState.Disabled,
+            DepthStencil           = DepthStencilState.Default,
             // Alpha-blend so the rotation pie (drawn at ~0.58 alpha) shows
             // through; opaque axes use alpha=255 and behave identically.
             BlendStates            = new[] { BlendState.AlphaBlend },
@@ -141,6 +138,7 @@ public sealed class GizmoRenderer : IDisposable
             cl.UpdateBuffer(_viewCb, 0, vpSpan);
         }
 
+        cl.ClearDepth();
         cl.SetPipeline(_pipeline);
         _scratchCbuf[0] = _viewCb;
         cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
