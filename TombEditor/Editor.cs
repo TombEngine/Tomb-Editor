@@ -656,8 +656,8 @@ namespace TombEditor
                 UndoReversible = UndoManager.UndoReversible, RedoReversible = UndoManager.RedoReversible });
         }
 
-        // Change sector highlights
-        public SectorColoringManager SectorColoringManager { get; private set; }
+        // A step of the animated change of the sector coloring, raised from the message of the coloring (see Editor.Forwarding.cs).
+        public class ChangeSectorColoringInfoEvent : IEditorEvent { }
 
         public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
@@ -1171,8 +1171,8 @@ namespace TombEditor
         public SynchronizationContext SynchronizationContext { get; }
 
         // The level session host holds the level and the state of the level; the messenger carries the changes of that state, the notifications post the messages for the user
-        // on it, the mode service holds how the user works, and the viewport service holds the state of the 3D view; the camera requests and the shell commands reach the 3D
-        // view and the main window that attached themselves. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
+        // on it, the mode service holds how the user works, and the viewport service and the sector coloring hold the state of the 3D view; the camera requests and the shell
+        // commands reach the 3D view and the main window that attached themselves. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
         // container of its own, to which no view attaches.
         private readonly ILevelSessionHost _sessions;
         private readonly IMessenger _messenger;
@@ -1181,6 +1181,7 @@ namespace TombEditor
         private readonly IViewportService _viewport;
         private readonly ICameraRequests _camera;
         private readonly IShellCommands _shell;
+        private readonly ISectorColoring _coloring;
 
         public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
             : this(synchronizationContext, settings, level, EditorServices.From(CreateOwnServices(settings)))
@@ -1199,10 +1200,10 @@ namespace TombEditor
             _viewport = services.Viewport;
             _camera = services.Camera;
             _shell = services.Shell;
+            _coloring = services.Coloring;
             RegisterServiceMessages();
             Settings = settings;
             UpdateLightingForPreviewQualityChange();
-            SectorColoringManager = new SectorColoringManager(this);
             UndoManager = new EditorUndoManager(this, settings.Get(GeneralSettings.UndoDepth));
             EditorEventRaised += Editor_EditorEventRaised;
 
@@ -1218,7 +1219,6 @@ namespace TombEditor
 
         public void Dispose()
         {
-            SectorColoringManager?.Dispose();
             _autoSave.Dispose();
             UndoManager.Dispose();
             _levelSettingsWatcher?.Dispose();
@@ -1238,7 +1238,7 @@ namespace TombEditor
             services.AddSingleton(settings);
 
             return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+                .AddTombEditorSectorColoring().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 
         public static Editor Instance;

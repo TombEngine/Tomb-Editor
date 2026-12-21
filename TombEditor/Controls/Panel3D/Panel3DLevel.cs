@@ -35,7 +35,7 @@ public partial class Panel3D
             selection: _editor.SelectedSectors.Region,
             highlightArea: _editor.HighlightedSectors.Bounds,
             selectionArrow: _editor.SelectedSectors.Arrow,
-            coloringInfo: _editor.SectorColoringManager.ColoringInfo,
+            coloringInfo: _coloring.Info,
             showIllegalSlopes: ShowIllegalSlopes,
             showSeamCracks: ShowSeamCracks,
             showSlideDirections: ShowSlideDirections,

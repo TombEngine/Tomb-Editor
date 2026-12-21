@@ -168,7 +168,11 @@ public partial class MainWindow : Window, IShellCommands
         importedGeometryBrowserView.ActivationRequested += (_, _) => ActivatePanel("importedGeometryBrowser");
         SettingsWindowPlacementStore.Remember(this, _editor.Settings, UiStateSettings.MainWindow);
 
-        _panel3D = new Panel3D(services.GetRequiredService<ILevelSessionHost>(), services.GetRequiredService<IViewportService>(), services.GetRequiredService<CameraRequests>());
+        _panel3D = new Panel3D(
+            services.GetRequiredService<ILevelSessionHost>(),
+            services.GetRequiredService<IViewportService>(),
+            services.GetRequiredService<ISectorColoring>(),
+            services.GetRequiredService<CameraRequests>());
 
         if (initializeViewports)
             _panel3D.InitializeRendering();

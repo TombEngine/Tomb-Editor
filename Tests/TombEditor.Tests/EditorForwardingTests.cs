@@ -556,6 +556,18 @@ public sealed class EditorForwardingTests
     }
 
     [TestMethod]
+    public void TheSectorColoringIsTheOneOfTheProgram_AndEachStepOfItsAnimationReachesTheLegacySubscribers()
+    {
+        using var rig = new Rig();
+        var coloring = rig.Services.GetRequiredService<ISectorColoring>();
+
+        rig.Services.GetRequiredService<IMessenger>().Send(new SectorColoringChangedMessage());
+
+        Assert.AreSame(coloring.Info, rig.Editor.SectorColoringInfo);
+        Assert.AreEqual(1, rig.Events.OfType<Editor.ChangeSectorColoringInfoEvent>().Count());
+    }
+
+    [TestMethod]
     public void RequestsThroughTheEditorWithNoViewOrWindowAttached_StillRaiseTheirLegacyEvents()
     {
         using var rig = new Rig();
@@ -630,7 +642,7 @@ public sealed class EditorForwardingTests
 
             services.AddSingleton(settings);
             _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+                .AddTombEditorSectorColoring().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
             Modes = _services.GetRequiredService<IModeService>();

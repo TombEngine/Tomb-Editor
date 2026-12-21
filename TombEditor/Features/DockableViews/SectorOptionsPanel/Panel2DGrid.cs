@@ -126,7 +126,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
         if (_disposed)
             return;
 
-        if (obj is SectorColoringManager.ChangeSectorColoringInfoEvent
+        if (obj is Editor.ChangeSectorColoringInfoEvent
             or Editor.GameVersionChangedEvent
             or Editor.SelectedSectorsChangedEvent
             or Editor.RoomSectorPropertiesChangedEvent

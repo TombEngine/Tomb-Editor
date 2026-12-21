@@ -136,9 +136,10 @@ namespace TombEditor.Controls.Panel3D
         private readonly Editor _editor;
         // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
         private readonly ILevelSessionHost _sessions;
-        // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), and the attachment through which the camera requests
-        // of the editor reach this view.
+        // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
+        // attachment through which the camera requests of the editor reach this view.
         private readonly IViewportService _viewport;
+        private readonly ISectorColoring _coloring;
         private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
@@ -195,12 +196,13 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, CameraRequests cameraRequests)
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
             _sessions = sessions;
             _viewport = viewport;
+            _coloring = coloring;
 
             if (Editor.Instance is not null)
             {
@@ -325,7 +327,7 @@ namespace TombEditor.Controls.Panel3D
                 obj is Editor.LevelChangedEvent)
                 InvalidateLevel();
 
-            if (obj is Editor.ConfigurationChangedEvent or SectorColoringManager.ChangeSectorColoringInfoEvent)
+            if (obj is Editor.ConfigurationChangedEvent or Editor.ChangeSectorColoringInfoEvent)
                 _levelRenderer?.InvalidateSectorColors();
 
             if (obj is Editor.ObjectBrushSettingsChangedEvent)
@@ -336,7 +338,7 @@ namespace TombEditor.Controls.Panel3D
                 if (obj is IEditorObjectChangedEvent ||
                     obj is Editor.SelectedObjectChangedEvent ||
                     obj is IEditorRoomEvent ||
-                    obj is SectorColoringManager.ChangeSectorColoringInfoEvent ||
+                    obj is Editor.ChangeSectorColoringInfoEvent ||
                     obj is Editor.ConfigurationChangedEvent ||
                     obj is Editor.SelectedSectorsChangedEvent ||
                     obj is Editor.HighlightedSectorChangedEvent ||

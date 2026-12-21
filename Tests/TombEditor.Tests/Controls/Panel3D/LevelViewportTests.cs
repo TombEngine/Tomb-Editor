@@ -469,7 +469,10 @@ public sealed class LevelViewportTests
         {
             using var rig = SurfaceRig.Create();
             using var panel = new LevelPanel(
-                rig.Provider.GetRequiredService<ILevelSessionHost>(), rig.Provider.GetRequiredService<IViewportService>(), rig.Provider.GetRequiredService<CameraRequests>());
+                rig.Provider.GetRequiredService<ILevelSessionHost>(),
+                rig.Provider.GetRequiredService<IViewportService>(),
+                rig.Provider.GetRequiredService<ISectorColoring>(),
+                rig.Provider.GetRequiredService<CameraRequests>());
             panel.InitializeRendering();
             var window = new Window
             {

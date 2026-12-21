@@ -15,6 +15,7 @@ using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -186,6 +187,15 @@ public partial class Editor
     public void ToggleHiddenSelection(bool state)
         => _viewport.HideSelection(state);
 
+    /// <summary>Gets the colors and the order of the kinds of sector that the views draw sectors with (<see cref="ISectorColoring.Info"/>).</summary>
+    public SectorColoringInfo SectorColoringInfo
+        => _coloring.Info;
+
+    /// <summary>Brings the color of a kind of sector forward, with an animation (<see cref="ISectorColoring.SetPriority"/>).</summary>
+    /// <param name="type">The kind of sector.</param>
+    public void SetSectorColoringPriority(SectorColoringType type)
+        => _coloring.SetPriority(type);
+
     /// <summary>Gets the camera of the 3D view (<see cref="ICameraRequests.ViewCamera"/>), or <see langword="null"/> when no view is attached.</summary>
     public Camera? ViewportCamera
         => _camera.ViewCamera;
@@ -353,6 +363,8 @@ public partial class Editor
 
         _messenger.Register<Editor, SelectionHiddenChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new HideSelectionEvent { HideSelection = message.Current }));
+
+        _messenger.Register<Editor, SectorColoringChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new ChangeSectorColoringInfoEvent()));
 
         _messenger.Register<Editor, ShellActivatedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new EditorFocusedEvent()));
 
