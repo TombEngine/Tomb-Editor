@@ -188,19 +188,7 @@ public unsafe sealed class VkCommandList : ICommandList
             return;
         _bindingsDirty = false;
 
-        // Allocate a fresh descriptor set from the per-frame transient pool.
-        // The pool was reset at BeginCommandList, so allocations always
-        // succeed up to the pool's MaxSets capacity.
-        var setLayout = _device.SharedDescLayout;
-        var allocInfo = new DescriptorSetAllocateInfo
-        {
-            SType              = StructureType.DescriptorSetAllocateInfo,
-            DescriptorPool     = _device.TransientDescPool,
-            DescriptorSetCount = 1,
-            PSetLayouts        = &setLayout,
-        };
-        DescriptorSet set;
-        _device.Api.AllocateDescriptorSets(_device.Device, in allocInfo, &set);
+        var set = _device.AllocateDescriptorSet();
 
         // Layout binding numbers match the HLSL VK_BINDING values:
         //   binding 0 = ConstantBuffers[0]  (ViewParams cbuf)

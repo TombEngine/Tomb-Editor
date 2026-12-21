@@ -77,7 +77,11 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     internal CommandPool    GraphicsPool;
     internal CommandBuffer  FrameCmd;
     internal Fence          FrameFence;
-    internal DescriptorPool TransientDescPool;
+
+    private const int SetsPerPool = 1024;
+    private readonly List<DescriptorPool> _descriptorPools = [];
+    private int _descriptorSetCount;
+
     internal bool           FrameRecording;   // true between BeginCommandList and Submit
 
     public int SampleCount { get; private set; }
@@ -643,27 +647,52 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         };
         CheckResult(Api.CreateFence(Device, in fenceInfo, null, out var fence), "vkCreateFence");
         FrameFence = fence;
+    }
 
-        // Transient descriptor pool -- sized to one descriptor of each type per
-        // allocation x MaxSets. SetBindings allocates a fresh descriptor set
-        // every call within a frame; the pool resets at frame start.
-        const int setsPerFrame = 1024;
+    private DescriptorPool CreateDescriptorPool()
+    {
+        // Each shared layout consumes one descriptor of each type.
         var poolSizes = stackalloc DescriptorPoolSize[3]
         {
-            new() { Type = DescriptorType.UniformBuffer, DescriptorCount = setsPerFrame },
-            new() { Type = DescriptorType.SampledImage,  DescriptorCount = setsPerFrame },
-            new() { Type = DescriptorType.Sampler,       DescriptorCount = setsPerFrame },
+            new() { Type = DescriptorType.UniformBuffer, DescriptorCount = SetsPerPool },
+            new() { Type = DescriptorType.SampledImage,  DescriptorCount = SetsPerPool },
+            new() { Type = DescriptorType.Sampler,       DescriptorCount = SetsPerPool },
         };
         var descriptorPoolInfo = new DescriptorPoolCreateInfo
         {
             SType         = StructureType.DescriptorPoolCreateInfo,
-            MaxSets       = setsPerFrame,
+            MaxSets       = SetsPerPool,
             PoolSizeCount = 3,
             PPoolSizes    = poolSizes,
             Flags         = 0, // no individual free -- the whole pool resets each frame
         };
         CheckResult(Api.CreateDescriptorPool(Device, in descriptorPoolInfo, null, out var descriptorPool), "vkCreateDescriptorPool");
-        TransientDescPool = descriptorPool;
+        return descriptorPool;
+    }
+
+    internal DescriptorSet AllocateDescriptorSet()
+    {
+        int index = _descriptorSetCount / SetsPerPool;
+
+        // Only recycle pools reached by this frame. BeginCommandList has already waited for the fence.
+        if (index == _descriptorPools.Count)
+            _descriptorPools.Add(CreateDescriptorPool());
+        else if (_descriptorSetCount % SetsPerPool == 0)
+            CheckResult(Api.ResetDescriptorPool(Device, _descriptorPools[index], 0), "vkResetDescriptorPool");
+
+        var layout = SharedDescLayout;
+        var info = new DescriptorSetAllocateInfo
+        {
+            SType = StructureType.DescriptorSetAllocateInfo,
+            DescriptorPool = _descriptorPools[index],
+            DescriptorSetCount = 1,
+            PSetLayouts = &layout
+        };
+
+        DescriptorSet set;
+        CheckResult(Api.AllocateDescriptorSets(Device, in info, &set), "vkAllocateDescriptorSets");
+        _descriptorSetCount++;
+        return set;
     }
 
     internal uint AllocHandle() => _nextHandle++;
@@ -722,7 +751,11 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         Textures.Clear();
         Buffers.Clear();
 
-        if (TransientDescPool.Handle    != 0) Api.DestroyDescriptorPool(Device, TransientDescPool, null);
+        foreach (var pool in _descriptorPools)
+            Api.DestroyDescriptorPool(Device, pool, null);
+
+        _descriptorPools.Clear();
+
         if (FrameFence.Handle           != 0) Api.DestroyFence(Device, FrameFence, null);
         if (GraphicsPool.Handle         != 0) Api.DestroyCommandPool(Device, GraphicsPool, null);
         if (SharedPipelineLayout.Handle != 0) Api.DestroyPipelineLayout(Device, SharedPipelineLayout, null);
@@ -1102,7 +1135,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             FlushPendingDeletes();
 
         CheckResult(Api.ResetCommandBuffer(FrameCmd, 0), "vkResetCommandBuffer");
-        CheckResult(Api.ResetDescriptorPool(Device, TransientDescPool, 0), "vkResetDescriptorPool");
+        _descriptorSetCount = 0;
         var beginInfo = new CommandBufferBeginInfo
         {
             SType = StructureType.CommandBufferBeginInfo,
