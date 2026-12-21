@@ -1,3 +1,5 @@
+using TombLib.Workbench.AgentBridge;
+
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
@@ -7,11 +9,12 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// <remarks>
 /// <para>
 /// Two bridges serve them. The bridge of the studio serves the commands of the scripts of a project; the bridge of the shell of TombIDE serves the commands of the projects (the projects,
-/// levels, plugins, the build of the levels and the game), which work with no project open as well. Both read one list of permissions (<see cref="AgentSettings"/>), so their ids are kept here
-/// together.
+/// levels, plugins, the build of the levels and the game), which work with no project open as well. Each bridge has a switch, a mode and a list of commands of its own in the agent
+/// settings of the suite (<see cref="SuiteAgentSettingsStore"/>); the list of the studio is <see cref="StudioAgentDefinition"/>. The ids of both are kept here together, so no two
+/// commands of TombIDE share one.
 /// </para>
 /// <para>
-/// The commands that control the bridge itself start with <c>agent.</c> (<see cref="TombLib.Workbench.AgentBridge.AgentAllowRule.ReservedPrefix"/>) and no rule can allow them.
+/// The commands that control the bridge itself start with <c>agent.</c> (<see cref="AgentAllowRule.ReservedPrefix"/>) and no rule can allow them.
 /// </para>
 /// </remarks>
 public static class AgentCommandIds
