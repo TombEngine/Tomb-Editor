@@ -34,20 +34,6 @@ internal static class GodFileScan
     }
 
     /// <summary>
-    /// Counts the calls of a method by its plain name, as a class calls its own method: <c>AddCommand(...)</c>. A loop around a call counts it once, a call through another
-    /// object (<c>other.AddCommand(...)</c>) is a call of another method, and the declaration of the method is not a call.
-    /// </summary>
-    /// <param name="source">The C# source text.</param>
-    /// <param name="method">The name of the method.</param>
-    /// <returns>The number of calls.</returns>
-    public static int CountCalls(string source, string method)
-    {
-        return Parse(source).DescendantNodes()
-            .OfType<InvocationExpressionSyntax>()
-            .Count(invocation => invocation.Expression is IdentifierNameSyntax identifier && identifier.Identifier.ValueText == method);
-    }
-
-    /// <summary>
     /// Counts the methods that a class declares, whatever their access, each overload once, over every part of the class in the source. Local functions, properties and the
     /// members of other types, nested ones included, are not methods of the class.
     /// </summary>
