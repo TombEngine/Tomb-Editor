@@ -67,19 +67,23 @@ public class WpfTextureMapView : TextureMapBase
     }
 
     protected override string GetMissingTextureMessage()
-    {
-        var current = base.VisibleTexture as LevelTexture;
+        => BuildMissingTextureMessage(base.VisibleTexture as LevelTexture, _editor.Level.Settings);
 
-        if (current is null || string.IsNullOrEmpty(current.Path))
+    /// <summary>
+    /// Returns the message shown when a level texture cannot be displayed and the action that resolves it.
+    /// </summary>
+    public static string BuildMissingTextureMessage(LevelTexture? texture, LevelSettings? settings)
+    {
+        if (texture is null || string.IsNullOrEmpty(texture.Path))
             return "Click here to load new texture file.";
 
-        string fileName = PathC.GetFileNameWithoutExtensionTry(current.Path) ?? string.Empty;
-        string head = PathC.IsFileNotFoundException(current.LoadException)
+        string fileName = PathC.GetFileNameWithoutExtensionTry(texture.Path) ?? string.Empty;
+        string head = PathC.IsFileNotFoundException(texture.LoadException)
             ? $"Texture file '{fileName}' was not found!\n"
             : $"Unable to load texture from file '{fileName}'.\n";
 
         return head
             + "Click here to choose a replacement.\n\n"
-            + "Path: " + (_editor.Level.Settings.MakeAbsolute(current.Path) ?? string.Empty);
+            + "Path: " + (settings?.MakeAbsolute(texture.Path) ?? string.Empty);
     }
 }
