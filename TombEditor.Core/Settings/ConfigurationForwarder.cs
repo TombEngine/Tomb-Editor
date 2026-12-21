@@ -125,41 +125,9 @@ public sealed partial class ConfigurationForwarder
     /// <returns>What was written.</returns>
     public static async Task<ConfigurationSaveResult> SaveValuesAsync(ISettings settings, IReadOnlyList<SettingValue> values, CancellationToken cancellationToken = default)
     {
-        List<SettingValue> changed = [];
-        List<SettingDescriptor> reset = [];
-        List<string> skipped = [];
+        SettingsCommitResult result = await SettingsCommit.WriteAsync(settings, values, cancellationToken).ConfigureAwait(false);
 
-        foreach ((SettingDescriptor descriptor, object? value) in values)
-        {
-            if (descriptor.ValidateValue(value) is { } reason)
-            {
-                skipped.Add(descriptor.Id + ": " + reason);
-                continue;
-            }
-
-            bool isSet = settings.IsSet(descriptor, SettingScopes.User);
-
-            if (SettingValueComparer.AreEqual(value, descriptor.DefaultValue))
-            {
-                if (isSet)
-                    reset.Add(descriptor);
-
-                continue;
-            }
-
-            if (!isSet || !SettingValueComparer.AreEqual(settings.GetStoredValue(descriptor, SettingScopes.User), value))
-                changed.Add(new SettingValue(descriptor, value));
-        }
-
-        var result = new SettingsWriteResult(SettingsWriteOutcome.Saved);
-
-        if (changed.Count > 0)
-            result = await settings.SetValuesAsync(changed, SettingScopes.User, cancellationToken).ConfigureAwait(false);
-
-        if (result.Succeeded && reset.Count > 0)
-            result = await settings.ResetValuesAsync(reset, SettingScopes.User, cancellationToken).ConfigureAwait(false);
-
-        return new ConfigurationSaveResult(result, changed.Count + reset.Count, skipped);
+        return new ConfigurationSaveResult(result.Result, result.Written, result.Skipped);
     }
 
     [GeneratedRegex(@"^Window_Form(?<window>\w+?)_Position$", RegexOptions.CultureInvariant)]

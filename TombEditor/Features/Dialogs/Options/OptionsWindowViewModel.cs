@@ -10,10 +10,13 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
@@ -28,17 +31,18 @@ namespace TombEditor.Features.Dialogs.Options
     /// <summary>
     /// The dialog is data-driven: a schema of
     /// tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are read from /
-    /// written to <see cref="Configuration"/> by reflection on each option's <see cref="OptionItem.ConfigName"/>
-    /// including the <c>UI_ColorScheme</c> sub-fields for the color options.
+    /// written to the settings of the editor. The <see cref="OptionItem.ConfigName"/> of an option is the name the setting had in the old configuration file
+    /// (<see cref="LegacyConfigurationMap"/>), or the name of a field of <see cref="ColorScheme"/> for the colors of the view (<see cref="ThemeSettings.ViewColors"/>).
     /// </summary>
     public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
-        private const string ColorSchemeProperty = "UI_ColorScheme";
+        // The setting of each option, and whether it is a color of the view (stored as text, shown as a color).
+        private static readonly Dictionary<string, (SettingDescriptor Descriptor, bool IsViewColor)> s_options = BuildOptionMap();
 
         private bool _isApplyingPreset;
 
         private readonly Editor _editor;
-        private readonly object _config;
+        private readonly ISettings _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
@@ -68,7 +72,7 @@ namespace TombEditor.Features.Dialogs.Options
             AgentToolOptionsViewModel? agents = null)
         {
             _editor = editor;
-            _config = editor.Configuration;
+            _settings = editor.Settings;
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -79,7 +83,7 @@ namespace TombEditor.Features.Dialogs.Options
             Agents = agents ?? CreateAgentsFromServices();
 
             BuildSchema();
-            ReadConfigIntoItems(_config);
+            ReadSettingsIntoItems(_settings.GetValue);
             SelectedTab = Tabs.FirstOrDefault();
 
             _editor.EditorEventRaised += OnEditorEventRaised;
@@ -94,11 +98,11 @@ namespace TombEditor.Features.Dialogs.Options
             ThemePicker.Dispose();
         }
 
-        // Keeps the displayed values in sync when the configuration changes from outside (Apply, other windows).
+        // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
         private void OnEditorEventRaised(IEditorEvent editorEvent)
         {
             if (editorEvent is Editor.ConfigurationChangedEvent)
-                ReadConfigIntoItems(_config);
+                ReadSettingsIntoItems(_settings.GetValue);
         }
 
         // Commands.
@@ -121,12 +125,12 @@ namespace TombEditor.Features.Dialogs.Options
             RequestClose(false);
         }
 
-        // The theme is stored first (it saves the configuration through the store of the application), then the other options are written.
+        // The theme is stored first (through the store of the application), then the other options are written.
         private async Task CommitAsync()
         {
             await ThemePicker.CommitAsync();
+            await SettingsCommit.WriteAsync(_settings, CollectValues());
 
-            WriteConfigFromItems();
             _editor.ConfigurationChange();
 
             // The agent settings live in the file of the suite. A write that failed leaves the agents as the file says, and the user is told why.
@@ -166,36 +170,39 @@ namespace TombEditor.Features.Dialogs.Options
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.Agents))
                 Agents?.ResetToDefaults();
 
-            var defaults = Activator.CreateInstance(_config.GetType())!;
-            ReadConfigIntoItems(defaults, SelectedTab);
+            ReadSettingsIntoItems(static descriptor => descriptor.DefaultValue, SelectedTab);
         }
 
-        // Reflection get / set, with the UI_ColorScheme field fallback.
+        // The settings of the options, by the name of each option.
 
-        private object? GetOption(object config, string name)
+        private static Dictionary<string, (SettingDescriptor Descriptor, bool IsViewColor)> BuildOptionMap()
         {
-            var prop = config.GetType().GetProperty(name);
-            if (prop != null)
-                return prop.GetValue(config);
+            var map = new Dictionary<string, (SettingDescriptor, bool)>(StringComparer.Ordinal);
 
-            var scheme = config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(config);
-            return scheme?.GetType().GetField(name)?.GetValue(scheme);
+            foreach (LegacySetting setting in LegacyConfigurationMap.PlainSettings)
+                map.TryAdd(setting.Property, (setting.Descriptor, false));
+
+            foreach (ViewColor color in ThemeSettings.ViewColors)
+                map.TryAdd(color.FieldName, (color.Descriptor, true));
+
+            return map;
         }
 
-        private void SetOption(string name, object? value)
+        // The value of an option, in the type the options have always had: a color of the view is a Vector4, every other value is the value of its setting.
+        private static object? GetOption(string name, Func<SettingDescriptor, object?> read)
         {
-            var prop = _config.GetType().GetProperty(name);
-            if (prop != null)
-            {
-                prop.SetValue(_config, value);
-                return;
-            }
+            if (!s_options.TryGetValue(name, out var option))
+                return null;
 
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            scheme?.GetType().GetField(name)?.SetValue(scheme, value);
+            object? value = read(option.Descriptor);
+
+            if (!option.IsViewColor)
+                return value;
+
+            return ColorText.TryParse(value as string, out Vector4 color) || ColorText.TryParse(option.Descriptor.DefaultValue as string, out color) ? color : Vector4.Zero;
         }
 
-        private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
+        private void ReadSettingsIntoItems(Func<SettingDescriptor, object?> read, OptionTab? onlyTab = null)
         {
             var items = (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems));
 
@@ -204,7 +211,7 @@ namespace TombEditor.Features.Dialogs.Options
                 if (IsConfigless(item))
                     continue;
 
-                var option = GetOption(config, item.ConfigName);
+                var option = GetOption(item.ConfigName, read);
                 if (option == null)
                     continue;
 
@@ -232,69 +239,52 @@ namespace TombEditor.Features.Dialogs.Options
             }
         }
 
-        private void WriteConfigFromItems()
+        private List<SettingValue> CollectValues()
         {
+            var values = new List<SettingValue>();
+
             foreach (var item in Tabs.SelectMany(t => t.AllItems))
             {
-                if (IsConfigless(item))
+                if (IsConfigless(item) || !s_options.TryGetValue(item.ConfigName, out var setting))
                     continue;
 
-                var option = GetOption(_config, item.ConfigName);
+                var option = GetOption(item.ConfigName, _settings.GetValue);
                 if (option == null)
                     continue;
 
-                switch (option)
+                object? value = option switch
                 {
-                    case bool when item.Value is bool b:
-                        SetOption(item.ConfigName, b);
-                        break;
-                    case string when item.Kind == OptionKind.Color && item.Value is WpfColor color:
-                        SetOption(item.ConfigName, ToHtmlColor(color));
-                        break;
-                    case string when item.Value is string s:
-                        SetOption(item.ConfigName, s);
-                        break;
-                    case TRVersion.Game when item.Value is TRVersion.Game game:
-                        SetOption(item.ConfigName, game);
-                        break;
-                    case int when item.Kind == OptionKind.Combo:
-                        SetOption(item.ConfigName, IndexOf(item, item.Value));
-                        break;
-                    case int when item.Value is double d:
-                        SetOption(item.ConfigName, (int)d);
-                        break;
-                    case float when item.Value is double d:
-                        SetOption(item.ConfigName, (float)d);
-                        break;
-                    case Vector4 original when item.Value is WpfColor color:
-                        SetOption(item.ConfigName, new Vector4(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, original.W));
-                        break;
-                }
+                    bool when item.Value is bool b => b,
+                    string when item.Kind == OptionKind.Color && item.Value is WpfColor color => ToHtmlColor(color),
+                    string when item.Value is string s => s,
+                    TRVersion.Game when item.Value is TRVersion.Game game => game,
+                    int when item.Kind == OptionKind.Combo => IndexOf(item, item.Value),
+                    int when item.Value is double d => (int)d,
+                    float when item.Value is double d => (float)d,
+                    Vector4 original when item.Value is WpfColor color => ColorText.Format(new Vector4(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, original.W)),
+                    _ => null
+                };
+
+                if (value != null)
+                    values.Add(new SettingValue(setting.Descriptor, value));
             }
+
+            return values;
         }
 
         // Color scheme presets.
 
         private void ApplyColorSchemePreset(string presetName)
         {
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            if (scheme is null)
-                return;
-
-            var presetField = scheme.GetType().GetFields()
-                .FirstOrDefault(f => f.FieldType == scheme.GetType() && f.Name == presetName);
-            if (presetField is null)
-                return;
-
-            var preset = presetField.GetValue(null);
-            if (preset is null)
+            var presetField = typeof(ColorScheme).GetField(presetName, BindingFlags.Public | BindingFlags.Static);
+            if (presetField is null || presetField.FieldType != typeof(ColorScheme) || presetField.GetValue(null) is not ColorScheme preset)
                 return;
 
             _isApplyingPreset = true;
 
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(o => o.Kind == OptionKind.Color))
             {
-                var field = preset.GetType().GetField(item.ConfigName);
+                var field = typeof(ColorScheme).GetField(item.ConfigName);
                 if (field != null && field.GetValue(preset) is Vector4 v)
                     item.Value = v.ToWPFColor();
             }
@@ -559,11 +549,10 @@ namespace TombEditor.Features.Dialogs.Options
                         new OptionItem { Kind = OptionKind.Agents, Label = Loc("Opt_Agents") })));
             }
 
-            // Drop options whose exact config property wasn't resolved (placeholders) - only keep ones
-            // that actually exist on the configuration so reflection read/write stays correct.
+            // Drop options that have no setting, so that only options that can be read and written are shown.
             foreach (var tab in Tabs)
                 foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(_config, o.ConfigName) == null);
+                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(o.ConfigName, _settings.GetValue) == null);
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -590,12 +579,8 @@ namespace TombEditor.Features.Dialogs.Options
 
         private List<object> GetColorSchemePresetNames()
         {
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            if (scheme is null)
-                return new List<object>();
-
-            return scheme.GetType().GetFields(BindingFlags.Public | BindingFlags.Static)
-                .Where(f => f.FieldType == scheme.GetType())
+            return typeof(ColorScheme).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(ColorScheme))
                 .Select(f => (object)f.Name)
                 .ToList();
         }
