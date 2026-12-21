@@ -169,7 +169,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
         try
         {
-            SelectedSprite.Replace(WadSpriteEdits.Load(fileDialog.FileName));
+            SelectedSprite.Replace(WadSpriteEdits.Load(fileDialog.FileName, SpriteAlignment.New));
 
             // The adjustment controls are reset after a replace.
             Scale = 1.0;
@@ -233,7 +233,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RecalculateAlignment()
-        => SelectedSprite?.RecalculateAlignment(SelectedHorizontalAlignment, SelectedVerticalAlignment, (float)Scale);
+        => SelectedSprite?.Align(new SpriteAlignment(SelectedHorizontalAlignment, SelectedVerticalAlignment, (float)Scale));
 
     [RelayCommand]
     private void Confirm()
@@ -272,7 +272,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             {
                 try
                 {
-                    sprites.Add(WadSpriteEdits.Load(fileName));
+                    sprites.Add(WadSpriteEdits.Load(fileName, SpriteAlignment.New));
                     break;
                 }
                 catch (Exception exc)

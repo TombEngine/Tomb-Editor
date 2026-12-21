@@ -88,6 +88,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Action<AddSpritesArguments, SpriteList>(WadToolCommandIds.SpriteAdd, "SpriteAdd", "CategoryObject", AddSprites);
         yield return Action<ReplaceSpriteArguments, SpriteList>(WadToolCommandIds.SpriteReplace, "SpriteReplace", "CategoryObject", ReplaceSprite);
         yield return Action<RemoveSpritesArguments, SpriteList>(WadToolCommandIds.SpriteRemove, "SpriteRemove", "CategoryObject", RemoveSprites);
+        yield return Action<AlignSpritesArguments, SpriteList>(WadToolCommandIds.SpriteAlign, "SpriteAlign", "CategoryObject", AlignSprites);
 
         // The animations.
         yield return Action<AddAnimationArguments, AnimationEditResult>(WadToolCommandIds.AnimationAdd, "AnimationAdd", "CategoryAnimation", AddAnimation);
@@ -140,7 +141,9 @@ public sealed class WadContentCommandContributor : ICommandContributor
     {
         var id = WadAnswers.ToId(arguments.Id);
 
-        _content.AddSprites(id, [.. WadAnswers.Required(arguments.Paths, "paths")], arguments.Fingerprint);
+        var alignment = SpriteAlignment.From(arguments.Horizontal, arguments.Vertical, arguments.Scale, SpriteAlignment.New);
+
+        _content.AddSprites(id, [.. WadAnswers.Required(arguments.Paths, "paths")], alignment, arguments.Fingerprint);
 
         return DescribeSprites(WadArea.Destination, id);
     }
@@ -149,7 +152,9 @@ public sealed class WadContentCommandContributor : ICommandContributor
     {
         var id = WadAnswers.ToId(arguments.Id);
 
-        _content.ReplaceSprite(id, arguments.Index, arguments.Path, arguments.Fingerprint);
+        var alignment = SpriteAlignment.From(arguments.Horizontal, arguments.Vertical, arguments.Scale, SpriteAlignment.New);
+
+        _content.ReplaceSprite(id, arguments.Index, arguments.Path, alignment, arguments.Fingerprint);
 
         return DescribeSprites(WadArea.Destination, id);
     }
@@ -159,6 +164,18 @@ public sealed class WadContentCommandContributor : ICommandContributor
         var id = WadAnswers.ToId(arguments.Id);
 
         _ = _content.RemoveSprites(id, [.. WadAnswers.Required(arguments.Indices, "indices")], arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
+    }
+
+    private SpriteList AlignSprites(AlignSpritesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        // The choices that the sprite editor starts with stand for a side that is not given; the scale has no such choice, since the editor and a new sprite differ.
+        var alignment = SpriteAlignment.From(arguments.Horizontal, arguments.Vertical, arguments.Scale, SpriteAlignment.New);
+
+        _ = _content.AlignSprites(id, [.. WadAnswers.Required(arguments.Indices, "indices")], alignment, arguments.Fingerprint);
 
         return DescribeSprites(WadArea.Destination, id);
     }

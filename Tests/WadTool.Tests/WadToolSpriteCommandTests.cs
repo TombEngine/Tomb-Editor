@@ -10,8 +10,8 @@ using WadTool.Commands;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The sprites of a sprite sequence through the command host: <c>sprite.add</c>, <c>sprite.replace</c> and <c>sprite.remove</c> take image files and the indices of <c>sprites.list</c>, each
-/// edit is one step of the history, and a bad index, path or image is refused before anything changes.
+/// The sprites of a sprite sequence through the command host: <c>sprite.add</c>, <c>sprite.replace</c>, <c>sprite.remove</c> and <c>sprite.align</c> take image files, alignments and the
+/// indices of <c>sprites.list</c>, each edit is one step of the history, and a bad index, path, image or alignment is refused before anything changes.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -85,6 +85,74 @@ public class WadToolSpriteCommandTests
             }
         });
     }
+
+    [TestMethod]
+    public void TheAlignmentOfASpriteIsGivenOnAddAndReplace_AndRecalculatedAsOneStep_AndAnAlignmentThatTheEditorDoesNotOfferIsRefused()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost();
+            var folder = Directory.CreateTempSubdirectory("WadToolSpriteCommandTests");
+
+            try
+            {
+                host.Tool.DestinationWad = WadFixture.Create();
+
+                string square = Path.Combine(folder.FullName, "square.png");
+                string wide = Path.Combine(folder.FullName, "wide.png");
+
+                WadFixture.GradientTexture(8, 8, 1).Image.SaveToFile(square);
+                WadFixture.GradientTexture(12, 4, 2).Image.SaveToFile(wide);
+
+                var added = Read(Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square], Horizontal: "left", Vertical: "top", Scale: 2.0f)));
+
+                Assert.AreEqual((0, 0, 16, 16), Rectangle(added.Sprites[2]), "The image hangs right and down from the point, two units to a pixel.");
+
+                var replaced = Read(Run(host, WadToolCommandIds.SpriteReplace, new ReplaceSpriteArguments(s_sequence, 0, wide, added.Fingerprint)));
+
+                Assert.AreEqual((-30, -20, 30, 0), Rectangle(replaced.Sprites[0]), "Left out, the alignment is the one of a sprite that the editor adds: centered, standing on the point, five units to a pixel.");
+
+                int steps = host.History.UndoDescriptions.Count;
+                var aligned = Read(Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0, 2, 2], 1.0f, "right", "center", replaced.Fingerprint)));
+
+                Assert.AreEqual((-12, -2, 0, 2), Rectangle(aligned.Sprites[0]));
+                Assert.AreEqual((-8, -4, 0, 4), Rectangle(aligned.Sprites[2]));
+                Assert.AreEqual(Rectangle(replaced.Sprites[1]), Rectangle(aligned.Sprites[1]), "A sprite that is not named keeps its alignment.");
+                Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, "The alignment of several sprites is one step.");
+
+                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, "right", "center")).Outcome);
+                Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count, "An alignment that the sprite has already is no step.");
+
+                // A side, an edge or a scale that the sprite editor does not offer, and an index past the list, are refused, and nothing changes.
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, "middle")).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 1.0f, Vertical: "2")).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 0.0f)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0], 101.0f)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [], 1.0f)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAlign, new AlignSpritesArguments(s_sequence, [0, 9], 1.0f)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square], Scale: 0.05f)).Outcome);
+                Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteReplace, new ReplaceSpriteArguments(s_sequence, 0, square, Horizontal: "top")).Outcome);
+                Assert.AreEqual(steps + 1, host.History.UndoDescriptions.Count);
+                Assert.AreEqual(3, Sequence(host).Sprites.Count);
+
+                Assert.AreEqual(UndoOutcome.Applied, host.History.UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);
+                Assert.AreEqual((-30, -20, 30, 0), Rectangle(Sequence(host).Sprites[0]), "The undo puts the alignment back.");
+            }
+            finally
+            {
+                folder.Delete(true);
+            }
+        });
+    }
+
+    private static WadSpriteSequence Sequence(WadToolTestHost host)
+        => host.Tool.DestinationWad.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)];
+
+    private static (int Left, int Top, int Right, int Bottom) Rectangle(SpriteSummary sprite)
+        => (sprite.Left, sprite.Top, sprite.Right, sprite.Bottom);
+
+    private static (int Left, int Top, int Right, int Bottom) Rectangle(WadSprite sprite)
+        => (sprite.Alignment.X0, sprite.Alignment.Y0, sprite.Alignment.X1, sprite.Alignment.Y1);
 
     private static SpriteList Read(CommandRunResult result)
         => result.ReadValue<SpriteList>() ?? throw new AssertFailedException(result.Outcome + ": " + result.Message);

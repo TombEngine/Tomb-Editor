@@ -63,6 +63,7 @@ public class WadToolCommandTests
         (WadToolCommandIds.SpriteAdd, CommandKind.Action, "SpriteAdd", false),
         (WadToolCommandIds.SpriteReplace, CommandKind.Action, "SpriteReplace", false),
         (WadToolCommandIds.SpriteRemove, CommandKind.Action, "SpriteRemove", false),
+        (WadToolCommandIds.SpriteAlign, CommandKind.Action, "SpriteAlign", false),
         (WadToolCommandIds.WadNew, CommandKind.Action, "WadNew", false),
         (WadToolCommandIds.WadOpen, CommandKind.Action, "WadOpen", false),
         (WadToolCommandIds.WadSave, CommandKind.Action, "WadSave", false),
@@ -149,7 +150,7 @@ public class WadToolCommandTests
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "StepSetLuaProperties", "StepSetStaticProperties", "StepImportStatic", "StepImportMesh", "StepReplaceTexture",
                 "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation",
-                "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites",
+                "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites", "StepAlignSprites",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
                 "AgentBusy", "AgentClosed"
