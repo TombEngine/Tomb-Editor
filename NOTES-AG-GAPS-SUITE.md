@@ -6,7 +6,7 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 
 ### SoundTool (commit "Give agents the catalog files, the reference project and MAIN.SFX of SoundTool")
 
-- `catalog.new` (Ask), `catalog.open` (Ask), `catalog.save` (Auto), `catalog.saveAs` (Ask): full paths, no
+- `catalog.new` (Ask), `catalog.open` (Ask), `catalog.save` (Ask), `catalog.saveAs` (Ask): full paths, no
   dialog. New and open refuse while the catalog has unsaved changes unless `discardUnsavedChanges` is given; save
   without a path writes the current file and refuses when there is none; save as refuses to replace another file
   unless `overwrite` is given. The Interactive menu commands stay as they were.
@@ -16,8 +16,12 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 - `sfx.extract` (Ask): unpacks a MAIN.SFX into a folder as wav files, refusing to replace files unless `overwrite`.
 - The build and the unpack moved out of the view model into `SoundTool/Sfx/MainSfxFile.cs`, which the window and
   the commands share. `AgentFilePaths.RequireExistingFolder` was added to `TombLib.Workbench`.
-- `catalog.save` is recommended (Auto) as the item asked, while `docs/agents.md` says that saving asks in general;
-  that is the choice of the item, not an oversight.
+- `catalog.save` asks in Auto, as `docs/agents.md` ("Turning it on", Auto: saving the user's work still asks) and
+  WadTool's `wad.save` do. The first pass left it on Auto; the review found that it contradicted the design doc and
+  WadTool, and no item text that asks for the exception was found, so it follows the rule now.
+- `sfx.build` answers `missingSampleCount` and the first 50 missing samples, and `reference.open` answers
+  `sampleFolderCount` and the first 50 sample folders, so a wrong sample folder or a large reference project cannot
+  flood the answer ("Bounded answers").
 
 ### WadTool, state changes and animation commands (commit "Give agents the state changes and commands of a WadTool animation")
 
@@ -50,6 +54,33 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
   does (internal level whose folder exists); external levels and missing folders are only taken off the list.
 - All three reload the Level Manager list and answer the project fingerprint. `LevelCommands` takes `ILevelList`
   and `ILevelRenamer` now (DI, `ProjectAgentReference` and the two tests that build it were updated).
+- A studio that cannot say what the scripts hold no longer fails a command whose change was made, and no longer
+  stops a rename that the dialog would make: `LevelScriptStatusReader.ReadOrNothingAsync` (TombIDE.Presentation,
+  LevelManager) is the read of the Rename Level dialog flow, moved out of `LevelRenameFlow` so both use it. The level
+  commands read the scripts through it before a rename and after every change (create, import, rename, addScript);
+  `levels.getScript` and the check before `levels.addScript` still fail when the studio fails, since a guess there
+  would add a second entry.
+
+### TombIDE launcher (commit "Give agents the launcher name, icon and splash picture of a TombIDE project")
+
+- `game.renameLauncher` (Ask): through `ILauncherRenamer`, the service of the Rename Launcher dialog; the name is
+  checked as the dialog checks it (empty, taken, the engine's program, not a Windows file name are refused with the
+  reason), the name that the launcher has answers `renamed: false`, and a running launcher is refused. Afterwards the
+  session looks for the launcher again (the lists of projects) and the Game page is read again.
+- `game.changeIcon` (Ask): an .ico file or `reset`, through `ILauncherIconService`. An icon that lacks a size is
+  refused with the sizes, unless `addMissingSizes` asks for the fix that the page offers; a reset of the default icon
+  changes nothing. Signed, unreadable and legacy launchers are refused. Answers the icon after the command.
+- `game.changeSplash` (Ask): a picture or `remove`, through `IImageSlotStore` and `SplashPicture.Slot`, the slot of
+  the Splash screen section. A picture that the launcher does not take is refused with its problems and fixes, unless
+  `fix` names one that is offered (Resize, Fit, Fill), as the user picks one on the page. The bars and colors of
+  `splash.xml` are not part of the command. Answers the picture after the command.
+- All three refuse while a page of the project or the Game page is busy, and refresh the Game page. The page's Undo
+  in the status bar is not offered for an agent's change; the files are written at once, as the other project
+  commands write theirs.
+- `BrandingCommands` (TombIDE/Agent) is a fifth contributor of the projects bridge (DI, `ProjectAgentReference`,
+  `ProjectAgentBridgeTests`); the ids are on `ProjectAgentDefinition.CommandIds` and `OffByDefault`.
+- `TestImages.Icon` (Tests/TombIDE.Core.Tests/Support) makes the .ico file that the launcher icon tests, the Game page
+  view test and the new tests use; three tests had their own copy (own commit).
 
 ### WadTool sprites (commit "Give agents the sprites of a WadTool sprite sequence")
 
@@ -69,6 +100,11 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 - The bodies of those tests were run on Linux through scratch hosts (a non-WPF composition as the agent reference
   uses, and for TombIDE a fixture whose executables are not version-stamped); all passed. The scratch files are
   not committed.
+- Review fixes: `BrandingCommandsTests` (3) and `LevelCommandsTests` (3) pass on Linux with two scratch changes that
+  were not committed: the native SkiaSharp library of Linux copied beside the test assembly, and
+  `VersionResource.WriteStampedFile` writing the fixture executables without a version resource (it calls
+  kernel32). `ProjectAgentBridgeTests` passes on Linux as it is. The launcher icon tests and the level rename tests of
+  TombIDE.Core.Tests ran the same way: only baseline failures (Linux file names and file locks).
 - `MainSfxFileTests` (3) and `WadStateChangeEditsTests` (2) run on Linux and pass.
 - The WadTool golden `Tests/WadTool.Tests/Agent/Goldens/AgentCommands.txt` was written on Linux through such a
   scratch host (LF endings) and only gained the new commands.
@@ -78,7 +114,7 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 - New tests that need WPF or the Windows fixtures:
   - SoundTool.Tests `SoundToolFileCommandTests` (3 tests).
   - WadTool.Tests `WadToolAnimationDetailTests` (2 tests) and `WadToolSpriteCommandTests` (1 test).
-  - TombIDE.Tests `LevelCommandsTests` (3 tests).
+  - TombIDE.Tests `LevelCommandsTests` (3 tests) and `BrandingCommandsTests` (3 tests).
 - Changed tables and goldens: `SoundToolCommandTests`, `SoundToolAgentBridgeTests`, `WadToolCommandTests`
   (command table and step texts), `WadToolAgentBridgeTests` (AgentCommands golden, written on Linux; if it differs,
   run with `TE_UPDATE_GOLDENS=1` and report the difference), `ProjectAgentBridgeTests`, `PlayTestWalkthroughTests`.
@@ -88,12 +124,18 @@ Branch `agents/AG-GAPS-SUITE`, built and tested on Linux only.
 - By hand, SoundTool: Open, Save, Save As, Load reference, Build MAIN.SFX and Unpack from the menus behave as
   before (dialogs, messages, the unsaved-changes question).
 - By hand, TombIDE: rename, move and delete a level through an agent while the Level Manager is open; the list
-  follows, the deleted folder is in the recycle bin.
+  follows, the deleted folder is in the recycle bin. Rename the launcher, change its icon and set and remove the
+  splash picture through an agent while the Game page is open: the page and the lists of projects follow. The Rename
+  Level dialog still offers the script entries (its status read moved into `LevelScriptStatusReader`).
+- Changed tests whose icon file is now `TestImages.Icon`: `LauncherIconServiceTests`, `LauncherIconSectionTests`
+  (TombIDE.Core.Tests) and `GamePageViewTests` (TombIDE.Tests).
 
 ## Left out
 
-- TombIDE branding (`game.changeIcon`, `game.changeSplash`, `game.renameLauncher`): not done, for lack of time
-  in this pass; the Game page services (`ImageSlot` service and `LauncherNames`) are where they would start.
+- The icon commands have no "add missing sizes to the icon the launcher has" of their own (the page's
+  AddMissingSizes of the current icon): an agent gives the file again with `addMissingSizes`.
+- The splash settings (`splash.xml`: bars, colors, accent) and the in-game pictures of the engine slots have no
+  agent command; `game.changeSplash` sets the picture only.
 - Sprite alignment arguments (horizontal, vertical, scale) for `sprite.add` and `sprite.replace`: the commands use
   the editor's default alignment; Recalculate alignment of the editor has no agent command.
 - SoundTool adding sounds and samples from files stays Interactive.
