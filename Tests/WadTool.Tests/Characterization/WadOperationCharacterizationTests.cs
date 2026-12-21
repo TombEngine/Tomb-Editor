@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using TestSupport;
 using TombLib;
-using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -425,7 +424,10 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
-        // The import step of WadActions.ImportMesh, without the file picker and the settings dialog, and the static that an imported mesh becomes (WadContentService.ImportStatic).
+        // The static that a 3D file becomes through WadContentService.ImportStatic, the core of the static.import command: the import step of
+        // WadActions.ImportMesh (WadMesh.ImportFromExternalModel with the untextured faces kept), the first free slot and boxes at the bounds of the mesh.
+        // The preset keeps the scale of the file (1), so the case reads the same file as the import step at the default settings of the dialog: the
+        // faces are untextured, so the V flip of the preset changes nothing.
         using var scope = Begin();
         string path = Path.Combine(Path.GetTempPath(), "WadToolCharacterization-" + Guid.NewGuid().ToString("N") + ".obj");
 
@@ -435,18 +437,10 @@ public class WadOperationCharacterizationTests
 
         try
         {
-            var settings = new IOGeometrySettings { ProcessUntexturedGeometry = true };
-            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list keeps the
-            // order of the meshes and polygons, so the case can use the real default.
-            var placeholder = scope.Destination.MeshTexInfosUnique.FirstOrDefault();
-            var mesh = WadMesh.ImportFromExternalModel(path, settings, placeholder);
-            Assert.IsNotNull(mesh);
+            var expectedId = scope.Destination.GetFirstFreeStaticMesh();
+            var id = scope.Content.ImportStatic(path, slot: null, preset: "Metasequoia MQO unscaled");
 
-            var @static = new WadStatic(scope.Destination.GetFirstFreeStaticMesh()) { Mesh = mesh };
-            @static.VisibilityBox = @static.Mesh.BoundingBox;
-            @static.CollisionBox = @static.Mesh.BoundingBox;
-            scope.Destination.Statics.Add(@static.Id, @static);
-
+            Assert.AreEqual(expectedId, id, "The static takes the first free slot.");
             Verify(nameof(ImportMesh_ObjFileAsStatic), scope);
         }
         finally

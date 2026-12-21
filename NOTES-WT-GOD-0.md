@@ -64,12 +64,27 @@ WadTool.Core does not exist yet; its zero ceilings come with the project (WT-GOD
 | `WadToolClass.ReferenceLevelChanged()` (the event stays: the `ReferenceLevel` setter raises it) | none | none |
 | `WadToolClass.Dispose()` (empty) and `IDisposable` | tests only (`using var tool`, `ToolScope`, the theme picker harness) | the tests no longer dispose the tool object |
 | `WadActions.ConvertSelectedObjectLighting`, `ConvertSelectedObjectUVMapping`, `ConsolidateSelectedObjectTextures` | tests only | `ConvertLighting_*`, `ConvertUvMapping_*`, `ConsolidateTextures_*` and `AfterConsolidateTextures_RoundTripIsLossless` now run `WadToolShell.ConvertLighting` / `ConvertUvMapping` / `ConsolidateTextures` (the path of the commands: `WadObjectOperations` inside `WadHistory.RunRecorded`) through `ToolScope.Shell`, with strict fake dialogs; goldens unchanged |
-| `WadActions.ImportModelAsStaticMesh` | tests only (coverage list) | `ImportMesh_ObjFileAsStatic` stays the case of `WadActions.ImportMesh`; its comment names `WadContentService.ImportStatic` for the static it builds |
+| `WadActions.ImportModelAsStaticMesh` | tests only (coverage list) | `ImportMesh_ObjFileAsStatic` now runs `WadContentService.ImportStatic` (the core of `static.import`) through `ToolScope.Content`, which runs the import step of `WadActions.ImportMesh` (`WadMesh.ImportFromExternalModel` through `WadMeshFiles.Import`); golden unchanged (see below) |
 | `WadActions.UpdateBoneAbsolutePositions` (private) | none | none |
 
 `ConsolidateTextures_WithNothingSelectedChangesNothing` asserted the message of the deleted method; on the live path a
 consolidation without objects packs nothing and reports no change of the wad, which the test now asserts. The message
 the user sees comes from `ConversionResultReporter`, whose tests are unchanged.
+
+## Review fixes
+
+- `ImportMesh_ObjFileAsStatic` built the static by hand (a copy of the deleted `ImportModelAsStaticMesh`). It now
+  calls `WadContentService.ImportStatic(path, null, "Metasequoia MQO unscaled")`: `ToolScope` gives a `Content`
+  service over its tool and the same history as `Shell`. The preset is the one at scale 1 whose other settings do not
+  touch an untextured file (its only difference from the dialog defaults is the V flip of UVs the faces do not use), so
+  the golden is unchanged and the case still reads the import step at the settings it had. The default preset
+  ("Normal scale to TR scale", scale 1024) would change the golden only by that scale.
+- Observed while checking that (pre-existing, not changed): for this .obj, which has no normals, the vertex normals of
+  the mesh that `WadMesh.ImportFromExternalModel` returns have the length of the scale of the settings (1024 at the
+  default preset, 1 at scale 1). The golden hash of the normals shows it. Not investigated whether a later step normalizes them.
+- `TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt` now also registers the two services
+  that `Program` registers itself (`ICustomGeometrySettingsPresetIOService`, `IColorPickerService`), so it builds the
+  same constructor-made set that `Program` validates.
 
 ## Tests run on Linux
 

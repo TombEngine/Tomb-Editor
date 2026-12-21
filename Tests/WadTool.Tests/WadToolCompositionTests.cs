@@ -3,6 +3,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using TestSupport;
+using TombLib.Services;
+using TombLib.Services.Abstract;
 using TombLib.Wad;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
@@ -43,9 +45,11 @@ public class WadToolCompositionTests
         var services = new ServiceCollection();
 
         // What WPFInitializer registers and a constructor of the tool's services takes, and the real dialogs. The services that it makes by factories are not checked, as no
-        // factory runs.
+        // factory runs. The two services that Program registers itself are made by their constructors, so they are checked as well.
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
+        services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(
             WadToolSettingsSession.CreateDetached(new Configuration()),
             Path.Combine(folder, "WadToolKeyBindings.json"),

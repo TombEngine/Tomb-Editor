@@ -62,7 +62,7 @@ public class WadActionsCoverageTests
         ),
         [nameof(WadActions.ImportMesh)] =
         (
-            "File picker and the import settings dialog. Case: WadMesh.ImportFromExternalModel",
+            "File picker and the import settings dialog. Case: WadContentService.ImportStatic, which runs the same import step (WadMesh.ImportFromExternalModel through WadMeshFiles.Import)",
             [nameof(WadOperationCharacterizationTests.ImportMesh_ObjFileAsStatic)]
         ),
         [nameof(WadActions.SaveWad)] =
