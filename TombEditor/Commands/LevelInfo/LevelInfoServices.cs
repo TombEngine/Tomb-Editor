@@ -8,7 +8,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Wad;
+using TombLib.LevelData.Analysis;
 
 namespace TombEditor.Commands.LevelInfo;
 
@@ -28,7 +28,7 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
         LevelSettings settings = level.Settings;
         List<Room> rooms = level.ExistingRooms;
         List<ObjectInstance> objects = [.. rooms.SelectMany(ObjectList.Of)];
-        Room? laraRoom = objects.OfType<MoveableInstance>().FirstOrDefault(static moveable => moveable.WadObjectId == WadMoveableId.Lara)?.Room;
+        Room? laraRoom = LaraStart.Of(level)?.Room;
 
         ReferencedFile[] allWads = [.. settings.Wads.Select(static (wad, index) => new ReferencedFile(index, wad.Path ?? string.Empty, wad.Wad is not null, wad.LoadException?.Message))];
         ReferencedFile[] allCatalogs = [.. settings.SoundCatalogs.Select(static (catalog, index) => new ReferencedFile(index, catalog.Path ?? string.Empty, catalog.Sounds is not null, catalog.LoadException?.Message))];
