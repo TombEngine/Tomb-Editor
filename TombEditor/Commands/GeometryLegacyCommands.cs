@@ -18,9 +18,9 @@ using TombLib.Utils;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The bodies of the legacy commands of the Geometry group (<see cref="GeometryCommandContributor"/>): each reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and
-/// shows a refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The entries of these commands in <see cref="CommandHandler"/> call these
-/// methods, and so does every other caller of a legacy id (the menu, the keys, the host), so every path runs the same code.
+/// The legacy commands of the type <see cref="CommandType.Geometry"/>, which the Geometry group claims (<see cref="GeometryCommandContributor"/>): their entries in the legacy table
+/// (<see cref="AddTo"/>), and their bodies. Each body reads the selection of the editor, calls the core (<see cref="ISectorServices"/>), and shows a refusal of the core as the toast that the old
+/// command showed (<see cref="CommandRefusedException.ReportOn"/>). Every caller of a legacy id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
 /// A legacy command is Interactive: the selection check shows a toast. Two things stay here because they are not part of a core: the highlighted split and the selected object of the raise and lower
@@ -30,6 +30,84 @@ namespace TombEditor.Commands;
 internal static class GeometryLegacyCommands
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// </summary>
+    /// <param name="table">The legacy table.</param>
+    public static void AddTo(LegacyCommandTable table)
+    {
+        table.Add("AddPortal", "Add portal", CommandType.Geometry, AddPortal);
+        table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, false, false));
+        table.Add("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 4, false, false));
+        table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -1, false, false));
+        table.Add("LowerQA4Click", "Lower selected floor or item (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -4, false, false));
+        table.Add("RaiseWS1Click", "Raise selected ceiling (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 1, false, false));
+        table.Add("RaiseWS4Click", "Raise selected ceiling (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 4, false, false));
+        table.Add("LowerWS1Click", "Lower selected ceiling (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -1, false, false));
+        table.Add("LowerWS4Click", "Lower selected ceiling (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -4, false, false));
+        table.Add("RaiseED1Click", "Raise selected floor split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, 1, false, false));
+        table.Add("RaiseED4Click", "Raise selected floor split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, 4, false, false));
+        table.Add("LowerED1Click", "Lower selected floor split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, -1, false, false));
+        table.Add("LowerED4Click", "Lower selected floor split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, -4, false, false));
+        table.Add("RaiseRF1Click", "Raise selected ceiling split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, 1, false, false));
+        table.Add("RaiseRF4Click", "Raise selected ceiling split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, 4, false, false));
+        table.Add("LowerRF1Click", "Lower selected ceiling split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, -1, false, false));
+        table.Add("LowerRF4Click", "Lower selected ceiling split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, -4, false, false));
+        table.Add("RaiseQA1ClickSmooth", "Smoothly raise selected floor (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, true, false));
+        table.Add("RaiseQA4ClickSmooth", "Smoothly raise selected floor (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 4, true, false));
+        table.Add("LowerQA1ClickSmooth", "Smoothly lower selected floor (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -1, true, false));
+        table.Add("LowerQA4ClickSmooth", "Smoothly lower selected floor (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -4, true, false));
+        table.Add("RaiseWS1ClickSmooth", "Smoothly raise selected ceiling (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 1, true, false));
+        table.Add("RaiseWS4ClickSmooth", "Smoothly raise selected ceiling (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 4, true, false));
+        table.Add("LowerWS1ClickSmooth", "Smoothly lower selected ceiling (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -1, true, false));
+        table.Add("LowerWS4ClickSmooth", "Smoothly lower selected ceiling (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -4, true, false));
+        table.Add("RaiseED1ClickSmooth", "Smoothly raise selected floor split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, 1, true, false));
+        table.Add("RaiseED4ClickSmooth", "Smoothly raise selected floor split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, 4, true, false));
+        table.Add("LowerED1ClickSmooth", "Smoothly lower selected floor split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, -1, true, false));
+        table.Add("LowerED4ClickSmooth", "Smoothly lower selected floor split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Floor2, -4, true, false));
+        table.Add("RaiseRF1ClickSmooth", "Smoothly raise selected ceiling split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, 1, true, false));
+        table.Add("RaiseRF4ClickSmooth", "Smoothly raise selected ceiling split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, 4, true, false));
+        table.Add("LowerRF1ClickSmooth", "Smoothly lower selected ceiling split (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, -1, true, false));
+        table.Add("LowerRF4ClickSmooth", "Smoothly lower selected ceiling split (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.Ceiling2, -4, true, false));
+        table.Add("RaiseYH1Click", "Raise selected floor diagonal step (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 1, false, true));
+        table.Add("RaiseYH4Click", "Raise selected floor diagonal step (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, 4, false, true));
+        table.Add("LowerYH1Click", "Lower selected floor diagonal step (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -1, false, true));
+        table.Add("LowerYH4Click", "Lower selected floor diagonal step (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.QA, -4, false, true));
+        table.Add("RaiseUJ1Click", "Raise selected ceiling diagonal step (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 1, false, true));
+        table.Add("RaiseUJ4Click", "Raise selected ceiling diagonal step (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, 4, false, true));
+        table.Add("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -1, false, true));
+        table.Add("LowerUJ4Click", "Lower selected ceiling diagonal step (4 clicks)", CommandType.Geometry, args => Raise(args, SectorVerticalPart.WS, -4, false, true));
+        table.Add("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, args => Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false));
+        table.Add("SmoothRandomFloorDown", "Smooth random floor down", CommandType.Geometry, args => Randomize(args, SectorLayer.Floor, VerticalDirection.Down, false));
+        table.Add("SmoothRandomCeilingUp", "Smooth random ceiling up", CommandType.Geometry, args => Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, false));
+        table.Add("SmoothRandomCeilingDown", "Smooth random ceiling down", CommandType.Geometry, args => Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, false));
+        table.Add("SharpRandomFloorUp", "Sharp random floor up", CommandType.Geometry, args => Randomize(args, SectorLayer.Floor, VerticalDirection.Up, true));
+        table.Add("SharpRandomFloorDown", "Sharp random floor down", CommandType.Geometry, args => Randomize(args, SectorLayer.Floor, VerticalDirection.Down, true));
+        table.Add("SharpRandomCeilingUp", "Sharp random ceiling up", CommandType.Geometry, args => Randomize(args, SectorLayer.Ceiling, VerticalDirection.Up, true));
+        table.Add("SharpRandomCeilingDown", "Sharp random ceiling down", CommandType.Geometry, args => Randomize(args, SectorLayer.Ceiling, VerticalDirection.Down, true));
+        table.Add("RealignFloorToStepHeight", "Re-align floor to step height", CommandType.Geometry, args => Realign(args, SectorLayer.Floor));
+        table.Add("RealignCeilingToStepHeight", "Re-align ceiling to step height", CommandType.Geometry, args => Realign(args, SectorLayer.Ceiling));
+        table.Add("ConvertFloorToQuads", "Convert floor to quads", CommandType.Geometry, args => ConvertToQuads(args, SectorLayer.Floor));
+        table.Add("ConvertCeilingToQuads", "Convert ceiling to quads", CommandType.Geometry, args => ConvertToQuads(args, SectorLayer.Ceiling));
+        table.Add("SmoothFloor", "Smooth floor", CommandType.Geometry, args => Smooth(args, SectorLayer.Floor));
+        table.Add("SmoothCeiling", "Smooth ceiling", CommandType.Geometry, args => Smooth(args, SectorLayer.Ceiling));
+        table.Add("AverageFloor", "Average floor", CommandType.Geometry, args => Average(args, SectorLayer.Floor));
+        table.Add("AverageCeiling", "Average ceiling", CommandType.Geometry, args => Average(args, SectorLayer.Ceiling));
+        table.Add("FlipFloorSplit", "Flip floor split in selected area", CommandType.Geometry, args => FlipSplit(args, SectorLayer.Floor));
+        table.Add("FlipCeilingSplit", "Flip ceiling split in selected area", CommandType.Geometry, args => FlipSplit(args, SectorLayer.Ceiling));
+        table.Add("DetachFloorHalves", "Detach diagonal floor halves in selected area", CommandType.Geometry, args => DetachHalves(args, SectorLayer.Floor));
+        table.Add("DetachCeilingHalves", "Detach diagonal ceiling halves in selected area", CommandType.Geometry, args => DetachHalves(args, SectorLayer.Ceiling));
+        table.Add("JoinFloorHalves", "Join diagonal floor halves in selected area", CommandType.Geometry, args => JoinHalves(args, SectorLayer.Floor));
+        table.Add("JoinCeilingHalves", "Join diagonal ceiling halves in selected area", CommandType.Geometry, args => JoinHalves(args, SectorLayer.Ceiling));
+        table.Add("GridWallsIn3", "Grid walls in 3", CommandType.Geometry, args => GridWalls(args, false, false));
+        table.Add("GridWallsIn5", "Grid walls in 5", CommandType.Geometry, args => GridWalls(args, true, false));
+        table.Add("GridWallsIn3Squares", "Grid walls in 3 (squares)", CommandType.Geometry, args => GridWalls(args, false, true));
+        table.Add("GridWallsIn5Squares", "Grid walls in 5 (squares)", CommandType.Geometry, args => GridWalls(args, true, true));
+        table.Add("FlattenFloor", "Flatten floor", CommandType.Geometry, args => Flatten(args, SectorLayer.Floor));
+        table.Add("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, args => Flatten(args, SectorLayer.Ceiling));
+        table.Add("ResetGeometry", "Reset all geometry", CommandType.Geometry, Reset);
+    }
 
     /// <summary>Raises or lowers the selected sectors, or the selected object when a spatial object is the last selection.</summary>
     /// <param name="args">The arguments of the command.</param>
