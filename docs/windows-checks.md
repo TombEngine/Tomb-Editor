@@ -500,7 +500,8 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`
   without regenerating: no golden may change (`ToggleFlyMode`, `ShowCommandPalette`, the `Show*` tool windows,
   `SwitchLayout*`, `Quit`, the commands that reset the camera, the commands that suspend and resume rendering). Run
-  `Surfaces/*`, `Composition/*`, `KeyBindings/*`, `Undo/*` and `Controls/Panel3D/LevelViewportTests`.
+  `Surfaces/*`, `Composition/*`, `KeyBindings/*`, `Undo/*`, `Agent/TombEditorAgentReferenceTests` and
+  `Controls/Panel3D/LevelViewportTests`.
 - By hand: fly mode on and off with the key and the toolbar; camera preview from the context menu of a camera, the
   key, the flyby timeline and the flyby camera dialog (the timeline follows a preview started anywhere); double-click
   in the 3D view resets the camera; move the camera to a sector from the 2D grid, Find Textures and the context menu

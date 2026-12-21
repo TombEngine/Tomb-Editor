@@ -29,8 +29,8 @@ Commits, in order:
      which the main window sends when it is activated (it was `Editor.Focus()`).
    - The selected flyby sequence is level state: `IPickService.FlybySequence` / `SelectFlybySequence` and
      `FlybySequenceChangedMessage` (session scoped, beside the other picks).
-   - Registration: `AddTombEditorViewport` and `AddTombEditorShell` (Core, TryAddSingleton), called by `AddTombEditor`
-     and by the editor's own small container. `EditorServices` gained `Viewport`, `Camera` and `Shell`.
+   - Registration: `AddTombEditorViewport` and `AddTombEditorShell` (Core, TryAddSingleton), called by
+     `AddTombEditorState` (commit 9). `EditorServices` gained `Viewport`, `Camera` and `Shell`.
    - `TombEditor/Editor.cs`: no longer implements `IShellCommands`; its fields and members for fly mode, camera
      preview, hidden selection, the flyby sequence, the viewport camera and the requests are gone, and so are
      `MoveCameraToSectorEvent`, `SelectTextureAndCenterViewEvent` and `Focus()`. The other legacy event types stay
@@ -67,18 +67,36 @@ Commits, in order:
    - `TombEditor.Core/Viewport/ISectorColoring.cs` (`Info`, `SetPriority`) and `SectorColoringChangedMessage`.
    - `TombEditor/SectorColoringManager.cs` implements it over a UI timer, takes `ISettings` and `IMessenger`, and
      sends the message on each step of its animation and on a change of the colors in the settings.
-   - Registration: `AddTombEditorSectorColoring` (TombEditor, as the manager needs WPF), called by `AddTombEditor` and
-     by the editor's own container; `EditorServices` gained `Coloring`.
+   - Registration: `AddTombEditorSectorColoring` (TombEditor, as the manager needs WPF), called by
+     `AddTombEditorState`; `EditorServices` gained `Coloring`.
    - Editor forwards `SectorColoringInfo` and `SetSectorColoringPriority`, and bridges the message to the legacy
-     `ChangeSectorColoringInfoEvent` (now a nested event of the editor, as the others).
-   - Callers: the trigger list and the sector options call `SetSectorColoringPriority`; `SectorTileRenderer`,
-     `LookServices` and `Panel3DLevel` read the info.
+     `SectorColoringManager.ChangeSectorColoringInfoEvent` (commit 8 put it back on the manager).
+   - Callers: the trigger list and the sector options call `SetSectorColoringPriority` and `SectorTileRenderer` reads
+     the info, through the forwarders (all three are made by their views, with no constructor injection);
+     `Panel3DLevel` and `LookServices` (commit 7) take the coloring by constructor.
    - Test (Windows parity, 1 new in `EditorForwardingTests`): the coloring is the program's, and each step of the
      animation reaches the legacy subscribers.
 5. `Detach the main window from the shell requests when it closes` - the attachment ends in `OnClosed`, beside the
    end of the window's subscription to the editor's events.
 6. `Write the notes and the Windows checks of the view and shell move` - this file, `docs/windows-checks.md`,
    `docs/editor-state.md` (status line, section 0, rows E and F, the lifetime table of section 4, section 5 step 6).
+
+Review fixes:
+
+7. `Take the sector coloring of the look by injection` - `LookServices` is made by the container, so it takes
+   `ISectorColoring` in its constructor instead of reading `Editor.SectorColoringInfo`. The agent reference
+   (`TombEditorAgentReference`), whose catalog is described and never run, registers a describe-only coloring for it,
+   beside its describe-only graphics device. `Editor.SectorColoringInfo` stays for `SectorTileRenderer`.
+8. `Keep the legacy coloring event on the coloring manager` - the earlier commit had moved
+   `ChangeSectorColoringInfoEvent` into `Editor` as a new nested type, which adds to the god object. It is
+   `SectorColoringManager.ChangeSectorColoringInfoEvent` again, as before the item; the bridge, `Panel3D`,
+   `Panel2DGrid` and the parity test name it there.
+9. `Register the state services of the editor in one call` - `AddTombEditorState` (TombEditor/Composition) registers
+   the messenger, the notifications, the level session host, the modes, the view state, the sector coloring and the
+   shell requests: everything `EditorServices.From` reads. `AddTombEditor`, the editor's own small container and the
+   rig of `EditorForwardingTests` call it, so the next slice adds its registration in one place.
+10. `Share the recording view and window of the request tests` - `RecordingCameraView` and `RecordingShellWindow` in
+    `Tests/Shared`, linked by `TombEditor.Core.Tests` and `TombEditor.Tests`, replace the two private copies of each.
 
 ## Lifetimes, and why
 
@@ -102,7 +120,11 @@ Commits, in order:
 - `MoveCameraToSectorEvent` and `SelectTextureAndCenterViewEvent` had no subscriber left but the view, and are gone.
 - The editor's own small container (fixtures without a host) is never disposed, so its sector coloring keeps its
   settings subscription after the editor is disposed (the manager was disposed with the editor before). The program
-  disposes it with its container.
+  disposes it with its container. Kept after review: disposing that container would end the level session, which
+  views that outlive a disposed editor still read, and the editor does not own the coloring in the program, so it
+  cannot dispose it alone either. The cost is one settings handler per fixture editor.
+- `view.look` in a test rig over `AddTombEditor` draws with the coloring of the rig's container instead of the one of
+  the editor's own container; in the program both are the same one.
 
 ## What is left
 
@@ -118,15 +140,22 @@ Commits, in order:
 ## Tests run on Linux
 
 - Full solution build: 0 errors; no new warnings in the touched files.
-- `TombEditor.Core.Tests`: all pass (the Vulkan tests skip as before).
+- `TombEditor.Core.Tests`: all pass (the Vulkan tests skip as before), again after the review fixes
+  (`CameraRequestsTests` and `ShellCommandsTests` over the shared doubles).
 - `Tools/CloudSession/run-tests-linux.sh --new TombLib.Tests TombEditor.Core.Tests TombEditor.Tests`: no failure
   outside the baseline. The 7 new `EditorForwardingTests` load WindowsBase and are added to
   `Tools/CloudSession/linux-test-baseline.txt`, as the other methods of that class.
 - `TombLib.Tests` architecture and hygiene tests: pass. `Tools/ViewRender` builds.
+- After the review fixes: full solution build, 0 errors; `run-tests-linux.sh --new TombEditor.Core.Tests` and
+  `--new TombEditor.Tests`: no failure outside the baseline; `TombEditorAgentReferenceTests`: the three that run on
+  Linux pass (the reference resolves `LookServices` over its describe-only coloring), the fourth is in the baseline;
+  `Tools/AgentReference` builds.
 
 ## Check on Windows
 
 - Run `EditorForwardingTests` (7 new methods, written on Linux and never run).
+- Run `Agent/TombEditorAgentReferenceTests` (the reference and the program compose `LookServices` with different
+  colorings) and `Composition/LookCommandTests`.
 - Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`
   without regenerating: no golden may change (`ToggleFlyMode`, `ShowCommandPalette`, the `Show*` tool windows,
   `SwitchLayout*`, `Quit`, the commands that reset the camera, the commands that suspend and resume rendering).
