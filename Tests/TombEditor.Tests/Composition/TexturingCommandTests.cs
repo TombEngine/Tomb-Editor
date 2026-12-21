@@ -65,21 +65,11 @@ public class TexturingCommandTests
 
             string[] expected = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Textures).Select(static command => command.Name).Except(s_portalOpacityCommands)];
 
-            var group = rig.Services.GetServices<ICommandGroup>().OfType<TexturingCommandContributor>().Single();
             var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
             string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
 
             Assert.IsTrue(expected.Length > 20, "The group holds the whole Textures section of the menu and the keys.");
-            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray());
-
-            foreach (string id in expected)
-            {
-                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
-                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
-                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
-                Assert.AreEqual(CommandHandler.GetCommand(id).FriendlyName, descriptor.Title, id);
-                CollectionAssert.DoesNotContain(declaredByLegacy, id);
-            }
+            LegacyClaim.Verify<TexturingCommandContributor>(rig, expected);
 
             foreach (string id in s_portalOpacityCommands)
             {

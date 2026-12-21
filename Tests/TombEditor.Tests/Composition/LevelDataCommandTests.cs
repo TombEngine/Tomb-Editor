@@ -92,26 +92,10 @@ public class LevelDataCommandTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            string[] expected = [.. LevelSetupCommandContributor.LegacyCommandIds];
-            var group = rig.Services.GetServices<ICommandGroup>().OfType<LevelSetupCommandContributor>().Single();
-            var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
-            string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
+            LegacyClaim.Verify<LevelSetupCommandContributor>(rig, LevelSetupCommandContributor.LegacyCommandIds);
 
-            CollectionAssert.AreEquivalent(expected, group.ClaimedIds.ToArray());
-
-            foreach (string id in expected)
-            {
-                CommandObj command = CommandHandler.GetCommand(id);
-
-                Assert.AreEqual(CommandType.Objects, command.Type, id);
-                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
-                Assert.IsTrue(rig.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
-                Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, id + ": a legacy id stays Interactive.");
-                Assert.AreEqual(command.FriendlyName, descriptor.Title, id);
-                Assert.AreEqual(command.Type.ToString(), descriptor.Category, id);
-                Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor.");
-                CollectionAssert.DoesNotContain(declaredByLegacy, id);
-            }
+            foreach (string id in LevelSetupCommandContributor.LegacyCommandIds)
+                Assert.AreEqual(CommandType.Objects, CommandHandler.GetCommand(id).Type, id);
         });
     }
 
