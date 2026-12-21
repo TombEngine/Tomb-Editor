@@ -1187,3 +1187,15 @@ do not regenerate any.
   TR4 strings file with accented letters answers them as the editor shows them; and
   `levels.setStartupFile` on a level with two `.prj2` files changes the file in the level details of the Level Manager
   at once, and `levels.build` builds that file.
+
+## Windows run 3 fixes
+- NOTES-WIN-RUN3.md. Run the tests that failed in `docs/windows-report-3.md`, items 3.3.1 to 3.3.11, once more:
+  TombEditor.Tests `LevelBuildCommandTests`, `PortalWindowViewModelTests`, `ObjectsCommandTests`,
+  `TombEditorAgentRulesTests`, `LevelDataCommandTests` and `FirstLevelWalkthroughTests`; WadTool.Tests
+  `AnimationEditorToolsTests`, `MeshListSearchBoxTests` and `ToolBarSeparatorTests` (at 125 percent too);
+  TombIDE.ScriptingStudio.Tests `DockPanelMenuIconTests`. All of them pass now. New: WadTool.Tests
+  `ConversionResultReporterTests` and `AnimationToolWindowDiscardTests`, TombEditor.Tests `SectorTriggerPlacesTests`.
+- By hand in WadTool: open a wad, and the log has no `JsonException` (item 6.12). In the animation editor, open Anim
+  commands and close it with the title bar: the title gets no `*` and closing the editor asks nothing (item 6.14). The
+  same with Cancel, and with Cancel of State changes. Add a command, close without OK: the command is gone from the
+  timeline and there is still no `*`. Add a command and press OK: `*`, and Undo takes it back.
