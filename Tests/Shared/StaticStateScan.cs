@@ -77,7 +77,7 @@ internal static class StaticStateScan
     {
         string typeName = TypeNameOf(field.Declaration.Type);
 
-        if (field.AttributeLists.SelectMany(static list => list.Attributes).Any(static attribute => attribute.Name.ToString().Contains("ThreadStatic", StringComparison.Ordinal)))
+        if (IsThreadStatic(field))
             return "is thread-static";
 
         if (!field.Modifiers.Any(SyntaxKind.ReadOnlyKeyword))
@@ -85,6 +85,14 @@ internal static class StaticStateScan
 
         return IsHiddenState(typeName, variable.Initializer?.Value) ? "holds mutable state (" + typeName + ")" : null;
     }
+
+    /// <summary>
+    /// Gets whether a field is marked <c>[ThreadStatic]</c>.
+    /// </summary>
+    /// <param name="field">The field.</param>
+    /// <returns><see langword="true"/> when one of its attributes is <c>ThreadStatic</c>.</returns>
+    public static bool IsThreadStatic(FieldDeclarationSyntax field)
+        => field.AttributeLists.SelectMany(static list => list.Attributes).Any(static attribute => attribute.Name.ToString().Contains("ThreadStatic", StringComparison.Ordinal));
 
     /// <summary>
     /// Gets why a static property holds mutable state: it has a setter, or its initializer is a collection that is meant to be filled.

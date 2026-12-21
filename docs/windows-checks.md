@@ -141,7 +141,9 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
 ## Ratchet tests and the exit of the Tomb Editor container
 (NOTES-P35-R.md, "Check on Windows".)
 Tools on a fresh Windows machine: Git, and the .NET 10 SDK x64 (global.json asks for 10.0.100 with latestFeature roll
-forward; the Windows Desktop runtime comes with the SDK). No GPU is needed for these checks.
+forward; the Windows Desktop runtime comes with the SDK). The test projects need no GPU, but starting Tomb Editor
+(the start, palette and exit checks below) needs a GPU driver with Vulkan 1.1 or newer: the current driver of the
+laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing that the 3D view draws.
 
 - Run `Tests/TombEditor.Tests` `Composition/TombEditorCompositionTests` (two new tests: the program's services pass
   `ValidateOnBuild` + `ValidateScopes`; the exit stops a running agent bridge and closes the level session), then the

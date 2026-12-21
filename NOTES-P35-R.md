@@ -17,14 +17,16 @@ Commits, in order:
      would count 0), and every ceiling key names a project and a rule (no stale keys).
    - `Tests/TombEditor.Core.Tests/Infrastructure/AmbientAccessScan.cs`: Roslyn syntax scan (no compilation, runs on
      Linux), parsed as a Debug build (`#if DEBUG` code counts). `Editor.Instance` = a member access named `Instance` on
-     a name ending in `Editor` (also `TombEditor.Editor.Instance`, `global::`); `EditorAccessor` and `ServiceLocator` =
+     a name whose last part is `Editor` (`Editor`, `TombEditor.Editor`, `global::TombEditor.Editor`; `ScriptEditor`
+     does not count); `EditorAccessor` and `ServiceLocator` =
      identifier names (declarations, comments, crefs and strings never count). `EditorProjects.cs` finds the projects.
    - `Tests/Shared/StaticStateScan.cs`: the rule of mutable static state (non-readonly static field, static property
      with a setter, empty static mutable collection, concurrent/AsyncLocal/ThreadLocal container, `[ThreadStatic]`,
      and for Tomb Editor also a static field-like event). It was the generic half of the TombIDE rule
      `SourceScanner.FindAmbientProjectState` (Tests/TombIDE.Core.Tests/Architecture/SourceScanner.AmbientState.cs),
-     which now adds its project and session reasons to the shared one, with the same messages. Both test projects
-     link the file.
+     which now adds its project and session reasons to the shared one, with the same messages and the same order of
+     reasons (a `[ThreadStatic]` field is reported as thread-static first, as before; a test row of
+     `SourceRulesTests` guards it). Both test projects link the file.
    - `Infrastructure/AmbientAccessScanTests.cs`: the rules on sample sources (found / not found).
 2. `Make the exit of the root provider independent of the studio`, 3. `Move the exit of the root provider to
    TombLib.Workbench`, 4. `Indent the provider exit as its library does and test it there`: TombIDE's
@@ -63,8 +65,8 @@ Ratchet counts after this branch: unchanged (85 / 83 / 101 / 24; Core 0).
 
 - Full solution build: 0 errors; no warnings in the files this branch touched.
 - `TombEditor.Core.Tests` `AmbientAccess*`: 42 passed.
-- `TombIDE.Core.Tests` `Architecture`: 219 passed, the 2 failures are `OnlyTheEnginesFolderOfCoreIsExemptFromTheEngineRules`
-  (baseline, backslash paths).
+- `TombIDE.Core.Tests` `Architecture`: 220 passed (after the review fix, with the new thread-static order row), the 2
+  failures are `OnlyTheEnginesFolderOfCoreIsExemptFromTheEngineRules` (baseline, backslash paths).
 - `TombLib.Workbench.Tests` `ServiceProviderExit*`: 4 passed.
 - New failures against `Tools/CloudSession/linux-test-baseline.txt`: none in TombLib.Tests (853 passed),
   TombEditor.Core.Tests (136 passed, 49 skipped without Vulkan), TombIDE.Core.Tests and TombLib.Workbench.Tests (247
@@ -83,7 +85,9 @@ Ratchet counts after this branch: unchanged (85 / 83 / 101 / 24; Core 0).
 ## Check on Windows
 
 Tools on a fresh Windows machine: Git, and the .NET 10 SDK x64 (global.json asks for 10.0.100 with latestFeature roll
-forward; the Windows Desktop runtime comes with the SDK). No GPU is needed for these checks.
+forward; the Windows Desktop runtime comes with the SDK). The test projects need no GPU, but starting Tomb Editor
+(the start, palette and exit checks below) needs a GPU driver with Vulkan 1.1 or newer: the current driver of the
+laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing that the 3D view draws.
 
 - Run `Tests/TombEditor.Tests` `Composition/TombEditorCompositionTests` (two new tests: the program's services pass
   `ValidateOnBuild` + `ValidateScopes`; the exit stops a running agent bridge and closes the level session), then the

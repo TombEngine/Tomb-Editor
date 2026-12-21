@@ -60,10 +60,13 @@ internal static partial class SourceScanner
 		return findings;
 	}
 
-	// One reason for each member, the most telling first: the project or the session, then the mutable state that any static member can hold.
+	// One reason for each member, the most telling first: thread-static, then the project or the session, then the mutable state that any static member can hold.
 	private static string? ReasonForField(FieldDeclarationSyntax field, VariableDeclaratorSyntax variable)
 	{
 		string typeName = StaticStateScan.TypeNameOf(field.Declaration.Type);
+
+		if (StaticStateScan.IsThreadStatic(field))
+			return "is thread-static";
 
 		if (s_projectStateTypes.Contains(typeName))
 			return "holds a project or a session (" + typeName + ")";
