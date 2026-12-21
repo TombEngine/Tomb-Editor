@@ -34,7 +34,7 @@ public sealed class WadToolGodFileRatchetTests
     {
         ["WadTool/WadToolClass.cs: lines"] = 352,
         ["WadTool/WadToolClass.cs: nested event types"] = 20,
-        ["WadTool/WadActions.cs: lines"] = 1015,
+        ["WadTool/WadActions.cs: lines"] = 1000,
         ["WadTool/WadActions.cs: methods"] = 20,
         ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 1560,
         ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2633,
