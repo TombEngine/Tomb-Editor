@@ -139,20 +139,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             var result = new List<ushort>();
 
-            // Collect all valid triggers
-            var triggers = sector.Triggers.Where(t => NgParameterInfo.TriggerIsValid(_level.Settings, t)).ToList();
+            // Collect all valid triggers, the setup trigger first
+            List<TriggerInstance> triggers = SectorTriggers.Of(_level.Settings, room, sector, pos, _progressReporter);
 
-            // Filter out singular key/switch triggers, as they are technically invalid in engine
-            if (triggers.Count == 1 && (triggers[0].TriggerType == TriggerType.Key ||
-                                        triggers[0].TriggerType == TriggerType.Switch ||
-                                        triggers[0].TriggerType == TriggerType.Pickup))
+            if (triggers.Count > 0)
             {
-                _progressReporter.ReportWarn("Key, switch or pickup trigger in room " + room + " at sector (" + pos.X + "," + pos.Y +
-                                             ") has no additional actions and will be ignored.");
-            }
-            else if (triggers.Count > 0)
-            {
-                if (triggers.Count > 1) TriggerInstance.SortTriggerList(ref triggers);
                 var setupTrigger = triggers[0];
 
                 // Trigger type and setup are coming from the found setup trigger.
