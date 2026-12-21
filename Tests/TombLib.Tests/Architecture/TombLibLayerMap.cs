@@ -17,7 +17,6 @@ internal static class TombLibLayerMap
 
         ("Utils/", TargetLibrary.Core),
         ("Utils/Configuration.cs", TargetLibrary.TombLib),
-        ("Utils/FileSystemWatcherManager.cs", TargetLibrary.TombLib),
         ("Utils/Logging.cs", TargetLibrary.TombLib),
         ("Utils/PopupEnums.cs", TargetLibrary.TombLib),
         ("Utils/RecentFileList.cs", TargetLibrary.TombLib),
@@ -56,7 +55,6 @@ internal static class TombLibLayerMap
 
         ("LevelData/", TargetLibrary.LevelData),
         ("LevelData/AnimatedTextureSet.cs", TargetLibrary.Wad),
-        ("LevelData/LevelSettingsWatcher.cs", TargetLibrary.TombLib),
         ("LevelData/Compilers/", TargetLibrary.Compilers),
 
         ("ResourcesC/", TargetLibrary.LevelData),
