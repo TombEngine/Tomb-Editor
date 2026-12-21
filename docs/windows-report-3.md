@@ -2,11 +2,33 @@
 
 Third run of the checks of `docs/windows-checks.md` on the same Windows laptop, on 2026-12-21, in the order of its
 section "Run 3: what to check first". Run 2 is in `docs/windows-report-2.md`. Items are numbered for reference.
-This report is pushed in parts while the run goes on; a section marked "in progress" is not finished.
+This report was pushed in parts while the run went on; this version is the finished one.
 
 ## Summary
 
-(in progress)
+Blockers: none. The run 2 blocker is fixed: TombIDE starts and closes in Debug and Release (item 1).
+
+Worth a look first:
+
+- WadTool: closing the Anim commands window without a change marks the animation changed, so closing the animation
+  editor then asks to save (item 6.14). Seen twice by hand.
+- WadTool: every wad open logs a `JsonException` from `ConversionResultReporter` ("The JSON property 'area' could not
+  be mapped ... `ConversionResult`"); no popup, log only (item 6.12).
+- WadTool test: ending one animation editor session closes a tool window of another (item 3.3.8). Possible product
+  fault of WT-GOD-5.
+- 15 failing tests (items 3.3.1 to 3.3.11): TombEditor.Tests 9, WadTool.Tests 5, ScriptingStudio 1 (flaky); details
+  in 3.3. Still failing from run 2: items 3.3.6 and 3.3.7 (run 2 items 18 and 19) and 3.3.10 (125 percent toolbar
+  separators). Several new ones look like tests that were not updated (3.3.1, 3.3.5, 3.3.9).
+- No characterization golden changed; nothing was written with `TE_UPDATE_GOLDENS` (3.1). The known Linux-flaky
+  `ARemoval_HidesTheValueAtOnce_AndRemovesItFromTheFile` passed.
+
+Passed: start and close of all four apps (1); Tomb Editor closes with the close button after the command palette,
+in every way tried (2.1 to 2.6, 6.25); window places on the second monitor (2.9 to 2.11); shaders rebuild with no
+change (4); agent references current (5); the WadTool open, save, copy, new wad and editor window checks, and the
+Tomb Editor menu, undo, hotkey and palette samples (6).
+
+Not run (for the owner, listed in 6.3): the checks that need two monitors at different scales (2.12), Save As in
+WadTool (6.9), the portal, Texture sounds and Bump maps windows (6.27 to 6.29), a level build and play (6.30).
 
 ## Machine and commit
 
@@ -18,7 +40,7 @@ This report is pushed in parts while the run goes on; a section marked "in progr
   fast-forward; the results are on `claude/windows-checks`.
 - Two monitors, both 1920x1080 at 125 percent: the primary, and a second one to its left (virtual desktop from X
   -1920). Run 2's two-monitor checks had the primary at 100 percent; this run could not change the scale (nobody at
-  the machine), so the checks that need two different scales are not run (item 3).
+  the machine), so the checks that need two different scales are not run (item 2.12).
 - Every test run with `TOMBEDITOR_VK_VALIDATION=1`.
 
 ## Builds
@@ -55,7 +77,7 @@ commands" button (log line `ShowCommandPalette`); it shows inside the main windo
 | 2.4 | UI Automation `WindowPattern.Close`, palette closed by a menu, and palette left open | passed: closed both times |
 | 2.5 | A real Alt+F4 (key events to the foreground editor) with the palette open | passed: closed; the log ends "Tomb Editor has exited cleanly." |
 | 2.6 | Alt+F4 with the modal Options dialog in front | passed: only the dialog closed, the editor kept running |
-| 2.7 | The unsaved changes prompt on these closes (Cancel keeps the editor) | not run: needs an edited level; for the owner |
+| 2.7 | The unsaved changes prompt on these closes (Cancel keeps the editor) | passed in part (item 6.9): SC_CLOSE on an edited level with the palette opened once asks "Your unsaved changes will be lost. Do you want to save?" (Yes / No / Cancel); No closes cleanly. Cancel not tried; for the owner |
 | 2.8 | "Close window" on the taskbar | not run (it sends the same SC_CLOSE as 2.2 and 2.3) |
 | 2.9 | Options keeps its place (run 2 item 5): moved and sized, closed by the Close button, OK and Cancel | passed: reopens at the same place and size each time; after a restart too; `state.windowPlacements` has `Options` |
 | 2.10 | Main window moved to the second monitor (-1800,60, 1500x900), restart | passed: opens there; closed maximized there, opens maximized there and restores to that place |
@@ -181,7 +203,65 @@ Each with its message. "Guess" marks a cause that was not proven.
     could not be checked here: Operation did not complete successfully because the file contains a virus or
     potentially unwanted software." Passed as a check; the other rows pass.
 
+## 4. Shaders
+
+`dotnet build -t:CompileShaders` in `TombLib/TombLib.Rendering.Graphics` with dxc 1.10.0.5607: exit 0, and no `.spv`
+file changed, so there is nothing to commit. No `.hlsl` file changed between `e696be283` and `365e39355`; the only
+shader change in that range is run 2's own rebuilt `RoomGeometry.ps.spv`.
+
 ## 5. Agent references
 
 `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: passed, exit 0, all four current
 (`tombeditor-commands.md`, `wadtool-commands.md`, `soundtool-commands.md`, `tombide-projects-commands.md`).
+## 6. By-hand checks
+
+Driven with UI Automation and Win32 messages (menus, buttons, file dialogs) and a few real key events. WadTool Debug
+on its own user data folder, on copies of `TombEditor/Resources/assets/Wads/TombEngine.wad2` in a work folder; Tomb
+Editor Debug on its own user data folder, on the new level it starts with.
+
+### 6.1 WadTool
+
+| # | Check | Result |
+| --- | --- | --- |
+| 6.1 | Start with no wad | passed: title "WadTool"; Save Wad2 and Save Wad2 as off; Animated textures, Mesh editor, Property editor and Convert off |
+| 6.2 | Open destination (File menu, file dialog) | passed: title "WadTool - <path>"; Moveables 130, Textures 794; Save Wad2 off, Save Wad2 as on. Logs an error, see 6.12 |
+| 6.3 | Open source | passed: both trees filled. Logs an error, see 6.12 |
+| 6.4 | Change slot with nothing selected | passed: says "Error / You must have an object selected", nothing changes |
+| 6.5 | Add object with nothing selected in the source | passed: "You must have two wads loaded and at least one source object selected." |
+| 6.6 | Copy a moveable into a taken slot ((1) LARA_EXTRA_ANIMS) | passed: "Occupied slot" asks "replace it (Yes) or select another Id (No)", with Cancel. No opens "Select slot" listing free slots only; its Cancel copies nothing. Yes replaces: title gets `*`, Save Wad2 on, Edit menu "Undo Copy selected source objects" |
+| 6.7 | The same copy a second time | passed: asks "Occupied slot" again; Cancel changes nothing |
+| 6.8 | Save | passed: file written, `*` and Save Wad2 go off |
+| 6.9 | Save As | not run: my driver could not type the name into the Save dialog (the dialog's name box is not exposed to UI Automation, and a text set by message did not reach it). On the way, two Save dialogs were answered "No" to "already exists, replace?"; nothing was written, but the title then read "WadTool - dest.wad2" (file name only) instead of the full path, and Open recent turned on. Probably normal (the title follows the last file dialog), but worth a glance by the owner |
+| 6.10 | New Wad2 | passed: asks the game version, OK gives "WadTool - Untitled"; copying into a free slot asks nothing (Moveables 1) |
+| 6.11 | New Wad2 on the changed untitled wad, "Save changes? Yes", then Cancel the file prompt | passed: the wad stays as it was (title "Untitled*", Moveables 1) |
+| 6.12 | Errors in the log | failed (no popup, log only): each wad open logged `ERROR ... A command or a surface of WadTool failed. System.Text.Json.JsonException: The JSON property 'area' could not be mapped to any .NET member contained in type 'WadTool.Commands.ConversionResult'.` at `ConversionResultReporter.HandleCommandRunCompleted` (ConversionResultReporter.cs line 36). Cause (close to certain): the reporter reads the value of every completed run as a `ConversionResult` before it checks the command id, and a value with other members (the open answer has `area`) throws. Two such errors in this session |
+| 6.13 | Animation editor (Edit item on a moveable) | passed: opens "Animation editor - (1) PISTOLS_ANIM"; State changes and Anim commands open; closing with No to the save question leaves nothing open |
+| 6.14 | Closing the Anim commands window without a change | failed: the animation editor's title gets `*`, and closing the editor then asks "You have unsaved changes. Do you want to save changes to animations?". Seen twice. The State changes window, opened and closed the same way, leaves no `*`. Guess: closing the Anim commands window applies its list back and marks the animation changed even when nothing changed |
+| 6.15 | Animated textures (Tools) | passed: opens; it has no OK, closes with the title bar |
+| 6.16 | Mesh editor (Tools) | passed: opens "Mesh editor - Mesh_0"; OK closes it |
+| 6.17 | Property editor (Tools) | passed: opens "Item Properties"; OK closes it |
+| 6.18 | Close WadTool with an unsaved wad | passed: "Save changes?", No; the log ends "WadTool has exited cleanly." |
+| 6.19 | Copy objects between two wads the other way, statics and sprites, Convert wad to TombEngine | not run; for the owner |
+
+### 6.2 Tomb Editor
+
+| # | Check | Result |
+| --- | --- | --- |
+| 6.20 | Each top menu opens and lists its items | passed: File 10, Edit 14, View 6, Rooms 12, Items 17, Textures 13, Transform 27, Tools 7, Window 17, Help 2; items that need a selection or content are off |
+| 6.21 | Menu commands: Rooms > New room > New room right, Transform > Flatten floor | passed: log `NewRoomRight`, `FlattenFloor`; Undo turns on |
+| 6.22 | Edit > Undo and Edit > Redo | passed: log `Undo`, `Redo`; Undo and Redo turn on and off as expected |
+| 6.23 | Hotkeys: Ctrl+Z, Ctrl+Y, Ctrl+Z (real key events) | passed: log `Undo`, `Redo`, `Undo`. Esc logs `CancelAnyAction` |
+| 6.24 | View > Command palette... | passed: log `ShowCommandPalette`; Esc closes it |
+| 6.25 | Close with the window's close button after the palette was opened, level changed | passed: the "Exit" prompt (item 2.7), No closes; log ends "Tomb Editor has exited cleanly." |
+| 6.26 | Toolbar buttons, and a sample of hotkeys per command family | not run; for the owner |
+| 6.27 | Portal window: one undo step "Edit portal", Ctrl+Z / Ctrl+Y, OK without change and Cancel add none, Toggle opacity then window then two undos | not run (needs a portal, double-click in the 3D view); for the owner. Its tests fail on this machine (3.3.2) |
+| 6.28 | Texture sounds window: one step "Texture sounds", Undo and Redo, no step without a change | not run (needs a texture and selections in the texture panel); for the owner |
+| 6.29 | Bump maps window: one step "Bumpmaps", custom bump file, Undo and Redo, cancelled picker adds no step | not run; for the owner |
+| 6.30 | A level build and play | not run (needs a game folder and a level); for the owner |
+| 6.31 | Settings import of WIN3-A (an old XML with a space name separator) | not run; for the owner |
+| 6.32 | Agents: the new commands of AG-GAPS-4 and AG-GAPS-5 through their test hosts | passed through the tests (section 3); not tried with a live agent |
+
+### 6.3 For the owner
+
+Items 2.7 (Cancel), 2.12, 6.9, 6.19, 6.26 to 6.31: they need a person at the machine, a different scale on one
+monitor, a real level, or a game folder.
