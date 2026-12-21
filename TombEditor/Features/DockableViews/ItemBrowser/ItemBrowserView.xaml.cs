@@ -17,7 +17,7 @@ public partial class ItemBrowserView : UserControl
         InitializeComponent();
 
         _panelItem = new EditorItemPreview(Editor.Instance);
-        ItemPreviewHost.Child = _panelItem;
+        PreviewView.Preview = _panelItem;
 
         _viewModel = new ItemBrowserViewModel(Editor.Instance);
         _viewModel.SelectedItemChanged += OnSelectedItemChanged;

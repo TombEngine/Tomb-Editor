@@ -6,16 +6,13 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:preview="clr-namespace:TombEditor.Features.DockableViews.ResourcePreview"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DesignHeight="250"
     d:DesignWidth="285"
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d">
-
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </UserControl.Resources>
 
     <spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*,Auto">
         <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
@@ -34,21 +31,7 @@
             </Button>
         </spaced:SpacedGrid>
 
-        <Grid Grid.Row="1">
-            <Border x:Name="ItemPreviewHost" Visibility="{Binding Preview.IsAvailable, Converter={StaticResource BoolToVisibility}}" />
-            <Button Height="Auto" Command="{Binding Preview.ReloadCommand}">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Preview.IsAvailable}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-                <TextBlock Margin="10" Text="{Binding Preview.Message}" TextAlignment="Center" TextWrapping="Wrap" />
-            </Button>
-        </Grid>
+        <preview:ResourcePreviewView x:Name="PreviewView" Grid.Row="1" DataContext="{Binding Preview}" />
 
         <spaced:SpacedGrid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Button
