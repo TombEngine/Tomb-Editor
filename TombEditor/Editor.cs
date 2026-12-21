@@ -1367,6 +1367,7 @@ namespace TombEditor
         {
             SectorColoringManager?.Dispose();
             _autoSave.Dispose();
+            UndoManager.Dispose();
             _levelSettingsWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
