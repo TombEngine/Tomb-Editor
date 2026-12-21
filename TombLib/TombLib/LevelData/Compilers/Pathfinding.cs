@@ -19,20 +19,6 @@ namespace TombLib.LevelData.Compilers
                 _progressReporter.ReportWarn("Some rooms are out of map bounds. This will cause pathfinding issues. " +
                     "Place all rooms within 2D map bounds.");
 
-            // Fix monkey on portals
-            foreach (var fixRoom in _tempRooms.Values)
-            {
-                for (int x = 0; x < fixRoom.NumXSectors; x++)
-                {
-                    for (int z = 0; z < fixRoom.NumZSectors; z++)
-                    {
-                        var sector = fixRoom.AuxSectors[x, z];
-                        if (sector.FloorPortal != null)
-                            sector.Monkey = FindMonkeyFloor(fixRoom.OriginalRoom, x, z);
-                    }
-                }
-            }
-
             var rules = PathfindingRules.ForGame(_level.Settings.GameVersion);
             PathfindingData pathfinding = PathfindingGenerator.Generate(_sortedRooms, rules, _progressReporter);
             _pathfinding = pathfinding;

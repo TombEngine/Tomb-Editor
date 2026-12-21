@@ -32,21 +32,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             ReportProgress(48, "Building pathfinding data");
 
-            // When a sector has a floor portal, the monkey swing flag may be defined in a room below.
-            // This pass ensures monkey swing info is correctly propagated through portal chains.
-            foreach (var fixRoom in _tempRooms.Values)
-            {
-                for (int x = 0; x < fixRoom.NumXSectors; x++)
-                {
-                    for (int z = 0; z < fixRoom.NumZSectors; z++)
-                    {
-                        var sector = fixRoom.AuxSectors[x, z];
-                        if (sector.FloorPortal != null)
-                            sector.Monkey = FindMonkeyFloor(fixRoom.OriginalRoom, x, z);
-                    }
-                }
-            }
-
             PathfindingData pathfinding = PathfindingGenerator.Generate(_level.Rooms, PathfindingRules.ForGame(TRVersion.Game.TombEngine), _progressReporter);
 
             foreach (Room room in pathfinding.Rooms)
