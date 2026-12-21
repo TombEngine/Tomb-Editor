@@ -274,7 +274,9 @@ agent commands keep their ids and arguments.
   (animation, skeleton, static, sprite sequence editors), a wad session (the mesh editor in tree mode, the Lua
   properties, the animated textures), or a parent editor session (the single-mesh editor, which works on the mesh its
   parent gives and returns it). The scope holds the working copy, the editor's undo stack, its messenger, its
-  notifications and its tool windows; disposing it closes them. The mesh chooser is a picker dialog, not a session.
+  notifications and its tool windows; disposing it closes them. The skeleton editor's mesh chooser is the mesh editor
+  in a nested session on its parent (one view model serves the tree, the single mesh and the chooser), so it has an
+  undo stack of its own like the single-mesh editor.
 - Moving items: an app-level transfer service takes the two sessions (or one, for a copy inside the destination),
   plans with `WadObjectCopy.Plan` after the prompts have answered, and records one step in the destination's history.
 - Undo: per wad session, which is today's behaviour (the history dies with the destination) made structural; per

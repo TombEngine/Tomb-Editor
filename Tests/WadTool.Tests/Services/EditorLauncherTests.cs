@@ -8,11 +8,11 @@ using TestSupport;
 using TombLib.Wad;
 using WadTool.Documents;
 using WadTool.Editors;
-using WadTool.Features.Dialogs;
+using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
 
-namespace WadTool.Tests.Features.Dialogs;
+namespace WadTool.Tests.Services;
 
 /// <summary>
 /// The editor sessions that the launcher of the editors opens: an editor runs in a session of its own on the wad of its target, the session ends when the editor returns or throws,

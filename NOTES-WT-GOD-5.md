@@ -27,7 +27,7 @@ Commits, in order:
      parent and has the same document, the target carries the document, an editor is opened by its own wad only, and a
      service that takes its editor session throws in every other scope kind.
 2. **WadTool: the editors in editor sessions.**
-   - `IEditorLauncher` (`WadTool/Services`) and `EditorLauncher` (`WadTool/Features/Dialogs`, app singleton):
+   - `IEditorLauncher` and `EditorLauncher` (`WadTool/Services`, app singleton):
      `EditObject()`, `EditSkeleton()`, `ShowMeshEditor(focus)`, and the nested `EditMesh(parent, mesh, owner)` and
      `ChooseMesh(parent, owner)` that the static and skeleton editors call. It replaces `WadActions.EditObject`,
      `WadActions.EditSkeleton` (both deleted) and `IWadToolDialogs.ShowMeshEditor` (deleted); `WadToolShell` calls it.
@@ -57,7 +57,7 @@ Commits, in order:
      the `WadActions` mesh prompts (`ImportMesh`, `ExportMesh`) and the animated textures, which stay as they are.
    - `WadToolClass` keeps `DestinationWadChangedEvent` (the animated textures context) and its forwarders; every editor
      event, `RaiseEvent`'s editor helpers and `UndoManager` are deleted.
-   - Tests (Linux): `Features/Dialogs/EditorLauncherTests` (an accepted editor reports the change once, after its
+   - Tests (Linux): `Services/EditorLauncherTests` (an accepted editor reports the change once, after its
      session ended; a cancelled editor reports nothing; an editor that throws still ends its session; the undo stack of
      an editor speaks only on its own messenger and ends with its session), `Sessions/WadSessionScopeTests` (every
      scoped service of the program resolves in exactly one kind of session, a wad session or an editor session, and
@@ -66,6 +66,22 @@ Commits, in order:
      `WadToolTestHost.OpenEditor` open editor sessions for the tests that drive an editor. The existing editor,
      characterization and panel tests construct the editors in a session.
 3. **Docs**: section 4.5 marks the slice done; `docs/windows-checks.md` has the checks below.
+4. **Review fixes.**
+   - TombLib.WPF: `DialogHostServiceCollectionExtensions.AddDialogHost(registerDialogs)` registers the dialog catalog,
+     the dialog service (also as `IDialogService`) and `DialogHost`, as `WPFInitializer` did inline; `WPFInitializer`
+     calls it (no behaviour change), so a test container registers the host the same way instead of a copy.
+   - `WadToolCompositionTests` registers the host with `AddDialogHost(WadToolDialogCatalog.Register)`, so
+     `ValidateOnBuild` resolves `EditorLauncher` and `EditorToolWindows`; `WadToolTestHost` always registers it (the
+     program's catalog with `realDialogs`, so `WadToolStartupGraphTests` resolves the real launcher, or the views that
+     a test passes in `registerDialogs`).
+   - `AnimationEditorToolsTests` is rewritten against `EditorToolWindows`: the real animation editor view model in an
+     editor session of the test host closes the tool windows that its session showed; with none open it changes
+     nothing; ending an editor session closes its tool windows and leaves another editor's open. The old tests made
+     the view model uninitialized and showed the tools straight on the host, which now throws in `OnClosed`.
+   - `EditorLauncher` moved to `WadTool/Services` beside its interface, as `WadToolDialogs` sits beside
+     `IWadToolDialogs` (several slices call it, so it is no slice of `Features/Dialogs`); its tests moved to
+     `Tests/WadTool.Tests/Services`.
+   - `docs/wadtool-architecture.md` (Option D) now says that the mesh chooser is the mesh editor in a nested session.
 
 ### Ratchets
 
@@ -108,7 +124,9 @@ comment of WT-GOD-3 went with its raise).
 
 - `WadTool.Core.Tests` (`dotnet test`): 30 pass.
 - `WadTool.Tests` through `Tools/CloudSession/run-tests-linux.sh --new WadTool.Tests`: no failure outside
-  `Tools/CloudSession/linux-test-baseline.txt`. The new tests pass on Linux, so the baseline is unchanged.
+  `Tools/CloudSession/linux-test-baseline.txt` except the new Windows test
+  `EndingAnEditorSessionClosesItsToolWindows_AndLeavesThoseOfAnotherEditorOpen` (WPF windows), which is added to the
+  baseline. The other new tests pass on Linux.
 - `TombLib.Tests` repository hygiene (`--filter FullyQualifiedName~Repository`): pass.
 - `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: every reference current.
 - Full solution build: 0 errors; no new warning in the touched files (WadTool compared with a build of the base
@@ -119,7 +137,8 @@ comment of WT-GOD-3 went with its raise).
 Appended to `docs/windows-checks.md` ("WadTool editor sessions (WT-GOD-5)"):
 
 - Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (the launcher and `EditorToolWindows` under
-  `ValidateOnBuild`), `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests`,
+  `ValidateOnBuild`), `WadToolStartupGraphTests` (the real launcher through the command host),
+  `AnimationEditorToolsTests` (the tool windows of an editor session), `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests`,
   `WadToolCommandTests`, and with `TOMBEDITOR_VK_VALIDATION=1` `MeshEditorWindowViewModelTests`,
   `PanelRenderingAnimationEditorTests` (the gizmo pick is counted through `GizmoPicked`), `PanelRenderingSkeletonTests`
   and `PanelRenderingStaticEditorTests` (the panels take the game version; the tests pass TombEngine, which keeps the
@@ -137,13 +156,17 @@ Appended to `docs/windows-checks.md` ("WadTool editor sessions (WT-GOD-5)"):
   above. The routing was checked by reading each sender and recipient and by the Linux tests of the sessions, the
   launcher's order and the undo stacks.
 - `EditorToolWindows` is registered by `AddWadTool` (it needs the `DialogHost` of TombLib.WPF), so the Linux scope test
-  does not resolve it; `WadToolCompositionTests` (Windows) builds it with `ValidateOnBuild`.
+  does not resolve it; `WadToolCompositionTests` (Windows) builds it with `ValidateOnBuild`, and
+  `AnimationEditorToolsTests` (Windows) resolves it in editor sessions of the test host.
+- `WPFInitializer` now registers the dialog host through `AddDialogHost`; every program start on Windows and the WPF
+  test hosts (`TombLib.Workbench.Tests`) go through it.
 
 ## Duplicates and choices
 
-- The launcher lives in `WadTool/Features/Dialogs` beside the editors it opens; its interface is in `WadTool/Services`
-  with the other dialog services. `WadActions.cs` no longer has `EditObject` and `EditSkeleton`; WT-GOD-4 moves the
-  rest of that file.
+- The launcher and its interface live in `WadTool/Services` with the other dialog services (`WadToolDialogs`).
+  `WadActions.cs` no longer has `EditObject` and `EditSkeleton`; WT-GOD-4 moves the rest of that file.
+- The registration of the dialog host was written once in `WPFInitializer`; the review fix pulled it into
+  `AddDialogHost` (TombLib.WPF, its own commit) instead of copying it into the WadTool test containers.
 - The skeleton editor's mesh chooser is the mesh editor in a nested session (the mesh view model is one class for the
   tree, the single mesh and the chooser), so it gets its own stack like the other nested editor.
 - Messages for the signals inside an editor, control events for the signals between a panel and its view model, the

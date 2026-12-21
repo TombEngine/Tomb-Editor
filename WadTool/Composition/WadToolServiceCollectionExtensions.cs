@@ -28,7 +28,6 @@ using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Documents;
 using WadTool.Editors;
-using WadTool.Features.Dialogs;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Notifications;

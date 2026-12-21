@@ -10,9 +10,11 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
+using WadTool.Features.Dialogs;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Selection;
@@ -24,7 +26,8 @@ namespace WadTool.Tests;
 
 /// <summary>
 /// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings and the agent settings of the suite in a folder of
-/// its own.
+/// its own. The dialog host of TombLib.WPF is registered as <c>WPFInitializer</c> registers it, over a catalog of the views that a test gives (the views of the program with
+/// <c>realDialogs</c>).
 /// It must be built on the UI thread of the test application (<c>StaUiThread</c>), where the command host takes its dispatcher.
 /// </summary>
 internal sealed class WadToolTestHost : IDisposable
@@ -39,7 +42,8 @@ internal sealed class WadToolTestHost : IDisposable
         bool useRealPrompt = false,
         bool agentEnabled = false,
         string? agentSettingsFile = null,
-        bool realDialogs = false)
+        bool realDialogs = false,
+        Action<DialogCatalog>? registerDialogs = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -64,6 +68,7 @@ internal sealed class WadToolTestHost : IDisposable
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
+        services.AddDialogHost(registerDialogs ?? (realDialogs ? WadToolDialogCatalog.Register : null));
         if (!realDialogs)
         {
             services.AddSingleton<IWadToolDialogs>(Dialogs);

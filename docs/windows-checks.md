@@ -708,8 +708,11 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   own undo stack and messenger; the editor signals left the hub of the tool object for messages of the session and
   events of the panels; the anim commands and state changes windows belong to the session of the animation editor.
 - Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (the launcher and `EditorToolWindows` under
-  `ValidateOnBuild`), `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests` and
-  `WadToolCommandTests`; with `TOMBEDITOR_VK_VALIDATION=1` also `MeshEditorWindowViewModelTests`,
+  `ValidateOnBuild`, over the dialog host that `AddDialogHost` registers), `WadToolStartupGraphTests` (the real
+  launcher resolves through the command host), `AnimationEditorToolsTests` (closing the animation editor closes its
+  tool windows; ending an editor session closes its own and leaves another editor's open),
+  `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests` and `WadToolCommandTests`; with
+  `TOMBEDITOR_VK_VALIDATION=1` also `MeshEditorWindowViewModelTests`,
   `PanelRenderingAnimationEditorTests`, `PanelRenderingSkeletonTests` and `PanelRenderingStaticEditorTests`.
 - By hand in WadTool (Debug), each editor from the main window: a static (move a light, select another light, Edit
   mesh: undo in the mesh editor, accept), a moveable (transform a bone, undo and redo, pick the gizmo, open Anim

@@ -10,10 +10,9 @@ using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Features.Dialogs.SpriteSequenceEditor;
 using WadTool.Features.Dialogs.StaticEditor;
-using WadTool.Services;
 using WadTool.Sessions;
 
-namespace WadTool.Features.Dialogs;
+namespace WadTool.Services;
 
 /// <summary>
 /// The launcher of the item editors over the dialog host: it finds the target of an editor (the main selection in the destination, the destination itself or a parent editor),
