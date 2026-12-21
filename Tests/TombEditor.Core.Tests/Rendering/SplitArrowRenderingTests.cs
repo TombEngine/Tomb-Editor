@@ -5,6 +5,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -108,7 +109,7 @@ public sealed class SplitArrowRenderingTests
             Sector step = room.Sectors[SplitColumn(split), StepRow];
             step.Floor.DiagonalSplit = split;
             step.Ceiling.DiagonalSplit = split;
-            SectorEdge flatCorner = SplitHalves.OffCorner(split, SplitHalf.Flat);
+            SectorEdge flatCorner = split.GetApex();
             step.Floor.SetHeight(flatCorner, step.Floor.GetHeight(flatCorner) + 256);
             step.Ceiling.SetHeight(flatCorner, step.Ceiling.GetHeight(flatCorner) - 256);
 
@@ -135,13 +136,13 @@ public sealed class SplitArrowRenderingTests
     {
         var sector = new VectorInt2(SplitColumn(split), isWall ? WallRow : StepRow);
 
-        foreach (SplitHalf half in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+        foreach (SurfaceHalf half in new[] { SurfaceHalf.Step, SurfaceHalf.Main })
         {
-            if (isWall && half == SplitHalf.Sloped)
+            if (isWall && half == SurfaceHalf.Main)
                 continue;
 
             SectorTexture picture = SplitArrowPictures.Get(arrow, split, half, isWall);
-            SectorEdge corner = SplitHalves.OffCorner(split, half);
+            SectorEdge corner = split.GetOwnCorner(half);
             Vector2 cornerUv = CornerUv(corner);
             Vector2 otherCornerUv = Vector2.One - cornerUv;
             int arrowPixels = 0;

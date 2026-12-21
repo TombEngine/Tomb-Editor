@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -179,7 +181,7 @@ namespace TombLib.LevelData
             if (vertical.IsExtraFloorSplit())
             {
                 int index = vertical.GetExtraSplitIndex();
-                SectorSplit split = ExtraFloorSplits.ElementAtOrDefault(index);
+                SectorSplit? split = ExtraFloorSplits.ElementAtOrDefault(index);
 
                 if (split is null)
                     return int.MinValue;
@@ -190,7 +192,7 @@ namespace TombLib.LevelData
             if (vertical.IsExtraCeilingSplit())
             {
                 int index = vertical.GetExtraSplitIndex();
-                SectorSplit split = ExtraCeilingSplits.ElementAtOrDefault(index);
+                SectorSplit? split = ExtraCeilingSplits.ElementAtOrDefault(index);
 
                 if (split is null)
                     return int.MaxValue;
@@ -218,7 +220,7 @@ namespace TombLib.LevelData
 
             if (vertical.IsExtraFloorSplit())
             {
-                SectorSplit existingSplit = ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+                SectorSplit? existingSplit = ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
 
                 if (existingSplit is null)
                 {
@@ -232,7 +234,7 @@ namespace TombLib.LevelData
             }
             else if (vertical.IsExtraCeilingSplit())
             {
-                SectorSplit existingSplit = ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+                SectorSplit? existingSplit = ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
 
                 if (existingSplit is null)
                 {
@@ -266,49 +268,13 @@ namespace TombLib.LevelData
                 return false;
         }
 
-        private static DiagonalSplit TransformDiagonalSplit(DiagonalSplit split, RectTransformation transformation)
-        {
-            if (transformation.MirrorX)
-                switch (split)
-                {
-                    case DiagonalSplit.XnZn:
-                        split = DiagonalSplit.XpZn;
-                        break;
-                    case DiagonalSplit.XpZn:
-                        split = DiagonalSplit.XnZn;
-                        break;
-                    case DiagonalSplit.XnZp:
-                        split = DiagonalSplit.XpZp;
-                        break;
-                    case DiagonalSplit.XpZp:
-                        split = DiagonalSplit.XnZp;
-                        break;
-                }
-
-            for (int i = 0; i < transformation.QuadrantRotation; ++i)
-                switch (split)
-                {
-                    case DiagonalSplit.XpZp:
-                        split = DiagonalSplit.XnZp;
-                        break;
-                    case DiagonalSplit.XnZp:
-                        split = DiagonalSplit.XnZn;
-                        break;
-                    case DiagonalSplit.XnZn:
-                        split = DiagonalSplit.XpZn;
-                        break;
-                    case DiagonalSplit.XpZn:
-                        split = DiagonalSplit.XpZp;
-                        break;
-                }
-
-            return split;
-        }
-
-        private void MirrorWallTexture(SectorFace oldFace, Func<SectorFace, FaceShape> oldFaceIsTriangle)
+        private void MirrorWallTexture(SectorFace oldFace, Func<SectorFace, FaceShape>? oldFaceIsTriangle)
         {
             if (!_faceTextures.TryGetValue(oldFace, out TextureArea area))
                 return;
+
+            if (oldFaceIsTriangle is null)
+                throw new ArgumentNullException(nameof(oldFaceIsTriangle), "Mirroring a sector with wall textures needs the old shapes of its faces.");
 
             switch (oldFaceIsTriangle(oldFace))
             {
@@ -330,7 +296,7 @@ namespace TombLib.LevelData
         // When mirroring is done, a oldFaceIsTriangle must be provided that can return the previous shape of texture faces.
         // Set "onlyFloor" to true, to only modify the floor.
         // Set "onlyFloor" to false, to only modify the ceiling.
-        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape> oldFaceIsTriangle = null)
+        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null)
         {
             // Rotate sector flags
             if (transformation.MirrorX)
@@ -348,22 +314,16 @@ namespace TombLib.LevelData
                     ((Flags & SectorFlags.ClimbNegativeZ) != SectorFlags.None ? SectorFlags.ClimbPositiveX : SectorFlags.None);
 
             // Rotate sector geometry
-            bool diagonalChange = transformation.MirrorX != (transformation.QuadrantRotation % 2 != 0);
             bool oldFloorSplitDirectionIsXEqualsZReal = Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
             if (onlyFloor != false)
             {
-                bool requiredFloorSplitDirectionIsXEqualsZ = Floor.SplitDirectionIsXEqualsZ != diagonalChange;
-                Floor.DiagonalSplit = TransformDiagonalSplit(Floor.DiagonalSplit, transformation);
-                transformation.TransformValueDiagonalQuad(ref Floor.XpZp, ref Floor.XnZp, ref Floor.XnZn, ref Floor.XpZn);
+                Floor.Transform(transformation);
 
                 for (int i = 0; i < ExtraFloorSplits.Count; i++)
                 {
-                    SectorSplit split = ExtraFloorSplits[i];
+                    SectorSplit? split = ExtraFloorSplits[i];
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
-
-                if (requiredFloorSplitDirectionIsXEqualsZ != Floor.SplitDirectionIsXEqualsZ)
-                    Floor.SplitDirectionToggled = !Floor.SplitDirectionToggled;
 
                 if (HasGhostBlock)
                     transformation.TransformValueDiagonalQuad(ref GhostBlock.Floor.XpZp, ref GhostBlock.Floor.XnZp, ref GhostBlock.Floor.XnZn, ref GhostBlock.Floor.XpZn);
@@ -373,18 +333,13 @@ namespace TombLib.LevelData
             bool oldCeilingSplitDirectionIsXEqualsZReal = Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
             if (onlyFloor != true)
             {
-                bool requiredCeilingSplitDirectionIsXEqualsZ = Ceiling.SplitDirectionIsXEqualsZ != diagonalChange;
-                Ceiling.DiagonalSplit = TransformDiagonalSplit(Ceiling.DiagonalSplit, transformation);
-                transformation.TransformValueDiagonalQuad(ref Ceiling.XpZp, ref Ceiling.XnZp, ref Ceiling.XnZn, ref Ceiling.XpZn);
+                Ceiling.Transform(transformation);
 
                 for (int i = 0; i < ExtraCeilingSplits.Count; i++)
                 {
-                    SectorSplit split = ExtraCeilingSplits[i];
+                    SectorSplit? split = ExtraCeilingSplits[i];
                     transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
                 }
-
-                if (requiredCeilingSplitDirectionIsXEqualsZ != Ceiling.SplitDirectionIsXEqualsZ)
-                    Ceiling.SplitDirectionToggled = !Ceiling.SplitDirectionToggled;
 
                 if (HasGhostBlock)
                     transformation.TransformValueDiagonalQuad(ref GhostBlock.Ceiling.XpZp, ref GhostBlock.Ceiling.XnZp, ref GhostBlock.Ceiling.XnZn, ref GhostBlock.Ceiling.XpZn);
@@ -566,6 +521,7 @@ namespace TombLib.LevelData
                     floorHeight = (int)Math.Round((double)floorHeight / snapHeight) * snapHeight;
 
                 Floor.SetHeight(edge, floorHeight);
+                FixStepHeight(ref Floor, edge, isFloor: true, snapHeight);
             }
 
             if (vertical is null || vertical.Value.IsOnCeiling())
@@ -590,7 +546,28 @@ namespace TombLib.LevelData
                     ceilingHeight = (int)Math.Round((double)ceilingHeight / snapHeight) * snapHeight;
 
                 Ceiling.SetHeight(edge, ceilingHeight);
+                FixStepHeight(ref Ceiling, edge, isFloor: false, snapHeight);
             }
+        }
+
+        /// <summary>
+        /// Keeps a detached step half on its side of the main half at a diagonal corner, so the two halves never cross along the diagonal: at or below the
+        /// main half on a floor, at or above it on a ceiling. The main half is already between floor and ceiling there, so the step half is too.
+        /// </summary>
+        private static void FixStepHeight(ref SectorSurface surface, SectorEdge edge, bool isFloor, int snapHeight)
+        {
+            if (!surface.StepHalfDetached || !surface.DiagonalSplit.IsDiagonalCorner(edge))
+                return;
+
+            int main = surface.GetHeight(edge, SurfaceHalf.Main);
+            int step = surface.GetHeight(edge, SurfaceHalf.Step);
+            int newHeight = isFloor ? Math.Min(step, main) : Math.Max(step, main);
+
+            // The main half is already snapped, so rounding cannot move the step half past it.
+            if (snapHeight > 0)
+                newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
+
+            surface.SetHeight(edge, SurfaceHalf.Step, newHeight);
         }
 
         public Vector3[] GetFloorTriangleNormals()

@@ -144,6 +144,8 @@ namespace TombLib.LevelData.IO
         /**************/public static readonly ChunkId SectorCeilingOnly2 = new ChunkId(new byte[] { 8 });
         /**************/public static readonly ChunkId SectorFloorSubdivisions2 = new ChunkId(new byte[] { 9 });
         /**************/public static readonly ChunkId SectorCeilingSubdivisions2 = new ChunkId(new byte[] { 10 });
+        /**************/public static readonly ChunkId SectorFloorStepHalf = new ChunkId(new byte[] { 11 }); // The step half's own heights at the diagonal corners, lower X first.
+        /**************/public static readonly ChunkId SectorCeilingStepHalf = new ChunkId(new byte[] { 12 });
         /**************/public static readonly ChunkId TextureLevelTexture = new ChunkId(new byte[] { 16 });
         /**************/public static readonly ChunkId TextureLevelTexture2 = new ChunkId(new byte[] { 18 });
         /**************/public static readonly ChunkId TextureInvisible = new ChunkId(new byte[] { 17 });

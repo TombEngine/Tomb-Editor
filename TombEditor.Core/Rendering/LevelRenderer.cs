@@ -580,7 +580,7 @@ public sealed class LevelRenderer : IDisposable
         if (split == DiagonalSplit.None)
             return 0;
 
-        return SplitHalfArrowIndex(ceiling, split, SplitHalves.Of(split, face), sector.Type == SectorType.Wall);
+        return SplitHalfArrowIndex(ceiling, split, split.GetHalfOf(face), sector.Type == SectorType.Wall);
     }
 
     private static int ArrowIndex(Direction direction, SectorFaceType type, DiagonalSplit split)
@@ -592,7 +592,7 @@ public sealed class LevelRenderer : IDisposable
         return 1 + group * 3 + (int)type;
     }
 
-    private static int SplitHalfArrowIndex(bool ceiling, DiagonalSplit split, SplitHalf half, bool isWall)
+    private static int SplitHalfArrowIndex(bool ceiling, DiagonalSplit split, SurfaceHalf half, bool isWall)
         => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (int)half) * 2 + (isWall ? 1 : 0);
 
     private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
@@ -614,9 +614,9 @@ public sealed class LevelRenderer : IDisposable
         {
             for (var split = DiagonalSplit.XnZp; split <= DiagonalSplit.XnZn; split++)
             {
-                for (var half = SplitHalf.Flat; half <= SplitHalf.Sloped; half++)
+                for (var half = SurfaceHalf.Main; half <= SurfaceHalf.Step; half++)
                 {
-                    var corner = SplitHalves.OffCorner(split, half);
+                    var corner = split.GetOwnCorner(half);
                     uint cornerFlags = (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
 
                     foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])

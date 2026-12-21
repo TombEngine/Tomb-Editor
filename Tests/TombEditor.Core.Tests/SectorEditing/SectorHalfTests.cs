@@ -30,7 +30,7 @@ public sealed class SectorHalfTests
 
             foreach (SectorVerticalPart surface in s_surfaces)
             {
-                foreach (SectorEdge corner in new[] { SplitHalves.OffCorner(split, SplitHalf.Flat), SplitHalves.OffCorner(split, SplitHalf.Sloped) })
+                foreach (SectorEdge corner in new[] { split.GetApex(), split.GetMainCorner() })
                 {
                     SectorFace face = Pick(room, corner, surface);
                     string label = $"split {split}, {surface}, near {corner}";
@@ -65,7 +65,7 @@ public sealed class SectorHalfTests
         foreach (DiagonalSplit split in s_splits)
         {
             Sector wall = CreateRoom(split, isWall: true).Sectors[X, Z];
-            SectorEdge solid = SplitHalves.OffCorner(split, SplitHalf.Sloped);
+            SectorEdge solid = split.GetMainCorner();
 
             Assert.AreEqual(SectorPart.Half(solid, SectorVerticalPart.QA), SectorHalf.FromFace(wall, SectorFace.Wall_Diagonal_QA), $"{split}");
             Assert.AreEqual(SectorPart.Half(solid, SectorVerticalPart.QA), SectorHalf.FromFace(wall, SectorFace.Wall_Diagonal_Middle), $"{split}: the middle belongs to the floor");
@@ -73,7 +73,7 @@ public sealed class SectorHalfTests
 
             // The open half of the wall has a floor and a ceiling of its own.
             Room wallRoom = CreateRoom(split, isWall: true);
-            SectorEdge open = SplitHalves.OffCorner(split, SplitHalf.Flat);
+            SectorEdge open = split.GetApex();
             Assert.AreEqual(SectorPart.Half(open, SectorVerticalPart.QA), SectorHalf.FromFace(wallRoom.Sectors[X, Z], Pick(wallRoom, open, SectorVerticalPart.QA)), $"{split}: the open half");
 
             Sector step = CreateRoom(split, isWall: false).Sectors[X, Z];
@@ -88,20 +88,20 @@ public sealed class SectorHalfTests
         {
             foreach (SectorVerticalPart surface in s_surfaces)
             {
-                foreach (SplitHalf half in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                foreach (SurfaceHalf half in new[] { SurfaceHalf.Step, SurfaceHalf.Main })
                 {
                     foreach (bool otherDiagonalHalf in new[] { false, true })
                     {
                         Room room = CreateRoom(split, isWall: false);
                         Sector sector = room.Sectors[X, Z];
-                        SectorPart part = SectorPart.Half(SplitHalves.OffCorner(split, half), surface);
+                        SectorPart part = SectorPart.Half(split.GetOwnCorner(half), surface);
                         string label = $"split {split}, {surface}, the {half} half, other diagonal key {otherDiagonalHalf}";
 
                         Assert.AreEqual(half, SectorHalf.On(sector, part, surface), label);
 
                         bool diagonalStep = SectorHalf.RaisesDiagonalStep(sector, part, surface, otherDiagonalHalf);
                         SectorCorners moved = Raise(room, surface, diagonalStep);
-                        SplitHalf movedHalf = otherDiagonalHalf ? (SplitHalf)(1 - (int)half) : half;
+                        SurfaceHalf movedHalf = otherDiagonalHalf ? (SurfaceHalf)(1 - (int)half) : half;
 
                         Assert.AreEqual(SplitHalves.ReadCorners(split, movedHalf), moved, label);
                     }
@@ -117,15 +117,15 @@ public sealed class SectorHalfTests
         {
             foreach (SectorVerticalPart surface in s_surfaces)
             {
-                foreach (SplitHalf grabbed in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                foreach (SurfaceHalf grabbed in new[] { SurfaceHalf.Step, SurfaceHalf.Main })
                 {
                     // The drag tool grabs a triangle and passes whether it is the level half, the diagonal step.
-                    bool grabbedDiagonalStep = grabbed == SplitHalf.Flat;
+                    bool grabbedDiagonalStep = grabbed == SurfaceHalf.Step;
 
-                    foreach (SplitHalf half in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                    foreach (SurfaceHalf half in new[] { SurfaceHalf.Step, SurfaceHalf.Main })
                     {
                         Room room = CreateRoom(split, isWall: false);
-                        SectorPart part = SectorPart.Half(SplitHalves.OffCorner(split, half), surface);
+                        SectorPart part = SectorPart.Half(split.GetOwnCorner(half), surface);
                         bool diagonalStep = SectorHalf.DragRaisesDiagonalStep(room.Sectors[X, Z], part, surface, grabbedDiagonalStep);
 
                         Assert.AreEqual(SplitHalves.ReadCorners(split, half), Raise(room, surface, diagonalStep), $"split {split}, {surface}, the {half} half, grabbed on the {grabbed} triangle");
@@ -176,12 +176,12 @@ public sealed class SectorHalfTests
                 SectorFace[] faces = surface == SectorVerticalPart.QA ? floorFaces : ceilingFaces;
                 SectorFace[] otherFaces = surface == SectorVerticalPart.QA ? ceilingFaces : floorFaces;
 
-                foreach (SplitHalf half in new[] { SplitHalf.Flat, SplitHalf.Sloped })
+                foreach (SurfaceHalf half in new[] { SurfaceHalf.Step, SurfaceHalf.Main })
                 {
-                    SectorPart part = SectorPart.Half(SplitHalves.OffCorner(split, half), surface);
+                    SectorPart part = SectorPart.Half(split.GetOwnCorner(half), surface);
                     SectorFace[] textured = [.. faces.Where(face => SectorHalf.TexturesFace(sector, part, face))];
 
-                    CollectionAssert.AreEqual(new[] { faces.Single(face => SplitHalves.Of(split, face) == half) }, textured, $"split {split}, {surface}, the {half} half");
+                    CollectionAssert.AreEqual(new[] { faces.Single(face => split.GetHalfOf(face) == half) }, textured, $"split {split}, {surface}, the {half} half");
                     Assert.IsTrue(otherFaces.All(face => SectorHalf.TexturesFace(sector, part, face)), "The other surface is textured whole.");
                 }
 
@@ -208,7 +208,7 @@ public sealed class SectorHalfTests
 
         if (split != DiagonalSplit.None)
         {
-            SectorEdge flat = SplitHalves.OffCorner(split, SplitHalf.Flat);
+            SectorEdge flat = split.GetApex();
             sector.Floor.SetHeight(flat, 256);
             sector.Ceiling.SetHeight(flat, 3840);
         }

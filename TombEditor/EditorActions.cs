@@ -4016,10 +4016,19 @@ namespace TombEditor
                                 newSector.SetFaceTexture(face, oldSector.GetFaceTexture(face));
                         }
 
-                        // Transform positions
+                        // Transform positions. The floor and ceiling move whole, so a detached step half keeps its place.
+                        int heightOffset = sector.Value.Position.Y - newRoomToHandle.Position.Y;
+                        newSector.Floor.Offset(heightOffset);
+                        newSector.Ceiling.Offset(heightOffset);
+
                         foreach (SectorVerticalPart vertical in oldSector.GetVerticals().Union(newSector.GetVerticals()))
+                        {
+                            if (vertical is SectorVerticalPart.QA or SectorVerticalPart.WS)
+                                continue;
+
                             for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                                newSector.SetHeight(vertical, edge, newSector.GetHeight(vertical, edge) + (sector.Value.Position.Y - newRoomToHandle.Position.Y));
+                                newSector.SetHeight(vertical, edge, newSector.GetHeight(vertical, edge) + heightOffset);
+                        }
 
                         newRoomToHandle.SetSector(sector.Key - newRoomToHandle.SectorPos, newSector);
                     }

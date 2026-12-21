@@ -8,6 +8,7 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor
@@ -57,6 +58,8 @@ namespace TombEditor
                             writer.Write(b.Ceiling.SplitDirectionIsXEqualsZ);
                             writer.Write((byte)b.Ceiling.DiagonalSplit);
                             writer.Write((short)b.Flags);
+                            WriteStepHalf(writer, b.Floor);
+                            WriteStepHalf(writer, b.Ceiling);
 
                             Dictionary<SectorFace, TextureArea> textures = b.GetFaceTextures();
                             writer.Write(textures.Count);
@@ -127,6 +130,8 @@ namespace TombEditor
                             b.Ceiling.SplitDirectionIsXEqualsZ = reader.ReadBoolean();
                             b.Ceiling.DiagonalSplit = (DiagonalSplit)reader.ReadByte();
                             b.Flags = (SectorFlags)reader.ReadInt16();
+                            ReadStepHalf(reader, ref b.Floor);
+                            ReadStepHalf(reader, ref b.Ceiling);
 
                             int texturesCount = reader.ReadInt32();
 
@@ -171,6 +176,28 @@ namespace TombEditor
             }
 
             return sectors;
+        }
+
+        // The step half's own heights at the two diagonal corners, the corner with the lower X first, after a flag that says whether it has them.
+        private static void WriteStepHalf(BinaryWriter writer, SectorSurface surface)
+        {
+            writer.Write(surface.StepHalfDetached);
+
+            if (!surface.StepHalfDetached)
+                return;
+
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+            writer.Write(atLowXEnd);
+            writer.Write(atHighXEnd);
+        }
+
+        private static void ReadStepHalf(BinaryReader reader, ref SectorSurface surface)
+        {
+            if (!reader.ReadBoolean())
+                return;
+
+            int atLowXEnd = reader.ReadInt32();
+            surface.SetStepDiagonal(atLowXEnd, reader.ReadInt32());
         }
     }
 }

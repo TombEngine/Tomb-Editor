@@ -114,7 +114,7 @@ internal static class SelectionMask
         if (geometryArrow == ArrowType.EntireFace)
             value |= MovesWhole;
 
-        if (sector.Type == SectorType.Wall && SectorHalf.On(sector, part, part.Surface) == SplitHalf.Sloped)
+        if (sector.Type == SectorType.Wall && SectorHalf.On(sector, part, part.Surface) == SurfaceHalf.Main)
             value |= DiagonalFaces;
 
         return value;

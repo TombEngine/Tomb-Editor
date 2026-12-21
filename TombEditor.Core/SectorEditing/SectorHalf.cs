@@ -24,7 +24,7 @@ public static class SectorHalf
             SectorVerticalPart surface = face.IsFloor() ? SectorVerticalPart.QA : SectorVerticalPart.WS;
             DiagonalSplit split = SplitOf(sector, surface);
 
-            return split == DiagonalSplit.None ? SectorPart.Whole : SectorPart.Half(SplitHalves.OffCorner(split, SplitHalves.Of(split, face)), surface);
+            return split == DiagonalSplit.None ? SectorPart.Whole : SectorPart.Half(split.GetOwnCorner(split.GetHalfOf(face)), surface);
         }
 
         if (face.IsDiagonal() && sector.Type == SectorType.Wall)
@@ -34,7 +34,7 @@ public static class SectorHalf
             DiagonalSplit split = SplitOf(sector, surface);
 
             if (split != DiagonalSplit.None)
-                return SectorPart.Half(SplitHalves.OffCorner(split, SplitHalf.Sloped), surface);
+                return SectorPart.Half(split.GetMainCorner(), surface);
         }
 
         return SectorPart.Whole;
@@ -50,12 +50,12 @@ public static class SectorHalf
     /// The half, or <see langword="null"/> when the edit takes the whole surface: for the whole sector, a half of the other surface, an extra split (which has no halves), and a half that
     /// the sector cannot hold any more (<see cref="SectorPart.IsValidOn"/>).
     /// </returns>
-    public static SplitHalf? On(Sector sector, SectorPart part, SectorVerticalPart surface)
+    public static SurfaceHalf? On(Sector sector, SectorPart part, SectorVerticalPart surface)
     {
         if (!part.IsHalf || part.Surface != surface || !part.IsValidOn(sector))
             return null;
 
-        return part.Corner == SplitHalves.OffCorner(SplitOf(sector, surface), SplitHalf.Sloped) ? SplitHalf.Sloped : SplitHalf.Flat;
+        return part.Corner == SplitOf(sector, surface).GetMainCorner() ? SurfaceHalf.Main : SurfaceHalf.Step;
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public static class SectorHalf
         if (On(sector, part, surface) is not { } half)
             return otherDiagonalHalf;
 
-        return (half == SplitHalf.Flat) != otherDiagonalHalf;
+        return (half == SurfaceHalf.Step) != otherDiagonalHalf;
     }
 
     /// <summary>
@@ -85,7 +85,7 @@ public static class SectorHalf
     /// <param name="grabbedDiagonalStep">Whether the drag grabbed the level half of a diagonal step (or a wall on its side), which moves the level half of a sector held whole.</param>
     /// <returns>Whether the drag moves the level half of the diagonal step.</returns>
     public static bool DragRaisesDiagonalStep(Sector sector, SectorPart part, SectorVerticalPart surface, bool grabbedDiagonalStep)
-        => On(sector, part, surface) is { } half ? half == SplitHalf.Flat : grabbedDiagonalStep;
+        => On(sector, part, surface) is { } half ? half == SurfaceHalf.Step : grabbedDiagonalStep;
 
     /// <summary>
     /// Gets whether texturing a floor or a ceiling of a sector applies to one of its two triangles: a half takes only its own triangle, anything else both.
@@ -101,7 +101,7 @@ public static class SectorHalf
         if (On(sector, part, surface) is not { } half)
             return true;
 
-        return SplitHalves.Of(SplitOf(sector, surface), face) == half;
+        return SplitOf(sector, surface).GetHalfOf(face) == half;
     }
 
     private static DiagonalSplit SplitOf(Sector sector, SectorVerticalPart surface)

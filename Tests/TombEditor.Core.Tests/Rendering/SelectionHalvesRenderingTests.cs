@@ -5,6 +5,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -68,8 +69,8 @@ public sealed class SelectionHalvesRenderingTests
             return fromBelow ? MirrorRows(pixels) : pixels;
         }
 
-        SectorRegion floorHalves = SelectHalves(room, SectorVerticalPart.QA, SplitHalf.Sloped);
-        SectorRegion ceilingHalves = SelectHalves(room, SectorVerticalPart.WS, SplitHalf.Flat);
+        SectorRegion floorHalves = SelectHalves(room, SectorVerticalPart.QA, SurfaceHalf.Main);
+        SectorRegion ceilingHalves = SelectHalves(room, SectorVerticalPart.WS, SurfaceHalf.Step);
         var checks = new List<Action>();
         var pictures = new List<byte[]>();
 
@@ -108,7 +109,7 @@ public sealed class SelectionHalvesRenderingTests
             Sector step = room.Sectors[SplitColumn(split), StepRow];
             step.Floor.DiagonalSplit = split;
             step.Ceiling.DiagonalSplit = split;
-            SectorEdge flatCorner = SplitHalves.OffCorner(split, SplitHalf.Flat);
+            SectorEdge flatCorner = split.GetApex();
             step.Floor.SetHeight(flatCorner, step.Floor.GetHeight(flatCorner) + 256);
             step.Ceiling.SetHeight(flatCorner, step.Ceiling.GetHeight(flatCorner) - 256);
         }
@@ -135,17 +136,17 @@ public sealed class SelectionHalvesRenderingTests
     }
 
     // One half of every step on a surface: the given half on the splits XnZp and XpZn, the other half on XpZp and XnZn; the open half of the diagonal wall; and a whole sector.
-    private static SectorRegion SelectHalves(Room room, SectorVerticalPart surface, SplitHalf half)
+    private static SectorRegion SelectHalves(Room room, SectorVerticalPart surface, SurfaceHalf half)
     {
         SectorRegion region = new SectorRegion(new RectangleInt2(s_whole, s_whole));
 
         foreach (DiagonalSplit split in Splits())
         {
-            SplitHalf picked = split is DiagonalSplit.XnZp or DiagonalSplit.XpZn ? half : (SplitHalf)(1 - (int)half);
-            region = region.WithPart(new VectorInt2(SplitColumn(split), StepRow), SectorPart.Half(SplitHalves.OffCorner(split, picked), surface));
+            SurfaceHalf picked = split is DiagonalSplit.XnZp or DiagonalSplit.XpZn ? half : (SurfaceHalf)(1 - (int)half);
+            region = region.WithPart(new VectorInt2(SplitColumn(split), StepRow), SectorPart.Half(split.GetOwnCorner(picked), surface));
         }
 
-        region = region.WithPart(s_wall, SectorPart.Half(SplitHalves.OffCorner(DiagonalSplit.XpZn, SplitHalf.Flat), surface));
+        region = region.WithPart(s_wall, SectorPart.Half(DiagonalSplit.XpZn.GetApex(), surface));
         Assert.IsTrue(region.Cells.Where(cell => cell.Part.IsHalf).All(cell => cell.Part.IsValidOn(room.Sectors[cell.Position.X, cell.Position.Y])));
         return region;
     }
