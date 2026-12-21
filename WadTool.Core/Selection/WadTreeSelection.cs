@@ -41,6 +41,13 @@ public sealed class WadTreeSelection
     public static WadTreeSelection Of(WadSession session)
         => session.Services.GetRequiredService<WadTreeSelection>();
 
+    /// <summary>Gets the ids that are selected in the tree of a role, as a command that runs without ids reads them.</summary>
+    /// <param name="workspace">The open wads.</param>
+    /// <param name="area">The role of the tree.</param>
+    /// <returns>The ids, in the order of the tree; none when nothing is selected or no wad is open in the role.</returns>
+    public static IReadOnlyList<IWadObjectId> ObjectsOf(IWadWorkspace workspace, WadArea area)
+        => workspace.Get(area) is { } session ? Of(session).Objects : [];
+
     /// <summary>Sets the selected objects and sends <see cref="TreeSelectionChangedMessage"/> when they differ from the ones before, in content or in order.</summary>
     /// <param name="ids">The ids, in the order of the tree.</param>
     /// <remarks>The tree reports at every refresh of its content, and most of those reports leave the selection as it was, so an equal report sends nothing.</remarks>
