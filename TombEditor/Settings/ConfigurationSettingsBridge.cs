@@ -16,11 +16,12 @@ namespace TombEditor.Settings;
 /// <summary>
 /// Gives the parts of the editor that read <see cref="Configuration"/> their values from the settings (<see cref="ISettings"/>): it fills one
 /// <see cref="Configuration"/> object when the program starts, applies a change of the settings to it, raises the change of the configuration of the editor
-/// after that, saves the object back into the settings files when the editor asks to save it, and reads the files again when they change on disk.
+/// after that, saves the object back into the settings files when the program asks it to (a switch of the theme, the exit), and reads the files again when they
+/// change on disk.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The object is the one that <see cref="Editor.Configuration"/> holds for the whole run: a change is applied to its properties, never by a new object. The old XML
+/// The object is the one that <see cref="Editor.Configuration"/> holds for the whole run, which the editor never replaces: a change is applied to its properties. The old XML
 /// configuration is neither read nor written here; the settings import it once (<see cref="LegacyConfigurationImporter"/>).
 /// </para>
 /// <para>
@@ -44,8 +45,6 @@ internal sealed class ConfigurationSettingsBridge : IDisposable
     /// <param name="host">The settings of the editor.</param>
     public ConfigurationSettingsBridge(TombEditorSettingsHost host)
     {
-        ArgumentNullException.ThrowIfNull(host);
-
         _settings = host.Settings;
 
         var forwarder = new ConfigurationForwarder(typeof(Configuration));
@@ -54,7 +53,7 @@ internal sealed class ConfigurationSettingsBridge : IDisposable
             s_logger.Warn("The configuration has no property \"" + property + "\" that a setting needs; the setting is not forwarded.");
 
         Configuration = new Configuration();
-        _sync = new ConfigurationSync(_settings, Configuration, forwarder, PostToApplication);
+        _sync = new ConfigurationSync(_settings, Configuration, forwarder, DeferToApplication);
         Configuration.EnsureDefaults();
         _sync.Applied += OnApplied;
 
@@ -81,18 +80,24 @@ internal sealed class ConfigurationSettingsBridge : IDisposable
             dispatcher.BeginInvoke(action, DispatcherPriority.Background);
     }
 
+    // The sync applies the notices of one change of the settings together, so its call waits until the settings have raised all of them, even on the thread of the
+    // application. Before the application exists nothing raises a notice that the editor could hear.
+    private static void DeferToApplication(Action action)
+    {
+        Dispatcher? dispatcher = Application.Current?.Dispatcher;
+
+        if (dispatcher is null)
+            action();
+        else
+            dispatcher.BeginInvoke(action, DispatcherPriority.Background);
+    }
+
     /// <summary>
-    /// Raises the change of the configuration on the editor when the settings change, and saves the configuration when the editor raises a change that asks for a save.
+    /// Raises the change of the configuration on the editor when the settings change.
     /// </summary>
     /// <param name="editor">The editor.</param>
     public void Attach(IEditorChanges editor)
-    {
-        ArgumentNullException.ThrowIfNull(editor);
-
-        Detach();
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
-    }
+        => _editor = editor;
 
     /// <summary>
     /// Saves the configuration into the settings files: the values that the user changed are written, the values that are back at their default are removed.
@@ -128,18 +133,10 @@ internal sealed class ConfigurationSettingsBridge : IDisposable
             return;
 
         _disposed = true;
-        Detach();
+        _editor = null;
         _watcher.Dispose();
         _sync.Applied -= OnApplied;
         _sync.Dispose();
-    }
-
-    private void Detach()
-    {
-        if (_editor is not null)
-            _editor.EditorEventRaised -= OnEditorEventRaised;
-
-        _editor = null;
     }
 
     private void OnApplied(IReadOnlyList<SettingDescriptor> changed)
@@ -148,12 +145,6 @@ internal sealed class ConfigurationSettingsBridge : IDisposable
 
         bool toolbar = changed.Contains(UiStateSettings.ToolbarButtons);
         _editor?.ConfigurationChange(updateKeyboardShortcuts: true, updateLayout: true, updateToolbarLayout: toolbar);
-    }
-
-    private void OnEditorEventRaised(IEditorEvent editorEvent)
-    {
-        if (editorEvent is Editor.ConfigurationChangedEvent { Save: true })
-            Save();
     }
 
     private void SaveRecentFiles()

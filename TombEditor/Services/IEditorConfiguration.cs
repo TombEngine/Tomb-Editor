@@ -8,6 +8,6 @@ namespace TombEditor.Services;
 /// </summary>
 public interface IEditorConfiguration
 {
-    /// <summary>Gets or sets the configuration; a new one raises the change of the configuration.</summary>
-    Configuration Configuration { get; set; }
+    /// <summary>Gets the configuration. It stays the same object for the whole run: a change is applied to its properties.</summary>
+    Configuration Configuration { get; }
 }

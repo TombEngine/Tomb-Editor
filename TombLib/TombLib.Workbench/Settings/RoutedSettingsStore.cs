@@ -20,8 +20,8 @@ namespace TombLib.Workbench.Settings;
 /// </para>
 /// <para>
 /// A value is read only from the file of its id; an id that a hand edit put into another file is ignored there and written back untouched. A write of several values
-/// writes each file once. It is not atomic across files: when a file refuses the write after another file took its part, the result says why and the part that
-/// was written stays.
+/// writes each file once. When one file fails after another file took its part, the values of that part are written back as they were, so a batch is written whole
+/// or not at all as far as the files allow: the result says when a file could not be put back.
 /// </para>
 /// </remarks>
 public sealed class RoutedSettingsStore : ISettingsStore
@@ -116,15 +116,58 @@ public sealed class RoutedSettingsStore : ISettingsStore
                 return new SettingsWriteResult(SettingsWriteOutcome.Rejected, rejected);
         }
 
+        List<(ISettingsStore Store, List<KeyValuePair<string, JsonElement?>> Previous)> written = [];
+
         foreach (IGrouping<ISettingsStore, KeyValuePair<string, JsonElement?>> part in parts)
         {
-            SettingsWriteResult result = await part.Key.SetValuesAsync([.. part], cancellationToken).ConfigureAwait(false);
+            List<KeyValuePair<string, JsonElement?>> previous = [.. part.Select(pair => Previous(part.Key, pair.Key))];
+            SettingsWriteResult result;
+
+            try
+            {
+                result = await part.Key.SetValuesAsync([.. part], cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                await RestoreAsync(written).ConfigureAwait(false);
+                throw;
+            }
 
             if (!result.Succeeded)
-                return result;
+            {
+                IReadOnlyList<string> notRestored = await RestoreAsync(written).ConfigureAwait(false);
+
+                if (notRestored.Count == 0)
+                    return result;
+
+                return result with { Reason = result.Reason + " The values written to " + string.Join(", ", notRestored) + " could not be put back." };
+            }
+
+            written.Add((part.Key, previous));
         }
 
         return new SettingsWriteResult(SettingsWriteOutcome.Saved);
+    }
+
+    // The value that a file holds before a write, or a removal when it holds none.
+    private static KeyValuePair<string, JsonElement?> Previous(ISettingsStore store, string id)
+        => new(id, store.Values.TryGetValue(id, out JsonElement value) ? value.Clone() : null);
+
+    // Puts back the parts of a batch that were written before another part failed, and gives the files that could not be put back. The put-back is not cancelled: it
+    // undoes a write that already happened.
+    private static async Task<IReadOnlyList<string>> RestoreAsync(List<(ISettingsStore Store, List<KeyValuePair<string, JsonElement?>> Previous)> written)
+    {
+        List<string> notRestored = [];
+
+        foreach ((ISettingsStore store, List<KeyValuePair<string, JsonElement?>> previous) in written)
+        {
+            SettingsWriteResult restored = await store.SetValuesAsync(previous, CancellationToken.None).ConfigureAwait(false);
+
+            if (!restored.Succeeded)
+                notRestored.Add(store.FilePath);
+        }
+
+        return notRestored;
     }
 
     private void OnStoreChanged(object? sender, EventArgs e)

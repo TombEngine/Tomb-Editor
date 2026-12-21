@@ -9,7 +9,9 @@ readers working unchanged. The readers themselves and the Options dialog move in
 TombLib.Workbench (shared):
 - `Settings/RoutedSettingsStore.cs`: an `ISettingsStore` over several stores; an id goes to the first route that takes
   it (`SettingsStoreRoute.ForPrefix`), else to the main store. Reads ask the owning store only; a batch that touches a
-  refused file writes nothing. Lets one `SettingsService` keep the user settings and the UI state in two files.
+  refused file writes nothing, and when a file fails its write (or the write is cancelled) after another file took its
+  part, that part is written back as it was, so `ISettingsStore.SetValuesAsync` stays all-or-nothing; the result names a
+  file that could not be put back. Lets one `SettingsService` keep the user settings and the UI state in two files.
 
 TombEditor.Core/Settings (no WPF, namespace `TombEditor.Settings`):
 - Descriptors (title, description, default, range or validation, editor hint), localized through
@@ -41,28 +43,39 @@ TombEditor.Core/Settings (no WPF, namespace `TombEditor.Settings`):
   `SaveAsync`/`SaveValuesAsync` (writes what differs from the file, removes values back at their default, skips values
   that fail validation).
 - `ConfigurationSync`: keeps one configuration object and the settings in step. Notices of one batch are applied once
-  through the post action; a notice whose value equals what the object and the settings last agreed on is ignored, so
-  the echo of the program's own save never undoes a later change.
+  through the post action, which is required and must run the call after the notices that are being raised now (the
+  settings raise one notice per id with no end-of-batch marker); a notice whose value equals what the object and the
+  settings last agreed on is ignored, so the echo of the program's own save never undoes a later change.
 
 TombEditor (thin WPF side):
 - `Settings/ConfigurationSettingsBridge.cs`: makes the `Configuration` that the editor holds for the whole run, fills
-  it through `ConfigurationSync`, raises `ConfigurationChange(updateKeyboardShortcuts, updateLayout, toolbar?)` after
-  a change was applied, saves on `ConfigurationChangedEvent { Save: true }` and when asked, copies the recent files of
-  the application settings into `state.recentLevelFiles` on save, and watches both JSON files with the existing
-  `FileSystemWatcherManager`, whose reload calls `ISettings.ReloadAsync`.
-- `Settings/LegacyThemeChoice.cs`: the theme of an old file by the rules of `Configuration.MigrateLegacyColorTheme`
-  and `MigrateLegacyBrightness` (both kept, with their tests).
+  it through `ConfigurationSync`, raises `ConfigurationChange(updateKeyboardShortcuts, updateLayout, toolbar?)` once
+  per applied batch, saves when the program asks (theme switch, exit), copies the recent files of the application
+  settings into `state.recentLevelFiles` on save, and watches both JSON files with the existing
+  `FileSystemWatcherManager`, whose reload calls `ISettings.ReloadAsync`. The settings service gets
+  `PostToApplication` (inline on the UI thread); the sync gets `DeferToApplication`, which always queues on the
+  dispatcher at Background priority, so a reload that changes 27 colours raises one `ConfigurationChangedEvent`, as the
+  old watcher did. The bridge does not subscribe to `EditorEventRaised`.
+- `Settings/LegacyThemeChoice.cs`: the theme of an old file from `UI_ColorTheme` and the shipped
+  `UI_FormColor_Brightness`, by the rule of `Configuration.MigrateLegacyBrightness`. `UI_WpfTheme` is not read: it was
+  an intermediate key of the unshipped WPF builds, which get no migration. `Configuration.UI_WpfTheme`,
+  `MigrateLegacyColorTheme` and `MigrateLegacyBrightness` predate this item and are now reached only by tests
+  (`ColorThemeMigrationTests`, `ConfigurationSettingsTests`); they go when part 2 deletes `Configuration`.
 - `Program.cs`: starts the host (the folder comes from `Configuration.GetDefaultPath()`, which still migrates an old
   install), builds the bridge, takes `configuration` from it, runs the key migration on the XML path, the theme picker
   saves through the bridge, the settings are saved after the main window closes. The start-time `SaveTry` is gone.
 - `Editor.cs`: the XML watcher (`ConfigurationWatchedObj`, `_configurationWatcher`, `_configurationIsLoadedFromFile`)
   and the `SaveTry` in `Editor_EditorEventRaised` are removed. `MainWindow.OnClosed` no longer saves the XML.
+  `Editor.Configuration` is get-only (the constructor sets it), and `IEditorConfiguration` has no setter: the one
+  configuration object of the run is a rule the compiler enforces, so the bridge can never fill or save an object that
+  the editor no longer reads. With the setter gone nothing raised `ConfigurationChangedEvent.Save` or passed
+  `ConfigurationChange(save: true)`, so the flag and the parameter are removed too (Editor only loses members).
 - Nothing in Tomb Editor writes the XML configuration any more.
 
 Left out on purpose (dropped, not imported): `UI_Hotkeys` (the key bindings import it on their own,
 `HotkeyMigrationStartup`), `ColorDialog_Position` and `GeometryIO_LastUsedAnimationPresetName` (no reader),
-`NamedLayout.LegacyState` (WinForms docking state), `UI_WpfTheme` and `UI_FormColor_Brightness` (folded into the theme
-id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_MinLevel` is the NLog level name
+`NamedLayout.LegacyState` (WinForms docking state), `UI_WpfTheme` (unshipped key, ignored) and
+`UI_FormColor_Brightness` (folded into the theme id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_MinLevel` is the NLog level name
 `log.minimumLevel`, and so on (`LegacyConfigurationMap`).
 
 ## Behaviour to know
@@ -76,18 +89,20 @@ id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_
   skips only the malformed value, reports it in the log of the start, and keeps the rest.
 - `ISettings.Get` deserializes the stored JSON on every call. Part 2 must not call it in hot paths (Panel3D per frame,
   map rendering): read once and keep the value through `Subscribe`.
-- Saves happen where the XML was saved before (theme switch, a `Configuration` setter change, the end of the run);
-  the Options dialog still writes into `Configuration` and is saved at exit, as before.
+- Saves happen where the XML was saved before: the theme switch and the end of the run (the `Configuration` setter,
+  the third old save point, had no caller and is gone); the Options dialog still writes into `Configuration` and is
+  saved at exit, as before.
 
 ## Tests (Linux)
 
-- `Tests/TombLib.Workbench.Tests/Settings/RoutedSettingsStoreTests.cs`: routing, wrong-file ids, refused batch, reload.
+- `Tests/TombLib.Workbench.Tests/Settings/RoutedSettingsStoreTests.cs`: routing, wrong-file ids, refused batch, a
+  file that fails its write puts the other file back (changed value restored, new value removed), reload.
 - `Tests/TombEditor.Core.Tests/Settings/`:
   - `Infrastructure/LegacyConfigurationShape.cs`: a copy of `TombEditor/Configuration.cs` (all properties with types
     and defaults, minus `UI_Hotkeys`) deriving from the real `ConfigurationBase`, so XmlSerializer reads the fixtures as
     the editor does; `LegacyConfigurationShapeTests` compares the two source files property by property.
   - Fixtures `Settings/Fixtures/`: `AllChanged.xml` (every property non-default, written by XmlSerializer, plus a
-    `UI_Hotkeys` block), `Defaults.xml`, `Malformed.xml`, `Older.xml` (UI_WpfTheme and brightness, missing newer keys,
+    `UI_Hotkeys` block), `Defaults.xml`, `Malformed.xml`, `Older.xml` (the old brightness, missing newer keys,
     a WinForms `State` layout), `NotXml.xml`. Written without a BOM (ASCII only); a test adds the BOM at run time.
   - `LegacyConfigurationReaderTests`: the oracle (reader == forwarder.Capture(XmlSerializer.Deserialize(file))) for
     every setting, every element accounted for, defaults, older file, malformed values, not XML, BOM, duplicates.
@@ -97,11 +112,12 @@ id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_
   - `TombEditorSettingsCatalogTests`: unique ids, State page, defaults valid, title and description keys, defaults equal
     the configuration defaults, forwarder covers every setting but the recent files, colour text round trip.
   - `ConfigurationForwarderTests`: save writes/removes, refused values skipped, the shared default scheme is never
-    written, sync applies a file change once, own-save echo does not undo a later change, writes by other code reach the
-    configuration, DI registration and the program-started host.
+    written, sync applies a file change once, own-save echo does not undo a later change, a write of three settings by
+    other code reaches the configuration in one posted call and one `Applied`, DI registration and the program-started
+    host.
 - `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests.cs` (needs the WPF project; runs on Windows, and on Linux
   where TombEditor.Tests runs): the forwarder finds every property of the real `Configuration`, its defaults equal the
-  descriptors, and `LegacyThemeChoice` gives what `MigrateLegacyColorTheme` + `MigrateLegacyBrightness` gave.
+  descriptors, and `LegacyThemeChoice` gives what `MigrateLegacyBrightness` gave.
 - `KeySwitchTests.TheProgramMigratesTheKeysAfterTheSettingsAndBeforeAnythingSaves_AndOnlyWhenItIsNoBatchRun` checks the
   new start order (renamed from the XML-rewrite test).
 
@@ -124,7 +140,8 @@ id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_
 - Options dialog unchanged: open, change options on each page, OK; the editor applies them at once as before; close
   the editor; `TombEditorSettings.json` holds the changes; restart shows them.
 - Watcher reload: with the editor open, edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json`
-  and save; the editor applies it within a second or two (colours redraw); with two instances open, closing one makes
+  and save; the editor applies it within a second or two (colours redraw); change several colours in one save and check
+  (debugger or log) that one `ConfigurationChangedEvent` is raised; with two instances open, closing one makes
   the other pick up its changed values.
 - Theme switch from the theme picker saves `theme.colorTheme`; restart keeps it.
 - Recent files: open two levels, close the editor; `state.recentLevelFiles` in `TombEditorState.json` lists them.
@@ -155,3 +172,21 @@ id). Renamed for the new ids: `Rendering3D_ShowFPS` is `viewport.showFps`, `Log_
 ## Library candidates (IDEKit)
 
 None needed. `RoutedSettingsStore` went into TombLib.Workbench, where the settings framework lives.
+
+## Review fixes
+
+- Batching of the sync: confirmed (the inline post applied each id alone). Fixed with `DeferToApplication` and a
+  required, documented `post`; the Core test now writes three settings in one batch and expects one call and one
+  `Applied`.
+- Replaceable configuration: confirmed (setter unused after construction, bridge saved its own object). Fixed by
+  removing the setter, the save flag and the bridge's `EditorEventRaised` subscription.
+- `UI_WpfTheme`: confirmed not on master; dropped from the import (resolver, fixture, data rows).
+- Guards on non-nullable parameters removed (`ConfigurationSync`, the bridge).
+- `RoutedSettingsStore` now rolls back; the unused `TombEditorSettingsHost.Store` is removed; stray blank line removed.
+- The characterization runner printed `save=` for each `ConfigurationChangedEvent`; it no longer does. The 27 command
+  goldens that held `ConfigurationChangedEvent keys=False layout=False save=False` lost the ` save=False` suffix by a
+  mechanical replace, because `TE_UPDATE_GOLDENS=1` needs WPF and cannot run on Linux. On Windows, a run of
+  `CommandEffectsTests` with `TE_UPDATE_GOLDENS=1` must leave the goldens unchanged.
+- Run on Linux after the fixes: TombEditor.Core.Tests (128 passed, 49 skipped, 0 failed), TombLib.Workbench.Tests
+  Settings (44 passed), TombEditor.Tests (no failure outside the baseline), TombLib.Tests RepositoryHygiene and
+  Architecture (17 passed). Windows only: `ConfigurationSettingsTests` and the characterization tests.

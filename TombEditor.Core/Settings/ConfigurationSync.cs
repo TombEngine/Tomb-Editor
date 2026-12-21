@@ -14,7 +14,8 @@ namespace TombEditor.Settings;
 /// <remarks>
 /// <para>
 /// The object stays the same instance: a change is applied to its properties, so whatever holds it sees the change. The notices of one batch are applied together:
-/// the first notice asks <c>post</c> for one later call that applies all of them and raises <see cref="Applied"/> once.
+/// the first notice asks <c>post</c> for one later call that applies all of them and raises <see cref="Applied"/> once. The settings raise one notice per setting
+/// with nothing that marks the end of a batch, so the batching rests on <c>post</c> running the call only after the notices that are being raised now.
 /// </para>
 /// <para>
 /// A notice is applied only when the value differs from the one that the object and the settings last agreed on. The notices that the program's own save causes
@@ -41,17 +42,16 @@ public sealed class ConfigurationSync : IDisposable
     /// <param name="settings">The settings.</param>
     /// <param name="configuration">The configuration object.</param>
     /// <param name="forwarder">The forwarder for the type of the object.</param>
-    /// <param name="post">Runs an action later on the thread of the user interface, or <see langword="null"/> to run it at once.</param>
-    public ConfigurationSync(ISettings settings, object configuration, ConfigurationForwarder forwarder, Action<Action>? post = null)
+    /// <param name="post">
+    /// Runs an action on the thread of the user interface after the notices that are being raised now, even when it is called on that thread; an action that runs at
+    /// once applies each notice by itself.
+    /// </param>
+    public ConfigurationSync(ISettings settings, object configuration, ConfigurationForwarder forwarder, Action<Action> post)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(configuration);
-        ArgumentNullException.ThrowIfNull(forwarder);
-
         _settings = settings;
         Configuration = configuration;
         _forwarder = forwarder;
-        _post = post ?? (static action => action());
+        _post = post;
         _descriptors = forwarder.Descriptors.ToDictionary(static descriptor => descriptor.Id, StringComparer.Ordinal);
 
         forwarder.Apply(settings, configuration);

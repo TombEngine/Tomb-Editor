@@ -27,11 +27,10 @@ public sealed class TombEditorSettingsHost : IDisposable
 {
     private readonly SettingsService _service;
 
-    private TombEditorSettingsHost(TombEditorSettingsFiles files, SettingsRegistry registry, RoutedSettingsStore store, SettingsService service, LegacyImportResult import)
+    private TombEditorSettingsHost(TombEditorSettingsFiles files, SettingsRegistry registry, SettingsService service, LegacyImportResult import)
     {
         Files = files;
         Registry = registry;
-        Store = store;
         _service = service;
         Import = import;
     }
@@ -45,11 +44,6 @@ public sealed class TombEditorSettingsHost : IDisposable
     /// Gets the declarations of every setting of the editor.
     /// </summary>
     public ISettingsRegistry Registry { get; }
-
-    /// <summary>
-    /// Gets the store of the two files.
-    /// </summary>
-    public RoutedSettingsStore Store { get; }
 
     /// <summary>
     /// Gets the typed access to the settings.
@@ -120,7 +114,7 @@ public sealed class TombEditorSettingsHost : IDisposable
         if (import.Imported > 0)
             logger.LogInformation("Imported {Count} settings from the configuration of an earlier version, {File}.", import.Imported, files.LegacyConfigurationFile);
 
-        return new TombEditorSettingsHost(files, registry, store, service, import);
+        return new TombEditorSettingsHost(files, registry, service, import);
     }
 
     /// <summary>

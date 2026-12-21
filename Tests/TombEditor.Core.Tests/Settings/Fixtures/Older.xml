@@ -8,7 +8,6 @@
 	<Rendering3D_ShowFPS>true</Rendering3D_ShowFPS>
 	<Rendering3D_FieldOfView>70</Rendering3D_FieldOfView>
 	<UI_FormColor_Brightness>60</UI_FormColor_Brightness>
-	<UI_WpfTheme>Dark</UI_WpfTheme>
 	<UI_ColorScheme>
 		<ColorSelection>
 			<X>0</X>

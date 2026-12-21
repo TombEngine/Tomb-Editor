@@ -131,7 +131,6 @@ public sealed partial class ConfigurationForwarder
 
         foreach ((SettingDescriptor descriptor, object? value) in values)
         {
-
             if (descriptor.ValidateValue(value) is { } reason)
             {
                 skipped.Add(descriptor.Id + ": " + reason);

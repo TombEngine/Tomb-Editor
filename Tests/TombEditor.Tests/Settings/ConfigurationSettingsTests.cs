@@ -33,14 +33,11 @@ public class ConfigurationSettingsTests
     }
 
     [DataTestMethod]
-    [DataRow("<UI_WpfTheme>Black</UI_WpfTheme>")]
-    [DataRow("<UI_WpfTheme>WinRoomEdit</UI_WpfTheme>")]
-    [DataRow("<UI_WpfTheme>Neon</UI_WpfTheme>")]
     [DataRow("<UI_FormColor_Brightness>60</UI_FormColor_Brightness>")]
     [DataRow("<UI_FormColor_Brightness>90</UI_FormColor_Brightness>")]
     [DataRow("<UI_ColorTheme>darkui.dark</UI_ColorTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>")]
-    [DataRow("<UI_ColorTheme>vscode.monokai</UI_ColorTheme><UI_WpfTheme>Light</UI_WpfTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>")]
-    [DataRow("<UI_WpfTheme>Light</UI_WpfTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>")]
+    [DataRow("<UI_ColorTheme>vscode.monokai</UI_ColorTheme><UI_FormColor_Brightness>50</UI_FormColor_Brightness>")]
+    [DataRow("<UI_ColorTheme>darkui.light</UI_ColorTheme>")]
     [DataRow("")]
     public void TheImportedTheme_IsTheThemeThatTheConfigurationMigrated(string elements)
     {
@@ -50,7 +47,6 @@ public class ConfigurationSettingsTests
         using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml)))
             configuration = new Configuration().Load<Configuration>(stream);
 
-        configuration.MigrateLegacyColorTheme();
         configuration.MigrateLegacyBrightness();
 
         LegacyConfigurationContent content = LegacyConfigurationReader.Read(XDocument.Parse(xml), LegacyThemeChoice.Resolve) ?? throw new AssertFailedException("The file is read.");

@@ -86,7 +86,8 @@ public sealed class ConfigurationForwarderTests
         folder.PlaceOldConfiguration("Older.xml");
         using TombEditorSettingsHost host = await folder.StartAsync();
         var configuration = new LegacyConfigurationShape();
-        using var sync = new ConfigurationSync(host.Settings, configuration, s_forwarder);
+        var posted = new List<Action>();
+        using var sync = new ConfigurationSync(host.Settings, configuration, s_forwarder, posted.Add);
         List<IReadOnlyList<SettingDescriptor>> applied = [];
         sync.Applied += applied.Add;
 
@@ -97,6 +98,7 @@ public sealed class ConfigurationForwarderTests
         Assert.IsTrue(text.Contains("75", StringComparison.Ordinal), "The fixture holds the undo depth: " + text);
         File.WriteAllText(folder.Files.SettingsFile, text);
         await host.Settings.ReloadAsync();
+        RunPosted(posted);
 
         Assert.AreEqual(75, configuration.Editor_UndoDepth);
         Assert.AreEqual(1, applied.Count);
@@ -118,26 +120,35 @@ public sealed class ConfigurationForwarderTests
         // The user changes the value again before the notices of the save reach the thread of the user interface.
         configuration.Editor_UndoDepth = 40;
 
-        foreach (Action action in posted.ToArray())
-            action();
-
-        Assert.AreEqual(1, posted.Count, "The notices wait for one call.");
+        Assert.AreEqual(1, RunPosted(posted), "The notices wait for one call.");
         Assert.AreEqual(40, configuration.Editor_UndoDepth);
         Assert.AreEqual(30, host.Settings.Get(GeneralSettings.UndoDepth));
     }
 
     [TestMethod]
-    public async Task AWriteByAnotherPartOfTheProgram_ReachesTheConfiguration()
+    public async Task AWriteOfSeveralSettings_ReachesTheConfiguration_AsOneChange()
     {
         using var folder = new SettingsFolder();
         using TombEditorSettingsHost host = await folder.StartAsync();
         var configuration = new LegacyConfigurationShape();
-        using var sync = new ConfigurationSync(host.Settings, configuration, s_forwarder);
+        var posted = new List<Action>();
+        using var sync = new ConfigurationSync(host.Settings, configuration, s_forwarder, posted.Add);
+        List<IReadOnlyList<SettingDescriptor>> applied = [];
+        sync.Applied += applied.Add;
 
-        await host.Settings.SetValuesAsync([new SettingValue(ViewportSettings.FieldOfView, 60.0f), new SettingValue(UiStateSettings.ToolbarButtons, new[] { "3D" })]);
+        await host.Settings.SetValuesAsync(
+        [
+            new SettingValue(ViewportSettings.FieldOfView, 60.0f),
+            new SettingValue(UiStateSettings.ToolbarButtons, new[] { "3D" }),
+            new SettingValue(ThemeSettings.Floor, "#336699")
+        ]);
 
+        Assert.AreEqual(1, RunPosted(posted), "The notices of one write wait for one call.");
         Assert.AreEqual(60.0f, configuration.Rendering3D_FieldOfView);
         CollectionAssert.AreEqual(new[] { "3D" }, configuration.UI_ToolbarButtons);
+        Assert.AreEqual("#336699", ColorText.Format(configuration.UI_ColorScheme.ColorFloor));
+        Assert.AreEqual(1, applied.Count, "The editor hears of the whole write once.");
+        CollectionAssert.AreEquivalent(new SettingDescriptor[] { ViewportSettings.FieldOfView, UiStateSettings.ToolbarButtons, ThemeSettings.Floor }, applied[0].ToList());
     }
 
     [TestMethod]
@@ -170,5 +181,16 @@ public sealed class ConfigurationForwarderTests
         using ServiceProvider provider = services.BuildServiceProvider();
 
         Assert.AreSame(started.Settings, provider.GetRequiredService<ISettings>());
+    }
+
+    // Runs what the sync asked to run later, as the thread of the user interface does once the notices are raised, and gives how many calls there were.
+    private static int RunPosted(List<Action> posted)
+    {
+        Action[] actions = [.. posted];
+
+        foreach (Action action in actions)
+            action();
+
+        return actions.Length;
     }
 }

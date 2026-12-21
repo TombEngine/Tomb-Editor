@@ -149,6 +149,9 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
 - Options dialog unchanged: change options on each page, OK, they apply at once; after closing, the JSON holds them
   and a restart shows them.
 - Watcher reload: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the editor
-  runs; it applies within a second or two. The theme picker saves `theme.colorTheme`; recent files reach
+  runs; it applies within a second or two, and a save that changes several colours raises one configuration change
+  (one redraw), not one per colour. The theme picker saves `theme.colorTheme`; recent files reach
   `state.recentLevelFiles` at exit.
 - Run `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests`, `ColorThemeMigrationTests` and `KeyBindings/*`.
+- Run `Characterization/CommandEffectsTests` with `TE_UPDATE_GOLDENS=1`: the goldens must not change (the ` save=False`
+  suffix of `ConfigurationChangedEvent` lines was removed by a mechanical replace on Linux).

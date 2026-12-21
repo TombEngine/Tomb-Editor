@@ -70,6 +70,22 @@ public class RoutedSettingsStoreTests
     }
 
     [TestMethod]
+    public async Task AFileThatFailsTheWrite_PutsBackWhatTheOtherFileTook()
+    {
+        var main = new WorkbenchSettingsStore(MainFile);
+        var store = new RoutedSettingsStore(main, [SettingsStoreRoute.ForPrefix("state.", new FailingStore(StateFile))]);
+        await store.LoadAsync();
+        Assert.IsTrue((await store.SetValueAsync("editor.undo", Number(2))).Succeeded);
+
+        SettingsWriteResult result = await store.SetValuesAsync([Pair("editor.undo", 5), Pair("editor.depth", 7), Pair("state.width", 640)]);
+
+        Assert.AreEqual(SettingsWriteOutcome.Failed, result.Outcome);
+        Assert.AreEqual(2, ReadFile(MainFile)["editor.undo"].GetInt32(), "A value of the batch goes back to what the file held.");
+        Assert.IsFalse(ReadFile(MainFile).ContainsKey("editor.depth"), "A value that the file did not hold leaves it again.");
+        Assert.AreEqual(2, store.Values["editor.undo"].GetInt32());
+    }
+
+    [TestMethod]
     public async Task AChangeOfEitherFile_RaisesChanged()
     {
         RoutedSettingsStore store = await CreateLoadedAsync();
@@ -101,4 +117,32 @@ public class RoutedSettingsStoreTests
 
     private static KeyValuePair<string, JsonElement?> Pair(string id, int value)
         => new(id, Number(value));
+
+    // A file that reads fine and fails every write, as a full disk or a locked file does.
+    private sealed class FailingStore(string filePath) : ISettingsStore
+    {
+        public event EventHandler? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public string FilePath => filePath;
+
+        public IReadOnlyDictionary<string, JsonElement> Values { get; } = new Dictionary<string, JsonElement>();
+
+        public string? RejectionReason => null;
+
+        public Task LoadAsync(CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task ReloadAsync(CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default)
+            => SetValuesAsync([new(id, value)], cancellationToken);
+
+        public Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
+            => Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Failed, "The disk is full."));
+    }
 }

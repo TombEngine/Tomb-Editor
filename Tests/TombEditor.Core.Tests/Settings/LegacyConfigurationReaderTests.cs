@@ -75,10 +75,10 @@ public sealed class LegacyConfigurationReaderTests
     [TestMethod]
     public void AnOlderFile_KeepsWhatItHas_AndTheRestIsTheDefault()
     {
-        List<(string?, string?, string?)> themes = [];
-        string? Resolve(string? colorTheme, string? palette, string? brightness)
+        List<(string?, string?)> themes = [];
+        string? Resolve(string? colorTheme, string? brightness)
         {
-            themes.Add((colorTheme, palette, brightness));
+            themes.Add((colorTheme, brightness));
 
             return "darkui.black";
         }
@@ -87,7 +87,7 @@ public sealed class LegacyConfigurationReaderTests
         Dictionary<SettingDescriptor, object?> read = content.Values.ToDictionary(static value => value.Descriptor, static value => value.Value);
 
         Assert.AreEqual(0, content.Problems.Count, string.Join("; ", content.Problems));
-        CollectionAssert.AreEqual(new[] { ((string?)null, (string?)"Dark", (string?)"60") }, themes, "The theme of the earliest versions goes through the resolver.");
+        CollectionAssert.AreEqual(new[] { ((string?)null, (string?)"60") }, themes, "The brightness of the earlier versions goes through the resolver.");
         Assert.AreEqual("darkui.black", read[ThemeSettings.ColorTheme]);
         Assert.AreEqual("Info", read[GeneralSettings.LogMinimumLevel]);
         Assert.AreEqual(50, read[GeneralSettings.UndoDepth]);

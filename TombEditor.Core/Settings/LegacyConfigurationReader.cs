@@ -13,14 +13,12 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Settings;
 
 /// <summary>
-/// Turns the color theme of the old configuration into the id of a theme: the chosen theme, the name of the DarkUI palette of earlier versions, and the UI
-/// brightness of earlier versions, each as the file holds it.
+/// Turns the color theme of the old configuration into the id of a theme: the chosen theme and the UI brightness of earlier versions, each as the file holds it.
 /// </summary>
 /// <param name="colorTheme">The text of <c>UI_ColorTheme</c>, or <see langword="null"/> when the file has none.</param>
-/// <param name="legacyPaletteName">The text of <c>UI_WpfTheme</c>, or <see langword="null"/>.</param>
 /// <param name="legacyBrightness">The text of <c>UI_FormColor_Brightness</c>, or <see langword="null"/>.</param>
 /// <returns>The id of the theme, or <see langword="null"/> or an empty text for the default.</returns>
-public delegate string? LegacyThemeResolver(string? colorTheme, string? legacyPaletteName, string? legacyBrightness);
+public delegate string? LegacyThemeResolver(string? colorTheme, string? legacyBrightness);
 
 /// <summary>
 /// What the old configuration file held: the value of every setting that it had, and why the values that could not be read were left out.
@@ -132,7 +130,7 @@ public static partial class LegacyConfigurationReader
     private static void ReadTheme(Dictionary<string, XElement> elements, List<SettingValue> values, LegacyThemeResolver? resolveTheme)
     {
         string? colorTheme = Text(elements, "UI_ColorTheme");
-        string? id = resolveTheme is null ? colorTheme : resolveTheme(colorTheme, Text(elements, "UI_WpfTheme"), Text(elements, "UI_FormColor_Brightness"));
+        string? id = resolveTheme is null ? colorTheme : resolveTheme(colorTheme, Text(elements, "UI_FormColor_Brightness"));
 
         if (!string.IsNullOrEmpty(id))
             values.Add(new SettingValue(ThemeSettings.ColorTheme, id));
