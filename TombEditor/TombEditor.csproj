@@ -38,6 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombEditor.Core\TombEditor.Core.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />

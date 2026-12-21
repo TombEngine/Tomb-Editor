@@ -8,16 +8,16 @@ using TestSupport;
 namespace TombLib.Tests.Infrastructure;
 
 /// <summary>
-/// A syntax-level index of the C# sources of TombLib and TombLib.Data (<c>TombLib/TombLib</c> and <c>TombLib/TombLib.Data</c>): which TombLib types each
-/// file names, and which platform-bound APIs it uses.
+/// A syntax-level index of the C# sources of TombLib.Data, TombLib.Compilers and TombLib (<c>TombLib/TombLib.Data</c>, <c>TombLib/TombLib.Compilers</c>
+/// and <c>TombLib/TombLib</c>): which TombLib types each file names, and which platform-bound APIs it uses.
 /// </summary>
 /// <remarks>
 /// The scan is lexical: a name counts as a use of a TombLib type when the type is declared in a namespace that the name can see (the enclosing
 /// namespaces, the using directives, or the qualifier written before it, with a leading alias of a using directive expanded). Comments and
 /// literals never count. Each file is parsed twice, with and without the <c>DEBUG</c> symbol, so code in either branch of a conditional block is
 /// seen. A type that is reached only through <c>var</c> or a member chain, without its name being written, is not seen; the build of each split
-/// library is the final check for those. Only the files under the folders of the two projects are read: sources a project links from elsewhere, such as
-/// <c>SharedSources/GlobalPaths.cs</c> (through <c>LinkGlobalPaths</c>, with a shell32 import), are outside the scan. Both projects keep the same folder
+/// library is the final check for those. Only the files under the folders of the three projects are read: sources a project links from elsewhere, such as
+/// <c>SharedSources/GlobalPaths.cs</c> (through <c>LinkGlobalPaths</c>, with a shell32 import), are outside the scan. The projects keep the same folder
 /// layout under the same root namespace, so a file is known by its path relative to the folder of its project.
 /// </remarks>
 internal sealed class TombLibSourceScan
@@ -57,9 +57,9 @@ internal sealed class TombLibSourceScan
     }
 
     /// <summary>Gets the projects whose sources are scanned, each a folder under <c>TombLib/</c> named like its assembly.</summary>
-    public static IReadOnlyList<string> Projects { get; } = ["TombLib.Data", "TombLib"];
+    public static IReadOnlyList<string> Projects { get; } = ["TombLib.Data", "TombLib.Compilers", "TombLib"];
 
-    /// <summary>Gets the scan of TombLib and TombLib.Data in the working tree, made once per test run.</summary>
+    /// <summary>Gets the scan of the three projects in the working tree, made once per test run.</summary>
     public static TombLibSourceScan Instance
         => s_instance.Value;
 

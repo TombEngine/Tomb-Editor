@@ -2,7 +2,7 @@
 
 A portal of the editor (`PortalInstance`: a wall, floor or ceiling opening between two rooms) becomes one or more
 compiled portals of the room that owns it. A compiled portal is the room it leads to, a normal and four corners. Both
-compilers build them with one builder, `TombLib/TombLib/LevelData/Compilers/Geometry/PortalBuilder.cs`, with a small
+compilers build them with one builder, `TombLib/TombLib.Compilers/LevelData/Compilers/Geometry/PortalBuilder.cs`, with a small
 rules object for what differs (`ClassicPortalRules`, `TombEnginePortalRules`). This page says what the engines do with a
 compiled portal, read from their sources, and why the builder writes what it writes.
 
