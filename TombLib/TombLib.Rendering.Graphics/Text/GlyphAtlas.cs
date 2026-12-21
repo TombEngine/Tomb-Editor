@@ -168,7 +168,21 @@ public sealed class GlyphAtlas : IDisposable
             family = families.Current;
         }
 
-        _font = family.CreateFont(style.PixelSize, style.Bold ? FontStyle.Bold : FontStyle.Regular);
+        // The editor stores the height of a character cell, including ascent and descent.
+        var face = style.Bold ? FontStyle.Bold : FontStyle.Regular;
+        _font = family.CreateFont(style.PixelSize, face);
+        var metrics = _font.FontMetrics;
+        var horizontal = metrics.HorizontalMetrics;
+        int cell = horizontal.Ascender - horizontal.Descender;
+        LineHeight = style.PixelSize;
+
+        if (cell > 0)
+        {
+            // Compact fallback faces can fill the entire cell with accented capitals and descenders.
+            float emSize = style.PixelSize * MathF.Min(0.75f, (float)metrics.UnitsPerEm / cell);
+            _font = family.CreateFont(emSize, face);
+            LineHeight += MathF.Round(style.PixelSize * Math.Max(0, (int)horizontal.LineGap) / cell);
+        }
 
         // Fallback families for code points the primary font lacks -- chiefly
         // CJK, but also anything else SixLabors needs to fill in. Drawing /
@@ -186,13 +200,6 @@ public sealed class GlyphAtlas : IDisposable
         foreach (string name in fallbackNames)
             if (SystemFonts.TryGet(name, out FontFamily fam)) list.Add(fam);
         _fallbacks = list.ToArray();
-
-        try
-        {
-            FontRectangle adv = TextMeasurer.MeasureAdvance("Ayg", MakeOptions(Vector2.Zero));
-            if (adv.Height > 1.0f) LineHeight = adv.Height;
-        }
-        catch { /* keep the default line height */ }
     }
 
     private RichTextOptions MakeOptions(Vector2 origin) => new(_font!)

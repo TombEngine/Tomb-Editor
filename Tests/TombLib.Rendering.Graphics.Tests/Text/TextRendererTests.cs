@@ -10,6 +10,37 @@ public class TextRendererTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(16)]
+    [DataRow(24)]
+    [DataRow(32)]
+    public void MultilineLabelsFitTheConfiguredCellHeight(int size)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var surface = new OffscreenSurface(device, 256, size * 3);
+        using var renderer = new TextRenderer(device);
+        var font = new OverlayFont("Segoe UI", size, true);
+        const string line = "\u00C9tage Agyp";
+        TextLabel[] labels = [TextLabel.Screen(line + "\n" + line, Vector2.Zero, Vector4.One, false, Vector2.Zero)];
+        var pixels = surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.Prepare(labels, font);
+            renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        int stride = surface.Width * 4;
+        var rows = Enumerable.Range(0, surface.Height)
+            .Where(y => pixels.AsSpan(y * stride, stride).IndexOfAnyExcept((byte)0) >= 0).ToArray();
+        Assert.IsTrue(rows.Length > size);
+        Assert.IsTrue(rows[^1] < size * 2, $"Ink reaches row {rows[^1]} for two {size}-pixel lines.");
+        Assert.IsTrue(rows.Zip(rows.Skip(1), (a, b) => b - a).Max() >= 2, "Adjacent labels must have a clear row between them.");
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FontChangesRebuildGlyphsAndRestoreTheOriginalLayout()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
