@@ -16,7 +16,7 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
 - Narrow interfaces that `Editor` implements (Editor.cs:69) in `TombEditor/Services/`: `ILevelContext`, `ISelection`,
   `IEditorMode` (fly mode, camera requests; the mode, tool and action left it for `IModeService`), `IUndoService` (the
   history of the current session), `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left
-  it for `INotificationService`), `ILevelDocument` (the notices, the lighting and the level settings apply that the undo
+  it for `INotificationService`), `ILevelDocument` (`IEditorChanges` plus the level settings apply: what the undo
   history restores through; it goes with J).
   They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
   camera request). They are the facade during the move, not the target.
@@ -254,12 +254,12 @@ Rules:
   `INotificationService` and `IModeService`; Program.cs passes `EditorServices.From(provider)`, the existing
   `new Editor(sync, settings, level)` overloads build a small container (the Core registrations and the undo history of
   `AddTombEditorUndo`) over the given settings so fixtures do not change; a container that the editor takes needs the
-  undo registrations too, which `AddTombEditor` makes). Such an editor holds its level and its mode in a container of its own: a test that pairs it with a
-  container (`AddTombEditor(() => editor)`) and runs app-wide code that reads the session, the mode or posts
-  notifications through that container must build the editor over the container's services instead, as the program
-  does: register the editor's settings, build the container first, then `new Editor(sync, settings, level,
-  EditorServices.From(provider))`, and dispose the editor before the container (`SurfaceRig` and
-  `EditorForwardingTests` do this).
+  undo registrations too, which `AddTombEditor` makes). Such an editor holds its level and its mode in a container of
+  its own: a test that pairs it with a container (`AddTombEditor(() => editor)`) and runs app-wide code that reads the
+  session, the mode or posts notifications through that container must build the editor over the container's services
+  instead, as the program does: register the editor's settings, build the container first, then
+  `new Editor(sync, settings, level, EditorServices.From(provider))`, and dispose the editor before the container
+  (`SurfaceRig` and `EditorForwardingTests` do this).
 - A service of a session that needs its level takes `LevelSession` by constructor; the scope resolves it (the host
   fills the scope's slot before anything is resolved from it). The root resolves no session.
   The `Level` setter calls `Open(value)`, followed by its remaining legacy resets and events; `Level` and

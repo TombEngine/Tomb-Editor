@@ -27,12 +27,15 @@ schema changed and no agent-facing text changed, so the agent references were no
   - Undo instances that restored the selection through the editor's setters (`AddAdjoiningRoomUndoInstance`,
     `AddRemoveObjectUndoInstance`, the object deletion steps, the room structure steps) now restore it through the
     session's `ISelectionService`, which sends the selection messages that the editor bridges to its legacy events.
-- `TombEditor/Services/ILevelDocument.cs`: the narrow interface for what only Editor has (the change notices of the
-  level, `UpdateLevelSettings` and the room relight): `RaiseEvent`, the three `ObjectChange` overloads,
-  `RoomPropertiesChange`, `RoomSectorPropertiesChange`, `RoomGeometryChange`, `RoomTextureChange`, `RoomListChange`,
-  `EventSetsChange`, `AnimatedTexturesChange`, `UpdateRoomLighting`, `UpdateRoomsLighting`, `UpdateLevelSettings`.
-  Editor implements it with its existing members. `ObjectDeletionRecord`, `LevelSettingsSnapshot`,
-  `ResourceChangeScope` and `RoomStructureUndoInstance` take it (or the manager) instead of Editor.
+- `TombEditor/Services/ILevelDocument.cs`: what the history restores through and only Editor has. It extends the
+  existing seam of the change notices and the room relight, `IEditorChanges`, and adds only `UpdateLevelSettings` (the
+  apply of level settings, which is no change notice). `IEditorChanges` gained the two notice raisers it lacked,
+  `EventSetsChange` and `AnimatedTexturesChange`, as it holds every `*Change` raiser. Editor implements both with its
+  existing members. `ObjectDeletionRecord`, `LevelSettingsSnapshot`, `ResourceChangeScope` and
+  `RoomStructureUndoInstance` take it (or the manager) instead of Editor.
+- `TombEditor.Core/Notifications/NotificationServiceExtensions.NotifyOrClear` (an empty text clears, any other text is
+  posted) and `TombEditor.Core/Modes/ModeServiceExtensions.ShouldRelight` (the lighting mode relights): one place for
+  rules that the manager and Editor both had (`ShowWarning` and `SendMessage`; the two `ShouldRelight`).
 - `TombEditor/Composition/LevelDocumentSlot.cs` (scoped): holds the session's `ILevelDocument`. The editor binds itself
   when it takes a session, before it resolves the history. It is a slot and not a factory registration, because the
   scope would dispose an Editor that a factory returned.
@@ -51,7 +54,9 @@ schema changed and no agent-facing text changed, so the agent references were no
   the current history when it asks for it (it already did, through `GetBridge`), and takes the shared
   `LegacyUndoTexts`, so a new history names its steps in the interface language from its first step.
 - `ObjectServices`: `LuaNamesUndoInstance.GenerateMissing` takes the manager.
-- Tests (Linux, real messenger): `Tests/TombEditor.Core.Tests/Undo/UndoBlocksTests.cs` (3 methods).
+- Tests (Linux, real messenger): `Tests/TombEditor.Core.Tests/Undo/UndoBlocksTests.cs` (3 methods),
+  `NotificationServiceTests.NotifyOrClear_PostsAText_AndClearsForAnEmptyOne`,
+  `ModeServiceTests.RoomsAreRelitAtOnce_OnlyInTheLightingMode`.
 - Tests (Windows parity, `Tests/TombEditor.Tests/EditorForwardingTests.cs`, 4 new): the editor's history is the
   session's and each change is announced once and raises the legacy event once; a block and its end are announced; a
   new level has a history of its own, the old one ends and sends nothing, and the legacy event follows the ones of the
@@ -90,11 +95,13 @@ schema changed and no agent-facing text changed, so the agent references were no
 
 - Full solution build: 0 errors. No new warnings in the touched files (the remaining nullable warnings of
   `RoomUndoInstances.cs` and the CS8632 of `Editor.cs` are on lines this change did not touch).
-- `TombEditor.Core.Tests`: 290 passed, 49 skipped (Vulkan), 0 failed, ratchets included (no ceiling changed: the
+- `TombEditor.Core.Tests`: 292 passed, 49 skipped (Vulkan), 0 failed, ratchets included (no ceiling changed: the
   ambient-access and god-file counts did not drop below their ceilings).
 - `TombEditor.Tests` through `run-tests-linux.sh --new`: only the 4 new `EditorForwardingTests` methods were new
   failures (WindowsBase), now in the baseline.
 - `TombLib.Tests` RepositoryHygiene and Architecture: 21 passed.
+- After the review fixes (ILevelDocument over IEditorChanges, the two shared helpers): full build 0 errors again and
+  `TombEditor.Core.Tests` 292 passed, 49 skipped, 0 failed (the two new helper tests included).
 
 ## Check on Windows
 
@@ -114,7 +121,8 @@ Tools: Git and the .NET 10 SDK x64; a GPU driver with Vulkan 1.1 to start the ed
 ## Left out, and why
 
 - `ILevelDocument` and `LevelDocumentSlot` are left for slice J: Editor implements the interface with the change notices
-  and the relight that only it has. When those move to services, the manager takes them and the slot goes.
+  and the relight that only it has (through `IEditorChanges`) and the apply of level settings. When those move to
+  services, the manager takes them and the slot goes.
 - Callers stay on the Editor forwarders: `UndoManager` (about 130 uses in 35 files, 41 in `EditorActions.cs`),
   `UpdateLevelSettingsWithUndo` (17 in 7 files), `EnsureNoResourceChangePending` (15 in 5) and `BeginResourceChange`
   (7 in 3). Most are in `Command.cs`, `EditorActions.cs` and command groups over `EditorAccessor`; they move with the

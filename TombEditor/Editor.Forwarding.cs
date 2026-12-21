@@ -18,11 +18,10 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks and the undo history), and the notifications
-// and the mode and tool of the program. The members
-// here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
-// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
-// other way, so no change comes back as an echo.
+// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks and the undo history), and the notifications and
+// the mode and tool of the program. The members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the
+// editor, and the messages of the services are raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the
+// messenger to the events here, never the other way, so no change comes back as an echo.
 public partial class Editor
 {
     private ISelectionService? _selection;
@@ -208,12 +207,7 @@ public partial class Editor
     /// <param name="type">The kind of the message.</param>
     /// <param name="force">Whether the message is shown in the main window even when another window is active.</param>
     public void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false)
-    {
-        if (string.IsNullOrEmpty(message))
-            _notifications.Clear();
-        else
-            _notifications.Notify(message, type, force);
-    }
+        => _notifications.NotifyOrClear(message, type, force);
 
     private void RegisterServiceMessages()
     {

@@ -616,7 +616,7 @@ namespace TombEditor
         public INotificationService Notifications { get; }
 
         /// <summary>Gets a value that tells whether a restored room is lit at once (the lighting mode).</summary>
-        public bool ShouldRelight => _modes.Mode is EditorMode.Lighting;
+        public bool ShouldRelight => _modes.ShouldRelight();
 
         /// <summary>
         /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
@@ -667,10 +667,7 @@ namespace TombEditor
             if (_isDisposed)
                 return;
 
-            if (string.IsNullOrEmpty(message))
-                Notifications.Clear();
-            else
-                Notifications.Notify(message, PopupType.Warning);
+            Notifications.NotifyOrClear(message, PopupType.Warning);
         }
 
         /// <summary>Describes what the history allows now, as <see cref="UndoStackChangedMessage"/> announces it.</summary>
@@ -737,7 +734,6 @@ namespace TombEditor
         public void PushGhostBlockCreated(List<GhostBlockInstance> objs) => Push(objs.Select(obj => (new AddRemoveGhostBlockUndoInstance(this, obj, true)) as UndoRedoInstance).ToList());
         public void PushGhostBlockDeleted(GhostBlockInstance obj) => Push(new AddRemoveGhostBlockUndoInstance(this, obj, false));
         public void PushGhostBlockTransformed(GhostBlockInstance obj) => Push(new TransformGhostBlockUndoInstance(this, obj));
-
 
         /// <summary>
         /// Snapshots the properties of a room and pushes them as one undo step. Call it before the properties change.

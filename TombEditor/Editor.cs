@@ -1237,6 +1237,6 @@ namespace TombEditor
 
         public int IncrementReference => IsPreciseGeometryAllowed ? Settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
 
-        public bool ShouldRelight => Mode is EditorMode.Lighting;
+        public bool ShouldRelight => _modes.ShouldRelight();
     }
 }

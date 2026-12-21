@@ -59,6 +59,12 @@ public interface IEditorChanges
     /// <summary>Tells the views that a room was added, removed or moved in the list of rooms.</summary>
     void RoomListChange();
 
+    /// <summary>Tells the views that the event sets of the level changed.</summary>
+    void EventSetsChange();
+
+    /// <summary>Tells the views that the animated texture sets of the level changed.</summary>
+    void AnimatedTexturesChange();
+
     /// <summary>Tells the views that a room moved.</summary>
     /// <param name="room">The room.</param>
     void RoomPositionChange(Room room);
