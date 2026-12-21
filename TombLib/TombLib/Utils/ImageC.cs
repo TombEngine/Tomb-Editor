@@ -2,6 +2,8 @@
 
 using bzPSD;
 using ColorThiefDotNet;
+using Nickelony.Toolkit.Imaging;
+using Nickelony.Toolkit.Imaging.Png;
 using SixLabors.ImageSharp.Formats.Bmp;
 using SixLabors.ImageSharp.Formats.Gif;
 using SixLabors.ImageSharp.Formats.Jpeg;
@@ -20,7 +22,10 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
+using System.Xml.Linq;
+using TombLib.Imaging;
 using TombLib.LevelData;
 
 namespace TombLib.Utils
@@ -133,6 +138,8 @@ namespace TombLib.Utils
         public static ImageC Black { get; } = new ImageC(1, 1, new byte[] { 0, 0, 0, 0xFF }) { FileName = "Black colour" };
         public static uint AlphaBits = ColorToUint(new ColorC(0, 0, 0, 255));
         public const int PixelSize = 4;
+
+        private static readonly PngEncodeOptions s_fastPng = new() { Mode = PngEncodeMode.Fast };
 
         public string? FileName { get; set; }
         public int Width { get; private set; }
@@ -402,139 +409,148 @@ namespace TombLib.Utils
 
         public int DataSize => Width * Height * PixelSize;
 
-        private static readonly byte[] Tga2_Signature = new byte[18] { 84, 82, 85, 69, 86, 73, 83, 73, 79, 78, 45, 88, 70, 73, 76, 69, 46, 0 };
-
-        private static bool IsTga(byte[] startBytes)
+        /// <summary>
+        /// Reads an image file from the current position of a stream to its end. PNG, BMP, PCX, PSD and TGA are read by the managed decoders of the
+        /// Toolkit, DDS by Pfim, and JPEG and GIF by SkiaSharp (<see cref="ImageDecoders"/>). Some files keep the reader they always had, so their
+        /// pixels stay the same: an RGB PSD file with an extra channel is read by bzPSD, which takes that channel as the alpha, where the Toolkit
+        /// takes it as alpha only when the file marks it as the transparency of the merged image; a PSD file in a color mode that the Toolkit does not
+        /// read, such as Lab, is read by bzPSD too; and on Windows, a PNG file that states its gamma is read by GDI+, which applies that gamma, where
+        /// the Toolkit takes the values as sRGB. On Windows, GDI+ also reads the formats that no decoder recognizes, such as WMF and EMF.
+        /// </summary>
+        /// <param name="stream">The stream, at the first byte of the file.</param>
+        /// <returns>The image.</returns>
+        /// <exception cref="InvalidDataException">
+        /// The data is no image file that the decoders read, or the file is damaged or truncated. On Windows, data that no decoder recognizes goes to
+        /// GDI+, which throws <see cref="ArgumentException"/> or <see cref="OutOfMemoryException"/> when it cannot read it either.
+        /// </exception>
+        public static ImageC FromStream(Stream stream)
         {
-            // Inspired by the FreeType tga image validation routine
-            // "Validate" in PluginTARGE.cpp
+            byte[] data = ReadToEnd(stream);
 
-            if (startBytes.SequenceEqual(Tga2_Signature))
-                return true;
+            if (IsRgbPsdWithExtraChannels(data))
+                return FromBzPsd(data);
 
-            byte colorMapType = startBytes[1];
-            byte imageType = startBytes[2];
-            ushort colorMapFirstEntry = BitConverter.ToUInt16(startBytes, 3);
-            ushort colorMapLength = BitConverter.ToUInt16(startBytes, 5);
-            byte colorMapSize = startBytes[7];
-            ushort width = BitConverter.ToUInt16(startBytes, 12);
-            ushort height = BitConverter.ToUInt16(startBytes, 14);
-            byte pixelDepth = startBytes[16];
+            if (OperatingSystem.IsWindows() && PngStatesGamma(data))
+                return FromGdiPlus(data);
 
-            if (colorMapType != 0 && colorMapType != 1)
-                return false;
-            if (colorMapType == 1)
-            {
-                if (colorMapFirstEntry >= colorMapLength)
-                    return false;
-                if (colorMapSize == 0 || colorMapSize > 32)
-                    return false;
-            }
-            if (width == 0 || height == 0)
-                return false;
+            ImageDecodeResult decoded = ImageDecoders.Decode(data);
 
-            switch (imageType)
-            {
-                case 1: // Cmap
-                case 2: // RGB
-                case 3: // Mono
-                case 9: // RLE Cmap
-                case 10: // RLE RGB
-                case 11: // RLE Mono
-                    break;
-                default:
-                    return false;
-            }
+            if (decoded.Succeeded)
+                return FromRasterImage(decoded.Image);
 
-            switch (pixelDepth)
-            {
-                case 8:
-                case 16:
-                case 24:
-                case 32:
-                    break;
-                default:
-                    return false;
-            }
+            if (decoded.Outcome == ImageDecodeOutcome.Unsupported && IsPsd(data))
+                return FromBzPsd(data);
 
-            return true;
+            if (decoded.Outcome == ImageDecodeOutcome.Unrecognized && OperatingSystem.IsWindows())
+                return FromGdiPlus(data);
+
+            throw new InvalidDataException(decoded.Message ?? "The data is not an image file that can be read.");
         }
 
-        private static ImageC FromPfimImage(Pfim.IImage image)
-        {
-            switch (image.Format)
-            {
-                case Pfim.ImageFormat.Rgba32:
-                    return new ImageC(image.Width, image.Height, image.Data);
-                case Pfim.ImageFormat.Rgb24:
-                    byte[] data = image.Data;
-                    int stride = image.Stride;
-                    ImageC result = CreateNew(image.Width, image.Height);
-                    for (int y = 0; y < result.Height; ++y)
-                    {
-                        int inputIndex = y * stride;
-                        int outputIndex = y * result.Width * PixelSize;
-
-                        for (int x = 0; x < result.Width; ++x)
-                        {
-                            result._data[outputIndex + 0] = data[inputIndex + 0];
-                            result._data[outputIndex + 1] = data[inputIndex + 1];
-                            result._data[outputIndex + 2] = data[inputIndex + 2];
-                            result._data[outputIndex + 3] = 0xff;
-
-                            inputIndex += 3;
-                            outputIndex += 4;
-                        }
-                    }
-                    return result;
-                default:
-                    throw new NotImplementedException("Pfim image library type " + image.Format + " not handled!");
-            }
-        }
-
-        /// <summary>Decodes a standard image directly into the BGRA texture layout without GDI+.</summary>
+        /// <summary>
+        /// Reads an image file from the current position of a stream to its end with <see cref="ImageDecoders"/> alone, so the pixels are the same on
+        /// every platform: unlike <see cref="FromStream"/>, it never falls back to GDI+.
+        /// </summary>
+        /// <param name="stream">The stream, at the first byte of the file.</param>
+        /// <returns>The image.</returns>
+        /// <exception cref="InvalidDataException">The data is no image file that the decoders read, or the file is damaged.</exception>
         public static ImageC DecodeTexture(Stream stream)
         {
-            using var image = SixLabors.ImageSharp.Image.Load<Bgra32>(stream);
-            var result = CreateNew(image.Width, image.Height);
-            image.CopyPixelDataTo(result.ToByteArray());
+            ImageDecodeResult decoded = ImageDecoders.Decode(ReadToEnd(stream));
+
+            return decoded.Succeeded
+                ? FromRasterImage(decoded.Image)
+                : throw new InvalidDataException(decoded.Message ?? "The data is not an image file that can be read.");
+        }
+
+        private static ImageC FromRasterImage(RasterImage image)
+        {
+            ImageC result = CreateNew(image.Width, image.Height);
+            PixelOperations.SwapRedBlue(image.Pixels.Span, result._data);
             return result;
         }
 
-        public static ImageC FromStream(Stream stream)
+        private static byte[] ReadToEnd(Stream stream)
         {
-            long PreviousPosition = stream.Position;
+            if (stream.CanSeek)
+            {
+                byte[] data = new byte[stream.Length - stream.Position];
+                stream.ReadExactly(data);
+                return data;
+            }
 
-            // Read some start bytes
-            long startPos = stream.Position;
-            byte[] startBytes = new byte[18];
-            stream.Read(startBytes, 0, 18);
-            stream.Position = startPos;
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            return memory.ToArray();
+        }
 
-            // Detect special image types
-            if (startBytes[0] == 0x44 && startBytes[1] == 0x44 && startBytes[2] == 0x53 && startBytes[3] == 0x20)
-            { // dds image
-                return FromPfimImage(Pfim.Dds.Create(stream, new Pfim.PfimConfig()));
-            }
-            else if (startBytes[0] == 0x38 && startBytes[1] == 0x42 && startBytes[2] == 0x50 && startBytes[3] == 0x53)
-            { // psd image
-                PsdFile image = new PsdFile();
-                image.Load(stream);
-                using (Image image2 = ImageDecoder.DecodeImage(image))
-                    return FromSystemDrawingImage(image2);
-            }
-            else if (IsTga(startBytes))
-            { // tga image
-                return FromPfimImage(Pfim.Targa.Create(stream, new Pfim.PfimConfig()));
-            }
-            else
-            { // other image
-                if (!OperatingSystem.IsWindows())
-                    return DecodeTexture(stream);
+        private static bool IsPsd(ReadOnlySpan<byte> data)
+            => data.StartsWith("8BPS"u8);
 
-                using (Image image = Image.FromStream(stream))
-                    return FromSystemDrawingImage(image);
+        // The header of a PSD file holds the number of channels at 12 and the color mode at 24, both big-endian; the color mode of RGB is 3.
+        private static bool IsRgbPsdWithExtraChannels(ReadOnlySpan<byte> data)
+        {
+            return data.Length >= 26 && IsPsd(data)
+                && BinaryPrimitives.ReadUInt16BigEndian(data[12..]) > 3 && BinaryPrimitives.ReadUInt16BigEndian(data[24..]) == 3;
+        }
+
+        private static ImageC FromBzPsd(byte[] data)
+        {
+            using var stream = new MemoryStream(data, writable: false);
+            var file = new PsdFile();
+
+            try
+            {
+                file.Load(stream);
+
+                using Image image = bzPSD.ImageDecoder.DecodeImage(file);
+
+                return FromSystemDrawingImage(image);
             }
+            catch (Exception exception) when (exception is not (OutOfMemoryException or InvalidDataException))
+            {
+                // bzPSD reports a damaged file, or a color mode it does not read, with whatever exception its reader happens to raise.
+                throw new InvalidDataException("The PSD file cannot be read.", exception);
+            }
+        }
+
+        // Whether a PNG file has a gAMA chunk, which comes before the image data.
+        private static bool PngStatesGamma(ReadOnlySpan<byte> data)
+        {
+            if (!PngCodec.CanDecode(data))
+                return false;
+
+            int position = PngCodec.MinHeaderBytes;
+
+            while (position + 8 <= data.Length)
+            {
+                uint length = BinaryPrimitives.ReadUInt32BigEndian(data[position..]);
+                ReadOnlySpan<byte> type = data.Slice(position + 4, 4);
+
+                if (type.SequenceEqual("gAMA"u8))
+                    return true;
+
+                if (type.SequenceEqual("IDAT"u8))
+                    return false;
+
+                long next = position + 12L + length;
+
+                if (next > data.Length)
+                    return false;
+
+                position = (int)next;
+            }
+
+            return false;
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static ImageC FromGdiPlus(byte[] data)
+        {
+            using var stream = new MemoryStream(data, writable: false);
+            using Image image = Image.FromStream(stream);
+
+            return FromSystemDrawingImage(image);
         }
 
         public static ImageC FromFile(string path)
@@ -623,7 +639,7 @@ namespace TombLib.Utils
 
             if (encoder is null)
             {
-                PngWriter.SaveToFile(fileName, _data, Width, Height);
+                File.WriteAllBytes(fileName, EncodePngFast());
                 return;
             }
 
@@ -634,10 +650,16 @@ namespace TombLib.Utils
 
         public void SaveToStream(Stream stream, ImageFormat format) => SavePngToStreamFast(stream);
 
+        /// <summary>
+        /// Writes the image as a PNG file with the fast mode of the Toolkit encoder: the Sub filter on every row and the fastest deflate level. An image
+        /// with no transparent pixel is written as RGB, any other as RGBA; the colors under a transparent alpha are kept.
+        /// </summary>
+        /// <param name="stream">The stream to write the file to.</param>
         public void SavePngToStreamFast(Stream stream)
-        {
-            PngWriter.SaveToStream(stream, _data, Width, Height);
-        }
+            => stream.Write(EncodePngFast());
+
+        private byte[] EncodePngFast()
+            => PngCodec.EncodeBgra(_data.AsSpan(0, DataSize), Width, Height, s_fastPng);
 
         // The returned Bitmap must be Dispose()ed.
         public Bitmap ToBitmap()

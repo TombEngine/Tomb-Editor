@@ -115,6 +115,18 @@ public class TombLibLayeringTests
     }
 
     [TestMethod]
+    public void NativeImageDecoders_StayInTheTopLibrary()
+    {
+        string[] violations = [.. Scan.Files
+            .Where(file => file.Names("SkiaSharp") && TombLibLayerMap.Find(file.Path) != TargetLibrary.TombLib)
+            .Select(file => $"{file.Path} ({TombLibLayerMap.Find(file.Path)?.Name}) uses SkiaSharp")];
+
+        Assert.AreEqual(0, violations.Length,
+            "SkiaSharp calls a native library, so reading level and wad files must not need it: only the image layer in TombLib uses it, and its "
+            + "decoders reach the libraries below through ImageDecoders.Add." + FormatList(violations));
+    }
+
+    [TestMethod]
     public void NewUtilsFiles_UseNoOtherTombLibCode()
     {
         ScannedSourceFile[] utils = [.. Scan.Files.Where(file => file.Path.StartsWith("Utils/", StringComparison.Ordinal))];

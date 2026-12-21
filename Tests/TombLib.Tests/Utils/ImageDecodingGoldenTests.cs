@@ -1,5 +1,6 @@
 using System.Text;
 using TestSupport;
+using TombLib.Imaging;
 using TombLib.LevelData;
 using TombLib.Tests.Infrastructure;
 using TombLib.Utils;
@@ -12,10 +13,12 @@ namespace TombLib.Tests.Utils;
 /// <see cref="ImageCorpus.Dump"/> and compare with the golden of the decoder it replaces.
 /// </summary>
 /// <remarks>
-/// <see cref="ImageC.FromStream"/> reads DDS and TGA through Pfim, which is managed code and gives the same pixels everywhere, so that golden is
-/// shared. It reads PSD through bzPSD and System.Drawing, and every other format through GDI+ on Windows and ImageSharp elsewhere; System.Drawing is
-/// libgdiplus outside Windows. Those results have one golden per platform. A platform without its golden yet reports the test as inconclusive; a run
-/// with <c>TE_UPDATE_GOLDENS=1</c> on that platform writes it.
+/// <see cref="ImageC.DecodeTexture"/> reads with <see cref="ImageDecoders"/> alone: the managed decoders of the Toolkit for PNG, BMP, PCX, PSD and TGA
+/// and Pfim for DDS, which give the same pixels everywhere, and SkiaSharp for JPEG and GIF, so those goldens are shared.
+/// <see cref="ImageC.FromStream"/> uses the same decoders, but reads an RGB PSD with an extra channel through bzPSD and System.Drawing, and on Windows
+/// reads a PNG that states its gamma, and every format that no decoder recognizes, through GDI+. System.Drawing is libgdiplus outside Windows. Its
+/// results have one golden per platform. A platform without its golden yet reports the test as inconclusive; a run with <c>TE_UPDATE_GOLDENS=1</c> on
+/// that platform writes it.
 /// </remarks>
 [TestClass]
 public class ImageDecodingGoldenTests
@@ -25,12 +28,16 @@ public class ImageDecodingGoldenTests
     private static readonly string[] s_embeddedTextures = ["Extra.Tr5.pc.png", "Font.pc.png", "pcsky.raw.png"];
 
     [TestMethod]
-    public void TheFormatsThatPfimReadsDecodeToThePixelsOfTheGolden()
-        => Golden.Verify(s_goldenFolder, "Pfim", ImageCorpus.Dump([.. ImageCorpus.Tga, .. ImageCorpus.Dds], ImageC.FromStream));
+    public void TheFormatsThatAreReadInManagedCodeDecodeToThePixelsOfTheGolden()
+    {
+        string[] files = [.. ImageCorpus.Png, .. ImageCorpus.Bmp, .. ImageCorpus.Pcx, .. ImageCorpus.Psd, .. ImageCorpus.Tga, .. ImageCorpus.Dds];
+
+        Golden.Verify(s_goldenFolder, "Managed", ImageCorpus.Dump(files, ImageC.DecodeTexture));
+    }
 
     [TestMethod]
-    public void TheTextureDecoderOfTheViewportsGivesThePixelsOfTheGolden()
-        => Golden.Verify(s_goldenFolder, "ImageSharp", ImageCorpus.Dump(ImageCorpus.All, ImageC.DecodeTexture));
+    public void TheFormatsThatSkiaSharpReadsDecodeToThePixelsOfTheGolden()
+        => Golden.Verify(s_goldenFolder, "SkiaSharp", ImageCorpus.Dump([.. ImageCorpus.Jpeg, .. ImageCorpus.Gif], ImageC.DecodeTexture));
 
     [TestMethod]
     public void TheFormatsThatThePlatformReadsDecodeToThePixelsOfThePlatformGolden()
