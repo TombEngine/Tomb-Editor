@@ -21,6 +21,28 @@ internal struct MeshPickHit(float limit, bool includeBackfaces)
     public float Distance = limit;
     public int Face = -1;
 
+    public readonly float SampleAlpha(ImageC image, Vector2 uv)
+    {
+        // UVs are in texels. Linear filtering spans opposite edges of the repeating image.
+        if (BilinearFilter)
+            uv -= new Vector2(0.5f);
+
+        float x = MathF.Floor(uv.X);
+        float y = MathF.Floor(uv.Y);
+        int left = ((int)x % image.Width + image.Width) % image.Width;
+        int top = ((int)y % image.Height + image.Height) % image.Height;
+        float alpha = image.GetPixel(left, top).A;
+
+        if (!BilinearFilter)
+            return alpha;
+
+        int right = (left + 1) % image.Width;
+        int bottom = (top + 1) % image.Height;
+        float upper = float.Lerp(alpha, image.GetPixel(right, top).A, uv.X - x);
+        float lower = float.Lerp(image.GetPixel(left, bottom).A, image.GetPixel(right, bottom).A, uv.X - x);
+        return float.Lerp(upper, lower, uv.Y - y);
+    }
+
     public void Consider(int face, float distance)
     {
         // Coincident faces must resolve in source order regardless of spatial traversal order.

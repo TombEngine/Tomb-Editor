@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Utils;
@@ -47,11 +48,31 @@ public sealed class WadMeshPicker
             var end = positions[face.IsTriangle ? face.Index2 : face.Index3];
             bool bothSides = hit.IncludeBackfaces || face.Texture.DoubleSided;
 
-            if (Collision.RayIntersectsTriangle(ray, positions[face.Index0], second, end, bothSides, out float distance))
+            if (Collision.RayIntersectsTriangle(ray, positions[face.Index0], second, end, bothSides, out float distance, out var weights) &&
+                distance <= hit.Distance && PassesAlphaTest(face, false, weights, hit))
+            {
                 hit.Consider(index, distance);
+            }
 
-            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, end, second, positions[face.Index2], bothSides, out distance))
+            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, end, second, positions[face.Index2], bothSides, out distance, out weights) &&
+                distance <= hit.Distance && PassesAlphaTest(face, true, weights, hit))
+            {
                 hit.Consider(index, distance);
+            }
+        }
+
+        private static bool PassesAlphaTest(in WadPolygon face, bool second, Vector3 weights, in MeshPickHit hit)
+        {
+            if (!hit.HideTransparentFaces || face.Texture.Texture is not { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture)
+                return true;
+
+            Span<Vector2> coords = stackalloc Vector2[4];
+            var corners = face.CopyTextureCoordinates(coords);
+            MathC.InsetTextureCoordinates(corners, 0.5f);
+            var first = second ? corners[3] : corners[0];
+            var last = face.IsTriangle || second ? corners[2] : corners[3];
+            var uv = first * weights.X + corners[1] * weights.Y + last * weights.Z;
+            return hit.SampleAlpha(texture.Image, uv) > 0.01f * 255.0f;
         }
     }
 
@@ -62,12 +83,17 @@ public sealed class WadMeshPicker
     public void Clear() => _meshes.Clear();
 
     /// <summary>Tests a normalized world ray and keeps the nearest distance in world units.</summary>
-    public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
+    public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest,
+        bool hideTransparentFaces = false, bool bilinearFilter = false)
     {
         if (mesh.Polys.Count == 0 || !ray.TryToLocal(transform, out var local, out float scale))
             return false;
 
-        var hit = new MeshPickHit(nearest * scale, includeBackfaces: true);
+        var hit = new MeshPickHit(nearest * scale, includeBackfaces: true)
+        {
+            HideTransparentFaces = hideTransparentFaces,
+            BilinearFilter = bilinearFilter
+        };
         Pick(mesh, local, ref hit);
 
         if (hit.Face < 0)

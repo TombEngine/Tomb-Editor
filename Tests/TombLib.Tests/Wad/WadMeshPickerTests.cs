@@ -8,6 +8,54 @@ namespace TombLib.Tests.Wad;
 public sealed class WadMeshPickerTests
 {
     [TestMethod]
+    public void QuadPickingSamplesBothTrianglesAndContinuesBehindTransparentTexels()
+    {
+        var image = ImageC.CreateNew(2, 2);
+        image.SetPixel(0, 0, 255, 0, 0, 0);
+        image.SetPixel(1, 0, 255, 0, 0, 255);
+        image.SetPixel(0, 1, 255, 0, 0, 255);
+        image.SetPixel(1, 1, 255, 0, 0, 0);
+        var mesh = new WadMesh();
+
+        for (int z = 1; z <= 2; z++)
+        {
+            int start = mesh.VertexPositions.Count;
+            mesh.VertexPositions.AddRange([new(0, 0, z), new(1, 0, z), new(1, 1, z), new(0, 1, z)]);
+            mesh.Polys.Add(new WadPolygon
+            {
+                Shape = WadPolygonShape.Quad,
+                Index0 = start,
+                Index1 = start + 1,
+                Index2 = start + 2,
+                Index3 = start + 3,
+                Texture = new TextureArea
+                {
+                    Texture = new WadTexture(z == 1 ? image : ImageC.Red),
+                    TexCoord1 = new Vector2(2, 0),
+                    TexCoord2 = new Vector2(2, 2),
+                    TexCoord3 = new Vector2(0, 2)
+                }
+            });
+        }
+
+        var picker = new WadMeshPicker();
+
+        float Pick(float x, float y, bool bilinear = false)
+        {
+            float nearest = float.PositiveInfinity;
+            var ray = new Ray(new Vector3(x, y, 0), Vector3.UnitZ);
+            Assert.IsTrue(picker.TryPick(mesh, Matrix4x4.Identity, ray, ref nearest, true, bilinear));
+            return nearest;
+        }
+
+        Assert.AreEqual(2.0f, Pick(0.25f, 0.25f));
+        Assert.AreEqual(2.0f, Pick(0.75f, 0.75f));
+        Assert.AreEqual(1.0f, Pick(0.8f, 0.3f));
+        Assert.AreEqual(1.0f, Pick(0.25f, 0.25f, bilinear: true));
+        Assert.AreEqual(1.0f, Pick(0.75f, 0.75f, bilinear: true));
+    }
+
+    [TestMethod]
     public void DenseMeshPickingIncludesTheFourthCornerAndRefreshesAfterVertexEdits()
     {
         var mesh = new WadMesh();

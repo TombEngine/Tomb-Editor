@@ -84,7 +84,7 @@ namespace TombEditor.Controls.Panel3D
                         }
 
                         float nearest = result?.Distance ?? float.PositiveInfinity;
-                        if (_wadGeometry.TryPick(moveable, settings, instance.ObjectMatrix, ray, ref nearest))
+                        if (_wadGeometry.TryPick(moveable, settings, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else if (instance is StaticInstance staticInstance)
@@ -97,7 +97,7 @@ namespace TombEditor.Controls.Panel3D
 
                         if (model is null)
                             result = TryPickServiceObject(instance, ray, result, projection);
-                        else if (_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest))
+                        else if (_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else if (instance is ImportedGeometryInstance geometry)

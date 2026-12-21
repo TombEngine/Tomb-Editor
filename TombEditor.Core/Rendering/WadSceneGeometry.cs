@@ -55,13 +55,14 @@ public sealed class WadSceneGeometry
     internal BoundingBox GetPoseBounds(WadMoveable moveable, LevelSettings settings)
         => GetOrCreatePose(moveable, settings).Bounds;
 
-    internal bool TryPick(WadMoveable moveable, LevelSettings settings, Matrix4x4 transform, Ray ray, ref float nearest)
+    internal bool TryPick(WadMoveable moveable, LevelSettings settings, Matrix4x4 transform, Ray ray, ref float nearest,
+        bool hideTransparentFaces = false, bool bilinearFilter = false)
     {
         var pose = GetOrCreatePose(moveable, settings);
         if (pose.Parts.Length == 1)
         {
             var part = pose.Parts[0];
-            return Picker.TryPick(part.Mesh, part.Transform * transform, ray, ref nearest);
+            return Picker.TryPick(part.Mesh, part.Transform * transform, ray, ref nearest, hideTransparentFaces, bilinearFilter);
         }
 
         if (pose.Parts.Length == 0 || !ray.TryToLocal(transform, out var local, out float scale))
@@ -75,7 +76,7 @@ public sealed class WadSceneGeometry
         bool hit = false;
 
         foreach (var part in pose.Parts)
-            hit |= Picker.TryPick(part.Mesh, part.Transform, local, ref limit);
+            hit |= Picker.TryPick(part.Mesh, part.Transform, local, ref limit, hideTransparentFaces, bilinearFilter);
 
         if (hit)
             nearest = limit / scale;

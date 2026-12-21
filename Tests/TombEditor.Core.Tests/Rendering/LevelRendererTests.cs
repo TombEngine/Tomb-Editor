@@ -78,13 +78,22 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
-    public void OffscreenWadObjectsAppearWhenTheirVerticesEnterTheViewBeforeTheirOrigins()
+    [DataRow(255, true, 0xFF0000u)]
+    [DataRow(2, true, 0x0000FFu)]
+    [DataRow(3, true, 0x0300FCu)]
+    [DataRow(0, false, 0xFF0000u)]
+    public void OffscreenWadObjectsRespectVisibilityAndPickingWhenTheirEdgesEnterTheView(int alpha, bool hide, uint expectedPixel)
     {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
         level.Settings.Wads.Add(InMemoryWad.Create(wad));
         var mesh = CreateMesh();
+        var image = ImageC.CreateNew(1, 1);
+        image.SetPixel(0, 0, 255, 0, 0, (byte)alpha);
+        var face = mesh.Polys[0];
+        face.Texture.Texture = new WadTexture(image);
+        mesh.Polys[0] = face;
 
         for (int i = 0; i < mesh.VertexPositions.Count; i++)
             mesh.VertexPositions[i] += Vector3.UnitX * 2048.0f;
@@ -107,10 +116,11 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateTranslation(0, 0, 0.5f);
         var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
             default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true,
-            false, false, false, false, false, EditorMode.FaceEdit, 10);
+            false, false, false, false, false, EditorMode.FaceEdit, 10, hideTransparentFaces: hide);
 
         using var device = CreateDevice();
-        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        var geometry = new WadSceneGeometry();
+        using var renderer = new LevelRenderer(device, geometry);
         using var surface = new OffscreenSurface(device, 65, 65);
 
         void Check(uint expected)
@@ -123,7 +133,16 @@ public sealed class LevelRendererTests
         Check(0x0000FFu);
         left.Position -= Vector3.UnitX * 2304.0f;
         right.Position -= Vector3.UnitX * 1792.0f;
-        Check(0xFF0000u);
+        Check(expectedPixel);
+
+        bool visible = expectedPixel != 0x0000FFu;
+        var origin = center + room.WorldPos - Vector3.UnitZ;
+        var leftRay = new Ray(origin - Vector3.UnitX * 256.0f, Vector3.UnitZ);
+        var rightRay = new Ray(origin + Vector3.UnitX * 256.0f, Vector3.UnitZ);
+        float nearest = float.PositiveInfinity;
+        Assert.AreEqual(visible, geometry.Picker.TryPick(mesh, left.ObjectMatrix, leftRay, ref nearest, hide));
+        nearest = float.PositiveInfinity;
+        Assert.AreEqual(visible, geometry.TryPick(actor, level.Settings, right.ObjectMatrix, rightRay, ref nearest, hide));
         AssertNoValidationErrors(device);
     }
 
