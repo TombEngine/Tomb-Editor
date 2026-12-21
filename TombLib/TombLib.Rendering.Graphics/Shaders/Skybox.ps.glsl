@@ -18,38 +18,49 @@ layout(location = 0) out vec4 out_var_SV_Target;
 
 void main()
 {
-    vec4 _55 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 2147483647u)));
-    bool _63;
+    vec4 _57 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 1073741823u)));
+    bool _65;
     if ((in_var_TEXCOORD1 & 2147483648u) != 0u)
     {
-        _63 = ViewParams.AlphaCutoff >= 0.0;
+        _65 = ViewParams.AlphaCutoff >= 0.0;
     }
     else
     {
-        _63 = false;
+        _65 = false;
     }
-    float _69;
-    if (_63)
+    float _71;
+    if (_65)
     {
-        _69 = 0.0500000007450580596923828125;
+        _71 = 0.0500000007450580596923828125;
     }
     else
     {
-        _69 = ViewParams.AlphaCutoff;
+        _71 = ViewParams.AlphaCutoff;
     }
-    float _70 = _55.w;
-    if (_70 <= _69)
+    vec4 _79;
+    if ((in_var_TEXCOORD1 & 1073741824u) != 0u)
+    {
+        vec4 _78 = _57;
+        _78.w = step(0.5, _57.w);
+        _79 = _78;
+    }
+    else
+    {
+        _79 = _57;
+    }
+    if (_79.w <= _71)
     {
         discard;
     }
-    vec3 _74 = in_var_COLOR - vec3(1.0);
-    bvec3 _88 = isnan(_74);
-    bvec3 _89 = isnan(vec3(0.0));
-    vec3 _90 = max(_74, vec3(0.0));
-    vec3 _91 = vec3(_88.x ? vec3(0.0).x : _90.x, _88.y ? vec3(0.0).y : _90.y, _88.z ? vec3(0.0).z : _90.z);
-    bvec3 _93 = isnan(in_var_COLOR);
-    bvec3 _94 = isnan(vec3(1.0));
-    vec3 _95 = min(in_var_COLOR, vec3(1.0));
-    vec3 _96 = vec3(_93.x ? vec3(1.0).x : _95.x, _93.y ? vec3(1.0).y : _95.y, _93.z ? vec3(1.0).z : _95.z);
-    out_var_SV_Target = vec4((_55.xyz * vec3(_94.x ? in_var_COLOR.x : _96.x, _94.y ? in_var_COLOR.y : _96.y, _94.z ? in_var_COLOR.z : _96.z)) + (vec3(_89.x ? _74.x : _91.x, _89.y ? _74.y : _91.y, _89.z ? _74.z : _91.z) * 0.37000000476837158203125), _70);
+    vec3 _84 = in_var_COLOR - vec3(1.0);
+    bvec3 _98 = isnan(_84);
+    bvec3 _99 = isnan(vec3(0.0));
+    vec3 _100 = max(_84, vec3(0.0));
+    vec3 _101 = vec3(_98.x ? vec3(0.0).x : _100.x, _98.y ? vec3(0.0).y : _100.y, _98.z ? vec3(0.0).z : _100.z);
+    bvec3 _103 = isnan(in_var_COLOR);
+    bvec3 _104 = isnan(vec3(1.0));
+    vec3 _105 = min(in_var_COLOR, vec3(1.0));
+    vec3 _106 = vec3(_103.x ? vec3(1.0).x : _105.x, _103.y ? vec3(1.0).y : _105.y, _103.z ? vec3(1.0).z : _105.z);
+    out_var_SV_Target = vec4((_79.xyz * vec3(_104.x ? in_var_COLOR.x : _106.x, _104.y ? in_var_COLOR.y : _106.y, _104.z ? in_var_COLOR.z : _106.z)) + (vec3(_99.x ? _84.x : _101.x, _99.y ? _84.y : _101.y, _99.z ? _84.z : _101.z) * 0.37000000476837158203125), _79.w);
 }
+
