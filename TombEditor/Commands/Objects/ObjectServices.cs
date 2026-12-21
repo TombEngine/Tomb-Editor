@@ -413,18 +413,7 @@ public sealed class ObjectServices : IObjectServices
         using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
 
         // Figure out where the trigger was placed.
-        int[,]? triggerIndices = null;
-
-        if (target is TriggerInstance trigger)
-        {
-            triggerIndices = new int[target.Area.Width + 1, target.Area.Height + 1];
-
-            for (int x = 0; x <= target.Area.Width; ++x)
-            {
-                for (int z = 0; z <= target.Area.Height; ++z)
-                    triggerIndices[x, z] = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers.IndexOf(trigger);
-            }
-        }
+        SectorTriggerPlaces? triggerPlaces = target is TriggerInstance trigger ? SectorTriggerPlaces.Of(room, trigger) : null;
 
         // Handle both base room and alternated room.
         var newObjects = new List<ObjectInstance>();
@@ -461,20 +450,10 @@ public sealed class ObjectServices : IObjectServices
             foreach (Room relevantRoom in relevantRooms)
                 editor.RoomPropertiesChange(relevantRoom);
         }
-        else if (triggerIndices is not null)
+        else
         {
             // Make sure that the trigger is in the same place in the trigger list. We don't want to change the order.
-            for (int x = 0; x <= target.Area.Width; ++x)
-            {
-                for (int z = 0; z <= target.Area.Height; ++z)
-                {
-                    var triggersOnSector = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers;
-                    TriggerInstance last = triggersOnSector[^1];
-
-                    triggersOnSector.RemoveAt(triggersOnSector.Count - 1);
-                    triggersOnSector.Insert(triggerIndices[x, z], last);
-                }
-            }
+            triggerPlaces?.Restore();
         }
 
         // Update.

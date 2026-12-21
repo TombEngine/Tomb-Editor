@@ -15,7 +15,7 @@ namespace TombEditor;
 /// </summary>
 public static class ObjectStateCaptures
 {
-    /// <summary>Captures the type, the target type, the parameters, the switches and the sectors of a trigger.</summary>
+    /// <summary>Captures the type, the target type, the parameters, the switches and the sectors of a trigger, with its place among the triggers of each sector.</summary>
     /// <param name="trigger">The trigger, which is part of a room.</param>
     /// <returns>The capture.</returns>
     public static Func<Action> Trigger(TriggerInstance trigger)
@@ -31,11 +31,15 @@ public static class ObjectStateCaptures
             bool oneShot = trigger.OneShot;
             byte codeBits = trigger.CodeBits;
             RectangleInt2 area = trigger.Area;
+            SectorTriggerPlaces? places = trigger.Room is { } home ? SectorTriggerPlaces.Of(home, trigger) : null;
 
             return () =>
             {
                 if (trigger.Area != area && trigger.Room is { } room)
+                {
                     MoveTrigger(room, trigger, area);
+                    places?.Restore();
+                }
 
                 trigger.TriggerType = type;
                 trigger.TargetType = targetType;
