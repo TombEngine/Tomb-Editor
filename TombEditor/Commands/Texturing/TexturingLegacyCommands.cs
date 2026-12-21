@@ -1,7 +1,9 @@
 #nullable enable
 
+using System;
 using TombEditor.Settings;
 using TombEditor.Texturing;
+using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
@@ -10,15 +12,55 @@ using TombLib.WPF.Dialogs;
 namespace TombEditor.Commands.Texturing;
 
 /// <summary>
-/// The bodies of the legacy commands of the Texturing group: the edits of the selected texture, the texturing of the selected sectors with it, the clearing of textures and the management
-/// of the texture files of the level. Both drivers of the characterization (the legacy table and the host) run these bodies, so they share one code path.
+/// The legacy commands of the type <see cref="CommandType.Textures"/>: their entries in the legacy table (<see cref="AddTo"/>), and the bodies of the commands that the Texturing group claims
+/// (<see cref="TexturingCommandContributor"/>): the edits of the selected texture, the texturing of the selected sectors with it, the clearing of textures and the management of the texture files
+/// of the level. Both drivers of the characterization (the legacy table and the host) run these bodies, so they share one code path.
 /// </summary>
 /// <remarks>
 /// The texturing of faces is <see cref="FaceTexturing"/> and the texture files are <see cref="LevelTextureFiles"/>, which the 3D view, the texture panel and the agent cores use too. The
-/// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives.
+/// commands that ask the user (remove, unload, load, convert) ask with the window that the command gives. The three settings of the opacity of the selected portal are of this type too, but the
+/// Sectors group claims them (<see cref="SectorsCommandContributor.PortalOpacityCommandIds"/>); their whole body is one call of <see cref="EditorActions.SetPortalOpacity"/>.
 /// </remarks>
 internal static class TexturingLegacyCommands
 {
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Textures"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// </summary>
+    /// <param name="table">The legacy table.</param>
+    /// <param name="remapTexture">The body of the texture remap command, which opens the window of a feature slice.</param>
+    /// <param name="searchTextures">The body of the texture search command, which opens the tool window of a feature slice.</param>
+    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> remapTexture, Action<CommandArgs> searchTextures)
+    {
+        table.Add("SwitchBlendMode", "Switch blending mode", CommandType.Textures, args => CycleBlendMode(args.Editor));
+        table.Add("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Normal));
+        table.Add("SetBlendModeAdd", "Set blending mode: Add", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Additive));
+        table.Add("SetBlendModeSubtract", "Set blending mode: Subtract", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Subtract));
+        table.Add("SetBlendModeExclude", "Set blending mode: Exclude", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Exclude));
+        table.Add("SetBlendModeScreen", "Set blending mode: Screen", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Screen));
+        table.Add("SetBlendModeLighten", "Set blending mode: Lighten", CommandType.Textures, args => SetBlendMode(args.Editor, BlendMode.Lighten));
+        table.Add("SetTextureDoubleSided", "Set double-sided attribute", CommandType.Textures, args => ToggleDoubleSided(args.Editor));
+        table.Add("SetTextureInvisible", "Set invisibility attribute", CommandType.Textures, args => SelectInvisible(args.Editor));
+        table.Add("ChangeTextureSelectionTileSize", "Change texture selection tile size", CommandType.Textures, args => ChangeTileSelectionSize(args.Editor));
+        table.Add("RotateTexture", "Rotate selected texture", CommandType.Textures, args => RotateSelected(args.Editor));
+        table.Add("MirrorTexture", "Mirror selected texture", CommandType.Textures, args => MirrorSelected(args.Editor));
+        table.Add("AddTexture", "Add texture...", CommandType.Textures, args => Add(args.Editor, args.Window));
+        table.Add("RemoveTextures", "Remove all textures", CommandType.Textures, args => RemoveAll(args.Editor, args.Window));
+        table.Add("UnloadTextures", "Unload all textures", CommandType.Textures, args => UnloadAll(args.Editor, args.Window));
+        table.Add("ReloadTextures", "Reload all textures", CommandType.Textures, args => ReloadAll(args.Editor));
+        table.Add("ConvertTexturesToPNG", "Convert all textures to PNG", CommandType.Textures, args => ConvertAllToPng(args.Editor, args.Window));
+        table.Add("RemapTexture", "Remap texture...", CommandType.Textures, remapTexture);
+        table.Add("SearchTextures", "Search textures...", CommandType.Textures, searchTextures);
+        table.Add("TextureFloor", "Texture floor", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Floor));
+        table.Add("TextureCeiling", "Texture ceiling", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Ceiling));
+        table.Add("TextureWalls", "Texture walls", CommandType.Textures, args => TextureSelection(args.Editor, SectorFaceType.Wall));
+        table.Add("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, args => ClearSelection(args.Editor));
+        table.Add("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, args => ClearLevel(args.Editor));
+        table.Add("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, args => EditAnimationRanges(args.Editor));
+        table.Add("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.None, args.Window));
+        table.Add("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, args.Window));
+        table.Add("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, args => EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window));
+    }
+
     /// <summary>Gives the selected texture the next blend mode of the cycle (<see cref="SelectedTextureEdits.NextBlendMode"/>).</summary>
     /// <param name="editor">The editor.</param>
     public static void CycleBlendMode(Editor editor)

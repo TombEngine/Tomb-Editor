@@ -21,7 +21,8 @@ public class LegacyCommandFamilyTests
             [CommandType.File, "Commands/LevelFiles/LevelFileLegacyCommands.cs"],
             [CommandType.Edit, "Commands/Objects/EditLegacyCommands.cs"],
             [CommandType.Geometry, "Commands/GeometryLegacyCommands.cs"],
-            [CommandType.Sectors, "Commands/SectorLegacyCommands.cs"]
+            [CommandType.Sectors, "Commands/SectorLegacyCommands.cs"],
+            [CommandType.Textures, "Commands/Texturing/TexturingLegacyCommands.cs"]
         ];
 
     [TestMethod]

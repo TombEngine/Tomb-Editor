@@ -15,7 +15,6 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -157,55 +156,11 @@ namespace TombEditor
 
             GeometryLegacyCommands.AddTo(table);
 
-            AddCommand("SwitchBlendMode", "Switch blending mode", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.CycleBlendMode(args.Editor);
-            });
-
-            AddCommand("SetBlendModeNormal", "Set blending mode: Normal", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Normal);
-            });
-
-            AddCommand("SetBlendModeAdd", "Set blending mode: Add", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Additive);
-            });
-
-            AddCommand("SetBlendModeSubtract", "Set blending mode: Subtract", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Subtract);
-            });
-
-            AddCommand("SetBlendModeExclude", "Set blending mode: Exclude", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Exclude);
-            });
-
-            AddCommand("SetBlendModeScreen", "Set blending mode: Screen", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Screen);
-            });
-
-            AddCommand("SetBlendModeLighten", "Set blending mode: Lighten", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SetBlendMode(args.Editor, BlendMode.Lighten);
-            });
-
-            AddCommand("SetTextureDoubleSided", "Set double-sided attribute", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ToggleDoubleSided(args.Editor);
-            });
-
-            AddCommand("SetTextureInvisible", "Set invisibility attribute", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.SelectInvisible(args.Editor);
-            });
-
-            AddCommand("ChangeTextureSelectionTileSize", "Change texture selection tile size", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ChangeTileSelectionSize(args.Editor);
-            });
+            // The Textures family declares its entries itself; the remap and the search open windows of feature slices and get their bodies from here.
+            TexturingLegacyCommands.AddTo(
+                table,
+                remapTexture: args => DialogHost.Show(new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor), args.Window),
+                searchTextures: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window));
 
             // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
             RoomLegacyCommands.AddTo(
@@ -213,16 +168,6 @@ namespace TombEditor
                 editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
                 // Surface the existing window if one is already open instead of stacking duplicates.
                 applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow));
-
-            AddCommand("RotateTexture", "Rotate selected texture", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.RotateSelected(args.Editor);
-            });
-
-            AddCommand("MirrorTexture", "Mirror selected texture", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.MirrorSelected(args.Editor);
-            });
 
             LevelFileLegacyCommands.AddTo(table);
 
@@ -233,94 +178,11 @@ namespace TombEditor
 
             WindowLegacyCommands.AddTo(table);
 
-            AddCommand("AddTexture", "Add texture...", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.Add(args.Editor, args.Window);
-            });
-
-            AddCommand("RemoveTextures", "Remove all textures", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.RemoveAll(args.Editor, args.Window);
-            });
-
-            AddCommand("UnloadTextures", "Unload all textures", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.UnloadAll(args.Editor, args.Window);
-            });
-
-            AddCommand("ReloadTextures", "Reload all textures", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ReloadAll(args.Editor);
-            });
-
-            AddCommand("ConvertTexturesToPNG", "Convert all textures to PNG", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ConvertAllToPng(args.Editor, args.Window);
-            });
-
-            AddCommand("RemapTexture", "Remap texture...", CommandType.Textures, delegate (CommandArgs args)
-            {
-                {
-                    var vm = new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor);
-                    DialogHost.Show(vm, args.Window);
-                }
-            });
-
-            AddCommand("SearchTextures", "Search textures...", CommandType.Textures, delegate (CommandArgs args)
-            {
-                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window);
-            });
-
-            AddCommand("TextureFloor", "Texture floor", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Floor);
-            });
-
-            AddCommand("TextureCeiling", "Texture ceiling", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Ceiling);
-            });
-
-            AddCommand("TextureWalls", "Texture walls", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.TextureSelection(args.Editor, SectorFaceType.Wall);
-            });
-
-            AddCommand("ClearAllTexturesInRoom", "Clear all textures in room", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ClearSelection(args.Editor);
-            });
-
-            AddCommand("ClearAllTexturesInLevel", "Clear all textures in level", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.ClearLevel(args.Editor);
-            });
-
-            AddCommand("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, delegate (CommandArgs args)
-            {
-                TexturingLegacyCommands.EditAnimationRanges(args.Editor);
-            });
-
             // The level settings and the editor options open windows of feature slices, so their bodies are given here.
             SettingsLegacyCommands.AddTo(
                 table,
                 editLevelSettings: args => DialogHost.Show(new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor), args.Window),
                 editOptions: args => DialogHost.Show(new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor), args.Window));
-
-            AddCommand("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, delegate (CommandArgs args)
-            {
-                EditorActions.SetPortalOpacity(PortalOpacity.None, args.Window);
-            });
-
-            AddCommand("ToggleOpacity", "Textured and solid ('Toggle Opacity 1')", CommandType.Textures, delegate (CommandArgs args)
-            {
-                EditorActions.SetPortalOpacity(PortalOpacity.SolidFaces, args.Window);
-            });
-
-            AddCommand("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, delegate (CommandArgs args)
-            {
-                EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window);
-            });
 
             LightLegacyCommands.AddTo(table);
 
