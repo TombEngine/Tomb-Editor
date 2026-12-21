@@ -258,8 +258,7 @@
                     x:Name="agentSwitchMenu"
                     Header="{Binding SwitchText}"
                     IsCheckable="True"
-                    IsChecked="{Binding IsOn, Mode=TwoWay}"
-                    IsEnabled="{Binding IsAvailable}" />
+                    IsChecked="{Binding IsOn, Mode=TwoWay}" />
                 <MenuItem
                     x:Name="agentSetupMenu"
                     Command="{Binding CopySetupCommand}"
