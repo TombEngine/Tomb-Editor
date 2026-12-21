@@ -55,8 +55,8 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 - Copy sectors: Command.cs:725 -> TryCopySectors 5341, SectorsClipboardData.cs:23-37 (Width/Height of Area).
   Paste (5366-5390) anchors at Area.X0/Y0 and already clips by `Area.Contains` (5385-5387).
 - Room: CropRoom Command.cs:978 / SelectedGeometryWpfContextMenu.cs:60 -> 2713; crop cleanup translates the
-  selection via the Area setter (2773-2777); Split RoomCommandWrappers.cs:117-134 -> SplitRoom 4216; create adjoining
-  room RoomCommandWrappers.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
+  selection via the Area setter (2773-2777); Split RoomLegacyCommands.cs:117-134 -> SplitRoom 4216; create adjoining
+  room RoomLegacyCommands.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
   (`ClampToRoom` EditorState.cs:119, `Inflate`); Portal digger Panel3DMouseDown.cs:123-150.
 - Sector objects (rectangular in the data): AddPortal GeometryLegacyCommands.cs -> CreatePortal 3263;
   AddTrigger Command.cs:193-206, 745-748 -> 717-760; SplitSectorObjectOnSelection 5941-5950.

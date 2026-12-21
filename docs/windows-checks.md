@@ -494,3 +494,25 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   (the cursor resets), arm it again and open another level (the cursor resets, no exception, the mode and tool stay).
   Hold a split key (1 to 9) with a sector selected and press Q or A: the split moves, and the highlight of the split
   ends when the key is released. The tool palette and the object brush toolbox follow the tool and the mode.
+
+## Rooms commands out of Command.cs
+- GF-02 (NOTES-GF-02.md, "Check on Windows"): the 47 entries of the type Rooms moved from Command.cs to
+  `RoomLegacyCommands.AddTo`; the Rooms group claims them all but two, Lights claims `EditAmbientLight` and Sectors
+  claims `ToggleClassicPortalMirror`. Ids, titles, keys, menu entries and the table order are unchanged.
+- Run these with no golden change, and do not regenerate the goldens:
+  - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (new host case: `ToggleClassicPortalMirror`);
+  - `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests`;
+  - `CommandCatalogTests`, `DialogSkippedCommandTests` and `HotkeyLoaderTests`.
+- Run `RoomGroupTests`, `SectorGroupTests`, `LightsCommandTests`, `CommandGroupSeamTests`,
+  `LegacyCommandContributorTests` and `TombEditorAgentRulesTests`.
+- Keyboard layout dialog: the Rooms commands are listed in the same order, with the same titles and keys.
+- By hand, the Rooms menu and its keys: New room (up Ctrl+Shift+U, down Ctrl+Shift+D, left, right, front, back),
+  Duplicate rooms (Ctrl+Shift+Alt+U), Crop room (Ctrl+Shift+Alt+O), Split room (Ctrl+Shift+Alt+S), Merge rooms
+  horizontally, Delete rooms (Ctrl+Shift+Alt+D, in the 3D view and in the 2D map), Move rooms (Alt+arrows,
+  Alt+PageUp, Alt+PageDown, and the 4-click moves), Transform rooms (Ctrl+F1 to Ctrl+F4), Select rooms (sky, water,
+  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms, Apply room properties;
+  Ctrl+Tab selects the previous room.
+- The room options panel: add, delete, duplicate, crop, split, lock, hide, move up and down, rename, previous room and
+  the ambient light button (the color picker edits live, Cancel restores, one Ctrl+Z after OK).
+- The toolbar's classic mirror toggle on a selected portal of a TombEngine level (one Ctrl+Z), and its message with no
+  portal selected.

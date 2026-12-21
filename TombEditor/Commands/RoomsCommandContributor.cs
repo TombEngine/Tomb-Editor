@@ -15,9 +15,8 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The commands that only show a dialog or a file dialog stay with <see cref="LegacyCommandContributor"/>: export and import of rooms (a file dialog, a settings dialog and a thread that writes the
-/// file), the ambient light and the room properties (a color picker and a tool window). The toggle of the classic portal mirror works on the selected portal, an object whose address belongs to the Objects
-/// group (a room slot and an index in the list of the room), so it stays as well.
+/// Two commands of the type are claimed by other groups: the ambient light by the Lights group, and the toggle of the classic portal mirror, which works on the selected portal, by the Sectors
+/// group. The entries of the type, and the bodies of the commands that ask the user in the middle of their work, are in <see cref="RoomLegacyCommands"/>.
 /// </para>
 /// <para>
 /// The portal command (<c>AddPortal</c>) belongs to the Geometry group.
@@ -26,7 +25,7 @@ namespace TombEditor.Commands;
 public sealed class RoomsCommandContributor : CommandGroupContributor
 {
     private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.Rooms)
-        .Excluding("ExportRooms", "ImportRooms", "EditAmbientLight", "ApplyRoomProperties", "ToggleClassicPortalMirror");
+        .Excluding("EditAmbientLight", "ToggleClassicPortalMirror");
 
     private readonly IRoomServices _services;
 

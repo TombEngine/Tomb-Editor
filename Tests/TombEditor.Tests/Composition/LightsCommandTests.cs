@@ -33,14 +33,14 @@ public class LightsCommandTests
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
 
     [TestMethod]
-    public void TheCoresAreActionsWithTheirEnglishTexts_AndTheGroupClaimsNoLegacyCommand()
+    public void TheCoresAreActionsWithTheirEnglishTexts_AndTheGroupClaimsTheAmbientLightCommandOnly()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null, localized: true);
 
             GroupCommandRow.Verify(rig.Host, s_rows);
-            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<LightsCommandContributor>().Single().ClaimedIds.Count);
+            CollectionAssert.AreEqual(new[] { "EditAmbientLight" }, rig.Services.GetServices<ICommandGroup>().OfType<LightsCommandContributor>().Single().ClaimedIds.ToArray());
         });
     }
 
