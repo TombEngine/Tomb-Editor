@@ -62,7 +62,8 @@ internal readonly struct BillboardProjection
 
         var bounds = SpriteBounds(camera, center, alignment, viewport);
         var pixels = offset * _scale * new Vector2(viewport.Width, -viewport.Height) / (2.0f * w);
-        return pixels.X >= bounds.X && pixels.X <= bounds.Z && pixels.Y >= bounds.Y && pixels.Y <= bounds.W;
+        return pixels.X >= MathF.Min(bounds.X, bounds.Z) && pixels.X <= MathF.Max(bounds.X, bounds.Z) &&
+               pixels.Y >= MathF.Min(bounds.Y, bounds.W) && pixels.Y <= MathF.Max(bounds.Y, bounds.W);
     }
 
     private bool TryIntersect(Ray ray, Vector3 center, out float distance, out Vector2 offset, out float w)

@@ -30,12 +30,16 @@ public sealed class BillboardProjectionTests
     }
 
     [TestMethod]
-    public void SpriteHitAreaShrinksWithDistance()
+    [DataRow(-20, -40, 20, 0)]
+    [DataRow(20, -40, -20, 0)]
+    [DataRow(-20, 0, 20, -40)]
+    [DataRow(20, 0, -20, -40)]
+    public void SpriteHitAreaShrinksWithDistanceRegardlessOfOrientation(int left, int top, int rightEdge, int bottom)
     {
         var viewport = new Size(800, 400);
         var projection = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI / 3.0f, 2.0f, 1.0f, 20000.0f);
         var billboards = new BillboardProjection(projection);
-        var alignment = new RectangleInt2(-20, -40, 20, 0);
+        var alignment = new RectangleInt2(left, top, rightEdge, bottom);
         var inside = Ray.GetPickRay(new Vector2(419, 161), projection, viewport.Width, viewport.Height);
         var below = Ray.GetPickRay(new Vector2(400, 201), projection, viewport.Width, viewport.Height);
         var right = Ray.GetPickRay(new Vector2(433, 180), projection, viewport.Width, viewport.Height);
