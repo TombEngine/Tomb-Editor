@@ -247,6 +247,50 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void RightDragSwitchesBetweenPanZoomAndOrbitWithoutLosingCapture()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Configuration.Rendering3D_CursorWarping = false;
+            using var keys = new PostedKeys();
+            var camera = panel.Camera;
+            var target = camera.GetTarget();
+            float distance = camera.Distance;
+            float rotation = camera.RotationY;
+            nint start = (100 << 16) | 100;
+            nint pan = start + 24;
+            nint zoom = pan + (16 << 16);
+            nint orbit = zoom + 24;
+
+            SendMessage(panel.Handle, 0x0204, 2, start);
+            keys.Hold(shift: true);
+            SendMessage(panel.Handle, 0x0200, 2 | 4, pan);
+            Assert.AreNotEqual(target, camera.GetTarget());
+            Assert.AreEqual(distance, camera.Distance);
+            Assert.AreEqual(rotation, camera.RotationY);
+            var panned = camera.GetTarget();
+
+            keys.Hold(control: true);
+            SendMessage(panel.Handle, 0x0200, 2 | 8, zoom);
+            Assert.AreNotEqual(distance, camera.Distance);
+            Assert.AreEqual(panned, camera.GetTarget());
+            Assert.AreEqual(rotation, camera.RotationY);
+            float zoomed = camera.Distance;
+
+            keys.Hold();
+            SendMessage(panel.Handle, 0x0200, 2, orbit);
+            Assert.AreNotEqual(rotation, camera.RotationY);
+            Assert.AreEqual(panned, camera.GetTarget());
+            Assert.AreEqual(zoomed, camera.Distance);
+            Assert.IsTrue(panel.Capture);
+
+            SendMessage(panel.Handle, 0x0205, 0, orbit);
+            Assert.IsFalse(panel.Capture);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ReleasingAnUnrelatedKeyPreservesNavigationUntilFocusMoves()
     {
         WithViewport((_, panel, _) =>
@@ -546,6 +590,9 @@ public sealed class LevelViewportTests
             try
             {
                 window.Show();
+                // Native viewport input reads the thread keyboard state even for synthetic messages.
+                using var modifiers = new PostedKeys();
+                modifiers.Hold();
                 verify(rig, panel, window);
             }
             finally
