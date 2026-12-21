@@ -66,9 +66,30 @@ public class TexturingAssistantQueryTests
 
         Assert.AreEqual((64, TileSizeSource.Detected), (tiles.TileSize, tiles.TileSizeSource));
         Assert.AreEqual((4, 2, 8, 8, 0), (tiles.Columns, tiles.Rows, tiles.TileCount, tiles.Tiles.Count, tiles.Remaining));
+        Assert.AreEqual((8, 0), (tiles.Total, tiles.Offset));
         Assert.AreEqual(new TextureRect(64.0f, 64.0f, 128.0f, 128.0f), tiles.Tiles[5].Area);
         Assert.IsTrue(tiles.Tiles.All(static tile => tile.Joins is not null));
         Assert.AreEqual(fingerprint, tiles.Fingerprint);
+    }
+
+    [TestMethod]
+    public void TilesArePagedWithOffsetAndLimit_AndAListOfTilesAnswersOffsetZero()
+    {
+        string path = Save("paged.png", TexturePictures.ColoredTiles(256, 128, 64));
+
+        (TextureTilesResult page, TextureTilesResult listed) = WithFixture(editor =>
+        {
+            int texture = Load(editor, path);
+            string start = "{\"texture\": " + texture + ", \"tileSize\": 64, \"joins\": false";
+
+            return (Run<TextureTilesResult>(editor, TexturingAssistantCommandIds.Tiles, start + ", \"offset\": 2, \"limit\": 3}"),
+                Run<TextureTilesResult>(editor, TexturingAssistantCommandIds.Tiles, start + ", \"tiles\": [5, 1], \"offset\": 4}"));
+        });
+
+        Assert.AreEqual((8, 2, 3), (page.Total, page.Offset, page.Remaining));
+        CollectionAssert.AreEqual(new[] { 2, 3, 4 }, page.Tiles.Select(static tile => tile.Index).ToArray());
+        Assert.AreEqual((8, 0, 0), (listed.Total, listed.Offset, listed.Remaining));
+        CollectionAssert.AreEqual(new[] { 5, 1 }, listed.Tiles.Select(static tile => tile.Index).ToArray());
     }
 
     [TestMethod]

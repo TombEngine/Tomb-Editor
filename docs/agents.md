@@ -60,10 +60,9 @@ play-tests a small level only through agent commands, with tests that check ever
   them to decide what to call.
 - **Bounded answers.** A list that can grow with the level (sectors, faces, objects) is paged or capped, says how
   much is left, and has a filter, so one answer never floods the agent's context. In Tomb Editor a paged query takes
-  `offset` and `limit` and answers `total`, `offset` and `remaining` (`textures.tiles` answers `tileCount` and
-  `remaining`). `triggers.list`, `lights.list`, `portals.list` and `volumes.list` are paged. `rooms.list`,
-  `objects.list` of a room and `eventSets.list` are not: they answer everything they list, and an answer too large
-  for the bridge fails with `TooLarge`.
+  `offset` and `limit` and answers `total`, `offset` and `remaining`. `triggers.list`, `lights.list`, `portals.list`
+  and `volumes.list` are paged. `rooms.list`, `objects.list` of a room and `eventSets.list` are not: they answer
+  everything they list, and an answer too large for the bridge fails with `TooLarge`.
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
   TombEngine, fog bulbs before TR4) refuses with an answer that says so, not a vague failure.
 

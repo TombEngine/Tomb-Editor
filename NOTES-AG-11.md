@@ -9,15 +9,17 @@ Ten queries, all on the allow-list in `TombEditor/Agent/TombEditorAgentRules.cs`
 | Id | Group | Arguments | What it answers |
 |---|---|---|---|
 | `level.summary` | Level info (new) | none | engine, unsaved changes, room count and slots, flip groups, Lara's room, object counts by kind, absolute game/script paths, wads and sound catalogs with load state, counts of textures, animated sets, imported geometry and event sets, default ambient light and light quality |
-| `portals.list` | Level info | `room?` | each portal with its address, sectors, direction, destination slot, opacity, traversable, mirror |
-| `triggers.list` | Level info | `room?` | each trigger with its address, sectors, type, target type, target/timer/extra/plugin as number, text, room slot or object address, one-shot, code bits |
-| `lights.list` | Level info | `room?` | each light with address, position (world units), direction (degrees), type, color, intensity, ranges (sectors), angles (degrees), flags |
-| `volumes.list` | Level info | `room?` | each volume with address, position, Lua name, shape, size or diameter (world units), rotation, event set name and index |
+| `portals.list` | Level info | `room?`, `offset?`, `limit?` | each portal with its address, sectors, direction, destination slot, opacity, traversable, mirror |
+| `triggers.list` | Level info | `room?`, `offset?`, `limit?` | each trigger with its address, sectors, type, target type, target/timer/extra/plugin as number, text, room slot or object address, one-shot, code bits |
+| `lights.list` | Level info | `room?`, `offset?`, `limit?` | each light with address, position (world units), direction (degrees), type, color, intensity, ranges (sectors), angles (degrees), flags |
+| `volumes.list` | Level info | `room?`, `offset?`, `limit?` | each volume with address, position, Lua name, shape, size or diameter (world units), rotation, event set name and index |
 | `eventSets.list` | Level info | none | volume and global event sets by index: name, folder, activators, the non-empty events (Lua function and argument, or node chain count, call counter), number of volumes using each |
 | `textures.list` | Level info | none | level textures by index (name, path, loaded, size in pixels, load error) and animated sets with frames (texture index, rectangle in pixels, repeat) |
 | `rooms.get` | Rooms | `room` | the `rooms.list` row plus type, ambient light, light effect, interpolation, reverb, lowest floor and highest ceiling, portals, object count and object-list fingerprint |
 | `sectors.get` (extended) | Sectors | `room`, `area`, `faces?` | now also the triangle diagonal of each surface, the corner heights of every extra floor and ceiling split (was a count), and with `faces: true` the texture of each textured face (level texture index, pixel rectangle, blend mode, double-sided, invisible); plus a fingerprint |
 | `objects.get` | Objects | `target` | one object in full: summary and list fingerprint, a state fingerprint, rotation, color, scale, size, and the parts of its kind (wad id, OCB, invisible, clear body, code bits and Lua properties of an item; light, volume, portal, trigger, camera, flyby, sink, sound source, sprite, memo, imported geometry, ghost block), plus the triggers that point at it, each with its address (`room`, `index`, object-list `fingerprint`) and its type, target and parameters as `triggers.list` gives them |
+
+`portals.list`, `triggers.list`, `lights.list` and `volumes.list` are paged: `offset?` and `limit?` (50 by default, at most 200) choose the page, and the answer gives `total`, `offset` and `remaining`.
 
 Object lists answer each object with the address the objects commands take (`room`, `index`, object-list `fingerprint`), so an agent can pass it on without listing the room again.
 

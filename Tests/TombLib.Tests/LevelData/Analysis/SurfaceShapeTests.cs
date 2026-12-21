@@ -124,7 +124,7 @@ public class SurfaceShapeTests
             (new SectorSurface { XnZn = 0, XpZn = 768, XpZp = 768, XnZp = 0 }, true, "Three clicks along X"),
             (new SectorSurface { XnZn = 0, XpZn = 0, XpZp = 0, XnZp = 768 }, true, "One corner raised by three clicks"),
             (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 0, XpZp = 1024, XpZn = 0, XnZn = 0 }, true, "A diagonal step rising along X"),
-            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 0, XpZp = 0, XpZn = 1024, XnZn = 0 }, false, "A diagonal step with a low flat triangle")
+            (new SectorSurface { DiagonalSplit = DiagonalSplit.XnZp, XnZp = 0, XpZp = 0, XpZn = 1024, XnZn = 0 }, false, "A diagonal step whose main triangle is level, with the flat triangle four clicks higher")
         ];
 
         foreach ((SectorSurface surface, bool steep, string name) in floors)
