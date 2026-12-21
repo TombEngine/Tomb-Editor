@@ -51,7 +51,7 @@ internal sealed class ObjectRenderer : IDisposable
     private struct ObjectVertex
     {
         public Vector3 Position;
-        public uint    Color;       // R8G8B8A8_UNorm
+        public uint    Color;       // ObjectVertexColor
         public ushort  UvU;
         public ushort  UvV;
         public uint    Layer;       // Texture2DArray layer index
@@ -90,7 +90,7 @@ internal sealed class ObjectRenderer : IDisposable
             {
                 // Slot 0 - per-vertex.
                 new VertexAttribute("POSITION", 0, Format.R32G32B32_Float, bufferSlot: 0, offset: 0),
-                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm,  bufferSlot: 0, offset: 12),
+                new VertexAttribute("COLOR",    0, Format.R32_UInt,  bufferSlot: 0, offset: 12),
                 new VertexAttribute("TEXCOORD", 0, Format.R16G16_UNorm,    bufferSlot: 0, offset: 16),
                 // Slot 1 - per-instance: 4xfloat4 model matrix + 1xfloat4 tint.
                 new VertexAttribute("TEXCOORD", 1, Format.R32G32B32A32_Float, bufferSlot: 1, offset: 0,  perInstance: true),
@@ -560,7 +560,7 @@ internal sealed class ObjectRenderer : IDisposable
         list.Add(new ObjectVertex
         {
             Position = v.Position,
-            Color    = PackColorRgba8(col),
+            Color    = ObjectVertexColor.PackImported(col),
             UvU      = PackUNorm16(atlasUv.X),
             UvV      = PackUNorm16(atlasUv.Y),
             Layer    = layer,
@@ -579,7 +579,6 @@ internal sealed class ObjectRenderer : IDisposable
         {
             var ta = poly.Texture;
             verts = _vertices[MaterialIndex(ta.DoubleSided, ta.BlendMode == BlendMode.Additive)];
-            uint bm = (uint)ta.BlendMode | (normalLit ? 128u : 0u);
             bool isTriangle = poly.Shape == WadPolygonShape.Triangle;
 
             // Resolve the packed atlas region from the polygon's texcoords.
@@ -593,28 +592,28 @@ internal sealed class ObjectRenderer : IDisposable
 
             if (isTriangle)
             {
-                Push(poly.Index0, uv0, bm, layer); Push(poly.Index1, uv1, bm, layer); Push(poly.Index2, uv2, bm, layer);
+                Push(poly.Index0, uv0, layer); Push(poly.Index1, uv1, layer); Push(poly.Index2, uv2, layer);
             }
             else
             {
                 Vector2 uv3 = mapper.Map(ta.TexCoord3);
-                Push(poly.Index0, uv0, bm, layer);
-                Push(poly.Index1, uv1, bm, layer);
-                Push(poly.Index3, uv3, bm, layer);
-                Push(poly.Index3, uv3, bm, layer);
-                Push(poly.Index1, uv1, bm, layer);
-                Push(poly.Index2, uv2, bm, layer);
+                Push(poly.Index0, uv0, layer);
+                Push(poly.Index1, uv1, layer);
+                Push(poly.Index3, uv3, layer);
+                Push(poly.Index3, uv3, layer);
+                Push(poly.Index1, uv1, layer);
+                Push(poly.Index2, uv2, layer);
             }
         }
 
-        void Push(int i, Vector2 uv, uint blendMode, uint layer)
+        void Push(int i, Vector2 uv, uint layer)
         {
             if (i < 0 || i >= pos.Count) return;
             Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
             verts.Add(new ObjectVertex
             {
                 Position = Vector3.Transform(pos[i], transform),
-                Color    = PackColor(c, blendMode),
+                Color    = ObjectVertexColor.Pack(c, normalLit),
                 UvU      = PackUNorm16(uv.X),
                 UvV      = PackUNorm16(uv.Y),
                 Layer    = layer,
@@ -654,20 +653,6 @@ internal sealed class ObjectRenderer : IDisposable
                 debugName: debugName),
             span);
         return new GpuMesh { Vb = vb, VertexCount = _combined.Count, Ranges = ranges };
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackColorRgba8(Vector3 c) => PackColor(c, 0u);
-
-    // Packs an RGB tint plus an 8-bit alpha payload - for WAD meshes the alpha
-    // byte carries the face BlendMode so the shader can alpha-test cutouts.
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackColor(Vector3 c, uint alphaByte)
-    {
-        uint r = (uint)Math.Clamp((int)(c.X * 255f + 0.5f), 0, 255);
-        uint g = (uint)Math.Clamp((int)(c.Y * 255f + 0.5f), 0, 255);
-        uint b = (uint)Math.Clamp((int)(c.Z * 255f + 0.5f), 0, 255);
-        return r | (g << 8) | (b << 16) | ((alphaByte & 0xFFu) << 24);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

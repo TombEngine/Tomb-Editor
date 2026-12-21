@@ -178,6 +178,20 @@ public sealed class WadObjectPreviewRendererTests
 
         renderer.InvalidateMesh(mesh);
         CollectionAssert.AreEqual(secondEdit, Draw(false));
+
+        mesh.VertexColors[1] = Vector3.UnitY * 2.0f;
+        mesh.VertexColors[3] = Vector3.Zero;
+        var bright = Draw(true);
+        Assert.AreEqual(255, (int)bright[center + 1]);
+        renderer.InvalidateMesh(mesh);
+        CollectionAssert.AreEqual(bright, Draw(false));
+
+        mesh.VertexColors[1] = Vector3.UnitZ * 8.0f;
+        mesh.VertexColors[3] = Vector3.Zero;
+        var extended = Draw(true);
+        // Sample close to the unlit corner so even an 8x highlight stays below saturation.
+        int edge = (5 * 65 + 5) * 4;
+        Assert.AreEqual(173, (int)extended[edge], 2);
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 

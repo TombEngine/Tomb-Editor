@@ -148,6 +148,10 @@ public sealed class LevelRendererTests
         AssertRedIntensity(182, Sample(TRVersion.Game.TR4));
         AssertRedIntensity(182, Sample(TRVersion.Game.TRNG));
         Assert.AreEqual(0u, Sample(TRVersion.Game.TombEngine));
+
+        mesh.VertexColors[1] = mesh.VertexColors[3] = Vector3.UnitY * 2.0f;
+        renderer.InvalidateAllRooms();
+        Assert.AreEqual(0x005E00u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 

@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics;
-using System.Runtime.Intrinsics.X86;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics;
@@ -348,7 +346,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 // VK_LOCATION(8) in the shader, even though it lives on the
                 // per-vertex slot 0.
                 new VertexAttribute("POSITION", 0, Format.R32G32B32_Float, bufferSlot: 0, offset: 0),
-                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm,  bufferSlot: 0, offset: 12),
+                new VertexAttribute("COLOR",    0, Format.R32_UInt,  bufferSlot: 0, offset: 12),
                 new VertexAttribute("TEXCOORD", 0, Format.R16G16_UNorm,    bufferSlot: 0, offset: 16),
                 new VertexAttribute("TEXCOORD", 1, Format.R32G32B32A32_Float, bufferSlot: 1, offset: 0,  perInstance: true),
                 new VertexAttribute("TEXCOORD", 2, Format.R32G32B32A32_Float, bufferSlot: 1, offset: 16, perInstance: true),
@@ -526,7 +524,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             VertexAttributes =
             [
                 new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-                new("COLOR", 0, Format.R8G8B8A8_UNorm, 0, 12),
+                new("COLOR", 0, Format.R32_UInt, 0, 12),
                 new("TEXCOORD", 0, Format.R16G16_UNorm, 0, 16),
                 new("BLENDINDICES", 0, Format.R8G8B8A8_UInt, 1, 0),
                 new("BLENDWEIGHT", 0, Format.R32G32B32A32_Float, 1, 4),
@@ -1060,24 +1058,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private uint PackVertexColor(Vector3 color)
-        => PackColorRgba8(UseVertexLuminance ? new Vector3(color.GetLuma()) : color);
-
-    private static uint PackColorRgba8(Vector3 c)
-    {
-        if (Sse2.IsSupported)
-        {
-            Vector128<float> v = Vector128.Create(c.X, c.Y, c.Z, 1.0f);
-            v = Sse.Multiply(v, Vector128.Create(255.0f));
-            Vector128<int>   vi = Sse2.ConvertToVector128Int32(v);
-            Vector128<short> sh = Sse2.PackSignedSaturate(vi, vi);
-            Vector128<byte>  by = Sse2.PackUnsignedSaturate(sh, sh);
-            return by.AsUInt32().ToScalar();
-        }
-        uint r = (uint)Math.Clamp((int)(c.X * 255.0f + 0.5f), 0, 255);
-        uint g = (uint)Math.Clamp((int)(c.Y * 255.0f + 0.5f), 0, 255);
-        uint b = (uint)Math.Clamp((int)(c.Z * 255.0f + 0.5f), 0, 255);
-        return r | (g << 8) | (b << 16) | (0xFFu << 24);
-    }
+        => ObjectVertexColor.Pack(UseVertexLuminance ? new Vector3(color.GetLuma()) : color);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static ushort PackUNorm16(float v) =>
@@ -1195,7 +1176,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                     verts.Add(new ObjectVertex
                     {
                         Position = v.Position,
-                        Color    = PackColorRgba8(col),
+                        Color    = ObjectVertexColor.PackImported(col),
                         UvU      = PackUNorm16(uv.X),
                         UvV      = PackUNorm16(uv.Y),
                         Layer    = (uint)entry.Layer,
@@ -1265,7 +1246,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             verts.Add(new ObjectVertex
             {
                 Position = p,
-                Color    = weights is null ? PackVertexColor(c) : uint.MaxValue,
+                Color    = weights is null ? PackVertexColor(c) : ObjectVertexColor.Pack(Vector3.One),
                 UvU      = PackUNorm16(uv.X),
                 UvV      = PackUNorm16(uv.Y),
                 Layer    = layer,
