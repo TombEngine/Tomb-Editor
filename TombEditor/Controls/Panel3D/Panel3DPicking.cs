@@ -8,7 +8,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
-using TombLib.Wad;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -198,28 +197,11 @@ namespace TombEditor.Controls.Panel3D
 
             if (instance is SpriteInstance sprite)
             {
-                var settings = _editor.Level.Settings;
-
-                if (sprite.Sequence < 0 || settings.GameVersion.Native() > TRVersion.Game.TR2)
-                    return result;
-
-                var id = new WadSpriteSequenceId((uint)sprite.Sequence);
-
-                foreach (var reference in settings.Wads)
+                if (_levelRenderer is not null && _levelRenderer.TryGetSpriteAlignment(sprite, out var alignment) &&
+                    projection.TryPickSprite(ray, _displayedCameraPosition, instance.WorldPosition, alignment, ClientSize, out distance) &&
+                    (result is null || distance < result.Distance))
                 {
-                    if (reference.Wad?.SpriteSequences.TryGetValue(id, out var sequence) != true)
-                        continue;
-
-                    if ((uint)sprite.Frame >= (uint)sequence.Sprites.Count)
-                        return result;
-
-                    var alignment = sequence.Sprites[sprite.Frame].Alignment;
-
-                    if (projection.TryPickSprite(ray, _displayedCameraPosition, instance.WorldPosition, alignment, ClientSize, out distance) &&
-                        (result is null || distance < result.Distance))
-                        return new PickingResultObject(distance, instance);
-
-                    return result;
+                    return new PickingResultObject(distance, instance);
                 }
             }
             else if (_editor.CameraPreviewMode == CameraPreviewType.None)

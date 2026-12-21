@@ -769,7 +769,25 @@ public sealed class TextureAtlas : IDisposable
             (pattern.Origin.Y + pxInPattern.Y) / Size.Y));
     }
 
-    internal IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence>? SpriteSequences { get; }
+    private IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence>? SpriteSequences { get; }
+
+    internal bool HasSpriteSequences => SpriteSequences is { Count: > 0 };
+
+    internal bool TryGetSpriteFrame(SpriteInstance sprite, out RectangleInt2 alignment, out Vector2 uvMin, out Vector2 uvMax, out int layer)
+    {
+        if (sprite.Sequence >= 0 && SpriteSequences is not null &&
+            SpriteSequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var sequence) &&
+            TryGetSpriteFrameUv(sequence, sprite.Frame, out uvMin, out uvMax, out layer))
+        {
+            alignment = sequence.Sprites[sprite.Frame].Alignment;
+            return true;
+        }
+
+        alignment = default;
+        uvMin = uvMax = default;
+        layer = 0;
+        return false;
+    }
 
     /// <summary>
     /// Resolves the (layer + UV rectangle) of a TR1 / TR2 sprite frame inside

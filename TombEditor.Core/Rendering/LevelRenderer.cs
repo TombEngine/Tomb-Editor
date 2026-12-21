@@ -454,6 +454,12 @@ public sealed class LevelRenderer : IDisposable
 
     }
 
+    internal bool TryGetSpriteAlignment(SpriteInstance sprite, out RectangleInt2 alignment)
+    {
+        alignment = default;
+        return _atlas is not null && _atlas.TryGetSpriteFrame(sprite, out alignment, out _, out _, out _);
+    }
+
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
     {
         try

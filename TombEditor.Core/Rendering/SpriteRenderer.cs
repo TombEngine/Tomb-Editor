@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
-using TombLib.Wad;
 
 namespace TombEditor.Rendering;
 
@@ -111,7 +110,7 @@ internal sealed class SpriteRenderer : IDisposable
     {
         var viewport = scene.ViewportSize;
 
-        if (viewport.Width <= 0 || viewport.Height <= 0 || atlas.SpriteSequences is not { Count: > 0 } sequences)
+        if (viewport.Width <= 0 || viewport.Height <= 0 || !atlas.HasSpriteSequences)
             return false;
 
         var camera = scene.Camera.GetPosition();
@@ -119,7 +118,7 @@ internal sealed class SpriteRenderer : IDisposable
         var selectionTint = scene.SelectionTint;
         uint selRgba = PackRgba(selectionTint);
 
-        CollectSprites(visibleRooms, sequences, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
+        CollectSprites(visibleRooms, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
 
         if (_sprites.Count == 0)
             return false;
@@ -185,7 +184,7 @@ internal sealed class SpriteRenderer : IDisposable
 
     // ============================================================ helpers
 
-    private void CollectSprites(IReadOnlyList<Room> rooms, IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence> sequences,
+    private void CollectSprites(IReadOnlyList<Room> rooms,
         TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
         _sprites.Clear();
@@ -198,15 +197,11 @@ internal sealed class SpriteRenderer : IDisposable
             Vector3 wp = room.WorldPos;
             foreach (var obj in room.Objects)
             {
-                if (obj is not SpriteInstance sprite) continue;
-
-                if (sprite.Sequence < 0 || !sequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var seq) ||
-                    (uint)sprite.Frame >= (uint)seq.Sprites.Count)
+                if (obj is not SpriteInstance sprite ||
+                    !atlas.TryGetSpriteFrame(sprite, out var alignment, out var uvMin, out var uvMax, out int layer))
+                {
                     continue;
-
-                if (!atlas.TryGetSpriteFrameUv(seq, sprite.Frame, out var uvMin, out var uvMax, out int layer)) continue;
-                var alignment = seq.Sprites[sprite.Frame].Alignment;
-
+                }
                 // Project the world position to viewport pixels (top-left origin).
                 if (!Project(wp + sprite.Position, vp, viewport, out Vector2 anchor, out float depth)) continue;
                 if (depth < 0f || depth >= 1f) continue;

@@ -102,7 +102,7 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void SpritePickingUsesTheDisplayedDistanceUntilTheCameraIsRedrawn()
+    public void SpritePickingRequiresAPackedFrameAndUsesTheDisplayedCamera()
     {
         WithViewport((rig, panel, _) =>
         {
@@ -116,8 +116,10 @@ public sealed class LevelViewportTests
                 Texture = new WadTexture(ImageC.Red),
                 Alignment = new RectangleInt2(-128, -128, 128, 128)
             });
+            sequence.Sprites.Add(new WadSprite { Alignment = sequence.Sprites[0].Alignment });
             wad.SpriteSequences.Add(sequence.Id, sequence);
             settings.Wads.Insert(0, InMemoryWad.Create(wad));
+            editor.LoadedWadsChange(false);
 
             var room = editor.SelectedRoom;
             var sprite = new SpriteInstance { Sequence = 1, Position = room.GetLocalCenter() };
@@ -128,6 +130,13 @@ public sealed class LevelViewportTests
             panel.Camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
             SampleCamera(panel);
 
+            sprite.Frame = 1;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreNotSame(sprite, editor.SelectedObject);
+
+            sprite.Frame = 0;
+            SampleCamera(panel);
             panel.Camera.MoveCameraLinear(Vector3.UnitX * 4096);
             panel.Invalidate();
             ClickCenter(panel);
