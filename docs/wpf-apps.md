@@ -55,6 +55,12 @@ shaders in a separate assembly. Vulkan is portable. Direct3D 11 and OpenGL use W
 The settings list backends whose assemblies and managed bindings are installed. The default order is Vulkan,
 OpenGL, then Direct3D 11. The title shows the active device.
 
+The portable level rendering tests use Vulkan with `TOMBEDITOR_VK_VALIDATION=1`. On Windows, set
+`TOMBEDITOR_RHI` to `DX11` or `OpenGL` and run
+`dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering`
+to run the same pixel comparisons on that backend. The tests create the requested device directly so that
+an unavailable backend cannot silently fall back to another one.
+
 To distribute only Vulkan, publish each application to a fresh directory, for example
 `dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.
 The property applies to the WPF applications. The solution also builds the backend projects and graphics tests independently.
