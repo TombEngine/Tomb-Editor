@@ -353,7 +353,9 @@ public unsafe sealed class VkCommandList : ICommandList
     {
         if (Disowned || data.IsEmpty)
             return;
+
         var bufferRes = _device.Buffers[buffer.Id];
+        BufferDesc.ValidateWrite(checked((int)bufferRes.Size), offsetBytes, data.Length);
 
         // Dynamic buffers: write directly into the persistently-mapped region.
         // No barrier needed because HOST_COHERENT memory is visible to the GPU

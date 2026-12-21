@@ -173,6 +173,8 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
 
     public BufferHandle CreateBuffer(in BufferDesc desc, ReadOnlySpan<byte> initialData)
     {
+        initialData = desc.FullInitialData(initialData);
+
         var (usage, cpuAccess) = Dx11Mapping.ToD3d(desc.Usage);
         var bufferDesc = new DX.BufferDesc
         {

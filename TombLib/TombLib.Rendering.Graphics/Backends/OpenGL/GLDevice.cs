@@ -374,6 +374,8 @@ public unsafe sealed partial class GLDevice : IRhiDevice
 
     public BufferHandle CreateBuffer(in BufferDesc desc, ReadOnlySpan<byte> initialData)
     {
+        initialData = desc.FullInitialData(initialData);
+
         uint bufferObject;
         Gl.CreateBuffers(1, &bufferObject);
 

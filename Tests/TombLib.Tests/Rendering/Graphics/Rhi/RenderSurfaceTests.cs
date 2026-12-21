@@ -284,17 +284,54 @@ public class RenderSurfaceTests
     [DataRow(RhiBackendKind.DirectX11)]
     [DataRow(RhiBackendKind.OpenGL)]
     [DataRow(RhiBackendKind.Vulkan)]
+    public void InvalidBufferWritesLeaveTheNextUploadUsable(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using var device = CreateHeadlessDevice(backend);
+        var desc = new BufferDesc(16, BufferUsage.DynamicVertex, BufferBindFlags.Vertex);
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => device.CreateBuffer(desc, new byte[17]));
+
+        var buffer = device.CreateBuffer(desc, new byte[4]);
+
+        try
+        {
+            using var surface = new OffscreenSurface(device, 16, 16);
+            surface.Draw(Vector4.Zero, commands =>
+            {
+                byte[] data = [1, 2, 3, 4];
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => commands.UpdateBuffer(buffer, -1, data));
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => commands.UpdateBuffer(buffer, 13, data));
+                Assert.ThrowsException<ArgumentOutOfRangeException>(() => commands.UpdateBuffer(buffer, int.MaxValue, data));
+                commands.UpdateBuffer(buffer, 12, data);
+            });
+        }
+        finally
+        {
+            device.Destroy(buffer);
+        }
+    }
+
+    private static IRhiDevice CreateHeadlessDevice(RhiBackendKind backend) => backend switch
+    {
+        RhiBackendKind.DirectX11 => new Dx11Device(),
+        RhiBackendKind.OpenGL => new GLDevice(),
+        RhiBackendKind.Vulkan => new VkDevice(WindowSystem.Headless),
+        _ => throw new ArgumentOutOfRangeException(nameof(backend))
+    };
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    [DataRow(RhiBackendKind.Vulkan)]
     public void TextureUploadSkipsBytePaddingBetweenRows(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
 
-        using IRhiDevice device = backend switch
-        {
-            RhiBackendKind.DirectX11 => new Dx11Device(),
-            RhiBackendKind.OpenGL => new GLDevice(),
-            _ => new VkDevice(WindowSystem.Headless)
-        };
+        using var device = CreateHeadlessDevice(backend);
         var texture = device.CreateTexture(new TextureDesc(TextureKind.Texture2DArray, 1, 3,
             Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: 2), []);
 

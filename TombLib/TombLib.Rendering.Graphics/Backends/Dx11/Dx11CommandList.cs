@@ -293,7 +293,9 @@ public unsafe sealed class Dx11CommandList : ICommandList
     {
         if (data.IsEmpty)
             return;
+
         var b = _dev.GetBuffer(buffer);
+        BufferDesc.ValidateWrite(b.SizeBytes, offsetBytes, data.Length);
 
         if (b.Usage == BufferUsage.DynamicUniform || b.Usage == BufferUsage.DynamicVertex)
         {

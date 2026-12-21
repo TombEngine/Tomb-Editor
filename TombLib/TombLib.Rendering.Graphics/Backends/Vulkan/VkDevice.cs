@@ -707,8 +707,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     public BufferHandle CreateBuffer(in BufferDesc desc, ReadOnlySpan<byte> initialData)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.SizeBytes);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(initialData.Length, desc.SizeBytes);
+        BufferDesc.ValidateWrite(desc.SizeBytes, 0, initialData.Length);
 
         bool isDynamic = desc.Usage == BufferUsage.DynamicUniform || desc.Usage == BufferUsage.DynamicVertex;
 

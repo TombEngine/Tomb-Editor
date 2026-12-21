@@ -36,6 +36,28 @@ public readonly struct BufferDesc
         StructureStride = structureStride;
         DebugName       = debugName;
     }
+
+    /// <summary>Validates a byte range before mapping memory or issuing a native upload.</summary>
+    public static void ValidateWrite(int sizeBytes, int offsetBytes, int length)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sizeBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(offsetBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, sizeBytes - offsetBytes);
+    }
+
+    /// <summary>Provides a full source for native APIs that read the entire allocation at creation.</summary>
+    public ReadOnlySpan<byte> FullInitialData(ReadOnlySpan<byte> data)
+    {
+        ValidateWrite(SizeBytes, 0, data.Length);
+
+        if (data.IsEmpty || data.Length == SizeBytes)
+            return data;
+
+        var padded = new byte[SizeBytes];
+        data.CopyTo(padded);
+        return padded;
+    }
 }
 
 public readonly struct TextureDesc

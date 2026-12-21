@@ -299,7 +299,10 @@ public unsafe sealed class GLCommandList : ICommandList
     {
         if (data.IsEmpty)
             return;
+
         var bufferRes = _device.Buffers[buffer.Id];
+        BufferDesc.ValidateWrite(bufferRes.Size, offsetBytes, data.Length);
+
         // glNamedBufferSubData is a synchronous, explicit upload -- the driver
         // handles GPU synchronisation for us, so it avoids the stale-frame
         // issues that persistent COHERENT mapping caused.
