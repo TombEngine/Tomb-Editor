@@ -24,7 +24,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SelectionService"/> class with the room that the level of the session opens with selected (<see cref="SelectStartRoom"/>) and
-    /// nothing else.
+    /// nothing else. Creating the service records that room in the level settings (<c>LastSelectedRoom</c>).
     /// </summary>
     /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
     /// <param name="session">The level session that the selection belongs to.</param>

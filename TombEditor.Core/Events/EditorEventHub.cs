@@ -22,16 +22,16 @@ public sealed class EditorEventHub : IEditorEvents
     public event Action<IEditorEvent>? Raised;
 
     /// <inheritdoc/>
-    public void Raise(IEditorEvent change)
+    public void Raise(IEditorEvent editorEvent)
     {
         _depth++;
 
         try
         {
             if (_depth > DeepChain)
-                s_logger.Debug("The events of the editor are {Depth} deep at {Event}: a subscriber of an event changed state that raised another event.", _depth, change.GetType().Name);
+                s_logger.Debug("The events of the editor are {Depth} deep at {Event}: a subscriber of an event changed state that raised another event.", _depth, editorEvent.GetType().Name);
 
-            Raised?.Invoke(change);
+            Raised?.Invoke(editorEvent);
         }
         finally
         {

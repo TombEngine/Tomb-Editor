@@ -369,7 +369,9 @@ Rules:
    notifications, the modes, the viewport, the camera and shell requests, the coloring) and the services of the session
    it took (the document, the watcher of the files, the selection, the picks, the undo history, the statistics, the
    lighting). Left: the subscribers of the legacy events (about 40 files, Panel3D and the views) move to the messages
-   one file at a time, and the forwarders go with their last callers; then N.
+   one file at a time, and the forwarders go with their last callers; then N, which also moves the start of the
+   session's own services (the selection repair, the file watcher, the statistics), done by the editor when it takes a
+   session, to whatever takes a session next.
 
 Risks:
 - Threading: statistics read `SelectedRoom` off the UI thread (~1500); done: a request takes the rooms and the selected

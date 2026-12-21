@@ -29,7 +29,7 @@ public interface ISelectionService
 
     /// <summary>
     /// Gets the room that was selected before the selected room, by its place in the rooms of the level: the room that is at that place now, which is <see langword="null"/>
-    /// when the place is empty. Before another room was selected, and when the room selected before is no longer in the level, it is the first place of the level.
+    /// when the place is empty. Before another room was selected, or when the room selected before was not in the level at the time of the change, it is the first place of the level; a place emptied since gives <see langword="null"/>.
     /// </summary>
     Room? PreviousRoom { get; }
 

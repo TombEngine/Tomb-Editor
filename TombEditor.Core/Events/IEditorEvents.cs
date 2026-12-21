@@ -16,6 +16,6 @@ public interface IEditorEvents
     event Action<IEditorEvent>? Raised;
 
     /// <summary>Delivers an event to every subscriber now, on the calling thread, which is the UI thread of the editor.</summary>
-    /// <param name="change">The event.</param>
-    void Raise(IEditorEvent change);
+    /// <param name="editorEvent">The event.</param>
+    void Raise(IEditorEvent editorEvent);
 }

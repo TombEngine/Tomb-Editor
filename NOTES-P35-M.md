@@ -117,6 +117,8 @@ are kept rather than resolved per call (`SelectedRoom` and the selection are rea
 
 ## What is left
 
+- The editor starts the session's own services (the selection repair, the file watcher, the statistics) when it takes
+  a session (`TakeSession`). Slice N moves that start to whatever takes a session next, such as the session host.
 - The subscribers of the legacy events (about 40 files: Panel3D, the dock panels, the dialogs, the main window, the
   command state relay) move to the messages one file at a time; a view that moves registers for the message instead.
   The legacy event classes stay nested in `Editor` until their last subscriber moved.
