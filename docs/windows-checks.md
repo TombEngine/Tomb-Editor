@@ -377,3 +377,15 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
     are no candidates.
   - New, adjoining and new-level rooms get their walls gridded as before.
+
+## TombLib.Compilers and the pinned project graph
+- TL-SPLIT (NOTES-TL-SPLIT.md, "Check on Windows"): the level compilers moved from `TombLib` to the new
+  `TombLib.Compilers` (97 files, every rename 100%, namespaces unchanged); only Tomb Editor and TombLib.Tests reference
+  it. `TombLib` keeps Graphics, Input and the application support and no longer links the compilers.
+- Build Debug and Release x64 and run every test project. The compiled output, collision, vertex, texture packing,
+  object table and pathfinding goldens must be unchanged, including the `WindowsGolden` ones: do not regenerate.
+- Release output: the same files as before plus `TombLib.Compilers.dll` and `.pdb`; `DirectXTexNet.dll` and its
+  native files still there. Run `Installer/Velopack/Pack-Suite.ps1 -SkipPack` for the required-files check.
+- Smoke Tomb Editor: compile a classic and a TombEngine level, open the enemy pathfinding preview, and load a level
+  with JPEG and GIF textures. Start WadTool, SoundTool and TombIDE once.
+- Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
