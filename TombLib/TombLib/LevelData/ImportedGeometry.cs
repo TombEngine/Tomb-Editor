@@ -172,7 +172,11 @@ namespace TombLib.LevelData
 
         public UniqueIDType UniqueID { get; } = new UniqueIDType();
         public ImportedGeometryInfo Info { get; private set; } = ImportedGeometryInfo.Default;
-        public Model? DirectXModel { get; private set; }
+        /// <summary>
+        /// Gets the meshes and materials read from the file, as plain data that the renderers, the picking and the compilers share, or
+        /// <see langword="null"/> when the file did not load (see <see cref="LoadException"/>). No graphics device is needed to load it.
+        /// </summary>
+        public Model? LoadedModel { get; private set; }
         public List<ImportedGeometryTexture> Textures { get; private set; } = new List<ImportedGeometryTexture>();
 
         public IWadObjectId? Id => null;
@@ -195,7 +199,7 @@ namespace TombLib.LevelData
         {
             Info = info;
             LoadException = null;
-            DirectXModel = null;
+            LoadedModel = null;
             Textures.Clear();
 
             try
@@ -230,7 +234,7 @@ namespace TombLib.LevelData
                 if (tmpModel.Meshes.Count == 0)
                     throw new Exception("No valid mesh data found");
 
-                DirectXModel = BuildModel(tmpModel, info);
+                LoadedModel = BuildModel(tmpModel, info);
             }
             catch (OperationCanceledException)
             {
@@ -239,7 +243,7 @@ namespace TombLib.LevelData
             catch (Exception exc)
             {
                 LoadException = exc;
-                DirectXModel = null;
+                LoadedModel = null;
                 s_logger.Warn(exc, "Unable to load model \"" + info.Name + "\" from \"" + info.Path + "\" because an exception occurred during loading.");
             }
         }
@@ -336,7 +340,7 @@ namespace TombLib.LevelData
         {
             LoadException = other.LoadException;
             Info = other.Info;
-            DirectXModel = other.DirectXModel;
+            LoadedModel = other.LoadedModel;
             Textures = other.Textures;
         }
 

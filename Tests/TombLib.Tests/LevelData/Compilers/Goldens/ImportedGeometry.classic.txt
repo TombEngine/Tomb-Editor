@@ -1,0 +1,830 @@
+== TR1 ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=8449aaee16617f4e
+    Quads: n=109 fnv=7071bafd7b45baf6
+    Triangles: n=64 fnv=4a2854170294fa3c
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=8757e1eddf1183ad
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=cc878769f995f94e
+    Quads: n=17 fnv=6d2fdf923f5beb02
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=9b7de8b70cd2c13d
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=884 fnv=bcc2fa79f4b50d5c
+animated textures: bytes=34 fnv=cb9e0ee8101fe99a
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TR2 ==
+warnings: 6
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=68bbec5de390fd44
+    Quads: n=109 fnv=7071bafd7b45baf6
+    Triangles: n=64 fnv=4a2854170294fa3c
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=8757e1eddf1183ad
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=fa8033b606e72f32
+    Quads: n=17 fnv=6d2fdf923f5beb02
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=9b7de8b70cd2c13d
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=884 fnv=bcc2fa79f4b50d5c
+animated textures: bytes=34 fnv=cb9e0ee8101fe99a
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TR3 ==
+warnings: 6
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=bc3845b6761ac726
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=6a63493b9b5825e6
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=844 fnv=26c99e10cd0f5fe0
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TR4 ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=bc3845b6761ac726
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 2500141
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=6a63493b9b5825e6
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1600 fnv=cb6f31a9c7ecf57d
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=dd139bc11827de5c
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TR5 ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=5dced1a4440fd6cf
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 2500141
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=a3ae77a0ef8c140e
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1684 fnv=d0fb0065764663ed
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=4 fnv=04474f4f968efa18
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=dd139bc11827de5c
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=3 fnv=4e066bb83b8f33cb
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 450 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TR1X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=8449aaee16617f4e
+    Quads: n=109 fnv=7071bafd7b45baf6
+    Triangles: n=64 fnv=4a2854170294fa3c
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=8757e1eddf1183ad
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=cc878769f995f94e
+    Quads: n=17 fnv=6d2fdf923f5beb02
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=9b7de8b70cd2c13d
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=884 fnv=568bf766b139929c
+animated textures: bytes=34 fnv=cb9e0ee8101fe99a
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=0 fnv=cbf29ce484222325
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR2X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=68bbec5de390fd44
+    Quads: n=109 fnv=7071bafd7b45baf6
+    Triangles: n=64 fnv=4a2854170294fa3c
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=8757e1eddf1183ad
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=fa8033b606e72f32
+    Quads: n=17 fnv=6d2fdf923f5beb02
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=9b7de8b70cd2c13d
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=884 fnv=568bf766b139929c
+animated textures: bytes=34 fnv=cb9e0ee8101fe99a
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=0 fnv=cbf29ce484222325
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR3X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=bc3845b6761ac726
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 6912
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=6a63493b9b5825e6
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=844 fnv=26c99e10cd0f5fe0
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=f3ffd4792ce4572f
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=0 fnv=cbf29ce484222325
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TRNG ==
+warnings: 8
+  Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=bc3845b6761ac726
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 2500141
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=6a63493b9b5825e6
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=1 fnv=af63bd4c8601b7df
+object textures: bytes=1600 fnv=cb6f31a9c7ecf57d
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=dd139bc11827de5c
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904
+
+== TRNGCE ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 2
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=176 fnv=bc3845b6761ac726
+    Quads: n=96 fnv=2c0cbbf36aa197f0
+    Triangles: n=56 fnv=088927519dee555d
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 8
+    NumXSectors: 8
+    Sectors: n=64 fnv=ed0ed7fc2a331508
+    AmbientIntensity: 2500141
+    LightMode: 0
+    Lights: n=2 fnv=daae4f2cdcba693d
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Store:
+    Info: {X=10240 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=18 fnv=6a63493b9b5825e6
+    Quads: n=16 fnv=291aaba6942b74ae
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=61b160f65985ecbf
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 1 words
+  0000: 0000
+plugin floor data: bytes=1 fnv=af63bd4c8601b7df
+object textures: bytes=1600 fnv=cb6f31a9c7ecf57d
+animated textures: bytes=34 fnv=ed9cba1372b5dc88
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=dd139bc11827de5c
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=2 fnv=835ba1b15bb6853d
+overlaps: n=0 fnv=cbf29ce484222325
+zones: n=2 fnv=983a62e77c3b2bef
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 4 bytes=1048576 fnv=80d091cb5153b904

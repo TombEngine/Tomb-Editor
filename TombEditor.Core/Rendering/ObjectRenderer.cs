@@ -344,7 +344,7 @@ internal sealed class ObjectRenderer : IDisposable
                         }
                     case ImportedGeometryInstance ig when scene.ShowImportedGeometry:
                         {
-                            if (ig.Hidden || ig.Model?.DirectXModel is null)
+                            if (ig.Hidden || ig.Model?.LoadedModel is null)
                                 continue;
                             if (!_importedBatch.TryGetValue(ig.Model, out var list))
                                 _importedBatch[ig.Model] = list = new List<InstanceData>();
@@ -526,9 +526,9 @@ internal sealed class ObjectRenderer : IDisposable
     private GpuMesh BuildImportedMesh(ImportedGeometry imp)
     {
         BeginMesh();
-        if (imp.DirectXModel?.Meshes != null)
+        if (imp.LoadedModel?.Meshes != null)
         {
-            foreach (var mesh in imp.DirectXModel.Meshes)
+            foreach (var mesh in imp.LoadedModel.Meshes)
             {
                 if (mesh.Vertices == null || mesh.Indices == null) continue;
                 bool hasColors = mesh.HasVertexColors;

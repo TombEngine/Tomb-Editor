@@ -17,7 +17,7 @@ public class ImportedGeometryTests
     {
         var geometry = new ImportedGeometry();
         LoadQuad(geometry, 1.0f);
-        var model = geometry.DirectXModel;
+        var model = geometry.LoadedModel;
         Assert.IsNotNull(model);
         var bounds = model.Meshes[0].BoundingBox;
         var center = (bounds.Minimum + bounds.Maximum) * 0.5f;
@@ -45,7 +45,7 @@ public class ImportedGeometryTests
     {
         var geometry = new ImportedGeometry();
         LoadQuad(geometry, 1.0f);
-        var model = geometry.DirectXModel;
+        var model = geometry.LoadedModel;
         Assert.IsNotNull(model);
         Assert.AreEqual(2, model.TotalTriangles);
         var mesh = model.Meshes.Single();
@@ -93,9 +93,9 @@ public class ImportedGeometryTests
             info.Path = output;
             geometry.Update(new LevelSettings(), [], info);
             Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
-            Assert.IsNotNull(geometry.DirectXModel);
-            Assert.AreEqual(2, geometry.DirectXModel.TotalTriangles);
-            Assert.IsNotNull(geometry.DirectXModel.Meshes.Single().Submeshes.Values.Single().Material.Texture);
+            Assert.IsNotNull(geometry.LoadedModel);
+            Assert.AreEqual(2, geometry.LoadedModel.TotalTriangles);
+            Assert.IsNotNull(geometry.LoadedModel.Meshes.Single().Submeshes.Values.Single().Material.Texture);
         }
         finally
         {
@@ -129,8 +129,8 @@ public class ImportedGeometryTests
             info.Path = output;
             geometry.Update(new LevelSettings(), [], info);
             Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
-            Assert.IsNotNull(geometry.DirectXModel);
-            var mesh = geometry.DirectXModel.Meshes.Single();
+            Assert.IsNotNull(geometry.LoadedModel);
+            var mesh = geometry.LoadedModel.Meshes.Single();
             var material = mesh.Submeshes.Values.Single().Material;
             CollectionAssert.AreEqual(ImageC.Red.ToByteArray(), material.Texture.Image.ToByteArray());
 

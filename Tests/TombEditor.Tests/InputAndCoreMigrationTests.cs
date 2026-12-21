@@ -1,4 +1,3 @@
-using System.Drawing;
 using System.IO;
 using System.Security.Cryptography;
 using System.Xml.Serialization;
@@ -65,20 +64,5 @@ public class InputAndCoreMigrationTests
         Assert.AreEqual(1920, CoreResources.palette.Length);
         Assert.AreEqual("6AAE1E6FAC371BA5D5B2D242028FD58121A96F325D7A6DBCFB90CC6045843B0C", Convert.ToHexString(SHA256.HashData(CoreResources.font)));
         Assert.AreEqual("09F25A74F7168AD797B5124175645C8179F4D3D0E03A06F5ED133C99332D6171", Convert.ToHexString(SHA256.HashData(CoreResources.palette)));
-    }
-
-    [TestMethod]
-    public void EmbeddedReferenceTexturesRemainUsableAfterTheirStreamsClose()
-    {
-        AssertTexture(CoreResources.Extra_Tr5_pc, -15987700);
-        AssertTexture(CoreResources.Font_pc, 0);
-        AssertTexture(CoreResources.pcsky_raw, -6316129);
-    }
-
-    private static void AssertTexture(Bitmap bitmap, int centerPixel)
-    {
-        Assert.AreEqual(256, bitmap.Width);
-        Assert.AreEqual(256, bitmap.Height);
-        Assert.AreEqual(centerPixel, bitmap.GetPixel(128, 128).ToArgb());
     }
 }

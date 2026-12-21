@@ -1357,7 +1357,7 @@ public sealed class LevelRendererTests
             directory.Delete(true);
         }
 
-        Assert.IsNotNull(geometry.DirectXModel);
+        Assert.IsNotNull(geometry.LoadedModel);
         return geometry;
     }
 
@@ -1379,8 +1379,8 @@ public sealed class LevelRendererTests
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var geometry = ImportTriangle(level, image);
-        Assert.IsNotNull(geometry.DirectXModel);
-        var mesh = geometry.DirectXModel.Meshes.Single();
+        Assert.IsNotNull(geometry.LoadedModel);
+        var mesh = geometry.LoadedModel.Meshes.Single();
 
         for (int i = 0; i < mesh.Vertices.Count; i++)
         {

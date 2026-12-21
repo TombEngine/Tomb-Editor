@@ -55,7 +55,7 @@ namespace TombLib.LevelData
             else
             {
                 result += Model.Info.Name;
-                if (Model.DirectXModel == null)
+                if (Model.LoadedModel == null)
                     result += "\n(Unloaded: " + (Model.LoadException?.Message ?? "") + ")";
             }
             return result;

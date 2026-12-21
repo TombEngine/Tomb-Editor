@@ -214,9 +214,9 @@ public sealed class ImportedGeometryServices(EditorAccessor editor, IObjectServi
             model.Info.Name ?? string.Empty,
             model.Info.Path ?? string.Empty,
             model.Info.Scale,
-            model.DirectXModel is not null && model.LoadException is null,
+            model.LoadedModel is not null && model.LoadException is null,
             model.LoadException?.Message,
-            model.DirectXModel?.TotalTriangles ?? 0,
+            model.LoadedModel?.TotalTriangles ?? 0,
             placed.Count(instance => ReferenceEquals(instance.Model, model)));
 
     private ImportedGeometryResult Describe(ImportedGeometryInstance instance, IReadOnlyList<string> changed)

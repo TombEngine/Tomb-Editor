@@ -667,8 +667,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 { icon = ServiceObjectTexture.unknown; pos = si.Position; return true; }
                 break;
             case ImportedGeometryInstance ig when showImportedGeometry:
-                if (ig.Model?.DirectXModel == null ||
-                    ig.Model.DirectXModel.Meshes.Count == 0 || ig.Hidden)
+                if (ig.Model?.LoadedModel == null ||
+                    ig.Model.LoadedModel.Meshes.Count == 0 || ig.Hidden)
                 { icon = ServiceObjectTexture.imp_geo; pos = ig.Position; return true; }
                 break;
         }

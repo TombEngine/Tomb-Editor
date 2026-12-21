@@ -46,10 +46,6 @@ internal static class TombLibLayerExceptions
         new("Wad/WadSoundInfo.cs", "SampleCount reads the level settings.", "TombLib.LevelData.LevelSettings"),
         new("Wad/WadSounds.cs", "GetFormattedList reads the level.", "TombLib.LevelData.Level", "TombLib.LevelData.TRVersion"),
         new("GeometryIO/IOSettingsPresets.cs", "The presets scale by the sector size; it becomes a constant below the level model.", "TombLib.LevelData.Level"),
-
-        // The level model reaching into the renderer.
-        new("LevelData/ImportedGeometry.cs", "Imported geometry groups its triangles by material in the Submesh of the renderer folder; that grouping moves below the renderer.",
-            "TombLib.Graphics.Submesh"),
     ];
 
     /// <summary>The files that already use a platform-bound API.</summary>
@@ -57,7 +53,6 @@ internal static class TombLibLayerExceptions
     [
         new(PlatformApi.SystemDrawing, "Decodes and encodes images through GDI+.", "Utils/ImageC.cs"),
         new(PlatformApi.SystemDrawing, "The octree quantizer reads pixels through GDI+ bitmaps.", "Utils/ImageQuantizer.cs"),
-        new(PlatformApi.SystemDrawing, "The embedded images are decoded to GDI+ bitmaps.", "ResourcesC/ResourcesC.cs"),
         new(PlatformApi.SystemDrawing, "The TR1 to TR3 palette is quantized through a bitmap.", "LevelData/Compilers/Textures.cs"),
         new(PlatformApi.SystemDrawing, "Animated UV textures are resampled with GDI+ bicubic filtering, which compiled levels depend on byte for byte.",
             "LevelData/Compilers/Util/TexInfoManager.cs"),

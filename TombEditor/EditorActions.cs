@@ -5765,7 +5765,7 @@ namespace TombEditor
                 _editor.Level.Settings.ImportedGeometries.Add(newObject);
 
                 // Translate the vertices to room's origin
-                foreach (var mesh in newObject.DirectXModel.Meshes)
+                foreach (var mesh in newObject.LoadedModel.Meshes)
                 {
                     // Find the room
                     int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
@@ -5783,12 +5783,12 @@ namespace TombEditor
                 }
 
                 // Rebuild DirectX buffer
-                newObject.DirectXModel.UpdateBuffers();
+                newObject.LoadedModel.UpdateBuffers();
 
                 // Figure out the relevant rooms
                 Dictionary<int, int> roomIndices = new Dictionary<int, int>();
                 int meshIndex = 0;
-                foreach (ImportedGeometryMesh mesh in newObject.DirectXModel.Meshes)
+                foreach (ImportedGeometryMesh mesh in newObject.LoadedModel.Meshes)
                 {
                     int currentIndex = 0;
                     do

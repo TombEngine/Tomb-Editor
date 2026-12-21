@@ -158,7 +158,7 @@ namespace TombEditor.Controls.Panel3D
                 MoveableInstance moveable => ShowMoveables && (ShowOtherObjects || settings.WadTryGetMoveable(moveable.WadObjectId) is not null),
                 StaticInstance stat => ShowStatics && (ShowOtherObjects || settings.WadTryGetStatic(stat.WadObjectId) is not null),
                 ImportedGeometryInstance geometry => ShowImportedGeometry &&
-                    (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.DirectXModel is { Meshes.Count: > 0 })),
+                    (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.LoadedModel is { Meshes.Count: > 0 })),
                 CameraInstance or FlybyCameraInstance => ShowOtherObjects && _editor.CameraPreviewMode == CameraPreviewType.None,
                 _ => ShowOtherObjects
             };
@@ -259,13 +259,13 @@ namespace TombEditor.Controls.Panel3D
                            GetObjectTriggerString(stat);
 
                 case ImportedGeometryInstance imported:
-                    if (imported.Model?.DirectXModel != null
-                        && imported.Model.DirectXModel.Meshes.Count != 0 && !imported.Hidden)
+                    if (imported.Model?.LoadedModel != null
+                        && imported.Model.LoadedModel.Meshes.Count != 0 && !imported.Hidden)
                         return imported + "\n" +
                                GetObjectPositionString(imported.Room, imported) + "\n" +
                                GetObjectRotationString(imported) + "\n" +
                                "Scale: " + imported.Scale + "\n" +
-                               "Triangles: " + imported.Model.DirectXModel.TotalTriangles;
+                               "Triangles: " + imported.Model.LoadedModel.TotalTriangles;
                     return imported.ToString();
 
                 default:
