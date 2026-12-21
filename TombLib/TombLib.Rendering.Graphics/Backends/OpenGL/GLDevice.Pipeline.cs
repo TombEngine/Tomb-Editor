@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Silk.NET.OpenGL;
 using TombLib.Rendering.Graphics.Rhi;
 
@@ -15,13 +14,10 @@ public unsafe sealed partial class GLDevice
     public PipelineHandle CreatePipeline(PipelineDesc desc)
     {
         // ---- Compile + link the GLSL program ----
-        byte[] vertexShaderGlsl = desc.VertexShader.Glsl430Utf8
-            ?? throw new InvalidOperationException("VertexShader.Glsl430Utf8 is null. Did the shader build run spirv-cross?");
-        byte[] pixelShaderGlsl = desc.FragmentShader.Glsl430Utf8
-            ?? throw new InvalidOperationException("FragmentShader.Glsl430Utf8 is null.");
-
-        uint vertexShader = CompileShader(ShaderType.VertexShader,   Encoding.UTF8.GetString(vertexShaderGlsl));
-        uint pixelShader  = CompileShader(ShaderType.FragmentShader, Encoding.UTF8.GetString(pixelShaderGlsl));
+        string vertexSource = desc.VertexShader.GlslSource;
+        string pixelSource = desc.FragmentShader.GlslSource;
+        uint vertexShader = CompileShader(ShaderType.VertexShader, vertexSource);
+        uint pixelShader = CompileShader(ShaderType.FragmentShader, pixelSource);
 
         uint program = Gl.CreateProgram();
         Gl.AttachShader(program, vertexShader);

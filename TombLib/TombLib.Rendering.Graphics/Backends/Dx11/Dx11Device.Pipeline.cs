@@ -22,10 +22,8 @@ public unsafe sealed partial class Dx11Device
         ComPtr<DX.ID3D11VertexShader> vertexShader = default;
         ComPtr<DX.ID3D11PixelShader>  pixelShader  = default;
 
-        byte[] vertexShaderBytes = desc.VertexShader.DxbcBytes
-            ?? throw new InvalidOperationException("VertexShader.DxbcBytes is null. Did the shader build pipeline run?");
-        byte[] pixelShaderBytes = desc.FragmentShader.DxbcBytes
-            ?? throw new InvalidOperationException("FragmentShader.DxbcBytes is null. Did the shader build pipeline run?");
+        var vertexShaderBytes = desc.VertexShader.DxbcBytes;
+        var pixelShaderBytes = desc.FragmentShader.DxbcBytes;
 
         fixed (byte* pVertexShader = vertexShaderBytes)
         fixed (byte* pPixelShader  = pixelShaderBytes)

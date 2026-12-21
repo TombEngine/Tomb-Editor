@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Text;
 
 namespace TombLib.Rendering.Graphics.Rhi;
 
@@ -204,24 +205,30 @@ public readonly struct BlendState
         BlendFactor.One, BlendFactor.OneMinusSrcAlpha, BlendOp.Add);
 }
 
-// Embedded shader bytecode for one stage. The build pipeline produces three
-// variants per shader; the backend picks the matching one.
+/// <summary>Read-only shader data for one pipeline stage.</summary>
 public readonly struct ShaderBytecode
 {
-    public readonly ShaderStage Stage;
-    public readonly byte[]      DxbcBytes;   // DX11
-    public readonly byte[]      SpirvBytes;  // Vulkan
-    public readonly byte[]      Glsl430Utf8; // OpenGL 4.3 (text source as UTF-8)
-    public readonly string      EntryPoint;
+    private readonly Lazy<byte[]>? _dxbc;
+    private readonly Lazy<byte[]>? _spirv;
+    private readonly Lazy<string>? _glsl;
 
-    public ShaderBytecode(ShaderStage stage, byte[] dxbc, byte[] spirv,
-                          byte[] glsl, string entryPoint = "main")
+    public readonly ShaderStage Stage;
+    public readonly string EntryPoint;
+
+    public ReadOnlySpan<byte> DxbcBytes => _dxbc?.Value ?? throw new InvalidOperationException("Missing DX11 shader.");
+    public ReadOnlySpan<byte> SpirvBytes => _spirv?.Value ?? throw new InvalidOperationException("Missing Vulkan shader.");
+    public string GlslSource => _glsl?.Value ?? throw new InvalidOperationException("Missing OpenGL shader.");
+
+    public ShaderBytecode(ShaderStage stage, byte[] dxbc, byte[] spirv, byte[] glsl, string entryPoint = "main")
+        : this(stage, new Lazy<byte[]>(dxbc), new Lazy<byte[]>(spirv), new Lazy<string>(() => Encoding.UTF8.GetString(glsl)), entryPoint) { }
+
+    internal ShaderBytecode(ShaderStage stage, Lazy<byte[]> dxbc, Lazy<byte[]> spirv, Lazy<string> glsl, string entryPoint)
     {
-        Stage       = stage;
-        DxbcBytes   = dxbc;
-        SpirvBytes  = spirv;
-        Glsl430Utf8 = glsl;
-        EntryPoint  = entryPoint;
+        Stage = stage;
+        _dxbc = dxbc;
+        _spirv = spirv;
+        _glsl = glsl;
+        EntryPoint = entryPoint;
     }
 }
 

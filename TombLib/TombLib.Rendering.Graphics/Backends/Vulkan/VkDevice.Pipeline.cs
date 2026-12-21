@@ -146,16 +146,13 @@ public unsafe sealed partial class VkDevice
     private Pipeline CompilePipeline(PipelineDesc desc, int samples)
     {
         // ---- Shader stages -- load SPIR-V into shader modules ----
-        byte[] vertexShaderSpirv = desc.VertexShader.SpirvBytes
-            ?? throw new InvalidOperationException("VertexShader.SpirvBytes is null. Did dxc produce the .spv?");
-        byte[] pixelShaderSpirv = desc.FragmentShader.SpirvBytes
-            ?? throw new InvalidOperationException("FragmentShader.SpirvBytes is null. Did dxc produce the .spv?");
+        var vertexShaderSpirv = desc.VertexShader.SpirvBytes;
+        var pixelShaderSpirv = desc.FragmentShader.SpirvBytes;
         var vertexShaderModule = CreateShaderModule(vertexShaderSpirv);
-        var pixelShaderModule  = CreateShaderModule(pixelShaderSpirv);
+        var pixelShaderModule = CreateShaderModule(pixelShaderSpirv);
 
-        // The SPIR-V entry points keep their HLSL names ("vs_main" / "ps_main")
-        // because the build pipeline invokes DXC with `-E <name>`; the pipeline
-        // must reference each by the exact name baked into its SPIR-V.
+        // DXC preserves the HLSL entry point names in SPIR-V.
+
         byte* vertexEntryPoint = (byte*)Marshal.StringToHGlobalAnsi(desc.VertexShader.EntryPoint   ?? "vs_main");
         byte* pixelEntryPoint  = (byte*)Marshal.StringToHGlobalAnsi(desc.FragmentShader.EntryPoint ?? "ps_main");
         var shaderStages = stackalloc PipelineShaderStageCreateInfo[2]
@@ -365,7 +362,7 @@ public unsafe sealed partial class VkDevice
         }
     }
 
-    private ShaderModule CreateShaderModule(byte[] spirv)
+    private ShaderModule CreateShaderModule(ReadOnlySpan<byte> spirv)
     {
         fixed (byte* pSpirv = spirv)
         {
