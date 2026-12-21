@@ -73,11 +73,7 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
 
         var sound = (TextureFootStep.Type)SelectedSoundIndex;
 
-        var tiles = TextureTileRange.Of(selected, LevelTexture.FootStepSoundGranularity);
-
-        for (int y = tiles.YMin; y < tiles.YMax; y++)
-            for (int x = tiles.XMin; x < tiles.XMax; x++)
-                texture.SetFootStepSound(x, y, sound);
+        TextureTileMaps.SetFootStepSounds(texture, TextureTileRange.Of(selected, LevelTexture.FootStepSoundGranularity), sound);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
         _editor.TextureSoundsChange();

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombLib.LevelData
@@ -162,18 +163,7 @@ namespace TombLib.LevelData
             GetNames(new LevelSettings() { GameVersion = version });
 
         public static List<string> GetNames(LevelSettings settings)
-        {
-            var result = new List<string>();
-
-            foreach (Type sound in Enum.GetValues(typeof(Type)))
-                result.Add(sound.ToString().SplitCamelcase());
-
-            // Delete new values in case legacy engine is used
-            if (settings.GameVersion != TRVersion.Game.TombEngine)
-                result = result.Where(e => !e.Contains("Custom") || e == "Custom 1" || e == "Custom 2").ToList();
-
-            return result.Where(e => e != "Count").ToList();
-        }
+            => [.. TextureTileMaps.FootStepSounds(settings.GameVersion).Select(static sound => sound.ToString().SplitCamelcase())];
     }
 
     public static class StringEnums

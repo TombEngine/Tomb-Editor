@@ -134,11 +134,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         if (selected.TextureIsInvisible)
             return;
 
-        var tiles = TextureTileRange.Of(selected, LevelTexture.BumpMappingGranularity);
-
-        for (int y = tiles.YMin; y < tiles.YMax; y++)
-            for (int x = tiles.XMin; x < tiles.XMax; x++)
-                texture.SetBumpMappingLevel(x, y, SelectedLevel);
+        TextureTileMaps.SetBumpMappingLevels(texture, TextureTileRange.Of(selected, LevelTexture.BumpMappingGranularity), SelectedLevel);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
         _editor.BumpmapsChange();
