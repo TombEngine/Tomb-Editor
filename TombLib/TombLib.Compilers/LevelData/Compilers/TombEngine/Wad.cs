@@ -555,16 +555,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             // Step 2: create the sound map
 
              _soundMapSize = _limits[Limit.SoundMapSize];
-            _finalSoundMap = Enumerable.Repeat((short)-1, _soundMapSize).ToArray<short>();
-            foreach (var sound in _finalSoundInfosList)
-            {
-                if (sound.Id >= _soundMapSize)
-                {
-                    _progressReporter.ReportWarn("Sound info #" + sound.Id + " wasn't included because max. ID for this game version is " + _soundMapSize + ".");
-                    continue;
-                }
-                _finalSoundMap[sound.Id] = (short)_finalSoundInfosList.IndexOf(sound);
-            }
+            _finalSoundMap = SoundDetails.MapOf(_finalSoundInfosList, _soundMapSize, _progressReporter);
 
             // Step 3: load samples
             var loadedSamples = WadSample.CompileSamples(_finalSoundInfosList, _level.Settings, false, _progressReporter);
@@ -592,22 +583,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                         SoundInfoSampleLimit.Check(soundDetail);
 
-                        ushort characteristics = (ushort)(3 & (int)soundDetail.LoopBehaviour);
-                        characteristics |= (ushort)(soundDetail.Samples.Count << 2);
-                        if (soundDetail.DisablePanning)
-                            characteristics |= 0x1000;
-                        if (soundDetail.RandomizePitch)
-                            characteristics |= 0x2000;
-                        if (soundDetail.RandomizeVolume)
-                            characteristics |= 0x4000;
-
-                        var newSoundDetail = new tr3_sound_details();
+                        var newSoundDetail = SoundDetails.Tr3Of(soundDetail, tr1LoopCodes: false);
                         newSoundDetail.Sample = (ushort)lastSampleIndex;
-                        newSoundDetail.Volume = (byte)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-                        newSoundDetail.Chance = (byte)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-                        newSoundDetail.Range  = (byte)soundDetail.RangeInSectors;
-                        newSoundDetail.Pitch  = (byte)Math.Round(soundDetail.PitchFactor / WadSoundInfo.MaxAttribValue * sbyte.MaxValue + (soundDetail.PitchFactor < 0 ? (byte.MaxValue + 1) : 0));
-                        newSoundDetail.Characteristics = characteristics;
                         bw.WriteBlock(newSoundDetail);
                         lastSampleIndex += soundDetail.Samples.Count;
                     }

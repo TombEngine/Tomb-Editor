@@ -642,16 +642,7 @@ namespace TombLib.LevelData.Compilers
             else
                 _soundMapSize = _limits[Limit.SoundMapSize];
 
-            _finalSoundMap = Enumerable.Repeat((short)-1, _soundMapSize).ToArray<short>();
-            foreach (var sound in _finalSoundInfosList)
-            {
-                if (sound.Id >= _soundMapSize)
-                {
-                    _progressReporter.ReportWarn("Sound info #" + sound.Id + " wasn't included because max. ID for this game version is " + _soundMapSize + ".");
-                    continue;
-                }
-                _finalSoundMap[sound.Id] = (short)_finalSoundInfosList.IndexOf(sound);
-            }
+            _finalSoundMap = SoundDetails.MapOf(_finalSoundInfosList, _soundMapSize, _progressReporter);
 
             // Samples aren't needed for TR2-3, skip next step
             if (_level.Settings.GameVersion.UsesMainSfx())
@@ -741,60 +732,17 @@ namespace TombLib.LevelData.Compilers
             }
         }
 
-        private ushort GetSoundInfoCharacteristics(WadSoundInfo soundDetail)
-        {
-            ushort characteristics;
-
-            if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR1)
-            {
-                switch (soundDetail.LoopBehaviour)
-                {
-                    default:
-                    case WadSoundLoopBehaviour.None:
-                    case WadSoundLoopBehaviour.OneShotRewound:
-                        characteristics = 1;
-                        break;
-                    case WadSoundLoopBehaviour.OneShotWait:
-                        characteristics = 0;
-                        break;
-                    case WadSoundLoopBehaviour.Looped:
-                        characteristics = 2;
-                        break;
-                }
-            }
-            else
-                characteristics = (ushort)(3 & (int)soundDetail.LoopBehaviour);
-
-            characteristics |= (ushort)(soundDetail.Samples.Count << 2);
-            if (soundDetail.DisablePanning)
-                characteristics |= 0x1000;
-            if (soundDetail.RandomizePitch)
-                characteristics |= 0x2000;
-            if (soundDetail.RandomizeVolume)
-                characteristics |= 0x4000;
-
-            return characteristics;
-        }
-
         private tr_sound_details GetTR12SoundDetails(WadSoundInfo soundDetail)
         {
             var newSoundDetail = new tr_sound_details();
             newSoundDetail.Volume = (ushort)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * short.MaxValue);
             newSoundDetail.Chance = (ushort)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * short.MaxValue);
-            newSoundDetail.Characteristics = GetSoundInfoCharacteristics(soundDetail);
+            newSoundDetail.Characteristics = SoundDetails.CharacteristicsOf(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
             return newSoundDetail;
         }
 
         private tr3_sound_details GetTR3SoundDetails(WadSoundInfo soundDetail)
-        {
-            var newSoundDetail = new tr3_sound_details();
-            newSoundDetail.Volume = (byte)Math.Round(soundDetail.Volume / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-            newSoundDetail.Chance = (byte)Math.Floor((soundDetail.Chance == WadSoundInfo.MaxAttribValue ? 0 : soundDetail.Chance) / WadSoundInfo.MaxAttribValue * byte.MaxValue);
-            newSoundDetail.Range = (byte)soundDetail.RangeInSectors;
-            newSoundDetail.Pitch = (byte)Math.Round(soundDetail.PitchFactor / WadSoundInfo.MaxAttribValue * sbyte.MaxValue + (soundDetail.PitchFactor < 0 ? (byte.MaxValue + 1) : 0));
-            newSoundDetail.Characteristics = GetSoundInfoCharacteristics(soundDetail);
-            return newSoundDetail;
-        }
+            => SoundDetails.Tr3Of(soundDetail, _level.Settings.GameVersion.Native() == TRVersion.Game.TR1);
 
         private void WriteSoundData(BinaryWriter writer)
         {
