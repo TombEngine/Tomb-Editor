@@ -36,6 +36,10 @@ the compilers rather than on them: its project does not reference `TombLib.Compi
 | 3 | Compilers | `TombLib.Compilers` | `LevelData/Compilers/` | the classic and TombEngine level compilers and the pathfinding generators |
 | 4 | TombLib | `TombLib` | the rest of `Graphics/`, `Imaging/SkiaImageDecoder.cs`, `Input/`, `Services/`, `UserData/`, `Wad/WadSoundPlayer.cs`, the application support files of `Utils/` | renderer support, the native image decoders, input events, user data, logging, configuration, undo, single instance |
 
+The rank is a total order for the source scan, so the scan alone would let a `TombLib` file name a compiler type. What
+keeps `TombLib` off the compilers is the project graph (next section): `TombLib.csproj` has no reference to
+`TombLib.Compilers`, and the project graph tests fail if one is added.
+
 The map is code: `Tests/TombLib.Tests/Architecture/TombLibLayerMap.cs`. The layering tests next to it scan the sources of
 the three projects and fail when a file
 
@@ -142,6 +146,6 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   the TombLib.Data workflow and on Windows in the build.
 - `Tests/TombLib.Tests` (Windows desktop, references everything): the layering and project graph tests, the room
   geometry goldens (their dumps include the counts of `GetGeometryStatistics`, a compiler method), the compiled output
-  and pathfinding goldens, the goldens of the native image decoders, and the other TombLib tests. On Linux the tests that need no WPF run through
-  `Tools/CloudSession/run-tests-linux.sh`.
+  and pathfinding goldens, the goldens of the native image decoders, and the other TombLib tests. On Linux the tests
+  that need no WPF run through `Tools/CloudSession/run-tests-linux.sh`.
 - The fixtures, dumps and golden helpers shared by these and the application tests are in `Tests/Shared/Characterization`.

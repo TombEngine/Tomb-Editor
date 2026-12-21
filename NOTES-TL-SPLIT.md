@@ -35,6 +35,9 @@ Commits, in order:
    `pathfinding.md`, `portals.md`; `work-plan.md`; status of TL-34 in `tomblib-architecture.md`; `agents.md` names
    `TombLib.Data` for the seam check (it said `TombLib`).
 5. These notes and the Windows checks.
+6. Review fixes: `docs/tomblib.md` says after the layer table that the rank is a total order for the source scan and
+   that the project graph keeps `TombLib` off the compilers, and the Tests paragraph is rewrapped at 120 columns; these
+   notes list the fourth duplicate reader of project references and the proposed AGENTS.md text.
 
 ## The graph now
 
@@ -83,7 +86,8 @@ list `TombLib.Compilers` or DirectXTexNet; Tomb Editor's lists both.
 - **`TombLib.Compilers` references `TombLib.Data` only**, not `TombLib`: the compilers use none of the support code.
   The graph is two columns on the data, which is clearer than stacking the compilers on application support.
 - In the layer map of the sources (`TombLibLayerMap`), the ranks stay Compilers 3, TombLib 4: the rank is a total
-  order for the source scan; the project graph test is what keeps `TombLib` off the compilers.
+  order for the source scan; the project graph test is what keeps `TombLib` off the compilers. `docs/tomblib.md`
+  says so right after the layer table.
 
 ## Behaviour
 
@@ -127,10 +131,21 @@ JPEG and GIF only once some `TombLib` code has run. Tomb Editor touches `SuiteUs
 
 ## Not done, and follow-ups
 
-- **AGENTS.md is not edited.** Two places describe TombLib as two projects and need a line for the third: the bullet
-  "TombLib is two projects: ..." under Architecture and Composition, and the namespace exception that names
-  `TombLib.Data` with root namespace `TombLib` (`TombLib.Compilers` uses the same root namespace). Left for the owner,
-  as AGENTS.md is the repository's agent rules file.
+- **AGENTS.md is not edited (review finding, left for the owner).** The review rightly found that AGENTS.md is now
+  stale: it still says TombLib is two projects with the compilers in `TombLib`. It was left again in the review fix,
+  because AGENTS.md is the agent rules file of the repository and a workflow message is not the owner's approval to
+  change it. Proposed text, ready to apply in its own commit:
+  - Architecture and Composition, replace the bullet "TombLib is two projects: ..." with: "TombLib is three projects:
+    `TombLib.Data` (the level and wad data, plain .NET, usable alone), `TombLib.Compilers` (the classic and TombEngine
+    level compilers and the pathfinding generators, on `TombLib.Data` alone) and `TombLib` (the native image decoders,
+    and the renderer and application support, on `TombLib.Data`; it does not reference the compilers). Put new
+    TombLib code in the layer and project that `docs/tomblib.md` names for it; the layering and project graph tests in
+    `Tests/TombLib.Tests/Architecture` enforce the map."
+  - Namespace exceptions: "`TombLib.Data` sets its root namespace to `TombLib`" becomes "`TombLib.Data` and
+    `TombLib.Compilers` set their root namespace to `TombLib`", and "keep the namespaces they have in `TombLib`" becomes
+    "keep the namespaces they had in `TombLib`", and "between the two projects" becomes "between the three projects".
+    The new project already follows the rule (root namespace `TombLib`, folder `LevelData/Compilers`), so this only
+    completes the list.
 - The namespace rename `TombLib.LevelData.Compilers` -> `TombLib.Compilers` and flattening `LevelData/Compilers/` to
   the project root: the separate scripted change. It must also update `TombLibLayerMap` entries and placement rules
   (`LevelData/Compilers/...`), `TombLibLayerExceptions` paths, the test folders `Tests/TombLib.Tests/LevelData/Compilers`
@@ -141,8 +156,11 @@ JPEG and GIF only once some `TombLib` code has run. Tomb Editor touches `SuiteUs
   Moving them is a design decision for the owner, since `ConfigurationBase` is persisted by type name (namespace move
   fine, name kept).
 - Duplicates seen, not merged (outside this lane): reading `ProjectReference` items from a project file now exists in
-  three test projects, `Tests/TombIDE.Core.Tests/Architecture/NewProjects.cs` (`ProjectReferencesOf`),
-  `Tests/TombLib.Theming.Wpf.Tests/ThemingArchitectureTests.cs` and the new `TombLibProjectGraph.ReadProjectReferences`.
-  Each is three lines of `XDocument`; a shared `Tests/Shared/ProjectFiles.cs` would serve all three.
+  four test projects, `Tests/TombIDE.Core.Tests/Architecture/NewProjects.cs` (`ProjectReferencesOf`),
+  `Tests/TombLib.Theming.Wpf.Tests/ThemingArchitectureTests.cs`,
+  `Tests/TombLib.Scripting.Tests/Architecture/ScriptingProjects.cs` (`ReadProjectFile`, which also reads the package
+  references) and the new `TombLibProjectGraph.ReadProjectReferences`. Each parses with `XDocument`, replaces `\` by
+  `/` and takes the file name without extension; one shared helper in `Tests/Shared` (for example
+  `Tests/Shared/ProjectFiles.cs`, linked like the other shared files) would serve all four.
 - The architecture-plan picture of a facade `TombLib` that references all lower libraries is not followed on purpose:
   a facade would make every consumer of `TombLib` link the compilers again.
