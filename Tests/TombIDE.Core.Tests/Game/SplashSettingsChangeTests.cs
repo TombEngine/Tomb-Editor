@@ -60,6 +60,6 @@ public class SplashSettingsChangeTests
 
 		Assert.AreEqual(SplashAccent.Gradient, new SplashSettingsChange(WindowAccent: SplashAccent.Gradient).ApplyTo(gradient).WindowAccent, "The page keeps the accent of the file in its list.");
 		Assert.AreEqual(SplashAccent.None, new SplashSettingsChange(WindowAccent: SplashAccent.None).ApplyTo(gradient).WindowAccent);
-		CollectionAssert.AreEqual(new[] { SplashAccent.None, SplashAccent.AcrylicBlur, SplashAccent.Gradient }, SplashSettingsChange.AllowedAccents(SplashAccent.Gradient).ToArray());
+		CollectionAssert.AreEqual(new[] { SplashAccent.None, SplashAccent.AcrylicBlur, SplashAccent.Gradient }, gradient.AllowedAccents.ToArray());
 	}
 }

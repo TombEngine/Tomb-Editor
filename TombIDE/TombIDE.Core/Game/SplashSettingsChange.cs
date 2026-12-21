@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 namespace TombIDE.Core.Game;
@@ -69,14 +68,6 @@ public sealed record SplashSettingsChange(
 	public bool ChangesBars => TopBar is { IsEmpty: false } || BottomBar is { IsEmpty: false };
 
 	/// <summary>
-	/// The accents that a change may set when the settings have an accent now: the ones that the page offers, and the one that the file has, which the page keeps in its list.
-	/// </summary>
-	/// <param name="current">The accent that the settings have now.</param>
-	/// <returns>The accents.</returns>
-	public static IReadOnlyList<SplashAccent> AllowedAccents(SplashAccent current)
-		=> [.. SplashSettings.OfferedAccents.Append(current).Distinct()];
-
-	/// <summary>
 	/// Makes the settings that the change gives.
 	/// </summary>
 	/// <param name="settings">The settings now.</param>
@@ -84,8 +75,8 @@ public sealed record SplashSettingsChange(
 	/// <exception cref="ArgumentException">A value is outside of its range, or the accent is not one that the page offers or the file has.</exception>
 	public SplashSettings ApplyTo(SplashSettings settings)
 	{
-		if (WindowAccent is { } accent && !AllowedAccents(settings.WindowAccent).Contains(accent))
-			throw new ArgumentException($"The accent of the window is {string.Join(" or ", AllowedAccents(settings.WindowAccent))}, not {accent}.");
+		if (WindowAccent is { } accent && !settings.AllowedAccents.Contains(accent))
+			throw new ArgumentException($"The accent of the window is {string.Join(" or ", settings.AllowedAccents)}, not {accent}.");
 
 		if (DisplayTimeMilliseconds is { } time && (time < SplashSettings.MinDisplayTime || time > SplashSettings.MaxDisplayTime))
 			throw new ArgumentException($"The splash screen is shown from {SplashSettings.MinDisplayTime} to {SplashSettings.MaxDisplayTime} milliseconds, not {time}.");

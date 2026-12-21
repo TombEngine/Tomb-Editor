@@ -152,6 +152,10 @@ public sealed record SplashSettings(SplashAccent WindowAccent, SplashBar TopBar,
 	/// <summary>The accents that the page offers.</summary>
 	public static readonly IReadOnlyList<SplashAccent> OfferedAccents = [SplashAccent.None, SplashAccent.AcrylicBlur];
 
+	/// <summary>Gets the accents that can be chosen for these settings: the ones that the page offers, and the one that the file has, which the page keeps in its list.</summary>
+	public IReadOnlyList<SplashAccent> AllowedAccents
+		=> [.. OfferedAccents.Append(WindowAccent).Distinct()];
+
 	/// <summary>
 	/// Brings every value into its range: the opacities from 0 to 255 and the time from 1000 to 5000 milliseconds.
 	/// </summary>

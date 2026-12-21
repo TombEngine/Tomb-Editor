@@ -386,7 +386,7 @@ internal sealed class BrandingCommands(ShellViewModel shell, ILauncherRenamer la
 			DescribeBar(settings.BottomBar),
 			settings.FontColor.ToHtml(),
 			settings.WindowAccent.ToString(),
-			[.. SplashSettingsChange.AllowedAccents(settings.WindowAccent).Select(static accent => accent.ToString())],
+			[.. settings.AllowedAccents.Select(static accent => accent.ToString())],
 			settings.DisplayTimeMilliseconds / 1000.0);
 	}
 
