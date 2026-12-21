@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombLib.Workbench.DependencyInjection;
+using WadTool.Documents;
+using WadTool.Selection;
 using WadTool.Sessions;
 
 namespace WadTool.Composition;
@@ -29,7 +31,8 @@ public static class WadToolCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the workspace (one for the program) and the session of an open wad (one per wad), which the services of the session take for their wad.
+    /// Registers the workspace (one for the program), the session of an open wad (one per wad), which the services of the session take for their wad, and the state of each wad that
+    /// lives with its session: its document state and the selection of its tree.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddWadToolMessenger"/>.</param>
     /// <returns>The service collection.</returns>
@@ -37,6 +40,8 @@ public static class WadToolCoreServiceCollectionExtensions
     {
         services.TryAddSingleton<IWadWorkspace, WadWorkspace>();
         services.AddSessionSlot<WadSession>();
+        services.TryAddScoped<WadDocumentState>();
+        services.TryAddScoped<WadTreeSelection>();
 
         return services;
     }

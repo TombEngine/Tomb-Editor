@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombLib.Wad;
-using WadTool.Composition;
 using WadTool.Sessions;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Sessions;
 
@@ -21,7 +21,7 @@ public sealed class WadWorkspaceTests
     {
         using ServiceProvider services = CreateServices();
         var workspace = services.GetRequiredService<IWadWorkspace>();
-        List<WadSessionChangedMessage> changes = Record<WadSessionChangedMessage>(services);
+        List<WadSessionChangedMessage> changes = CoreServices.Record<WadSessionChangedMessage>(services);
         var wad = new Wad2();
 
         WadSession session = workspace.Open(WadArea.Destination, wad);
@@ -116,16 +116,16 @@ public sealed class WadWorkspaceTests
     {
         using ServiceProvider services = CreateServices();
         var workspace = services.GetRequiredService<IWadWorkspace>();
-        List<MainSelectionChangedMessage> selections = Record<MainSelectionChangedMessage>(services);
+        List<MainSelectionChangedMessage> selections = CoreServices.Record<MainSelectionChangedMessage>(services);
         var selected = new MainSelection { WadArea = WadArea.Destination, Id = s_static };
 
-        workspace.Open(WadArea.Destination, WadWith(s_static));
+        workspace.Open(WadArea.Destination, CoreServices.WadWith(s_static));
         workspace.MainSelection = selected;
-        workspace.Open(WadArea.Destination, WadWith(s_static));
+        workspace.Open(WadArea.Destination, CoreServices.WadWith(s_static));
 
         Assert.AreEqual(selected, workspace.MainSelection, "The new wad holds the object.");
 
-        workspace.Open(WadArea.Destination, WadWith(s_moveable));
+        workspace.Open(WadArea.Destination, CoreServices.WadWith(s_moveable));
 
         Assert.IsNull(workspace.MainSelection, "The new wad does not hold the object.");
         CollectionAssert.AreEqual(new[] { new MainSelectionChangedMessage(null, selected), new MainSelectionChangedMessage(selected, null) }, selections);
@@ -138,8 +138,8 @@ public sealed class WadWorkspaceTests
         var workspace = services.GetRequiredService<IWadWorkspace>();
         var inSource = new MainSelection { WadArea = WadArea.Source, Id = s_moveable };
 
-        workspace.Open(WadArea.Source, WadWith(s_moveable));
-        workspace.Open(WadArea.Destination, WadWith(s_static));
+        workspace.Open(WadArea.Source, CoreServices.WadWith(s_moveable));
+        workspace.Open(WadArea.Destination, CoreServices.WadWith(s_static));
         workspace.MainSelection = inSource;
         workspace.Open(WadArea.Destination, new Wad2());
         workspace.Close(WadArea.Destination);
@@ -156,8 +156,8 @@ public sealed class WadWorkspaceTests
     {
         using ServiceProvider services = CreateServices();
         var workspace = services.GetRequiredService<IWadWorkspace>();
-        List<MainSelectionChangedMessage> selections = Record<MainSelectionChangedMessage>(services);
-        List<WadSessionChangedMessage> changes = Record<WadSessionChangedMessage>(services);
+        List<MainSelectionChangedMessage> selections = CoreServices.Record<MainSelectionChangedMessage>(services);
+        List<WadSessionChangedMessage> changes = CoreServices.Record<WadSessionChangedMessage>(services);
 
         workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = s_static };
         workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
@@ -197,38 +197,7 @@ public sealed class WadWorkspaceTests
     }
 
     private static ServiceProvider CreateServices()
-        => new ServiceCollection()
-            .AddWadToolMessenger()
-            .AddWadSessionServices()
-            .AddScoped<WadPart>()
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
-
-    private static Wad2 WadWith(WadStaticId id)
-    {
-        var wad = new Wad2();
-
-        wad.Statics.Add(id, new WadStatic(id));
-
-        return wad;
-    }
-
-    private static Wad2 WadWith(WadMoveableId id)
-    {
-        var wad = new Wad2();
-
-        wad.Moveables.Add(id, new WadMoveable(id));
-
-        return wad;
-    }
-
-    private static List<TMessage> Record<TMessage>(IServiceProvider services) where TMessage : class
-    {
-        var messages = new List<TMessage>();
-
-        services.GetRequiredService<IMessenger>().Register<List<TMessage>, TMessage>(messages, static (log, message) => log.Add(message));
-
-        return messages;
-    }
+        => CoreServices.Create(static services => services.AddScoped<WadPart>());
 
     // A service of a wad session as the state services of WadTool are: it takes its session, hears the messenger from its construction and stops when its session ends.
     internal sealed class WadPart : IRecipient<WadSessionChangedMessage>, IDisposable
