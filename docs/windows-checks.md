@@ -702,3 +702,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   in selected rooms (each asks first); the toolbar's Copy and Paste buttons.
 - By hand: each Add light command (point, shadow, sun, spot, effect, fog bulb) from the command palette starts the
   placement of its light; Ctrl+T or the object context menu's Transform opens the transform window.
+
+## WadTool editor sessions (WT-GOD-5)
+- NOTES-WT-GOD-5.md, "Check on Windows". A launcher opens every item editor in an editor session of its own, with its
+  own undo stack and messenger; the editor signals left the hub of the tool object for messages of the session and
+  events of the panels; the anim commands and state changes windows belong to the session of the animation editor.
+- Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (the launcher and `EditorToolWindows` under
+  `ValidateOnBuild`), `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests` and
+  `WadToolCommandTests`; with `TOMBEDITOR_VK_VALIDATION=1` also `MeshEditorWindowViewModelTests`,
+  `PanelRenderingAnimationEditorTests`, `PanelRenderingSkeletonTests` and `PanelRenderingStaticEditorTests`.
+- By hand in WadTool (Debug), each editor from the main window: a static (move a light, select another light, Edit
+  mesh: undo in the mesh editor, accept), a moveable (transform a bone, undo and redo, pick the gizmo, open Anim
+  commands and State changes, play a state change with chained playback, load the reference level from the sound
+  toggle, accept), a sprite sequence, the skeleton editor (pick a bone, move its offset, Choose mesh, Edit mesh), the
+  mesh editor of the Tools menu and the debug one. Accept: the history ends with the barrier and the title shows the
+  unsaved mark; cancel: neither. Reopen the animation editor: its undo is empty and its tool windows are closed.
