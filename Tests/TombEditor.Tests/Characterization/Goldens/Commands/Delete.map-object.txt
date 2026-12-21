@@ -1,0 +1,39 @@
+command: Delete
+friendly name: Delete
+type: Edit
+case: map-object
+selection: map-object-Light: fixture=TombEngine mode=Map2D rooms=[0] sectors=none object=Light texture=Normal
+note: the command runs with no window owner, so its confirmation is skipped (silent mode); the golden is the effect of a confirmed Yes
+
+outcome: completed
+level: changed, 19 lines differ from the fixture
+messages: none
+events: 
+  UndoStackChangedEvent undo=True redo=False
+  HasUnsavedChangesChangedEvent True
+  SelectedObjectChangedEvent LightInstance(room -1) -> none
+  ObjectChangedEvent Remove LightInstance(room 0)
+configuration changes: none
+editor before: mode=Map2D room=0 rooms=[0] sectors=none object=LightInstance(room 0, obj 2) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Map2D room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=True undo=True redo=False tool=Brush texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+
+level difference (- fixture, + after the command):
+- room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#3 TargetType=Camera Timer=ushort(0) TriggerType=Pad
++ room[0] trigger[(6,3)-(7,3)] TriggerInstance Area=(6,3)-(7,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#2 TargetType=Camera Timer=ushort(0) TriggerType=Pad
+- room[0] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
+- room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+- room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
+- room[0] obj[5] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
+- room[0] obj[6] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
+- room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
+- room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
+- room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
+- room[0] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
++ room[0] obj[2] CameraInstance CameraMode=Locked GlideOut=false LuaName='cam_one' MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
++ room[0] obj[3] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
++ room[0] obj[4] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
++ room[0] obj[5] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='vol_trap' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
++ room[0] obj[6] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
++ room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
++ room[0] obj[8] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'
++ room[0] obj[9] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(5632.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
