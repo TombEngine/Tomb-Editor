@@ -359,6 +359,11 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 - `Tests/Shared/Characterization/ChunkTreeDump.cs`: the chunk tree of a PRJ2 or WAD2 file with a checksum per leaf;
   `CatalogSetup.cs` loads the engine catalogs once. TombLib.Tests links the whole kit (see its `README.md`).
 - `Tests/Shared/ClassicFloorData.cs`: reaches the classic compiler's floor data builder by reflection.
+- `Tests/Shared/Characterization/CompileLevels.cs`, `CompiledLevel.cs`, `CompiledOutput.cs` and `CompilerStateText.cs`
+  (G4/G5): levels for full compiles (the floor and portal levels of AG-29 plus ceilings, shading and objects, every face
+  textured, a wad with Lara), a compile into a temporary game folder, and the text of the output: sections of the
+  compiler's lists for every platform, whole-file and block checksums for Windows. Goldens in
+  `Tests/TombLib.Tests/LevelData/Compilers/Goldens/` and `.../Compilers/TombEngine/Goldens/`.
 - `TombEditor/Resources/assets/Wads/TombEngine.wad2`: the only real WAD2 in the repository. There is no `.prj2`, `.prj`,
   `.tr4`, `.wad` or `.tr2` fixture.
 - Linux: `Tools/CloudSession/run-tests-linux.sh TombLib.Tests` runs a built test project without the Windows Desktop
@@ -374,7 +379,7 @@ Every golden is text: a readable dump plus checksums, so a failing comparison sa
 | G1 | PRJ2 save and load | For the fixture level in every game version (TR1, TR2, TR3, TR4, TRNG, TR5, TR1X, TR2X, TR3X, TombEngine): save to a `MemoryStream`, golden = byte length + checksum + a **chunk tree dump** (chunk id, size, checksum of each leaf, walked with `ChunkReader`); reload, compare `LevelTextDump` with the source dump; save again, bytes identical (idempotence). Also `LoadFromPrj2OnlySettings` and `SaveToPrj2OnlyObjects`. | Linux and Windows |
 | G2 | WAD2 save and load | `WadFixture` and `TombEngine.wad2`: load -> `WadTextDump` golden; save with a pinned `Timestamp` (it defaults to `DateTime.Now`) -> bytes checksum + chunk tree dump; reload and save again identical. | Linux and Windows |
 | G3 | Room geometry | For each fixture room: `RoomGeometry` vertex positions, colors, normals and the `VertexRangeLookup` per `SectorFaceIdentity`, face shapes, plus `GetGeometryStatistics`. Floats printed round-trip ("R"). | Linux, then confirm on Windows |
-| G4 | Classic compiled output | Compile the fixture for TR1-TR5, TRNG and TRX into a temp folder; golden = whole-file checksum and section checksums taken by reflection from the compiler's intermediate lists (rooms, floor data, boxes, overlaps, zones, object textures, meshes, animations, sound map). Needs a minimal wad with Lara built in code and a temp game folder **(unsure: what the compiler requires of the game folder; `ClassicFloorData.cs` says a full build needs it)**. Avoid UVRotate textures in the Linux fixture (GDI+ bicubic). | Windows authoritative; Linux for the non-texture sections |
+| G4 | Classic compiled output | Compile the fixture for TR1-TR5, TRNG and TRX into a temp folder; golden = whole-file checksum and section checksums taken by reflection from the compiler's intermediate lists (rooms, floor data, boxes, overlaps, zones, object textures, meshes, animations, sound map). Needs a minimal wad with Lara built in code and a temp game folder (nothing has to exist in the game folder: section 10). Avoid UVRotate textures in the Linux fixture (GDI+ bicubic). | Windows authoritative; Linux for the non-texture sections |
 | G5 | TombEngine compiled output | As G4; the texture block goes through DirectXTex, so Linux compares every section except textures. | Windows authoritative |
 | G6 | Pathfinding (boxes, overlaps, zones) | **Owned by AG-29** (its first step is exactly these goldens for every game version). Reuse its synthetic levels for G4/G5. | Linux |
 | G7 | Image codecs | Decode the five `ResourcesC` resources and a small committed corpus (PNG with and without `gAMA`, TGA, BMP, PSD, DDS, JPEG) -> pixel checksums; `PngWriter` output bytes for fixed images. Tells whether a replacement gives the same decoded pixels (encoder output is compared as decoded pixels, see Decisions). | per platform, tagged |
@@ -429,6 +434,25 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
 - `PngWriter` output bytes come from the zlib inside the .NET runtime (level `Fastest`); a runtime with another zlib
   can change the compressed bytes while the filtered scanlines and the decoded pixels stay equal. The G7 golden
   records all three.
+- Found by G4/G5 (TL-14/15), none of them fixed:
+  - The TombEngine level header holds the version of the TombLib assembly and `Environment.MachineName.GetHashCode()`,
+    which .NET randomizes per process, so two compiles of the same level never give the same file. The goldens checksum
+    the file without those eight bytes (offsets 4 to 11).
+  - A Debug build of the compilers writes diagnostic files into the working folder: `Portals.txt` (opened with
+    `File.OpenWrite`, which does not truncate, so a shorter dump keeps the tail of a longer one) and
+    `OutputDebug\*.png` (on Linux these are file names with a backslash in the working folder). The goldens run the
+    compile with the working folder set to the temporary game folder.
+  - `LevelCompiler` builds its temporary file name with a hard-coded `\`; on Linux the `.tmp` file lands next to the
+    output folder (named `data\level.tmp`) and is moved into place on dispose, so the result is still right.
+  - Every compile relights all rooms (`Parallel.ForEach` over the rooms; each room writes only its own data). The
+    goldens ran five times on Linux without a difference, whole files included.
+  - The classic compilers quantize the TR1 to TR3 pages to 8 bits through a GDI+ `Bitmap` and read the default font, sky
+    and TR5 extra pages through GDI+ (`ResourcesC`); TombEngine reads its default sky the same way. On Linux this needs
+    `libgdiplus` and the Unix build of System.Drawing.Common 6.0: `Tools/CloudSession/run-tests-linux.sh` copied the
+    stub assembly of the package (`lib/net6.0`, which throws `PlatformNotSupportedException`) and now copies
+    `runtimes/unix/lib/net6.0`.
+  - TR5 compresses its samples to MS-ADPCM through the Windows audio codecs (`WaveFormatConversionStream`), so a TR5
+    level with sounds cannot be compiled on Linux; the G4 levels give TR5 no sound.
 
 ### 5.4 Where the tests live
 
@@ -662,7 +686,17 @@ waves, which touch TombLib in AG-12, AG-23, AG-27, AG-28 and AG-29.
 
 - Whether the Toolkit PNG decoder honors `gAMA` like GDI+, and whether the Toolkit fast PNG writer gives the same
   decoded pixels as `Utils/PngWriter.cs`: G7 answers both.
-- What the classic compiler needs from a game folder for a full compile in a test (G4).
+- What the compilers need from a game folder for a full compile in a test (G4, answered by TL-14/15): nothing has to
+  exist. The classic compiler looks for `Tomb_NextGeneration.dll` next to the game executable for TRNG (without it, a
+  warning and TRNG 1.3.0.6 is assumed); empty font, sky and TR5 extra paths take the pages embedded in TombLib. The
+  TombEngine compiler reads the version of the game executable (without it, a warning) and copies the node scripts of
+  the editor catalogs into `Scripts/Engine/NodeCatalogs` of the game folder. Samples are looked up in the sound paths
+  of the level settings (the test points them at `Sound/Samples` of the game folder, where it writes a generated WAV),
+  and a sound catalog is a file the level references. From a wad the compilers need nothing in particular: a wad built
+  in code with Lara (`WadFixture` moveables, statics and sprites) compiles for every engine. Textures must be on every
+  face (an untextured face is skipped), the engine catalogs and the TRNG trigger catalog (`NgCatalog`) must be loaded,
+  and the TombEngine compiler keys its materials by the file name of each level texture image, so an in-memory texture
+  needs `ImageC.FileName` set.
 - Whether any app code casts `DialogChoice`/`DialogDefaultButton` numbers (blocks the MessageBox enum swap).
 - `DataVersion.GetCurrent`, `System.IO.Hashing`: confirm before deleting.
 - The type-reference scan is lexical (identifiers plus visible namespaces). It found every edge that the spot checks
