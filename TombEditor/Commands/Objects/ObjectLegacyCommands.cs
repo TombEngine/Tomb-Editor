@@ -349,17 +349,7 @@ internal static class ObjectLegacyCommands
                                "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
             foreach (var room in args.Editor.Level.ExistingRooms)
-            {
-                var objects = EditorActions.FindMissingObjects(args.Editor.Level, room);
-
-                if (objects.Count > 0)
-                    for (int i = objects.Count - 1; i >= 0; i--)
-                    {
-                        var obj = objects[i];
-                        EditorActions.DeleteObjectWithoutUpdate(obj);
-                        objects.RemoveAt(i);
-                    }
-            }
+                DeleteWithoutUpdate(EditorActions.FindMissingObjects(args.Editor.Level, room));
         }
     }
 
@@ -372,16 +362,7 @@ internal static class ObjectLegacyCommands
                                "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
             foreach (var room in args.Editor.SelectedRooms)
-            {
-                var objects = room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance)).ToList();
-                if (objects.Count > 0)
-                    for (int i = objects.Count - 1; i >= 0; i--)
-                    {
-                        var obj = objects[i];
-                        EditorActions.DeleteObjectWithoutUpdate(obj);
-                        objects.RemoveAt(i);
-                    }
-            }
+                DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is PositionBasedObjectInstance && !(ob is LightInstance))]);
         }
     }
 
@@ -393,16 +374,7 @@ internal static class ObjectLegacyCommands
                                "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
             foreach (var room in args.Editor.SelectedRooms)
-            {
-                var triggers = room.Triggers.ToList();
-                if (triggers.Count > 0)
-                    for (int i = triggers.Count - 1; i >= 0; i--)
-                    {
-                        var obj = triggers[i];
-                        EditorActions.DeleteObjectWithoutUpdate(obj);
-                        triggers.RemoveAt(i);
-                    }
-            }
+                DeleteWithoutUpdate([.. room.Triggers]);
         }
     }
 
@@ -425,15 +397,13 @@ internal static class ObjectLegacyCommands
             return;
 
         foreach (var room in args.Editor.SelectedRooms)
-        {
-            var objects = room.Objects.Where(ob => ob is LightInstance).ToList();
-            if (objects.Count > 0)
-                for (int i = objects.Count - 1; i >= 0; i--)
-                {
-                    var obj = objects[i];
-                    EditorActions.DeleteObjectWithoutUpdate(obj);
-                    objects.RemoveAt(i);
-                }
-        }
+            DeleteWithoutUpdate([.. room.Objects.Where(ob => ob is LightInstance)]);
+    }
+
+    // Deletes a snapshot of objects from the last to the first, without an undo step, so the deletes do not change the list that they run over.
+    private static void DeleteWithoutUpdate(IReadOnlyList<ObjectInstance> objects)
+    {
+        for (int i = objects.Count - 1; i >= 0; i--)
+            EditorActions.DeleteObjectWithoutUpdate(objects[i]);
     }
 }
