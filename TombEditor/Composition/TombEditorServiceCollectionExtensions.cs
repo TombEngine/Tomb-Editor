@@ -73,7 +73,7 @@ public static class TombEditorServiceCollectionExtensions
     /// A contributor takes the <see cref="EditorAccessor"/> and reads the editor, as the interface it needs, when a command runs.
     /// </para>
     /// <para>
-    /// The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
+    /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
     /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the editor opens a session for each level, and the state of a level (the sector selection) is
     /// made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// The mode service, the state of the 3D view, the coloring of the sectors and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>,
@@ -97,20 +97,33 @@ public static class TombEditorServiceCollectionExtensions
         services.AddSingleton(getEditor is null ? new EditorAccessor() : new EditorAccessor(getEditor));
 
         return services
-            .AddTombEditorMessenger()
-            .AddTombEditorNotifications()
-            .AddLevelSessionServices()
+            .AddTombEditorState()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
-            .AddTombEditorModes()
-            .AddTombEditorViewport()
-            .AddTombEditorSectorColoring()
-            .AddTombEditorShell()
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()
             .AddTombEditorCommandPalette(paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile)
             .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile)
             .AddTombEditorAgent(AgentInstance.CreateBridgeName(AgentTools.TombEditorId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
+    }
+
+    /// <summary>
+    /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
+    /// <see cref="EditorServices.From"/> reads. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
+    /// its own with them.
+    /// </summary>
+    /// <param name="services">The service collection, with the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorState(this IServiceCollection services)
+    {
+        return services
+            .AddTombEditorMessenger()
+            .AddTombEditorNotifications()
+            .AddLevelSessionServices()
+            .AddTombEditorModes()
+            .AddTombEditorViewport()
+            .AddTombEditorSectorColoring()
+            .AddTombEditorShell();
     }
 
     /// <summary>

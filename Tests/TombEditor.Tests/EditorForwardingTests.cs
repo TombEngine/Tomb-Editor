@@ -641,8 +641,7 @@ public sealed class EditorForwardingTests
             var services = new ServiceCollection();
 
             services.AddSingleton(settings);
-            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorSectorColoring().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            _services = services.AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
             Modes = _services.GetRequiredService<IModeService>();

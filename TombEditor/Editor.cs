@@ -1234,8 +1234,7 @@ namespace TombEditor
 
             services.AddSingleton(settings);
 
-            return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorSectorColoring().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            return services.AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 
         public static Editor Instance;
