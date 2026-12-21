@@ -519,9 +519,8 @@ public partial class MainWindow : Window
         base.OnClosed(e);
 
         // The WPF Application is created with ShutdownMode.OnExplicitShutdown (WPFInitializer), so
-        // closing the main window does NOT end Application.Run on its own. Persist config and shut the
-        // app down explicitly; Program.Main then force-terminates to kill the native rendering thread.
-        _editor.Configuration.SaveTry();
+        // closing the main window does NOT end Application.Run on its own. Shut the app down explicitly;
+        // Program.Main then saves the settings and force-terminates to kill the native rendering thread.
         System.Windows.Application.Current?.Shutdown();
     }
 

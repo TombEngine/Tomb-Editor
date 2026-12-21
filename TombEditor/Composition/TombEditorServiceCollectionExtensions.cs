@@ -95,6 +95,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorMessenger()
             .AddTombEditorNotifications()
             .AddLevelSessionServices()
+            .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()

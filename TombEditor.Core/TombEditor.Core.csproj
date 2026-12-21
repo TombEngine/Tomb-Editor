@@ -12,8 +12,10 @@
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering.Graphics\TombLib.Rendering.Graphics.csproj" />
     <ProjectReference Include="..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
   </ItemGroup>
-  <!-- The level session and the services of its state: the messenger that announces their changes and the container that makes a scope per level. Neither needs WPF. -->
+  <!-- The level session and the services of its state: the messenger that announces their changes and the container that makes a scope per level. Neither needs WPF.
+       The settings of the editor are declared on the settings framework of the neutral workbench (TombLib.Workbench), which needs no WPF either. -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />

@@ -289,23 +289,11 @@ namespace TombEditor
             public bool UpdateLayout { get; internal set; } = false;
             public bool UpdateKeyboardShortcuts { get; internal set; } = false;
             public bool UpdateToolbarLayout { get; internal set; } = false;
-            public bool Save { get; internal set; } = false;
         }
-        private Configuration _configuration;
         private bool _lastHighQualityLightPreview;
-        public Configuration Configuration
-        {
-            get { return _configuration; }
-            set
-            {
-                if (value == _configuration)
-                    return;
 
-                _configuration = value;
-                RaiseEvent(new ConfigurationChangedEvent { UpdateLayout = true, UpdateKeyboardShortcuts = true, Save = true });
-                UpdateLightingForPreviewQualityChange();
-            }
-        }
+        // The one configuration of the run: a change is applied to its properties and announced by ConfigurationChange.
+        public Configuration Configuration { get; }
 
         public class BookmarkedObjectChanged : IEditorPropertyChangedEvent
         {
@@ -789,13 +777,12 @@ namespace TombEditor
         // Change sector highlights
         public SectorColoringManager SectorColoringManager { get; private set; }
 
-        public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false, bool save = false)
+        public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
             RaiseEvent(new ConfigurationChangedEvent
             {
                 UpdateKeyboardShortcuts = updateKeyboardShortcuts,
                 UpdateLayout = updateLayout,
-                Save = save,
                 UpdateToolbarLayout = updateToolbarLayout
             });
 
@@ -1021,45 +1008,12 @@ namespace TombEditor
 
         // Configuration
         private LevelSettingsWatcher _levelSettingsWatcher;
-        private FileSystemWatcherManager _configurationWatcher;
-        private bool _configurationIsLoadedFromFile = false;
-
-        private class ConfigurationWatchedObj : FileSystemWatcherManager.WatchedObj
-        {
-            public Editor Parent;
-            public override IEnumerable<string> Directories => null;
-            public override IEnumerable<string> Files { get { return new[] { Parent.Configuration.GetDefaultPath() }; } }
-
-            public override string Name => "Configuration";
-            public override bool IsRepresentingSameObject(FileSystemWatcherManager.WatchedObj other) => other is ConfigurationWatchedObj;
-            public override void TryReload(FileSystemWatcherManager sender, FileSystemWatcherManager.ReloadArgs e)
-            {
-                Configuration configuration = Parent.Configuration.Load<Configuration>(Parent.Configuration.GetDefaultPath());
-
-                // Update configuration
-                Parent.SynchronizationContext.Send(o =>
-                {
-                    try
-                    {
-                        Parent._configurationIsLoadedFromFile = true; // Don't save the configuration in a loop.
-                        Parent.Configuration = configuration;
-                    }
-                    finally
-                    {
-                        Parent._configurationIsLoadedFromFile = false;
-                    }
-                }, null);
-            }
-        }
 
         private void Editor_EditorEventRaised(IEditorEvent obj)
         {
-            // Update configuration watcher
+            // Apply the configuration to the timers and the watchers of the editor
             if (obj is ConfigurationChangedEvent)
             {
-                if (((ConfigurationChangedEvent)obj).Save && !_configurationIsLoadedFromFile)
-                    Configuration.SaveTry();
-
                 _autoSavingTimer.Interval = Configuration.AutoSave_TimeInSeconds > 0
                     ? TimeSpan.FromSeconds(Configuration.AutoSave_TimeInSeconds) : TimeSpan.FromMilliseconds(int.MaxValue);
                 _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable && HasUnsavedChanges;
@@ -1205,7 +1159,7 @@ namespace TombEditor
             if (obj is IEditorEventCausesUnsavedChanges)
             {
                 HasUnsavedChanges = true;
-                _autoSavingTimer.IsEnabled = _configuration.AutoSave_Enable;
+                _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable;
             }
 
             // Make sure an object that was removed is neither selected nor bookmarked
@@ -1506,17 +1460,14 @@ namespace TombEditor
             _notifications = notifications;
             RegisterServiceMessages();
             Configuration = configuration;
+            UpdateLightingForPreviewQualityChange();
             SectorColoringManager = new SectorColoringManager(this);
             UndoManager = new EditorUndoManager(this, configuration.Editor_UndoDepth);
             EditorEventRaised += Editor_EditorEventRaised;
 
-            _configurationWatcher = new FileSystemWatcherManager();
-            _configurationWatcher.UpdateAllFiles(new[] { new ConfigurationWatchedObj { Parent = this } });
             _autoSavingTimer.Tick += OnAutoSaveTick;
 
-            _configurationIsLoadedFromFile = true;
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
-            _configurationIsLoadedFromFile = false;
             Level = level;
 
             // Make border wall grids, as in dxtre3d
@@ -1530,7 +1481,6 @@ namespace TombEditor
             _autoSavingTimer.Stop();
             _autoSavingTimer.Tick -= OnAutoSaveTick;
             _levelSettingsWatcher?.Dispose();
-            _configurationWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
 

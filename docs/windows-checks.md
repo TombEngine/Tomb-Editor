@@ -248,3 +248,21 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   texture map, an image file dropped on the window; the Fill, Group, Brush, Pencil and Grid paint tools with the UV
   fixer on and off, the double-sided toast, the automatic skybox on the invisible texture, the drag tool on a wall;
   the toolbar's portal opacity buttons on a selected portal.
+
+## Tomb Editor settings on the workbench settings (slice H part 1)
+- NOTES-P35-H1.md, "Check on Windows". The settings live in `TombEditorSettings.json` and `TombEditorState.json`
+  beside the old `TombEditorConfiguration.xml`, which is imported once (`LegacyImport.txt` records it) and never written.
+- Import of a real user's `TombEditorConfiguration.xml`: copy one from an old install (changed layout, colours, window
+  places, a non-default theme) into `%AppData%\TombEditor\TombEditor\`, delete the two JSON files and
+  `LegacyImport.txt`, start: Options shows the old values, windows open where they were, layout, toolboxes and theme
+  are kept, the XML file's hash is unchanged, the start log lists any skipped value; a second start imports nothing.
+- Start-up with no old file and no settings: defaults, no error, `LegacyImport.txt` written.
+- Options dialog unchanged: change options on each page, OK, they apply at once; after closing, the JSON holds them
+  and a restart shows them.
+- Watcher reload: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the editor
+  runs; it applies within a second or two, and a save that changes several colours raises one configuration change
+  (one redraw), not one per colour. The theme picker saves `theme.colorTheme`; recent files reach
+  `state.recentLevelFiles` at exit.
+- Run `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests`, `ColorThemeMigrationTests` and `KeyBindings/*`.
+- Run `Characterization/CommandEffectsTests` with `TE_UPDATE_GOLDENS=1`: the goldens must not change (the ` save=False`
+  suffix of `ConfigurationChangedEvent` lines was removed by a mechanical replace on Linux).
