@@ -113,6 +113,7 @@ public partial class MainWindow : Window
         {
             _stateRelay.Detach();
             _commandStates.PanelShown = null;
+            _commandPalette.Detach();
             _commandPaletteBar.Dispose();
         };
 

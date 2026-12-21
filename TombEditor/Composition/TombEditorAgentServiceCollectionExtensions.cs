@@ -20,8 +20,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Composition;
 
 /// <summary>
-/// The agent bridge of Tomb Editor in the composition root: the switch of Tomb Editor in the agent settings of the suite, the guard of the runs of an agent, the bridge host, its controller, the
-/// models of the menu switch and of the status indicator, the session that tells when an agent connects, and the journal of the steps that agents make in a session.
+/// The agent bridge slice of the composition root: the switch of Tomb Editor in the agent settings of the suite, the guard of the runs of an agent, the bridge host, its controller, the
+/// models of the menu switch and of the status indicator, the session that tells when an agent connects, the backup of the level when it starts, and the journal of the steps that agents
+/// make in a session.
 /// </summary>
 public static class TombEditorAgentServiceCollectionExtensions
 {
@@ -81,6 +82,8 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new TombEditorAgentSteps(
             provider.GetRequiredService<AgentSessionJournal<UndoStepChanges>>(),
             provider.GetRequiredService<EditorAccessor>()));
+        // The backup of the level when an agent session starts.
+        services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
             provider.GetRequiredService<LevelAgentBackup>(),

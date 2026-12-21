@@ -78,11 +78,10 @@ public sealed class CommandPaletteLauncher : IDisposable
         _ = _host.Open(PaletteModes.Commands);
     }
 
-    /// <inheritdoc />
-    public void Dispose()
-        => Detach();
-
-    private void Detach()
+    /// <summary>
+    /// Lets go of the window and closes the popup. The window does it when it closes, on the UI thread, so the end of the container that disposes the launcher touches no control.
+    /// </summary>
+    public void Detach()
     {
         _window = null;
         _getTopOffset = null;
@@ -94,6 +93,10 @@ public sealed class CommandPaletteLauncher : IDisposable
         _presenter.Dispose();
         _presenter = null;
     }
+
+    /// <inheritdoc />
+    public void Dispose()
+        => Detach();
 
     private WorkbenchPalettePresenter Start(UIElement placementTarget)
     {

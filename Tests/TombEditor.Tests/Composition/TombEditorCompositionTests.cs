@@ -3,15 +3,27 @@ using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Windows.Controls;
 using TestSupport;
+using TombEditor.Agent;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Composition;
+using TombEditor.Features.CommandPalette;
 using TombEditor.Services;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Undo;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
@@ -36,6 +48,76 @@ public class TombEditorCompositionTests
             Assert.AreSame(host.Catalog, provider.GetRequiredService<ICommandCatalog>());
             Assert.IsInstanceOfType(provider.GetRequiredService<IEditorFocusProbe>(), typeof(TombEditorEditingFocus));
         });
+    }
+
+    [TestMethod]
+    public void TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "te-composition-" + Guid.NewGuid().ToString("N"));
+        var services = new ServiceCollection();
+
+        // What WPFInitializer registers and a constructor of the editor's services takes. The services that it makes by factories are not checked, as no factory runs.
+        services.AddTransient<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddTombEditorDialogServices(static () => null);
+        services.AddTombEditor(
+            static () => null,
+            keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
+            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
+            agentSettingsFile: Path.Combine(folder, "AgentSettings.json"));
+
+        // A service that is made by its constructor and takes something that nobody registered, or a service of the root that takes a service of a level session, throws here.
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.IsFalse(Directory.Exists(folder), "Building the container makes no service, so it writes no file.");
+    }
+
+    [TestMethod]
+    public void TheExit_StopsTheAgentBridge_AndClosesTheLevelSession()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "te-exit-" + Guid.NewGuid().ToString("N"));
+
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            StaUiThread.Run(() =>
+            {
+                string agentSettingsFile = Path.Combine(folder, "AgentSettings.json");
+
+                using (var store = new SuiteAgentSettingsStore(agentSettingsFile))
+                {
+                    store.Load();
+                    Assert.IsTrue(store.Update(AgentTools.TombEditorId, static current => current with { Enabled = true }).IsSaved);
+                }
+
+                using var editor = UndoTestSupport.CreateEditor();
+                ServiceProvider provider = CreateProgramProvider(editor, folder, agentSettingsFile);
+
+                // What the main window and the start of the agent bridge make, as the program runs them.
+                _ = provider.GetRequiredService<CommandFailureReporter>();
+                _ = provider.GetRequiredService<CommandPaletteLauncher>();
+                _ = provider.GetRequiredService<CommandStateRelay>();
+
+                AgentToolController controller = TombEditorAgentStartup.StartBridge(provider);
+                var sessions = provider.GetRequiredService<ILevelSessionHost>();
+
+                sessions.Open(Level.CreateSimpleLevel());
+
+                LevelSession session = sessions.Current ?? throw new AssertFailedException("The host opened no session.");
+
+                Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");
+
+                Assert.IsTrue(provider.DisposeAtExit(TimeSpan.FromSeconds(10)), "Every service of the root ended in time.");
+                Assert.IsFalse(controller.Bridge.IsRunning, "The bridge stopped with the container.");
+                Assert.IsTrue(session.IsClosed, "The level session closed with the container.");
+            });
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]
@@ -116,6 +198,26 @@ public class TombEditorCompositionTests
         Assert.AreEqual(folder, TombEditorUserData.ToolFolder);
         Assert.AreEqual("TombEditorKeyBindings.json", Path.GetFileName(TombEditorUserData.KeyBindingsFile));
         Assert.AreEqual(folder, Path.GetDirectoryName(TombEditorUserData.KeyBindingsFile));
+    }
+
+    // The container of the program over an editor of the test, checked as a debug build checks it, with no file of the user.
+    private static ServiceProvider CreateProgramProvider(Editor editor, string folder, string agentSettingsFile)
+    {
+        var services = new ServiceCollection();
+
+        services.AddSingleton<Func<IWindowOwner?>>(static () => null);
+        services.AddSingleton<IAgentApprovalPrompt>(new RecordingAgentPrompt());
+        services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
+        services.AddTransient<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddTombEditorDialogServices(static () => null);
+        services.AddTombEditor(
+            () => editor,
+            keyBindingsFile: Path.Combine(folder, "KeyBindings.json"),
+            paletteRecentsFile: Path.Combine(folder, "PaletteRecents.json"),
+            agentSettingsFile: agentSettingsFile);
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
     private static ServiceProvider CreateProvider(Func<Editor?>? getEditor = null)

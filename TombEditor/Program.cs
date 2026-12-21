@@ -23,13 +23,12 @@ using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.NG;
-using TombLib.Services;
-using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -43,11 +42,12 @@ public static class Program
     // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
 
-    // A debug build checks that no state of a level session is resolved from the root of the container, where it would outlive its level.
+    // A debug build checks the container when it is built (every service that is made by its constructor finds what the constructor takes) and when a service is resolved (no
+    // state of a level session comes from the root of the container, where it would outlive its level).
 #if DEBUG
-    private const bool ValidateServiceScopes = true;
+    private const bool ValidateServices = true;
 #else
-    private const bool ValidateServiceScopes = false;
+    private const bool ValidateServices = false;
 #endif
 
     private static Mutex? s_instanceMutex;
@@ -111,10 +111,12 @@ public static class Program
             new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
             EditorDialogCatalog.Register,
             NickelonyThemeBridge.EnsureRegistered);
-        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddTombEditorDialogServices(() => configuration.UI_ColorScheme);
         services.AddTombEditor();
-        ServiceLocator.Configure(services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServiceScopes }));
+
+        ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServices, ValidateOnBuild = ValidateServices });
+
+        ServiceLocator.Configure(provider);
 
         if (configuration.Editor_AllowMultipleInstances || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
@@ -127,19 +129,23 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
-                ServiceLocator.ResolveService<INotificationService>());
+            using (var editor = new Editor(synchronizationContext, configuration, ServiceLocator.ResolveService<ILevelSessionHost>(), ServiceLocator.ResolveService<IMessenger>(),
+                ServiceLocator.ResolveService<INotificationService>()))
+            {
+                if (batchFile is not null && batchReport is not null)
+                {
+                    // An update waits until the build ends.
+                    _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
+                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+                }
+                else
+                {
+                    RunEditor(application, editor, startFile, log, messages);
+                }
+            }
 
-            if (batchFile is not null && batchReport is not null)
-            {
-                // An update waits until the build ends.
-                _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
-                exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
-            }
-            else
-            {
-                RunEditor(application, editor, startFile, log, messages);
-            }
+            // The editor has stopped its watchers and its autosave; the services end before the log says that the program exited.
+            EndServices(provider);
         }
         else if (startFile is not null)
         {
@@ -155,6 +161,17 @@ public static class Program
 
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
+    }
+
+    // The container ends before the process does: the agent bridge waits for its stop and withdraws this window from the list of the running instances, the watcher of the agent
+    // settings stops, and the level session closes. The themes are not a service of the container (WPFInitializer made them for it), so they end after it, with the watcher of the
+    // themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
+    private static void EndServices(ServiceProvider provider)
+    {
+        var themes = provider.GetService<AppThemeService>();
+
+        _ = provider.DisposeAtExit();
+        themes?.Dispose();
     }
 
     private static string? GetStartFile(string[] args)
