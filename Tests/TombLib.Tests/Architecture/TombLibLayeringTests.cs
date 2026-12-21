@@ -31,6 +31,9 @@ public class TombLibLayeringTests
         new("LevelData/Compilers/Geometry/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The room geometry faces and vertices that both compilers make of the level model: no renderer, image or drawing types, and no logging; "
             + "faces left out are reported through the compiler's progress reporter."),
+        new("LevelData/Compilers/Lighting/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
+            "The room light effects and vertex colors that both compilers work out from the level model: no renderer, image or drawing types, and "
+            + "no logging; the compilers write the colors and flags in their own formats."),
         new("LevelData/Compilers/Objects/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The tables of cameras, sinks, flyby cameras and sound sources and the trigger parameters that both compilers number from the level "
             + "model: no renderer, image or drawing types, and no logging; what is left out is reported through the compiler's progress reporter."),
