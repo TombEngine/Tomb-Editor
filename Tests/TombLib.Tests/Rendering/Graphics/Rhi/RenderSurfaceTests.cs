@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Windows.Interop;
+using TombLib.Rendering.Graphics.Backends.Dx11;
+using TombLib.Rendering.Graphics.Backends.OpenGL;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
@@ -188,7 +190,46 @@ public class RenderSurfaceTests
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
-    private static HwndSource CreateWindow() => new(new HwndSourceParameters("Vulkan surface test")
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void DesktopViewportsCanReopenAndShareTexturesWithThumbnails(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        StaTest.Run(() =>
+        {
+            using var first = CreateWindow();
+            using var second = CreateWindow();
+            using var process = Process.GetCurrentProcess();
+            var module = process.MainModule ?? throw new InvalidOperationException("Missing executable module.");
+            using IRhiDevice device = backend == RhiBackendKind.DirectX11 ? new Dx11Device() : new GLDevice();
+            using var renderer = new WadObjectPreviewRenderer(device);
+            using var preview = new OffscreenSurface(device, 160, 120);
+            using var persistent = CreateSurface(device, first.Handle, module.BaseAddress, 1);
+            var sprite = new WadTexture(ImageC.Red);
+
+            void Draw(ICommandList commands) => renderer.RenderSprite(commands, sprite, 160, 120);
+
+            for (int i = 0; i < 2; i++)
+            {
+                using (var other = CreateSurface(device, second.Handle, module.BaseAddress, 1))
+                {
+                    other.Draw(Vector4.Zero, Draw);
+                    other.Resize(192, 128);
+                    other.Draw(Vector4.Zero, Draw);
+                }
+
+                persistent.Draw(Vector4.Zero, Draw);
+                var pixels = preview.Draw(Vector4.Zero, Draw);
+                Assert.AreEqual(0xFFFF0000u, BitConverter.ToUInt32(pixels, (60 * 160 + 80) * 4));
+            }
+        });
+    }
+
+    private static HwndSource CreateWindow() => new(new HwndSourceParameters("Graphics surface test")
     {
         PositionX = -10000,
         PositionY = -10000,
@@ -197,6 +238,6 @@ public class RenderSurfaceTests
         WindowStyle = unchecked((int)0x80000000)
     });
 
-    private static RenderSurface CreateSurface(VkDevice device, IntPtr window, IntPtr module, int samples)
+    private static RenderSurface CreateSurface(IRhiDevice device, IntPtr window, IntPtr module, int samples)
         => new(device, new SwapchainDesc(window, module, 160, 120, Format.B8G8R8A8_UNorm, Format.D24_UNorm_S8_UInt, samples));
 }

@@ -15,7 +15,7 @@ public enum RhiBackendKind : byte
 /// <summary>
 /// Per-backend feature switches. The renderer core inspects these to choose
 /// the best path (e.g. instancing always; structured buffers only when
-/// supported). All current targets (DX11, Vulkan, OpenGL 4.3) provide the
+/// supported). All current targets (DX11, Vulkan, OpenGL 4.5) provide the
 /// full set, so this struct is mostly future-proofing.
 /// </summary>
 public readonly struct RhiCapabilities
@@ -105,8 +105,26 @@ public interface IRhiDevice : IDisposable
     /// <summary>Synchronously read one uploaded color layer for diagnostics without ending the active frame.</summary>
     void ReadTextureLayer(TextureHandle texture, int layer, Span<byte> destination);
 
-    /// <summary>Reuses the pass attachments and reads all frames in order after one submission.</summary>
-    void DrawAndReadFrames(in PassDesc pass, int count, Action<ICommandList, int> draw, Span<byte> destination);
+    /// <summary>Reuses the pass attachments and returns tightly packed frames in draw order.</summary>
+    void DrawAndReadFrames(in PassDesc pass, int count, Action<ICommandList, int> draw, Span<byte> destination)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        int stride = checked(pass.ViewportWidth * pass.ViewportHeight * 4);
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, checked(stride * count));
+        var target = pass.ResolveAttachment.IsValid ? pass.ResolveAttachment : pass.ColorAttachments[0];
+
+        for (int i = 0; i < count; i++)
+        {
+            var commands = BeginCommandList();
+
+            if (!commands.TryBeginPass(pass))
+                throw new InvalidOperationException("The offscreen render target is unavailable.");
+
+            draw(commands, i);
+            commands.EndPass();
+            SubmitAndReadTexture(commands, target, destination.Slice(i * stride, stride));
+        }
+    }
 
     // -- Resource destruction ---------------------------------------------
 

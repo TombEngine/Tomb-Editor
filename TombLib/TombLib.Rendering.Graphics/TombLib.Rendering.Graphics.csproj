@@ -7,13 +7,16 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="2.1.6" />
+    <PackageReference Include="Silk.NET.Direct3D11" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.DXGI" Version="$(SilkVersion)" />
+    <PackageReference Include="Silk.NET.OpenGL" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="$(SilkVersion)" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="$(SilkVersion)" />
   </ItemGroup>
   <ItemGroup>
     <ShaderSource Include="Shaders/*.hlsl" />
-    <EmbeddedResource Include="@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
+    <EmbeddedResource Include="Shaders/*.dxbc;Shaders/*.glsl;@(ShaderSource->'Shaders/%(Filename).vs.spv');@(ShaderSource->'Shaders/%(Filename).ps.spv')">
       <WithCulture>false</WithCulture>
       <LogicalName>Shaders.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
@@ -28,5 +31,17 @@
     <Exec Command="dxc $(ShaderFlags) -fvk-use-dx-position-w -T ps_6_0 -E ps_main -Fo Shaders/%(ShaderSource.Filename).ps.spv &quot;%(ShaderSource.Identity)&quot;" />
     <Exec Command="spirv-val --target-env vulkan1.1 Shaders/%(ShaderSource.Filename).vs.spv" />
     <Exec Command="spirv-val --target-env vulkan1.1 Shaders/%(ShaderSource.Filename).ps.spv" />
+  </Target>
+  <!-- The Windows SDK supplies FXC. OpenGL uses the same sources with an upright vertex stage. -->
+  <Target Name="CompileDesktopShaders" DependsOnTargets="CompileShaders">
+    <PropertyGroup>
+      <FxcPath Condition="'$(FxcPath)' == ''">fxc</FxcPath>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Exec Command="&quot;$(FxcPath)&quot; /nologo /T vs_5_0 /E vs_main /Fo Shaders/%(ShaderSource.Filename).vs.dxbc &quot;%(ShaderSource.Identity)&quot;" />
+    <Exec Command="&quot;$(FxcPath)&quot; /nologo /T ps_5_0 /E ps_main /Fo Shaders/%(ShaderSource.Filename).ps.dxbc &quot;%(ShaderSource.Identity)&quot;" />
+    <Exec Command="dxc $(ShaderFlags) -T vs_6_0 -E vs_main -Fo &quot;$(IntermediateOutputPath)%(ShaderSource.Filename).gl.spv&quot; &quot;%(ShaderSource.Identity)&quot;" />
+    <Exec Command="spirv-cross --no-es --version 430 --combined-samplers-inherit-bindings --output Shaders/%(ShaderSource.Filename).vs.glsl &quot;$(IntermediateOutputPath)%(ShaderSource.Filename).gl.spv&quot;" />
+    <Exec Command="spirv-cross --no-es --version 430 --combined-samplers-inherit-bindings --output Shaders/%(ShaderSource.Filename).ps.glsl Shaders/%(ShaderSource.Filename).ps.spv" />
   </Target>
 </Project>

@@ -29,8 +29,7 @@ cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
     #include "LevelView.hlsli"
-    float WhiteLighting;
-    float3 SelectionOutline;
+    float4 LightingAndOutline;
     int4 SelectionArea;
     int4 HighlightArea;
     uint4 Arrows[28];
@@ -68,8 +67,19 @@ float ddAny(float value)
 
 #include "LevelOverlay.hlsli"
 
+// D3D11 reports a zero-based instance ID even when a draw starts at a later instance.
+#ifndef SPIRV
+cbuffer DrawOffset : register(b5)
+{
+    uint FirstInstance;
+};
+#endif
+
 VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 {
+#ifndef SPIRV
+    activeRoom += FirstInstance;
+#endif
     VsOut o;
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
     o.Color         = input.Color;
@@ -113,7 +123,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
                 o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
                 o.Layer = (o.Layer & 64u) | tile.z;
                 float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
-                o.Color.rgb = floor(saturate(SelectionOutline * dim) * 255.0 + 0.5) / 255.0;
+                o.Color.rgb = floor(saturate(LightingAndOutline.yzw * dim) * 255.0 + 0.5) / 255.0;
                 o.Color.a = tile.w;
             }
             else
@@ -130,7 +140,7 @@ float4 ps_main(VsOut input) : SV_Target
 {
     float4 sampled = 1.0;
     [branch]
-    if (WhiteLighting < 0.5)
+    if (LightingAndOutline.x < 0.5)
         sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
 
     float4 outColor;
@@ -204,7 +214,7 @@ float4 ps_main(VsOut input) : SV_Target
     float3 outline = 0.0;
     if (selected)
     {
-        outline = SelectionOutline;
+        outline = LightingAndOutline.yzw;
         outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
     }
 

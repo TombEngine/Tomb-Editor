@@ -477,9 +477,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         foreach (var range in mesh.Ranges)
         {
+            int previous = active;
             BindMaterial(commands, (AlphaTest ? range.Material : range.Material & 1) + (skinned ? 4 : 0), ref active);
 
-            if (!bound)
+            // Each OpenGL material pipeline owns a separate vertex array.
+            if (!bound || previous != active)
             {
                 commands.SetVertexBuffers(_scratchVbs);
                 bound = true;
