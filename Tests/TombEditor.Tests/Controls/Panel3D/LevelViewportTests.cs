@@ -102,6 +102,52 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void OverlappingSpritesPickTheLastVisibleTexelAtEqualDepth()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var settings = editor.Level.Settings;
+            settings.GameVersion = TRVersion.Game.TR2;
+            var wad = new Wad2 { GameVersion = settings.GameVersion };
+            var sequence = new WadSpriteSequence(new WadSpriteSequenceId(1));
+            var alignment = new RectangleInt2(-128, -128, 128, 128);
+            var image = ImageC.CreateNew(3, 1);
+            image.SetPixel(0, 0, 0, 255, 0, 255);
+            image.SetPixel(1, 0, 0, 255, 0, 0);
+            image.SetPixel(2, 0, 0, 255, 0, 255);
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.Red), Alignment = alignment });
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(image), Alignment = alignment });
+            wad.SpriteSequences.Add(sequence.Id, sequence);
+            settings.Wads.Insert(0, InMemoryWad.Create(wad));
+            editor.LoadedWadsChange(false);
+
+            var room = editor.SelectedRoom;
+            var bottom = new SpriteInstance { Sequence = 1, Position = room.GetLocalCenter() };
+            var top = new SpriteInstance { Sequence = 1, Frame = 1, Position = bottom.Position };
+            room.AddObject(editor.Level, bottom);
+            room.AddObject(editor.Level, top);
+            panel.ShowOtherObjects = true;
+
+            void Check(float offset, bool bilinear, SpriteInstance expected)
+            {
+                editor.SelectedObject = null;
+                panel.BilinearFilter = bilinear;
+                panel.Camera = new ArcBallCamera(bottom.WorldPosition + Vector3.UnitX * offset, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+                SampleCamera(panel);
+                ClickCenter(panel);
+                Assert.AreSame(expected, editor.SelectedObject);
+            }
+
+            Check(0.0f, false, bottom);
+            Check(100.0f, false, top);
+            Check(24.0f, false, bottom);
+            Check(24.0f, true, top);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SpritePickingRequiresAPackedFrameAndUsesTheDisplayedCamera()
     {
         WithViewport((rig, panel, _) =>

@@ -53,7 +53,7 @@ internal readonly struct ImportedGeometryPicker(ImportedGeometryMesh mesh) : IPi
                 mesh.Vertices[mesh.Indices[start + 2]].UV * weights.Z;
 
             // Object.hlsl binarizes cutouts before discarding low-alpha imported fragments.
-            float alpha = hit.SampleAlpha(texture.Image, uv);
+            float alpha = texture.Image.SampleAlpha(uv, hit.BilinearFilter);
             return cutout ? alpha >= 127.5f : alpha > 0.05f * 255.0f;
         }
 

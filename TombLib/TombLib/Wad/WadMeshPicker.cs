@@ -72,7 +72,7 @@ public sealed class WadMeshPicker
             var first = second ? corners[3] : corners[0];
             var last = face.IsTriangle || second ? corners[2] : corners[3];
             var uv = first * weights.X + corners[1] * weights.Y + last * weights.Z;
-            return hit.SampleAlpha(texture.Image, uv) > 0.01f * 255.0f;
+            return texture.Image.SampleAlpha(uv, hit.BilinearFilter) > 0.01f * 255.0f;
         }
     }
 

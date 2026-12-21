@@ -18,6 +18,7 @@ using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
+using Size = System.Drawing.Size;
 
 namespace TombEditor.Rendering;
 
@@ -451,10 +452,20 @@ public sealed class LevelRenderer : IDisposable
 
     }
 
-    internal bool TryGetSpriteAlignment(SpriteInstance sprite, out RectangleInt2 alignment)
+    internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera,
+        Size viewport, bool bilinear, out float distance)
     {
-        alignment = default;
-        return _atlas is not null && _atlas.TryGetSpriteFrame(sprite, out alignment, out _, out _, out _);
+        distance = 0.0f;
+
+        if (_atlas is null || !_atlas.TryGetSpriteFrame(sprite, out var frame, out _, out _, out _) ||
+            !projection.TryPickSprite(ray, camera, sprite.WorldPosition, frame.Alignment, viewport, out distance, out var uv))
+        {
+            return false;
+        }
+
+        var image = _atlas.GetSpriteImage(frame.Texture);
+        var texel = new Vector2(0.5f) + uv * new Vector2(image.Width - 1, image.Height - 1);
+        return image.SampleAlpha(texel, bilinear) > 0.0f;
     }
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)

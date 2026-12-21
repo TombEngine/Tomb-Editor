@@ -77,15 +77,24 @@ internal readonly struct BillboardProjection
         return new Vector4(-alignment.X1, alignment.Y0, -alignment.X0, alignment.Y1) * scale;
     }
 
-    public bool TryPickSprite(Ray ray, Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport, out float distance)
+    public bool TryPickSprite(Ray ray, Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport,
+        out float distance, out Vector2 uv)
     {
+        uv = default;
+
         if (!TryIntersect(ray, center, out distance, out var offset, out float w))
             return false;
 
         var bounds = SpriteBounds(camera, center, alignment, viewport);
         var pixels = offset * _scale * new Vector2(viewport.Width, -viewport.Height) / (2.0f * w);
-        return pixels.X >= MathF.Min(bounds.X, bounds.Z) && pixels.X <= MathF.Max(bounds.X, bounds.Z) &&
-               pixels.Y >= MathF.Min(bounds.Y, bounds.W) && pixels.Y <= MathF.Max(bounds.Y, bounds.W);
+        var origin = new Vector2(bounds.X, bounds.Y);
+        var extent = new Vector2(bounds.Z, bounds.W) - origin;
+
+        if (extent.X == 0.0f || extent.Y == 0.0f)
+            return false;
+
+        uv = (pixels - origin) / extent;
+        return uv.X is >= 0.0f and <= 1.0f && uv.Y is >= 0.0f and <= 1.0f;
     }
 
     private bool TryIntersect(Ray ray, Vector3 center, out float distance, out Vector2 offset, out float w)

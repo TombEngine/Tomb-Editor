@@ -798,17 +798,38 @@ public sealed class TextureAtlas : IDisposable
 
     internal bool HasSpriteSequences => SpriteSequences is { Count: > 0 };
 
-    internal bool TryGetSpriteFrame(SpriteInstance sprite, out RectangleInt2 alignment, out Vector2 uvMin, out Vector2 uvMax, out int layer)
+    // Match the atlas box filter only for oversized frames reached by a pick ray.
+    private Dictionary<WadTexture, ImageC>? _resizedSpriteFrames;
+
+    internal ImageC GetSpriteImage(WadTexture texture)
+    {
+        var source = texture.Image;
+
+        if (source.Width <= _regionLimit && source.Height <= _regionLimit)
+            return source;
+
+        _resizedSpriteFrames ??= [];
+
+        if (!_resizedSpriteFrames.TryGetValue(texture, out var image))
+        {
+            image = ImageC.Resize(source, Math.Min(source.Width, _regionLimit), Math.Min(source.Height, _regionLimit));
+            _resizedSpriteFrames.Add(texture, image);
+        }
+
+        return image;
+    }
+
+    internal bool TryGetSpriteFrame(SpriteInstance sprite, out WadSprite frame, out Vector2 uvMin, out Vector2 uvMax, out int layer)
     {
         if (sprite.Sequence >= 0 && SpriteSequences is not null &&
             SpriteSequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var sequence) &&
             TryGetSpriteFrameUv(sequence, sprite.Frame, out uvMin, out uvMax, out layer))
         {
-            alignment = sequence.Sprites[sprite.Frame].Alignment;
+            frame = sequence.Sprites[sprite.Frame];
             return true;
         }
 
-        alignment = default;
+        frame = default;
         uvMin = uvMax = default;
         layer = 0;
         return false;

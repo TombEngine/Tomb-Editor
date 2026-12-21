@@ -63,9 +63,9 @@ public sealed class BillboardProjectionTests
         var right = Ray.GetPickRay(new Vector2(433, 180), projection, viewport.Width, viewport.Height);
 
         var center = new Vector3(0, 0, 250);
-        Assert.IsTrue(billboards.TryPickSprite(inside, Vector3.Zero, center, alignment, viewport, out _));
-        Assert.IsFalse(billboards.TryPickSprite(below, Vector3.Zero, center, alignment, viewport, out _));
-        Assert.IsFalse(billboards.TryPickSprite(right, Vector3.Zero, center, alignment, viewport, out _));
-        Assert.IsFalse(billboards.TryPickSprite(inside, Vector3.Zero, center * 4.0f, alignment, viewport, out _));
+        Assert.IsTrue(billboards.TryPickSprite(inside, Vector3.Zero, center, alignment, viewport, out _, out _));
+        Assert.IsFalse(billboards.TryPickSprite(below, Vector3.Zero, center, alignment, viewport, out _, out _));
+        Assert.IsFalse(billboards.TryPickSprite(right, Vector3.Zero, center, alignment, viewport, out _, out _));
+        Assert.IsFalse(billboards.TryPickSprite(inside, Vector3.Zero, center * 4.0f, alignment, viewport, out _, out _));
     }
 }

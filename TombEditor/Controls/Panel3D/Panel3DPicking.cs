@@ -195,9 +195,11 @@ namespace TombEditor.Controls.Panel3D
 
             if (instance is SpriteInstance sprite)
             {
-                if (_levelRenderer is not null && _levelRenderer.TryGetSpriteAlignment(sprite, out var alignment) &&
-                    projection.TryPickSprite(ray, _displayedCameraPosition, instance.WorldPosition, alignment, ClientSize, out distance) &&
-                    (result is null || distance < result.Distance))
+                // At equal depth the last sprite in traversal order is painted on top.
+                if (_levelRenderer is not null &&
+                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) &&
+                    (result is null || distance < result.Distance ||
+                     (distance == result.Distance && result is PickingResultObject { ObjectInstance: SpriteInstance })))
                 {
                     return new PickingResultObject(distance, instance);
                 }

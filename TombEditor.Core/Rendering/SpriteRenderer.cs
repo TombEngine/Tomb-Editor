@@ -198,7 +198,7 @@ internal sealed class SpriteRenderer : IDisposable
             foreach (var obj in room.Objects)
             {
                 if (obj is not SpriteInstance sprite ||
-                    !atlas.TryGetSpriteFrame(sprite, out var alignment, out var uvMin, out var uvMax, out int layer))
+                    !atlas.TryGetSpriteFrame(sprite, out var frame, out var uvMin, out var uvMax, out int layer))
                 {
                     continue;
                 }
@@ -206,7 +206,7 @@ internal sealed class SpriteRenderer : IDisposable
                 if (!Project(wp + sprite.Position, vp, viewport, out Vector2 anchor, out float depth)) continue;
                 if (depth < 0f || depth >= 1f) continue;
 
-                var bounds = BillboardProjection.SpriteBounds(camera, wp + sprite.Position, alignment, viewport);
+                var bounds = BillboardProjection.SpriteBounds(camera, wp + sprite.Position, frame.Alignment, viewport);
                 float x0 = anchor.X + bounds.X;
                 float y0 = anchor.Y + bounds.Y;
                 float x1 = anchor.X + bounds.Z;

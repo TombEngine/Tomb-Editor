@@ -1332,6 +1332,32 @@ namespace TombLib.Utils
             return result;
         }
 
+        /// <summary>Samples alpha in byte units at repeating texel coordinates.</summary>
+        public float SampleAlpha(Vector2 uv, bool bilinear)
+        {
+            if (Width == 0 || Height == 0)
+                return 0.0f;
+
+            // Linear filtering spans opposite edges of the repeating image.
+            if (bilinear)
+                uv -= new Vector2(0.5f);
+
+            float x = MathF.Floor(uv.X);
+            float y = MathF.Floor(uv.Y);
+            int left = ((int)x % Width + Width) % Width;
+            int top = ((int)y % Height + Height) % Height;
+            float alpha = GetPixel(left, top).A;
+
+            if (!bilinear)
+                return alpha;
+
+            int right = (left + 1) % Width;
+            int bottom = (top + 1) % Height;
+            float upper = float.Lerp(alpha, GetPixel(right, top).A, uv.X - x);
+            float lower = float.Lerp(GetPixel(left, bottom).A, GetPixel(right, bottom).A, uv.X - x);
+            return float.Lerp(upper, lower, uv.Y - y);
+        }
+
         public static ImageC Resize(in ImageC Original, int newWidth, int newHeight)
         {
             using var source = SixLabors.ImageSharp.Image.WrapMemory<Bgra32>(Original._data.AsMemory(), Original.Width, Original.Height);
