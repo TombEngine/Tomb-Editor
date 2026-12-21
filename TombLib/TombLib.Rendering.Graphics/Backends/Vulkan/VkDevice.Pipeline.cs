@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Silk.NET.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
-using RhiFormat = TombLib.Rendering.Graphics.Rhi.Format;
 using VkFormat  = Silk.NET.Vulkan.Format;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -133,17 +132,24 @@ public unsafe sealed partial class VkDevice
         return new PipelineHandle(id);
     }
 
-    internal Pipeline GetPipeline(VkPipelineRes resource, int samples)
+    internal Pipeline GetPipeline(VkPipelineRes resource, RenderPass renderPass, int samples)
     {
-        ref var handle = ref (samples == 1 ? ref resource.SingleSample : ref resource.Multisample);
+        if (resource.LastPass == renderPass.Handle)
+            return resource.LastPipeline;
 
-        if (handle.Handle == 0)
-            handle = CompilePipeline(resource.Description, samples);
+        // The surface can negotiate a different color format from the pipeline description.
+        if (!resource.Variants.TryGetValue(renderPass.Handle, out var pipeline))
+        {
+            pipeline = CompilePipeline(resource.Description, renderPass, samples);
+            resource.Variants.Add(renderPass.Handle, pipeline);
+        }
 
-        return handle;
+        resource.LastPass = renderPass.Handle;
+        resource.LastPipeline = pipeline;
+        return pipeline;
     }
 
-    private Pipeline CompilePipeline(PipelineDesc desc, int samples)
+    private Pipeline CompilePipeline(PipelineDesc desc, RenderPass renderPass, int samples)
     {
         // ---- Shader stages -- load SPIR-V into shader modules ----
         var vertexShaderSpirv = desc.VertexShader.SpirvBytes;
@@ -264,9 +270,6 @@ public unsafe sealed partial class VkDevice
                 LineWidth               = 1.0f,
             };
 
-            // Every pipeline in this renderer targets the (MSAA) swapchain, so
-            // it is compiled at the swapchain's sample count and against the
-            // swapchain's render-pass shape.
             var multisampleState = new PipelineMultisampleStateCreateInfo
             {
                 SType                = StructureType.PipelineMultisampleStateCreateInfo,
@@ -314,17 +317,6 @@ public unsafe sealed partial class VkDevice
                 DynamicStateCount = 2,
                 PDynamicStates    = dynamicStates,
             };
-
-            // Compile against a render pass whose shape matches the swapchain
-            // exactly (SampleCount + resolveToSwapchain), so the same cache key
-            // yields the same VkRenderPass and the pipeline is guaranteed
-            // compatible at draw time.
-            var colorFormat = desc.ColorAttachmentFormats.Length > 0
-                              ? desc.ColorAttachmentFormats[0]
-                              : RhiFormat.R8G8B8A8_UNorm;
-            var depthFormat = desc.DepthAttachmentFormat;
-            var renderPass  = GetOrCreateRenderPass(
-                VkMapping.ToVk(colorFormat), AttachmentFormat(depthFormat), samples, resolveToSwapchain: PresentationEnabled);
 
             var pipelineCreateInfo = new GraphicsPipelineCreateInfo
             {
@@ -385,11 +377,8 @@ public unsafe sealed partial class VkDevice
 
     internal void DestroyPipelineInternal(VkPipelineRes pipeline)
     {
-        if (pipeline.SingleSample.Handle != 0)
-            Api.DestroyPipeline(Device, pipeline.SingleSample, null);
-
-        if (pipeline.Multisample.Handle != 0)
-            Api.DestroyPipeline(Device, pipeline.Multisample, null);
+        foreach (var variant in pipeline.Variants.Values)
+            Api.DestroyPipeline(Device, variant, null);
         // Layout is shared (SharedPipelineLayout) -- not destroyed here.
     }
 }

@@ -25,6 +25,7 @@ public unsafe sealed class VkCommandList : ICommandList
     private readonly CommandBuffer _commandBuffer;
 
     private int _passSamples;
+    private RenderPass _renderPass;
     private bool _measuring;
     internal bool TimingRecorded { get; private set; }
     private VkPipelineRes?  _boundPipeline;
@@ -71,7 +72,6 @@ public unsafe sealed class VkCommandList : ICommandList
         if (Disowned)
             return false;
 
-        RenderPass renderPass;
         Framebuffer framebuffer;
         int width, height;
 
@@ -84,14 +84,14 @@ public unsafe sealed class VkCommandList : ICommandList
 
             AcquiredSwapchain = swapchain;
             _passSamples = swapchain.Samples;
-            renderPass = swapchain.RenderPass;
+            _renderPass = swapchain.RenderPass;
             framebuffer = swapchain.Framebuffers[swapchain.CurrentImageIndex];
             width = swapchain.Width;
             height = swapchain.Height;
         }
         else
         {
-            (renderPass, framebuffer, width, height, _passSamples) = _device.GetOffscreenTarget(desc);
+            (_renderPass, framebuffer, width, height, _passSamples) = _device.GetOffscreenTarget(desc);
         }
 
         if (desc.ViewportWidth > 0)
@@ -110,7 +110,7 @@ public unsafe sealed class VkCommandList : ICommandList
         var passBeginInfo = new RenderPassBeginInfo
         {
             SType           = StructureType.RenderPassBeginInfo,
-            RenderPass      = renderPass,
+            RenderPass      = _renderPass,
             Framebuffer     = framebuffer,
             RenderArea      = new Rect2D(new Offset2D(desc.ViewportX, desc.ViewportY),
                                          new Extent2D((uint)width, (uint)height)),
@@ -156,7 +156,7 @@ public unsafe sealed class VkCommandList : ICommandList
             return;
         var pipelineRes = _device.Pipelines[pipeline.Id];
         _boundPipeline  = pipelineRes;
-        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, _device.GetPipeline(pipelineRes, _passSamples));
+        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, _device.GetPipeline(pipelineRes, _renderPass, _passSamples));
         _bindingsDirty = true;
     }
 

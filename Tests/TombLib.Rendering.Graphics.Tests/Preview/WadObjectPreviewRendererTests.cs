@@ -12,6 +12,48 @@ namespace TombLib.Rendering.Graphics.Tests.Preview;
 [TestClass]
 public sealed class WadObjectPreviewRendererTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void SpritePipelineFollowsTheActualAttachmentFormatAcrossPasses()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        Assert.IsTrue(device.ValidationEnabled);
+        using var renderer = new WadObjectPreviewRenderer(device);
+        var sprite = new WadTexture(ImageC.Red);
+        var pixels = new byte[32 * 32 * 4];
+        var pass = new PassDesc
+        {
+            ViewportWidth = 32,
+            ViewportHeight = 32,
+            ColorAttachments = new TextureHandle[1],
+            ColorLoadOps = [LoadOp.Clear],
+            ColorStoreOps = [StoreOp.Store],
+            ClearColors = [Vector4.Zero],
+            DepthLoadOp = LoadOp.Clear,
+            DepthStoreOp = StoreOp.DontCare,
+            ClearDepth = 1.0f,
+            DepthAttachment = device.CreateTexture(new TextureDesc(TextureKind.Texture2D, 32, 32,
+                Format.D24_UNorm_S8_UInt, TextureBindFlags.DepthStencil), [])
+        };
+
+        foreach (var format in new[] { Format.B8G8R8A8_UNorm, Format.R8G8B8A8_UNorm, Format.B8G8R8A8_UNorm })
+        {
+            var color = device.CreateTexture(new TextureDesc(TextureKind.Texture2D, 32, 32, format, TextureBindFlags.RenderTarget), []);
+            pass.ColorAttachments[0] = color;
+            device.DrawAndReadFrames(pass, 1, (commands, _) => renderer.RenderSprite(commands, sprite, 32, 32), pixels);
+            device.Destroy(color);
+
+            int red = format == Format.R8G8B8A8_UNorm ? 0 : 2;
+            Assert.AreEqual(255, pixels[(16 * 32 + 16) * 4 + red]);
+            Assert.AreEqual(0, device.ValidationErrorCount);
+        }
+
+        device.Destroy(pass.DepthAttachment);
+    }
+
     private static WadMesh CreateRedVertexMesh()
     {
         var white = ImageC.CreateNew(4, 4);
