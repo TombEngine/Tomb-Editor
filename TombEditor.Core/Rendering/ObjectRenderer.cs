@@ -293,6 +293,7 @@ internal sealed class ObjectRenderer : IDisposable
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
         var selTint = scene.SelectionTint with { W = 1.0f };
         var opaque = scene.HideTransparentFaces ? scene.Highlighted?.SingleSelection : null;
+        bool allowAlphaTest = level.IsTombEngine && scene.HideTransparentFaces && !scene.DisablePickingForImportedGeometry;
 
         if (scene.DisablePickingForImportedGeometry && opaque is ImportedGeometryInstance)
             opaque = null;
@@ -370,6 +371,8 @@ internal sealed class ObjectRenderer : IDisposable
                             {
                                 Model = Matrix4x4.Transpose(ig.ObjectMatrix),
                                 Tint = isSelected ? selTint : ImportedTint(scene, ig),
+                                // Imports have no normal-lit bones, so this channel can select the material per instance.
+                                NormalTint = allowAlphaTest && ig != opaque && ig.UseAlphaTestInsteadOfAlphaBlend ? Vector4.UnitX : Vector4.Zero
                             });
                             break;
                         }
@@ -565,6 +568,11 @@ internal sealed class ObjectRenderer : IDisposable
                     var igTex = material?.Texture;
                     var igMapper = Atlas.MapImported(igTex);
                     uint igLayer = ImportedAtlasGeometry.PackLayer(igMapper.Layer);
+
+                    // Only non-additive faces can switch from alpha blending to alpha testing.
+                    if (material?.AdditiveBlending != true)
+                        igLayer |= 0x40000000u;
+
                     ImportedAtlasGeometry.Emit(mesh, submesh, vertex =>
                         PushImported(list, vertex, igMapper.Map(vertex.UV), igLayer, hasColors));
                 }

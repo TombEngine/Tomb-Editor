@@ -102,6 +102,11 @@ VsOut vs_main(VsIn input)
     o.PositionCS = mul(ViewProjection, worldPos);
     o.Uv          = input.Uv;
     o.Layer       = input.Layer;
+#ifdef LEVEL_OBJECT
+    // Keep the alpha-test bit only for eligible faces of opted-in imported instances.
+    if (input.NormalTint.x == 0.0)
+        o.Layer &= ~0x40000000u;
+#endif
     return o;
 }
 
@@ -112,10 +117,18 @@ VsOut vs_main(VsIn input)
 float4 ps_main(VsOut input) : SV_Target
 {
     // The high bit distinguishes imported faces from WAD faces in mixed batches.
+#ifdef LEVEL_OBJECT
+    uint layer = input.Layer & 0x3fffffffu;
+#else
     uint layer = input.Layer & 0x7fffffffu;
+#endif
     float4 sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)layer));
     float cutoff = (input.Layer & 0x80000000u) && AlphaCutoff >= 0.0 ? 0.05 : AlphaCutoff;
 
+#ifdef LEVEL_OBJECT
+    if (input.Layer & 0x40000000u)
+        sampled.a = step(0.5, sampled.a);
+#endif
     if (sampled.a <= cutoff)
         discard;
     float3 highlight = max(input.Color.rgb - 1.0, 0.0) * 0.37;

@@ -1089,6 +1089,48 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(127, 0x00FF00u)]
+    [DataRow(128, 0xFF0000u)]
+    public void ImportedAlphaTestIsPerInstanceWithinOneMeshBatch(int alpha, uint expected)
+    {
+        var level = Level.CreateSimpleLevel();
+        level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        var room = level.Rooms[0];
+        var image = ImageC.CreateNew(1, 1);
+        image.SetPixel(0, 0, 255, 0, 0, (byte)alpha);
+        var geometry = ImportTriangle(level, image);
+        level.Settings.ImportedGeometries.Add(geometry);
+        var center = room.GetLocalCenter();
+        var left = new ImportedGeometryInstance { Model = geometry, Position = center - Vector3.UnitX * 256.0f };
+        var right = new ImportedGeometryInstance { Model = geometry, Position = center + Vector3.UnitX * 256.0f };
+        room.AddObject(level, left);
+        room.AddObject(level, right);
+        room.BuildGeometry();
+
+        var projection = Matrix4x4.CreateTranslation(-room.WorldPos - center) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var camera = new ArcBallCamera(room.WorldPos + center, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false, true, false,
+            false, false, false, EditorMode.FaceEdit, 10, hideTransparentFaces: true);
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+        uint blended = (uint)((alpha << 16) | ((255 - alpha) << 8));
+
+        foreach (bool testLeft in new[] { true, false })
+        {
+            left.UseAlphaTestInsteadOfAlphaBlend = testLeft;
+            right.UseAlphaTestInsteadOfAlphaBlend = !testLeft;
+            var pixels = surface.Draw(new Vector4(0, 1, 0, 1), commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(testLeft ? expected : blended, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
+            Assert.AreEqual(testLeft ? blended : expected, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void DisablingImportedGeometryPickingPreservesTheBackgroundAcrossMaterialModes()
     {
         var level = Level.CreateSimpleLevel();
