@@ -270,6 +270,7 @@ public class SourceRulesTests
 	[DataRow("class C { public static readonly HashSet<int> Items; }", "the static field Items holds mutable state (HashSet)")]
 	[DataRow("class C { static readonly AsyncLocal<string> s_scope = new(); }", "the static field s_scope holds mutable state (AsyncLocal)")]
 	[DataRow("class C { [ThreadStatic] static readonly string t_name = \"x\"; }", "the static field t_name is thread-static")]
+	[DataRow("class C { [ThreadStatic] static Project? t_currentProject; }", "the static field t_currentProject is thread-static")]
 	[DataRow("class C { public static ProjectSession Front { get; } = new(); }", "the static property Front holds a project or a session (ProjectSession)")]
 	[DataRow("class C { static readonly Project? s_only = null; }", "the static field s_only holds a project or a session (Project)")]
 	[DataRow("class C { public static string CurrentProject { get; } = \"\"; }", "the static property CurrentProject is a global current-project accessor")]

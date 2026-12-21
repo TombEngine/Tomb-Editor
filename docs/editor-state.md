@@ -16,9 +16,17 @@ state, events or members on `Editor`, no new `Editor.Instance`; a change that re
   `IShellCommands`, `IEditorChanges` (hub + every `*Change` raiser; `SendMessage` left it for `INotificationService`).
   They are views of the god object, live in the WPF project and mix slices (`ISelection.SelectRoomsAndResetCamera` is a
   camera request). They are the facade during the move, not the target.
-- Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), built in
-  Program.cs:99-105 before the single-instance check; `new Editor(...)` comes later (Program.cs:119). `EditorAccessor`
-  hands services the editor lazily; the root's remarks say the editor is deliberately not registered.
+- Composition root: `AddTombEditor` (TombEditor/Composition/TombEditorServiceCollectionExtensions.cs), one
+  `AddTombEditor<Slice>` extension per slice in that folder (command host, command groups, surfaces, command palette,
+  key bindings, agent bridge, dialog services), as the Scripting Studio composes its slices. Program.cs builds it before
+  the single-instance check, with `ValidateOnBuild` and `ValidateScopes` in a Debug build; `new Editor(...)` comes later,
+  and at exit the program disposes the editor, then the root (`ServiceProviderExit.DisposeAtExit` of TombLib.Workbench,
+  which TombIDE uses too). `EditorAccessor` hands services the editor lazily; the root's remarks say the editor is
+  deliberately not registered.
+- Ratchets: `Tests/TombEditor.Core.Tests/Architecture/AmbientAccessRatchetTests.cs` counts, per project, the uses of
+  `Editor.Instance`, the mentions of `EditorAccessor`, the uses of the service locator and the mutable static members of
+  TombEditor and TombEditor.Core. A count must equal its ceiling: a change that adds one fails, and a change that
+  removes some lowers the ceiling in the same commit (the failure names the new value).
 - Command groups (SectorServices, RoomServices, NavigationServices, LevelFileServices, ...) take `EditorAccessor` and
   read `_editor.Current.X` per call (SectorServices.cs:38-55). `EditorActions` (6,352 lines) uses
   `private static Editor _editor => Editor.Instance;` (EditorActions.cs:71).
@@ -262,7 +270,7 @@ Checklist for moving one slice:
 2. Decide app-wide or session-scoped (section 4). Write the interface, immutable state and messages in
    `TombEditor.Core/<Slice>/`; no WPF, no Editor, no locator. Move side effects that others rely on into the service.
 3. Unit-test it in `Tests/TombEditor.Core.Tests/<Slice>/` on Linux, with a real messenger and scope validation.
-4. Register it (TryAdd, right lifetime) in `AddLevelSessionServices` or `AddTombEditor`.
+4. Register it (TryAdd, right lifetime) in `AddLevelSessionServices` or the slice of `AddTombEditor` it belongs to.
 5. Make Editor forward (members, message-to-legacy-event bridge, drop its row from the legacy-to-message table, drop
    its manual reset from the `Level` setter); remove the fields. Add a parity test in TombEditor.Tests.
 6. Migrate the call sites the change touches (all of them if few); no new `Editor.Instance` or Editor accessors.

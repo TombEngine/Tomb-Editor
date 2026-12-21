@@ -1,0 +1,59 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
+using System;
+using TombEditor.Commands;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.DependencyInjection;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The command host slice of the composition root: the command host of the workbench with the legacy commands and the undo commands of the editor.
+/// </summary>
+public static class TombEditorCommandHostServiceCollectionExtensions
+{
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    /// <summary>
+    /// Registers the focus probe of the key bindings, the WPF services of the workbench, the command host, the legacy commands, the undo commands and the reporter of the commands
+    /// that fail.
+    /// </summary>
+    /// <param name="services">The service collection, with the editor accessor.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// <para>
+    /// The focus probe is registered before <c>AddWorkbenchWpf</c>, which keeps what is there (see <see cref="TombEditorEditingFocus"/>). Every command is declared Global (see
+    /// <see cref="TombEditorKeyContributor"/>), so the probe serves the text rule of the key gate and the commands that are migrated later.
+    /// </para>
+    /// <para>
+    /// The commands of the host (<see cref="LegacyCommandContributor"/>) are what the menu, the toolbar, the view models and the context menus run. <see cref="TombEditorUndoContributor"/> gives the host
+    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor (the legacy <c>Undo</c> and <c>Redo</c> play the same history), and makes every command run of the host one undo step. The
+    /// reporter (<see cref="CommandFailureReporter"/>) tells the user about a command that failed.
+    /// </para>
+    /// </remarks>
+    public static IServiceCollection AddTombEditorCommandHost(this IServiceCollection services)
+    {
+        services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
+        services.AddWorkbenchWpf();
+        services.AddWorkbenchCommands(CreateHostOptions);
+        services.AddCommandContributor<LegacyCommandContributor>();
+        services.AddCommandContributor<TombEditorUndoContributor>();
+        services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
+
+        return services;
+    }
+
+    private static CommandHostOptions CreateHostOptions(IServiceProvider provider)
+        => new()
+        {
+            Dispatcher = provider.GetService<IUiDispatcher>(),
+            ReportFault = static exception => s_logger.Error(exception, "A command or a surface of Tomb Editor failed.")
+        };
+}

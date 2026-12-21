@@ -137,3 +137,25 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Ratchet tests and the exit of the Tomb Editor container
+(NOTES-P35-R.md, "Check on Windows".)
+Tools on a fresh Windows machine: Git, and the .NET 10 SDK x64 (global.json asks for 10.0.100 with latestFeature roll
+forward; the Windows Desktop runtime comes with the SDK). The test projects need no GPU, but starting Tomb Editor
+(the start, palette and exit checks below) needs a GPU driver with Vulkan 1.1 or newer: the current driver of the
+laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing that the 3D view draws.
+
+- Run `Tests/TombEditor.Tests` `Composition/TombEditorCompositionTests` (two new tests: the program's services pass
+  `ValidateOnBuild` + `ValidateScopes`; the exit stops a running agent bridge and closes the level session), then the
+  whole project (the composition is reshaped: `Composition/*`, `KeyBindings/*`, `Surfaces/*`, `Agent/*`,
+  `Characterization/*` including the `CommandCatalog.txt` golden, which must not change).
+- Run `Tests/TombIDE.ScriptingStudio.Tests` `Workbench/RootExitTests` (now only the two named-layout tests) and
+  `Tests/TombLib.Workbench.Tests` `DependencyInjection/ServiceProviderExitTests`.
+- Start the Debug build of Tomb Editor: it must start (a registration whose constructor dependency is missing now throws
+  at start). Open the command palette (the box at the right end of the menu row) at least once, turn the agent bridge
+  on in Tools, then close the editor: it must exit promptly with no error box, and the log must end with "Tomb Editor has
+  exited cleanly." with no "did not end in time" or "failed to end at exit" warning before it. The agent instance list
+  beside the agent settings file must no longer list the closed window.
+- Start a second instance with a .prj2 file while one runs (hand-over), and a batch build (a batch list `.xml` as the
+  first argument): both exit as before (the batch run keeps its exit code).
+- TombIDE: close it with a project and a script open; the named layouts are written as before (the exit helper moved).
