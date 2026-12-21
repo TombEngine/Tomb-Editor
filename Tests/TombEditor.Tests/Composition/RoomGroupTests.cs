@@ -187,7 +187,7 @@ public class RoomGroupTests
     [DynamicData(nameof(Cores), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
     public void ACoreRunsWithStrictDialogs_AndShowsNothing(string id, string argumentsJson, string selectionName, bool changesLevel)
     {
-        Selection selection = selectionName == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Selection.InRoom;
+        Characterization.Selection selection = selectionName == "previous" ? CommandCases.Find("SelectPreviousRoom").Selection : Characterization.Selection.InRoom;
         StrictCoreRun run = StrictCoreRuns.Run(selection, id, argumentsJson.Length == 0 ? null : argumentsJson);
 
         Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + ": " + run.Result.Message);
@@ -218,7 +218,7 @@ public class RoomGroupTests
 
         foreach ((string id, string json, Func<StrictCoreRun, bool> check) in cases)
         {
-            StrictCoreRun run = StrictCoreRuns.Run(Selection.InRoom, id, json);
+            StrictCoreRun run = StrictCoreRuns.Run(Characterization.Selection.InRoom, id, json);
 
             Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + " " + json + ": " + run.Result.Message);
 
@@ -234,7 +234,7 @@ public class RoomGroupTests
         string before = string.Empty;
         string after = string.Empty;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -259,45 +259,45 @@ public class RoomGroupTests
     {
         const string Area = "{\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}";
 
-        (string Id, string Json, Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
+        (string Id, string Json, Characterization.Selection Selection, CommandRunOutcome Outcome, string Message)[] cases =
         [
-            (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
-            (RoomCommandIds.Rename, "{\"room\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
-            (RoomCommandIds.Rename, "{\"room\": 0, \"name\": null}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
-            (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
-            (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
-            (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
-            (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
-            (RoomCommandIds.Delete, "{\"rooms\": []}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
-            (RoomCommandIds.Delete, "{\"rooms\": [4, 4]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "named twice"),
-            (RoomCommandIds.Delete, "{\"rooms\": [0, 1, 2, 3, 4]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least one room in your level"),
-            (RoomCommandIds.Add, "{\"slot\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "already holds a room"),
-            (RoomCommandIds.Add, "{\"slot\": 5000}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "not a slot of the level"),
-            (RoomCommandIds.Move, "{\"rooms\": [4]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "no distance"),
-            (RoomCommandIds.Move, "{\"rooms\": [1], \"x\": 1}", Selection.InRoom, CommandRunOutcome.Unavailable, "connected to selected"),
-            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\"}", Selection.InRoom, CommandRunOutcome.Unavailable, "portals to the outside"),
-            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"flip\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "transformation"),
-            (RoomCommandIds.Merge, "{\"rooms\": [1]}", Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
-            (RoomCommandIds.Merge, "{\"rooms\": [0, 2]}", Selection.InRoom, CommandRunOutcome.Unavailable, "overlap"),
-            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
-            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "is empty"),
-            (RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least 3 by 3"),
-            (RoomCommandIds.Crop, "{\"room\": 0, \"area\": " + Area + "}", Selection.InRoom, CommandRunOutcome.Unavailable, "removeOutside"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 0}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "depth"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", Selection.InRoom, CommandRunOutcome.Unavailable, "Select room border"),
-            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"roof\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "side"),
-            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
-            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
-            (RoomCommandIds.SelectByTags, "{\"tags\": []}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
-            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist")
+            (RoomCommandIds.Rename, "{\"room\": 99, \"name\": \"x\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
+            (RoomCommandIds.Rename, "{\"room\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": 0, \"name\": null}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "name"),
+            (RoomCommandIds.Rename, "{\"room\": -1, \"name\": \"x\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room -1 does not exist"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 5000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -2147483648}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "too far"),
+            (RoomCommandIds.Merge, "{\"rooms\": [0, 3]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 0, \"z0\": 2, \"x1\": 0, \"z1\": 4}, \"depth\": 100000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 254}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 1 to 253"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"depth\": 30}", Characterization.Selection.Legacy, CommandRunOutcome.InvalidArguments, "from 1 to 29"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 100}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"down\", \"depth\": 1000000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "whole number of clicks"),
+            (RoomCommandIds.Delete, "{\"rooms\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one room"),
+            (RoomCommandIds.Delete, "{\"rooms\": [4, 4]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "named twice"),
+            (RoomCommandIds.Delete, "{\"rooms\": [0, 1, 2, 3, 4]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least one room in your level"),
+            (RoomCommandIds.Add, "{\"slot\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "already holds a room"),
+            (RoomCommandIds.Add, "{\"slot\": 5000}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "not a slot of the level"),
+            (RoomCommandIds.Move, "{\"rooms\": [4]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "no distance"),
+            (RoomCommandIds.Move, "{\"rooms\": [1], \"x\": 1}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "connected to selected"),
+            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"mirrorX\"}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "portals to the outside"),
+            (RoomCommandIds.Transform, "{\"rooms\": [1], \"transformation\": \"flip\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "transformation"),
+            (RoomCommandIds.Merge, "{\"rooms\": [1]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "at least 2 rooms"),
+            (RoomCommandIds.Merge, "{\"rooms\": [0, 2]}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "overlap"),
+            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 1}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
+            (RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 5, \"z0\": 2, \"x1\": 2, \"z1\": 4}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "is empty"),
+            (RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 1, \"z0\": 1, \"x1\": 2, \"z1\": 2}}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least 3 by 3"),
+            (RoomCommandIds.Crop, "{\"room\": 0, \"area\": " + Area + "}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "removeOutside"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"depth\": 0}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "depth"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"left\", \"area\": {\"x0\": 3, \"z0\": 3, \"x1\": 4, \"z1\": 4}}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "Select room border"),
+            (RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"roof\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "side"),
+            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
+            (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
+            (RoomCommandIds.SelectByTags, "{\"tags\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
+            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist")
         ];
 
-        foreach ((string id, string json, Selection selection, CommandRunOutcome outcome, string message) in cases)
+        foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)
         {
             StrictCoreRun run = StrictCoreRuns.Run(selection, id, json);
             string what = id + " " + json;
@@ -315,7 +315,7 @@ public class RoomGroupTests
         CommandRunResult? refused = null;
         CommandRunResult? moved = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             HostRuns.RunToCompletion(editor, RoomCommandIds.SetFlag, "{\"room\": 4, \"flag\": \"locked\"}");
             refused = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"x\": 1}", asAgent: true);
@@ -343,7 +343,7 @@ public class RoomGroupTests
         int steps = 0;
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -369,7 +369,7 @@ public class RoomGroupTests
     public void TheCoreChangesTheLevelAsTheLegacyCommandDoes(string legacy, string core, string template)
     {
         CommandCase commandCase = CommandCases.Find(legacy);
-        Selection selection = commandCase.Selection;
+        Characterization.Selection selection = commandCase.Selection;
         string area = selection.Sectors is { } sectors ? "{\"x0\": " + sectors.X0 + ", \"z0\": " + sectors.Y0 + ", \"x1\": " + sectors.X1 + ", \"z1\": " + sectors.Y1 + "}" : "null";
         string json = "{" + template
             .Replace("{rooms}", "[" + string.Join(", ", selection.Rooms) + "]", StringComparison.Ordinal)
@@ -394,7 +394,7 @@ public class RoomGroupTests
         string undone = string.Empty;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
 
@@ -423,7 +423,7 @@ public class RoomGroupTests
         CommandRunResult? result = null;
         int steps = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -457,7 +457,7 @@ public class RoomGroupTests
         CommandRunResult? repeated = null;
         int[] selectedAfter = [];
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             byTags = HostRuns.Run(editor, RoomCommandIds.SelectByTags, "{\"tags\": [\"absent\"]}", asAgent: true);
 
@@ -482,8 +482,8 @@ public class RoomGroupTests
     [TestMethod]
     public void ASplitAnswersTheSlotsOfTheNewRoomAndOfTheNewFlipRoom()
     {
-        StrictCoreRun hall = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}");
-        StrictCoreRun island = StrictCoreRuns.Run(Selection.InRoom, RoomCommandIds.Split, "{\"room\": 4, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}");
+        StrictCoreRun hall = StrictCoreRuns.Run(Characterization.Selection.InRoom, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}");
+        StrictCoreRun island = StrictCoreRuns.Run(Characterization.Selection.InRoom, RoomCommandIds.Split, "{\"room\": 4, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}}");
 
         Assert.AreEqual(CommandRunOutcome.Completed, hall.Result.Outcome, hall.Result.Message);
         Assert.AreEqual(5, hall.Result.ReadValue<SplitRoomResult>()?.Room);
@@ -520,7 +520,7 @@ public class RoomGroupTests
             string before = string.Empty;
             string after = string.Empty;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
             {
                 RoomSlots.Fill(editor);
                 before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
@@ -547,7 +547,7 @@ public class RoomGroupTests
         CommandRunResult? hall = null;
         CommandRunResult? annex = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor, keepFree: 1);
             hall = HostRuns.Run(editor, RoomCommandIds.Split, "{\"room\": 0, \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", asAgent: true);
@@ -567,7 +567,7 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
 
@@ -623,7 +623,7 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, _) =>
         {
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
@@ -645,7 +645,7 @@ public class RoomGroupTests
         string[] toasts = [];
         Exception? failure = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
             RoomCommandWrappers.For(editor).CreateAdjoining(RoomSide.Left);
@@ -709,7 +709,7 @@ public class RoomGroupTests
             CommandRunResult? result = null;
             int steps = -1;
 
-            var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, _) =>
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
             {
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -733,7 +733,7 @@ public class RoomGroupTests
     {
         CommandRunResult? result = null;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InRoom, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, handles) =>
         {
             if (withTrigger)
             {
@@ -762,7 +762,7 @@ public class RoomGroupTests
         int roomsBefore = 0;
         int roomsAfter = 0;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.InSectors, Action: (editor, _) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
@@ -783,7 +783,7 @@ public class RoomGroupTests
         bool moved = false;
         bool locked = false;
 
-        var commandCase = new CommandCase("SwitchTool3", string.Empty, Selection.OnIsland, Action: (editor, handles) =>
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, handles) =>
         {
             handles.Island.Properties.Locked = true;
             editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked = small;

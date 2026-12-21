@@ -62,7 +62,7 @@ public class LevelDataCommandTests
     ];
 
     // The selection of the user that the run of a core of the table starts from: the flip room for the delete of the flip room, which moves the selection to its base room; the hall otherwise.
-    private static readonly Selection s_onFlipRoom = new("flip room", EditorMode.Geometry, [FixtureLevel.FlippedSlot], null, null);
+    private static readonly Characterization.Selection s_onFlipRoom = new("flip room", EditorMode.Geometry, [FixtureLevel.FlippedSlot], null, null);
 
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
 
@@ -310,8 +310,8 @@ public class LevelDataCommandTests
     /// <summary>The selection of the user that the run of a core starts from in the tables of the agent rules.</summary>
     /// <param name="id">The id of the core.</param>
     /// <returns>The selection.</returns>
-    internal static Selection SelectionFor(string id)
-        => id == FlipMapsCommandIds.RemoveRoom ? s_onFlipRoom : Selection.InRoom;
+    internal static Characterization.Selection SelectionFor(string id)
+        => id == FlipMapsCommandIds.RemoveRoom ? s_onFlipRoom : Characterization.Selection.InRoom;
 
     internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
     {

@@ -1,5 +1,6 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;

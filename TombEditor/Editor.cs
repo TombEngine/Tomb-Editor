@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Selection;
 using TombEditor.Services;
 using TombLib;
 using TombLib.Graphics;
@@ -43,13 +44,6 @@ namespace TombEditor
         Add,
         Remove,
         Change
-    }
-
-    public enum LastSelectionType
-    {
-        None,
-        Sector,
-        SpatialObject
     }
 
     public enum CameraPreviewType

@@ -340,14 +340,14 @@ public class CommandGroupSeamTests
     public void EveryCoreRunsWithStrictDialogs_AndShowsNothingWhetherItSucceedsOrFails()
     {
         // The strict harness: a window, a toast or a call of a dialog, message or picker service is counted (the services throw), and nothing may be counted.
-        var echo = StrictCoreRuns.Run(Selection.InSectors, "standin.echo", """{"value": 4}""", AddStandIn);
+        var echo = StrictCoreRuns.Run(Characterization.Selection.InSectors, "standin.echo", """{"value": 4}""", AddStandIn);
 
         Assert.AreEqual(CommandRunOutcome.Completed, echo.Result.Outcome);
         echo.AssertShowedNothing("standin.echo");
 
         foreach ((string id, CommandRunOutcome outcome) in new[] { ("standin.refuse", CommandRunOutcome.Unavailable), ("standin.invalid", CommandRunOutcome.InvalidArguments), ("standin.fail", CommandRunOutcome.Failed) })
         {
-            var run = StrictCoreRuns.Run(Selection.InSectors, id, """{"value": 4}""", AddStandIn);
+            var run = StrictCoreRuns.Run(Characterization.Selection.InSectors, id, """{"value": 4}""", AddStandIn);
 
             Assert.AreEqual(outcome, run.Result.Outcome, id);
             run.AssertShowedNothing(id);

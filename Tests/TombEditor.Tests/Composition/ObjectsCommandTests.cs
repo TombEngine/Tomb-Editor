@@ -574,7 +574,7 @@ public class ObjectsCommandTests
     {
         foreach ((string id, CommandRunOutcome outcome, Func<Editor, FixtureHandles, string?> arguments) in StrictCases())
         {
-            StrictCoreRun run = RunStrict(id, arguments, Selection.InSectors);
+            StrictCoreRun run = RunStrict(id, arguments, Characterization.Selection.InSectors);
 
             Assert.AreEqual(outcome, run.Result.Outcome, id + ": " + run.Result.Message);
             run.AssertShowedNothing(id);
@@ -673,7 +673,7 @@ public class ObjectsCommandTests
         return new { room = described.Object.Room, index = described.Object.Index, fingerprint = described.Fingerprint };
     }
 
-    internal static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Selection selection)
+    internal static StrictCoreRun RunStrict(string id, Func<Editor, FixtureHandles, string?> arguments, Characterization.Selection selection)
     {
         using var strict = new DialogServiceScope(strict: true);
 
