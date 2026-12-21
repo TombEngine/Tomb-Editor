@@ -1238,6 +1238,48 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void OffscreenImportAppearsWhenItsScaledEdgeEntersTheViewport()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var geometry = ImportTriangle(level, ImageC.Red);
+        level.Settings.ImportedGeometries.Add(geometry);
+        var center = room.GetLocalCenter();
+        var instance = new ImportedGeometryInstance
+        {
+            Model = geometry,
+            Position = center + Vector3.UnitX * 1024.0f,
+            RotationY = 180.0f
+        };
+        room.AddObject(level, instance);
+        room.BuildGeometry();
+
+        var projection = Matrix4x4.CreateTranslation(-room.WorldPos - center) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var camera = new ArcBallCamera(room.WorldPos + center, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+        var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+            default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false,
+            true, false, false, false, false, EditorMode.FaceEdit, 10);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Sample()
+        {
+            var pixels = surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 58) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0x0000FFu, Sample());
+        instance.Scale = 8.0f;
+        Assert.AreEqual(0xFF0000u, Sample());
+        instance.Scale = 1.0f;
+        Assert.AreEqual(0x0000FFu, Sample());
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void DisablingImportedGeometryPickingPreservesTheBackgroundAcrossMaterialModes()
     {
         var level = Level.CreateSimpleLevel();

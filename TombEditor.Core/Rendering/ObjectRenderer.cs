@@ -71,8 +71,7 @@ internal sealed class ObjectRenderer : IDisposable
     private sealed class GpuMesh
     {
         public readonly List<InstanceData> Instances = [];
-        public Vector3 Center;
-        public float Radius;
+        public BoundingSphere Bounds;
         public BufferHandle Vb;
         public int          VertexCount;
         public DrawRange[] Ranges = [];
@@ -345,7 +344,7 @@ internal sealed class ObjectRenderer : IDisposable
                             var mesh = GetOrBuildStatic(s);
                             var model = si.ObjectMatrix;
 
-                            if (!IsVisible(mesh, model, si.Scale))
+                            if (!IsVisible(mesh.Bounds, model, si.Scale))
                                 continue;
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
@@ -364,7 +363,7 @@ internal sealed class ObjectRenderer : IDisposable
                             var mesh = GetOrBuildMoveable(mv, level.Settings);
                             var model = mi.ObjectMatrix;
 
-                            if (!IsVisible(mesh, model))
+                            if (!IsVisible(mesh.Bounds, model))
                                 continue;
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
@@ -373,14 +372,15 @@ internal sealed class ObjectRenderer : IDisposable
                         }
                     case ImportedGeometryInstance ig when scene.ShowImportedGeometry:
                         {
-                            if (ig.Hidden || ig.Model?.DirectXModel is null)
+                            if (ig.Hidden || ig.Model?.DirectXModel is not { } imported)
+                                continue;
+
+                            var model = ig.ObjectMatrix;
+
+                            if (!IsVisible(imported.RenderBounds, model, ig.Scale))
                                 continue;
 
                             var mesh = GetOrBuildImported(ig.Model);
-                            var model = ig.ObjectMatrix;
-
-                            if (!IsVisible(mesh, model, ig.Scale))
-                                continue;
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
                             AddInstance(mesh.Instances, obj, new InstanceData
@@ -600,7 +600,7 @@ internal sealed class ObjectRenderer : IDisposable
                 }
             }
         }
-        return UploadMesh("Imported:" + (imp.ToString() ?? "?"));
+        return UploadMesh("Imported:" + (imp.ToString() ?? "?"), imp.DirectXModel?.RenderBounds);
     }
 
     private static void PushImported(List<ObjectVertex> list, ImportedGeometryVertex v,
@@ -680,12 +680,13 @@ internal sealed class ObjectRenderer : IDisposable
             vertices.Clear();
     }
 
-    private bool IsVisible(GpuMesh mesh, in Matrix4x4 model, float scale = 1.0f)
+    private bool IsVisible(BoundingSphere bounds, in Matrix4x4 model, float scale = 1.0f)
     {
-        var center = Vector3.Transform(mesh.Center, model);
-        return _frustum.Contains(new BoundingSphere(center, mesh.Radius * MathF.Abs(scale)));
+        var center = Vector3.Transform(bounds.Center, model);
+        return _frustum.Contains(new BoundingSphere(center, bounds.Radius * MathF.Abs(scale)));
     }
-    private GpuMesh UploadMesh(string debugName)
+
+    private GpuMesh UploadMesh(string debugName, BoundingSphere? bounds = null)
     {
         _combined.Clear();
         var ranges = new DrawRange[_vertices.Length];
@@ -708,24 +709,29 @@ internal sealed class ObjectRenderer : IDisposable
                 bindFlags: BufferBindFlags.Vertex,
                 debugName: debugName),
             span);
-        // Use the rendered pose, including bone transforms, instead of stored collision bounds.
-        var min = _combined[0].Position;
-        var max = min;
-
-        foreach (ref readonly var vertex in CollectionsMarshal.AsSpan(_combined))
-        {
-            min = Vector3.Min(min, vertex.Position);
-            max = Vector3.Max(max, vertex.Position);
-        }
 
         return new GpuMesh
         {
             Vb = vb,
             VertexCount = _combined.Count,
             Ranges = ranges,
-            Center = (min + max) * 0.5f,
-            Radius = Vector3.Distance(max, min) * 0.5f
+            Bounds = bounds ?? GetPoseBounds(CollectionsMarshal.AsSpan(_combined))
         };
+    }
+
+    // Use the rendered pose, including bone transforms, instead of stored collision bounds.
+    private static BoundingSphere GetPoseBounds(ReadOnlySpan<ObjectVertex> vertices)
+    {
+        var min = vertices[0].Position;
+        var max = min;
+
+        foreach (ref readonly var vertex in vertices)
+        {
+            min = Vector3.Min(min, vertex.Position);
+            max = Vector3.Max(max, vertex.Position);
+        }
+
+        return new BoundingSphere((min + max) * 0.5f, Vector3.Distance(max, min) * 0.5f);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

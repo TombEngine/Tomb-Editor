@@ -151,6 +151,9 @@ namespace TombLib.LevelData
 
             private MeshPickIndex<MeshGroup>? _meshIndex;
 
+            /// <summary>Conservative local bounds of the rebuilt vertices for culling before GPU upload.</summary>
+            public BoundingSphere RenderBounds { get; private set; }
+
             public float Scale { get; } = scale;
             public BoundingBox BoundingBox { get; internal set; }
             public List<ImportedGeometryMesh> Meshes { get; } = [];
@@ -198,6 +201,9 @@ namespace TombLib.LevelData
 
                 // Rebuild from the current vertices, including edits made after import.
                 _meshIndex = MeshPickIndex<MeshGroup>.Create(new MeshGroup(Meshes), Meshes.Count, bounds);
+                RenderBounds = bounds.Minimum.X <= bounds.Maximum.X
+                    ? new BoundingSphere(bounds.Center, bounds.Size.Length() * 0.5f)
+                    : default;
             }
         }
 
