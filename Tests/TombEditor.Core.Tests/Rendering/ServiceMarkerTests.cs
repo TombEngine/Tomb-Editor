@@ -2,22 +2,22 @@ using System.Numerics;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
 [TestClass]
+[TestCategory("LevelRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public sealed class ServiceMarkerTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SelectedSoundRangeTracksCatalogChangesInSectorUnits()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var source = new SoundSourceInstance { Position = room.GetLocalCenter(), SoundId = 42 };
@@ -38,11 +38,10 @@ public sealed class ServiceMarkerTests
         const int Size = 257;
         var eye = source.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, Size, Size);
 
@@ -80,16 +79,12 @@ public sealed class ServiceMarkerTests
             Assert.AreEqual(0, Radius(true));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SpotLightRimsScaleLinearlyEvenAtRightAngles()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var light = new LightInstance(LightType.Spot)
@@ -103,7 +98,7 @@ public sealed class ServiceMarkerTests
         room.AddObject(level, light);
         var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 257, 257);
         var pixels = surface.Draw(Vector4.Zero, commands =>
@@ -128,27 +123,22 @@ public sealed class ServiceMarkerTests
 
         Assert.AreEqual(36.0, Radius(1), 1.0);
         Assert.AreEqual(109.0, Radius(0), 1.0);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void FogBulbsShowOnlyTheOuterRangeWhilePointLightsShowBoth()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var light = new LightInstance(LightType.Point) { Position = room.GetLocalCenter(), InnerRange = 1, OuterRange = 2 };
         room.AddObject(level, light);
         var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, 257, 257);
 
@@ -178,22 +168,18 @@ public sealed class ServiceMarkerTests
             Assert.AreEqual((false, false), Ranges(false));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void RotatedSolidMarkerKeepsVisibleCornersBeyondViewportAndDepthPlanes()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var marker = new FlybyCameraInstance { Position = room.GetLocalCenter(), RotationY = 45.0f };
         room.AddObject(level, marker);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 128, 128);
 
@@ -211,22 +197,18 @@ public sealed class ServiceMarkerTests
         Assert.IsTrue(Visible(0.0f, -160.0f));
         Assert.IsFalse(Visible(400.0f, 500.0f));
         Assert.IsFalse(Visible(0.0f, 1300.0f));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void CameraMarkerRemainsVisibleUntilItsLastEdgeLeavesTheViewport()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var camera = new CameraInstance { Position = room.GetLocalCenter() };
         room.AddObject(level, camera);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 256, 128);
         var origin = camera.WorldPosition - Vector3.UnitZ * 1024.0f;
@@ -249,22 +231,18 @@ public sealed class ServiceMarkerTests
             Assert.IsFalse(Visible(0.0f, sign * 1536.0f));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void ServiceIconScreenSizeIsIndependentOfPerspectiveFieldOfView()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var camera = new CameraInstance { Position = room.GetLocalCenter() };
         room.AddObject(level, camera);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 320, 240);
 
@@ -295,22 +273,18 @@ public sealed class ServiceMarkerTests
         Assert.IsTrue(width > 0);
         Assert.AreEqual(width, Width(1.6f, 1600), 2);
         Assert.AreEqual(width, 2 * Width(0.7f, 3200), 5);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void ServiceIconDetailTracksDistanceRelativeToViewportHeight()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var camera = new CameraInstance { Position = room.GetLocalCenter() };
         room.AddObject(level, camera);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 120, 120);
 
@@ -335,22 +309,18 @@ public sealed class ServiceMarkerTests
         }
 
         CollectionAssert.AreEqual(previous, Draw(16000, 120));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void IconsFadeAsCameraApproaches()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var camera = new CameraInstance { Position = room.GetLocalCenter() };
         room.AddObject(level, camera);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 129, 129);
 
@@ -372,18 +342,14 @@ public sealed class ServiceMarkerTests
         int near = Brightness(128.0f);
         Assert.AreEqual(far, Brightness(512.0f));
         Assert.IsTrue(near > 0 && near < far);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(LightType.Point)]
     [DataRow(LightType.Spot)]
     public void DynamicShadowIndicatorOnlyDarkensEligibleTombEngineLightIcons(LightType type)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         const int size = 129;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -393,7 +359,7 @@ public sealed class ServiceMarkerTests
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(
             2.0f * MathF.Atan(0.5f), 1.0f, 1.0f, 5000.0f);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, size, size);
 
@@ -420,19 +386,15 @@ public sealed class ServiceMarkerTests
 
         light.Type = LightType.FogBulb;
         CollectionAssert.AreEqual(Draw(TRVersion.Game.TombEngine, false), Draw(TRVersion.Game.TombEngine, true));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(true, false)]
     [DataRow(false, false)]
     [DataRow(false, true)]
     public void SolidMarkerPixelsMatchPickBounds(bool light, bool rotated)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         const int size = 129;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -445,11 +407,10 @@ public sealed class ServiceMarkerTests
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(
             2.0f * MathF.Atan(0.5f), 1.0f, 1.0f, 5000.0f);
 
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, size, size);
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
@@ -468,6 +429,6 @@ public sealed class ServiceMarkerTests
             }
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }
