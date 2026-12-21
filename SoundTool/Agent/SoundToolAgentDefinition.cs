@@ -24,15 +24,16 @@ public static class SoundToolAgentDefinition
         + "Commands that open a dialog are not available to you. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: replacing the catalog (which ends its history), writing a file other than the file
-    /// of the catalog, clearing the list of recent files, and loading or unloading the reference project. Every other command that the rule lets through is recommended, saving the
-    /// catalog to its own file included: it writes what the undo history of the user holds, and writes nothing else.
+    /// Gets the ids of the actions that change what Undo cannot take back, so Auto asks about them: replacing the catalog (which ends its history), saving it (to its own file or to
+    /// another one), writing MAIN.SFX or samples, clearing the list of recent files, and loading or unloading the reference project. Every other command that the rule lets through
+    /// is recommended.
     /// </summary>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
         SoundToolCommandIds.FileClearRecent,
         SoundToolCommandIds.CatalogNew,
         SoundToolCommandIds.CatalogOpen,
+        SoundToolCommandIds.CatalogSave,
         SoundToolCommandIds.CatalogSaveAs,
         SoundToolCommandIds.ReferenceOpen,
         SoundToolCommandIds.ReferenceUnload,

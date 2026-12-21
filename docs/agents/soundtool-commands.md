@@ -19,7 +19,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`file.clearRecent`](#fileclearrecent) | Action | asks | Clear recent file list |
 | [`catalog.new`](#catalognew) | Action | asks | Create a new sound catalog |
 | [`catalog.open`](#catalogopen) | Action | asks | Open a sound catalog file |
-| [`catalog.save`](#catalogsave) | Action | runs | Save the sound catalog to its file |
+| [`catalog.save`](#catalogsave) | Action | asks | Save the sound catalog to its file |
 | [`catalog.saveAs`](#catalogsaveas) | Action | asks | Save the sound catalog to a file |
 | [`reference.unload`](#referenceunload) | Action | asks | Unload reference project |
 | [`reference.open`](#referenceopen) | Action | asks | Open a reference project file |
@@ -110,7 +110,7 @@ Opens a catalog by its full path, as Open does, without asking: an XML catalog b
 
 ### `catalog.save`
 
-**Save the sound catalog to its file**. Action, recommended: Auto runs it without asking.
+**Save the sound catalog to its file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
 Saves the catalog to its XML file, as Save does. Refused when the catalog has no XML file yet (a new or imported catalog): save it with catalog.saveAs and a path. Answers the catalog as catalog.list does.
 
@@ -190,7 +190,8 @@ Loads a Tomb Editor project (.prj2) by its full path as the reference project, a
 | Field | Type | Description |
 |---|---|---|
 | `path` | string | The full path of the reference project that is loaded. |
-| `sampleFolders` | array of string | The full paths of the folders, with their subfolders, where the reference project finds the samples of the sounds, in the order they are searched; a sample is the file of that name in the first folder that has it. |
+| `sampleFolderCount` | integer | The number of folders, the subfolders included, where the reference project finds the samples of the sounds. |
+| `sampleFolders` | array of string | The full paths of the first 50 of those folders, in the order they are searched; a sample is the file of that name in the first folder that has it. sampleFolderCount tells how many there are in all. |
 
 ## Catalog
 
@@ -561,7 +562,8 @@ Builds the MAIN.SFX file of TR2 or TR3 from the included sounds of the catalog, 
 | `gameVersion` | string | The game version of the file: TR2 or TR3. |
 | `sounds` | integer | The number of sounds of the catalog that are included in MAIN.SFX (sound.setIncluded); the other sounds are not in the file. |
 | `samples` | integer | The number of samples in the file: every sample of every included sound, in the order of the ids of the sounds. |
-| `missingSamples` | array of string | The file names of the samples that were not found in the sample folder; the file holds a silent sample for each. Empty when every sample was found. |
+| `missingSampleCount` | integer | The number of samples that were not found in the sample folder; the file holds a silent sample for each. 0 when every sample was found. |
+| `missingSamples` | array of string | The file names of the first 50 samples that were not found, in the order of the file. Many of them usually mean a wrong sample folder. |
 
 ### `sfx.extract`
 

@@ -44,6 +44,9 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
 {
     private const string TextPrefix = "~SoundTool.Commands.";
 
+    // A list of names in an answer that grows with the catalog or the project is cut here; the answer gives the full count beside it.
+    private const int ListedNames = 50;
+
     private readonly MainViewModel _viewModel;
     private readonly ILocalizationService _text;
     private readonly List<WeakReference<ICommandStateNotifier>> _notifiers = [];
@@ -419,7 +422,9 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
     {
         string path = AgentFilePaths.RequireExistingFile(arguments.Path, "Tomb Editor project", ".prj2");
 
-        return new ReferenceResult(path, _viewModel.OpenReference(path));
+        IReadOnlyList<string> folders = _viewModel.OpenReference(path);
+
+        return new ReferenceResult(path, folders.Count, [.. folders.Take(ListedNames)]);
     }
 
     private SfxBuildResult BuildSfx(BuildSfxArguments arguments)
@@ -436,7 +441,7 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
 
         var result = _viewModel.WriteSfx(version, folder, path);
 
-        return new SfxBuildResult(path, version.ToString(), result.Sounds, result.Samples, result.MissingSamples);
+        return new SfxBuildResult(path, version.ToString(), result.Sounds, result.Samples, result.MissingSamples.Count, [.. result.MissingSamples.Take(ListedNames)]);
     }
 
     private SfxExtractResult ExtractSfx(ExtractSfxArguments arguments)

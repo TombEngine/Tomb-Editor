@@ -31,10 +31,12 @@ public sealed record OpenReferenceArguments(
 
 /// <summary>What <c>reference.open</c> answers.</summary>
 /// <param name="Path">The reference project.</param>
-/// <param name="SampleFolders">The folders where the samples are found.</param>
+/// <param name="SampleFolderCount">The number of folders where the samples are found.</param>
+/// <param name="SampleFolders">The first of those folders.</param>
 public sealed record ReferenceResult(
     [property: Description("The full path of the reference project that is loaded.")] string Path,
-    [property: Description("The full paths of the folders, with their subfolders, where the reference project finds the samples of the sounds, in the order they are searched; a sample is the file of that name in the first folder that has it.")] IReadOnlyList<string> SampleFolders);
+    [property: Description("The number of folders, the subfolders included, where the reference project finds the samples of the sounds.")] int SampleFolderCount,
+    [property: Description("The full paths of the first 50 of those folders, in the order they are searched; a sample is the file of that name in the first folder that has it. sampleFolderCount tells how many there are in all.")] IReadOnlyList<string> SampleFolders);
 
 /// <summary>The arguments of <c>sfx.build</c>.</summary>
 /// <param name="GameVersion">The game version of the file.</param>
@@ -52,13 +54,15 @@ public sealed record BuildSfxArguments(
 /// <param name="GameVersion">The game version of the file.</param>
 /// <param name="Sounds">The number of included sounds.</param>
 /// <param name="Samples">The number of samples in the file.</param>
-/// <param name="MissingSamples">The samples that were not found.</param>
+/// <param name="MissingSampleCount">The number of samples that were not found.</param>
+/// <param name="MissingSamples">The first of the samples that were not found.</param>
 public sealed record SfxBuildResult(
     [property: Description("The full path of the MAIN.SFX file that was written.")] string Path,
     [property: Description("The game version of the file: TR2 or TR3.")] string GameVersion,
     [property: Description("The number of sounds of the catalog that are included in MAIN.SFX (sound.setIncluded); the other sounds are not in the file.")] int Sounds,
     [property: Description("The number of samples in the file: every sample of every included sound, in the order of the ids of the sounds.")] int Samples,
-    [property: Description("The file names of the samples that were not found in the sample folder; the file holds a silent sample for each. Empty when every sample was found.")] IReadOnlyList<string> MissingSamples);
+    [property: Description("The number of samples that were not found in the sample folder; the file holds a silent sample for each. 0 when every sample was found.")] int MissingSampleCount,
+    [property: Description("The file names of the first 50 samples that were not found, in the order of the file. Many of them usually mean a wrong sample folder.")] IReadOnlyList<string> MissingSamples);
 
 /// <summary>The arguments of <c>sfx.extract</c>.</summary>
 /// <param name="Path">The MAIN.SFX file to unpack.</param>

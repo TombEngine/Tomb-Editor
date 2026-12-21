@@ -143,6 +143,7 @@ public class SoundToolFileCommandTests
             var built = Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("tr3", samples, sfx)).ReadValue<SfxBuildResult>() ?? throw new AssertFailedException("sfx.build answered nothing.");
 
             Assert.AreEqual((sfx, "TR3", 1, 2), (built.Path, built.GameVersion, built.Sounds, built.Samples));
+            Assert.AreEqual(1, built.MissingSampleCount);
             CollectionAssert.AreEqual(new[] { "lost.wav" }, built.MissingSamples.ToArray(), "The sample that was not found is named.");
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", samples, sfx)).Outcome, "An existing file is replaced only with overwrite.");
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SfxBuild, new BuildSfxArguments("TR3", samples, sfx, Overwrite: true)).Outcome);
