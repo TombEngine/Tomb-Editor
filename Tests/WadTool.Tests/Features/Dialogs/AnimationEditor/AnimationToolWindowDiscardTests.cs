@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TestSupport;
 using TombLib.Wad;
+using TombLib.WPF.Services;
 using WadTool.Editors;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
@@ -90,7 +91,7 @@ public class AnimationToolWindowDiscardTests
         (List<AnimationChangedMessage> changes, _) = Record(editor);
         List<WadStateChange> states = editor.Animations[1].WadAnimation.StateChanges;
         WadStateChange[] before = [.. states];
-        var window = new StateChangesEditorWindowViewModel(editor, editor.Animations[1]);
+        var window = new StateChangesEditorWindowViewModel(editor, editor.Animations[1], localizationService: new LocalizationService());
 
         window.CancelCommand.Execute(null);
         window.Detach();
