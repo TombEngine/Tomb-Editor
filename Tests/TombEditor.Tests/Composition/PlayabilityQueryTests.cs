@@ -7,7 +7,6 @@ using TombEditor.Commands.Playability;
 using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Playability;
-using TombLib.Wad;
 
 namespace TombEditor.Tests.Composition;
 
@@ -48,7 +47,7 @@ public class PlayabilityQueryTests
     {
         (PlayabilityResult rooms, PlayabilityResult unreachedSectors, PlayabilityResult nextPage) = WithFixture(static editor =>
         {
-            PlaceLara(editor);
+            FixtureLevel.PlaceLara(editor.Level);
 
             return (
                 Run(editor, "{\"kinds\": [\"room\"]}"),
@@ -95,7 +94,7 @@ public class PlayabilityQueryTests
     {
         int steps = WithFixture(static editor =>
         {
-            PlaceLara(editor);
+            FixtureLevel.PlaceLara(editor.Level);
             int before = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
             _ = Run(editor, null);
@@ -104,12 +103,6 @@ public class PlayabilityQueryTests
         });
 
         Assert.AreEqual(0, steps, "The check only reads the level.");
-    }
-
-    private static void PlaceLara(Editor editor)
-    {
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
-        hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
     }
 
     private static PlayabilityResult Run(Editor editor, string? argumentsJson)

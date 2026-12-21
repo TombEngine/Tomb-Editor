@@ -4083,7 +4083,7 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 
 | Field | Type | Description |
 |---|---|---|
-| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. A copy has no script id or Lua name of its own until one is given (a TRNG level gives it a new script id); the triggers of the original are not copied. |
+| `copies` | array of object | The copies, in the order of the placements: each with its address (room, index) and the fingerprint of the object list of its room after the copies were placed. Each copy gets a new script id of its own (TR4, TRNG) or a new Lua name of its own (Tomb Engine, and TRX moveables), as a stamped object does; the triggers of the original are not copied. |
 | `copies[].object` | object |  |
 | `copies[].object.room` | integer | The slot of the room of the object. |
 | `copies[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
@@ -4107,7 +4107,7 @@ Places copies of an object with all its properties (its item, OCB, flags, tint, 
 
 **Replace objects**. Action, recommended: Auto runs it without asking.
 
-Replaces every moveable or every static mesh of one id with another id, as Search and replace objects of the Tools menu does: each keeps its position, rotation, OCB, flags, tint, Lua name and the triggers that point at it. Limit it to rooms with rooms, and to the objects with one OCB with ocb. An id that the wads of the level lack makes missing objects, as objects.add does (placeables.list lists the ids of the wads). One undo step, and none when nothing matched. The answer gives the number of replaced objects, the number of rooms that held them and the objects with their addresses.
+Replaces every moveable or every static mesh of one id with another id, as Search and replace objects of the Tools menu does: each keeps its position, rotation, OCB, flags, tint, Lua name and the triggers that point at it. Limit it to rooms with rooms, and to the objects with one OCB with ocb. An id that the wads of the level lack makes missing objects, as objects.add does (placeables.list lists the ids of the wads). One undo step, and none when nothing matched. The answer gives the number of replaced objects, the number of rooms that held them and the first 50 objects with their addresses, with the number of the others in more.
 
 **Arguments**
 
@@ -4125,7 +4125,7 @@ Replaces every moveable or every static mesh of one id with another id, as Searc
 |---|---|---|
 | `replaced` | integer | The number of objects that now show the new item. |
 | `rooms` | integer | The number of rooms that held them. |
-| `objects` | array of object | The objects that were replaced, each with its address and the fingerprint of the object list of its room; their position, rotation, OCB, flags, tint, script id, Lua name and the triggers that point at them stay. |
+| `objects` | array of object | The first objects that were replaced, at most 50, in the order of the rooms, each with its address and the fingerprint of the object list of its room; their position, rotation, OCB, flags, tint, script id, Lua name and the triggers that point at them stay. |
 | `objects[].object` | object |  |
 | `objects[].object.room` | integer | The slot of the room of the object. |
 | `objects[].object.index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
@@ -4144,6 +4144,7 @@ Replaces every moveable or every static mesh of one id with another id, as Searc
 | `objects[].object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `objects[].object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
 | `objects[].fingerprint` | string |  |
+| `more` | integer | The number of replaced objects that are not listed in objects; find them with objects.list. |
 
 ## Wads
 
@@ -4761,7 +4762,7 @@ Removes a level texture by its index, checked with the fingerprint of textures.l
 
 **Replace texture area**. Action, recommended: Auto runs it without asking.
 
-Moves every face whose texture lies wholly inside one area of a level texture (a tile or a rectangle) to another area, in the same or another texture, as Remap texture of the Tools menu does: each face keeps where it lies in the area, scaled when the new area is larger or smaller (by the same factor across and down). Leave to out to take the texture of the faces away instead. In every room, or in the rooms given; the frames of animated texture sets that use the area move too unless animatedSets is false. One undo step, and none when no face or frame used the area. Answers the number of faces changed, the faces changed in each room and the number of frames changed.
+Moves every face whose texture lies wholly inside one area of a level texture (a tile or a rectangle) to another area, in the same or another texture, as Remap texture of the Tools menu does: each face keeps where it lies in the area, scaled when the new area is larger or smaller (by the same factor across and down). Leave to out to take the texture of the faces away instead. In every room, or in the rooms given; the frames of animated texture sets that use the area move too unless animatedSets is false. One undo step, and none when no face or frame used the area. Answers the number of faces changed, the faces changed in each room, the number of frames changed and the new fingerprint of textures.list.
 
 **Arguments**
 
@@ -4798,6 +4799,7 @@ Moves every face whose texture lies wholly inside one area of a level texture (a
 | `to.y0` | number | The top edge, in pixels of the texture. |
 | `to.x1` | number | The right edge, in pixels of the texture. |
 | `to.y1` | number | The bottom edge, in pixels of the texture. |
+| `fingerprint` | string | The fingerprint that textures.list answers now (the frames of the animated sets may have changed); pass it to the next command that names an animated set by its index. |
 
 ### `animatedSets.add`
 

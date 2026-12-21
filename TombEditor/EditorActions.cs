@@ -42,6 +42,7 @@ using TombEditor.Texturing;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.IO;
@@ -2764,11 +2765,7 @@ namespace TombEditor
         }
 
         public static bool IsLaraInLevel()
-        {
-            return _editor?.Level?.Settings?.WadTryGetMoveable(WadMoveableId.Lara) != null &&
-                   _editor.Level.ExistingRooms.SelectMany(room => room.Objects)
-                                              .Any(obj => obj is ItemInstance && ((ItemInstance)obj).ItemType == new ItemType(WadMoveableId.Lara));
-        }
+            => _editor?.Level is Level level && LaraStart.IsPlayable(level);
 
         public static bool AddAndPlaceImportedGeometry(IWindowOwner owner, VectorInt2 position, string file)
         {

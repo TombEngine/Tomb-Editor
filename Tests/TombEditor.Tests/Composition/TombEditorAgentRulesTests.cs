@@ -34,8 +34,8 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;
-using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 
@@ -495,7 +495,8 @@ public class TombEditorAgentRulesTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) =>
         {
-            MoveableInstance lara = PlaceLara(editor);
+            // The fixture has no Lara, so the run adds her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
+            MoveableInstance lara = FixtureLevel.PlaceLara(editor.Level);
 
             if (selectedObject is not null)
                 editor.SelectedObject = selectedObject == "Lara" ? lara : handles.Get(selectedObject);
@@ -520,18 +521,6 @@ public class TombEditorAgentRulesTests
 
         return (before ?? throw new InvalidOperationException("The run did not start."), after ?? throw new InvalidOperationException("The run did not end."), result ?? throw new InvalidOperationException("The run gave no answer."), cameraResets);
     }
-
-    // The fixture has no Lara, so the runs add her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
-    private static MoveableInstance PlaceLara(Editor editor)
-    {
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
-        var lara = new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) };
-
-        hall.AddObject(editor.Level, lara);
-
-        return lara;
-    }
-
 
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
     private static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
@@ -638,16 +627,10 @@ public class TombEditorAgentRulesTests
     {
         LevelSettings settings = editor.Level.Settings;
 
-        if (settings.WadTryGetMoveable(WadMoveableId.Lara) is null)
-        {
-            var wad = new Wad2 { GameVersion = settings.GameVersion };
+        InMemoryWad.AddLara(settings);
 
-            wad.Moveables.Add(WadMoveableId.Lara, new WadMoveable(WadMoveableId.Lara));
-            settings.Wads.Add(InMemoryWad.Create(wad));
-        }
-
-        if (!editor.Level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>().Any(static item => item.WadObjectId == WadMoveableId.Lara))
-            PlaceLara(editor);
+        if (!LaraStart.PlacedLaras(editor.Level).Any())
+            FixtureLevel.PlaceLara(editor.Level);
 
         Directory.CreateDirectory(s_files);
 

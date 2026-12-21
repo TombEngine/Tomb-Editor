@@ -10,10 +10,10 @@ using System.Linq;
 using System.Threading;
 using TombEditor.Composition;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
 using TombLib.Utils;
-using TombLib.Wad;
 
 namespace TombEditor.Commands.LevelBuild;
 
@@ -142,7 +142,7 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         Level level = editor.Current.Level;
         LevelSettings settings = level.Settings;
 
-        if (!HasLara(level))
+        if (!LaraStart.IsPlayable(level))
             throw new CommandRefusedException("No Lara found. Place Lara to play level.", PopupType.Error);
 
         if (string.IsNullOrWhiteSpace(settings.GameExecutableFilePath))
@@ -174,17 +174,6 @@ public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher laun
         string? error = launcher.Launch(settings);
 
         return new PlayLevelResult(compile, error is null, executable, error);
-    }
-
-    /// <summary>Tells whether a level can be played: the wads have Lara and a room holds her, as Build and play of the menu checks.</summary>
-    /// <param name="level">The level.</param>
-    /// <returns><see langword="true"/> when Lara is in the level.</returns>
-    public static bool HasLara(Level level)
-    {
-        var lara = new ItemType(WadMoveableId.Lara);
-
-        return level.Settings.WadTryGetMoveable(WadMoveableId.Lara) is not null
-            && level.ExistingRooms.SelectMany(static room => room.Objects).OfType<ItemInstance>().Any(item => item.ItemType == lara);
     }
 
     /// <inheritdoc />

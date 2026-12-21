@@ -360,7 +360,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         TextureRect? answered = destination is null ? null : new TextureRect(destinationArea.X0, destinationArea.Y0, destinationArea.X1, destinationArea.Y1);
 
-        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered);
+        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />

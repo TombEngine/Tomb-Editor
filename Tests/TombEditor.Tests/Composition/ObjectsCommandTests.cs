@@ -732,6 +732,7 @@ public class ObjectsCommandTests
 
             Assert.AreEqual(1, replaced.Replaced);
             Assert.AreEqual(1, replaced.Rooms);
+            Assert.AreEqual((1, 0), (replaced.Objects.Count, replaced.More), "The one replaced object is listed.");
             Assert.AreEqual(20u, door.WadObjectId.TypeId);
             Assert.AreEqual(position, door.Position);
             Assert.AreEqual((short)5, door.Ocb, "The OCB is kept.");

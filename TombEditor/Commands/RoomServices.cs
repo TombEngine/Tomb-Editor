@@ -359,59 +359,10 @@ public sealed class RoomServices : IRoomServices
         var changed = new List<string>();
 
         // Every value is checked before anything changes, so a refusal leaves the room as it was.
-        RoomType type = arguments.Type ?? properties.Type;
-        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
-
-        if (arguments.Type is { } newType && !types.Contains(newType))
-        {
-            throw new CommandRefusedException(
-                $"A room in {version} cannot be {EnumNames.Of(newType)}; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {version}: {string.Join(", ", types.Select(EnumNames.Of))}.",
-                PopupType.Info);
-        }
-
-        // A new type starts at the weakest strength, as the room options panel sets it.
-        int strength = arguments.TypeStrength ?? (type == properties.Type ? properties.TypeStrength : 0);
-        int maxStrength = RoomEnvironmentSupport.MaxTypeStrength(type, version);
-
-        if (arguments.TypeStrength is { } givenStrength && (givenStrength < 0 || givenStrength > maxStrength))
-        {
-            throw new CommandInvalidArgumentsException(maxStrength == 0
-                ? $"A {EnumNames.Of(type)} room has no strength; only the rain and snow rooms of TRNG have one. Leave typeStrength out or pass 0."
-                : $"The strength {givenStrength} of a {EnumNames.Of(type)} room is out of range; give from 0 to {maxStrength}.");
-        }
-
-        if ((arguments.Effect is not null || arguments.EffectStrength is not null) && !RoomEnvironmentSupport.HasLightEffect(version))
-            throw new CommandRefusedException($"The rooms of {version} have no light effect; it is from TR2 on.", PopupType.Info);
-
-        if (arguments.Effect is { } effect && !Enum.IsDefined(effect))
-            throw new CommandInvalidArgumentsException($"The light effect {effect} is not known.");
-
-        if (arguments.EffectStrength is { } effectStrength && (effectStrength < 0 || effectStrength > RoomEnvironmentSupport.MaxEffectStrength))
-            throw new CommandInvalidArgumentsException($"The strength {effectStrength} of the light effect is out of range; give from 0 to {RoomEnvironmentSupport.MaxEffectStrength}.");
-
-        if (arguments.LightInterpolation is { } interpolation && !Enum.IsDefined(interpolation))
-            throw new CommandInvalidArgumentsException($"The light interpolation {interpolation} is not known.");
-
-        if (arguments.Reverberation is { } reverb)
-        {
-            if (!RoomEnvironmentSupport.HasReverb(version))
-                throw new CommandRefusedException($"The rooms of {version} have no reverb; it is from TR3 on.", PopupType.Info);
-
-            int count = RoomEnvironmentSupport.ReverbCount(settings);
-
-            if (reverb < 0 || reverb >= count)
-                throw new CommandInvalidArgumentsException($"The reverb {reverb} is out of range; give from 0 to {count - 1} (rooms.get describes the numbers).");
-        }
-
-        List<string>? tags = null;
-
-        if (arguments.Tags is { } givenTags)
-        {
-            if (RoomTags.FindInvalid(givenTags) is { } invalid)
-                throw new CommandInvalidArgumentsException($"The tag '{invalid}' is empty or has a space; a tag is one word, so give each word as a tag of its own.");
-
-            tags = RoomTags.Parse(string.Join(' ', givenTags));
-        }
+        (RoomType type, int strength) = CheckType(arguments, properties, version);
+        CheckLighting(arguments, version);
+        CheckReverberation(arguments, settings);
+        List<string>? tags = CheckTags(arguments);
 
         // The values that differ from the room are the change.
         changed.AddIf("type", type != properties.Type);
@@ -440,6 +391,75 @@ public sealed class RoomServices : IRoomServices
         }
 
         return new RoomEditResult(Get(new RoomArguments(arguments.Room)), changed);
+    }
+
+    // The room type and its strength that the edit gives the room; a new type starts at the weakest strength, as the room options panel sets it.
+    private static (RoomType Type, int Strength) CheckType(EditRoomArguments arguments, RoomProperties properties, TRVersion.Game version)
+    {
+        RoomType type = arguments.Type ?? properties.Type;
+        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+
+        if (arguments.Type is { } newType && !types.Contains(newType))
+        {
+            throw new CommandRefusedException(
+                $"A room in {version} cannot be {EnumNames.Of(newType)}; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {version}: {string.Join(", ", types.Select(EnumNames.Of))}.",
+                PopupType.Info);
+        }
+
+        int strength = arguments.TypeStrength ?? (type == properties.Type ? properties.TypeStrength : 0);
+        int maxStrength = RoomEnvironmentSupport.MaxTypeStrength(type, version);
+
+        if (arguments.TypeStrength is { } givenStrength && (givenStrength < 0 || givenStrength > maxStrength))
+        {
+            throw new CommandInvalidArgumentsException(maxStrength == 0
+                ? $"A {EnumNames.Of(type)} room has no strength; only the rain and snow rooms of TRNG have one. Leave typeStrength out or pass 0."
+                : $"The strength {givenStrength} of a {EnumNames.Of(type)} room is out of range; give from 0 to {maxStrength}.");
+        }
+
+        return (type, strength);
+    }
+
+    // Checks the light effect, its strength and the light interpolation that the edit gives.
+    private static void CheckLighting(EditRoomArguments arguments, TRVersion.Game version)
+    {
+        if ((arguments.Effect is not null || arguments.EffectStrength is not null) && !RoomEnvironmentSupport.HasLightEffect(version))
+            throw new CommandRefusedException($"The rooms of {version} have no light effect; it is from TR2 on.", PopupType.Info);
+
+        if (arguments.Effect is { } effect && !Enum.IsDefined(effect))
+            throw new CommandInvalidArgumentsException($"The light effect {effect} is not known.");
+
+        if (arguments.EffectStrength is { } effectStrength && (effectStrength < 0 || effectStrength > RoomEnvironmentSupport.MaxEffectStrength))
+            throw new CommandInvalidArgumentsException($"The strength {effectStrength} of the light effect is out of range; give from 0 to {RoomEnvironmentSupport.MaxEffectStrength}.");
+
+        if (arguments.LightInterpolation is { } interpolation && !Enum.IsDefined(interpolation))
+            throw new CommandInvalidArgumentsException($"The light interpolation {interpolation} is not known.");
+    }
+
+    // Checks the reverb that the edit gives against the game version and the reverbs that the level has.
+    private static void CheckReverberation(EditRoomArguments arguments, LevelSettings settings)
+    {
+        if (arguments.Reverberation is not { } reverb)
+            return;
+
+        if (!RoomEnvironmentSupport.HasReverb(settings.GameVersion))
+            throw new CommandRefusedException($"The rooms of {settings.GameVersion} have no reverb; it is from TR3 on.", PopupType.Info);
+
+        int count = RoomEnvironmentSupport.ReverbCount(settings);
+
+        if (reverb < 0 || reverb >= count)
+            throw new CommandInvalidArgumentsException($"The reverb {reverb} is out of range; give from 0 to {count - 1} (rooms.get describes the numbers).");
+    }
+
+    // The tags that the edit gives the room, or null when it leaves them.
+    private static List<string>? CheckTags(EditRoomArguments arguments)
+    {
+        if (arguments.Tags is not { } givenTags)
+            return null;
+
+        if (RoomTags.FindInvalid(givenTags) is { } invalid)
+            throw new CommandInvalidArgumentsException($"The tag '{invalid}' is empty or has a space; a tag is one word, so give each word as a tag of its own.");
+
+        return RoomTags.Parse(string.Join(' ', givenTags));
     }
 
     /// <inheritdoc />

@@ -57,15 +57,16 @@ namespace TombEditor
                 {
                     // Seperate thread to wait for the options dialog to appear
                     // so it can be suppressed subsequently by sending WM_CLOSE.
-                    if (settings.GameVersion.Native() == TRVersion.Game.TR4 &&
+                    // Process.Start gives no process when the shell reused one, and then there is no new window to wait for.
+                    if (process is not null && settings.GameVersion.Native() == TRVersion.Game.TR4 &&
                         settings.GameEnableQuickStartFeature && IsWindows)
                     {
-                        Process? process2 = process;
+                        Process process2 = process;
                         Thread thread = new Thread(() =>
                         {
                             try
                             {
-                                Tomb4ConvinienceImprovements.Do(process2!, info.WorkingDirectory ?? string.Empty, levelPath, settings.GameVersion);
+                                Tomb4ConvinienceImprovements.Do(process2, info.WorkingDirectory ?? string.Empty, levelPath, settings.GameVersion);
                             }
                             catch (Exception exc)
                             {
@@ -73,7 +74,7 @@ namespace TombEditor
                             }
                             finally
                             {
-                                process2?.Dispose();
+                                process2.Dispose();
                             }
                         });
 

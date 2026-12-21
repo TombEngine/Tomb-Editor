@@ -152,7 +152,8 @@ public class LevelBuildCommandTests
 
                 CommandRunResult withoutLara = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
 
-                AddLara(editor);
+                InMemoryWad.AddLara(editor.Level.Settings);
+                FixtureLevel.PlaceLara(editor.Level);
                 editor.Level.Settings.GameExecutableFilePath = string.Empty;
 
                 CommandRunResult withoutExecutable = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
@@ -188,18 +189,6 @@ public class LevelBuildCommandTests
         {
             Directory.Delete(folder, recursive: true);
         }
-    }
-
-    // Gives the fixture a wad with Lara and puts her in the hall, which Build and play asks for.
-    private static void AddLara(Editor editor)
-    {
-        var wad = new Wad2 { GameVersion = editor.Level.Settings.GameVersion };
-
-        wad.Moveables.Add(WadMoveableId.Lara, new WadMoveable(WadMoveableId.Lara));
-        editor.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
-
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
-        hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
     }
 
     /// <summary>Counts the games it is asked to start and starts none.</summary>

@@ -182,6 +182,7 @@ public class TexturingCommandTests
             Assert.IsTrue(result.FacesChanged > 0);
             Assert.AreEqual(result.FacesChanged, result.Rooms.Single(static room => room.Room == 0).Faces);
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), result.To);
+            Assert.AreEqual(Fingerprint(editor), result.Fingerprint, "The answer carries the new fingerprint of textures.list, which the animatedSets commands check.");
             Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), ToRect(hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).GetRect()), "The floor shows tile 3.");
             Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The replace is one step.");
 

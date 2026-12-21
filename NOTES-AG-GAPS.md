@@ -9,9 +9,9 @@ Branch `agents/AG-GAPS`, cut from `7e48c1633`.
 | `rooms.edit` | Room type (normal, water, quicksand, rain, snow) and type strength, light effect and effect strength, light interpolation, reverb, tags. Every value optional; the values are those of `rooms.get`. A value the game version lacks is refused with the version before anything changes. Ambient stays in `lights.set-room-ambient`, flags in `rooms.set-flag`. | Room options panel: `TombLib.Data/LevelData/RoomEnvironment` (`RoomEnvironmentSupport` for the types, strengths, effect and reverb per version, `RoomTags` for the tags box). |
 | `objects.edit` | Moveable: OCB (TR4 on), code bits, invisible, clear body, tint. Static mesh: OCB (TRNG only), tint, scale (Tomb Engine only). Sound source: sound by id or by name, play mode. Room sprite (TR1, TR2): sequence and frame. Memo: text, always display. Portal: opacity (`none`, `solidFaces`, `traversableFaces`, this side only, as the Toggle opacity commands) and mirror (Tomb Engine). A value the kind lacks is refused with the values it has; lights, cameras, flybys, sinks, triggers, volumes and imported geometry point to their own edit commands. `objects.get` reads every value back (it already did). | `TombLib.Data/LevelData/ObjectProperties/ObjectPropertySupport`; undo through `ObjectStateUndoInstance` with new captures in `ObjectStateCaptures`, and `PushPortalPropertiesChanged` for portals. |
 | `objects.duplicate` | Copies an object with all its properties (Lua properties deep-copied) into up to 64 sectors of rooms in one call, with a height above the floor; as Stamp, a copy gets a new script id (TR4, TRNG) or Lua name (TEN, TRX). Triggers are not copied (the description says so). | `ObjectServices.Place` (the path of Stamp and `objects.add`). |
-| `objects.replace` | Replaces every moveable or static mesh of one id with another, in every room or the rooms given, optionally only those with one OCB; keeps position, rotation, OCB, flags, tint, Lua name and triggers. Answers the count, the rooms and the objects. | `ObjectServices.Replace`, which the Search and replace objects window now calls instead of its own loop. |
-| `level.play` | Compiles (as `level.compile`, `preview` for the fast compile) and starts the game, as Build and play. Refused without Lara or without an existing game executable (names `levelSettings.edit gameExecutableFilePath`). The description says the agent cannot watch the game. Off by default in Auto (asks). | `LevelBuildServices.Compile`; `TombLauncher.TryLaunch` (the menu's `Launch` now wraps it) behind the `IGameLauncher` seam. |
-| `textures.replace` | Moves every face whose texture lies inside one area (tile or rectangle) of a level texture to another area, scaled when sizes differ (same factor both ways), or takes the texture away; in every room or the rooms given; animated set frames too unless `animatedSets: false`. Answers faces changed per room and frames changed. One undo step (geometry, and the level settings when frames move). | `TombLib.Data/LevelData/Texturing/TextureAreaRemap`, which the Remap texture window now uses instead of its own math. |
+| `objects.replace` | Replaces every moveable or static mesh of one id with another, in every room or the rooms given, optionally only those with one OCB; keeps position, rotation, OCB, flags, tint, Lua name and triggers. Answers the count, the rooms and the first 50 objects, with `more` for the rest (the answer stays bounded on a level-wide replace). | `ObjectServices.Replace`, which the Search and replace objects window now calls instead of its own loop. |
+| `level.play` | Compiles (as `level.compile`, `preview` for the fast compile) and starts the game, as Build and play. Refused without Lara (`LaraStart.IsPlayable` in `TombLib.Data/LevelData/Analysis`, which `EditorActions.IsLaraInLevel` of the menu now forwards to) or without an existing game executable (names `levelSettings.edit gameExecutableFilePath`). The description says the agent cannot watch the game. Off by default in Auto (asks). | `LevelBuildServices.Compile`; `TombLauncher.TryLaunch` (the menu's `Launch` now wraps it) behind the `IGameLauncher` seam. |
+| `textures.replace` | Moves every face whose texture lies inside one area (tile or rectangle) of a level texture to another area, scaled when sizes differ (same factor both ways), or takes the texture away; in every room or the rooms given; animated set frames too unless `animatedSets: false`. Answers faces changed per room, frames changed and the new `textures.list` fingerprint (the frames are part of it, and `animatedSets.edit`/`remove` check it). One undo step (geometry, and the level settings when frames move). | `TombLib.Data/LevelData/Texturing/TextureAreaRemap`, which the Remap texture window now uses instead of its own math. |
 
 Every Action is one undo step of the run ("Agent: <title>"), and none when nothing changed. All six are on the
 allow-list; `level.play` is in `OffByDefault`.
@@ -27,17 +27,19 @@ listed in `Tools/CloudSession/linux-test-baseline.txt`:
   `EachCoreIsOneUndoStep_AndTheUndoAndTheRedoRestoreTheLevel` (edit of a moveable, static, sound source, memo, portal;
   duplicate; replace) and `StrictCases` (completing runs and refusals).
 - `RoomGroupTests`: new rows in `Cores`, `UndoCores` and the refusal table for `rooms.edit`.
-- `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_InTheRoomsGiven_AndOneUndoTakesItBack`, and the row in
-  `AgentRuns`.
+- `TexturingCommandTests.ReplaceMovesTheFacesOfATileToAnother_InTheRoomsGiven_AndOneUndoTakesItBack` (also checks the
+  answered fingerprint against `textures.list`), and the row in `AgentRuns`.
 - `LevelBuildCommandTests.PlayRefusesALevelWithoutLaraOrAGameExecutable_AndStartsNoGameWhenTheCompileDoesNotSucceed`.
+- `PlayabilityQueryTests` (unchanged in what they check; they now place Lara through the shared helper).
 - `TombEditorAgentRulesTests`: the run of `level.play` (`NoPlay`) and the other new ids through the selection and
   strict-dialog tests. The golden `AgentCommands.txt` was written on Linux from the catalog of the reference tool (the
   same schemas; the existing 140 entries came out unchanged), so `TheListOfTheCommandsOfAnAgentIsPinned...` should pass
   on Windows as is.
 
 Run on Linux and passing: the new `TombLib.Tests` (`RoomEnvironmentSupportTests`, `ObjectPropertySupportTests`,
-`TextureAreaRemapTests`), the ratchets of `TombEditor.Core.Tests` (no new `Editor.Instance` or `EditorAccessor`
-mention; `Command.cs` and `EditorActions.cs` untouched), `TombEditorAgentReferenceTests` (except the WPF one in the
+`TextureAreaRemapTests`, `LaraStartTests`) and `LevelChecksTests`, the ratchets of `TombEditor.Core.Tests` (no new
+`Editor.Instance` or `EditorAccessor` mention; `Command.cs` untouched; `EditorActions.cs` 3 lines shorter, its line
+ceiling lowered to 4291), `TombEditorAgentReferenceTests` (except the WPF one in the
 baseline), the reference check (`dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`), and
 `run-tests-linux.sh --new` on `TombEditor.Tests` and `TombEditor.Core.Tests` (only the five new WPF tests above).
 
@@ -58,6 +60,27 @@ baseline), the reference check (`dotnet run --project Tools/AgentReference -p:Pl
 7. `objects.edit` on a portal with `opacity`: the room rebuilds and shows the faces; Ctrl+Z restores them. On a static
    mesh in TEN with `scale`: the mesh resizes; Ctrl+Z restores.
 8. `objects.duplicate` of a light: the copies light their rooms.
+
+## Review fixes
+
+- The answer field `copies` of `objects.duplicate` said a copy has no script id or Lua name of its own; it does, as a
+  stamped object (`AllocateScriptIds` in the place path). Reworded.
+- `objects.replace` listed every replaced object. It now lists the first 50 (`ReplaceObjectsResult.MaxListedObjects`,
+  cut with `AnswerPage.Take`) and answers `more`; `replaced` stays the total.
+- `textures.replace` answers the new `textures.list` fingerprint, as its siblings that change the animated sets do.
+- "The level has Lara" was written three times (`EditorActions.IsLaraInLevel`, a new `LevelBuildServices.HasLara`, and
+  the placed-Lara part in `LaraStart.PlacedLaras`). It is now `LaraStart.IsPlayable` in `TombLib.Data`; `level.play`
+  calls it and `IsLaraInLevel` forwards to it. The old menu check compared `ItemInstance.ItemType` with Lara's moveable
+  id; `PlacedLaras` compares `MoveableInstance.WadObjectId`, which is the same set (only a moveable has that item type).
+- `TombLauncher.TryLaunch` no longer passes a possibly null process with `!`: when `Process.Start` gives no process (the
+  shell reused one), the quick-start helper of TR4 is skipped. It is not reported as an error, because the game may
+  well be running then.
+- `RoomServices.Edit` keeps change detection and apply; the checks of the type, the lighting, the reverb and the tags
+  are private helpers.
+- Test rig: the Lara setup that four test classes repeated is `FixtureLevel.PlaceLara` and `InMemoryWad.AddLara` in
+  `Tests/Shared`. `CompileLevels.AddLara` stays: it places Lara on its own generated rooms, not the fixture hall.
+- `ObjectPropertySupportTests` restated the version table; it now guards only the versions whose numbers do not
+  follow their engine (TR1X/TR2X/TR3X through `Native()`, TRNGCE as NG), which a raw comparison would break silently.
 
 ## Audit of the property windows and panels
 

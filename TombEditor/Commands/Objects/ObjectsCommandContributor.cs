@@ -221,7 +221,9 @@ public sealed class ObjectsCommandContributor(
         Room[]? rooms = arguments.Rooms is { } slots ? [.. slots.Distinct().Select(objects.ResolveRoom)] : null;
         ObjectReplacement replacement = objects.ReplaceItems(arguments.Kind == ReplaceableItemKind.Static, (uint)arguments.From, (uint)arguments.To, rooms, arguments.Ocb);
 
-        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. replacement.Replaced.Select(objects.Describe)]);
+        (IReadOnlyList<ObjectInstance> listed, int more) = AnswerPage.Take(replacement.Replaced, 0, ReplaceObjectsResult.MaxListedObjects, ReplaceObjectsResult.MaxListedObjects);
+
+        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. listed.Select(objects.Describe)], more);
     }
 
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)
