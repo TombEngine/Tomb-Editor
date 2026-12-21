@@ -120,7 +120,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ReportProgress(35, "   Number of processed texture fragments: " + _textureInfoManager.TexturesCount);
             ReportProgress(35, "   Number of anim texture sequences: " + _textureInfoManager.AnimatedTextures.Count);
-            GetAllReachableRooms();
 
             cancelToken.ThrowIfCancellationRequested();
 
@@ -351,73 +350,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private static void SaveSector(TombEngineRoom room, int x, int z, TombEngineRoomSector sector)
         {
             room.Sectors[room.NumZSectors * x + z] = sector;
-        }
-
-        private void GetAllReachableRooms()
-        {
-            foreach (var room in _level.ExistingRooms)
-                _tempRooms[room].ReachableRooms = new List<Room>();
-
-            foreach (var room in _level.ExistingRooms)
-            {
-                GetAllReachableRoomsUp(room, room);
-                GetAllReachableRoomsDown(room, room);
-            }
-        }
-
-        private void GetAllReachableRoomsUp(Room baseRoom, Room currentRoom)
-        {
-            // Wall portals
-            foreach (var p in currentRoom.PortalsCache)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            // Ceiling portals
-            foreach (var p in currentRoom.PortalsCache)
-            {
-                if (p.Direction != PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsUp(baseRoom, p.AdjoiningRoom);
-            }
-        }
-
-        private void GetAllReachableRoomsDown(Room baseRoom, Room currentRoom)
-        {
-            // portali laterali
-            foreach (var p in currentRoom.PortalsCache)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            foreach (var p in currentRoom.PortalsCache)
-            {
-                if (p.Direction != PortalDirection.Floor)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsDown(baseRoom, p.AdjoiningRoom);
-            }
         }
 
         private void PrepareItems()

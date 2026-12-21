@@ -112,7 +112,6 @@ namespace TombLib.LevelData.Compilers
 
             cancelToken.ThrowIfCancellationRequested();
 
-            GetAllReachableRooms();
             BuildPathFindingData();
             PrepareSoundSources();
             PrepareItems();
@@ -370,73 +369,6 @@ namespace TombLib.LevelData.Compilers
         private static void SaveSector(tr_room room, int x, int z, tr_room_sector sector)
         {
             room.Sectors[room.NumZSectors * x + z] = sector;
-        }
-
-        private void GetAllReachableRooms()
-        {
-            foreach (var room in _sortedRooms.Where(r => r != null))
-                _tempRooms[room].ReachableRooms = new List<Room>();
-
-            foreach (var room in _sortedRooms.Where(r => r != null))
-            {
-                GetAllReachableRoomsUp(room, room);
-                GetAllReachableRoomsDown(room, room);
-            }
-        }
-
-        private void GetAllReachableRoomsUp(Room baseRoom, Room currentRoom)
-        {
-            // Wall portals
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            // Ceiling portals
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction != PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsUp(baseRoom, p.AdjoiningRoom);
-            }
-        }
-
-        private void GetAllReachableRoomsDown(Room baseRoom, Room currentRoom)
-        {
-            // portali laterali
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction != PortalDirection.Floor)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsDown(baseRoom, p.AdjoiningRoom);
-            }
         }
 
         private void PrepareItems()

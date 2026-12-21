@@ -15,7 +15,7 @@ namespace TestSupport;
 /// <summary>
 /// Runs the level compiler of a level's engine up to its enemy pathfinding data and writes that data as text: the boxes, the overlaps, the zones, the box
 /// of every sector, and the warnings that the pathfinding step reported. The compiler has no entry point for this, so this calls its private steps
-/// through <see cref="CompilerStateText"/> (prepare the textures, build the rooms, find the reachable rooms, build the pathfinding data), in the order of
+/// through <see cref="CompilerStateText"/> (prepare the textures, build the rooms, build the pathfinding data), in the order of
 /// a full build; a rename fails with a message that says so.
 /// </summary>
 public static class CompiledPathfinding
@@ -43,7 +43,6 @@ public static class CompiledPathfinding
         CompilerStateText.SetField(compiler, "_textureInfoManager", new TombLib.LevelData.Compilers.Util.TexInfoManager(level, reporter, 256));
         CompilerStateText.SetField(compiler, "_sortedRooms", sortedRooms);
         CompilerStateText.Call(compiler, "BuildRooms");
-        CompilerStateText.Call(compiler, "GetAllReachableRooms");
 
         reporter.Warnings.Clear();
         CompilerStateText.Call(compiler, "BuildPathFindingData");
@@ -70,7 +69,6 @@ public static class CompiledPathfinding
 
         CompilerStateText.SetField(compiler, "_textureInfoManager", new TombEngineTexInfoManager(level, reporter, 256));
         CompilerStateText.Call(compiler, "BuildRooms", CancellationToken.None);
-        CompilerStateText.Call(compiler, "GetAllReachableRooms");
 
         reporter.Warnings.Clear();
         CompilerStateText.Call(compiler, "BuildPathFindingData");
