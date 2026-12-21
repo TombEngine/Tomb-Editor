@@ -22,6 +22,14 @@ public sealed class ServiceMarkerTests
         var room = level.Rooms[0];
         var source = new SoundSourceInstance { Position = room.GetLocalCenter(), SoundId = 42 };
         room.AddObject(level, source);
+
+        // Sorting moves the selected icon past this source, whose range must stay hidden.
+        room.AddObject(level, new SoundSourceInstance
+        {
+            Position = source.Position - Vector3.UnitX * Level.SectorSizeUnit,
+            SoundId = 42
+        });
+
         var directory = Directory.CreateTempSubdirectory();
 
         try

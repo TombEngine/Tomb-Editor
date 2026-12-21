@@ -231,7 +231,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         _markers.Clear();
         int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, projection, useSprites, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor);
+                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, out var selectedMarker);
         int spriteN = 0;
         int selectedVertices = 0;
 
@@ -263,7 +263,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_lineVbCpu.AsSpan());
-            lineN = BuildLines(span, level, highlighted, showLightMeshes);
+            lineN = BuildRangeLines(span, level, selectedMarker, showLightMeshes);
             vertexCount = lineN;
 
             if (!useSprites)
@@ -460,8 +460,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
                                           in Matrix4x4 viewProjection, in BillboardProjection projection, bool useSprites,
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
-                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor)
+                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor,
+                                          out Marker selectedMarker)
     {
+        selectedMarker = default;
         int shadows = 0;
         bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
         uint selRgba = PackRgba(selectionTint);
@@ -489,21 +491,28 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
         foreach (var room in rooms)
         {
-            if (room?.Objects == null) continue;
+            if (room is null)
+                continue;
+
+            var objects = room.Objects;
             Vector3 wp = room.WorldPos;
-            foreach (var obj in room.Objects)
+
+            for (int i = 0; i < objects.Count; i++)
             {
+                var obj = objects[i];
+
                 if (obj is VolumeInstance ? !showVolumes : !showOtherObjects)
                     continue;
 
-                if (obj is not PositionBasedObjectInstance instance ||
-                    !TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
+                if (!TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
                                        out ServiceObjectTexture icon, out Vector3 position))
+                {
                     continue;
+                }
 
-                bool sel = highlighted != null && highlighted.Contains(obj);
+                bool sel = highlighted is not null && highlighted.Contains(obj);
                 var center = wp + position;
-                bool hasShadow = supportsShadows && instance is LightInstance { CanCastDynamicShadows: true };
+                bool hasShadow = supportsShadows && obj is LightInstance { CanCastDynamicShadows: true };
                 var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
                 float distance = Vector3.Distance(center, camera);
 
@@ -523,7 +532,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
                     ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
                     : sel ? selRgba : ServiceObjectColor(obj);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, icon, tint, instance, distance, depth, hasShadow, sel));
+                var marker = new Marker(center, icon, tint, obj, distance, depth, hasShadow, sel);
+                outList.Add(marker);
+
+                if (sel && highlighted?.SingleSelection == obj)
+                    selectedMarker = marker;
             }
         }
 
@@ -679,32 +692,23 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // OuterRange / InnerRange scale linearly by 1024 to get world units.
     private const float LightRangeToWorld = Level.SectorSizeUnit;
 
-    private int BuildLines(Span<LineVertex> vertices, Level level, HighlightedObjects? highlighted, bool showLightMeshes)
+    private static int BuildRangeLines(Span<LineVertex> vertices, Level level, in Marker marker, bool showLightMeshes)
     {
-        if (highlighted is null)
-            return 0;
-
         int count = 0;
 
-        foreach (var marker in _markers)
+        switch (marker.Instance)
         {
-            if (!marker.Selected)
-                continue;
+            case SoundSourceInstance source:
+                int sectors = SoundRange(level, source.SoundId);
 
-            switch (marker.Instance)
-            {
-                case SoundSourceInstance source when highlighted.SingleSelection == source:
-                    int sectors = SoundRange(level, source.SoundId);
+                if (sectors > 0)
+                    EmitWireSphere(marker.Center, sectors * Level.SectorSizeUnit, marker.Tint, vertices, ref count);
 
-                    if (sectors > 0)
-                        EmitWireSphere(marker.Center, sectors * Level.SectorSizeUnit, marker.Tint, vertices, ref count);
+                break;
 
-                    break;
-
-                case LightInstance light when showLightMeshes && highlighted.SingleSelection == light:
-                    EmitLightVolume(marker.Center, light, vertices, ref count);
-                    break;
-            }
+            case LightInstance light when showLightMeshes:
+                EmitLightVolume(marker.Center, light, vertices, ref count);
+                break;
         }
 
         return count;
