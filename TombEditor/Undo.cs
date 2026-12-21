@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
@@ -503,11 +504,11 @@ namespace TombEditor
                     for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
                         Room.Sectors[x, z].ReplaceGeometry(Parent.Editor.Level, Sectors[i, j]);
 
-                Room.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
+                Room.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Settings.Get(ViewportSettings.HighQualityLightPreview));
                 Parent.Editor.RoomGeometryChange(Room);
                 Parent.Editor.RoomSectorPropertiesChange(Room);
                 var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
-                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview));
+                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
 
                 foreach (Room relevantRoom in relevantRooms)

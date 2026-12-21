@@ -622,7 +622,7 @@ namespace TombEditor
                 if (!EditorActions.ContinueOnFileDrop(args.Window, "New level"))
                     return;
 
-                LevelFileServices.For(args.Editor).CreateLevel(args.Editor.Configuration.Editor_DefaultProjectGameVersion);
+                LevelFileServices.For(args.Editor).CreateLevel(args.Editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion));
             });
 
             AddCommand("OpenLevel", "Open existing level...", CommandType.File, delegate (CommandArgs args)
@@ -876,7 +876,7 @@ namespace TombEditor
 
             AddCommand("ShowFlybyTimeline", "Flyby timeline", CommandType.Windows, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Window_Layout.ShowFlybyTimeline = !args.Editor.Configuration.Window_Layout.ShowFlybyTimeline;
+                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.CurrentLayout, args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout) with { ShowFlybyTimeline = !args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout).ShowFlybyTimeline });
                 args.Editor.ConfigurationChange();
             });
 
@@ -1506,11 +1506,11 @@ namespace TombEditor
 
             AddCommand("ShowStatistics", "Statistics display", CommandType.Windows, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Window_Layout.ShowStats = !args.Editor.Configuration.Window_Layout.ShowStats;
+                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.CurrentLayout, args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout) with { ShowStats = !args.Editor.Settings.Get(Settings.UiStateSettings.CurrentLayout).ShowStats });
                 args.Editor.ConfigurationChange();
             });
 
-            for (int i = 0; i < Configuration.MaxWindowLayouts; i++)
+            for (int i = 0; i < Settings.UiStateSettings.MaxSavedLayouts; i++)
             {
                 int currentLayoutIndex = i;
                 int visibleLayoutIndex = i + 1;
@@ -1519,145 +1519,145 @@ namespace TombEditor
 
             AddCommand("DrawPortals", "Draw portals", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowPortals = !args.Editor.Configuration.Rendering3D_ShowPortals;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowPortals, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowPortals));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawHorizon", "Draw horizon", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowHorizon = !args.Editor.Configuration.Rendering3D_ShowHorizon;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowHorizon, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowHorizon));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawRoomNames", "Draw room names", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowRoomNames = !args.Editor.Configuration.Rendering3D_ShowRoomNames;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowRoomNames, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowRoomNames));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawIllegalSlopes", "Draw illegal slopes", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowIllegalSlopes = !args.Editor.Configuration.Rendering3D_ShowIllegalSlopes;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowIllegalSlopes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowIllegalSlopes));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawSeamCracks", "Draw seam cracks", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowSeamCracks = !args.Editor.Configuration.Rendering3D_ShowSeamCracks;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowSeamCracks, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowSeamCracks));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawMoveables", "Draw moveables", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowMoveables = !args.Editor.Configuration.Rendering3D_ShowMoveables;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowMoveables, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowMoveables));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawStatics", "Draw statics", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowStatics = !args.Editor.Configuration.Rendering3D_ShowStatics;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowStatics, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowStatics));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawImportedGeometry", "Draw imported geometry", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowImportedGeometry = !args.Editor.Configuration.Rendering3D_ShowImportedGeometry;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowImportedGeometry, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowImportedGeometry));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawGhostBlocks", "Draw ghost blocks", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowGhostBlocks = !args.Editor.Configuration.Rendering3D_ShowGhostBlocks;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowGhostBlocks, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowGhostBlocks));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawVolumes", "Draw volumes", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowVolumes = !args.Editor.Configuration.Rendering3D_ShowVolumes;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowVolumes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowVolumes));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawBoundingBoxes", "Draw bounding boxes", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowBoundingBoxes = !args.Editor.Configuration.Rendering3D_ShowBoundingBoxes;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowBoundingBoxes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowBoundingBoxes));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawOtherObjects", "Draw other objects", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowOtherObjects = !args.Editor.Configuration.Rendering3D_ShowOtherObjects;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowOtherObjects, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowOtherObjects));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawLightRadius", "Draw light radius", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowLightRadius = !args.Editor.Configuration.Rendering3D_ShowLightRadius;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowLightRadius, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowLightRadius));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawSlideDirections", "Draw slide directions", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowSlideDirections = !args.Editor.Configuration.Rendering3D_ShowSlideDirections;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowSlideDirections, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowSlideDirections));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowExtraBlendingModes = !args.Editor.Configuration.Rendering3D_ShowExtraBlendingModes;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowExtraBlendingModes, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowExtraBlendingModes));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("HideTransparentFaces", "Toggle in-editor transparency", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_HideTransparentFaces = !args.Editor.Configuration.Rendering3D_HideTransparentFaces;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.HideTransparentFaces, !args.Editor.Settings.Get(Settings.ViewportSettings.HideTransparentFaces));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("BilinearFilter", "Toggle bilinear filtering", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_BilinearFilter = !args.Editor.Configuration.Rendering3D_BilinearFilter;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.BilinearFilter, !args.Editor.Settings.Get(Settings.ViewportSettings.BilinearFilter));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly = !args.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowLightingWhiteTextureOnly, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowLightingWhiteTextureOnly));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowRealTintForObjects = !args.Editor.Configuration.Rendering3D_ShowRealTintForObjects;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowRealTintForObjects, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowRealTintForObjects));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DisableGeometryPicking", "Disable geometry picking", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_DisablePickingForImportedGeometry = !args.Editor.Configuration.Rendering3D_DisablePickingForImportedGeometry;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.DisablePickingForImportedGeometry, !args.Editor.Settings.Get(Settings.ViewportSettings.DisablePickingForImportedGeometry));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_DisablePickingForHiddenRooms = !args.Editor.Configuration.Rendering3D_DisablePickingForHiddenRooms;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.DisablePickingForHiddenRooms, !args.Editor.Settings.Get(Settings.ViewportSettings.DisablePickingForHiddenRooms));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawAllRooms", "Draw all rooms", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowAllRooms = !args.Editor.Configuration.Rendering3D_ShowAllRooms;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowAllRooms, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowAllRooms));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("DrawCardinalDirections", "Draw cardinal directions", CommandType.View, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Rendering3D_ShowCardinalDirections = !args.Editor.Configuration.Rendering3D_ShowCardinalDirections;
+                _ = args.Editor.Settings.SetAsync(Settings.ViewportSettings.ShowCardinalDirections, !args.Editor.Settings.Get(Settings.ViewportSettings.ShowCardinalDirections));
                 args.Editor.ConfigurationChange();
             });
 
             AddCommand("SamplePaletteFromTextures", "Sample palette from textures", CommandType.General, delegate (CommandArgs args)
             {
-                args.Editor.Configuration.Palette_TextureSamplingMode = !args.Editor.Configuration.Palette_TextureSamplingMode;
+                _ = args.Editor.Settings.SetAsync(Settings.UiStateSettings.PaletteTextureSamplingMode, !args.Editor.Settings.Get(Settings.UiStateSettings.PaletteTextureSamplingMode));
                 args.Editor.ConfigurationChange();
             });
 
@@ -2045,30 +2045,30 @@ namespace TombEditor
 
             AddCommand("IncreaseStepHeight", "Increase step height", CommandType.General, delegate (CommandArgs args)
             {
-                int previous = args.Editor.Configuration.Editor_StepHeight;
+                int previous = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight);
 
-                args.Editor.Configuration.Editor_StepHeight = args.Editor.Configuration.Editor_StepHeight switch
+                _ = args.Editor.Settings.SetAsync(Settings.GeneralSettings.StepHeight, args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) switch
                 {
                     32 => 64,
                     64 => 128,
                     _ => 256
-                };
+                });
 
-                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Configuration.Editor_StepHeight });
+                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) });
             });
 
             AddCommand("DecreaseStepHeight", "Decrease step height", CommandType.General, delegate (CommandArgs args)
             {
-                int previous = args.Editor.Configuration.Editor_StepHeight;
+                int previous = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight);
 
-                args.Editor.Configuration.Editor_StepHeight = args.Editor.Configuration.Editor_StepHeight switch
+                _ = args.Editor.Settings.SetAsync(Settings.GeneralSettings.StepHeight, args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) switch
                 {
                     256 => 128,
                     128 => 64,
                     _ => 32
-                };
+                });
 
-                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Configuration.Editor_StepHeight });
+                args.Editor.RaiseEvent(new Editor.StepHeightChangedEvent { Previous = previous, Current = args.Editor.Settings.Get(Settings.GeneralSettings.StepHeight) });
             });
 
             AddCommand("HighlightSplit1", "Highlight split 1", CommandType.General, delegate (CommandArgs args)

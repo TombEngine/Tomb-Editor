@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Composition;
 using TombEditor.SectorEditing;
 using TombEditor.Services;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
@@ -62,7 +63,7 @@ public sealed class SectorServices : ISectorServices
 
     // The option of the user that a raise of the whole face also moves the halves of split sectors that meet the sectors around them.
     private bool RaisesConnectedHalves
-        => ((IEditorConfiguration)_editor.Current).Configuration.Editor_RaiseConnectedDiagonalHalves;
+        => _editor.Current.Settings.Get(ViewportSettings.RaiseConnectedDiagonalHalves);
 
     /// <inheritdoc />
     public int GetSlot(Room room)

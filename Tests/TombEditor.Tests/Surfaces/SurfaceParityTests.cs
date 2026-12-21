@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Undo;
@@ -16,6 +17,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Commands;
 
 namespace TombEditor.Tests.Surfaces;
@@ -121,7 +123,7 @@ public class SurfaceParityTests
         ("a level of the fifth game", static rig => SetGame(rig, TRVersion.Game.TR5)),
         ("the step height controls for unsupported engines", static rig =>
         {
-            rig.Editor.Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines = true;
+            _ = rig.Editor.Settings.SetAsync(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, true).Result;
             rig.Editor.ConfigurationChange();
         }),
         ("a level of the new engine", static rig => SetGame(rig, TRVersion.Game.TombEngine)),
@@ -255,19 +257,14 @@ public class SurfaceParityTests
 
     private static void SetFlags(SurfaceRig rig, bool value)
     {
-        Configuration configuration = rig.Editor.Configuration;
-
-        foreach (string flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.ConfigFlag).OfType<string>())
-            Property(flag).SetValue(configuration, value);
+        foreach (SettingDescriptor<bool> flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.Flag).OfType<SettingDescriptor<bool>>())
+            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
 
         foreach (var (_, flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            Property(flag).SetValue(configuration, value);
+            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
 
         rig.Editor.ConfigurationChange();
     }
-
-    private static PropertyInfo Property(string name)
-        => typeof(Configuration).GetProperty(name) ?? throw new InvalidOperationException("The configuration has no property " + name + ".");
 
     private static void SetGame(SurfaceRig rig, TRVersion.Game game)
     {

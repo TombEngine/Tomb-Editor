@@ -3,10 +3,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Reflection;
 using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands;
 
@@ -249,7 +250,7 @@ public sealed class LegacyCommandStates
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
         {
-            if (spec.ConfigFlag is { } flag)
+            if (spec.Flag is { } flag)
                 Add(RuleKind.Checked, CreateFlagRule(flag), configurationEvents, spec.Command);
 
             if (spec.ActiveMode is { } mode)
@@ -262,7 +263,7 @@ public sealed class LegacyCommandStates
                 Add(RuleKind.Checked, editor => editor.SelectedObject is PortalInstance portal && portal.Effect == effect, [.. s_portalEvents, .. s_versionEvents], spec.Command);
         }
 
-        foreach ((string command, string flag) in ToolbarButtonRegistry.DrawObjectsItems)
+        foreach ((string command, SettingDescriptor<bool> flag) in ToolbarButtonRegistry.DrawObjectsItems)
             Add(RuleKind.Checked, CreateFlagRule(flag), configurationEvents, command);
 
         Add(RuleKind.Checked, static editor => editor.SelectedRoom?.AlternateBaseRoom is not null, s_roomEvents, "ToggleFlipMap");
@@ -278,20 +279,10 @@ public sealed class LegacyCommandStates
     }
 
     private static bool ShowsStepHeight(Editor editor)
-        => editor.Level.IsTombEngine || editor.Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines;
+        => editor.Level.IsTombEngine || editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
-    // The property of the configuration is found by its name once; a name that is no boolean property is a defect that the tests of the toolbar find.
-    private static Func<Editor, bool> CreateFlagRule(string flag)
-    {
-        PropertyInfo? property = typeof(Configuration).GetProperty(flag, BindingFlags.Public | BindingFlags.Instance);
-
-        if (property is not { PropertyType: var type, GetMethod: { } getter } || type != typeof(bool))
-            throw new InvalidOperationException($"The configuration has no boolean property {flag}.");
-
-        var read = (Func<Configuration, bool>)Delegate.CreateDelegate(typeof(Func<Configuration, bool>), getter);
-
-        return editor => read(editor.Configuration);
-    }
+    private static Func<Editor, bool> CreateFlagRule(SettingDescriptor<bool> flag)
+        => editor => editor.Settings.Get(flag);
 
     private void Add(RuleKind kind, Func<Editor, bool> rule, Type[] events, params string[] commands)
     {

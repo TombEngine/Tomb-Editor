@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
@@ -167,7 +168,7 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
 
         current.RelightRooms(rooms);
 
-        return new RelightResult([.. rooms.Select(Slot).Order()], current.Configuration.Rendering3D_HighQualityLightPreview);
+        return new RelightResult([.. rooms.Select(Slot).Order()], current.Settings.Get(ViewportSettings.HighQualityLightPreview));
     }
 
     // The sun light of a room, or null when it has none; a room with more than one is refused, because the command would not know which one to change.

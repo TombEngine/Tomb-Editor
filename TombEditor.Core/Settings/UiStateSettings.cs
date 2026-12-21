@@ -90,6 +90,11 @@ public static class UiStateSettings
         "state.layout.current", Windows, LayoutState.Default,
         "Current layout", "The docked panels and the floating toolboxes of the main window as they are now.");
 
+    /// <summary>
+    /// Gets the number of saved layouts that the commands of the layouts switch to.
+    /// </summary>
+    public const int MaxSavedLayouts = 10;
+
     public static SettingDescriptor<IReadOnlyList<LayoutState>> SavedLayouts { get; } = State<IReadOnlyList<LayoutState>>(
         "state.layout.saved", Windows, [],
         "Saved layouts", "The layouts that the user saved by name, in the order of the menu.",

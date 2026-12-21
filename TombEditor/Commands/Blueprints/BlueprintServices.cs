@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
@@ -217,7 +218,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
 
     private static void Refresh(Editor editor, Room room, RoomBlueprintPlan plan, HashSet<Room> changed, IReadOnlyList<PortalInstance> portals)
     {
-        Parallel.ForEach(changed, other => other.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+        Parallel.ForEach(changed, other => other.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         if (plan.IsNew)
             editor.RoomListChange();

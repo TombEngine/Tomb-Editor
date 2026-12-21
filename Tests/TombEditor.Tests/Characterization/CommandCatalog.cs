@@ -117,11 +117,10 @@ public static class CommandCatalog
         return entries;
     }
 
-    // Every button names a command and, for a toggle, a property of the configuration by its name; both must exist, or the button does nothing.
+    // Every button names a command, which must exist, or the button does nothing; a toggle names the switch of the view that it shows.
     private static List<string> ReadToolbar()
     {
         var entries = new List<string>();
-        HashSet<string> configurationProperties = typeof(Configuration).GetProperties().Select(property => property.Name).ToHashSet(StringComparer.Ordinal);
 
         foreach (string token in ToolbarButtonRegistry.AllTokens)
         {
@@ -131,13 +130,10 @@ public static class CommandCatalog
             if (spec.Kind != ToolbarButtonKind.DrawObjectsMenu && !CommandHandler.Commands.Any(command => command.Name == spec.Command))
                 throw new InvalidOperationException($"The toolbar button {token} names the command {spec.Command}, which does not exist.");
 
-            if (spec.ConfigFlag is { } flag && !configurationProperties.Contains(flag))
-                throw new InvalidOperationException($"The toolbar button {token} names the configuration flag {flag}, which does not exist.");
-
             var bindings = new List<string>();
 
-            if (spec.ConfigFlag is not null)
-                bindings.Add("flag " + spec.ConfigFlag);
+            if (spec.Flag is not null)
+                bindings.Add("flag " + spec.Flag.Id);
 
             if (spec.ActiveMode is { } mode)
                 bindings.Add("mode " + mode);

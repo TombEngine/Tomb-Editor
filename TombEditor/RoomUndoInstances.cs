@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Settings;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -62,7 +63,7 @@ public class PortalPropertyUndoInstance : EditorUndoRedoInstance
 
             if (opacityChanged)
             {
-                Room.Rebuild(Parent.Editor.ShouldRelight, Parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
+                Room.Rebuild(Parent.Editor.ShouldRelight, Parent.Editor.Settings.Get(ViewportSettings.HighQualityLightPreview));
                 Parent.Editor.RoomGeometryChange(Room);
             }
 

@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Texturing;
 using TombLib;
@@ -71,7 +72,7 @@ public class ClearAllTexturesUndoTests
         selected.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         other.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         editor.SelectedRooms = [selected];
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var before = LevelFingerprint.Of(level);
 
@@ -103,7 +104,7 @@ public class ClearAllTexturesUndoTests
         editor.Level.Settings.Textures.Add(texture);
         room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         editor.SelectedRooms = [room];
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         CommandHandler.GetCommand("ClearAllTexturesInRoom").Execute(new CommandArgs { Editor = editor });
 
