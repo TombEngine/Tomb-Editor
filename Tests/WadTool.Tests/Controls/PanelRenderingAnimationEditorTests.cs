@@ -74,6 +74,21 @@ public sealed class PanelRenderingAnimationEditorTests
 
                 panel.Update();
                 Assert.IsNull(panel.RenderingError);
+                var originalPose = panel.Model.AnimationTransforms[0];
+                panel.Model.AnimationTransforms[0] = Matrix4x4.CreateTranslation(4096, 0, 0);
+                panel.Invalidate();
+                Click();
+                Assert.AreEqual(1, picks);
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreEqual(1, picks);
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Model.AnimationTransforms[0] = originalPose;
+                panel.SelectedMesh = panel.Model.Meshes[0];
+                panel.Update();
+                picks = 0;
                 panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
                 panel.Invalidate();
                 Click();

@@ -78,6 +78,20 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         }
     }
 
+    internal Vector3 GizmoPosition
+    {
+        get
+        {
+            int bone = SelectedBoneIndex;
+            return bone < 0 ? Vector3.Zero : GetDisplayedTransform(bone).Translation;
+        }
+    }
+
+    private Matrix4x4 GetDisplayedTransform(int bone)
+    {
+        return _viewport?.DisplayedViewProjection is not null ? _displayedTransforms[bone] : Model.AnimationTransforms[bone];
+    }
+
     private bool CanPickGizmo => !DisablePicking && Configuration.AnimationEditor_ShowGizmo && SelectedBoneIndex >= 0;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -196,14 +210,15 @@ public class PanelRenderingAnimationEditor : RenderingPanel
 
         for (int i = 0; i < display.Bones.Count; i++)
         {
+            // Bones without visible polygons can still own the selected gizmo.
+            var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
+            _displayedTransforms[i] = transform;
             var mesh = display.Bones[i].Mesh;
 
             if (mesh is null || mesh.Polys.Count == 0 || (skin is not null && mesh.Hidden))
                 continue;
 
-            var transform = animated ? Model.AnimationTransforms[i] : Model.Bones[i].GlobalTransform;
             var tint = i == selected ? new Vector4(1.0f, 0.0f, 0.0f, 1.0f) : Vector4.One;
-            _displayedTransforms[i] = transform;
             viewport.Objects.QueueMesh(mesh, transform, tint);
         }
 
@@ -315,7 +330,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     if (mesh is null || mesh.Polys.Count == 0 || (mesh.Hidden && _viewport?.HasVisibleSkin == true))
                         continue;
 
-                    var transform = _viewport?.DisplayedViewProjection is not null ? _displayedTransforms[i] : _model.AnimationTransforms[i];
+                    var transform = GetDisplayedTransform(i);
 
                     if (_picker.TryPick(mesh, transform, ray, ref minDistance))
                         foundMesh = _model.Meshes[i];
