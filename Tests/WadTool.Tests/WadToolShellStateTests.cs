@@ -45,8 +45,8 @@ public class WadToolShellStateTests
             using var host = new WadToolTestHost();
 
             // The shell follows the events from the moment that the host exists; a wad that is open and clean before that has not been dirty yet, which is what "loaded" means here.
-            host.Tool.DestinationWad = new Wad2 { FileName = "loaded.wad2" };
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = new Wad2 { FileName = "loaded.wad2" };
+            host.Wads.MarkSaved();
 
             var commands = host.Provider.GetRequiredService<WadToolCommandBindings>();
 
@@ -54,10 +54,10 @@ public class WadToolShellStateTests
             Assert.IsFalse(commands[WadToolCommandIds.FileSaveAs].CanExecute(null));
             Assert.IsTrue(commands[WadToolCommandIds.ObjectNewMoveable].CanExecute(null));
 
-            host.Tool.ToggleUnsavedChanges(true);
+            host.Wads.MarkUnsaved();
             Assert.IsTrue(commands[WadToolCommandIds.FileSaveAs].CanExecute(null));
 
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.MarkSaved();
             Assert.IsTrue(commands[WadToolCommandIds.FileSaveAs].CanExecute(null));
         });
     }
@@ -70,7 +70,7 @@ public class WadToolShellStateTests
             using var host = new WadToolTestHost();
             var commands = host.Provider.GetRequiredService<WadToolCommandBindings>();
 
-            host.Tool.DestinationWad = new Wad2();
+            host.Wads.Destination = new Wad2();
 
             Assert.IsTrue(commands[WadToolCommandIds.FileSaveAs].CanExecute(null));
             Assert.IsTrue(commands[WadToolCommandIds.FileSave].CanExecute(null));
@@ -86,14 +86,14 @@ public class WadToolShellStateTests
             var commands = host.Provider.GetRequiredService<WadToolCommandBindings>();
             int availabilityChanges = 0;
 
-            host.Tool.DestinationWad = new Wad2 { FileName = "loaded.wad2" };
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = new Wad2 { FileName = "loaded.wad2" };
+            host.Wads.MarkSaved();
             commands[WadToolCommandIds.FileSave].CanExecuteChanged += (_, _) => availabilityChanges++;
 
-            host.Tool.ToggleUnsavedChanges(true);
+            host.Wads.MarkUnsaved();
             Assert.IsTrue(commands[WadToolCommandIds.FileSave].CanExecute(null));
 
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.MarkSaved();
 
             Assert.IsFalse(commands[WadToolCommandIds.FileSave].CanExecute(null));
             Assert.AreEqual(2, availabilityChanges);
@@ -111,7 +111,7 @@ public class WadToolShellStateTests
             Assert.IsTrue(commands[WadToolCommandIds.ObjectDelete].CanExecute(null));
             Assert.IsTrue(commands[WadToolCommandIds.ObjectCopyFromSource].CanExecute(null));
 
-            host.Tool.DestinationWad = new Wad2();
+            host.Wads.Destination = new Wad2();
 
             Assert.IsTrue(commands[WadToolCommandIds.ObjectDelete].CanExecute(null));
             Assert.IsTrue(commands[WadToolCommandIds.ObjectCopyFromSource].CanExecute(null));
@@ -129,8 +129,8 @@ public class WadToolShellStateTests
             var runs = new System.Collections.Generic.List<CommandRunCompletedEventArgs>();
 
             host.Host.CommandRunCompleted += (_, e) => runs.Add(e);
-            host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
 
             Assert.IsInstanceOfType(command, typeof(SelectionActionCommand));
             Assert.IsFalse(command.CanExecute(null), "Nothing is selected.");
@@ -144,7 +144,7 @@ public class WadToolShellStateTests
 
             Assert.AreEqual(CommandRunOutcome.Completed, runs[0].Result.Outcome, runs[0].Result.Message);
             Assert.AreEqual(1, runs[0].Result.ReadValue<ConversionResult>()?.Changed, "The static 5 was converted, and it is the only object that was selected.");
-            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+            Assert.IsTrue(host.Wads.HasUnsavedChanges);
         });
     }
 
@@ -158,7 +158,7 @@ public class WadToolShellStateTests
 
             _ = host.Provider.GetRequiredService<ConversionResultReporter>();
             host.Notifications.Posted += notification => messages.Add(notification.Type + ": " + notification.Text);
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             host.SelectInTree(WadArea.Destination, [new WadStaticId(5), new WadStaticId(6)]);
 
             // A menu runs the command with the selection, through the host, and the reporter shows what it did.
@@ -190,18 +190,17 @@ public class WadToolShellStateTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
             var command = host.Provider.GetRequiredService<WadToolCommandBindings>()[WadToolCommandIds.UvToTiled];
             int notices = 0;
 
             command.CanExecuteChanged += (_, _) => notices++;
-            tool.DestinationWad = WadFixture.Create();
-            tool.SourceWad = WadFixture.CreateSource();
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.Source = WadFixture.CreateSource();
 
             Assert.IsFalse(command.CanExecute(null), "Nothing is selected.");
 
             host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(command.CanExecute(null));
             Assert.IsTrue(notices > 0, "The selection changed, so the menu reads the availability again.");
@@ -210,12 +209,12 @@ public class WadToolShellStateTests
 
             // The user clicks an object of the source tree: the destination objects stay selected, but the main selection moves over, and the old menu did nothing then.
             host.SelectInTree(WadArea.Source, [new WadMoveableId(41)]);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadMoveableId(41) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadMoveableId(41) };
 
             Assert.IsFalse(command.CanExecute(null), "A conversion of objects that are not the visible target is a surprise, even though it can be undone.");
             Assert.IsTrue(notices > before, "The menu was told that the main selection moved between the trees.");
 
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(command.CanExecute(null));
         });

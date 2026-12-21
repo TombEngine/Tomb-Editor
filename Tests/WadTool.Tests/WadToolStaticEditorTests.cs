@@ -33,7 +33,7 @@ public class WadToolStaticEditorTests
 
             Assert.AreEqual(false, editor.DialogResult);
             AssertUntouched(original);
-            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
         });
     }
 
@@ -52,7 +52,7 @@ public class WadToolStaticEditorTests
             var saved = wad.Statics[new WadStaticId(5)];
 
             Assert.AreEqual(true, editor.DialogResult);
-            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+            Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.AreEqual(2, saved.Lights.Count);
             Assert.AreEqual(0.9f, saved.Lights[0].Intensity);
             Assert.AreEqual(4.0f, saved.Lights[0].Radius);
@@ -121,8 +121,8 @@ public class WadToolStaticEditorTests
         original.Lights.Clear();
         original.Lights.Add(new WadLight(new Vector3(1.0f, 2.0f, 3.0f), 4.0f, 0.5f));
         original.Lights.Add(new WadLight(new Vector3(4.0f, 5.0f, 6.0f), 8.0f, 0.25f));
-        host.Tool.DestinationWad = wad;
-        host.Tool.ToggleUnsavedChanges(false);
+        host.Wads.Destination = wad;
+        host.Wads.MarkSaved();
 
         return (wad, original);
     }

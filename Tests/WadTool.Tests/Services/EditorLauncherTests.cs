@@ -25,7 +25,7 @@ public sealed class EditorLauncherTests
     [TestMethod]
     public void AnAcceptedEditorReportsTheChangeOfItsWadOnce_AfterItsSessionEnded()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var target = Target(scope);
         EditorSession? editor = null;
         var heard = new List<bool>();
@@ -45,15 +45,15 @@ public sealed class EditorLauncherTests
         Assert.IsTrue(accepted);
         CollectionAssert.AreEqual(new[] { true }, heard, "The change is reported once, after the session ended.");
         Assert.AreEqual(changes + 1, scope.DestinationChanges);
-        Assert.IsTrue(scope.Tool.HasUnsavedChanges);
+        Assert.IsTrue(scope.Wads.HasUnsavedChanges);
         Assert.AreEqual(0, WadEditorSessions.Of(target.Session).Sessions.Count);
     }
 
     [TestMethod]
     public void ACancelledEditorReportsNothing_AndItsSessionEnds()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
-        scope.Tool.ToggleUnsavedChanges(false);
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
+        scope.Wads.MarkSaved();
         var target = Target(scope);
         int changes = scope.DestinationChanges;
         EditorSession? editor = null;
@@ -68,14 +68,14 @@ public sealed class EditorLauncherTests
         Assert.IsFalse(accepted);
         Assert.IsTrue(editor!.IsClosed);
         Assert.AreEqual(changes, scope.DestinationChanges);
-        Assert.IsFalse(scope.Tool.HasUnsavedChanges);
+        Assert.IsFalse(scope.Wads.HasUnsavedChanges);
         Assert.AreEqual(0, WadEditorSessions.Of(target.Session).Sessions.Count);
     }
 
     [TestMethod]
     public void AnEditorThatThrowsStillEndsItsSession_AndReportsNothing()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var target = Target(scope);
         int changes = scope.DestinationChanges;
         EditorSession? editor = null;
@@ -95,7 +95,7 @@ public sealed class EditorLauncherTests
     [TestMethod]
     public void TheUndoStackOfAnEditorSpeaksOnlyOnTheMessengerOfItsSession_AndEndsWithIt()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var first = scope.EditAnimations(new WadMoveableId(35));
         var second = scope.EditAnimations(new WadMoveableId(35));
         var heardByFirst = new List<UndoStackChangedMessage>();

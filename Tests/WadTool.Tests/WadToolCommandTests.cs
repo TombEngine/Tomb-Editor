@@ -207,7 +207,6 @@ public class WadToolCommandTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave), "Nothing is open.");
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSaveAs));
@@ -217,8 +216,8 @@ public class WadToolCommandTests
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileNew));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.HelpAbout));
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ToolsMeshEditor));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSave), "A wad that has no file can be saved.");
@@ -226,13 +225,13 @@ public class WadToolCommandTests
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
 
             host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectDelete));
             Assert.IsNull(Reason(host, WadToolCommandIds.LightingToNormals), "The menu reads this availability; the run itself needs the ids, so the host does not run it without."); 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton));
 
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
 
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.ObjectEditSkeleton), "Only a moveable has a skeleton.");
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.ObjectCopyFromSource), "Copy stays available and tells what is missing.");
@@ -245,22 +244,21 @@ public class WadToolCommandTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
             var wad = WadFixture.Create();
 
             wad.FileName = @"C:\Wads\file.wad2";
-            tool.DestinationWad = wad;
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = wad;
+            host.Wads.MarkSaved();
 
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave), "A wad with a file and no changes has nothing to save.");
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSaveAs), "Save As waits for the first change.");
 
-            tool.ToggleUnsavedChanges(true);
+            host.Wads.MarkUnsaved();
 
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSave));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSaveAs));
 
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.MarkSaved();
 
             Assert.IsFalse(host.Host.CanRun(WadToolCommandIds.FileSave));
             Assert.IsTrue(host.Host.CanRun(WadToolCommandIds.FileSaveAs), "Save As stays available while a destination exists.");
@@ -287,18 +285,17 @@ public class WadToolCommandTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
             var wad = WadFixture.Create();
 
-            tool.DestinationWad = wad;
-            tool.ToggleUnsavedChanges(true);
+            host.Wads.Destination = wad;
+            host.Wads.MarkUnsaved();
             host.Dialogs.SaveAnswer = MessageBoxOutcome.Cancel;
 
             var result = Run(host, WadToolCommandIds.FileNew);
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
             CollectionAssert.AreEqual(new[] { "AskToSaveChanges" }, host.Dialogs.Requests.ToArray(), "The user was asked, and cancelled.");
-            Assert.AreSame(wad, tool.DestinationWad, "The open wad stays.");
+            Assert.AreSame(wad, host.Wads.Destination, "The open wad stays.");
         });
     }
 
@@ -308,25 +305,24 @@ public class WadToolCommandTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             host.SelectInTree(WadArea.Destination, [new WadMoveableId(37), new WadStaticId(5)]);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
 
             host.Dialogs.DeleteAnswer = false;
             Run(host, WadToolCommandIds.ObjectDelete);
 
-            Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(37)), "The user said no.");
+            Assert.IsTrue(host.Wads.Destination.Moveables.ContainsKey(new WadMoveableId(37)), "The user said no.");
 
             host.Dialogs.DeleteAnswer = true;
             Run(host, WadToolCommandIds.ObjectDelete);
 
-            Assert.IsFalse(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(37)));
-            Assert.IsFalse(tool.DestinationWad.Statics.ContainsKey(new WadStaticId(5)));
-            Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(35)), "Only the selected objects go.");
-            Assert.IsNull(tool.MainSelection, "A deleted object does not stay the selected object.");
-            Assert.IsTrue(tool.HasUnsavedChanges);
+            Assert.IsFalse(host.Wads.Destination.Moveables.ContainsKey(new WadMoveableId(37)));
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
+            Assert.IsTrue(host.Wads.Destination.Moveables.ContainsKey(new WadMoveableId(35)), "Only the selected objects go.");
+            Assert.IsNull(host.Workspace.MainSelection, "A deleted object does not stay the selected object.");
+            Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.AreEqual(2, host.Dialogs.Requests.Count(request => request == "ConfirmDeleteObjects"));
         });
     }
@@ -352,7 +348,7 @@ public class WadToolCommandTests
 
                 Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
                 Assert.IsTrue(summary?.Loaded);
-                Assert.AreEqual(file, host.Tool.DestinationWad.FileName);
+                Assert.AreEqual(file, host.Wads.Destination.FileName);
                 CollectionAssert.AreEqual(new[] { file }, host.Session.RecentFiles.ToArray());
                 Assert.AreEqual(0, host.Dialogs.Calls, "No unsaved changes and a path: the user was not asked.");
 
@@ -390,26 +386,26 @@ public class WadToolCommandTests
                 // Open without a path asks the dialogs for one: a cancel opens nothing, an answer opens the wad.
                 Run(host, WadToolCommandIds.FileOpenSource);
 
-                Assert.IsNull(host.Tool.SourceWad);
+                Assert.IsNull(host.Workspace.Source);
 
                 host.Dialogs.OpenPath = source;
                 Run(host, WadToolCommandIds.FileOpenSource);
 
-                Assert.AreEqual(source, host.Tool.SourceWad?.FileName);
+                Assert.AreEqual(source, host.Wads.Source?.FileName);
 
                 // Save as asks for the file: a cancel writes nothing, an answer writes the wad.
-                host.Tool.DestinationWad = WadFixture.Create();
-                host.Tool.ToggleUnsavedChanges(true);
+                host.Wads.Destination = WadFixture.Create();
+                host.Wads.MarkUnsaved();
                 Run(host, WadToolCommandIds.FileSaveAs);
 
                 Assert.IsFalse(File.Exists(saved));
-                Assert.IsTrue(host.Tool.HasUnsavedChanges);
+                Assert.IsTrue(host.Wads.HasUnsavedChanges);
 
                 host.Dialogs.SavePath = saved;
                 Run(host, WadToolCommandIds.FileSaveAs);
 
                 Assert.IsTrue(File.Exists(saved));
-                Assert.IsFalse(host.Tool.HasUnsavedChanges);
+                Assert.IsFalse(host.Wads.HasUnsavedChanges);
                 CollectionAssert.AreEqual(new[] { "PickWadToOpen", "PickWadToOpen", "PickWadToSave", "PickWadToSave" }, host.Dialogs.Requests.ToArray());
             }
             finally

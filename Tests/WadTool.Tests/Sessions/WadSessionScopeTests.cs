@@ -24,7 +24,7 @@ public sealed class WadSessionScopeTests
     [TestMethod]
     public void EveryScopedServiceResolvesInExactlyOneKindOfSession_AndThrowsInAPlainScopeAndInTheRoot()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         WadSession destination = scope.Services.GetRequiredService<IWadWorkspace>().Destination!;
         using EditorSession editor = scope.OpenEditor();
         List<ServiceDescriptor> scoped = [.. scope.Registrations.Where(static registration => registration.Lifetime == ServiceLifetime.Scoped && !IsSlot(registration.ServiceType))];
@@ -52,7 +52,7 @@ public sealed class WadSessionScopeTests
     [TestMethod]
     public void AnEditorSessionTakesItsUndoStackAndItsMessengerFromItsOwnScope()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         using EditorSession first = scope.OpenEditor();
         using EditorSession second = scope.OpenEditor();
 
@@ -65,12 +65,12 @@ public sealed class WadSessionScopeTests
     [TestMethod]
     public void TheSessionOfTheSourceHasNoHistory()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var workspace = scope.Services.GetRequiredService<IWadWorkspace>();
         var tracker = scope.Services.GetRequiredService<UndoTracker>();
         UndoHistory history = WadHistory.Of(workspace.Destination!).History;
 
-        scope.Source = WadFixture.CreateSource();
+        scope.Wads.Source = WadFixture.CreateSource();
 
         Assert.ThrowsException<InvalidOperationException>(() => WadHistory.Of(workspace.Source!));
         Assert.AreSame(history, tracker.ActiveHistory, "The history of the destination stays the active one.");

@@ -24,6 +24,7 @@ using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
 
@@ -61,7 +62,7 @@ internal sealed class WadToolTestHost : IDisposable
             _ = seed.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
         }
 
-        // The tool object raises its events on the synchronization context of the thread, as the program sets one before it builds the tool object.
+        // The program sets the synchronization context of the UI thread before it builds the container, and the services that post to it find it there.
         SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
 
         Session = session ?? WadToolSettingsSession.CreateDetached(new Configuration());
@@ -100,6 +101,7 @@ internal sealed class WadToolTestHost : IDisposable
         services.GuardFactoryCycles();
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        Wads = new TestWads(Provider);
     }
 
     /// <summary>The lines that the bridge and the library logged, as "Level: message". Read it through <see cref="LogSnapshot"/>: the bridge logs from its own threads.</summary>
@@ -163,7 +165,8 @@ internal sealed class WadToolTestHost : IDisposable
 
     public ServiceProvider Provider { get; }
 
-    public WadToolClass Tool => Provider.GetRequiredService<WadToolClass>();
+    /// <summary>Gets the open wads of the host by role, with the unsaved mark of the destination.</summary>
+    public TestWads Wads { get; }
 
     /// <summary>Gets the notifications of the main window, whose messages the window shows.</summary>
     public NotificationService Notifications => Provider.GetRequiredService<NotificationService>();

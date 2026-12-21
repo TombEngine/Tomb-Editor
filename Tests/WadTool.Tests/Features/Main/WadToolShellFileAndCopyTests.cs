@@ -43,7 +43,7 @@ public sealed class WadToolShellFileAndCopyTests
             scope.Shell.Load(WadArea.Destination, path);
 
             CollectionAssert.AreEqual(new[] { true, false }, marks, "The replace marks the destination unsaved and the load then marks it saved.");
-            Assert.AreEqual(path, scope.Destination.FileName);
+            Assert.AreEqual(path, scope.Wads.Destination.FileName);
             Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
             CollectionAssert.AreEqual(new[] { path }, scope.Settings.RecentFiles.ToArray());
             Assert.AreEqual(0, scope.Messages.Count, string.Join("|", scope.Messages));
@@ -62,12 +62,12 @@ public sealed class WadToolShellFileAndCopyTests
 
         files.CreateUntitled(TRVersion.Game.TR4);
 
-        Assert.AreEqual(TRVersion.Game.TR4, scope.Destination.GameVersion);
+        Assert.AreEqual(TRVersion.Game.TR4, scope.Wads.Destination.GameVersion);
         Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges, "The title shows the wad as unsaved, and closing asks about it.");
 
         files.CreateNew(TRVersion.Game.TR2, discardUnsavedChanges: true);
 
-        Assert.AreEqual(TRVersion.Game.TR2, scope.Destination.GameVersion);
+        Assert.AreEqual(TRVersion.Game.TR2, scope.Wads.Destination.GameVersion);
         Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
     }
 
@@ -88,22 +88,22 @@ public sealed class WadToolShellFileAndCopyTests
 
             scope.Services.GetRequiredService<WadFileService>().CreateUntitled(TRVersion.Game.TR4);
 
-            var untitled = scope.Destination;
+            var untitled = scope.Wads.Destination;
 
             scope.Shell.Save(saveAs: false);
 
-            Assert.AreNotSame(untitled, scope.Destination, "A wad without a file is read back from the file it was saved to.");
-            Assert.AreEqual(first, scope.Destination.FileName);
+            Assert.AreNotSame(untitled, scope.Wads.Destination, "A wad without a file is read back from the file it was saved to.");
+            Assert.AreEqual(first, scope.Wads.Destination.FileName);
             Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
             CollectionAssert.AreEqual(new[] { first }, scope.Settings.RecentFiles.ToArray());
 
-            var saved = scope.Destination;
+            var saved = scope.Wads.Destination;
 
             dialogs.SavePath = second;
             scope.Shell.Save(saveAs: true);
 
-            Assert.AreSame(saved, scope.Destination, "A wad with a file is not read back.");
-            Assert.AreEqual(second, scope.Destination.FileName);
+            Assert.AreSame(saved, scope.Wads.Destination, "A wad with a file is not read back.");
+            Assert.AreEqual(second, scope.Wads.Destination.FileName);
             Assert.IsTrue(File.Exists(second));
             CollectionAssert.AreEquivalent(new[] { first, second }, scope.Settings.RecentFiles.ToArray());
             Assert.AreEqual(0, scope.Messages.Count, string.Join("|", scope.Messages));
@@ -121,8 +121,8 @@ public sealed class WadToolShellFileAndCopyTests
 
         using var scope = new ToolScope(dialogs: dialogs);
 
-        scope.Destination = WadFixture.Create();
-        scope.Source = WadFixture.CreateSource();
+        scope.Wads.Destination = WadFixture.Create();
+        scope.Wads.Source = WadFixture.CreateSource();
 
         var moveable = new WadMoveableId(WadFixture.SourceMoveableId);
         IWadObjectId[] ids = [moveable];
@@ -132,7 +132,7 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(0, dialogs.Calls);
 
         var history = WadHistory.Of(scope.Workspace.Destination!).History;
-        string afterFirstCopy = WadTextDump.Dump(scope.Destination);
+        string afterFirstCopy = WadTextDump.Dump(scope.Wads.Destination);
         int changes = scope.DestinationChanges;
         int steps = history.UndoDescriptions.Count;
 
@@ -140,20 +140,20 @@ public sealed class WadToolShellFileAndCopyTests
 
         Assert.IsNull(scope.Shell.CopyObjects(ids, otherSlot: false));
         CollectionAssert.AreEqual(new[] { nameof(IWadObjectPrompts.AskReplaceOccupiedSlot) }, dialogs.Requests);
-        Assert.AreEqual(afterFirstCopy, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(afterFirstCopy, WadTextDump.Dump(scope.Wads.Destination));
         Assert.AreEqual(changes, scope.DestinationChanges, "A canceled copy announces no change.");
         Assert.AreEqual(steps, history.UndoDescriptions.Count, "A canceled copy records no step.");
 
-        scope.Source.Moveables[moveable].Bones[0].Name = "ChangedInTheSource";
+        scope.Wads.Source.Moveables[moveable].Bones[0].Name = "ChangedInTheSource";
         dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
 
         CollectionAssert.AreEqual(ids, scope.Shell.CopyObjects(ids, otherSlot: false)!.ToArray());
-        Assert.AreEqual("ChangedInTheSource", scope.Destination.Moveables[moveable].Bones[0].Name);
+        Assert.AreEqual("ChangedInTheSource", scope.Wads.Destination.Moveables[moveable].Bones[0].Name);
         Assert.AreEqual(steps + 1, history.UndoDescriptions.Count, "The replace is one step.");
         Assert.AreEqual("Info: Object successfully copied.", scope.Messages[^1]);
 
         Assert.AreEqual(UndoOutcome.Applied, WadHistory.UndoAsync(history, default).AsTask().GetAwaiter().GetResult().Outcome);
-        Assert.AreEqual(afterFirstCopy, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(afterFirstCopy, WadTextDump.Dump(scope.Wads.Destination));
     }
 
     [TestMethod]
@@ -163,14 +163,14 @@ public sealed class WadToolShellFileAndCopyTests
 
         using var scope = new ToolScope(dialogs: dialogs);
 
-        scope.Destination = WadFixture.Create();
-        scope.Source = WadFixture.CreateSource();
+        scope.Wads.Destination = WadFixture.Create();
+        scope.Wads.Source = WadFixture.CreateSource();
 
         var occupied = new WadMoveableId(WadFixture.MoveableIds[1]);
         var free = new WadMoveableId(WadFixture.SourceMoveableId);
         var other = new WadMoveableId(WadFixture.SourceMoveableId + 2);
 
-        scope.Source.Moveables.Add(occupied, WadFixture.BareMoveable(occupied.TypeId, WadFixture.GradientTexture(16, 16)));
+        scope.Wads.Source.Moveables.Add(occupied, WadFixture.BareMoveable(occupied.TypeId, WadFixture.GradientTexture(16, 16)));
 
         // The first object goes to the free slot of the second; the slot window of the second hides that slot, and gives it once more, as it does when it offers nothing.
         dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.No);
@@ -195,9 +195,9 @@ public sealed class WadToolShellFileAndCopyTests
             "A slot that the copy took already cannot be replaced, so the second object goes to the slot window without the question, and is told why the window opens again.");
         CollectionAssert.AreEqual(new[] { free.TypeId }, dialogs.HiddenSlots[1].ToArray());
         StringAssert.Contains(dialogs.Told[0], "is taken by another object of this copy");
-        Assert.AreEqual("Body", scope.Destination.Moveables[occupied].Bones[0].Name, "The occupied slot keeps its object.");
-        Assert.AreEqual("Only", scope.Destination.Moveables[free].Bones[0].Name);
-        Assert.AreEqual("Body", scope.Destination.Moveables[other].Bones[0].Name);
+        Assert.AreEqual("Body", scope.Wads.Destination.Moveables[occupied].Bones[0].Name, "The occupied slot keeps its object.");
+        Assert.AreEqual("Only", scope.Wads.Destination.Moveables[free].Bones[0].Name);
+        Assert.AreEqual("Body", scope.Wads.Destination.Moveables[other].Bones[0].Name);
         Assert.AreEqual(steps + 1, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count, "The copy is one step.");
         Assert.AreEqual("Info: Objects successfully copied.", scope.Messages[^1]);
     }
@@ -209,11 +209,11 @@ public sealed class WadToolShellFileAndCopyTests
 
         using var scope = new ToolScope(dialogs: dialogs);
 
-        scope.Destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
-        scope.Source = WadFixture.CreateSource();
+        scope.Wads.Destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        scope.Wads.Source = WadFixture.CreateSource();
 
         var moveable = new WadMoveableId(WadFixture.SourceMoveableId);
-        var compatible = TrCatalog.GetMoveableTombEngineSlots(scope.Source.GameVersion, moveable.TypeId);
+        var compatible = TrCatalog.GetMoveableTombEngineSlots(scope.Wads.Source.GameVersion, moveable.TypeId);
 
         Assert.AreNotEqual(0, compatible.Count, "The moveable of the source has a slot in the newer engine.");
 
@@ -222,14 +222,14 @@ public sealed class WadToolShellFileAndCopyTests
 
         dialogs.SlotAnswers.Enqueue(incompatible);
 
-        string before = WadTextDump.Dump(scope.Destination);
+        string before = WadTextDump.Dump(scope.Wads.Destination);
         int steps = WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count;
         int changes = scope.DestinationChanges;
 
         Assert.IsNull(scope.Shell.CopyObjects([moveable], otherSlot: true));
         Assert.AreEqual(1, scope.Messages.Count, string.Join("|", scope.Messages));
         StringAssert.StartsWith(scope.Messages[0], "Error: Nothing was copied. The slot " + incompatible.ToString(TRVersion.Game.TombEngine) + " is not compatible");
-        Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(before, WadTextDump.Dump(scope.Wads.Destination));
         Assert.AreEqual(steps, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count, "A copy that was not possible records no step.");
         Assert.AreEqual(changes, scope.DestinationChanges, "A copy that was not possible announces no change.");
     }

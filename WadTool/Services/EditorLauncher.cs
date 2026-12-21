@@ -25,7 +25,6 @@ namespace WadTool.Services;
 public sealed class EditorLauncher : IEditorLauncher
 {
     private readonly IWadWorkspace _workspace;
-    private readonly WadToolClass _tool;
     private readonly Configuration _configuration;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
@@ -34,15 +33,15 @@ public sealed class EditorLauncher : IEditorLauncher
 
     /// <summary>Initializes a new instance of the <see cref="EditorLauncher"/> class.</summary>
     /// <param name="workspace">The open wads and the main selection, which name the target of an editor.</param>
-    /// <param name="tool">The tool object, which the mesh editor takes for the animated textures.</param>
     /// <param name="configuration">The configuration, which the editors read and write.</param>
     /// <param name="referenceLevel">The reference level, whose sounds the editors play.</param>
-    /// <param name="messenger">The messenger of the program, on which the animation editor follows the reference level.</param>
+    /// <param name="messenger">
+    /// The messenger of the program, on which the animation editor follows the reference level and the animated texture editor of the mesh editor follows its wad.
+    /// </param>
     /// <param name="dialogs">The dialogs of the main window, whose owner owns the editors that the main window opens.</param>
     /// <param name="host">The dialog host, which shows the windows of the editors.</param>
     public EditorLauncher(
         IWadWorkspace workspace,
-        WadToolClass tool,
         Configuration configuration,
         IReferenceLevelService referenceLevel,
         IMessenger messenger,
@@ -50,7 +49,6 @@ public sealed class EditorLauncher : IEditorLauncher
         DialogHost host)
     {
         _workspace = workspace;
-        _tool = tool;
         _configuration = configuration;
         _referenceLevel = referenceLevel;
         _messenger = messenger;
@@ -97,16 +95,16 @@ public sealed class EditorLauncher : IEditorLauncher
         if (_workspace.Destination is not { } session)
             return;
 
-        Run(new WadTarget(session), editor => Show(new MeshEditorWindowViewModel(editor, _tool, _configuration, focusObjectId: focusObjectId), _dialogs.Owner));
+        Run(new WadTarget(session), editor => Show(new MeshEditorWindowViewModel(editor, _messenger, _configuration, focusObjectId: focusObjectId), _dialogs.Owner));
     }
 
     /// <inheritdoc/>
     public WadMesh? EditMesh(EditorSession parent, WadMesh mesh, IWindowOwner owner)
-        => ShowNestedMeshEditor(parent, owner, editor => new MeshEditorWindowViewModel(editor, _tool, _configuration, mesh));
+        => ShowNestedMeshEditor(parent, owner, editor => new MeshEditorWindowViewModel(editor, _messenger, _configuration, mesh));
 
     /// <inheritdoc/>
     public WadMesh? ChooseMesh(EditorSession parent, IWindowOwner owner)
-        => ShowNestedMeshEditor(parent, owner, editor => new MeshEditorWindowViewModel(editor, _tool, _configuration) { ShowEditingTools = false });
+        => ShowNestedMeshEditor(parent, owner, editor => new MeshEditorWindowViewModel(editor, _messenger, _configuration) { ShowEditingTools = false });
 
     /// <summary>Runs an editor that commits into its wad: an accepted editor reports the change of the wad once its session ended.</summary>
     /// <param name="target">What the editor works on.</param>

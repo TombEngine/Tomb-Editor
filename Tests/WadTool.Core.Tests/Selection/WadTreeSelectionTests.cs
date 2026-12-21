@@ -52,4 +52,26 @@ public sealed class WadTreeSelectionTests
         Assert.AreEqual(0, WadTreeSelection.Of(replacement).Objects.Count);
         CollectionAssert.AreEqual(new[] { s_moveable }, WadTreeSelection.Of(source).Objects.ToList());
     }
+
+    [TestMethod]
+    public void TheSelectionOfARoleIsTheSelectionOfTheWadOpenInIt_AndNoneWhenTheRoleIsEmpty()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+
+        Assert.AreEqual(0, WadTreeSelection.ObjectsOf(workspace, WadArea.Destination).Count);
+
+        WadSession destination = workspace.Open(WadArea.Destination, new Wad2());
+        WadSession source = workspace.Open(WadArea.Source, new Wad2());
+
+        WadTreeSelection.Of(destination).Set([s_moveable]);
+        WadTreeSelection.Of(source).Set([s_static, s_moveable]);
+
+        CollectionAssert.AreEqual(new[] { s_moveable }, WadTreeSelection.ObjectsOf(workspace, WadArea.Destination).ToList());
+        CollectionAssert.AreEqual(new[] { s_static, s_moveable }, WadTreeSelection.ObjectsOf(workspace, WadArea.Source).ToList());
+
+        workspace.Close(WadArea.Source);
+
+        Assert.AreEqual(0, WadTreeSelection.ObjectsOf(workspace, WadArea.Source).Count, "The selection of a closed wad ended with its session.");
+    }
 }

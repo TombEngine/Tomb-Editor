@@ -19,9 +19,9 @@ public sealed class WadToolShellSaveAsTests
     {
         using var scope = new ToolScope();
 
-        scope.Destination = WadFixture.Create();
-        scope.Destination.FileName = "loaded.wad2";
-        scope.Tool.ToggleUnsavedChanges(false);
+        scope.Wads.Destination = WadFixture.Create();
+        scope.Wads.Destination.FileName = "loaded.wad2";
+        scope.Wads.MarkSaved();
 
         // The shell starts following now, so the clean wad with a file has not been changed yet.
         var shell = scope.Shell;
@@ -31,8 +31,8 @@ public sealed class WadToolShellSaveAsTests
 
         scope.Messenger.Register<List<bool>, UnsavedChangesMarkedMessage>(answers, (log, _) => log.Add(shell.CanSaveAs));
 
-        scope.Tool.ToggleUnsavedChanges(true);
-        scope.Tool.ToggleUnsavedChanges(false);
+        scope.Wads.MarkUnsaved();
+        scope.Wads.MarkSaved();
 
         CollectionAssert.AreEqual(new[] { true, true }, answers);
         Assert.IsTrue(shell.CanSaveAs);

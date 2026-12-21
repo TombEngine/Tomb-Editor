@@ -1075,3 +1075,28 @@ do not regenerate any.
   textures), import, export and rename, undo and redo, OK (the unsaved mark only after an edit); the mesh editor of an
   object and of the static and skeleton editors (Cancel, accept). In the animation editor: Interpolate, Reverse,
   Mirror, Delete every nth frame, both Resample commands, and the sound preview under each condition.
+
+## WadTool without the tool object (WT-GOD-7)
+- NOTES-WT-GOD-7.md, "Check on Windows". `WadToolClass`, its hub, `IWadDocument` and `IWadSelection` are deleted: the
+  commands, the shell and the dialogs read the workspace (`IWadWorkspace`), the document state and tree selection of
+  each wad session and the reference level service. The animated texture editor works on a wad session and follows
+  its messages; the mesh editor's Animated textures button binds to `TextureList.AnimationRangesCommand`.
+- Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (one test renamed), `WadToolShellStateTests`,
+  `WadToolCommandTests`, `WadToolActionTests`, `WadToolUndoTests`, `WadToolUndoSafetyTests` (the animated texture, mesh
+  editor and Lua properties tests), `WadToolKeyBindingTests`, `WadToolAgentBridgeTests`, `WadToolAgentSwitchTests`,
+  `WadToolAgentEndToEndTests`, `WadToolStartupGraphTests`, `WadToolWindowBindingTests`, `AnimationEditorPanelTests`
+  and `MeshEditorWindowViewModelTests`; watch the debug output of the mesh editor for binding errors.
+- By hand in WadTool (Debug): New, Open (destination and source), Save, Save As, close of the program with unsaved
+  changes; the title, the trees, the statistics and the Save and Save As items follow each step. The recent list: open
+  a wad from it, clear it.
+- Drag and drop: the WPF main window has no drop handler for wad files (no `Drop` or `AllowDrop` in `WadTool`); a wad
+  dropped onto a tree or the window does nothing, as before this change.
+- The reference level: load from the menu and from the label, unload, restart (it loads again); the animation editor's
+  sound preview with it.
+- Every editor window: open and accept, then open and cancel, each of the animation, skeleton, static, sprite sequence
+  editors, the mesh editor of the Tools menu and of an object, the mesh editor and chooser of the static and skeleton
+  editors, the Lua properties (accept after an edit marks the wad unsaved; the close box restores the values).
+- Tools > Animated textures and the Animated textures button of the mesh editor (TombEngine wad): change a set and
+  close; the wad is marked unsaved. Close without a change; it is not.
+- Selection menu: the conversions run on the objects selected in the destination tree and are unavailable while the
+  main selection is in the source tree; Delete and copy from the source take the selected objects.

@@ -7,6 +7,11 @@ shape of the editor view models (`MeshEditorWindowViewModel`, 1,552 lines; the e
 from when this was written. A use of the tool object is an occurrence of `tool.`, `_tool.` or `Tool.` followed by one
 of its members in the sources of `WadTool/` (not `Tests/`), so counts are rough.
 
+Status: built. The slices WT-GOD-0 to WT-GOD-7 of section 4.5 are done: `WadToolClass`, its hub, `WadActions`,
+`IWadDocument` and `IWadSelection` are deleted, the open wads live in `IWadWorkspace` and the services of each wad
+session (`WadTool.Core`), and the editors run in editor sessions. Sections 1 and 2 describe WadTool as it was when this
+was written; what is left is the "later" row of section 4.5.
+
 Related: [editor-state.md](editor-state.md) (Tomb Editor's level session, services and messenger rules),
 [god-files.md](god-files.md) (the three layers that replace `EditorActions.cs`; its section 9 points here),
 [tombide.md](tombide.md) (project sessions), [agents.md](agents.md) (the rules of agent commands),
@@ -394,7 +399,7 @@ unchanged, and leaves the tool object forwarding to what moved; a forwarder goes
 | WT-GOD-4 (done) | `WadActions` into cores and prompts: files onto `WadFileService`, slots and copies onto `WadContentService` and `WadObjectCopy` (the interactive copy asks, then runs the plan), reference level onto its service, mesh and animation files onto `WadMeshFiles` and `WadAnimationFiles`; delete `WadActions.cs` | 3 |
 | WT-GOD-5 (done) | Editor sessions, editors still modal: the launcher (replaces `EditObject`, `EditSkeleton`, `ShowMeshEditor`), targets, the editor messenger, the editor signals off the hub, one undo stack per editor (no more `ClearAll` on a shared stack), tool windows owned by the scope, editors read their target's wad; the Linux tests of 4.4 for editor sessions | 3 (4 for the file prompts the editors call) |
 | WT-GOD-6 (done) | Split `MeshEditorWindowViewModel` along its modes and areas (tree, texture list, vertex tools, face attributes, close), and the animation editor's partials where a partial is a separate responsibility | 5 |
-| WT-GOD-7 | Delete the tool object: the last forwarders, the hub, `IWadDocument`, `IWadSelection`, their ratchet measures | 3 to 6 |
+| WT-GOD-7 (done) | Delete the tool object: the last forwarders, the hub, `IWadDocument`, `IWadSelection`, their ratchet measures | 3 to 6 |
 | later | Editor commits as wad steps (question 2); editor undo on Toolkit histories; pure wad logic into `TombLib.Data`; modeless or several editors; more than two wads | owner |
 
 This replaces the earlier sketch for WT-GOD-1 (an app scope, a "wad pair" service, a scope per editor window): the
@@ -419,6 +424,10 @@ project. The counts below are those of the design, before the dead members were 
 - An architecture test of `WadTool.Core` (`Tests/WadTool.Core.Tests/Architecture`): plain .NET target, no UI
   framework in the project file, references to `TombLib.Data` and `TombLib.Workbench` only, no UI assembly in the
   compiled assembly.
+
+The measures of the tool object (its lines and event types, the mentions of `WadToolClass` and the subscriptions to
+`EditorEventRaised`) and of `WadActions.cs` were removed with the files; the ratchets keep the two editor view models,
+the service locator, `DialogHost.Current` and the mutable static state.
 
 ### 4.7 Open questions
 

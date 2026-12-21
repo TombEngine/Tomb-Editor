@@ -47,7 +47,7 @@ public class WadToolActionTests
 
                     if (withWad)
                     {
-                        host.Tool.DestinationWad = WadFixture.Create();
+                        host.Wads.Destination = WadFixture.Create();
                         host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
                     }
 
@@ -79,10 +79,9 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
             host.Dialogs.Strict = true;
             host.Messages.Strict = true;
 
@@ -91,7 +90,7 @@ public class WadToolActionTests
 
             Assert.AreEqual(CommandRunOutcome.Completed, lighting.Outcome, lighting.Message);
             Assert.IsTrue(lighting.ReadValue<ConversionResult>()?.Changed > 0, "The meshes had another lighting type.");
-            Assert.IsTrue(tool.HasUnsavedChanges, "The wad is reported as changed.");
+            Assert.IsTrue(host.Wads.HasUnsavedChanges, "The wad is reported as changed.");
             Assert.AreEqual(0, Run(host, WadToolCommandIds.LightingToNormals, arguments).ReadValue<ConversionResult>()?.Changed, "Nothing is left to change.");
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.UvToUvMapped, arguments).Outcome);
@@ -101,17 +100,17 @@ public class WadToolActionTests
             var assigned = Run(host, WadToolCommandIds.ObjectAssignId, new AssignIdArguments(new(WadObjectIdArgument.Static, 6), new(WadObjectIdArgument.Static, 60)));
 
             Assert.AreEqual(CommandRunOutcome.Completed, assigned.Outcome, assigned.Message);
-            Assert.IsTrue(tool.DestinationWad.Statics.ContainsKey(new WadStaticId(60)));
-            Assert.IsFalse(tool.DestinationWad.Statics.ContainsKey(new WadStaticId(6)));
+            Assert.IsTrue(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(60)));
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(6)));
 
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(37) };
 
             var removed = Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 37)]));
 
             Assert.AreEqual(CommandRunOutcome.Completed, removed.Outcome, removed.Message);
             Assert.AreEqual(1, removed.ReadValue<ConversionResult>()?.Changed);
-            Assert.IsFalse(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(37)));
-            Assert.IsNull(tool.MainSelection);
+            Assert.IsFalse(host.Wads.Destination.Moveables.ContainsKey(new WadMoveableId(37)));
+            Assert.IsNull(host.Workspace.MainSelection);
 
             Assert.AreEqual(0, host.Dialogs.Calls);
             Assert.AreEqual(0, host.Messages.Calls);
@@ -124,10 +123,9 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
             host.SelectInTree(WadArea.Destination, [new WadStaticId(5)]);
 
             foreach (string id in new[] { WadToolCommandIds.LightingToVertexColors, WadToolCommandIds.LightingToNormals, WadToolCommandIds.UvToTiled, WadToolCommandIds.UvToUvMapped, WadToolCommandIds.TexturesConsolidate })
@@ -137,7 +135,7 @@ public class WadToolActionTests
             }
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, WadToolCommandTests.RunJson(host, WadToolCommandIds.ObjectRemove, "{\"ids\":null}").Outcome);
-            Assert.IsFalse(tool.HasUnsavedChanges, "Nothing was changed.");
+            Assert.IsFalse(host.Wads.HasUnsavedChanges, "Nothing was changed.");
         });
     }
 
@@ -147,11 +145,10 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             WadObjectIdArgument[] ids = [new(WadObjectIdArgument.Moveable, 35), new(WadObjectIdArgument.Moveable, 999)];
 
@@ -160,9 +157,9 @@ public class WadToolActionTests
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.UvToTiled, new ObjectIdsArguments(ids)).Outcome);
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.TexturesConsolidate, new ObjectIdsArguments(ids)).Outcome);
 
-            Assert.AreEqual(3, tool.DestinationWad.Moveables.Count, "The object that does exist was not removed either.");
-            Assert.IsNotNull(tool.MainSelection, "The selected object stays.");
-            Assert.IsFalse(tool.HasUnsavedChanges, "No change was reported.");
+            Assert.AreEqual(3, host.Wads.Destination.Moveables.Count, "The object that does exist was not removed either.");
+            Assert.IsNotNull(host.Workspace.MainSelection, "The selected object stays.");
+            Assert.IsFalse(host.Wads.HasUnsavedChanges, "No change was reported.");
         });
     }
 
@@ -172,18 +169,17 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
-            tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(35) };
 
             var removed = Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([]));
 
             Assert.AreEqual(CommandRunOutcome.Completed, removed.Outcome, removed.Message);
             Assert.AreEqual(0, removed.ReadValue<ConversionResult>()?.Changed);
-            Assert.IsNotNull(tool.MainSelection, "Nothing was removed, so the selected object stays.");
-            Assert.IsFalse(tool.HasUnsavedChanges);
+            Assert.IsNotNull(host.Workspace.MainSelection, "Nothing was removed, so the selected object stays.");
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
 
             var sameTwice = Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5), new(WadObjectIdArgument.Static, 5)]));
 
@@ -197,17 +193,16 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
-            tool.DestinationWad = WadFixture.Create();
-            tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.MarkSaved();
 
             var result = Run(host, WadToolCommandIds.ObjectAssignId, new AssignIdArguments(new(WadObjectIdArgument.Moveable, 35), new(WadObjectIdArgument.Static, 77)));
 
             Assert.AreEqual(CommandRunOutcome.InvalidArguments, result.Outcome, result.Message);
-            Assert.IsTrue(tool.DestinationWad.Moveables.ContainsKey(new WadMoveableId(35)), "The object was not removed.");
-            Assert.IsFalse(tool.DestinationWad.Statics.ContainsKey(new WadStaticId(77)));
-            Assert.IsFalse(tool.HasUnsavedChanges);
+            Assert.IsTrue(host.Wads.Destination.Moveables.ContainsKey(new WadMoveableId(35)), "The object was not removed.");
+            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(77)));
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
         });
     }
 
@@ -222,9 +217,9 @@ public class WadToolActionTests
             Assert.AreEqual(false, none?.Loaded);
             Assert.AreEqual(0, Run(host, WadToolCommandIds.ObjectsList).ReadValue<WadObjectList>()?.Objects.Count);
 
-            host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.SourceWad = WadFixture.CreateSource();
-            host.Tool.ToggleUnsavedChanges(true);
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.Source = WadFixture.CreateSource();
+            host.Wads.MarkUnsaved();
 
             var info = Run(host, WadToolCommandIds.WadInfo).ReadValue<WadSummary>();
 
@@ -250,7 +245,6 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
             host.Dialogs.Strict = true;
             host.Messages.Strict = true;
@@ -267,7 +261,7 @@ public class WadToolActionTests
                 Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 35)])).Outcome,
                 "No destination wad is open.");
 
-            tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
 
             Assert.AreEqual(
                 CommandRunOutcome.InvalidArguments,
@@ -277,7 +271,7 @@ public class WadToolActionTests
                 CommandRunOutcome.InvalidArguments,
                 Run(host, WadToolCommandIds.ObjectAssignId, new AssignIdArguments(new(WadObjectIdArgument.Moveable, 999), new(WadObjectIdArgument.Moveable, 1000))).Outcome,
                 "The object is not there.");
-            Assert.AreEqual(3, tool.DestinationWad.Moveables.Count, "Nothing changed.");
+            Assert.AreEqual(3, host.Wads.Destination.Moveables.Count, "Nothing changed.");
 
             Assert.AreEqual(0, host.Dialogs.Calls);
             Assert.AreEqual(0, host.Messages.Calls);
@@ -290,7 +284,6 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
 
             host.Provider.GetRequiredService<ReferenceLevelService>().Replace(Level.CreateSimpleLevel());
             host.Session.Configuration.Tool_ReferenceProject = @"C:\Levels\reference.prj2";
@@ -299,7 +292,7 @@ public class WadToolActionTests
             host.Messages.Strict = true;
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ReferenceUnload).Outcome);
-            Assert.IsNull(tool.ReferenceLevel);
+            Assert.IsNull(host.Provider.GetRequiredService<IReferenceLevelService>().Level);
             Assert.AreEqual(string.Empty, host.Session.Configuration.Tool_ReferenceProject);
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileClearRecent).Outcome);
@@ -324,13 +317,12 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
             var folder = Directory.CreateTempSubdirectory("WadToolActionTests");
 
             try
             {
-                tool.DestinationWad = WadFixture.Create();
-                tool.SourceWad = WadFixture.CreateSource();
+                host.Wads.Destination = WadFixture.Create();
+                host.Wads.Source = WadFixture.CreateSource();
                 host.Dialogs.Strict = true;
                 host.Messages.Strict = true;
 
@@ -345,7 +337,7 @@ public class WadToolActionTests
 
                 Assert.AreEqual(3, list.Animations.Count);
                 Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.AnimationDelete, new DeleteAnimationArguments(lara, 1, "0000000000000000")).Outcome, "A stale list is refused.");
-                Assert.AreEqual(3, tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations.Count);
+                Assert.AreEqual(3, host.Wads.Destination.Moveables[new WadMoveableId(35)].Animations.Count);
 
                 var deleted = Run(host, WadToolCommandIds.AnimationDelete, new DeleteAnimationArguments(lara, 1, list.Fingerprint));
                 var deletion = deleted.ReadValue<DeleteAnimationResult>() ?? throw new AssertFailedException(deleted.Message);
@@ -376,26 +368,26 @@ public class WadToolActionTests
 
                 Assert.AreEqual(file, saved.Wad.File);
                 Assert.IsFalse(saved.Wad.HasUnsavedChanges);
-                Assert.IsFalse(tool.HasUnsavedChanges);
+                Assert.IsFalse(host.Wads.HasUnsavedChanges);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.WadSave, new SaveWadArguments(Path.Combine(folder.FullName, "other.wad"))).Outcome, "WadTool saves .wad2 files.");
 
                 // A wad with changes is not replaced by an open unless the changes may be dropped.
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.AnimationSetProperties, new SetAnimationPropertiesArguments(lara, 1, Name: "Jump")).Outcome);
-                Assert.IsTrue(tool.HasUnsavedChanges);
+                Assert.IsTrue(host.Wads.HasUnsavedChanges);
                 Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.WadOpen, new OpenWadFileArguments(file)).Outcome);
 
                 var opened = Run(host, WadToolCommandIds.WadOpen, new OpenWadFileArguments(file, DiscardUnsavedChanges: true)).ReadValue<WadFileResult>() ?? throw new AssertFailedException("wad.open answered nothing.");
 
                 Assert.AreEqual(3, opened.Wad.Moveables);
-                Assert.AreEqual(2, tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations.Count, "The open read the saved wad.");
-                Assert.AreEqual("Leap", tool.DestinationWad.Moveables[new WadMoveableId(35)].Animations[1].Name, "The open dropped the edit after the save.");
+                Assert.AreEqual(2, host.Wads.Destination.Moveables[new WadMoveableId(35)].Animations.Count, "The open read the saved wad.");
+                Assert.AreEqual("Leap", host.Wads.Destination.Moveables[new WadMoveableId(35)].Animations[1].Name, "The open dropped the edit after the save.");
 
                 // A new static gets a mesh of its own, not the shared empty mesh.
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ObjectCreate, new CreateObjectArguments(new(WadObjectIdArgument.Static, 40))).Outcome);
                 Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ObjectCreate, new CreateObjectArguments(new(WadObjectIdArgument.Static, 41))).Outcome);
 
-                var firstMesh = tool.DestinationWad.Statics[new WadStaticId(40)].Mesh;
-                var secondMesh = tool.DestinationWad.Statics[new WadStaticId(41)].Mesh;
+                var firstMesh = host.Wads.Destination.Statics[new WadStaticId(40)].Mesh;
+                var secondMesh = host.Wads.Destination.Statics[new WadStaticId(41)].Mesh;
 
                 Assert.AreNotSame(firstMesh, secondMesh);
                 Assert.AreNotSame(WadMesh.Empty, firstMesh);
@@ -416,19 +408,18 @@ public class WadToolActionTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var tool = host.Tool;
             var folder = Directory.CreateTempSubdirectory("WadToolActionTests");
 
             try
             {
-                tool.DestinationWad = WadFixture.Create();
+                host.Wads.Destination = WadFixture.Create();
                 host.Dialogs.Strict = true;
                 host.Messages.Strict = true;
 
                 // Walk of the four bones of Lara, as the animation editor exports it.
                 string file = Path.Combine(folder.FullName, "walk.anim");
                 var lara = new WadObjectIdArgument(WadObjectIdArgument.Moveable, 35);
-                var laraMoveable = tool.DestinationWad.Moveables[new WadMoveableId(35)];
+                var laraMoveable = host.Wads.Destination.Moveables[new WadMoveableId(35)];
 
                 Assert.IsTrue(WadAnimationFiles.WriteXml(laraMoveable.Animations[1], file));
 
@@ -446,7 +437,7 @@ public class WadToolActionTests
 
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
                 StringAssert.Contains(refused.Message, "rotates 4 bones");
-                Assert.AreEqual(1, tool.DestinationWad.Moveables[new WadMoveableId(37)].Animations.Count);
+                Assert.AreEqual(1, host.Wads.Destination.Moveables[new WadMoveableId(37)].Animations.Count);
                 Assert.AreEqual(steps, host.History.UndoDescriptions.Count);
 
                 // As a new animation, with its parameters from the file.

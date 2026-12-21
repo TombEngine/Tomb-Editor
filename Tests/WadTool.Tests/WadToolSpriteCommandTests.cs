@@ -30,7 +30,7 @@ public class WadToolSpriteCommandTests
 
             try
             {
-                host.Tool.DestinationWad = WadFixture.Create();
+                host.Wads.Destination = WadFixture.Create();
                 host.Dialogs.Strict = true;
                 host.Messages.Strict = true;
 
@@ -71,12 +71,12 @@ public class WadToolSpriteCommandTests
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [Path.Combine(folder.FullName, "missing.png")])).Outcome);
                 Assert.AreEqual(CommandRunOutcome.Failed, Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(s_sequence, [square, broken])).Outcome);
                 Assert.AreEqual(CommandRunOutcome.InvalidArguments, Run(host, WadToolCommandIds.SpriteAdd, new AddSpritesArguments(new(WadObjectIdArgument.Moveable, 35), [square])).Outcome);
-                Assert.AreEqual(2, host.Tool.DestinationWad.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)].Sprites.Count);
+                Assert.AreEqual(2, host.Wads.Destination.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)].Sprites.Count);
                 Assert.AreEqual(steps + 3, host.History.UndoDescriptions.Count);
 
                 // The undo puts the sprites back.
                 Assert.AreEqual(UndoOutcome.Applied, host.History.UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);
-                Assert.AreEqual(4, host.Tool.DestinationWad.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)].Sprites.Count);
+                Assert.AreEqual(4, host.Wads.Destination.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)].Sprites.Count);
                 Assert.AreEqual(0, host.Dialogs.Calls);
                 Assert.AreEqual(0, host.Messages.Calls);
             }
@@ -97,7 +97,7 @@ public class WadToolSpriteCommandTests
 
             try
             {
-                host.Tool.DestinationWad = WadFixture.Create();
+                host.Wads.Destination = WadFixture.Create();
 
                 string square = Path.Combine(folder.FullName, "square.png");
                 string wide = Path.Combine(folder.FullName, "wide.png");
@@ -147,7 +147,7 @@ public class WadToolSpriteCommandTests
     }
 
     private static WadSpriteSequence Sequence(WadToolTestHost host)
-        => host.Tool.DestinationWad.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)];
+        => host.Wads.Destination.SpriteSequences[new WadSpriteSequenceId(WadFixture.SpriteSequenceId)];
 
     private static (int Left, int Top, int Right, int Bottom) Rectangle(SpriteSummary sprite)
         => (sprite.Left, sprite.Top, sprite.Right, sprite.Bottom);

@@ -23,7 +23,7 @@ public sealed class WadHistoryTests
     [TestMethod]
     public void AReplacedDestinationTakesItsHistoryOutOfTheTracker_AndTheNextWadStartsAnEmptyOne()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var tracker = scope.Services.GetRequiredService<UndoTracker>();
         var workspace = scope.Services.GetRequiredService<IWadWorkspace>();
         WadSession first = workspace.Destination!;
@@ -35,7 +35,7 @@ public sealed class WadHistoryTests
         Assert.AreSame(firstHistory, tracker.ActiveHistory);
         Assert.IsTrue(firstHistory.CanUndo);
 
-        scope.Destination = WadFixture.Create();
+        scope.Wads.Destination = WadFixture.Create();
 
         Assert.IsTrue(first.IsClosed);
         Assert.IsFalse(tracker.TryGetHistory(first, out _), "The steps of the old wad went with its session.");
@@ -52,15 +52,15 @@ public sealed class WadHistoryTests
     [TestMethod]
     public void OpeningASourceLeavesTheHistoryOfTheDestination()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var tracker = scope.Services.GetRequiredService<UndoTracker>();
 
         scope.Shell.RemoveObjects(s_static);
 
         UndoHistory history = tracker.ActiveHistory!;
 
-        scope.Source = WadFixture.CreateSource();
-        scope.Source = WadFixture.CreateSource();
+        scope.Wads.Source = WadFixture.CreateSource();
+        scope.Wads.Source = WadFixture.CreateSource();
 
         Assert.AreSame(history, tracker.ActiveHistory);
         Assert.IsTrue(history.CanUndo);
@@ -70,45 +70,45 @@ public sealed class WadHistoryTests
     public void AHistoryThatStartsOnAnUnsavedWad_KeepsTheMarkOverAnUndo()
     {
         // A wad that was opened without a save point (a new wad at the start of the program) is unsaved before its first step.
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var tracker = scope.Services.GetRequiredService<UndoTracker>();
 
-        Assert.IsTrue(scope.Tool.HasUnsavedChanges);
+        Assert.IsTrue(scope.Wads.HasUnsavedChanges);
 
         scope.Shell.RemoveObjects(s_static);
         _ = tracker.ActiveHistory!.UndoAsync().AsTask().GetAwaiter().GetResult();
 
-        Assert.IsTrue(scope.Tool.HasUnsavedChanges, "No saved point lies behind the first step.");
+        Assert.IsTrue(scope.Wads.HasUnsavedChanges, "No saved point lies behind the first step.");
 
-        scope.Tool.ToggleUnsavedChanges(false);
+        scope.Wads.MarkSaved();
         scope.Shell.RemoveObjects(s_otherStatic);
         _ = tracker.ActiveHistory!.UndoAsync().AsTask().GetAwaiter().GetResult();
 
-        Assert.IsFalse(scope.Tool.HasUnsavedChanges, "The undo went back to the saved point.");
+        Assert.IsFalse(scope.Wads.HasUnsavedChanges, "The undo went back to the saved point.");
     }
 
     [TestMethod]
     public void AChangeThatNoStepHoldsKeepsTheMarkOverAnUndo_AlsoWhenTheWadWasUnsavedAlready()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
         var tracker = scope.Services.GetRequiredService<UndoTracker>();
 
-        scope.Tool.ToggleUnsavedChanges(false);
+        scope.Wads.MarkSaved();
         scope.Shell.RemoveObjects(s_static);
 
-        Assert.IsTrue(scope.Tool.HasUnsavedChanges);
+        Assert.IsTrue(scope.Wads.HasUnsavedChanges);
 
         // The notes of the wad change while it is unsaved already: the mark is set again, and the history hears it.
-        scope.Tool.ToggleUnsavedChanges();
+        scope.Wads.MarkUnsaved();
         _ = tracker.ActiveHistory!.UndoAsync().AsTask().GetAwaiter().GetResult();
 
-        Assert.IsTrue(scope.Tool.HasUnsavedChanges, "The undo took back the step, and the change that no step holds is still in the wad.");
+        Assert.IsTrue(scope.Wads.HasUnsavedChanges, "The undo took back the step, and the change that no step holds is still in the wad.");
     }
 
     [TestMethod]
     public void AnEditorThatMarksTheWadEndsTheHistoryWithABarrier_AndOneThatChangesNothingKeepsIt()
     {
-        using var scope = new ToolScope { Destination = WadFixture.Create(), Source = WadFixture.CreateSource() };
+        using var scope = new ToolScope { Wads = { Destination = WadFixture.Create(), Source = WadFixture.CreateSource() } };
         WadSession destination = scope.Workspace.Destination!;
 
         scope.Shell.RemoveObjects(s_static);
@@ -119,11 +119,11 @@ public sealed class WadHistoryTests
 
         Assert.IsTrue(history.History.CanUndo, "An editor that was closed without a change leaves the history.");
 
-        history.RunUnrecorded("BarrierEditObject", () => scope.Tool.WadChanged(WadArea.Source));
+        history.RunUnrecorded("BarrierEditObject", () => scope.Wads.NotifyChanged(WadArea.Source));
 
         Assert.IsTrue(history.History.CanUndo, "A change of the source is no change of the destination.");
 
-        history.RunUnrecorded("BarrierEditObject", () => scope.Tool.ToggleUnsavedChanges());
+        history.RunUnrecorded("BarrierEditObject", () => scope.Wads.MarkUnsaved());
 
         Assert.IsFalse(history.History.CanUndo);
         Assert.IsNotNull(history.History.BarrierDescription);

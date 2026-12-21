@@ -57,7 +57,7 @@ public class WadToolAgentSwitchTests
             var controller = host.AgentController;
 
             AskBeforeEveryEdit(host, other);
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             controller.Start();
 
             Assert.IsTrue(controller.Bridge.IsRunning);
@@ -93,7 +93,7 @@ public class WadToolAgentSwitchTests
             Assert.IsFalse(again.Contains("Agent access is off", StringComparison.Ordinal), again);
             Assert.IsFalse(again.StartsWith("Refused", StringComparison.Ordinal) || again.StartsWith("CoolingDown", StringComparison.Ordinal), "A refusal without a cooldown: " + again);
             Assert.AreEqual(1, host.Prompt.Requests.Count, "The user was asked once, at the call that went through.");
-            Assert.AreEqual(WadMeshLightingType.Normals, host.Tool.DestinationWad.Statics[new WadStaticId(5)].Mesh.LightingType, "The second call ran.");
+            Assert.AreEqual(WadMeshLightingType.Normals, host.Wads.Destination.Statics[new WadStaticId(5)].Mesh.LightingType, "The second call ran.");
             Assert.IsTrue(controller.Bridge.IsRunning, "The check changes no state: the pipe stays up between runs.");
 
             Pump(controller.StopAsync());
@@ -193,7 +193,7 @@ public class WadToolAgentSwitchTests
             var controller = host.AgentController;
 
             AskBeforeEveryEdit(host, other);
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             controller.Start();
 
             string first = string.Empty;
@@ -236,7 +236,7 @@ public class WadToolAgentSwitchTests
             var agent = host.Host.CreateRunner(host.Provider.GetRequiredService<AgentRunGuard>().Begin);
             var wad = WadFixture.Create();
 
-            host.Tool.DestinationWad = wad;
+            host.Wads.Destination = wad;
             SetEnabled(other, false);
 
             var result = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]))).GetAwaiter().GetResult();
@@ -258,7 +258,7 @@ public class WadToolAgentSwitchTests
             var agent = host.Host.CreateRunner(guard.Begin, _ => guard.BeginBatch());
             var wad = WadFixture.Create();
 
-            host.Tool.DestinationWad = wad;
+            host.Wads.Destination = wad;
 
             var kept = RunBatch(agent, new CommandBatchRequest(
             [
@@ -467,8 +467,8 @@ public class WadToolAgentSwitchTests
             var wad = WadFixture.Create();
             CommandRunResult? during = null;
 
-            host.Tool.DestinationWad = wad;
-            host.Tool.ToggleUnsavedChanges(true);
+            host.Wads.Destination = wad;
+            host.Wads.MarkUnsaved();
             host.Dialogs.SaveAnswer = MessageBoxOutcome.No;
             host.Dialogs.OnAsked = request =>
             {
@@ -497,9 +497,9 @@ public class WadToolAgentSwitchTests
             CommandRunResult? during = null;
 
             source.Add(new WadMoveableId(37), wad.Moveables[new WadMoveableId(37)]);
-            host.Tool.DestinationWad = wad;
-            host.Tool.SourceWad = source;
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = wad;
+            host.Wads.Source = source;
+            host.Wads.MarkSaved();
             host.SelectInTree(WadArea.Source, [new WadMoveableId(37)]);
             host.Dialogs.ReplaceAnswers.Enqueue(MessageBoxOutcome.Yes);
             host.Dialogs.OnAsked = request =>
@@ -525,26 +525,26 @@ public class WadToolAgentSwitchTests
             using var host = new WadToolTestHost();
             var shell = host.Provider.GetRequiredService<WadToolShell>();
 
-            host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
+            host.Wads.Destination = WadFixture.Create();
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(5) };
 
             shell.RemoveObjects([new WadMoveableId(37)]);
 
-            Assert.AreEqual(new WadStaticId(5), host.Tool.MainSelection?.Id, "Another object was removed: the selection stays.");
+            Assert.AreEqual(new WadStaticId(5), host.Workspace.MainSelection?.Id, "Another object was removed: the selection stays.");
 
-            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadStaticId(5) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Source, Id = new WadStaticId(5) };
             shell.RemoveObjects([new WadStaticId(5)]);
 
-            Assert.AreEqual(WadArea.Source, host.Tool.MainSelection?.WadArea, "The selection in the source tree is not the destination object.");
+            Assert.AreEqual(WadArea.Source, host.Workspace.MainSelection?.WadArea, "The selection in the source tree is not the destination object.");
 
-            host.Tool.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(6) };
+            host.Workspace.MainSelection = new MainSelection { WadArea = WadArea.Destination, Id = new WadStaticId(6) };
             shell.AssignId(new WadStaticId(6), new WadStaticId(60));
 
-            Assert.AreEqual(new WadStaticId(60), host.Tool.MainSelection?.Id, "The selected object moved, and the selection follows it.");
+            Assert.AreEqual(new WadStaticId(60), host.Workspace.MainSelection?.Id, "The selected object moved, and the selection follows it.");
 
             shell.RemoveObjects([new WadStaticId(60)]);
 
-            Assert.IsNull(host.Tool.MainSelection, "The selected object left.");
+            Assert.IsNull(host.Workspace.MainSelection, "The selected object left.");
         });
     }
 

@@ -103,8 +103,8 @@ public class WadToolKeyBindingTests
 
             Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(CtrlS), "Ctrl+S saves while a text box has the focus.");
             CollectionAssert.AreEqual(new[] { WadToolCommandIds.FileSave }, ran);
-            Assert.IsFalse(host.Tool.HasUnsavedChanges);
-            Assert.IsTrue(File.Exists(host.Tool.DestinationWad.FileName));
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
+            Assert.IsTrue(File.Exists(host.Wads.Destination.FileName));
         });
     }
 
@@ -128,7 +128,7 @@ public class WadToolKeyBindingTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            host.Tool.DestinationWad = WadFixture.Create();
+            host.Wads.Destination = WadFixture.Create();
             host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
 
             var tree = new StackPanel();
@@ -273,8 +273,8 @@ public class WadToolKeyBindingTests
         var wad = WadFixture.Create();
 
         wad.FileName = Path.Combine(folder.Path, "savable.wad2");
-        host.Tool.DestinationWad = wad;
-        host.Tool.ToggleUnsavedChanges(true);
+        host.Wads.Destination = wad;
+        host.Wads.MarkUnsaved();
     }
 
     private sealed class TemporaryFolder : IDisposable

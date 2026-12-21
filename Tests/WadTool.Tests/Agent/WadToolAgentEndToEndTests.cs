@@ -31,8 +31,8 @@ public class WadToolAgentEndToEndTests
             var controller = host.Provider.GetRequiredService<AgentToolController>();
             Wad2 wad = WadFixture.Create();
 
-            host.Tool.DestinationWad = wad;
-            host.Tool.ToggleUnsavedChanges(false);
+            host.Wads.Destination = wad;
+            host.Wads.MarkSaved();
             controller.Start();
 
             Assert.IsTrue(controller.Bridge.IsRunning, "The switch is on, so the bridge serves.");

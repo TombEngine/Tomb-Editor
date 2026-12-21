@@ -40,8 +40,8 @@ namespace WadTool.Commands;
 public sealed class WadToolCommandContributor : ICommandContributor, IKeyBindingContributor, IDisposable
 {
     private readonly WadToolShell _shell;
-    private readonly IWadDocument _document;
-    private readonly IWadSelection _selection;
+    private readonly IWadWorkspace _workspace;
+    private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly ILocalizationService _text;
     private readonly List<WeakReference<ICommandStateNotifier>> _notifiers = [];
@@ -50,15 +50,15 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
     /// <summary>Initializes a new instance of the <see cref="WadToolCommandContributor"/> class.</summary>
     /// <param name="shell">The operations that the commands run.</param>
-    /// <param name="document">The open wads, which the availability of the commands reads.</param>
-    /// <param name="selection">The selection of the trees, which the commands without ids and the availability read.</param>
+    /// <param name="workspace">The open wads, the main selection and the selection of the trees, which the availability of the commands and their answers read.</param>
+    /// <param name="referenceLevel">The reference level, which the answer of its load and the availability of its unload read.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the wads, the selections and the reference level make the surfaces read the availability again.</param>
     /// <param name="text">The texts of the titles, categories and reasons.</param>
-    public WadToolCommandContributor(WadToolShell shell, IWadDocument document, IWadSelection selection, IMessenger messenger, ILocalizationService text)
+    public WadToolCommandContributor(WadToolShell shell, IWadWorkspace workspace, IReferenceLevelService referenceLevel, IMessenger messenger, ILocalizationService text)
     {
         _shell = shell;
-        _document = document;
-        _selection = selection;
+        _workspace = workspace;
+        _referenceLevel = referenceLevel;
         _messenger = messenger;
         _text = text;
     }
@@ -173,7 +173,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
                     "ReferenceUnload",
                     "CategoryReference",
                     _shell.UnloadReference,
-                    () => _document.ReferenceLevel is not null ? null : Text("NoReferenceLevel"))
+                    () => _referenceLevel.Level is not null ? null : Text("NoReferenceLevel"))
                 .WithDescription(Text("ReferenceUnloadDescription")),
             KeyScope.Global);
 
@@ -274,7 +274,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
                 {
                     _shell.LoadReference(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
 
-                    return Task.FromResult(new ReferenceLevelSummary(_document.ReferenceLevel is not null, _document.ReferenceLevel?.Settings.LevelFilePath));
+                    return Task.FromResult(new ReferenceLevelSummary(_referenceLevel.Level is not null, _referenceLevel.Level?.Settings.LevelFilePath));
                 })
             .WithTitle(Text("ReferenceLoad"))
             .WithCategory(Text("CategoryReference"));
@@ -308,7 +308,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
 
         _shell.AssignId(arguments.From.ToId(), newId);
 
-        return new WadObjectSummary(arguments.To, _document.DestinationWad is { } wad ? newId.ToString(wad.GameVersion) : string.Empty);
+        return new WadObjectSummary(arguments.To, _workspace.Destination is { } destination ? newId.ToString(destination.Wad.GameVersion) : string.Empty);
     }
 
     // A conversion needs the ids: the menus run it with the objects that are selected, and an agent names them. The availability is the one that the menus read.
@@ -347,11 +347,11 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
     }
 
     private WadSummary CreateSummary(WadArea area)
-        => WadAnswers.Summarize(_document, area);
+        => WadAnswers.Summarize(_workspace, area);
 
     private WadObjectList CreateObjectList(WadArea area)
     {
-        var wad = area == WadArea.Source ? _document.SourceWad : _document.DestinationWad;
+        var wad = _workspace.Get(area)?.Wad;
         string name = WadAnswers.NameOf(area);
 
         if (wad is null)
@@ -397,13 +397,13 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
     }
 
     private string? NeedsDestination()
-        => _document.DestinationWad is not null ? null : Text("NoDestinationWad");
+        => _workspace.Destination is not null ? null : Text("NoDestinationWad");
 
     private string? NeedsMoveable()
-        => _selection.MainSelection?.Id is WadMoveableId ? null : Text("NoMoveableSelected");
+        => _workspace.MainSelection?.Id is WadMoveableId ? null : Text("NoMoveableSelected");
 
     private string? NeedsDestinationSelection()
-        => _document.DestinationWad is not null && _selection.GetSelectedObjects(WadArea.Destination).Count > 0 ? null : Text("NoDestinationSelection");
+        => WadTreeSelection.ObjectsOf(_workspace, WadArea.Destination).Count > 0 ? null : Text("NoDestinationSelection");
 
     private string Text(string key)
         => _text["~WadToolCommands." + key];

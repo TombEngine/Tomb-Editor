@@ -31,7 +31,6 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 public partial class MeshEditorWindowViewModel : DialogViewModel
 {
     private readonly MeshEditorContext _context;
-    private readonly WadToolClass _tool;
 
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly WadMesh? _singleMesh;
@@ -64,18 +63,20 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _editingEnabled;
     [ObservableProperty] private bool _meshIoEnabled;
 
-    /// <summary>Initializes the editor in its session (a wad, or a parent editor that gives the mesh or asks for one); the tool object serves the animated textures.</summary>
-    public MeshEditorWindowViewModel(EditorSession session, WadToolClass tool, WadTool.Configuration configuration,
+    /// <summary>
+    /// Initializes the editor in its session (a wad, or a parent editor that gives the mesh or asks for one); the messenger of the program is the one on which the animated texture
+    /// editor follows the wad.
+    /// </summary>
+    public MeshEditorWindowViewModel(EditorSession session, IMessenger messenger, WadTool.Configuration configuration,
         WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
     {
         _context = new MeshEditorContext(session, Notifications);
-        _tool = tool;
         Configuration = configuration;
         _singleMesh = mesh;
         _focusObjectId = focusObjectId;
 
         Tree = new MeshEditorTree(_context.Wad);
-        TextureList = new MeshEditorTextureList(_context, configuration);
+        TextureList = new MeshEditorTextureList(_context, messenger, configuration);
         VertexTools = new MeshEditorVertexTools(_context, colorPickerService ?? new ColorPickerService());
         FaceAttributes = new MeshEditorFaceAttributes(_context, TextureList);
         Sphere = new MeshEditorSphere(_context);
@@ -548,18 +549,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
         panel.SelectElement(found.Face, true);
         Tree.ShowSelection();
-    }
-
-    // Opens the animated texture editor, which offers the textures that the user loaded too.
-    [RelayCommand]
-    private void AnimationRanges()
-    {
-        var context = new WadToolAnimatedTexturesContext(_tool, TextureList.UserTextures);
-        var textureMap = new WpfAnimatedTextureMapView(_tool, Configuration);
-        var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-
-        // The mark is raised at once, whatever the outer editor does with its own window afterwards.
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _context.Owner, new DialogPlacement(Configuration, "FormAnimatedTextures")));
     }
 
     // ---- Close ----

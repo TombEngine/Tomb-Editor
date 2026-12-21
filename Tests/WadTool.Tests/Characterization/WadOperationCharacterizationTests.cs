@@ -38,16 +38,16 @@ public class WadOperationCharacterizationTests
     /// <summary>Starts a case: a fresh fixture is the destination wad.</summary>
     private static ToolScope Begin(bool withSource = false)
     {
-        var scope = new ToolScope { Destination = WadFixture.Create() };
+        var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
 
         if (withSource)
-            scope.Source = WadFixture.CreateSource();
+            scope.Wads.Source = WadFixture.CreateSource();
 
         return scope;
     }
 
     private static void Verify(string name, ToolScope scope, WadTextDump.DumpOptions? options = null)
-        => WadGoldens.Verify(name, WadTextDump.Dump(scope.Destination, options));
+        => WadGoldens.Verify(name, WadTextDump.Dump(scope.Wads.Destination, options));
 
     /// <summary>The options that print the key frames of the second animation of the rich moveable one by one.</summary>
     private static WadTextDump.DumpOptions PlainWalk()
@@ -69,7 +69,7 @@ public class WadOperationCharacterizationTests
     {
         // The delete command asks for a confirmation first and then runs the core of the removal (WadToolShell.RemoveObjects), which calls Wad2.Remove for each id.
         using var scope = Begin();
-        WadObjectOperations.RemoveObjects(scope.Destination, [Mov(37)]);
+        WadObjectOperations.RemoveObjects(scope.Wads.Destination, [Mov(37)]);
         Verify(nameof(Delete_Moveable), scope);
     }
 
@@ -78,7 +78,7 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        WadObjectOperations.RemoveObjects(scope.Destination, Ids(Mov(39), Sta(6), Spr(WadFixture.SpriteSequenceId)));
+        WadObjectOperations.RemoveObjects(scope.Wads.Destination, Ids(Mov(39), Sta(6), Spr(WadFixture.SpriteSequenceId)));
 
         Verify(nameof(Delete_OneOfEveryKind), scope);
     }
@@ -88,7 +88,7 @@ public class WadOperationCharacterizationTests
     {
         // The slot change of the main window asks for the slot and then calls Wad2.AssignNewId (through WadToolShell.AssignId and WadObjectOperations.AssignId).
         using var scope = Begin();
-        scope.Destination.AssignNewId(Mov(35), Mov(50));
+        scope.Wads.Destination.AssignNewId(Mov(35), Mov(50));
         Verify(nameof(ChangeSlot_Moveable), scope);
     }
 
@@ -96,7 +96,7 @@ public class WadOperationCharacterizationTests
     public void ChangeSlot_Static()
     {
         using var scope = Begin();
-        scope.Destination.AssignNewId(Sta(5), Sta(15));
+        scope.Wads.Destination.AssignNewId(Sta(5), Sta(15));
         Verify(nameof(ChangeSlot_Static), scope);
     }
 
@@ -104,7 +104,7 @@ public class WadOperationCharacterizationTests
     public void ChangeSlot_SpriteSequence()
     {
         using var scope = Begin();
-        scope.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
+        scope.Wads.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
         Verify(nameof(ChangeSlot_SpriteSequence), scope);
     }
 
@@ -112,12 +112,12 @@ public class WadOperationCharacterizationTests
     public void ChangeSlot_ToAnOccupiedSlotThrowsAndChangesNothing()
     {
         using var scope = Begin();
-        string before = WadTextDump.Dump(scope.Destination);
+        string before = WadTextDump.Dump(scope.Wads.Destination);
 
-        Assert.ThrowsException<ArgumentException>(() => scope.Destination.AssignNewId(Mov(35), Mov(37)));
-        Assert.ThrowsException<KeyNotFoundException>(() => scope.Destination.AssignNewId(Mov(99), Mov(98)));
+        Assert.ThrowsException<ArgumentException>(() => scope.Wads.Destination.AssignNewId(Mov(35), Mov(37)));
+        Assert.ThrowsException<KeyNotFoundException>(() => scope.Wads.Destination.AssignNewId(Mov(99), Mov(98)));
 
-        Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(before, WadTextDump.Dump(scope.Wads.Destination));
     }
 
     [TestMethod]
@@ -127,7 +127,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin();
         var moveable = new WadMoveable(new WadMoveableId());
         moveable.Bones.Add(new WadBone { Name = "Root", Mesh = WadPlaceholderMesh.Create("Root") });
-        scope.Destination.Add(Mov(60), moveable);
+        scope.Wads.Destination.Add(Mov(60), moveable);
         Verify(nameof(CreateObject_Moveable), scope);
     }
 
@@ -135,8 +135,8 @@ public class WadOperationCharacterizationTests
     public void CreateObject_StaticAndSpriteSequence()
     {
         using var scope = Begin();
-        scope.Destination.Add(Sta(61), new WadStatic(new WadStaticId()));
-        scope.Destination.Add(Spr(62), new WadSpriteSequence(new WadSpriteSequenceId()));
+        scope.Wads.Destination.Add(Sta(61), new WadStatic(new WadStaticId()));
+        scope.Wads.Destination.Add(Spr(62), new WadSpriteSequence(new WadSpriteSequenceId()));
         Verify(nameof(CreateObject_StaticAndSpriteSequence), scope);
     }
 
@@ -147,7 +147,7 @@ public class WadOperationCharacterizationTests
         // Wad2.Add stores the clone with the new Id and never changes the object that it is given, so the original keeps its key
         // and its Id (this was a bug: the original got the new Id and then disagreed with its key).
         using var scope = Begin();
-        var wad = scope.Destination;
+        var wad = scope.Wads.Destination;
         wad.Add(Mov(70), wad.Moveables[Mov(35)]);
         wad.Add(Sta(71), wad.Statics[Sta(5)]);
         wad.Add(Spr(72), wad.SpriteSequences[Spr(WadFixture.SpriteSequenceId)]);
@@ -186,17 +186,17 @@ public class WadOperationCharacterizationTests
     public void Add_FromAnotherWad_LeavesTheGivenObjectAlone()
     {
         using var scope = Begin(withSource: true);
-        var given = scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)];
-        var givenStatic = scope.Source.Statics[Sta(WadFixture.SourceStaticId)];
+        var given = scope.Wads.Source.Moveables[Mov(WadFixture.SourceMoveableId)];
+        var givenStatic = scope.Wads.Source.Statics[Sta(WadFixture.SourceStaticId)];
 
-        scope.Destination.Add(Mov(80), given);
-        scope.Destination.Add(Sta(81), givenStatic);
+        scope.Wads.Destination.Add(Mov(80), given);
+        scope.Wads.Destination.Add(Sta(81), givenStatic);
 
         Assert.AreEqual(Mov(WadFixture.SourceMoveableId), given.Id);
         Assert.AreEqual(Sta(WadFixture.SourceStaticId), givenStatic.Id);
-        Assert.AreEqual(Mov(80), scope.Destination.Moveables[Mov(80)].Id);
-        Assert.AreEqual(Sta(81), scope.Destination.Statics[Sta(81)].Id);
-        Assert.AreSame(given, scope.Source.Moveables[Mov(WadFixture.SourceMoveableId)]);
+        Assert.AreEqual(Mov(80), scope.Wads.Destination.Moveables[Mov(80)].Id);
+        Assert.AreEqual(Sta(81), scope.Wads.Destination.Statics[Sta(81)].Id);
+        Assert.AreSame(given, scope.Wads.Source.Moveables[Mov(WadFixture.SourceMoveableId)]);
     }
 
     [TestMethod]
@@ -204,13 +204,13 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        scope.Destination.AssignNewId(Mov(35), Mov(50));
-        scope.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
+        scope.Wads.Destination.AssignNewId(Mov(35), Mov(50));
+        scope.Wads.Destination.AssignNewId(Spr(WadFixture.SpriteSequenceId), Spr(20));
 
-        Assert.AreEqual(Mov(50), scope.Destination.Moveables[Mov(50)].Id);
-        Assert.AreEqual(Spr(20), scope.Destination.SpriteSequences[Spr(20)].Id);
-        Assert.IsFalse(scope.Destination.Moveables.ContainsKey(Mov(35)));
-        Assert.IsFalse(scope.Destination.SpriteSequences.ContainsKey(Spr(WadFixture.SpriteSequenceId)));
+        Assert.AreEqual(Mov(50), scope.Wads.Destination.Moveables[Mov(50)].Id);
+        Assert.AreEqual(Spr(20), scope.Wads.Destination.SpriteSequences[Spr(20)].Id);
+        Assert.IsFalse(scope.Wads.Destination.Moveables.ContainsKey(Mov(35)));
+        Assert.IsFalse(scope.Wads.Destination.SpriteSequences.ContainsKey(Spr(WadFixture.SpriteSequenceId)));
     }
 
     [TestMethod]
@@ -243,11 +243,11 @@ public class WadOperationCharacterizationTests
     public void CopyObject_LeavesTheSourceUntouched()
     {
         using var scope = Begin(withSource: true);
-        string before = WadTextDump.Dump(scope.Source);
+        string before = WadTextDump.Dump(scope.Wads.Source);
 
         scope.Shell.CopyObjects(Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), otherSlot: false);
 
-        Assert.AreEqual(before, WadTextDump.Dump(scope.Source));
+        Assert.AreEqual(before, WadTextDump.Dump(scope.Wads.Source));
     }
 
     [TestMethod]
@@ -294,12 +294,12 @@ public class WadOperationCharacterizationTests
     public void ConsolidateTextures_WithNothingSelectedChangesNothing()
     {
         using var scope = Begin();
-        string before = WadTextDump.Dump(scope.Destination);
+        string before = WadTextDump.Dump(scope.Wads.Destination);
         int changes = scope.DestinationChanges;
 
         Assert.AreEqual(0, scope.Shell.ConsolidateTextures(Ids()), "Nothing was packed.");
 
-        Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
+        Assert.AreEqual(before, WadTextDump.Dump(scope.Wads.Destination));
         Assert.AreEqual(changes, scope.DestinationChanges, "The wad is not reported as changed.");
     }
 
@@ -351,7 +351,7 @@ public class WadOperationCharacterizationTests
     public void AnimationXml_ExportAndImport()
     {
         using var scope = Begin();
-        var moveable = scope.Destination.Moveables[Mov(35)];
+        var moveable = scope.Wads.Destination.Moveables[Mov(35)];
         string path = Path.Combine(Path.GetTempPath(), "WadToolCharacterization-" + Guid.NewGuid().ToString("N") + ".anim");
 
         try
@@ -377,7 +377,7 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
 
-        var converted = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
+        var converted = WadEngineConversion.ToTombEngine(scope.Wads.Destination, TombEngineConverter.ReferenceWadPath);
 
         WadGoldens.Verify(nameof(ConvertToTombEngine), WadTextDump.Dump(converted));
     }
@@ -418,13 +418,13 @@ public class WadOperationCharacterizationTests
     {
         // The placeholder is the first area of the first polygon of the first mesh of the wad, every time.
         using var scope = Begin();
-        var firstPolygon = scope.Destination.Moveables.Values.First().Meshes.First().Polys[0];
+        var firstPolygon = scope.Wads.Destination.Moveables.Values.First().Meshes.First().Polys[0];
         var expected = firstPolygon.Texture.GetCanonicalTexture(firstPolygon.IsTriangle);
 
-        Assert.AreEqual(expected, scope.Destination.MeshTexInfosUnique.FirstOrDefault());
+        Assert.AreEqual(expected, scope.Wads.Destination.MeshTexInfosUnique.FirstOrDefault());
 
         for (int run = 0; run < 20; run++)
-            Assert.AreEqual(expected, scope.Destination.MeshTexInfosUnique.FirstOrDefault(), "run " + run);
+            Assert.AreEqual(expected, scope.Wads.Destination.MeshTexInfosUnique.FirstOrDefault(), "run " + run);
     }
 
     [TestMethod]
@@ -443,7 +443,7 @@ public class WadOperationCharacterizationTests
 
         try
         {
-            var expectedId = scope.Destination.GetFirstFreeStaticMesh();
+            var expectedId = scope.Wads.Destination.GetFirstFreeStaticMesh();
             var id = scope.Content.ImportStatic(path, slot: null, preset: "Metasequoia MQO unscaled");
 
             Assert.AreEqual(expectedId, id, "The static takes the first free slot.");
@@ -462,9 +462,9 @@ public class WadOperationCharacterizationTests
         // with the new Id and leaves the object of the source wad alone, so each source object still agrees with its key.
         using var scope = Begin();
 
-        var target = WadEngineConversion.ToTombEngine(scope.Destination, TombEngineConverter.ReferenceWadPath);
+        var target = WadEngineConversion.ToTombEngine(scope.Wads.Destination, TombEngineConverter.ReferenceWadPath);
 
-        foreach (var sequence in scope.Destination.SpriteSequences)
+        foreach (var sequence in scope.Wads.Destination.SpriteSequences)
             Assert.AreEqual(sequence.Key, sequence.Value.Id);
 
         foreach (var sequence in target.SpriteSequences)

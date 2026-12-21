@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media.Imaging;
@@ -9,11 +10,10 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
-using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Controls;
 using WadTool.Features.Dialogs.Options;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool.Services;
@@ -21,7 +21,8 @@ namespace WadTool.Services;
 /// <summary>The dialogs of WadTool over the main window and the dialog host of TombLib.WPF.</summary>
 public sealed class WadToolDialogs : IWadToolDialogs
 {
-    private readonly WadToolClass _tool;
+    private readonly IWadWorkspace _workspace;
+    private readonly IMessenger _messenger;
     private readonly WadToolSettingsSession _settings;
     private readonly WadToolWindowSlot _slot;
     private readonly Func<AgentToolController> _agents;
@@ -29,7 +30,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly IMessageService _messages;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
-    /// <param name="tool">The tool object that the dialogs read and write.</param>
+    /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
+    /// <param name="messenger">The messenger of WadTool, on which the animated texture editor follows the changes of the destination.</param>
     /// <param name="settings">The settings session, which Options shows and writes and whose configuration the windows read.</param>
     /// <param name="slot">The holder of the main window.</param>
     /// <param name="agents">
@@ -39,7 +41,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
     public WadToolDialogs(
-        WadToolClass tool,
+        IWadWorkspace workspace,
+        IMessenger messenger,
         WadToolSettingsSession settings,
         WadToolWindowSlot slot,
         Func<AgentToolController> agents,
@@ -49,7 +52,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
         _messages = messages;
         _agents = agents;
         _agentRequest = agentRequest;
-        _tool = tool;
+        _workspace = workspace;
+        _messenger = messenger;
         _settings = settings;
         _slot = slot;
     }
@@ -91,13 +95,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowAnimatedTextures()
     {
-        if (_tool.DestinationWad is null)
-            return;
-
-        var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
-        var textureMap = new WpfAnimatedTextureMapView(_tool, _settings.Configuration);
-        var viewModel = new AnimatedTexturesWindowViewModel(context, textureMap);
-
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_settings.Configuration, "FormAnimatedTextures")));
+        if (_workspace.Destination is { } destination)
+            AnimatedTextureChanges.Edit(destination, _messenger, _settings.Configuration, [], _slot.Window?.Window);
     }
 }

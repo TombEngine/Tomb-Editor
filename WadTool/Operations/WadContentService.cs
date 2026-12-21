@@ -22,7 +22,7 @@ namespace WadTool.Operations;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every change is one recorded step of <see cref="WadHistory"/> and tells the tool object about it. A change checks its arguments before the step begins and throws
+/// Every change is one recorded step of <see cref="WadHistory"/> and tells the document state of the destination about it. A change checks its arguments before the step begins and throws
 /// <see cref="ArgumentException"/> for a bad argument (<see cref="AgentFilePaths"/> throws <see cref="CommandInvalidArgumentsException"/> for a bad path) and
 /// <see cref="InvalidOperationException"/> for a state that does not allow it; nothing has changed then. A change that would change
 /// nothing records no step and returns <see langword="false"/> or its unchanged result.

@@ -16,11 +16,12 @@ using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests.Characterization;
 
 /// <summary>
-/// A <see cref="WadToolClass"/> without a window: a synchronization context for the test thread, a default
+/// The services of WadTool without a window: a synchronization context for the test thread, the open wads by role (<see cref="Wads"/>), a default
 /// configuration (never loaded from or saved to the user settings), and the changes of the destination that the operations report and the messages posted to the notifications
 /// of the main window, collected for assertions. The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it
 /// as the commands run them, from the registrations of the program, with dialogs and editors that fail when asked; each change of the destination is recorded in the history of its
@@ -54,14 +55,15 @@ internal sealed class ToolScope : IDisposable
         Registrations = [.. services];
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        Tool = _services.GetRequiredService<WadToolClass>();
+        Wads = new TestWads(_services);
         Notifications = _services.GetRequiredService<NotificationService>();
         Messenger = _services.GetRequiredService<IMessenger>();
         Messenger.Register<ToolScope, WadChangedMessage>(this, static (scope, message) => scope.OnWadChanged(message));
         Notifications.Posted += OnNotificationPosted;
     }
 
-    public WadToolClass Tool { get; }
+    /// <summary>Gets the open wads of the scope by role, with the unsaved mark of the destination.</summary>
+    public TestWads Wads { get; }
 
     /// <summary>Gets the registrations that <see cref="Services"/> was built from.</summary>
     public IReadOnlyList<ServiceDescriptor> Registrations { get; }
@@ -84,10 +86,10 @@ internal sealed class ToolScope : IDisposable
     /// <summary>Gets the notifications of the main window, whose messages <see cref="Messages"/> collects.</summary>
     public NotificationService Notifications { get; }
 
-    /// <summary>Gets the operations of the main window over the tool object, made at the first use; a dialog that an operation opens fails the case.</summary>
+    /// <summary>Gets the operations of the main window over the open wads, made at the first use; a dialog that an operation opens fails the case.</summary>
     public WadToolShell Shell => _services.GetRequiredService<WadToolShell>();
 
-    /// <summary>Gets the content operations of the commands over the tool object, made at the first use.</summary>
+    /// <summary>Gets the content operations of the commands over the open wads, made at the first use.</summary>
     public WadContentService Content => _services.GetRequiredService<WadContentService>();
 
     /// <summary>Gets the owner to pass to the operations that take one: a window that does not exist (handle zero). No dialog opens for it.</summary>
@@ -98,18 +100,6 @@ internal sealed class ToolScope : IDisposable
 
     /// <summary>Gets the number of times that an operation reported a change of the content of the destination wad.</summary>
     public int DestinationChanges { get; private set; }
-
-    public Wad2 Destination
-    {
-        get => Tool.DestinationWad;
-        set => Tool.DestinationWad = value;
-    }
-
-    public Wad2 Source
-    {
-        get => Tool.SourceWad;
-        set => Tool.SourceWad = value;
-    }
 
     /// <summary>Opens an editor session on an object of the destination wad, as the launcher opens one for the editor of the object.</summary>
     public EditorSession OpenEditor(IWadObjectId id)
