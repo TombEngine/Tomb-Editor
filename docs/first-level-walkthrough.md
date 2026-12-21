@@ -175,17 +175,6 @@ the light jumps along such an edge, and it can show a crack. The level has none.
 {"checks": [{"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
 ```
 
-`level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has
-no door, so she reaches the medipack at step 0, and with no finish trigger `finishable` is null.
-
-```json query_command
-{"id": "level.playability", "arguments": {"kinds": ["pickup"]}}
-```
-
-```json answer
-{"allOpen": true, "finishable": null, "steps": 0, "entries": [{"kind": "pickup", "room": 1, "x": 3, "z": 6, "reached": true, "step": 0, "problem": "none"}], "total": 1}
-```
-
 The walls are 12 clicks high and one sector wide, so one square tile on a wall face would be stretched to three times
 its width. `geometry.grid-walls` divides the walls of each room in three, into faces of one sector by four clicks, as
 the editor's Grid walls does. Every room is 12 clicks high, so the divisions meet across the portals and make no new

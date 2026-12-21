@@ -323,6 +323,7 @@ public class TexturingCommandTests
         yield return (TexturingCommandIds.AddAnimatedSet, static (_, _) => "{\"name\": \"Lava\", \"frames\": [{\"texture\": 0, \"tile\": 0}, {\"texture\": 0, \"tile\": 1}], \"fps\": 4}");
         yield return (TexturingCommandIds.EditAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\", \"fps\": 12}");
         yield return (TexturingCommandIds.RemoveAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
+        yield return (TexturingCommandIds.GetTileMaps, static (_, _) => "{\"texture\": 0}");
         yield return (TexturingCommandIds.SetFootstep, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 5}, \"sound\": \"grass\"}");
         yield return (TexturingCommandIds.SetBump, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}");
     }

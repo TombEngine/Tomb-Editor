@@ -4,6 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using TestSupport;
 using TombLib.Wad;
 using TombLib.WPF.Dialogs;
@@ -98,14 +99,19 @@ public class AnimationEditorToolsTests
             var secondAnimCommands = Uninitialized<AnimCommandsEditorWindowViewModel>();
             var secondStateChanges = Uninitialized<StateChangesEditorWindowViewModel>();
 
+            // Each editor owns its tool windows, as the program shows them. Without an owner the dialog service takes an open window, so the windows of the second editor would belong to one of
+            // the first and close with it.
+            Window firstOwner = ShowOwner();
+            Window secondOwner = ShowOwner();
+
             try
             {
                 Assert.AreNotSame(EditorToolWindows.Of(first), EditorToolWindows.Of(second), "Each editor session has tool windows of its own.");
 
-                EditorToolWindows.Of(first).Show(Uninitialized<AnimCommandsEditorWindowViewModel>(), owner: null);
-                EditorToolWindows.Of(first).Show(Uninitialized<StateChangesEditorWindowViewModel>(), owner: null);
-                EditorToolWindows.Of(second).Show(secondAnimCommands, owner: null);
-                EditorToolWindows.Of(second).Show(secondStateChanges, owner: null);
+                EditorToolWindows.Of(first).Show(Uninitialized<AnimCommandsEditorWindowViewModel>(), firstOwner);
+                EditorToolWindows.Of(first).Show(Uninitialized<StateChangesEditorWindowViewModel>(), firstOwner);
+                EditorToolWindows.Of(second).Show(secondAnimCommands, secondOwner);
+                EditorToolWindows.Of(second).Show(secondStateChanges, secondOwner);
 
                 Assert.AreEqual(4, views.Count);
 
@@ -127,8 +133,20 @@ public class AnimationEditorToolsTests
             {
                 first.Dispose();
                 second.Dispose();
+                firstOwner.Close();
+                secondOwner.Close();
             }
         });
+    }
+
+    // The window of an editor, off the screen: a window owns another only once it was shown.
+    private static Window ShowOwner()
+    {
+        var owner = new Window { Width = 100.0, Height = 100.0, Left = -10000.0, Top = -10000.0, ShowActivated = false, ShowInTaskbar = false };
+
+        owner.Show();
+
+        return owner;
     }
 
     // The composition of the program with a destination wad, over a dialog host whose tool windows are test views, each recorded as it is made.

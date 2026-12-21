@@ -20,7 +20,7 @@ public class MeshListSearchBoxTests
             var window = new MeshEditorWindow();
             var search = LogicalTree.Descendants(window).OfType<SearchBox>().Single();
 
-            Assert.AreEqual("SearchCommand", BindingOperations.GetBinding(search, SearchBox.SubmitCommandProperty)?.Path.Path, "Enter runs the search, as the key binding did.");
+            Assert.AreEqual("Tree.SearchCommand", BindingOperations.GetBinding(search, SearchBox.SubmitCommandProperty)?.Path.Path, "Enter runs the search, as the key binding did.");
             Assert.IsFalse(search.ClearsOnEscape, "Escape was never the clear of this box, so it stays with the dialog.");
 
             Binding? text = BindingOperations.GetBinding(search, TextBox.TextProperty);

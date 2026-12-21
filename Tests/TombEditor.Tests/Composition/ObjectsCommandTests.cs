@@ -711,7 +711,7 @@ public class ObjectsCommandTests
             ObjectEditResult flags = rig.Run(ObjectsCommandIds.Edit, Json(new { target = statue, ngFlags = new { disableCollision = true, hardShatter = true } })).ReadValue<ObjectEditResult>()!;
 
             CollectionAssert.AreEqual(new[] { "ngFlags" }, flags.Changed.ToArray());
-            Assert.AreEqual((short)(4 | 1024), flags.Object.Item!.Ocb);
+            Assert.AreEqual((short)(2 | 4 | 1024), flags.Object.Item!.Ocb, "The bit that the statue has and that no flag names stays.");
             Assert.IsTrue(flags.Object.Item.NgFlags!.DisableCollision);
             Assert.IsTrue(flags.Object.Item.NgFlags.HardShatter);
             Assert.IsFalse(flags.Object.Item.NgFlags.Scalable);
@@ -764,7 +764,11 @@ public class ObjectsCommandTests
             Assert.AreEqual("8", set.Properties.Properties[0].Value);
             Assert.AreEqual("2", set.Properties.Properties[1].Value);
             Assert.AreEqual(steps + 1, rig.UndoSteps, "One undo step.");
-            Assert.AreEqual(set.Properties, rig.Run(ObjectsCommandIds.GetLuaProperties, Json(new { target = new { luaName = "door_main" } })).ReadValue<LuaPropertiesResult>()!);
+
+            // The answers hold lists, so they are compared as an agent reads them.
+            LuaPropertiesResult readBack = rig.Run(ObjectsCommandIds.GetLuaProperties, Json(new { target = new { luaName = "door_main" } })).ReadValue<LuaPropertiesResult>()!;
+
+            Assert.AreEqual(Json(set.Properties), Json(readBack), "The answer of the edit is what the read answers.");
 
             string before = rig.Dump();
             CommandRunResult outOfRange = rig.Run(ObjectsCommandIds.SetLuaProperties, Json(new { target = new { luaName = "door_main" }, values = new[] { new { name = "Speed", value = "11" } } }));

@@ -166,13 +166,12 @@ public class DockPanelMenuIconTests
 	});
 
 	// The Hide item of the DarkUI menu draws the close image of the host, which is drawn again for each palette.
-	private static Image HideImage(ContextMenu menu)
+	// The image that the Hide item draws now, or null while its template does not hold the icon yet (the menu opens, or a palette switch applies the templates again).
+	private static ImageSource? DrawnHideImage(ContextMenu menu)
 	{
-		MenuItem hide = menu.Items.OfType<MenuItem>().Single(static item => item.Command is not null && item.Icon is Image && item.IsVisible);
+		MenuItem? hide = menu.Items.OfType<MenuItem>().SingleOrDefault(static item => item.Command is not null && item.Icon is Image && item.IsVisible);
 
-		Assert.IsTrue(Descendants(hide).Contains(hide.Icon), "The template of the Hide item draws its icon.");
-
-		return (Image)hide.Icon;
+		return hide is not null && Descendants(hide).Contains(hide.Icon) ? ((Image)hide.Icon).Source : null;
 	}
 
 	[TestMethod]
@@ -190,7 +189,7 @@ public class DockPanelMenuIconTests
 				{
 					ImageSource before = StudioDock.GetPanelMenuIcon(DockedPanelMenuItemKind.Hide) ?? throw new InvalidOperationException("Hide has no icon.");
 
-					Assert.AreSame(before, HideImage(menu).Source, "The Hide item draws the close image of the host.");
+					await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(DrawnHideImage(menu), before), "the Hide item to draw the close image of the host");
 
 					ThemeManager.Apply(Theme.Light);
 
@@ -199,7 +198,7 @@ public class DockPanelMenuIconTests
 					Assert.AreNotSame(before, after, "The icon of the host is drawn again for the new palette.");
 
 					// The dock refreshes the menu once the theme has settled, which asks the hook again.
-					await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(HideImage(menu).Source, after), "the Hide item to draw the image of the new palette");
+					await WpfTestHost.WaitUntilAsync(() => ReferenceEquals(DrawnHideImage(menu), after), "the Hide item to draw the image of the new palette");
 
 					Assert.IsTrue(menu.Items.OfType<MenuItem>().All(static item => item.Icon is not null), "The items keep their icons after the switch.");
 				}

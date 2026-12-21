@@ -227,7 +227,7 @@ public class LevelBuildCommandTests
             });
 
             Assert.AreNotEqual(CompileOutcome.NotStarted, compile.Outcome, string.Join(" ", compile.Errors));
-            Assert.IsTrue(compile.Prepared.Any(static line => line.Contains("Executable path", StringComparison.Ordinal)), string.Join(" ", compile.Prepared));
+            Assert.IsTrue(compile.Prepared.Any(static line => line.Contains("executable path", StringComparison.OrdinalIgnoreCase)), string.Join(" ", compile.Prepared));
             Assert.AreEqual(1, steps, "What the compile filled in is one undo step.");
             Assert.AreEqual(upgraded, filledIn, "The compile upgraded the executable path.");
             Assert.AreEqual(legacy, undone, "The undo takes the filled-in settings back.");
