@@ -1072,82 +1072,96 @@ namespace TombLib.LevelData.Compilers.TombEngine
             outPortals.Add(portalToAdd);
         }
 
+        // Joins the portals of the room to one adjoining room through one wall, the floor or the ceiling into one portal over the box that holds them
+        // all. A joined floor or ceiling portal is level, at the lowest point of a floor and the highest point of a ceiling, so its normal points straight
+        // up or down: TombEngine tests a portal for facing the camera with its normal and its first corner.
         private void MergePortals(TombEngineRoom room)
         {
-            List<TombEnginePortal> mergedPortals = new List<TombEnginePortal>();
+            var mergedPortals = new List<TombEnginePortal>();
 
             foreach (TombEnginePortal portalToMerge in room.Portals)
             {
-                bool found = false;
+                int index = mergedPortals.FindIndex(merged => merged.AdjoiningRoom == portalToMerge.AdjoiningRoom && merged.Direction == portalToMerge.Direction);
 
-                foreach (TombEnginePortal mergedPortal in mergedPortals)
-                {
-                    if (portalToMerge.AdjoiningRoom == mergedPortal.AdjoiningRoom &&
-                        portalToMerge.Direction == mergedPortal.Direction)
-                    {
-                        int xMin = Math.Min(portalToMerge.Vertices.Min(v => v.X), mergedPortal.Vertices.Min(v => v.X));
-                        int yTop = Math.Min(portalToMerge.Vertices.Min(v => v.Y), mergedPortal.Vertices.Min(v => v.Y));
-                        int zMin = Math.Min(portalToMerge.Vertices.Min(v => v.Z), mergedPortal.Vertices.Min(v => v.Z));
-                        int xMax = Math.Max(portalToMerge.Vertices.Max(v => v.X), mergedPortal.Vertices.Max(v => v.X));
-                        int yBottom = Math.Max(portalToMerge.Vertices.Max(v => v.Y), mergedPortal.Vertices.Max(v => v.Y));
-                        int zMax = Math.Max(portalToMerge.Vertices.Max(v => v.Z), mergedPortal.Vertices.Max(v => v.Z));
-
-                        found = true;
-
-                        switch (portalToMerge.Direction)
-                        {
-                            case PortalDirection.WallPositiveX:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMax);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMin);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMin);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMax);
-                                break;
-
-                            case PortalDirection.WallNegativeX:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMin);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMax);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMax);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMin);
-                                break;
-
-                            case PortalDirection.WallPositiveZ:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMax);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMax);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMax);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMax);
-                                break;
-
-                            case PortalDirection.WallNegativeZ:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
-                                break;
-
-                            case PortalDirection.Floor:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMax, yBottom, zMax);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMin, yBottom, zMax);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
-                                break;
-
-                            case PortalDirection.Ceiling:
-                                mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
-                                mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
-                                mergedPortal.Vertices[2] = new VectorInt3(xMin, yTop, zMax);
-                                mergedPortal.Vertices[3] = new VectorInt3(xMax, yTop, zMax);
-                                break;
-                        }
-                    }
-                }
-
-                if (!found)
+                if (index < 0)
                 {
                     mergedPortals.Add(portalToMerge);
+                    continue;
                 }
+
+                TombEnginePortal mergedPortal = mergedPortals[index];
+
+                int xMin = Math.Min(portalToMerge.Vertices.Min(v => v.X), mergedPortal.Vertices.Min(v => v.X));
+                int yTop = Math.Min(portalToMerge.Vertices.Min(v => v.Y), mergedPortal.Vertices.Min(v => v.Y));
+                int zMin = Math.Min(portalToMerge.Vertices.Min(v => v.Z), mergedPortal.Vertices.Min(v => v.Z));
+                int xMax = Math.Max(portalToMerge.Vertices.Max(v => v.X), mergedPortal.Vertices.Max(v => v.X));
+                int yBottom = Math.Max(portalToMerge.Vertices.Max(v => v.Y), mergedPortal.Vertices.Max(v => v.Y));
+                int zMax = Math.Max(portalToMerge.Vertices.Max(v => v.Z), mergedPortal.Vertices.Max(v => v.Z));
+
+                switch (portalToMerge.Direction)
+                {
+                    case PortalDirection.WallPositiveX:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMax);
+                        break;
+
+                    case PortalDirection.WallNegativeX:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMin);
+                        break;
+
+                    case PortalDirection.WallPositiveZ:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMax);
+                        break;
+
+                    case PortalDirection.WallNegativeZ:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
+                        break;
+
+                    case PortalDirection.Floor:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yBottom, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yBottom, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
+                        SetNormal(ref mergedPortal, new VectorInt3(0, -1, 0));
+                        break;
+
+                    case PortalDirection.Ceiling:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yTop, zMax);
+                        SetNormal(ref mergedPortal, new VectorInt3(0, 1, 0));
+                        break;
+                }
+
+                mergedPortals[index] = mergedPortal;
             }
 
             room.Portals = mergedPortals;
+        }
+
+        // Gives a compiled portal another normal and keeps the editor portal it stands for findable under it.
+        private void SetNormal(ref TombEnginePortal portal, VectorInt3 normal)
+        {
+            if (portal.Normal == normal)
+                return;
+
+            bool known = _portalRemapping.TryGetValue(portal, out PortalInstance instance);
+            portal.Normal = normal;
+
+            if (known)
+                _portalRemapping.TryAdd(portal, instance);
         }
 
         private void ConvertFloorCeilingPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)

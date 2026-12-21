@@ -51,6 +51,8 @@ public class PortalOracleTests
     [DataRow(TRVersion.Game.TRNG, "RampX", "Hall")]
     [DataRow(TRVersion.Game.TombEngine, "RampX", "Hall")]
     [DataRow(TRVersion.Game.TombEngine, "RampXZ", "Hall")]
+    [DataRow(TRVersion.Game.TombEngine, "Hall", "Pit")]
+    [DataRow(TRVersion.Game.TombEngine, "Pit", "Hall")]
     public void APortalFacesExactlyTheCamerasInFrontOfItsCorners(TRVersion.Game version, string roomName, string adjoiningRoomName)
     {
         foreach (CompiledPortal portal in Compiled(version).Between(roomName, adjoiningRoomName))
