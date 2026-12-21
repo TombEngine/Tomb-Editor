@@ -1,24 +1,24 @@
 using System.Numerics;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombLib.Rendering.Graphics.Tests.Text;
 
 [TestClass]
+[TestCategory("PreviewRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public class TextRendererTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(16)]
     [DataRow(24)]
     [DataRow(32)]
     public void MultilineLabelsFitTheConfiguredCellHeight(int size)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var surface = new OffscreenSurface(device, 256, size * 3);
         using var renderer = new TextRenderer(device);
         var font = new OverlayFont("Segoe UI", size, true);
@@ -36,21 +36,16 @@ public class TextRendererTests
         Assert.IsTrue(rows.Length > size);
         Assert.IsTrue(rows[^1] < size * 2, $"Ink reaches row {rows[^1]} for two {size}-pixel lines.");
         Assert.IsTrue(rows.Zip(rows.Skip(1), (a, b) => b - a).Max() >= 2, "Adjacent labels must have a clear row between them.");
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void FontChangesRebuildGlyphsAndRestoreTheOriginalLayout()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var surface = new OffscreenSurface(device, 512, 128);
             using var renderer = new TextRenderer(device);
             TextLabel[] labels = [TextLabel.Screen("Room 42", Vector2.Zero, Vector4.One, false, Vector2.Zero)];
@@ -86,21 +81,16 @@ public class TextRendererTests
             }
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void AddingGlyphsDuringRecordingPreservesEarlierLabels()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
-
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var surface = new OffscreenSurface(device, 256, 64);
             using var renderer = new TextRenderer(device);
             var first = TextLabel.Screen("Room 1", new Vector2(4, 4), Vector4.One, false, Vector2.Zero);
@@ -126,6 +116,6 @@ public class TextRendererTests
             CollectionAssert.AreEqual(original, Draw(first));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }

@@ -7,15 +7,11 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
-#if WINDOWS
-using TombLib.Rendering.Graphics.Backends.Dx11;
-using TombLib.Rendering.Graphics.Backends.OpenGL;
-#endif
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -26,41 +22,6 @@ namespace TombEditor.Tests.Rendering;
 #endif
 public sealed class LevelRendererTests
 {
-    private static IRhiDevice CreateDevice()
-    {
-#if WINDOWS
-        switch (Environment.GetEnvironmentVariable("TOMBEDITOR_RHI")?.Trim().ToLowerInvariant())
-        {
-            case "dx11":
-                return new Dx11Device();
-            case "opengl":
-                return new GLDevice();
-            case null or "" or "vulkan":
-                break;
-            default:
-                Assert.Fail("Expected Vulkan, DX11 or OpenGL in TOMBEDITOR_RHI.");
-                break;
-        }
-#endif
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with validation layers installed.");
-
-        var device = new VkDevice(WindowSystem.Headless);
-        if (!device.ValidationEnabled)
-        {
-            device.Dispose();
-            Assert.Fail("The Vulkan validation layer is unavailable.");
-        }
-
-        return device;
-    }
-
-    private static void AssertNoValidationErrors(IRhiDevice device)
-    {
-        if (device is VkDevice vulkan)
-            Assert.AreEqual(0, vulkan.ValidationErrorCount);
-    }
-
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]

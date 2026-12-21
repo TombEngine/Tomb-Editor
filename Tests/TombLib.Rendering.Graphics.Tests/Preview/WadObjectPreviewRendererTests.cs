@@ -1,27 +1,27 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.Graphics;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombLib.Rendering.Graphics.Tests.Preview;
 
 [TestClass]
+[TestCategory("PreviewRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public sealed class WadObjectPreviewRendererTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(false)]
     [DataRow(true)]
     public void AdditiveBonesCompositeOverOpaqueGeometryRegardlessOfQueueOrder(bool skin)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Requires Vulkan validation layers.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65);
         var renderer = viewport.Objects;
@@ -75,18 +75,13 @@ public sealed class WadObjectPreviewRendererTests
 
         Assert.AreEqual(0xFFFF66u, Center(false));
         Assert.AreEqual(0xFFFF66u, Center(true));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SpritePipelineFollowsTheActualAttachmentFormatAcrossPasses()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Requires Vulkan validation layers.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
-        Assert.IsTrue(device.ValidationEnabled);
+        using var device = CreateDevice();
         using var renderer = new WadObjectPreviewRenderer(device);
         var sprite = new WadTexture(ImageC.Red);
         var pixels = new byte[32 * 32 * 4];
@@ -114,7 +109,7 @@ public sealed class WadObjectPreviewRendererTests
 
             int red = format == Format.R8G8B8A8_UNorm ? 0 : 2;
             Assert.AreEqual(255, pixels[(16 * 32 + 16) * 4 + red]);
-            Assert.AreEqual(0, device.ValidationErrorCount);
+            AssertNoValidationErrors(device);
         }
 
         device.Destroy(pass.DepthAttachment);
@@ -148,21 +143,16 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void ObjectPreviewsShowTheUntintedTextureForStaticsAndMoveables()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var mesh = CreateRedVertexMesh();
         var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
         var moveable = new WadMoveable(new WadMoveableId(1));
         moveable.Bones.Add(new WadBone { Mesh = mesh });
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new WadObjectPreviewRenderer(device);
             using var surface = new OffscreenSurface(device, 65, 65);
 
@@ -185,22 +175,17 @@ public sealed class WadObjectPreviewRendererTests
             Assert.AreEqual(0xFFFFFFFFu, Center(incomplete));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void EditorLightingSwitchesBetweenClassicLuminanceTenColorsAndUnlitAnimation()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var mesh = CreateRedVertexMesh();
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new WadObjectPreviewRenderer(device);
             using var surface = new OffscreenSurface(device, 65, 65);
 
@@ -231,16 +216,12 @@ public sealed class WadObjectPreviewRendererTests
             Assert.AreEqual(0xFFFFFFFFu, Center());
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void RepeatedLightingEditsMatchRebuiltQuadColorsAndPreserveBounds()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var mesh = CreateRedVertexMesh();
         mesh.VertexPositions = [new(-1, -1, 0.5f), new(1, -1, 0.5f), new(1, 1, 0.5f), new(-1, 1, 0.5f)];
         mesh.VertexColors.Add(Vector3.UnitX);
@@ -251,8 +232,7 @@ public sealed class WadObjectPreviewRendererTests
         quad.Texture.TexCoord3 = new Vector2(0, 4);
         mesh.Polys[0] = quad;
 
-        using var device = new VkDevice(WindowSystem.Headless);
-        Assert.IsTrue(device.ValidationEnabled);
+        using var device = CreateDevice();
         using var renderer = new WadObjectPreviewRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65);
 
@@ -300,17 +280,13 @@ public sealed class WadObjectPreviewRendererTests
         // Sample close to the unlit corner so even an 8x highlight stays below saturation.
         int edge = (5 * 65 + 5) * 4;
         Assert.AreEqual(173, (int)extended[edge], 2);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SkinAndRigidMeshShareTheSelectedTextureFilter()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 64, 64);
         var renderer = viewport.Objects;
@@ -353,19 +329,15 @@ public sealed class WadObjectPreviewRendererTests
         renderer.Bilinear = false;
         CollectionAssert.AreEqual(nearest, Draw(false));
         CollectionAssert.AreEqual(nearest, Draw(true));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(false)]
     [DataRow(true)]
     public void EditorMaterialsKeepCutoutsAndAdditiveFacesSeparateFromAlphaBlending(bool skin)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65);
         var renderer = viewport.Objects;
@@ -418,16 +390,12 @@ public sealed class WadObjectPreviewRendererTests
         Assert.AreEqual(0x4000FFu, Center(additive));
         renderer.AlphaTest = false;
         Assert.AreEqual(0xFF0000u, Center(additive));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void ReusingASkinWithDifferentSkeletonsKeepsPickingAndRenderingAligned()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var mesh = CreateRedVertexMesh();
 
         for (int i = 0; i < mesh.VertexPositions.Count; i++)
@@ -441,7 +409,7 @@ public sealed class WadObjectPreviewRendererTests
         var pair = new AnimationPose(actor);
         pair.AnimationTransforms[1] = Matrix4x4.CreateTranslation(-1.0f, 0, 0);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
 
@@ -460,15 +428,12 @@ public sealed class WadObjectPreviewRendererTests
         Check(single, 0, 56);
         Check(pair, 1, 8);
         Check(single, 0, 56);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SkinPickingTracksTheRenderedPoseAndInterpolatesBoneWeightsAtTheHit()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var mesh = CreateRedVertexMesh();
         const int last = WadMoveablePose.MaxBones - 1;
         mesh.VertexWeights =
@@ -486,7 +451,7 @@ public sealed class WadObjectPreviewRendererTests
         var pose = new AnimationPose(moveable);
         pose.AnimationTransforms[last] = pose.BindPoseTransforms[last];
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var viewport = new WadViewportRenderer(device);
         using var surface = new OffscreenSurface(device, 65, 65);
 
@@ -523,17 +488,13 @@ public sealed class WadObjectPreviewRendererTests
 
         viewport.Begin();
         Assert.AreEqual(-1, viewport.PickSkinBone(right, ref nearest));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void EnlargedSpriteMapsTheViewportToTexelCenters()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new WadObjectPreviewRenderer(device);
         using var surface = new OffscreenSurface(device, 81, 65);
         var image = ImageC.CreateNew(4, 4);
@@ -553,16 +514,12 @@ public sealed class WadObjectPreviewRendererTests
         Assert.AreEqual(0xFF3C3C00u, Pixel(24, 16));
         Assert.AreEqual(0xFF787800u, Pixel(56, 48));
         Assert.AreEqual(0xFFB4B400u, Pixel(68, 60));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void WideSpriteRetainsItsAspectAndSamplesBothEndsOfTheOriginal()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var image = ImageC.CreateNew(4096, 256);
         var source = MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan());
 
@@ -574,7 +531,7 @@ public sealed class WadObjectPreviewRendererTests
         }
 
         var sprite = new WadTexture(image);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
@@ -590,16 +547,12 @@ public sealed class WadObjectPreviewRendererTests
             Assert.AreEqual(256, sprite.Image.Height);
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void ExpandingTheAtlasPreservesCachedSpritesAcrossLayers()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         static WadTexture Sprite(uint color)
         {
             // Each square takes more than half the layer along both axes.
@@ -608,11 +561,10 @@ public sealed class WadObjectPreviewRendererTests
             return new WadTexture(image);
         }
 
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new WadObjectPreviewRenderer(device);
             using var surface = new OffscreenSurface(device, 65, 65);
             var red = Sprite(0xFFFF0000);
@@ -634,24 +586,19 @@ public sealed class WadObjectPreviewRendererTests
             Assert.AreEqual(0xFF0000FFu, Center(blue));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void EngineMoveablesProduceVisiblePixelsWithoutAWindow()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Wads", "TombEngine.wad2");
         var wad = Wad2Loader.LoadFromFile(path, withSounds: false);
         Assert.IsTrue(wad.Moveables.Count > 0);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new WadObjectPreviewRenderer(device);
             using var surface = new OffscreenSurface(device, 128, 128);
             var pixels = new byte[128 * 128 * 4];
@@ -666,6 +613,6 @@ public sealed class WadObjectPreviewRendererTests
             }
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }
