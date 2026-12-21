@@ -15,6 +15,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
+using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -416,6 +417,7 @@ namespace TombEditor.Features.Dialogs.Options
             // 3D window
             Tabs.Add(Tab(Loc("Tab_3DWindow"),
                 Group(Loc("Group_Rendering"),
+                    Combo("Opt_Rendering3D_Backend", nameof(Configuration.Rendering3D_Backend), ViewportDevice.Options),
                     Bool("Opt_Rendering3D_Antialias", "Rendering3D_Antialias"),
                     Bool("Opt_Rendering3D_HighQualityLightPreview", "Rendering3D_HighQualityLightPreview"),
                     Bool("Opt_Rendering3D_AllowTexturingInLightingMode", "Rendering3D_AllowTexturingInLightingMode"),

@@ -11,6 +11,7 @@ using TombEditor.Tests.Surfaces;
 using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.WPF.Controls.Rendering;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -18,6 +19,25 @@ namespace TombEditor.Tests.Controls.Panel3D;
 [TestClass]
 public sealed class LevelViewportTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void WindowTitleReflectsTheRunningDeviceAfterASettingsChange()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            PumpViewport(panel);
+            string active = ViewportDevice.TitleSuffix;
+            Assert.IsFalse(string.IsNullOrEmpty(active));
+
+            if (Environment.GetEnvironmentVariable("TOMBEDITOR_RHI") is { } requested && requested is "DX11" or "OpenGL" or "Vulkan")
+                Assert.AreEqual($" [{requested}]", active);
+
+            rig.Editor.Configuration.Rendering3D_Backend = active == " [DX11]" ? "Vulkan" : "DX11";
+            rig.Editor.HasUnsavedChanges = !rig.Editor.HasUnsavedChanges;
+            StringAssert.Contains(rig.Window.Title, active);
+        });
+    }
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void PickingFollowsTheRenderedCameraWhenTheViewportWidens()
@@ -467,6 +487,7 @@ public sealed class LevelViewportTests
             using var rig = SurfaceRig.Create();
             using var panel = new LevelPanel();
             panel.InitializeRendering();
+
             var window = new Window
             {
                 Content = panel,

@@ -129,6 +129,9 @@ public sealed record WadToolSettings
     /// <summary>Gets a value indicating whether the transparent parts of the textures are cut out.</summary>
     public bool MeshEditorAlphaTest { get; init; } = true;
 
+    /// <summary>Gets the preferred graphics API for all viewports.</summary>
+    public string Rendering3DBackend { get; init; } = "Vulkan";
+
     // Rendering of the text in the 3D views.
 
     /// <summary>Gets the name of the font of the text in the 3D views.</summary>

@@ -1270,6 +1270,7 @@ public class WadToolSettingsTests
         object? value = property.Name switch
         {
             nameof(WadToolSettings.LogMinLevel) => "Error",
+            nameof(WadToolSettings.Rendering3DBackend) => "OpenGL",
             nameof(WadToolSettings.AnimationEditorSoundPreviewType) => "Water",
             nameof(WadToolSettings.RenderingItemBackgroundColor) => new WadToolColor(0.1f, 0.2f, 0.3f, 0.4f),
             nameof(WadToolSettings.Windows) => With(source.Windows, "FormMain", new WadToolWindowPlacement(11, 22, 333, 444, true)),

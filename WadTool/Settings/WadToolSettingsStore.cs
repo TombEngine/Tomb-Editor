@@ -256,6 +256,7 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
             AnimationEditorDockLayout = settings.AnimationEditorDockLayout ?? string.Empty,
             AnimationEditorDockLayoutVersion = Math.Max(0, settings.AnimationEditorDockLayoutVersion),
             AnimationEditorSoundPreviewType = NormalizeSoundPreviewType(settings.AnimationEditorSoundPreviewType),
+            Rendering3DBackend = settings.Rendering3DBackend is "OpenGL" or "DX11" ? settings.Rendering3DBackend : "Vulkan",
             Rendering3DFontName = string.IsNullOrWhiteSpace(settings.Rendering3DFontName) ? s_defaults.Rendering3DFontName : settings.Rendering3DFontName,
             Rendering3DFontSize = Math.Max(MinFontSize, settings.Rendering3DFontSize),
             RenderingItemNavigationSpeedMouseWheelZoom = NormalizeSpeed(settings.RenderingItemNavigationSpeedMouseWheelZoom, s_defaults.RenderingItemNavigationSpeedMouseWheelZoom),

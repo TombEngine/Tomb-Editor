@@ -20,6 +20,7 @@ using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
+using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
@@ -58,6 +59,7 @@ public partial class MainWindow : Window, IWadToolWindow
         IPreviewPanelFactory previewFactory)
     {
         _tool = tool;
+        ViewportDevice.Configure(tool.Configuration.Rendering3D_Backend);
         _shell = shell;
         Commands = commands;
         Titles = titles;
@@ -93,6 +95,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _tool.EditorEventRaised += Tool_EditorEventRaised;
 
         Tool_EditorEventRaised(new InitEvent());
+        UpdateSaveUI(tool.HasUnsavedChanges);
 
         // The key FormMain is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _tool.Configuration, key: "FormMain");
@@ -297,7 +300,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
     private void UpdateSaveUI(bool hasUnsavedChanges)
     {
-        var title = "WadTool";
+        var title = "WadTool" + ViewportDevice.TitleSuffix;
         if (_tool?.DestinationWad is not null)
         {
             var newOrImported = String.IsNullOrEmpty(_tool.DestinationWad.FileName);

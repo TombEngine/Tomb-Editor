@@ -90,6 +90,7 @@ namespace TombEditor
         public bool Rendering3D_HideTransparentFaces { get; set; } = true;
         public bool Rendering3D_BilinearFilter { get; set; } = true;
         public bool Rendering3D_ShowLightingWhiteTextureOnly { get; set; } = false;
+        public string Rendering3D_Backend { get; set; } = "Vulkan";
         public string Rendering3D_FontName { get; set; } = "Segoe UI";
         public int Rendering3D_FontSize { get; set; } = 16;
         public bool Rendering3D_FontIsBold { get; set; } = true;

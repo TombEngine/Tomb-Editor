@@ -1325,6 +1325,7 @@
         "Opt_Rendering3D_UseSpritesForServiceObjects": "Use flat icons for service objects",
         "Opt_Rendering3D_ShowFPS": "Show FPS",
         "Opt_Rendering3D_ResetCameraOnRoomSwitch": "Reset camera on room switch",
+        "Opt_Rendering3D_Backend": "Graphics API (requires restart)",
         "Opt_Rendering3D_Antialias": "Use antialiasing (requires restart)",
         "Opt_Rendering3D_LineWidth": "Sector outline width:",
         "Opt_Rendering3D_DrawRoomsMaxDepth": "Maximum portal room depth in 'Draw portals' mode:",

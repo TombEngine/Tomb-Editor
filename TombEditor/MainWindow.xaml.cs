@@ -92,6 +92,10 @@ public partial class MainWindow : Window
     internal MainWindow(Editor editor, bool initializeViewports)
     {
         _editor = editor;
+
+        if (initializeViewports)
+            ViewportDevice.Configure(editor.Configuration.Rendering3D_Backend);
+
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
 
@@ -346,7 +350,7 @@ public partial class MainWindow : Window
             ? "Untitled"
             : PathC.GetFileNameWithoutExtensionTry(level.Settings.LevelFilePath);
 
-        Title = "Tomb Editor " + ProductVersion + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
+        Title = "Tomb Editor " + ProductVersion + ViewportDevice.TitleSuffix + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
     }
 
     private void OnEditorEventForFloatingToolboxes(IEditorEvent obj)
