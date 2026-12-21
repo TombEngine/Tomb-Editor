@@ -30,21 +30,6 @@ public class WadActionsCoverageTests
             nameof(WadOperationCharacterizationTests.CopyObject_LeavesTheSourceUntouched)
         ],
         [nameof(WadActions.CreateFakeMesh)] = [nameof(WadOperationCharacterizationTests.CreateObject_Moveable)],
-        [nameof(WadActions.ConvertSelectedObjectLighting)] =
-        [
-            nameof(WadOperationCharacterizationTests.ConvertLighting_ToVertexColors),
-            nameof(WadOperationCharacterizationTests.ConvertLighting_ToNormals)
-        ],
-        [nameof(WadActions.ConvertSelectedObjectUVMapping)] =
-        [
-            nameof(WadOperationCharacterizationTests.ConvertUvMapping_ToUvMapped),
-            nameof(WadOperationCharacterizationTests.ConvertUvMapping_ToTiled)
-        ],
-        [nameof(WadActions.ConsolidateSelectedObjectTextures)] =
-        [
-            nameof(WadOperationCharacterizationTests.ConsolidateTextures_SelectedObjects),
-            nameof(WadOperationCharacterizationTests.ConsolidateTextures_WithNothingSelectedChangesNothing)
-        ],
         [nameof(WadActions.ConvertWad2ToTombEngine)] =
         [
             nameof(WadOperationCharacterizationTests.ConvertToTombEngine),
@@ -74,11 +59,6 @@ public class WadActionsCoverageTests
                 nameof(WadOperationCharacterizationTests.CreateObject_Moveable),
                 nameof(WadOperationCharacterizationTests.CreateObject_StaticAndSpriteSequence)
             ]
-        ),
-        [nameof(WadActions.ImportModelAsStaticMesh)] =
-        (
-            "File picker and the import settings dialog. Case: WadMesh.ImportFromExternalModel and the static that the operation builds from the mesh",
-            [nameof(WadOperationCharacterizationTests.ImportMesh_ObjFileAsStatic)]
         ),
         [nameof(WadActions.ImportMesh)] =
         (

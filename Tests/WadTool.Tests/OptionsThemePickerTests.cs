@@ -328,7 +328,6 @@ public class OptionsThemePickerTests
         public void Dispose()
         {
             _themes.Dispose();
-            _tool.Dispose();
 
             ThemeManager.SetContributor(null);
             ThemeManager.Apply(Theme.Dark);

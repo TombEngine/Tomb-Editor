@@ -249,7 +249,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToVertexColors()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
+        scope.Shell.ConvertLighting(Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
         Verify(nameof(ConvertLighting_ToVertexColors), scope);
     }
 
@@ -257,7 +257,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToNormals()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
+        scope.Shell.ConvertLighting(Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
         Verify(nameof(ConvertLighting_ToNormals), scope);
     }
 
@@ -265,7 +265,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToUvMapped()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Sta(5)), uvMapped: true);
+        scope.Shell.ConvertUvMapping(Ids(Mov(35), Sta(5)), uvMapped: true);
         Verify(nameof(ConvertUvMapping_ToUvMapped), scope);
     }
 
@@ -273,7 +273,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToTiled()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
+        scope.Shell.ConvertUvMapping(Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
         Verify(nameof(ConvertUvMapping_ToTiled), scope);
     }
 
@@ -281,7 +281,7 @@ public class WadOperationCharacterizationTests
     public void ConsolidateTextures_SelectedObjects()
     {
         using var scope = Begin();
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids(Mov(35), Mov(37), Sta(5)));
+        scope.Shell.ConsolidateTextures(Ids(Mov(35), Mov(37), Sta(5)));
         Verify(nameof(ConsolidateTextures_SelectedObjects), scope);
     }
 
@@ -290,13 +290,12 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
         string before = WadTextDump.Dump(scope.Destination);
+        int changes = scope.DestinationChanges;
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids());
+        Assert.AreEqual(0, scope.Shell.ConsolidateTextures(Ids()), "Nothing was packed.");
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
-        CollectionAssert.AreEqual(
-            new[] { "Info: You must have at least one object selected and it must be in the destination wad.\nNothing was done." },
-            scope.Messages);
+        Assert.AreEqual(changes, scope.DestinationChanges, "The wad is not reported as changed.");
     }
 
     [TestMethod]
@@ -426,7 +425,7 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
-        // The import step of WadActions.ImportModelAsStaticMesh and ImportMesh, without the file picker and the settings dialog.
+        // The import step of WadActions.ImportMesh, without the file picker and the settings dialog, and the static that an imported mesh becomes (WadContentService.ImportStatic).
         using var scope = Begin();
         string path = Path.Combine(Path.GetTempPath(), "WadToolCharacterization-" + Guid.NewGuid().ToString("N") + ".obj");
 
