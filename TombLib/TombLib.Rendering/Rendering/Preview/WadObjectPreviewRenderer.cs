@@ -39,7 +39,18 @@ public static class WadMoveablePose
     /// <summary>A skin only replaces hidden rigid meshes when it can draw triangles.</summary>
     public static WadMesh? GetRenderableSkin(WadMoveable model)
     {
-        return model.Skin is { VertexPositions.Count: > 0, Polys.Count: > 0 } skin ? skin : null;
+        if (model.Skin is not { VertexPositions.Count: > 0 } skin)
+            return null;
+
+        int vertexCount = skin.VertexPositions.Count;
+
+        foreach (ref readonly var face in CollectionsMarshal.AsSpan(skin.Polys))
+        {
+            if (face.HasValidIndices(vertexCount))
+                return skin;
+        }
+
+        return null;
     }
 
     /// <summary>Uses the skeleton's first pose even when a separate model supplies the meshes.</summary>

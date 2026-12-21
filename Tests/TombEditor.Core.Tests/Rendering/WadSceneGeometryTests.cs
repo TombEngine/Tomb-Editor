@@ -121,14 +121,24 @@ public sealed class WadSceneGeometryTests
     }
 
     [TestMethod]
-    public void SkinWithoutFacesKeepsRigidBonesVisibleAndPickable()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RigidBonesRemainPickableUntilTheSkinHasAUsableFace(bool brokenQuad)
     {
         var geometry = new WadSceneGeometry();
         var settings = new LevelSettings { GameVersion = TRVersion.Game.TombEngine };
-        var moveable = new WadMoveable(new WadMoveableId(1))
+        var skin = CreateQuad();
+
+        if (brokenQuad)
         {
-            Skin = new WadMesh { VertexPositions = [Vector3.Zero] }
-        };
+            var face = skin.Polys[0];
+            face.Index3 = skin.VertexPositions.Count;
+            skin.Polys[0] = face;
+        }
+        else
+            skin.Polys.Clear();
+
+        var moveable = new WadMoveable(new WadMoveableId(1)) { Skin = skin };
         var mesh = CreateQuad();
         mesh.Hidden = true;
         moveable.Bones.Add(new WadBone { Mesh = mesh });
@@ -138,6 +148,14 @@ public sealed class WadSceneGeometryTests
 
         float nearest = float.PositiveInfinity;
         var ray = new Ray(new Vector3(0.25f, 0.75f, -1.0f), Vector3.UnitZ);
+        Assert.IsTrue(geometry.Picker.TryPick(pose[0].Mesh, pose[0].Transform, ray, ref nearest));
+
+        skin.Polys.Add(mesh.Polys[0]);
+        geometry.Clear();
+        pose = geometry.GetPose(moveable, settings);
+        Assert.AreEqual(1, pose.Length);
+        Assert.AreSame(skin, pose[0].Mesh);
+        nearest = float.PositiveInfinity;
         Assert.IsTrue(geometry.Picker.TryPick(pose[0].Mesh, pose[0].Transform, ray, ref nearest));
     }
 
