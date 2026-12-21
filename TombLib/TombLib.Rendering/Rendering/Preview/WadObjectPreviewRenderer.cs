@@ -298,11 +298,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 EnsurePointSampler();
 
             // Filtering changes the inset baked into the atlas coordinates.
-            InvalidateAll();
+            InvalidateGeometry();
             _bilinear = value;
         }
     }
 
+    private readonly List<ObjectVertex> _scratchVertices = [];
     private readonly BufferHandle[]        _scratchCbuf = new BufferHandle[1];
     private readonly TextureHandle[]       _scratchTex  = new TextureHandle[1];
     private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
@@ -433,6 +434,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     public void InvalidateAll()
     {
         InvalidateGeometry();
+        _scratchVertices.Clear();
+        _scratchVertices.TrimExcess();
         _texturePositions.Clear();
         Array.Clear(_packers);
         _capacity = 0;
@@ -737,7 +740,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             return existing;
         EnsureAtlasArray();
 
-        var verts  = new List<ObjectVertex>();
+        var verts = _scratchVertices;
+        verts.Clear();
+
         var bounds = new BoundingBox();
         bool boundsInit = false;
         void AccBounds(Vector3 p)
@@ -964,14 +969,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return _packers[index] ??= new RectPackerSimpleStack(new VectorInt2(AtlasSize, AtlasSize));
     }
 
-    private (int Layer, Vector2 Uv) GetAtlasUv(Texture? tex, Vector2 srcPixelCoord)
-    {
-        EnsureAtlasArray();
-        AtlasEntry entry = EnsurePacked(tex);
-        const float Inv = 1.0f / AtlasSize;
-        return (entry.Layer, (entry.Origin + srcPixelCoord * entry.Scale) * Inv);
-    }
-
     private AtlasEntry EnsurePacked(Texture? tex, bool repeat = false)
     {
         if (tex is null || tex is TextureInvisible || tex.IsUnavailable)
@@ -1089,7 +1086,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         EnsureAtlasArray();
 
-        var verts  = new List<ObjectVertex>();
+        var verts = _scratchVertices;
+        verts.Clear();
+
         var bounds = new BoundingBox();
         bool boundsInit = false;
 
@@ -1197,43 +1196,45 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var pos = mesh.VertexPositions;
         var col = mesh.VertexColors;
         bool hasColors = col is not null && col.Count == pos.Count;
+        Span<Vector2> coords = stackalloc Vector2[4];
 
-        foreach (var poly in mesh.Polys)
+        foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
         {
-            var ta = poly.Texture;
+            ref readonly var ta = ref poly.Texture;
             int group = (ta.DoubleSided ? 1 : 0) | (ta.BlendMode == BlendMode.Additive ? 2 : 0);
 
             if (material >= 0 && material != group)
                 continue;
 
-            // Half-pixel inset -- mirrors legacy ObjectMesh.FromWad2 which calls
-            // poly.CorrectTexCoords(0.5f) to keep bilinear filtering from
-            // sampling the atlas gutter at face edges (the "bordino" effect).
-            var coords = Bilinear ? poly.CorrectTexCoords(0.5f) : ta.TexCoords;
-            var (layer0, uv0) = GetAtlasUv(ta.Texture, coords[0]);
-            var (_,      uv1) = GetAtlasUv(ta.Texture, coords[1]);
-            var (_,      uv2) = GetAtlasUv(ta.Texture, coords[2]);
-            var (_,      uv3) = poly.Shape == WadPolygonShape.Quad
-                                ? GetAtlasUv(ta.Texture, coords[3])
-                                : (layer0, default(Vector2));
+            coords[0] = ta.TexCoord0;
+            coords[1] = ta.TexCoord1;
+            coords[2] = ta.TexCoord2;
+            coords[3] = ta.TexCoord3;
+            var corners = coords[..(poly.Shape == WadPolygonShape.Triangle ? 3 : 4)];
 
-            // All UVs of a single poly target the same texture -- one layer.
-            uint layer = (uint)layer0;
+            if (Bilinear)
+                MathC.InsetTextureCoordinates(corners, 0.5f);
+
+            var entry = EnsurePacked(ta.Texture);
+            uint layer = (uint)entry.Layer;
+
+            foreach (ref var uv in corners)
+                uv = (entry.Origin + uv * entry.Scale) * (1.0f / AtlasSize);
 
             if (poly.Shape == WadPolygonShape.Triangle)
             {
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index1, layer, uv1);
-                Push(poly.Index2, layer, uv2);
+                Push(poly.Index0, layer, coords[0]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index2, layer, coords[2]);
             }
             else
             {
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index1, layer, uv1);
-                Push(poly.Index3, layer, uv3);
-                Push(poly.Index3, layer, uv3);
-                Push(poly.Index1, layer, uv1);
-                Push(poly.Index2, layer, uv2);
+                Push(poly.Index0, layer, coords[0]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index3, layer, coords[3]);
+                Push(poly.Index3, layer, coords[3]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index2, layer, coords[2]);
             }
         }
 

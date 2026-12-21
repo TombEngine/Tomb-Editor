@@ -241,6 +241,10 @@ public sealed class WadObjectPreviewRendererTests
         var filtered = Draw(false);
         CollectionAssert.AreNotEqual(nearest, filtered);
         CollectionAssert.AreEqual(filtered, Draw(true));
+
+        renderer.Bilinear = false;
+        CollectionAssert.AreEqual(nearest, Draw(false));
+        CollectionAssert.AreEqual(nearest, Draw(true));
         Assert.AreEqual(0, device.ValidationErrorCount);
     }
 
