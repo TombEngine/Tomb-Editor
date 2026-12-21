@@ -24,7 +24,8 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly PipelineHandle[] _materials = new PipelineHandle[6];
     private readonly List<ObjectVertex>[] _vertices = [[], [], [], []];
     private readonly List<ObjectVertex> _combined = [];
-    private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount, bool Opaque)> _groups = [];
+    private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount)> _groups = [];
+    private (GpuMesh Mesh, int InstanceOffset)? _opaqueSelection;
     // The horizon is a background without editor overlays or depth writes.
     private PipelineHandle      _skyboxPipeline;
     private BufferHandle        _skyboxInstanceVb; // single InstanceData per frame
@@ -377,6 +378,7 @@ internal sealed class ObjectRenderer : IDisposable
             AllocInstanceBuffer(Math.Max(totalInstances, _instanceCapacity * 2));
 
         _groups.Clear();
+        _opaqueSelection = null;
         int offset = 0;
 
         foreach (var (asset, instances) in _staticBatch)
@@ -404,6 +406,19 @@ internal sealed class ObjectRenderer : IDisposable
 
         cl.UpdateBuffer(_instanceVb, 0, _instanceCpu.AsSpan(0, offset));
 
+        // Selection overrides all materials, so it must establish depth before additive faces.
+        if (_opaqueSelection is { } selection)
+        {
+            for (int material = 0; material < _vertices.Length; material++)
+            {
+                if (selection.Mesh.Ranges[material].Count == 0)
+                    continue;
+
+                cl.SetPipeline(MaterialPipeline(material, false, false));
+                DrawInstances(cl, selection.Mesh, material, selection.InstanceOffset, 1);
+            }
+        }
+
         int regularCount = scene.DisablePickingForImportedGeometry ? firstImported : _groups.Count;
         DrawGroups(cl, 0, regularCount, scene.HideTransparentFaces, forceAdditive: false);
 
@@ -416,30 +431,33 @@ internal sealed class ObjectRenderer : IDisposable
     {
         for (int material = 0; material < _vertices.Length; material++)
         {
-            bool? boundTransparency = null;
+            bool bound = false;
 
             for (int i = start; i < end; i++)
             {
                 var group = _groups[i];
-                var range = group.Mesh.Ranges[material];
 
-                if (range.Count == 0)
+                if (group.Mesh.Ranges[material].Count == 0)
                     continue;
 
-                bool blend = forceAdditive || (transparency && !group.Opaque);
-
-                if (boundTransparency != blend)
+                if (!bound)
                 {
-                    cl.SetPipeline(MaterialPipeline(material, blend, forceAdditive));
-                    boundTransparency = blend;
+                    cl.SetPipeline(MaterialPipeline(material, transparency, forceAdditive));
+                    bound = true;
                 }
 
-                _scratchVbs[0] = new VertexBufferBinding(group.Mesh.Vb, 0);
-                _scratchVbs[1] = new VertexBufferBinding(_instanceVb, group.InstanceOffset);
-                cl.SetVertexBuffers(_scratchVbs);
-                cl.Draw(range.Count, group.InstanceCount, range.First);
+                DrawInstances(cl, group.Mesh, material, group.InstanceOffset, group.InstanceCount);
             }
         }
+    }
+
+    private void DrawInstances(ICommandList cl, GpuMesh mesh, int material, int instanceOffset, int instanceCount)
+    {
+        var range = mesh.Ranges[material];
+        _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
+        _scratchVbs[1] = new VertexBufferBinding(_instanceVb, instanceOffset);
+        cl.SetVertexBuffers(_scratchVbs);
+        cl.Draw(range.Count, instanceCount, range.First);
     }
 
     private void AddGroup(GpuMesh mesh, List<InstanceData> instances, int selected, ref int offset)
@@ -450,23 +468,23 @@ internal sealed class ObjectRenderer : IDisposable
         var bytes = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(instances));
         bytes.CopyTo(_instanceCpu.AsSpan(offset));
 
-        // Preserve instance order and the single upload when only one instance overrides material blending.
+        // Split the draw around the selection without repacking the instance buffer.
         if (selected < 0)
         {
-            _groups.Add((mesh, offset, instances.Count, false));
+            _groups.Add((mesh, offset, instances.Count));
         }
         else
         {
             if (selected > 0)
-                _groups.Add((mesh, offset, selected, false));
+                _groups.Add((mesh, offset, selected));
 
             int selectedOffset = offset + selected * InstanceStride;
-            _groups.Add((mesh, selectedOffset, 1, true));
+            _opaqueSelection = (mesh, selectedOffset);
 
             int remaining = instances.Count - selected - 1;
 
             if (remaining > 0)
-                _groups.Add((mesh, selectedOffset + InstanceStride, remaining, false));
+                _groups.Add((mesh, selectedOffset + InstanceStride, remaining));
         }
 
         offset += bytes.Length;
@@ -481,6 +499,7 @@ internal sealed class ObjectRenderer : IDisposable
         if (!_materials[index].IsValid)
         {
             _pipeline.Rasterizer = new RasterizerState(doubleSided ? CullMode.None : CullMode.Back);
+            _pipeline.DepthStencil = transparency && additive ? DepthStencilState.DepthReadOnly : DepthStencilState.Default;
             _pipeline.BlendStates[0] = !transparency ? BlendState.Opaque : additive ? BlendState.Additive : BlendState.AlphaBlend;
             _materials[index] = _device.CreatePipeline(_pipeline);
         }

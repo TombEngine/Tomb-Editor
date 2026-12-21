@@ -20,6 +20,65 @@ public sealed class LevelRendererTests
 {
     [TestMethod]
     [TestCategory("Vulkan")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void OverlappingAdditiveStaticsRespectOpaqueSelectionAndDepth(bool nearFirst)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires Vulkan validation layers.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        var center = room.GetLocalCenter();
+
+        StaticInstance AddStatic(uint id, ImageC image, float depth)
+        {
+            var item = new WadStatic(new WadStaticId(id)) { Mesh = CreateMesh() };
+            var face = item.Mesh.Polys[0];
+            face.Texture.Texture = new WadTexture(image);
+            face.Texture.BlendMode = BlendMode.Additive;
+            item.Mesh.Polys[0] = face;
+            wad.Statics.Add(item.Id, item);
+            var instance = new StaticInstance { WadObjectId = item.Id, Position = center + Vector3.UnitZ * depth };
+            room.AddObject(level, instance);
+            return instance;
+        }
+
+        var green = ImageC.CreateNew(1, 1);
+        green.SetPixel(0, 0, 0, 255, 0, 255);
+        var first = AddStatic(1, nearFirst ? green : ImageC.Red, nearFirst ? -64 : 64);
+        var second = AddStatic(2, nearFirst ? ImageC.Red : green, nearFirst ? 64 : -64);
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1000, 10, 100000, 1);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var projection = Matrix4x4.CreateTranslation(-center - room.WorldPos) * Matrix4x4.CreateScale(1.0f / 512.0f) *
+            Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint Pixel(StaticInstance? selection, bool blend)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, true, false, false,
+                false, false, false, EditorMode.FaceEdit, 10, highlighted: selection is null ? null : HighlightedObjects.Create(selection),
+                selectionTint: Vector4.One, hideTransparentFaces: blend);
+            var pixels = surface.Draw(new Vector4(0, 0, 1, 1), commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
+        }
+
+        Assert.AreEqual(0xFFFFFFu, Pixel(null, true));
+        Assert.AreEqual(0xFFFF00u, Pixel(nearFirst ? second : first, true));
+        Assert.AreEqual(0x00FF00u, Pixel(nearFirst ? first : second, true));
+        Assert.AreEqual(0x00FF00u, Pixel(null, false));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void StaticFacesRespectLightingAndMaterialChanges()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
