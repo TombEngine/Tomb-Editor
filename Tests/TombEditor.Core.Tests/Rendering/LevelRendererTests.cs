@@ -1424,7 +1424,7 @@ public sealed class LevelRendererTests
         Assert.AreEqual((double)expected, rgb >> 16, 1.0);
     }
 
-    private static ImportedGeometry ImportTriangle(Level level, ImageC image)
+    private static ImportedGeometry ImportTriangle(Level level, ImageC image, string uv = "0 0 1 0 0 1")
     {
         var geometry = new ImportedGeometry();
         var directory = Directory.CreateTempSubdirectory();
@@ -1434,10 +1434,12 @@ public sealed class LevelRendererTests
             var info = ImportedGeometryInfo.Default;
             info.Path = Path.Combine(directory.FullName, "marker.mqo");
             image.SaveToFile(Path.Combine(directory.FullName, "triangle.png"));
-            File.WriteAllText(info.Path, """
+            ImageC.CreateNew(16, 8).SaveToFile(Path.Combine(directory.FullName, "small.png"));
+            File.WriteAllText(info.Path, $$"""
                 Metasequoia Document
                 Format Text Ver 1.0
-                Material 1 {
+                Material 2 {
+                    "Small" tex("small.png")
                     "Triangle" col(1 1 1 1) dbls(1) tex("triangle.png")
                 }
                 Object "Marker" {
@@ -1447,7 +1449,7 @@ public sealed class LevelRendererTests
                         0 200 0
                     }
                     face 1 {
-                        3 V(0 1 2) M(0) UV(0 0 1 0 0 1)
+                        3 V(0 1 2) M(1) UV({{uv}})
                     }
                 }
                 Eof
@@ -1481,16 +1483,8 @@ public sealed class LevelRendererTests
 
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
-        var geometry = ImportTriangle(level, image);
-        Assert.IsNotNull(geometry.DirectXModel);
-        var mesh = geometry.DirectXModel.Meshes.Single();
-
-        for (int i = 0; i < mesh.Vertices.Count; i++)
-        {
-            var vertex = mesh.Vertices[i];
-            vertex.UV = new Vector2(vertex.Position.X, vertex.Position.Y) * 0.25f;
-            mesh.Vertices[i] = vertex;
-        }
+        // After flipping V and scaling by the second material's 64x64 image, UV equals position / 4.
+        var geometry = ImportTriangle(level, image, "-0.78125 1.78125 0.78125 1.78125 0 0.21875");
 
         level.Settings.ImportedGeometries.Add(geometry);
         var instance = new ImportedGeometryInstance { Model = geometry, Position = room.GetLocalCenter() };

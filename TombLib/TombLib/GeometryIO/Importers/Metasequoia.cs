@@ -1,10 +1,11 @@
-﻿using NLog;
+#nullable enable
+
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
-using TombLib.Utils;
 
 namespace TombLib.GeometryIO.Importers
 {
@@ -18,15 +19,14 @@ namespace TombLib.GeometryIO.Importers
 
         }
 
-        public override IOModel ImportFromFile(string filename)
+        public override IOModel? ImportFromFile(string filename)
         {
             var model = new IOModel();
             var positions = new List<Vector3>();
-            var textures = new Dictionary<int, Texture>();
 
             using (var reader = new StreamReader(File.OpenRead(filename)))
             {
-                var line = reader.ReadLine();
+                var line = ReadLine(reader);
                 if (line.Trim() != "Metasequoia Document")
                 {
                     logger.Error("Not a valid Metasequoia file");
@@ -35,7 +35,7 @@ namespace TombLib.GeometryIO.Importers
 
                 while (!reader.EndOfStream)
                 {
-                    line = reader.ReadLine().Trim();
+                    line = ReadLine(reader).Trim();
                     if (line == "" || line == "}")
                         continue;
 
@@ -59,7 +59,7 @@ namespace TombLib.GeometryIO.Importers
                             return null;
                         for (var i = 0; i < numMaterials; i++)
                         {
-                            var materialString = reader.ReadLine().Trim();
+                            var materialString = ReadLine(reader).Trim();
                             var material = new IOMaterial(GetSubBlock(materialString, string.Empty, "\"", "\""));
                             var texturePath = GetSubBlock(materialString, "tex").Trim(new char[] { '\"' });
                             var doubleSided = GetSubBlock(materialString, "dbls");
@@ -67,19 +67,19 @@ namespace TombLib.GeometryIO.Importers
 
                             if (!string.IsNullOrEmpty(texturePath))
                             {
-                                string basePath = Path.GetDirectoryName(filename);
-                                string alternatePath = Path.Combine(Path.GetDirectoryName(filename), "Texture");
+                                string basePath = Path.GetDirectoryName(filename) ?? string.Empty;
+                                string alternatePath = Path.Combine(basePath, "Texture");
 
                                 var texture = GetTexture(basePath, texturePath);
-                                if (texture == null)
+                                if (texture is null)
                                     texture = GetTexture(alternatePath, texturePath);
-                                if (texture == null)
+                                if (texture is null)
                                 {
                                     if (!_settings.ProcessUntexturedGeometry)
                                         throw new FileNotFoundException("Texture " + Path.GetFileName(texturePath) + " could not be found");
                                 }
                                 else
-                                    textures.Add(i, texture);
+                                    material.Texture = texture;
                             }
                             else if (!_settings.ProcessUntexturedGeometry)
                                     throw new FileNotFoundException("Texture for material " + material.Name + " is missing");
@@ -97,11 +97,7 @@ namespace TombLib.GeometryIO.Importers
                                 }
                             }
 
-                            if (textures.Count > i)
-                            {
-                                material.Texture = textures[i];
-                                model.Materials.Add(material);
-                            }
+                            model.Materials.Add(material);
                         }
                     }
                     else if (chunk == "Object")
@@ -121,7 +117,7 @@ namespace TombLib.GeometryIO.Importers
 
                         while (!reader.EndOfStream)
                         {
-                            line = reader.ReadLine().Trim();
+                            line = ReadLine(reader).Trim();
                             var tokens = line.Split(' ');
                             
                             if (tokens[0] == "translation" && model.HasMultipleRooms)
@@ -135,21 +131,21 @@ namespace TombLib.GeometryIO.Importers
                                 var numVertices = int.Parse(tokens[1]);
                                 for (var i = 0; i < numVertices; i++)
                                 {
-                                    var tokensPosition = reader.ReadLine().Trim().Split(' ');
+                                    var tokensPosition = ReadLine(reader).Trim().Split(' ');
                                     var newPos = ApplyAxesTransforms(new Vector3(ParseFloatCultureInvariant(tokensPosition[0]),
                                                                                  ParseFloatCultureInvariant(tokensPosition[1]),
                                                                                  ParseFloatCultureInvariant(tokensPosition[2]))
                                                                       );
                                     positions.Add(newPos);
                                 }
-                                line = reader.ReadLine().Trim();
+                                line = ReadLine(reader).Trim();
                             }
                             else if (tokens[0] == "face")
                             {
                                 var numFaces = int.Parse(tokens[1]);
                                 for (var i = 0; i < numFaces; i++)
                                 {
-                                    line = reader.ReadLine().Trim();
+                                    line = ReadLine(reader).Trim();
 
                                     var numVerticesInFace = int.Parse(line.Substring(0, line.IndexOf(' ')));
                                     var poly = new IOPolygon(numVerticesInFace == 3 ? IOPolygonShape.Triangle : IOPolygonShape.Quad);
@@ -170,18 +166,43 @@ namespace TombLib.GeometryIO.Importers
                                     // Change vertex winding
                                     if (_settings.InvertFaces) poly.Indices.Reverse();
 
+                                    // Material index
+                                    var stringMaterialIndex = GetSubBlock(line, "M");
+                                    var materialIndex = 0;
+                                    if (!string.IsNullOrEmpty(stringMaterialIndex))
+                                        materialIndex = int.Parse(stringMaterialIndex);
+
+                                    // Add dummy material in case we're importing untextured meshes
+                                    if (model.Materials.Count == 0)
+                                    {
+                                        if (_settings.ProcessUntexturedGeometry)
+                                            model.Materials.Add(new IOMaterial(mesh.Name));
+                                        else
+                                            throw new Exception("Model has no supported materials and can't be loaded.");
+                                    }
+
+                                    if (materialIndex < 0 || materialIndex >= model.Materials.Count)
+                                    {
+                                        if (_settings.ProcessUntexturedGeometry)
+                                            materialIndex = 0;
+                                        else
+                                            throw new Exception("Model has incorrect amount of materials and can't be loaded.");
+                                    }
+
+                                    var material = model.Materials[materialIndex];
+
                                     // UV
                                     var stringUV = GetSubBlock(line, "UV");
 
-                                    if (!string.IsNullOrEmpty(stringUV) && textures.Count > 0)
+                                    if (!string.IsNullOrEmpty(stringUV) && material.Texture is { } faceTexture)
                                     {
                                         var tokensUV = stringUV.Split(' ');
                                         for (var k = 0; k < numVerticesInFace; k++)
                                         {
                                             var uv = ApplyUVTransform(new Vector2(ParseFloatCultureInvariant(tokensUV[2 * k]),
                                                                                   ParseFloatCultureInvariant(tokensUV[2 * k + 1])),
-                                                                      textures[0].Image.Width,
-                                                                      textures[0].Image.Height);
+                                                                      faceTexture.Image.Width,
+                                                                      faceTexture.Image.Height);
                                             mesh.UV.Add(uv);
                                         }
                                     }
@@ -214,37 +235,12 @@ namespace TombLib.GeometryIO.Importers
                                         }
                                     }
 
-                                    // Material index
-                                    var stringMaterialIndex = GetSubBlock(line, "M");
-                                    var materialIndex = 0;
-                                    if (!string.IsNullOrEmpty(stringMaterialIndex))
-                                        materialIndex = int.Parse(stringMaterialIndex);
-
-                                    // Add dummy material in case we're importing untextured meshes
-                                    if (model.Materials.Count == 0)
-                                    {
-                                        if (_settings.ProcessUntexturedGeometry)
-                                            model.Materials.Add(new IOMaterial(mesh.Name));
-                                        else
-                                            throw new Exception("Model has no supported materials and can't be loaded.");
-                                    }
-
-                                    if (materialIndex >= model.Materials.Count)
-                                    {
-                                        if (_settings.ProcessUntexturedGeometry)
-                                            materialIndex = 0;
-                                        else
-                                            throw new Exception("Model has incorrect amount of materials and can't be loaded.");
-                                    }
-
-                                    // Add polygon to the submesh (and add submesh if not existing yet)
-                                    var material = model.Materials[materialIndex];
                                     if (!mesh.Submeshes.ContainsKey(material))
                                         mesh.Submeshes.Add(material, new IOSubmesh(material));
 
                                     mesh.Submeshes[material].Polygons.Add(poly);
                                 }
-                                line = reader.ReadLine().Trim();
+                                line = ReadLine(reader).Trim();
                             }
                             else if (tokens[0] == "vertexattr")
                             {
@@ -262,6 +258,9 @@ namespace TombLib.GeometryIO.Importers
 
             return model;
          }
+
+        private static string ReadLine(StreamReader reader)
+            => reader.ReadLine() ?? throw new EndOfStreamException("Unexpected end of Metasequoia document.");
 
         private static float ParseFloatCultureInvariant(string num)
         {
@@ -309,7 +308,7 @@ namespace TombLib.GeometryIO.Importers
             {
                 if (depth == 0)
                     return;
-                var line = reader.ReadLine();
+                var line = ReadLine(reader);
                 if (line.Contains("{"))
                 { depth++; continue; }
                 if (line.Contains("}"))
