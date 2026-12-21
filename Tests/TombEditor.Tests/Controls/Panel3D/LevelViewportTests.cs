@@ -143,6 +143,26 @@ public sealed class LevelViewportTests
             Check(100.0f, false, top);
             Check(24.0f, false, bottom);
             Check(24.0f, true, top);
+
+            // The later room in the level array is farther away and painted first.
+            var farther = new Room(editor.Level, room.NumXSectors + 4, room.NumZSectors, Vector3.One)
+            {
+                Position = room.Position
+            };
+            editor.Level.Rooms[1] = farther;
+            var behind = new SpriteInstance { Sequence = 1, Position = bottom.Position };
+            farther.AddObject(editor.Level, behind);
+            farther.BuildGeometry();
+            editor.RoomListChange();
+            editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = true;
+            panel.ShowAllRooms = true;
+            Check(0.0f, false, bottom);
+
+            // An outlying sprite in a culled room cannot occlude a displayed sprite.
+            farther.Position = new VectorInt3(100, 0, 0);
+            behind.Position = Vector3.Lerp(bottom.WorldPosition, panel.Camera.GetPosition(), 0.25f) - farther.WorldPos;
+            editor.RoomPositionChange(farther);
+            Check(0.0f, false, bottom);
         });
     }
 

@@ -19,6 +19,9 @@ internal sealed class RoomVisibility
     private readonly List<Room> _visible = [];
     private float[] _distances = [];
 
+    /// <summary>Returns the last frame's back-to-front draw index, or -1 for a culled room.</summary>
+    public int GetDrawIndex(Room room) => _visible.IndexOf(room);
+
     public void Invalidate(Room room)
     {
         _bounds.Remove(room);

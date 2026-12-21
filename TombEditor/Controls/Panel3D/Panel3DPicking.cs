@@ -195,14 +195,27 @@ namespace TombEditor.Controls.Panel3D
 
             if (instance is SpriteInstance sprite)
             {
-                // At equal depth the last sprite in traversal order is painted on top.
-                if (_levelRenderer is not null &&
-                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) &&
-                    (result is null || distance < result.Distance ||
-                     (distance == result.Distance && result is PickingResultObject { ObjectInstance: SpriteInstance })))
+                if (_levelRenderer is null ||
+                    !_levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) ||
+                    (result is not null && distance > result.Distance))
                 {
-                    return new PickingResultObject(distance, instance);
+                    return result;
                 }
+
+                int drawIndex = _visibility.GetDrawIndex(sprite.Room);
+
+                if (drawIndex < 0)
+                    return result;
+
+                // Equal-depth sprites blend in draw order, which can differ from portal traversal.
+                if (result is not null && distance == result.Distance &&
+                    (result is not PickingResultObject { ObjectInstance: SpriteInstance previous } ||
+                     (sprite.Room != previous.Room && drawIndex < _visibility.GetDrawIndex(previous.Room))))
+                {
+                    return result;
+                }
+
+                return new PickingResultObject(distance, sprite);
             }
             else if (_editor.CameraPreviewMode == CameraPreviewType.None)
             {
