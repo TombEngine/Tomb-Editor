@@ -10,11 +10,10 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using TombLib.IO;
-using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.Utils;
 using TombLib.Wad;
 
-namespace TombLib.LevelData.Compilers
+namespace TombLib.LevelData.Compilers.TombEngine
 {
 	public enum TextureDestination
     {
