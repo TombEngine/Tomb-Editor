@@ -84,7 +84,7 @@ internal static class TombLibLayerExceptions
         "Utils/OldInstallScanner.cs", "Utils/PathC.cs", "Utils/PngWriter.cs", "Utils/PopupEnums.cs", "Utils/RecentFileList.cs", "Utils/RectPacker.cs",
         "Utils/RectPackerTree.cs", "Utils/RectTransformation.cs", "Utils/ReferenceEqualityComparer.cs", "Utils/ScriptingUtils.cs", "Utils/ShellLauncher.cs",
         "Utils/SingleInstanceManagement.cs", "Utils/SuiteDataMigration.cs", "Utils/SuiteUserData.cs", "Utils/Swap.cs", "Utils/TaskbarProgress.cs",
-        "Utils/TextExtensions.cs", "Utils/Texture.cs", "Utils/Undo.cs", "Utils/Vector3SimdMath.cs", "Utils/VertexNormalAverageHelper.cs",
+        "Utils/TextExtensions.cs", "Utils/Texture.cs", "Utils/Undo.cs", "Utils/VertexNormalAverageHelper.cs",
         "Utils/XmlUtils.cs", "Utils/ZLib.cs",
     };
 }
