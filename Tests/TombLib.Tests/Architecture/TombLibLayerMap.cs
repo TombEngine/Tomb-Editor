@@ -1,9 +1,9 @@
 namespace TombLib.Tests.Architecture;
 
 /// <summary>
-/// The layered library each part of TombLib belongs to, and so the project that holds it: TombLib.Data holds the core, wad and level data libraries, and
-/// TombLib the level compilers and the top layer. Both projects keep the same folders under the root namespace <c>TombLib</c>, so an entry names a folder
-/// or file relative to the folder of its project, and new code lands in a layer, and a project, that it does not have to leave again.
+/// The layered library each part of TombLib belongs to, and so the project that holds it: TombLib.Data holds the core, wad and level data libraries,
+/// TombLib.Compilers the level compilers, and TombLib the top layer. The projects keep the same folders under the root namespace <c>TombLib</c>, so an
+/// entry names a folder or file relative to the folder of its project, and new code lands in a layer, and a project, that it does not have to leave again.
 /// </summary>
 internal static class TombLibLayerMap
 {
@@ -98,7 +98,7 @@ internal sealed record TargetLibrary(int Rank, string Name, string Project, stri
 
     /// <summary>The classic and TombEngine level compilers, with the pathfinding generators.</summary>
     public static readonly TargetLibrary Compilers
-        = new(3, "TombLib.LevelData.Compilers", "TombLib", "LevelData/Compilers/ (pathfinding in LevelData/Compilers/Pathfinding/)");
+        = new(3, "TombLib.LevelData.Compilers", "TombLib.Compilers", "LevelData/Compilers/ (pathfinding in LevelData/Compilers/Pathfinding/)");
 
     /// <summary>The library on top: the renderer support, input, and the support code of the applications.</summary>
     public static readonly TargetLibrary TombLib
