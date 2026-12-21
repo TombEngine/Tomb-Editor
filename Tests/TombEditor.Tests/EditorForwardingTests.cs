@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -14,7 +15,6 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombEditor.Viewport;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -487,7 +487,7 @@ public sealed class EditorForwardingTests
     public void ACameraRequestThroughTheEditorReachesTheViewFirst_AndThenTheSubscribersOfItsLegacyEvent()
     {
         using var rig = new Rig();
-        var view = new RecordingView();
+        var view = new RecordingCameraView();
         using IDisposable attachment = rig.Services.GetRequiredService<CameraRequests>().Attach(view);
         var heardAfter = new List<string>();
 
@@ -518,7 +518,7 @@ public sealed class EditorForwardingTests
     public void AShellRequestThroughTheEditorRaisesItsLegacyEventFirst_AndThenReachesTheWindow()
     {
         using var rig = new Rig();
-        var window = new RecordingWindow();
+        var window = new RecordingShellWindow();
         using IDisposable attachment = rig.Services.GetRequiredService<ShellCommands>().Attach(window);
         var heardBefore = new List<string>();
 
@@ -578,54 +578,6 @@ public sealed class EditorForwardingTests
         Assert.AreEqual(1, rig.Events.OfType<Editor.ResetCameraEvent>().Count());
         Assert.AreEqual(1, rig.Events.OfType<Editor.ToolWindowToggleEvent>().Count());
         Assert.IsNull(rig.Editor.ViewportCamera);
-    }
-
-    private sealed class RecordingView : ICameraRequests
-    {
-        public List<string> Requests { get; } = [];
-
-        public Camera? ViewCamera { get; } = new ArcBallCamera(default, 0.0f, 0.0f, -1.0f, 1.0f, 1024.0f, 100.0f, 100000.0f, 1.0f);
-
-        public void ResetCamera(bool newCamera = false, Room? room = null)
-            => Requests.Add($"reset {newCamera}");
-
-        public void MoveCameraToSector(VectorInt2 sector)
-            => Requests.Add($"sector {sector.X} {sector.Y}");
-
-        public void ToggleFlyMode(bool flying)
-            => Requests.Add($"fly {flying}");
-
-        public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)
-            => Requests.Add($"preview {on}");
-    }
-
-    private sealed class RecordingWindow : IShellCommands
-    {
-        public List<string> Requests { get; } = [];
-
-        public void Quit()
-            => Requests.Add("quit");
-
-        public void ToggleToolWindow(string name)
-            => Requests.Add("tool window " + name);
-
-        public void SwitchLayout(int layoutIndex)
-            => Requests.Add("layout " + layoutIndex);
-
-        public void ActivateDefaultControl(string containerName)
-            => Requests.Add("default control " + containerName);
-
-        public void ShowCommandPalette()
-            => Requests.Add("palette");
-
-        public void SuspendRendering()
-            => Requests.Add("suspend");
-
-        public void ResumeRendering()
-            => Requests.Add("resume");
-
-        public void ShowTexture(TextureArea texture)
-            => Requests.Add("texture");
     }
 
     // An editor over the session host, the messenger, the notifications, the mode service, the state of the 3D view and the requests of a container, as the program makes it,
