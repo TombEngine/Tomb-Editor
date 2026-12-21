@@ -77,7 +77,7 @@ internal static class TombLibLayerExceptions
     public static readonly IReadOnlySet<string> ExistingUtilsFiles = new HashSet<string>(StringComparer.Ordinal)
     {
         "Utils/Cache.cs", "Utils/CatmullRomSpline.cs", "Utils/CollectionUtils.cs", "Utils/Collision.cs", "Utils/Configuration.cs", "Utils/DataVersion.cs",
-        "Utils/DictionarySelect.cs", "Utils/DictionaryWhere.cs", "Utils/DirectoryUtils.cs", "Utils/FileFormat.cs", "Utils/FileSystemWatcherManager.cs",
+        "Utils/DictionarySelect.cs", "Utils/DictionaryWhere.cs", "Utils/FileFormat.cs", "Utils/FileSystemWatcherManager.cs",
         "Utils/Hash.cs", "Utils/IDialogDescription.cs", "Utils/IProgressReporter.cs", "Utils/ImageC.cs", "Utils/ImageQuantizer.cs", "Utils/LZ4.cs",
         "Utils/Levenshtein.cs", "Utils/Logging.cs", "Utils/MathC.cs", "Utils/NaturalComparer.cs", "Utils/PathC.cs", "Utils/PopupEnums.cs",
         "Utils/RecentFileList.cs", "Utils/RectPacker.cs", "Utils/RectPackerTree.cs", "Utils/RectTransformation.cs", "Utils/ScriptingUtils.cs",

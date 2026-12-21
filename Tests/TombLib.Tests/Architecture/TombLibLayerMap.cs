@@ -17,7 +17,6 @@ internal static class TombLibLayerMap
 
         ("Utils/", TargetLibrary.Core),
         ("Utils/Configuration.cs", TargetLibrary.TombLib),
-        ("Utils/DirectoryUtils.cs", TargetLibrary.TombLib),
         ("Utils/FileSystemWatcherManager.cs", TargetLibrary.TombLib),
         ("Utils/Logging.cs", TargetLibrary.TombLib),
         ("Utils/PopupEnums.cs", TargetLibrary.TombLib),
