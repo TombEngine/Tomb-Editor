@@ -1,7 +1,7 @@
-using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Shell;
+using TombEditor.Settings;
 
 namespace TombEditor.Tests.Composition;
 
@@ -12,7 +12,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class ShellGroupTests
 {
-    // The layout switches are declared by one line in a loop, one for each saved layout.
+    // The table holds one layout switch for each saved layout, SwitchLayout1 first.
     private const string LayoutSwitch = "SwitchLayout";
 
     [TestMethod]
@@ -30,15 +30,14 @@ public class ShellGroupTests
     }
 
     [TestMethod]
-    public void TheEntryOfEveryLegacyCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheLayoutSwitchesAreOneLineInALoop()
+    public void TheEntryOfEveryLegacyCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheTableHoldsALayoutSwitchForEachSavedLayout()
     {
         IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
-        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "Shell", "WindowLegacyCommands.cs"));
         string[] windows = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Windows).Select(static command => command.Name)];
+        string[] layoutSwitches = [.. Enumerable.Range(1, UiStateSettings.MaxSavedLayouts).Select(static index => LayoutSwitch + index)];
 
         CollectionAssert.AreEquivalent(windows.Where(static name => !name.StartsWith(LayoutSwitch, StringComparison.Ordinal)).ToArray(), entries.Keys.ToArray());
-        Assert.IsTrue(windows.Any(static name => name.StartsWith(LayoutSwitch, StringComparison.Ordinal)), "The table holds the layout switches.");
-        StringAssert.Contains(block, "table.Add(\"" + LayoutSwitch + "\" + visibleLayoutIndex, \"Switch to layout \" + visibleLayoutIndex, CommandType.Windows, args => args.Editor.SwitchLayout(currentLayoutIndex));");
+        CollectionAssert.AreEqual(layoutSwitches, windows.Where(static name => name.StartsWith(LayoutSwitch, StringComparison.Ordinal)).ToArray(), "The table holds the layout switches, in order.");
         LegacyClaim.AssertNoStatementBodies(entries);
     }
 
