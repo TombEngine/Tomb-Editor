@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.Services;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
@@ -56,6 +57,10 @@ public sealed class SectorServices : ISectorServices
     private Level Level
         => _editor.Current.Level;
 
+    // The option of the user that a raise of the whole face also moves the halves of split sectors that meet the sectors around them.
+    private bool RaisesConnectedHalves
+        => ((IEditorConfiguration)_editor.Current).Configuration.Editor_RaiseConnectedDiagonalHalves;
+
     /// <inheritdoc />
     public int GetSlot(Room room)
         => RoomLookup.GetSlot(Level, room);
@@ -98,7 +103,7 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Halves is { } halves)
             region = WithHalves(region, halves, arguments, room);
 
-        EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
+        EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
 
         return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves };
     }

@@ -2,6 +2,7 @@
 
 using System;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.LevelData;
 
@@ -86,6 +87,24 @@ public readonly struct SectorPart : IEquatable<SectorPart>
 
         // A split names the corner of one half (the split XnZp = 1 names the corner XnZp = 0); that corner and the opposite one are the corners of the two halves.
         return split != DiagonalSplit.None && ((int)split - 1) % 2 == (int)Corner % 2;
+    }
+
+    /// <summary>
+    /// Gets the half of a surface that the part limits an edit of that surface to.
+    /// </summary>
+    /// <param name="sector">The sector.</param>
+    /// <param name="surface">The surface that the edit changes.</param>
+    /// <returns>
+    /// The half, or <see langword="null"/> when the edit takes the whole surface: for the whole sector, a half of the other surface, an extra split (which has no halves), and a half that
+    /// the sector cannot hold any more (<see cref="IsValidOn"/>).
+    /// </returns>
+    public SurfaceHalf? HalfOn(Sector sector, SectorVerticalPart surface)
+    {
+        if (!IsHalf || Surface != surface || !IsValidOn(sector))
+            return null;
+
+        DiagonalSplit split = surface == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+        return Corner == split.GetMainCorner() ? SurfaceHalf.Main : SurfaceHalf.Step;
     }
 
     /// <inheritdoc />

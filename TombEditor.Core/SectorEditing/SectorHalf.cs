@@ -41,24 +41,6 @@ public static class SectorHalf
     }
 
     /// <summary>
-    /// Gets the half of a surface that a part of a sector limits an edit of that surface to.
-    /// </summary>
-    /// <param name="sector">The sector.</param>
-    /// <param name="part">The part of the sector that the selection holds.</param>
-    /// <param name="surface">The surface that the edit changes.</param>
-    /// <returns>
-    /// The half, or <see langword="null"/> when the edit takes the whole surface: for the whole sector, a half of the other surface, an extra split (which has no halves), and a half that
-    /// the sector cannot hold any more (<see cref="SectorPart.IsValidOn"/>).
-    /// </returns>
-    public static SurfaceHalf? On(Sector sector, SectorPart part, SectorVerticalPart surface)
-    {
-        if (!part.IsHalf || part.Surface != surface || !part.IsValidOn(sector))
-            return null;
-
-        return part.Corner == SplitOf(sector, surface).GetMainCorner() ? SurfaceHalf.Main : SurfaceHalf.Step;
-    }
-
-    /// <summary>
     /// Gets the diagonal step flag of <see cref="Room.RaiseSectorStepWise"/> for a raise of the whole face of a sector: a half raises that half (the level half is the diagonal step), and the
     /// key for the other diagonal half raises the other one. Without a half the flag is the key's, as before.
     /// </summary>
@@ -69,7 +51,7 @@ public static class SectorHalf
     /// <returns>Whether the raise moves the level half of the diagonal step.</returns>
     public static bool RaisesDiagonalStep(Sector sector, SectorPart part, SectorVerticalPart surface, bool otherDiagonalHalf)
     {
-        if (On(sector, part, surface) is not { } half)
+        if (part.HalfOn(sector, surface) is not { } half)
             return otherDiagonalHalf;
 
         return (half == SurfaceHalf.Step) != otherDiagonalHalf;
@@ -85,7 +67,7 @@ public static class SectorHalf
     /// <param name="grabbedDiagonalStep">Whether the drag grabbed the level half of a diagonal step (or a wall on its side), which moves the level half of a sector held whole.</param>
     /// <returns>Whether the drag moves the level half of the diagonal step.</returns>
     public static bool DragRaisesDiagonalStep(Sector sector, SectorPart part, SectorVerticalPart surface, bool grabbedDiagonalStep)
-        => On(sector, part, surface) is { } half ? half == SurfaceHalf.Step : grabbedDiagonalStep;
+        => part.HalfOn(sector, surface) is { } half ? half == SurfaceHalf.Step : grabbedDiagonalStep;
 
     /// <summary>
     /// Gets whether texturing a floor or a ceiling of a sector applies to one of its two triangles: a half takes only its own triangle, anything else both.
@@ -98,7 +80,7 @@ public static class SectorHalf
     {
         SectorVerticalPart surface = face.IsFloor() ? SectorVerticalPart.QA : SectorVerticalPart.WS;
 
-        if (On(sector, part, surface) is not { } half)
+        if (part.HalfOn(sector, surface) is not { } half)
             return true;
 
         return SplitOf(sector, surface).GetHalfOf(face) == half;

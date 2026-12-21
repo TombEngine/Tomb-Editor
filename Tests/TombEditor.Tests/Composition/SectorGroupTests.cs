@@ -405,6 +405,33 @@ public class SectorGroupTests
     }
 
     [TestMethod]
+    public void TheRaiseKeyMovesTheConnectedStepHalvesOfTheSelectionInOneStep_OnlyWithTheOptionOn()
+    {
+        // The step at (3, 2) of the fixture: its level half (apex XpZn) meets the selected floor east of it at the same height, its sloped half meets nothing.
+        foreach ((bool option, int expectedApex) in new[] { (true, 256), (false, 0) })
+        {
+            int apex = int.MinValue;
+            int steps = -1;
+
+            var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+            {
+                editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+
+                apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
+                steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
+            });
+            Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+            Assert.IsNull(failure, failure?.ToString());
+            Assert.AreEqual(expectedApex, apex, $"option {option}: the level half of the step");
+            Assert.AreEqual(1, steps, $"option {option}: one undo step");
+        }
+    }
+
+    [TestMethod]
     public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
     {
         // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.

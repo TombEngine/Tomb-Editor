@@ -44,6 +44,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorServices;
@@ -138,11 +139,21 @@ namespace TombEditor
         /// step (<see cref="SectorHalf.RaisesDiagonalStep"/>); <paramref name="oppositeDiagonalCorner"/> then moves the other half. Edge and corner arrows and smoothing move corners that both
         /// halves share, so they take the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed instead: it moves that triangle of the sectors held
         /// whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
+        /// <para>
+        /// With <paramref name="raiseConnectedHalves"/>, a raise of the whole floor or ceiling of more than one sector without smoothing and without the other diagonal half (or the step
+        /// triangle grabbed by a drag) also moves the halves of the split sectors held whole that meet the sectors around them (<see cref="ConnectedHalvesPlan"/>), so the area does not tear
+        /// along its diagonal steps and diagonal walls.
+        /// </para>
         /// </remarks>
-        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false)
+        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
         {
             RectangleInt2 area = region.Bounds;
             bool movesHalves = !smooth && arrow == ArrowType.EntireFace;
+
+            // Planned before any sector moves, so the plan reads the room as it was.
+            ConnectedHalvesPlan connectedHalves = raiseConnectedHalves && movesHalves && !oppositeDiagonalCorner
+                ? ConnectedHalvesPlan.Create(room, region, vertical, increment)
+                : ConnectedHalvesPlan.None;
 
             if (!disableUndo)
             {
@@ -328,11 +339,15 @@ namespace TombEditor
 
                     var lookupSector = room.GetSectorTryThroughPortal(x, z);
                     bool diagonalStep = DiagonalStepOf(targetSector, movesHalves ? region.PartAt(x, z) : SectorPart.Whole, vertical, oppositeDiagonalCorner, grabbedFace);
+                    ConnectedHalfMove connectedMove = connectedHalves.MoveOf(x, z);
 
                     EditSector:
                     {
-                        if (!SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, diagonalStep, autoSwitchDiagonals))
+                        if (!ConnectedHalvesPlan.Apply(targetSector, vertical, connectedMove, increment)
+                            && !SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, diagonalStep, autoSwitchDiagonals))
+                        {
                             continue;
+                        }
 
                         targetSector.FixHeights(vertical);
                     }
