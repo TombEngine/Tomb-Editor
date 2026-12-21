@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -15,10 +16,10 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session and the notifications of the program. The members here forward to the
-// service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are raised again as the
-// events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the other way, so no change
-// comes back as an echo.
+// The state and the notices that moved out of the editor into services: the ones of the level session, and the notifications and the mode and tool of the program. The members
+// here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
+// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
+// other way, so no change comes back as an echo.
 public partial class Editor
 {
     private ISelectionService? _selection;
@@ -88,6 +89,13 @@ public partial class Editor
         }
     }
 
+    /// <summary>Gets or sets the action that the user performs (<see cref="IModeService.Action"/>), or <see langword="null"/> for none.</summary>
+    public IEditorAction Action
+    {
+        get => _modes.Action;
+        set => _modes.SetAction(value);
+    }
+
     /// <summary>Gets or sets the texture area that painting applies (<see cref="IPickService.Texture"/> of the current level session).</summary>
     public TextureArea SelectedTexture
     {
@@ -121,6 +129,30 @@ public partial class Editor
     }
 
 #nullable enable annotations
+
+    /// <summary>Gets or sets the mode of the editor (<see cref="IModeService.Mode"/>); another mode runs the reactions of <see cref="IModeService.SwitchMode"/>.</summary>
+    public EditorMode Mode
+    {
+        get => _modes.Mode;
+        set => _modes.SwitchMode(value);
+    }
+
+    /// <summary>Gets or sets the tool of the editor (<see cref="IModeService.Tool"/>); another tool is remembered for the mode (<see cref="IModeService.SelectTool"/>).</summary>
+    public EditorTool Tool
+    {
+        get => _modes.Tool;
+        set => _modes.SelectTool(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the highlighted split (<see cref="IModeService.HighlightedSplit"/>): 0 means that the keys QA WS ED RF act as usual, 1 to 9 make them act as if that number
+    /// key was held down.
+    /// </summary>
+    public int HighlightedSplit
+    {
+        get => _modes.HighlightedSplit;
+        set => _modes.HighlightSplit(value);
+    }
 
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor
@@ -179,6 +211,17 @@ public partial class Editor
         _messenger.Register<Editor, BookmarkChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new BookmarkedObjectChanged { Previous = message.Previous, Current = message.Current }));
 
+        _messenger.Register<Editor, ModeChangedMessage>(this, static (editor, message) => editor.RaiseModeEvent(message.Previous, message.Current));
+
+        _messenger.Register<Editor, ToolChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new ToolChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, ActionChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new ActionChangedEvent { Previous = message.Previous, Current = message.Current }));
+
+        _messenger.Register<Editor, HighlightedSplitChangedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new HighlightedSplitChangedEvent { Previous = message.Previous, Current = message.Current }));
+
         _messenger.Register<Editor, NotificationPostedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new MessageEvent { Message = message.Text, Type = message.Type, ForceInMainWindow = message.ShowWhileInactive }));
 
@@ -235,6 +278,16 @@ public partial class Editor
 
         if (level is not null)
             level.Settings.LastSelectedRoom = Array.IndexOf(level.Rooms, current[0]);
+    }
+
+    // Raises the legacy event of a switch of the mode. A switch to the lighting mode first relights the rooms whose lighting waits for it, as the views that hear the switch draw
+    // the light.
+    private void RaiseModeEvent(EditorMode previous, EditorMode current)
+    {
+        if (current == EditorMode.Lighting && Level is { } level)
+            RelightRoomsCore([.. level.ExistingRooms.Where(static room => room.PendingRelight)]);
+
+        RaiseBridgedEvent(new ModeChangedEvent { Previous = previous, Current = current });
     }
 
 #if DEBUG

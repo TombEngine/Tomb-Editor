@@ -479,3 +479,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the tool object). The ratchets, the characterization and the scan tests ran on Linux.
 - By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
   an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
+
+## Mode, tool, action and highlighted split
+- The mode and tool service (NOTES-P35-D.md, "Check on Windows"): run `EditorForwardingTests` (4 new methods, written
+  on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and
+  `UndoRoundTripTests` without regenerating: no golden may change (`Switch*Mode`, `CancelAnyAction*`,
+  `HighlightSplit1` to `9`, `SwitchTool1` to `14`, `NewLevel`). Run `Surfaces/*`, `Composition/*`, `KeyBindings/*`,
+  `Undo/*`, `EditorLightingGatewayTests`, `WpfLightingRegressionTests` and `Controls/Panel3D/LevelViewportTests`.
+- By hand: switch between every mode with the toolbar and the keys; each mode gets back the tool it had, also after a
+  restart. With "Discard selection on editor mode switch" on, a switch clears the selected sectors; off, it keeps
+  them. A toast shown in the 3D view disappears on a switch to the 2D map and back. Hover sectors and switch the mode
+  or the tool with a key: no highlight stays behind. Change lights in another mode, then switch to Lighting: the rooms
+  are relit when the mode shows. Arm a light placement or a camera relocation (the cursor is a cross), press Escape
+  (the cursor resets), arm it again and open another level (the cursor resets, no exception, the mode and tool stay).
+  Hold a split key (1 to 9) with a sector selected and press Q or A: the split moves, and the highlight of the split
+  ends when the key is released. The tool palette and the object brush toolbox follow the tool and the mode.

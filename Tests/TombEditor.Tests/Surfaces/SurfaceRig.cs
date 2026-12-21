@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
@@ -11,13 +10,12 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
-using TombEditor.Notifications;
-using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -51,8 +49,11 @@ internal sealed class SurfaceRig : IDisposable
 
         (Level level, Handles) = FixtureLevel.CreateLevel(kind);
 
+        // The container holds the settings of the editor, as in the program, so the mode service reads the tools of the modes from them.
+        ISettings settings = TestSettings.Quiet();
         var services = new ServiceCollection();
 
+        services.AddSingleton(settings);
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
         services.AddSingleton(new Mock<IMessageService>().Object);
         services.AddSingleton(new Mock<IDialogService>().Object);
@@ -62,10 +63,9 @@ internal sealed class SurfaceRig : IDisposable
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
 
-        // The editor, the window and the 3D view share the level session host, the messenger and the notifications of the container, as in the program, so a view that reads the
-        // session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
-        Editor = new Editor(Context, TestSettings.Quiet(), level, Provider.GetRequiredService<ILevelSessionHost>(), Provider.GetRequiredService<IMessenger>(),
-            Provider.GetRequiredService<INotificationService>()) { HasUnsavedChanges = false };
+        // The editor, the window and the 3D view share the level session host, the messenger, the notifications and the mode service of the container, as in the program, so a
+        // view that reads the session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
+        Editor = new Editor(Context, settings, level, EditorServices.From(Provider)) { HasUnsavedChanges = false };
 
         Window = new MainWindow(Editor, initializeViewports: false);
 
