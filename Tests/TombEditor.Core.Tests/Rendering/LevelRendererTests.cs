@@ -480,6 +480,53 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(BlendMode.Subtract, 128, 0, 51)]
+    [DataRow(BlendMode.Exclude, 0, 255, 255)]
+    [DataRow(BlendMode.Screen, 179, 0, 51)]
+    [DataRow(BlendMode.Lighten, 204, 0, 128)]
+    public void ExtraBlendingToggleUpdatesCachedRoomCheckerboard(BlendMode mode, int red, int green, int blue)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        var tile = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
+        tile.BlendMode = mode;
+        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        byte[] Draw(bool extra)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 10, showExtraBlendingModes: extra);
+            return surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        var additive = Draw(false);
+        var checker = Draw(true);
+
+        // Adjacent cell centers avoid the antialiased checker edges.
+        int first = (8 * 128 + 8) * 4;
+        int second = (8 * 128 + 24) * 4;
+        Assert.AreEqual(0xFF00FFu, BitConverter.ToUInt32(additive, first) & 0xFFFFFF);
+        Assert.AreEqual(0xFF00FFu, BitConverter.ToUInt32(additive, second) & 0xFFFFFF);
+
+        if (checker[first + 2] > checker[second + 2])
+            (first, second) = (second, first);
+
+        Assert.AreEqual(red, (int)checker[first + 2], 1);
+        Assert.AreEqual(green, (int)checker[first + 1], 1);
+        Assert.AreEqual(blue, (int)checker[first], 1);
+        Assert.AreEqual(255, checker[second + 2]);
+        Assert.AreEqual(0, checker[second + 1]);
+        Assert.AreEqual(mode == BlendMode.Exclude ? 128 : 255, (int)checker[second], 1);
+        CollectionAssert.AreEqual(additive, Draw(false));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void RoomTextureWarningsFollowParentBoundsAndGameChanges()
     {
         var (level, camera, projection) = CreateRedFloor();
