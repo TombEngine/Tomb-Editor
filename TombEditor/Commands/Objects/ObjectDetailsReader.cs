@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.ObjectProperties;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LuaProperties;
 
@@ -101,7 +102,12 @@ internal static class ObjectDetailsReader
     {
         int destination = portal.AdjoiningRoom is { } room ? Array.IndexOf(level.Rooms, room) : -1;
 
-        return new PortalDetails(portal.Direction, destination >= 0 ? destination : null, portal.Opacity, portal.IsTraversable, portal.Effect == PortalEffectType.ClassicMirror);
+        PortalProperties reflect = portal.Properties;
+        PortalReflections? reflections = ObjectPropertySupport.HasPortalMirror(level.Settings.GameVersion)
+            ? new PortalReflections(reflect.ReflectLara, reflect.ReflectMoveables, reflect.ReflectStatics, reflect.ReflectSprites, reflect.ReflectLights)
+            : null;
+
+        return new PortalDetails(portal.Direction, destination >= 0 ? destination : null, portal.Opacity, portal.IsTraversable, portal.Effect == PortalEffectType.ClassicMirror, reflections);
     }
 
     /// <summary>Lists the portals of one room or of every room with their addresses.</summary>
@@ -203,12 +209,7 @@ internal static class ObjectDetailsReader
         ItemType type = item.ItemType;
         MoveableInstance? moveable = item as MoveableInstance;
 
-        LuaPropertyContainer? properties = item switch
-        {
-            MoveableInstance { LuaProperties: var moveableProperties } => moveableProperties,
-            StaticInstance { LuaProperties: var staticProperties } => staticProperties,
-            _ => null
-        };
+        LuaPropertyContainer? properties = ItemLuaProperties.ValuesOf(item);
 
         return new ItemDetails(
             type.IsStatic ? type.StaticId.TypeId : type.MoveableId.TypeId,
@@ -217,7 +218,8 @@ internal static class ObjectDetailsReader
             moveable?.Invisible,
             moveable?.ClearBody,
             moveable?.CodeBits,
-            properties is null ? [] : [.. properties.GetAll().OrderBy(static property => property.Key, StringComparer.Ordinal).Select(static property => new LuaPropertyValue(property.Key, property.Value))]);
+            properties is null ? [] : [.. properties.GetAll().OrderBy(static property => property.Key, StringComparer.Ordinal).Select(static property => new LuaPropertyValue(property.Key, property.Value))],
+            item is StaticInstance && ObjectPropertySupport.HasStaticOcb(version) ? NgStaticFlagValues.Read(item.Ocb) : null);
     }
 
     private static ImportedGeometryDetails ImportedGeometry(ImportedGeometryInstance geometry)

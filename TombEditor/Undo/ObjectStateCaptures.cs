@@ -1,9 +1,12 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.ObjectProperties;
+using TombLib.LuaProperties;
 
 namespace TombEditor;
 
@@ -220,6 +223,29 @@ public static class ObjectStateCaptures
             (string text, bool alwaysDisplay) = (memo.Text, memo.AlwaysDisplay);
 
             return () => (memo.Text, memo.AlwaysDisplay) = (text, alwaysDisplay);
+        };
+    }
+
+    /// <summary>Captures the Lua properties that a moveable or a static mesh sets.</summary>
+    /// <param name="item">The moveable or static mesh.</param>
+    /// <returns>The capture; it writes the values back into the same container of the object.</returns>
+    public static Func<Action> LuaProperties(ItemInstance item)
+    {
+        return () =>
+        {
+            LuaPropertyContainer? values = ItemLuaProperties.ValuesOf(item);
+            KeyValuePair<string, string>[] saved = values is null ? [] : [.. values.GetAll()];
+
+            return () =>
+            {
+                if (values is null)
+                    return;
+
+                values.Clear();
+
+                foreach ((string name, string value) in saved)
+                    values.SetValue(name, value);
+            };
         };
     }
 

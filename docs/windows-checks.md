@@ -537,3 +537,26 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   selection, both static mesh color commands, Make quick itemgroup (TRNG), Copy object statistics
   into clipboard (paste it), Generate Lua names for unnamed objects; the object color of the palette panel and the
   ghost blocks of the sector options panel.
+
+## Agent command gaps of Tomb Editor, second pass
+- AG-GAPS-2 (NOTES-AG-GAPS-2.md, "Check on Windows"): ghost block corners, TEN portal reflections and TRNG static
+  flags by name in `objects.edit`; `rooms.resize`; `objects.get-lua-properties` and `objects.set-lua-properties`;
+  `textures.set-footstep` and `textures.set-bump`.
+- Run the new tests `TheCornersOfAGhostBlockAndTheReflectionsOfAPortalAreEditedAndReadBack`,
+  `TheTrngFlagsOfAStaticMeshAreSetByName_AndTheScaleTakesTheBitsOfTheStandardFlags`,
+  `TheLuaPropertiesOfAMoveableAreSetAsTheirTypesTakeThem_ReadBack_AndUndoneInOneStep` and
+  `TheFootstepSoundsAndBumpLevelsOfSquaresAreSetAsUndoStepsOfTheLevelSettings`, and the changed `ObjectsCommandTests`,
+  `RoomGroupTests`, `TexturingCommandTests` and `TombEditorAgentRulesTests` (with the committed `AgentCommands.txt`,
+  written on Linux from the reference catalog; if it differs, report the difference before regenerating it).
+- Static mesh window of a TRNG level: every check box and the scale box write the same OCB as before, and opening a
+  mesh with a scalable OCB shows the same boxes (the bit layout moved to `NgStaticMeshOcb`).
+- Resize room window: the limits of the four boxes, the oversized check box and warning, and Apply, as before (the
+  rules moved to `RoomResize`).
+- Texture sounds and Bump maps windows: Assign on a selection, the custom sounds offered per version (Custom3 to
+  Custom8 only in TEN), the bump window disabled for a texture with a custom bump file, as before (the loops moved to
+  `TextureTileMaps`). The windows still change the squares without an undo step.
+- Item properties panel: the properties of a TEN enemy (HitPoints) and of a TRX object list, edit and reset as before
+  (the catalog lookup moved to `ItemLuaProperties`).
+- By hand through an agent: `objects.edit` with `reflectLara: false` on a TEN mirror portal, then one Ctrl+Z restores
+  the mirror and the reflections; `rooms.resize` grows a room west and the sector selection follows; `textures.set-footstep`
+  on a tile, then the texture panel shows the sound, and one Ctrl+Z (a level settings step) restores it.

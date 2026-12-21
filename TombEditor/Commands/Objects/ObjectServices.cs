@@ -535,6 +535,19 @@ public sealed class ObjectServices : IObjectServices
         => new ObjectPropertyEdit(Current).Apply(target, arguments);
 
     /// <inheritdoc />
+    public LuaPropertiesResult GetLuaProperties(ObjectInstance target)
+    {
+        IReadOnlyList<LuaPropertyEntry> properties = new ObjectLuaProperties(Current).Read(target);
+        ObjectResult described = Describe(target);
+
+        return new LuaPropertiesResult(described.Object, described.Fingerprint, properties);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> SetLuaProperties(ObjectInstance target, IReadOnlyList<LuaPropertyChange>? changes)
+        => new ObjectLuaProperties(Current).Set(target, changes);
+
+    /// <inheritdoc />
     public IReadOnlyList<PositionBasedObjectInstance> Duplicate(PositionBasedObjectInstance source, IReadOnlyList<ObjectCopyPlacement> placements)
     {
         if (source.Room is null)

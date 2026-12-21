@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using TombEditor.Commands.LevelInfo;
+using TombLib.LevelData;
+using TombLib.Utils;
 
 namespace TombEditor.Commands.Texturing;
 
@@ -98,3 +100,33 @@ public sealed record RoomFaceCount(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The number of faces that changed in it.")] int Faces);
 
+
+/// <summary>What <c>textures.set-footstep</c> answers.</summary>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Area">The area in pixels.</param>
+/// <param name="Sound">The sound.</param>
+/// <param name="Squares">The squares of the area.</param>
+/// <param name="SquaresChanged">The squares whose sound changed.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record SetFootstepResult(
+    [property: Description("The index of the level texture.")] int Texture,
+    [property: Description("The area in pixels of the texture whose squares got the sound.")] TextureRect Area,
+    [property: Description("The footstep sound that the squares have now.")] TextureFootStep.Type Sound,
+    [property: Description("The number of squares of 64 pixels in the area.")] int Squares,
+    [property: Description("The number of squares whose sound changed; 0 when they had it already, and then no undo step was made.")] int SquaresChanged,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);
+
+/// <summary>What <c>textures.set-bump</c> answers.</summary>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Area">The area in pixels.</param>
+/// <param name="Level">The bump mapping level.</param>
+/// <param name="Squares">The squares of the area.</param>
+/// <param name="SquaresChanged">The squares whose level changed.</param>
+/// <param name="Fingerprint">The fingerprint of <c>textures.list</c>.</param>
+public sealed record SetBumpResult(
+    [property: Description("The index of the level texture.")] int Texture,
+    [property: Description("The area in pixels of the texture whose squares got the level.")] TextureRect Area,
+    [property: Description("The bump mapping level that the squares have now.")] BumpMappingLevel Level,
+    [property: Description("The number of squares of 64 pixels in the area.")] int Squares,
+    [property: Description("The number of squares whose level changed; 0 when they had it already, and then no undo step was made.")] int SquaresChanged,
+    [property: Description("The fingerprint that textures.list answers now.")] string Fingerprint);

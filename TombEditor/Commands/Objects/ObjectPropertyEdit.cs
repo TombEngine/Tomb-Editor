@@ -7,25 +7,28 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// Changes the properties of one object for <c>objects.edit</c>: the values of the property windows of a moveable, a static mesh, a sound source, a room sprite and a memo, and the faces and
-/// the mirror of a portal. Each value is checked against the kind of the object and the game version before anything changes, and the change is one undo step of the object.
+/// Changes the properties of one object for <c>objects.edit</c>: the values of the property windows of a moveable, a static mesh (with the flags of TRNG by name), a sound source, a room sprite
+/// and a memo, the faces, the mirror and the reflections of a portal, and the corners of a ghost block. Each value is checked against the kind of the object and the game version before anything
+/// changes, and the change is one undo step of the object.
 /// </summary>
 /// <param name="editor">The editor whose level holds the object.</param>
 internal sealed class ObjectPropertyEdit(Editor editor)
 {
     // The values that each kind of object takes, by the names of the arguments.
     private static readonly string[] s_moveableValues = ["ocb", "codeBits", "invisible", "clearBody", "color"];
-    private static readonly string[] s_staticValues = ["ocb", "color", "scale"];
+    private static readonly string[] s_staticValues = ["ocb", "ngFlags", "color", "scale"];
     private static readonly string[] s_soundSourceValues = ["soundId", "soundName", "playMode"];
     private static readonly string[] s_spriteValues = ["spriteSequence", "spriteFrame"];
     private static readonly string[] s_memoValues = ["text", "alwaysDisplay"];
-    private static readonly string[] s_portalValues = ["opacity", "mirror"];
+    private static readonly string[] s_portalValues = ["opacity", "mirror", "reflectLara", "reflectMoveables", "reflectStatics", "reflectSprites", "reflectLights"];
+    private static readonly string[] s_ghostBlockValues = ["floorCorners", "ceilingCorners"];
 
     private TRVersion.Game Version
         => editor.Level.Settings.GameVersion;
@@ -51,6 +54,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance => ("a room sprite", s_spriteValues, null),
             MemoInstance => ("a memo", s_memoValues, null),
             PortalInstance => ("a portal", s_portalValues, null),
+            GhostBlockInstance => ("a ghost block", s_ghostBlockValues, null),
             LightInstance => ("a light", Array.Empty<string>(), "lights.edit"),
             FlybyCameraInstance => ("a flyby camera", Array.Empty<string>(), "flybys.edit"),
             CameraInstance => ("a camera", Array.Empty<string>(), "cameras.edit"),
@@ -81,6 +85,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             SpriteInstance sprite => EditSprite(sprite, arguments),
             MemoInstance memo => EditMemo(memo, arguments),
             PortalInstance portal => EditPortal(portal, arguments),
+            GhostBlockInstance ghostBlock => EditGhostBlock(ghostBlock, arguments),
             _ => throw new InvalidOperationException("Every kind with values is edited above.")
         };
     }
@@ -103,7 +108,15 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             ("text", arguments.Text is not null),
             ("alwaysDisplay", arguments.AlwaysDisplay is not null),
             ("opacity", arguments.Opacity is not null),
-            ("mirror", arguments.Mirror is not null)
+            ("mirror", arguments.Mirror is not null),
+            ("reflectLara", arguments.ReflectLara is not null),
+            ("reflectMoveables", arguments.ReflectMoveables is not null),
+            ("reflectStatics", arguments.ReflectStatics is not null),
+            ("reflectSprites", arguments.ReflectSprites is not null),
+            ("reflectLights", arguments.ReflectLights is not null),
+            ("ngFlags", arguments.NgFlags is not null),
+            ("floorCorners", arguments.FloorCorners is not null),
+            ("ceilingCorners", arguments.CeilingCorners is not null)
         ];
 
         return [.. values.Where(static value => value.Given).Select(static value => value.Name)];
@@ -139,9 +152,15 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private List<string> EditStatic(StaticInstance staticMesh, EditObjectArguments arguments)
     {
-        short? ocb = arguments.Ocb is { } value
-            ? CheckOcb(value, ObjectPropertySupport.HasStaticOcb(Version), "The OCB of a static mesh holds its flags in TRNG only, and the other engines do not read it")
-            : null;
+        const string OcbRefusal = "The OCB of a static mesh holds its flags in TRNG only, and the other engines do not read it";
+
+        if (arguments.Ocb is not null && arguments.NgFlags is not null)
+            throw new CommandInvalidArgumentsException("Give ocb or ngFlags, not both: both write the OCB.");
+
+        short? ocb = arguments.Ocb is { } value ? CheckOcb(value, ObjectPropertySupport.HasStaticOcb(Version), OcbRefusal) : null;
+
+        if (arguments.NgFlags is { } flags)
+            ocb = NgStaticFlagValues.Apply(CheckOcb(staticMesh.Ocb, ObjectPropertySupport.HasStaticOcb(Version), OcbRefusal), flags);
 
         Vector3? color = arguments.Color is { } tint ? CheckColor(staticMesh, tint) : null;
 
@@ -156,7 +175,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         var changed = new List<string>();
 
-        changed.AddIf("ocb", ocb is { } newOcb && newOcb != staticMesh.Ocb);
+        changed.AddIf(arguments.NgFlags is null ? "ocb" : "ngFlags", ocb is { } newOcb && newOcb != staticMesh.Ocb);
         changed.AddIf("color", color is { } newColor && newColor != staticMesh.Color);
         changed.AddIf("scale", arguments.Scale is { } newScale && newScale != staticMesh.Scale);
 
@@ -271,20 +290,41 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (arguments.Mirror is not null && !ObjectPropertySupport.HasPortalMirror(Version))
             throw new CommandRefusedException($"A portal can be a classic mirror in Tomb Engine only; the level is {Version}.", PopupType.Info);
 
+        (string Name, bool? Value, bool Current, Action<bool> Set)[] reflections =
+        [
+            ("reflectLara", arguments.ReflectLara, portal.Properties.ReflectLara, value => portal.Properties.ReflectLara = value),
+            ("reflectMoveables", arguments.ReflectMoveables, portal.Properties.ReflectMoveables, value => portal.Properties.ReflectMoveables = value),
+            ("reflectStatics", arguments.ReflectStatics, portal.Properties.ReflectStatics, value => portal.Properties.ReflectStatics = value),
+            ("reflectSprites", arguments.ReflectSprites, portal.Properties.ReflectSprites, value => portal.Properties.ReflectSprites = value),
+            ("reflectLights", arguments.ReflectLights, portal.Properties.ReflectLights, value => portal.Properties.ReflectLights = value)
+        ];
+
+        if (reflections.Any(static reflection => reflection.Value is not null) && !ObjectPropertySupport.HasPortalMirror(Version))
+            throw new CommandRefusedException($"What the mirror of a portal reflects is set in Tomb Engine only; the level is {Version}.", PopupType.Info);
+
         PortalEffectType effect = arguments.Mirror is { } mirror ? (mirror ? PortalEffectType.ClassicMirror : PortalEffectType.None) : portal.Effect;
         var changed = new List<string>();
 
         changed.AddIf("opacity", arguments.Opacity is { } newOpacity && newOpacity != portal.Opacity);
         changed.AddIf("mirror", effect != portal.Effect);
 
+        foreach ((string name, bool? value, bool current, _) in reflections)
+            changed.AddIf(name, value is { } reflect && reflect != current);
+
         if (changed.Count == 0)
             return changed;
 
-        // The step of the Toggle opacity commands: the opacity and the effect, and a rebuild of the room when the faces change.
+        // The step of the Toggle opacity commands: the opacity, the effect and the reflections, and a rebuild of the room when the faces change.
         editor.UndoManager.PushPortalPropertiesChanged(portal);
 
         portal.Opacity = arguments.Opacity ?? portal.Opacity;
         portal.Effect = effect;
+
+        foreach ((_, bool? value, _, Action<bool> set) in reflections)
+        {
+            if (value is { } reflect)
+                set(reflect);
+        }
 
         if (changed.Contains("opacity") && portal.Room is { } room)
         {
@@ -296,6 +336,48 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
         return changed;
     }
+
+    private List<string> EditGhostBlock(GhostBlockInstance ghostBlock, EditObjectArguments arguments)
+    {
+        SectorSurface floor = WithCorners(ghostBlock.Floor, arguments.FloorCorners);
+        SectorSurface ceiling = WithCorners(ghostBlock.Ceiling, arguments.CeilingCorners);
+        var changed = new List<string>();
+
+        changed.AddIf("floorCorners", !SameCorners(floor, ghostBlock.Floor));
+        changed.AddIf("ceilingCorners", !SameCorners(ceiling, ghostBlock.Ceiling));
+
+        if (changed.Count == 0)
+            return changed;
+
+        // The step of the corner handles of the 3D view.
+        editor.UndoManager.PushGhostBlockTransformed(ghostBlock);
+
+        ghostBlock.Floor = floor;
+        ghostBlock.Ceiling = ceiling;
+
+        editor.ObjectChange(ghostBlock, ObjectChangeType.Change);
+
+        if (ghostBlock.Room is { } room)
+            editor.RoomSectorPropertiesChange(room);
+
+        return changed;
+    }
+
+    private static SectorSurface WithCorners(SectorSurface surface, GhostCornersEdit? corners)
+    {
+        if (corners is null)
+            return surface;
+
+        surface.XnZn = corners.XnZn ?? surface.XnZn;
+        surface.XpZn = corners.XpZn ?? surface.XpZn;
+        surface.XpZp = corners.XpZp ?? surface.XpZp;
+        surface.XnZp = corners.XnZp ?? surface.XnZp;
+
+        return surface;
+    }
+
+    private static bool SameCorners(SectorSurface first, SectorSurface second)
+        => first.XnZn == second.XnZn && first.XpZn == second.XpZn && first.XpZp == second.XpZp && first.XnZp == second.XnZp;
 
     // Pushes one step of the object and changes it, when anything changes.
     private void Change(PositionBasedObjectInstance instance, List<string> changed, Func<Action> capture, Action apply)

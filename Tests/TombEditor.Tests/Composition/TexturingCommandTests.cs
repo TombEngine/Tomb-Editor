@@ -37,7 +37,9 @@ public class TexturingCommandTests
         new(TexturingCommandIds.Replace, CommandKind.Action, "Texturing.Replace"),
         new(TexturingCommandIds.AddAnimatedSet, CommandKind.Action, "Texturing.AddAnimatedSet"),
         new(TexturingCommandIds.EditAnimatedSet, CommandKind.Action, "Texturing.EditAnimatedSet"),
-        new(TexturingCommandIds.RemoveAnimatedSet, CommandKind.Action, "Texturing.RemoveAnimatedSet")
+        new(TexturingCommandIds.RemoveAnimatedSet, CommandKind.Action, "Texturing.RemoveAnimatedSet"),
+        new(TexturingCommandIds.SetFootstep, CommandKind.Action, "Texturing.SetFootstep"),
+        new(TexturingCommandIds.SetBump, CommandKind.Action, "Texturing.SetBump")
     ];
 
     private static readonly string[] s_portalOpacityCommands = ["ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2"];
@@ -204,6 +206,85 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
+    public void TheFootstepSoundsAndBumpLevelsOfSquaresAreSetAsUndoStepsOfTheLevelSettings()
+    {
+        WithFixture(static editor =>
+        {
+            LevelTexture texture = editor.Level.Settings.Textures[0];
+            int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            CommandRunResult sounds = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 0, \"x1\": 128, \"y1\": 128}}, \"sound\": \"grass\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, sounds.Outcome, sounds.Message);
+
+            SetFootstepResult footstep = sounds.ReadValue<SetFootstepResult>()!;
+
+            Assert.AreEqual((4, 4), (footstep.Squares, footstep.SquaresChanged));
+            Assert.AreEqual(TextureFootStep.Type.Grass, editor.Level.Settings.Textures[0].GetFootStepSound(1, 1));
+            Assert.AreEqual(TextureFootStep.Type.Wood, editor.Level.Settings.Textures[0].GetFootStepSound(3, 0), "A square outside the area keeps its sound.");
+            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "One step of the level settings.");
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual(TextureFootStep.Type.Stone, editor.Level.Settings.Textures[0].GetFootStepSound(1, 1), "The undo puts the sounds back.");
+
+            CommandRunResult same = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 2}, \"level\": \"level2\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, same.Outcome, same.Message);
+            Assert.AreEqual(0, same.ReadValue<SetBumpResult>()!.SquaresChanged);
+            Assert.AreEqual(steps, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A square that has the level already makes no step.");
+
+            CommandRunResult bump = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0, \"tileSize\": 128}, \"level\": \"level3\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, bump.Outcome, bump.Message);
+            Assert.AreEqual(4, bump.ReadValue<SetBumpResult>()!.SquaresChanged);
+            Assert.AreEqual(BumpMappingLevel.Level3, editor.Level.Settings.Textures[0].GetBumpMapLevel(1, 1));
+
+            string before = TextureMaps(editor);
+            CommandRunResult offGrid = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"area\": {\"x0\": 32, \"y0\": 0, \"x1\": 128, \"y1\": 64}}, \"sound\": \"mud\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, offGrid.Outcome, offGrid.Message);
+            StringAssert.Contains(offGrid.Message, "64");
+
+            editor.Level.Settings.Textures[0].BumpPath = "custom_bump.png";
+            CommandRunResult custom = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"none\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, custom.Outcome, custom.Message);
+            editor.Level.Settings.Textures[0].BumpPath = null;
+
+            editor.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            CommandRunResult custom3 = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"custom3\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, custom3.Outcome, custom3.Message);
+            StringAssert.Contains(custom3.Message, "Tomb Engine");
+
+            editor.Level.Settings.GameVersion = TRVersion.Game.TR2;
+            CommandRunResult tr2 = HostRuns.Run(editor, TexturingCommandIds.SetFootstep, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"sound\": \"mud\"}", asAgent: true);
+            CommandRunResult tr2Bump = HostRuns.Run(editor, TexturingCommandIds.SetBump, "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, tr2.Outcome, tr2.Message);
+            StringAssert.Contains(tr2.Message, "TR2");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, tr2Bump.Outcome, tr2Bump.Message);
+            Assert.AreEqual(before, TextureMaps(editor), "The refused runs changed no square.");
+            Assert.AreSame(texture, editor.Level.Settings.Textures[0], "The live texture object stays; the settings assign the new squares to it.");
+            return 0;
+        });
+    }
+
+    private static string TextureMaps(Editor editor)
+    {
+        LevelTexture texture = editor.Level.Settings.Textures[0];
+        var text = new System.Text.StringBuilder();
+
+        for (int y = 0; y < texture.FootStepSoundHeight; y++)
+        {
+            for (int x = 0; x < texture.FootStepSoundWidth; x++)
+                text.Append(texture.GetFootStepSound(x, y)).Append('/').Append(texture.GetBumpMapLevel(x, y)).Append(' ');
+        }
+
+        return text.ToString();
+    }
+
+    [TestMethod]
     public void ABlendModeThatTheEngineLacks_AndAStaleFingerprint_AreRefused()
     {
         (CommandRunResult blend, CommandRunResult stale) = WithFixture(static editor => (
@@ -232,6 +313,8 @@ public class TexturingCommandTests
         yield return (TexturingCommandIds.AddAnimatedSet, static (_, _) => "{\"name\": \"Lava\", \"frames\": [{\"texture\": 0, \"tile\": 0}, {\"texture\": 0, \"tile\": 1}], \"fps\": 4}");
         yield return (TexturingCommandIds.EditAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\", \"fps\": 12}");
         yield return (TexturingCommandIds.RemoveAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
+        yield return (TexturingCommandIds.SetFootstep, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 5}, \"sound\": \"grass\"}");
+        yield return (TexturingCommandIds.SetBump, static (_, _) => "{\"area\": {\"texture\": 0, \"tile\": 0}, \"level\": \"level1\"}");
     }
 
     // Textures the floors of the hall with tile 0, so a replace of tile 0 has faces to move; answers the arguments of that replace.

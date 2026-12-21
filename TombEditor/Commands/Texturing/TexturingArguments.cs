@@ -258,3 +258,17 @@ public sealed record ReplaceTextureArguments(
     [property: Description("The slots of the rooms to replace in; every room when left out.")] IReadOnlyList<int>? Rooms = null,
     [property: Description("Whether the frames of the animated texture sets that use from are moved too (removed from their sets when to is left out); true by default, as Remap animated textures of Remap texture.")] bool AnimatedSets = true);
 
+
+/// <summary>The arguments of <c>textures.set-footstep</c>.</summary>
+/// <param name="Area">The squares of the texture.</param>
+/// <param name="Sound">The footstep sound.</param>
+public sealed record SetFootstepArguments(
+    [property: Description("The area of a level texture whose squares get the sound. The sounds are kept per square of 64 pixels, as the Texture sounds window shows them, so the area must lie on that grid: its edges are multiples of 64 pixels or the right and bottom edges of the texture. A tile of 64 pixels or more (tileSize 64, 128, ...) always does.")] TextureRegion Area,
+    [property: Description("The footstep sound: mud, snow, sand, gravel, ice, water, stone, wood, metal, marble, grass, concrete, oldWood, oldMetal, custom1 or custom2, and custom3 to custom8 in Tomb Engine only, as the Texture sounds window lists them. TR1 and TR2 levels have no footstep sounds and are refused.")] TextureFootStep.Type Sound);
+
+/// <summary>The arguments of <c>textures.set-bump</c>.</summary>
+/// <param name="Area">The squares of the texture.</param>
+/// <param name="Level">The bump mapping level.</param>
+public sealed record SetBumpArguments(
+    [property: Description("The area of a level texture whose squares get the bump level. The levels are kept per square of 64 pixels, as the Bump maps window shows them, so the area must lie on that grid: its edges are multiples of 64 pixels or the right and bottom edges of the texture.")] TextureRegion Area,
+    [property: Description("The bump mapping level: none, level1, level2 or level3. Only TR4 and TRNG levels and Tomb Engine levels have bump maps, and a texture with a custom bump map file is refused, as the Bump maps window refuses it.")] BumpMappingLevel Level);

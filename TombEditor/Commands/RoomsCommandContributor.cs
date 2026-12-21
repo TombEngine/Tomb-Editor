@@ -60,6 +60,7 @@ public sealed class RoomsCommandContributor : CommandGroupContributor
         yield return Core<MergeRoomsArguments, RoomResult>(RoomCommandIds.Merge, "Rooms.Merge", _services.Merge);
         yield return Core<SplitRoomArguments, SplitRoomResult>(RoomCommandIds.Split, "Rooms.Split", _services.Split);
         yield return Core<CropRoomArguments, RoomResult>(RoomCommandIds.Crop, "Rooms.Crop", _services.Crop);
+        yield return Core<ResizeRoomArguments, RoomResizeResult>(RoomCommandIds.Resize, "Rooms.Resize", _services.Resize);
         yield return Core<CreateAdjoiningRoomArguments, RoomResult>(RoomCommandIds.CreateAdjoining, "Rooms.CreateAdjoining", _services.CreateAdjoining);
         yield return Core<SetRoomFlagArguments, RoomFlagResult>(RoomCommandIds.SetFlag, "Rooms.SetFlag", _services.SetFlag);
         yield return Core<EditRoomArguments, RoomEditResult>(RoomCommandIds.Edit, "Rooms.Edit", _services.Edit);

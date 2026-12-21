@@ -58,4 +58,10 @@ public static class ObjectsCommandIds
 
     /// <summary>Replaces every moveable or static mesh of one id with another id.</summary>
     public const string Replace = "objects.replace";
+
+    /// <summary>The Query that lists the Lua properties of a moveable or a static mesh with their types, defaults and values.</summary>
+    public const string GetLuaProperties = "objects.get-lua-properties";
+
+    /// <summary>Sets Lua properties of a moveable or a static mesh, as the item properties panel does.</summary>
+    public const string SetLuaProperties = "objects.set-lua-properties";
 }

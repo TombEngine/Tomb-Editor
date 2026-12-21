@@ -37,7 +37,7 @@ namespace TombEditor.Agent;
 /// <remarks>
 /// <para>
 /// The list holds the cores of the command groups and the commands of the history and the view (below). The Queries read the level back: <c>level.summary</c>, <c>rooms.list</c>,
-/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
+/// <c>rooms.get</c>, <c>sectors.get</c>, <c>objects.list</c>, <c>objects.get</c>, <c>objects.get-lua-properties</c>, <c>placeables.list</c> (what the wads offer to place), the lists <c>portals.list</c>, <c>triggers.list</c>, <c>lights.list</c>, <c>volumes.list</c>,
 /// <c>eventSets.list</c> and <c>textures.list</c>, the text views <c>rooms.map</c> and <c>rooms.section</c>, the spatial queries <c>space.at</c>, <c>space.sector</c>,
 /// <c>space.connection</c>, <c>space.route</c>, <c>space.jump</c> and <c>space.line-of-sight</c>, the movement and engine limits <c>rules.get</c>, the level-building guide <c>rules.guide</c> (with the movement limits of the level filled in), the check of the geometry for seams and cracks <c>seams.list</c>, the pictures of texture tiles <c>textures.preview</c> and <c>textures.sheet</c>, the
 /// texturing assistant <c>textures.tiles</c> (how the tiles of a texture join) and <c>textures.check</c> (what breaks the texturing of rooms, with suggested fixes it never applies), what a trigger
@@ -46,7 +46,7 @@ namespace TombEditor.Agent;
 /// The Queries of the lighting assistant, <c>lights.levels</c> and <c>lights.check</c>, read the estimated light of rooms and the rooms that are too dark or flat.
 /// The Queries of the enemy pathfinding data, <c>pathfinding.summary</c>, <c>pathfinding.map</c>, <c>pathfinding.sector</c> and <c>pathfinding.reach</c>, build the boxes and zones as the compiler would and read where each kind of enemy can walk.
 /// The Actions change the rooms, the sectors, the geometry, the objects, the lights, the texturing of the faces, the level textures and the animated texture sets (loading and removing a level
-/// texture and editing an animated set are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
+/// texture, editing an animated set and setting the footstep sounds and bump levels of texture squares are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
 /// <c>rules.reset-movement</c>, undo steps of the level settings too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
 /// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
 /// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, and <c>level.play</c>, which starts the game too; Auto asks about both).
@@ -59,8 +59,8 @@ namespace TombEditor.Agent;
 /// (<c>selectResults</c>); the container hands the agent a service that does not. So <c>rooms.add</c>, <c>rooms.duplicate</c>, <c>rooms.create-adjoining</c>, <c>objects.add</c> and <c>objects.move-lara</c>
 /// select nothing and answer the slot or address of what they made, <c>geometry.add-portal</c> neither resets the selection nor cancels the tool action of the user, and <c>rooms.transform</c> leaves the
 /// selection and the camera as they are (a selected room that it transformed is swapped for its new room in the selection, and the camera stays). The exception is a fix-up that cannot be skipped: when the selection of the user holds a thing that the command removes or replaces, it would point at an
-/// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>,
-/// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split or cropped room, object or sectors), <c>rooms.transform</c> (a selected room that was
+/// instance that is gone, so these commands move it and say so in their descriptions. The fix-ups are <c>rooms.delete</c>, <c>rooms.merge</c>, <c>rooms.split</c>, <c>rooms.crop</c>, <c>rooms.resize</c>,
+/// <c>objects.delete</c>, <c>objects.split-sector-object</c> and <c>flipMaps.remove-room</c> (a selection on the removed, merged, split, cropped or resized room, object or sectors), <c>rooms.transform</c> (a selected room that was
 /// transformed is replaced in the selection by its new room), and <c>rooms.build</c> (a selection of sectors in a room that it grew west or south moves with the sectors). <c>level.new</c> and <c>level.open</c> replace the whole level, so the selection and the view of the old level go with it. A test runs every listed Action through the agent path and pins
 /// both facts; the commands of the history and the view have tests of their own.
 /// </para>
@@ -148,6 +148,7 @@ public static class TombEditorAgentRules
         RoomCommandIds.Merge,
         RoomCommandIds.Split,
         RoomCommandIds.Crop,
+        RoomCommandIds.Resize,
         RoomCommandIds.CreateAdjoining,
         RoomCommandIds.SetFlag,
         RoomCommandIds.Rename,
@@ -179,6 +180,7 @@ public static class TombEditorAgentRules
         // Objects.
         ObjectsCommandIds.List,
         ObjectsCommandIds.Get,
+        ObjectsCommandIds.GetLuaProperties,
         PlaceablesCommandIds.List,
         ObjectsCommandIds.Rotate,
         ObjectsCommandIds.Move,
@@ -195,6 +197,7 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.Edit,
         ObjectsCommandIds.Duplicate,
         ObjectsCommandIds.Replace,
+        ObjectsCommandIds.SetLuaProperties,
 
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
@@ -222,6 +225,8 @@ public static class TombEditorAgentRules
         TexturingCommandIds.Load,
         TexturingCommandIds.Remove,
         TexturingCommandIds.Replace,
+        TexturingCommandIds.SetFootstep,
+        TexturingCommandIds.SetBump,
         TexturingCommandIds.AddAnimatedSet,
         TexturingCommandIds.EditAnimatedSet,
         TexturingCommandIds.RemoveAnimatedSet,

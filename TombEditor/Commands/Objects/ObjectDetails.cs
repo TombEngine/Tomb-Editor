@@ -39,6 +39,7 @@ public sealed record LuaPropertyValue(
 /// <param name="ClearBody">Whether a moveable is cleared when it dies.</param>
 /// <param name="CodeBits">The five activation bits of a moveable.</param>
 /// <param name="LuaProperties">The Lua properties.</param>
+/// <param name="NgFlags">The flags of a static mesh in TRNG.</param>
 public sealed record ItemDetails(
     [property: Description("The id of the moveable or static mesh in the wads of the level (the id that objects.add takes as itemId).")] uint ItemId,
     [property: Description("The name of that id in the catalog of the game version of the level.")] string ItemName,
@@ -46,7 +47,37 @@ public sealed record ItemDetails(
     [property: Description("Whether the moveable starts invisible; null for a static mesh.")] bool? Invisible,
     [property: Description("Whether the body of the moveable is cleared when it dies; null for a static mesh.")] bool? ClearBody,
     [property: Description("The five activation code bits of the moveable as a number from 0 to 31 (bit 0 is the first switch); null for a static mesh.")] int? CodeBits,
-    [property: Description("The Lua properties of the object (Tomb Engine), by internal name.")] IReadOnlyList<LuaPropertyValue> LuaProperties);
+    [property: Description("The Lua properties that the object sets (Tomb Engine and TRX), by internal name; a property at its default is not listed. objects.get-lua-properties lists every property of the object with its type and default.")] IReadOnlyList<LuaPropertyValue> LuaProperties,
+    [property: Description("The flags of a static mesh in TRNG by name, as the OCB holds them; null for a moveable and outside TRNG.")] NgStaticFlags? NgFlags);
+
+/// <summary>The flags of a static mesh in TRNG, read from its OCB.</summary>
+/// <param name="DisableCollision">Lara and the creatures pass through the mesh.</param>
+/// <param name="GlassTransparency">The mesh is drawn as glass.</param>
+/// <param name="IceTransparency">The mesh is drawn as ice.</param>
+/// <param name="DamageLara">The mesh hurts Lara.</param>
+/// <param name="BurnLara">The mesh sets Lara on fire.</param>
+/// <param name="ExplodeKilling">The mesh explodes and kills Lara.</param>
+/// <param name="PoisonLara">The mesh poisons Lara.</param>
+/// <param name="HugeCollision">The mesh collides with its whole box.</param>
+/// <param name="HardShatter">The mesh shatters only to strong weapons.</param>
+/// <param name="HeavyTrigger">The mesh activates a heavy trigger on collision.</param>
+/// <param name="SpecificShatter">The mesh is shattered by specific moveables.</param>
+/// <param name="Scalable">Whether the OCB holds a scale.</param>
+/// <param name="Scale">The scale of a scalable mesh.</param>
+public sealed record NgStaticFlags(
+    [property: Description("Disable collision. False while the mesh is scalable, as are the nine flags after it.")] bool DisableCollision,
+    [property: Description("Glass transparency.")] bool GlassTransparency,
+    [property: Description("Ice transparency.")] bool IceTransparency,
+    [property: Description("Damage Lara on collision.")] bool DamageLara,
+    [property: Description("Burn Lara on collision.")] bool BurnLara,
+    [property: Description("Explode killing on collision.")] bool ExplodeKilling,
+    [property: Description("Poison Lara on collision.")] bool PoisonLara,
+    [property: Description("Huge collision.")] bool HugeCollision,
+    [property: Description("Hard shatter.")] bool HardShatter,
+    [property: Description("Activate heavy trigger on collision.")] bool HeavyTrigger,
+    [property: Description("Shatterable by specific moveables.")] bool SpecificShatter,
+    [property: Description("Whether the mesh is scalable: the OCB holds a scale instead of the first ten flags.")] bool Scalable,
+    [property: Description("The scale of a scalable mesh in hundredths of the size of the model (100 is the size of the model); null when it is not scalable.")] int? Scale);
 
 /// <summary>What a light holds.</summary>
 /// <param name="Type">The type of the light.</param>
@@ -102,12 +133,27 @@ public sealed record VolumeDetails(
 /// <param name="Opacity">The faces of the portal.</param>
 /// <param name="Traversable">Whether Lara and the creatures can pass the portal.</param>
 /// <param name="Mirror">Whether the portal is a classic mirror.</param>
+/// <param name="Reflections">What the mirror of the portal reflects.</param>
 public sealed record PortalDetails(
     [property: Description("Where the portal is: floor, ceiling, or a wall on a side (wallPositiveZ is north, wallNegativeZ south, wallPositiveX east, wallNegativeX west).")] PortalDirection Direction,
     [property: Description("The slot of the room that the portal leads to, or null when that room is not in the level.")] int? Destination,
     [property: Description("The faces of the portal: none (an open portal), solidFaces (drawn and not passable) or traversableFaces (drawn and passable, for water surfaces and the like).")] PortalOpacity Opacity,
     [property: Description("Whether Lara and the creatures can pass through the portal.")] bool Traversable,
-    [property: Description("Whether the portal is a classic mirror.")] bool Mirror);
+    [property: Description("Whether the portal is a classic mirror.")] bool Mirror,
+    [property: Description("What the mirror of the portal reflects (Tomb Engine); null in other versions. It counts only while the portal is a mirror.")] PortalReflections? Reflections);
+
+/// <summary>What the mirror of a portal reflects.</summary>
+/// <param name="Lara">Whether it reflects Lara.</param>
+/// <param name="Moveables">Whether it reflects the moveables.</param>
+/// <param name="Statics">Whether it reflects the static meshes.</param>
+/// <param name="Sprites">Whether it reflects the sprites.</param>
+/// <param name="Lights">Whether it reflects the lights.</param>
+public sealed record PortalReflections(
+    [property: Description("Whether the mirror reflects Lara.")] bool Lara,
+    [property: Description("Whether the mirror reflects the moveables.")] bool Moveables,
+    [property: Description("Whether the mirror reflects the static meshes.")] bool Statics,
+    [property: Description("Whether the mirror reflects the sprites.")] bool Sprites,
+    [property: Description("Whether the mirror reflects the lights.")] bool Lights);
 
 /// <summary>The kinds of a parameter of a trigger.</summary>
 public enum TriggerParameterKind

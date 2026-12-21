@@ -43,4 +43,10 @@ public static class TexturingCommandIds
 
     /// <summary>Moves every face that uses one area of a texture to another area, as Remap texture does.</summary>
     public const string Replace = "textures.replace";
+
+    /// <summary>Gives the squares of an area of a level texture a footstep sound, as the Texture sounds window does (<see cref="SetFootstepArguments"/>, answering <see cref="SetFootstepResult"/>).</summary>
+    public const string SetFootstep = "textures.set-footstep";
+
+    /// <summary>Gives the squares of an area of a level texture a bump mapping level, as the Bump maps window does (<see cref="SetBumpArguments"/>, answering <see cref="SetBumpResult"/>).</summary>
+    public const string SetBump = "textures.set-bump";
 }

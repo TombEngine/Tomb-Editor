@@ -38,6 +38,9 @@ public static class RoomCommandIds
     /// <summary>Crops a room to an area (<see cref="CropRoomArguments"/>).</summary>
     public const string Crop = "rooms.crop";
 
+    /// <summary>Grows or shrinks each side of a room, as the Resize room window does (<see cref="ResizeRoomArguments"/>, answering <see cref="RoomResizeResult"/>).</summary>
+    public const string Resize = "rooms.resize";
+
     /// <summary>Creates a room next to a room (<see cref="CreateAdjoiningRoomArguments"/>).</summary>
     public const string CreateAdjoining = "rooms.create-adjoining";
 
