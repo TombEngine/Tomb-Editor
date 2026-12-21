@@ -2,7 +2,7 @@
 
 Scope: `SectorSelection` (TombEditor.Core/EditorState.cs:61-143) is a value struct: Start, End, Arrow; `Area`
 (get **and set**, 93-104) is the inclusive rectangle. Paths are relative to the repository root; line numbers are from when this was written.
-Status: the data model of section 2 without halves is built (`SectorRegion` in TombLib/TombLib/LevelData/SectorRegion.cs,
+Status: the data model of section 2 without halves is built (`SectorRegion` in TombLib/TombLib.Data/LevelData/SectorRegion.cs,
 `SectorSelection.Region` and `Bounds`, `Area` removed), the sites of section 1 read the region with rectangle-identical behaviour,
 and the sector commands of the agents take `cells` (3.4). The masks of section 7 item 2 are built: the gestures of 3.3 (pure
 rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures`), the 2D grid fill and outline, the 3D mask
@@ -35,7 +35,7 @@ ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds
 SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area; also TexturingServices.cs:166).
 Dispatch: Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the
 rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
-(TombLib/TombLib/LevelData/Room.cs:621-660), which only changes the corners of sectors with `area.Contains`.
+(TombLib/TombLib.Data/LevelData/Room.cs:621-660), which only changes the corners of sectors with `area.Contains`.
 - With a mask: compute over `Bounds`, replace that `area` filter by `region.Contains` -> one dome with holes
   (unselected sectors untouched; selected sectors next to a hole get a step). Smooth drag: the "ring" becomes
   the unselected 8-neighbours of selected cells; arrow trimming applies only to whole rectangles.

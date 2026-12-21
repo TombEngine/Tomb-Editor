@@ -6,14 +6,14 @@ Status: design proposal for after the agent work (see [agents.md](agents.md)); n
 
 - The editor already has a "second half": a **diagonal step**. When `DiagonalSplit != None`, one triangle (the "main half") uses three of the four stored corners. The other triangle (the "step half") is drawn **flat at the height of one corner** (the apex). So the step half has 1 height of its own, not 3.
 - That makes the feature small and clean. **Give the step half its own heights at the two diagonal corners** (4 stored corners + 2 new = the owner's 6 points). If they are not set, they equal the apex, which is exactly today's flat step. Old levels look and compile exactly as before.
-- **No new `SectorFace` is needed.** The vertical faces along the diagonal already exist: `Wall_Diagonal_QA/WS/Middle/Floor2..9/Ceiling2..9` (TombLib/TombLib/LevelData/SectorEnums/SectorFace.cs:12-125). They are built by `GetDiagonalWallData` (SectorGeometry/RoomExtensionMethods.cs:813-1000).
+- **No new `SectorFace` is needed.** The vertical faces along the diagonal already exist: `Wall_Diagonal_QA/WS/Middle/Floor2..9/Ceiling2..9` (TombLib/TombLib.Data/LevelData/SectorEnums/SectorFace.cs:12-125). They are built by `GetDiagonalWallData` (SectorGeometry/RoomExtensionMethods.cs:813-1000).
 - **TombEngine can represent this fully.** It stores two independent planes per surface (one per triangle), at full precision. **TR3/TR4/TR5/TRNG and TRX can represent it only within limits.** The step must have the same height at both diagonal corners, and the heights must fit a few bits (section 5). **TR1/TR2 cannot represent it at all.** Recommendation: warn, never block, and compile the closest shape.
 - **Storage: two ints inline in `SectorSurface`, plus a flag in its existing padding.** This costs 16 bytes per sector (about 1.6 MB per 100k sectors). A sparse sidecar is not smaller unless it also takes over the subdivision lists (section 6). The inline fields are copied by value, so clone, undo, paste, `ReplaceGeometry` and the ghost-block arithmetic carry them with no extra code.
 - **Keys:** none new. Q/A and W/S move the main half; Y/H and U/J (already "raise diagonal step") move the step half. The existing edge and corner arrows choose which of the 6 points move (section 8).
 
 ## 2. How a surface is modelled today
 
-- `Sector` (TombLib/TombLib/LevelData/Sector.cs:14-41) has these fields:
+- `Sector` (TombLib/TombLib.Data/LevelData/Sector.cs:14-41) has these fields:
   - `SectorSurface Floor`, `SectorSurface Ceiling` (value structs, lines 33-34);
   - `List<SectorSplit> ExtraFloorSplits` and `ExtraCeilingSplits` (lines 29-30, at most 8 each);
   - `Dictionary<SectorFace, TextureArea> _faceTextures` (line 31);
@@ -37,13 +37,13 @@ Status: design proposal for after the agent work (see [agents.md](agents.md)); n
 
 ## 3. PRJ2 today and the new chunk
 
-- Writer: TombLib/TombLib/LevelData/IO/Prj2Writer.cs:450-529. Each sector is a `TeS` chunk with one-byte sub-chunks:
+- Writer: TombLib/TombLib.Data/LevelData/IO/Prj2Writer.cs:450-529. Each sector is a `TeS` chunk with one-byte sub-chunks:
   - `SectorProperties` (0);
   - `SectorFloorOnly2` (7) and `SectorCeilingOnly2` (8): a flag (split toggle | DiagonalSplit << 1) and 4 LEB128 heights (461-474);
   - `SectorFloorSubdivisions2` (9) and `SectorCeilingSubdivisions2` (10): a count and 4 heights each;
   - textures (16-18).
 - Ids: Prj2Chunks.cs:134-147. Sector sub-chunk ids **11-15 are free**.
-- Loader: Prj2Loader.cs:850-1017. It returns `false` for an unknown id. `ChunkReader.ReadChunks` (TombLib/TombLib/IO/ChunkReader.cs:62-110) then skips the chunk and marks `UnknownChunksFound`.
+- Loader: Prj2Loader.cs:850-1017. It returns `false` for an unknown id. `ChunkReader.ReadChunks` (TombLib/TombLib.Data/IO/ChunkReader.cs:62-110) then skips the chunk and marks `UnknownChunksFound`.
 - **New chunks:** `SectorFloorStepHalf = {11}` and `SectorCeilingStepHalf = {12}`.
   - Payload: two LEB128 ints (the step half's heights at the two diagonal corners, lowest-X corner first). LEB128 is signed 64-bit, so the full height range is supported with no offsets.
   - Written only when the split is set, the halves are detached, and they differ from the apex.
