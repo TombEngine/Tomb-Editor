@@ -14,9 +14,11 @@ internal sealed class ToolScope : IDisposable
 {
     private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
 
-    public ToolScope()
+    /// <param name="context">The synchronization context of the test thread while the scope lives, or <see langword="null"/> for one that runs
+    /// every callback at once.</param>
+    public ToolScope(SynchronizationContext? context = null)
     {
-        SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+        SynchronizationContext.SetSynchronizationContext(context ?? new SynchronizationContext());
         Tool = new WadToolClass(new Configuration());
         Tool.EditorEventRaised += OnEditorEvent;
     }

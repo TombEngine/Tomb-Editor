@@ -397,3 +397,12 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Smoke Tomb Editor: compile a classic and a TombEngine level, open the enemy pathfinding preview, and load a level
   with JPEG and GIF textures. Start WadTool, SoundTool and TombIDE once.
 - Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
+
+## WadTool mesh export (WT-EXPORT)
+- NOTES-WT-EXPORT.md, "Check on Windows": the mesh export of the editors ran on a raw thread and reported a failure
+  from there, which ended WadTool; it now runs on the thread pool and posts its report to the UI thread.
+- Run `WadActionsMeshExportTests` (WadTool.Tests), and `ResourceUndoTests` and the `Surfaces` tests of
+  TombEditor.Tests, which use the queued synchronization context that moved to `Tests/Shared`.
+- By hand: in the mesh or static editor, export a good mesh (`.obj`, `.gltf`): files written, no message. Export to a
+  read-only folder or a locked file, and a broken mesh if one is at hand: the error message appears and WadTool stays
+  open.
