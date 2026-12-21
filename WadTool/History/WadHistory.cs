@@ -79,6 +79,7 @@ public sealed class WadHistory : IDisposable
     /// <param name="session">The session of the destination wad.</param>
     /// <returns>The history of the session.</returns>
     /// <exception cref="ObjectDisposedException">The session ended.</exception>
+    /// <exception cref="InvalidOperationException">The history is not made yet and the session is not the destination's: the source wad has no history.</exception>
     public static WadHistory Of(WadSession session)
         => session.Services.GetRequiredService<WadHistory>();
 

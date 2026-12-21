@@ -31,11 +31,14 @@ public static class SessionScopeExtensions
     }
 
     /// <summary>
-    /// Makes the scope of a new session and gives the scope its session before any service of the scope is resolved.
+    /// Makes the scope of a new session, makes the session over it and then gives the scope its session.
     /// </summary>
     /// <typeparam name="TSession">The type of the session, registered with <see cref="AddSessionSlot{TSession}"/>.</typeparam>
     /// <param name="scopes">Makes the scope.</param>
-    /// <param name="create">Makes the session over its scope; the session owns the scope and disposes it when it ends.</param>
+    /// <param name="create">
+    /// Makes the session over its scope; the session owns the scope and disposes it when it ends. The slot is filled after it returns, so it resolves no service that takes the
+    /// session: such a service throws there.
+    /// </param>
     /// <returns>The session.</returns>
     /// <remarks>When <paramref name="create"/> throws, the scope is disposed and the exception comes out.</remarks>
     public static TSession CreateSession<TSession>(this IServiceScopeFactory scopes, Func<IServiceScope, TSession> create) where TSession : class

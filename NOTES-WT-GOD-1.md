@@ -10,8 +10,8 @@ Commits, in order:
 
 1. **Shared session slot** (`TombLib/TombLib.Workbench/DependencyInjection`): `SessionSlot<TSession>` (filled once),
    `AddSessionSlot<TSession>()` (TryAdd scoped slot and session; the session throws outside a scope of its kind) and
-   `IServiceScopeFactory.CreateSession(create)` (makes the scope, fills its slot, disposes the scope when the session
-   cannot be made). Tomb Editor's `LevelSessionHost` and `AddLevelSessionServices` use it; `LevelSessionSlot` is gone.
+   `IServiceScopeFactory.CreateSession(create)` (makes the scope, makes the session over it, then fills its slot, so
+   `create` must not resolve a service that takes the session; disposes the scope when the session cannot be made). Tomb Editor's `LevelSessionHost` and `AddLevelSessionServices` use it; `LevelSessionSlot` is gone.
    The only visible change in Tomb Editor is the text of the exception for a level service resolved outside a level
    scope (now generic); no test reads it. Test: `SessionScopeExtensionsTests` in `Tests/TombLib.Workbench.Tests`.
 2. **Move only**: `WadArea` and `MainSelection` out of `WadToolClass.cs` into the new project `WadTool.Core`
@@ -51,7 +51,7 @@ Commits, in order:
    - Tests: `ToolScope` (characterization) builds the tool, shell and content service from
      `AddWadToolCommandContributors`; `WadToolTestHost` builds with `ValidateScopes`, exposes `Workspace` and resolves
      `WadHistory` from the destination session (a test opens a destination first); tests that made the tool by hand
-     pass `TestWorkspace.Create()`. Two undo tests changed where they read the history before any wad was open or after
+     use a `TestWorkspace` (a disposable container with the workspace, disposed by the test). Two undo tests changed where they read the history before any wad was open or after
      the destination was closed (`TheHistoryEndsWhenAnotherWadBecomesTheDestination` now checks that no destination
      and no undo command remain; `AnEditorThatCommitsIntoTheWadEndsTheHistory_...` takes the history after the open).
      New Linux tests in `Tests/WadTool.Tests/History/WadHistoryTests.cs`.
@@ -68,7 +68,9 @@ Commits, in order:
   or a destination set without a save point), so an undo back over its first step keeps the mark, as the old
   `UnsavedChangesEvent` handling did (guarded by `AHistoryThatStartsOnAnUnsavedWad_KeepsTheMarkOverAnUndo`).
 - Only the destination's session resolves a history: every change targets the destination and the unsaved mark it
-  follows is the destination's. The source session has none.
+  follows is the destination's. The registration of `WadHistory` enforces it: made in another session (the source),
+  it throws `InvalidOperationException` instead of taking the tracker from the destination's history
+  (`WadSessionScopeTests.TheSessionOfTheSourceHasNoHistory`).
 - `WadToolClass.DestinationWad`/`SourceWad` keep the non-nullable type the callers were written against; the two
   CS8618 warnings of the old fields became two CS8603 warnings on the getters (same count in the file). Declaring
   them `Wad2?` would have added warnings in ten files outside this slice.
@@ -80,6 +82,12 @@ Commits, in order:
 - `WadTool.Core.Tests`: 14 pass (`dotnet test`).
 - `WadTool.Tests` through `run-tests-linux.sh --new`: no failure outside the baseline; the ratchets, the
   characterization (goldens unchanged), the operation tests and the new `WadHistoryTests` pass.
+- `WadTool.Tests/Sessions/WadSessionScopeTests` (Linux): the scope-kind rule of section 4.2 over the real
+  registrations. It walks every scoped registration that `ToolScope` builds from `AddWadToolCommandContributors`
+  (the slot itself excepted): each resolves in the destination's session and throws `InvalidOperationException` in a
+  plain scope and in the root (`ValidateScopes`). The editor-scope half comes with the editor sessions (WT-GOD-5). The
+  check covers the registrations of `AddWadToolCommandContributors`, where the wad services are registered; the rest
+  of `AddWadTool` registers WPF types, which cannot load on Linux, and has no scoped service today.
 - `TombEditor.Core.Tests`, `TombLib.Workbench.Tests` (`SessionScopeExtensionsTests` pass): no new failure.
 - `TombEditor.Tests` and `TombLib.Tests` (`--new`, which includes the repository hygiene rules): no failure outside the
   baseline.
@@ -132,3 +140,10 @@ history per session.
 
 Nothing of the slice. The hub subscribers still follow the tool object's events (WT-GOD-3), and the tool object
 still forwards its wads and main selection to the workspace until its callers move.
+
+## Review fixes
+
+- Should: the scope-kind test over the real registrations is added (`WadSessionScopeTests`, above).
+- Nit: the source session can no longer make a history (the registration checks the destination).
+- Nit: the summaries of `CreateSession` and `SessionSlot` now say that the slot is filled after `create` returns.
+- Nit: `TestWorkspace` is disposable, so the tests that make the tool by hand dispose its container.

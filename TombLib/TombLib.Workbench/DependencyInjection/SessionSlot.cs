@@ -4,7 +4,7 @@ namespace TombLib.Workbench.DependencyInjection;
 
 /// <summary>
 /// Holds the session of one service scope, so that the services of the scope can take their session by constructor. <see cref="SessionScopeExtensions.CreateSession{TSession}"/> fills it
-/// right after it made the scope, before any service of the scope is resolved.
+/// as soon as the session is made, before the session is handed to anyone who could resolve its services.
 /// </summary>
 /// <typeparam name="TSession">The type of the session: what one open document, level or wad is to the application.</typeparam>
 /// <remarks>

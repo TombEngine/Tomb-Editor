@@ -247,11 +247,19 @@ internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
     }
 }
 
-/// <summary>The workspace of open wads over the registrations of WadTool.Core, for a tool object that a test makes by hand.</summary>
-internal static class TestWorkspace
+/// <summary>
+/// The workspace of open wads over the registrations of WadTool.Core, for a tool object that a test makes by hand; disposing it disposes the container and the sessions that are open.
+/// </summary>
+internal sealed class TestWorkspace : IDisposable
 {
-    /// <summary>Makes a workspace with no wad open.</summary>
-    /// <returns>The workspace.</returns>
-    public static IWadWorkspace Create()
-        => new ServiceCollection().AddWadToolMessenger().AddWadSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true }).GetRequiredService<IWadWorkspace>();
+    private readonly ServiceProvider _services = new ServiceCollection()
+        .AddWadToolMessenger()
+        .AddWadSessionServices()
+        .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+    /// <summary>Gets the workspace, with no wad open at the start.</summary>
+    public IWadWorkspace Workspace => _services.GetRequiredService<IWadWorkspace>();
+
+    public void Dispose()
+        => _services.Dispose();
 }

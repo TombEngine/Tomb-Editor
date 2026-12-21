@@ -132,8 +132,10 @@ public static class WadToolServiceCollectionExtensions
 
         services.TryAddSingleton(new WadHistoryOptions());
         services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));
+        // Every wad session can resolve its services, but only the destination is edited and only its unsaved mark is the tool's, so only its session has a history: made in the
+        // source session, a history would take the tracker from the destination's.
         services.AddScoped(static provider => new WadHistory(
-            provider.GetRequiredService<WadSession>(),
+            DestinationSession(provider),
             provider.GetRequiredService<WadToolClass>(),
             provider.GetRequiredService<UndoTracker>(),
             provider.GetRequiredService<WadHistoryOptions>(),
@@ -150,6 +152,16 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<ICommandContributor, WadContentCommandContributor>();
 
         return services;
+    }
+
+    // The session of a scope that must be the destination's; the session of another scope, or none, throws.
+    private static WadSession DestinationSession(IServiceProvider provider)
+    {
+        var session = provider.GetRequiredService<WadSession>();
+
+        return session == provider.GetRequiredService<IWadWorkspace>().Destination
+            ? session
+            : throw new InvalidOperationException("The scope belongs to a wad session that is not the destination: only the destination wad has a history.");
     }
 
     // The undo commands of the workbench, over the active history of the tracker, which is the history of the destination wad (AddWadToolCommandContributors).

@@ -37,6 +37,7 @@ internal sealed class ToolScope : IDisposable
         services.AddSingleton<IWadToolDialogs>(new TestWadToolDialogs { Strict = true });
         services.AddSingleton<UserRunActivity>();
         services.AddWadToolCommandContributors();
+        Registrations = [.. services];
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         Tool = _services.GetRequiredService<WadToolClass>();
@@ -44,6 +45,9 @@ internal sealed class ToolScope : IDisposable
     }
 
     public WadToolClass Tool { get; }
+
+    /// <summary>Gets the registrations that <see cref="Services"/> was built from.</summary>
+    public IReadOnlyList<ServiceDescriptor> Registrations { get; }
 
     /// <summary>Gets the services of the scope: the registrations of the program without its window.</summary>
     public IServiceProvider Services => _services;
