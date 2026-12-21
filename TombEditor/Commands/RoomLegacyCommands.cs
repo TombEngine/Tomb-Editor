@@ -23,19 +23,19 @@ namespace TombEditor.Commands;
 /// crop, the search by tags) have no method here: their bodies in <see cref="CommandHandler"/> call the <see cref="EditorActions"/> method that holds the
 /// dialog, and that method runs the same body as the core (the dialog decides what the core takes as an argument).
 /// </remarks>
-internal sealed class RoomCommandWrappers
+internal sealed class RoomLegacyCommands
 {
     private readonly Editor _editor;
     private readonly IRoomServices _services;
     private readonly Func<string, MessageBoxOutcome>? _askToUnlock;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="RoomCommandWrappers"/> class.
+    /// Initializes a new instance of the <see cref="RoomLegacyCommands"/> class.
     /// </summary>
     /// <param name="editor">The editor whose selection the wrappers read.</param>
     /// <param name="services">The cores that the wrappers call.</param>
     /// <param name="askToUnlock">Answers the question to unlock locked rooms before a move, or <see langword="null"/> to show the message box (a test answers it).</param>
-    public RoomCommandWrappers(Editor editor, IRoomServices services, Func<string, MessageBoxOutcome>? askToUnlock = null)
+    public RoomLegacyCommands(Editor editor, IRoomServices services, Func<string, MessageBoxOutcome>? askToUnlock = null)
     {
         _editor = editor;
         _services = services;
@@ -47,7 +47,7 @@ internal sealed class RoomCommandWrappers
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The wrappers.</returns>
-    public static RoomCommandWrappers For(Editor editor)
+    public static RoomLegacyCommands For(Editor editor)
         => new(editor, new RoomServices(new EditorAccessor(() => editor), selectResults: true));
 
     /// <summary>Selects the room that was selected before the current one.</summary>

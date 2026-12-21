@@ -182,7 +182,7 @@ public class RoomGroupTests
             Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
 
             Assert.IsTrue(match.Success, name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "RoomCommandWrappers.For(args.Editor).", name);
+            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "RoomLegacyCommands.For(args.Editor).", name);
             Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, name + ": a few lines, and here one.");
         }
     }
@@ -582,7 +582,7 @@ public class RoomGroupTests
         {
             RoomSlots.Fill(editor);
 
-            var wrappers = RoomCommandWrappers.For(editor);
+            var wrappers = RoomLegacyCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             EditorActions.SplitRoom(null);
@@ -639,7 +639,7 @@ public class RoomGroupTests
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            RoomCommandWrappers.For(editor).MoveSelected(VectorInt3.Zero);
+            RoomLegacyCommands.For(editor).MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -659,7 +659,7 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
-            RoomCommandWrappers.For(editor).CreateAdjoining(RoomSide.Left);
+            RoomLegacyCommands.For(editor).CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -768,7 +768,7 @@ public class RoomGroupTests
         return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
     }
 
-    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomCommandWrappers> command)
+    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomLegacyCommands> command)
     {
         int roomsBefore = 0;
         int roomsAfter = 0;
@@ -778,7 +778,7 @@ public class RoomGroupTests
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            command(RoomCommandWrappers.For(editor));
+            command(RoomLegacyCommands.For(editor));
 
             roomsAfter = editor.Level.ExistingRooms.Count;
         });
@@ -799,7 +799,7 @@ public class RoomGroupTests
             handles.Island.Properties.Locked = true;
             _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
-            var wrappers = new RoomCommandWrappers(
+            var wrappers = new RoomLegacyCommands(
                 editor,
                 new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
                 question =>
