@@ -358,6 +358,13 @@ managed texture decoder (`ImageC.DecodeTexture`, the same pixels on every platfo
 the level settings defaults need no System.Drawing. The pages state no gamma and their transparent pixels are black, so
 the pixels equal the GDI+ ones; the G7 goldens are unchanged.
 
+**Done (TL-21):** S15 turned out smaller than planned: the Vulkan renderer had already taken SharpDX out of imported
+geometry. `ImportedGeometry.Model` is plain mesh data (vertices, indices, submeshes by material, bounding box, triangle
+count, CPU picking), loaded without a device, and the renderers build their GPU buffers from it, so no interface or
+factory delegate is needed. What was left: `Submesh` (a material with its triangle indices) is placed with `Material` in
+Core by the layering map, which removes the last layer exception of imported geometry, and the property
+`ImportedGeometry.DirectXModel` is renamed to `LoadedModel`. G8 came first and is unchanged by both.
+
 ### 4.5 Guards
 
 - A layering test (lane TL-00) keeps the map honest while the agent waves add code.
@@ -407,7 +414,7 @@ Every golden is text: a readable dump plus checksums, so a failing comparison sa
 | G5 | TombEngine compiled output | As G4; the texture block goes through DirectXTex, so Linux compares every section except textures. | Windows authoritative |
 | G6 | Pathfinding (boxes, overlaps, zones) | **Owned by AG-29** (its first step is exactly these goldens for every game version). Reuse its synthetic levels for G4/G5. | Linux |
 | G7 | Image codecs | Decode the five `ResourcesC` resources and a small committed corpus (PNG with and without `gAMA`, TGA, BMP, PSD, DDS, JPEG) -> pixel checksums; `PngWriter` output bytes for fixed images. Tells whether a replacement gives the same decoded pixels (encoder output is compared as decoded pixels, see Decisions). | per platform, tagged |
-| G8 | Imported geometry (for S15) | Compile a level with an imported OBJ (Metasequoia/OBJ text fixture) with a device present; and the headless case (no model, geometry skipped) as it is today. | Windows only (device) |
+| G8 | Imported geometry (for S15) | The `ImportedGeometry` level of the G4/G5 compile levels: an OBJ model written in code and imported at build time, placed in every lighting model, turned, scaled and tinted, imported once more without mapped UVs; and a geometry whose file is missing (no model, skipped). | Linux and Windows (no device needed); whole-file checksums on Windows |
 
 Not coverable without fixture files the repository does not have: legacy `.prj` import (`PrjLoader`), `Tr4Wad` (`.wad`)
 and `TrLevel` import. Ask the owner for small redistributable samples, or leave them uncovered and do not move-edit them
@@ -423,8 +430,9 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
 - Floating point: `MathF` transcendental functions go to the C runtime, which differs between Windows and glibc in the
   last bit. If Linux and Windows goldens differ, keep the Windows golden authoritative and print floats in dumps with a
   fixed precision, never rounding integer data.
-- `ImportedGeometry` with no device: imported geometry is silently absent from headless compiles today. Keep that
-  behavior in the goldens; changing it is an owner decision (it would be a fix).
+- Imported geometry needs no device since the Vulkan renderer: a headless compile (tests, TombIDE batch builds) includes
+  every imported geometry whose file loads, and skips one whose file did not load (no model) without a warning. G8 locks
+  both.
 - `Prj2Writer.SaveToPrj2OnlyObjects` (the editor's object clipboard) gives each object an id made of its room and
   `GetHashCode()` cut to 22 bits, and `LoadFromPrj2OnlyObjects` finds trigger targets in the level by that id. The bytes
   differ from run to run (G1 shows the object chunks without sizes or checksums and compares the objects read back),
@@ -573,7 +581,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
   and Linux (non-texture sections).
 - Depends on: TL-10, AG-29.
 
-G6 needs no lane (AG-29). G8 is part of TL-22.
+G6 needs no lane (AG-29). G8 is part of TL-21.
 
 ### Split (after the agent waves and the goldens)
 
@@ -591,6 +599,7 @@ G6 needs no lane (AG-29). G8 is part of TL-22.
 - Risk: high. Check: B, T-all, SMOKE on Windows (add, move, render, pick, relight and compile imported geometry in
   TombEditor; geometry browser preview; WadTool unaffected), G4/G5/G8 unchanged.
 - Depends on: TL-20.
+- Status: done (section 4.4); the Windows SMOKE is open.
 
 #### TL-22. Create `TombLib.Data` (moves only)
 
@@ -630,9 +639,9 @@ So that nothing the agents add has to move later:
 - **Pure analysis over the level model** (AG-12 spatial queries, AG-26 playability, AG-27 seam check, AG-20 light
   estimates): new folder `TombLib/TombLib/LevelData/Analysis/` (namespace `TombLib.LevelData.Analysis`), one
   sub-folder per capability if large (`Spatial/`, `Seams/`). Allowed dependencies: the level model, Wad model, Types,
-  `MathC`/`Collision`. Not allowed: `Graphics`, `Compilers`, `System.Drawing` (beyond `Color`/`Point`), NLog singletons,
-  `ImportedGeometry.DirectXModel` (read imported geometry only through `ImportedGeometry` data that is not SharpDX, or
-  leave it out and say so). Results are plain records, so the editor tint of AG-27 and the agent answers both use them.
+  `MathC`/`Collision`. Not allowed: `Graphics`, `Compilers`, `System.Drawing` (beyond `Color`/`Point`), NLog singletons
+  (imported geometry is read through `ImportedGeometry.LoadedModel`, plain mesh data of the level model). Results are
+  plain records, so the editor tint of AG-27 and the agent answers both use them.
 - **AG-23 movement profile as level data**: the profile type in `LevelData/` (namespace `TombLib.LevelData`),
   a property of `LevelSettings`, a new PRJ2 chunk in `Prj2Chunks`/`Prj2Writer`/`Prj2Loader`. To keep existing files
   byte-identical (G1), write the chunk only when the profile differs from the default **(owner/AG-23 decision)**; if it
@@ -732,5 +741,5 @@ waves, which touch TombLib in AG-12, AG-23, AG-27, AG-28 and AG-29.
 - The type-reference scan is lexical (identifiers plus visible namespaces). It found every edge that the spot checks
   confirmed, but an edge through `var` inference with no named type (for example a method returning a `Graphics` type
   used only via `var`) can hide; the build of each new project is the final check.
-- Headless compiles skip imported geometry today (`ImportedGeometry.Update` returns when `Device` is null). Whether
-  TombIDE batch builds hit this path was not checked.
+- Headless compiles include imported geometry since the Vulkan renderer (section 5.3); whether TombIDE batch builds
+  gave other output before that change was not checked.
