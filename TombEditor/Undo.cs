@@ -253,8 +253,7 @@ namespace TombEditor
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
-        private object Base;
-        private List<object> Properties;
+        private readonly object[] _properties = [];
 
         public ChangeObjectPropertyUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj) : base(parent, obj.Room)
         {
@@ -263,121 +262,135 @@ namespace TombEditor
             if (UndoObject is MoveableInstance)
             {
                 var uo = (MoveableInstance)UndoObject;
-                Base = uo.WadObjectId;
-                Properties = new List<object> { uo.Ocb, uo.Invisible, uo.ClearBody, uo.CodeBits, uo.Color };
+                _properties = [uo.Ocb, uo.Invisible, uo.ClearBody, uo.CodeBits, uo.Color, uo.WadObjectId];
             }
             else if (UndoObject is StaticInstance)
             {
                 var uo = (StaticInstance)UndoObject;
-                Base = uo.WadObjectId;
-                Properties = new List<object> { uo.Ocb, uo.Color };
-            }
-            else if (UndoObject is ImportedGeometryInstance)
-            {
-                var uo = (ImportedGeometryInstance)UndoObject;
-                Base = uo.Model;
-                Properties = new List<object> { uo.Scale, uo.Color };
+                _properties = [uo.Ocb, uo.Color, uo.WadObjectId];
             }
             else if (UndoObject is SpriteInstance)
             {
                 var uo = (SpriteInstance)UndoObject;
-                Properties = new List<object> { uo.Sequence, uo.Frame };
+                _properties = [uo.Sequence, uo.Frame];
             }
             else if (UndoObject is FlybyCameraInstance)
             {
                 var uo = (FlybyCameraInstance)UndoObject;
-                Properties = new List<object> { uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY };
+                _properties = [uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY];
             }
             else if (UndoObject is LightInstance)
             {
                 var uo = (LightInstance)UndoObject;
-                Properties = new List<object> { uo.Color, uo.Type, uo.Quality, uo.Intensity,
+                _properties = [uo.Color, uo.Type, uo.Quality, uo.Intensity,
                     uo.InnerRange, uo.OuterRange, uo.InnerAngle, uo.OuterAngle,
                     uo.RotationX, uo.RotationY, uo.Enabled, uo.IsObstructedByRoomGeometry,
-                    uo.IsDynamicallyUsed, uo.IsStaticallyUsed, uo.IsUsedForImportedGeometry, uo.CastDynamicShadows };
+                    uo.IsDynamicallyUsed, uo.IsStaticallyUsed, uo.IsUsedForImportedGeometry, uo.CastDynamicShadows];
             }
             else if (UndoObject is SinkInstance)
-                Properties = new List<object> { ((SinkInstance)UndoObject).Strength };
+                _properties = [((SinkInstance)UndoObject).Strength];
             else if (UndoObject is SoundSourceInstance)
-                Properties = new List<object> { ((SoundSourceInstance)UndoObject).SoundId };
+                _properties = [((SoundSourceInstance)UndoObject).SoundId];
 
             Valid = () => UndoObject != null && UndoObject.Room != null && Room.ExistsInLevel;
+
+            RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, UndoObject);
+
+            if (obj is ImportedGeometryInstance geometry)
+            {
+                UndoAction = CaptureGeometry(geometry, parent);
+                return;
+            }
 
             UndoAction = () =>
             {
                 if (UndoObject is MoveableInstance)
                 {
                     var uo = ((MoveableInstance)UndoObject);
-                    uo.WadObjectId = (WadMoveableId)Base;
-                    uo.Ocb = (short)Properties[0];
-                    uo.Invisible = (bool)Properties[1];
-                    uo.ClearBody = (bool)Properties[2];
-                    uo.CodeBits = (byte)Properties[3];
-                    uo.Color = (Vector3)Properties[4];
+                    uo.WadObjectId = (WadMoveableId)_properties[5];
+                    uo.Ocb = (short)_properties[0];
+                    uo.Invisible = (bool)_properties[1];
+                    uo.ClearBody = (bool)_properties[2];
+                    uo.CodeBits = (byte)_properties[3];
+                    uo.Color = (Vector3)_properties[4];
                 }
                 else if (UndoObject is StaticInstance)
                 {
                     var uo = ((StaticInstance)UndoObject);
-                    uo.WadObjectId = (WadStaticId)Base;
-                    uo.Ocb = (short)Properties[0];
-                    uo.Color = (Vector3)Properties[1];
-                }
-                else if (UndoObject is ImportedGeometryInstance)
-                {
-                    var uo = ((ImportedGeometryInstance)UndoObject);
-                    uo.Model = (ImportedGeometry)Base;
-                    uo.Scale = (float)Properties[0];
-                    uo.Color = (Vector3)Properties[1];
+                    uo.WadObjectId = (WadStaticId)_properties[2];
+                    uo.Ocb = (short)_properties[0];
+                    uo.Color = (Vector3)_properties[1];
                 }
                 else if (UndoObject is SpriteInstance)
                 {
                     var uo = ((SpriteInstance)UndoObject);
-                    uo.Sequence = (int)Properties[0];
-                    uo.Frame    = (int)Properties[1];
+                    uo.Sequence = (int)_properties[0];
+                    uo.Frame    = (int)_properties[1];
                 }
                 else if (UndoObject is FlybyCameraInstance)
                 {
                     var uo = ((FlybyCameraInstance)UndoObject);
-                    uo.Sequence = (ushort)Properties[0];
-                    uo.Number = (ushort)Properties[1];
-                    uo.Timer = (short)Properties[2];
-                    uo.Flags = (ushort)Properties[3];
-                    uo.Speed = (float)Properties[4];
-                    uo.Fov = (float)Properties[5];
-                    uo.Roll = (float)Properties[6];
-                    uo.RotationX = (float)Properties[7];
-                    uo.RotationY = (float)Properties[8];
+                    uo.Sequence = (ushort)_properties[0];
+                    uo.Number = (ushort)_properties[1];
+                    uo.Timer = (short)_properties[2];
+                    uo.Flags = (ushort)_properties[3];
+                    uo.Speed = (float)_properties[4];
+                    uo.Fov = (float)_properties[5];
+                    uo.Roll = (float)_properties[6];
+                    uo.RotationX = (float)_properties[7];
+                    uo.RotationY = (float)_properties[8];
                 }
                 else if (UndoObject is LightInstance)
                 {
                     var uo = (LightInstance)UndoObject;
-                    uo.Color = (Vector3)Properties[0];
-                    uo.Type = (LightType)Properties[1];
-                    uo.Quality = (LightQuality)Properties[2];
-                    uo.Intensity = (float)Properties[3];
-                    uo.InnerRange = (float)Properties[4];
-                    uo.OuterRange = (float)Properties[5];
-                    uo.InnerAngle = (float)Properties[6];
-                    uo.OuterAngle = (float)Properties[7];
-                    uo.RotationX = (float)Properties[8];
-                    uo.RotationY = (float)Properties[9];
-                    uo.Enabled = (bool)Properties[10];
-                    uo.IsObstructedByRoomGeometry = (bool)Properties[11];
-                    uo.IsDynamicallyUsed = (bool)Properties[12];
-                    uo.IsStaticallyUsed = (bool)Properties[13];
-                    uo.IsUsedForImportedGeometry = (bool)Properties[14];
-                    uo.CastDynamicShadows = (bool)Properties[15];
+                    uo.Color = (Vector3)_properties[0];
+                    uo.Type = (LightType)_properties[1];
+                    uo.Quality = (LightQuality)_properties[2];
+                    uo.Intensity = (float)_properties[3];
+                    uo.InnerRange = (float)_properties[4];
+                    uo.OuterRange = (float)_properties[5];
+                    uo.InnerAngle = (float)_properties[6];
+                    uo.OuterAngle = (float)_properties[7];
+                    uo.RotationX = (float)_properties[8];
+                    uo.RotationY = (float)_properties[9];
+                    uo.Enabled = (bool)_properties[10];
+                    uo.IsObstructedByRoomGeometry = (bool)_properties[11];
+                    uo.IsDynamicallyUsed = (bool)_properties[12];
+                    uo.IsStaticallyUsed = (bool)_properties[13];
+                    uo.IsUsedForImportedGeometry = (bool)_properties[14];
+                    uo.CastDynamicShadows = (bool)_properties[15];
                     parent.UpdateRoomLighting(uo.Room);
                 }
                 else if (UndoObject is SinkInstance)
-                    ((SinkInstance)UndoObject).Strength = (short)Properties[0];
+                    ((SinkInstance)UndoObject).Strength = (short)_properties[0];
                 else if (UndoObject is SoundSourceInstance)
-                    ((SoundSourceInstance)UndoObject).SoundId = (short)Properties[0];
+                    ((SoundSourceInstance)UndoObject).SoundId = (short)_properties[0];
 
                 parent.Editor.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
+        }
 
-            RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, UndoObject);
+        private static Action CaptureGeometry(ImportedGeometryInstance geometry, EditorUndoManager parent)
+        {
+            var model = geometry.Model;
+            var scale = geometry.Scale;
+            var color = geometry.Color;
+            var lighting = geometry.LightingModel;
+            bool sharpEdges = geometry.SharpEdges;
+            bool hidden = geometry.Hidden;
+            bool alphaTest = geometry.UseAlphaTestInsteadOfAlphaBlend;
+
+            return () =>
+            {
+                geometry.Model = model;
+                geometry.Scale = scale;
+                geometry.Color = color;
+                geometry.LightingModel = lighting;
+                geometry.SharpEdges = sharpEdges;
+                geometry.Hidden = hidden;
+                geometry.UseAlphaTestInsteadOfAlphaBlend = alphaTest;
+                parent.Editor.ObjectChange(geometry, ObjectChangeType.Change);
+            };
         }
     }
 

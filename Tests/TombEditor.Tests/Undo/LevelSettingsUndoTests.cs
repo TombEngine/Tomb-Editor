@@ -618,6 +618,10 @@ public class LevelSettingsUndoTests
 
         // The dialog picks a model that is loaded already, so the settings stay as they are.
         instance.Model = second;
+        instance.LightingModel = ImportedGeometryLightingModel.VertexColors;
+        instance.Hidden = true;
+        instance.SharpEdges = true;
+        instance.UseAlphaTestInsteadOfAlphaBlend = true;
         editor.UpdateLevelSettingsWithUndo(editor.Level.Settings.Clone(), companion);
 
         Assert.IsTrue(editor.UndoManager.UndoPossible);
@@ -625,11 +629,19 @@ public class LevelSettingsUndoTests
         editor.UndoManager.Undo();
 
         Assert.AreSame(first, instance.Model);
+        Assert.AreEqual(ImportedGeometryLightingModel.CalculateFromLightsInRoom, instance.LightingModel);
+        Assert.IsFalse(instance.Hidden);
+        Assert.IsFalse(instance.SharpEdges);
+        Assert.IsFalse(instance.UseAlphaTestInsteadOfAlphaBlend);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
 
         editor.UndoManager.Redo();
 
         Assert.AreSame(second, instance.Model);
+        Assert.AreEqual(ImportedGeometryLightingModel.VertexColors, instance.LightingModel);
+        Assert.IsTrue(instance.Hidden);
+        Assert.IsTrue(instance.SharpEdges);
+        Assert.IsTrue(instance.UseAlphaTestInsteadOfAlphaBlend);
     }
 
     private static void AssertNoFrameOfAMissingTexture(LevelSettings settings)
