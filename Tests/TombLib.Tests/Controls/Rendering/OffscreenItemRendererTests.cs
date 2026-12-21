@@ -1,8 +1,10 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib.Rendering.Graphics.Backends.Dx11;
 using TombLib.Rendering.Graphics.Backends.OpenGL;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
+using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
@@ -60,13 +62,7 @@ public class OffscreenItemRendererTests
             CreateItem(3, 5000), new WadSpriteSequence(new WadSpriteSequenceId(3)), second
         ];
 
-        IRhiDevice device = backend switch
-        {
-            RhiBackendKind.DirectX11 => new Dx11Device(),
-            RhiBackendKind.OpenGL => new GLDevice(),
-            _ => new VkDevice(WindowSystem.Headless)
-        };
-
+        var device = CreateDevice(backend);
         using (device)
         {
             using var renderer = new OffscreenItemRenderer(device);
@@ -86,6 +82,51 @@ public class OffscreenItemRendererTests
             Assert.AreEqual(0, vulkan.ValidationErrorCount);
         }
     }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.Vulkan)]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void FullAtlasPreservesEarlierThumbnailsAndMakesRoomForNewSprites(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        var sprites = new List<IWadObject>();
+
+        for (int i = 0; i <= WadObjectPreviewRenderer.MaxLayers; i++)
+        {
+            var image = ImageC.CreateNew(1100, 1100);
+            MemoryMarshal.Cast<byte, uint>(image.ToByteArray().AsSpan()).Fill(0xFF000010u + (uint)i);
+            var sequence = new WadSpriteSequence(new WadSpriteSequenceId((uint)i));
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(image) });
+            sprites.Add(sequence);
+        }
+
+        using var device = CreateDevice(backend);
+        using var renderer = new OffscreenItemRenderer(device);
+        var images = renderer.RenderThumbnails(sprites, Vector4.Zero, 32);
+
+        for (int i = 0; i < sprites.Count; i++)
+            Assert.AreEqual(0xFF000010u + (uint)i, BitConverter.ToUInt32(images[i].ToByteArray(), (16 * 32 + 16) * 4));
+
+        for (int i = 0; i < sprites.Count; i++)
+        {
+            var single = renderer.RenderThumbnail(sprites[i], Vector4.Zero, 32);
+            CollectionAssert.AreEqual(images[i].ToByteArray(), single.ToByteArray());
+        }
+
+        if (device is VkDevice vulkan)
+            Assert.AreEqual(0, vulkan.ValidationErrorCount);
+    }
+
+    private static IRhiDevice CreateDevice(RhiBackendKind backend) => backend switch
+    {
+        RhiBackendKind.DirectX11 => new Dx11Device(),
+        RhiBackendKind.OpenGL => new GLDevice(),
+        _ => new VkDevice(WindowSystem.Headless)
+    };
 
     [TestMethod]
     [TestCategory("Vulkan")]

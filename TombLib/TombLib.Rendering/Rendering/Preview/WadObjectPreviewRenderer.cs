@@ -225,7 +225,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly RectPackerSimpleStack?[] _packers = new RectPackerSimpleStack?[MaxLayers];
     private TextureHandle _atlasArray;
     private int _capacity;
-    private bool                   _atlasPoolExhaustedReported;
+
+    /// <summary>At least one texture could not fit since the last cache reset.</summary>
+    public bool AtlasExhausted { get; private set; }
 
     private readonly record struct AtlasEntry(int Layer, Vector2 Origin, Vector2 Scale);
 
@@ -450,7 +452,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         Array.Clear(_packers);
         _capacity = 0;
         _whitePixel = default;
-        _atlasPoolExhaustedReported = false;
+        AtlasExhausted = false;
 
         if (_atlasArray.IsValid)
         {
@@ -1047,13 +1049,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             return entry;
         }
 
-        if (!_atlasPoolExhaustedReported)
+        if (!AtlasExhausted)
         {
-            _atlasPoolExhaustedReported = true;
-            s_logger.Warn("Preview atlas pool exhausted ({0} layers, {1}x{1} each). " +
-                         "Some textures will render as plain white. Consider raising MaxLayers " +
-                         "or downscaling source textures.",
-                         MaxLayers, AtlasSize);
+            AtlasExhausted = true;
+            s_logger.Warn("Preview atlas full ({0} layers, {1}x{1} each). Unpacked textures use white until the cache resets.",
+                MaxLayers, AtlasSize);
         }
         return _whitePixel;
     }
