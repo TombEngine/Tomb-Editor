@@ -477,7 +477,7 @@ namespace TombLib.LevelData.Compilers
                             var vertex = mesh.Vertices[j];
 
                             // Since imported geometry can be used as reimported room mesh, we need to make sure
-                            // coordinates are integer to comply with portal positions, so MatchDoorShades function
+                            // coordinates are integer to comply with portal positions, so the portal shading
                             // will later work correctly. While technically rounding vertex positions is incorrect,
                             // thankfully TR engines use large-scale coordinate system, so we can ignore such precision loss.
 

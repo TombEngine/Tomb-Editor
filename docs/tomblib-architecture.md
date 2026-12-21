@@ -717,15 +717,15 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 4. **Rooms** (`Rooms.cs` and `TombEngine/Rooms.cs`, about 58% alike): the vertex merge (`GetOrAddVertex` over
    `Geometry/VertexMerger`) and the portal shading (`MatchDoorShades` with `FindConnectedRooms`). The open PR #1210
    (portal shade interpolation) changes both copies, so it lands, or is ported, before this step.
-   Status: the vertex merge is shared (CS-4); the portal shading stays per engine. `Geometry/RoomGeometryFaces` walks
+   Status: the vertex merge is shared (CS-4); the portal shading followed in step 7. `Geometry/RoomGeometryFaces` walks
    the faces of a room's own geometry that both compilers write (the faces left out with their warnings, the corner
    order, the front and back textures), `Geometry/RoomVertexMerger` adds their corners through `VertexMerger`, and
    `Geometry/RoomGeometryRules` names the differences: the vertex type and how a point becomes one, the comparer and the
    texture span (256 or 1024 pixels). `RoomGeometryStatistics` uses the same walk. A golden of the room vertices with
    exact float bits came first. PR #1210 was not ported: its edge test drops the vertices of the rooms whose portal lies
    one unit off the plane where the rooms meet (negative-side wall portals, ceiling portals), so every portal between
-   rooms of other light gets a seam (`PortalShadeMatchTests`); the shading stays per engine until the owner decides on
-   it. `FindConnectedRooms` had no caller in either compiler and is deleted.
+   rooms of other light gets a seam (`PortalShadeMatchTests`). The shading itself is shared since step 7, so a fix
+   to it is made once. `FindConnectedRooms` had no caller in either compiler and is deleted.
 5. **Texture and sprite packing**: `Util/TexInfoManager.cs` and `TombEngine/TombEngineTexInfoManager.cs` (about 43%
    alike), `Util/SpriteAllocator.cs` and `TombEngine/TombEngineSpriteAllocator.cs` (about 49%).
    Status: done (CS-5). `LevelData/Compilers/TexturePacking/` holds what both do alike: the padding fitted to a tile
@@ -755,6 +755,23 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
    `LevelCompiler` or a list of delegates, which hides the order without removing code. A golden of the object tables
    and trigger words of a level built for them (`CompiledObjectTablesGoldenTests`) came first.
 
+7. **The pieces the compilers still carried in copies** after steps 3 to 6: in the rooms, the wad conversion and the
+   texture managers.
+   Status: done (CS-7). `LevelData/Compilers/Lighting/` holds the portal shading (`PortalShadeMatcher` over
+   `ShadeMatchRoom` views, with `ShadeColorRules` naming how each compiler reads, blends and writes a vertex color:
+   16-bit, NG 24-bit or TR5 32-bit words for the classic compiler, float colors for TombEngine), the light effect,
+   water scheme and interpolation of a room (`RoomLighting`), the four sectors around a grid corner (`PortalCorner`) and
+   the light of merged geometry (`MergedGeometryLight`). `LevelData/Compilers/WadConversion/` holds the mesh trees
+   (`MeshTrees`, with the skin bones each compiler takes), the sounds a level holds (`SoundSelection`) and the sound
+   map and TR3 sound record (`SoundDetails`). Smaller pieces joined the folders of steps 3 to 6: the footstep sound
+   of a sector (`Collision/SectorFootstep`), the triggers of a sector (`Objects/SectorTriggers`), the portals of a
+   room in sector order (`Geometry/PortalBuilder`), the room header and alternate kind (`CompiledRoomHeader`), the
+   growth of a parent texture area (`TexturePacking/ParentTextureAreaBounds`) and the walk over the sprite sequences
+   (`TexturePacking/SpriteSequences`). Code that no caller reached went with it: the recursive mesh tree builder, the
+   debug Wad.txt dumps, the auxiliary sectors and `tr_meshtree`. What stays per engine differs on purpose: the light
+   conversion, the vertex effects, the static mesh merge, the imported geometry light, the animations, the trigger type
+   codes (TombEngine has no skeleton trigger) and the parent texture areas.
+
 Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
 formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are
 listed in the follow-up table of [pathfinding.md](pathfinding.md) and under "Left as they are" below; the places where
@@ -762,9 +779,9 @@ the copies disagree are in the notes of each step, kept as they were for the own
 
 Left as they are:
 
-- **`Structs.cs`, `Wad.cs` and `Textures.cs`** of both compilers (11 to 30% alike). They write the format of each
-  engine; what looks alike is the shape of the code, not the same job, and a shared layer would be a switch per engine
-  in every method.
+- **The rest of `Structs.cs`, `Wad.cs` and `Textures.cs`** of both compilers. They write the format of each engine; what
+  looks alike now is the shape of the code (the static bounding box clamps into two structs, the animation dispatches,
+  the texture page writers), not the same job, and a shared layer would be a switch per engine in every method.
 - **The `tr_*` binary structs.** Their names mirror the engines' own structures and the names the community tools and
   documentation use, so a reader can match them field for field; they keep those names, outside the naming rules.
 

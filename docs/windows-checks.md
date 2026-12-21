@@ -397,3 +397,13 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Smoke Tomb Editor: compile a classic and a TombEngine level, open the enemy pathfinding preview, and load a level
   with JPEG and GIF textures. Start WadTool, SoundTool and TombIDE once.
 - Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
+
+## Compiler hygiene: the copies left after the sharing steps
+- CS-7 (NOTES-CS-7.md, "To check on Windows"): the portal shading, the light effects of rooms, the mesh trees, the
+  sound selection, sound map and sound details, the footstep sound and triggers of a sector, the parent area growth and
+  the sprite sequences are shared between the classic and TombEngine compilers; dead copies were deleted. Run the
+  `WindowsGolden` compile tests and the `.windows.txt` goldens: they must be unchanged, do not regenerate them. Run
+  `RoomVertexGoldenTests`, `PortalShadeMatchTests`, `TexturePackingGoldenTests`, `CompiledObjectTablesGoldenTests` and
+  `SoundDetailsTests`. By hand: compile a TR2, a TR4, a TRNG (32-bit room lighting), a TR5 and a TombEngine level with
+  water rooms, portals between rooms of different light, flip rooms, sprites and sounds; play them and look at the
+  portal seams and the water glow.
