@@ -50,10 +50,6 @@ public partial class CommandIdSourceTests
         foreach (string path in SourceFiles("*.cs"))
         {
             string relative = Path.GetRelativePath(s_folder, path);
-
-            if (relative == "Command.cs")
-                continue;
-
             string text = File.ReadAllText(path);
 
             foreach (Regex pattern in new[] { GetCommandCall(), SetCommandCall(), BindCall() })

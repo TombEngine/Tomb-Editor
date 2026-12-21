@@ -6,8 +6,8 @@ using TombEditor.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The families of the legacy table that declare their entries in a block of their own (<see cref="LegacyCommandTable"/>): no entry of the family is left in <c>Command.cs</c>, each entry is one
-/// line of the block, and a body of more than one call is a method, so the line is either that method or the one call of <see cref="EditorActions"/> that is the whole body.
+/// The families of the legacy table that declare their entries in a block of their own (<see cref="LegacyCommandTable"/>): each entry is one line of the block, and a body of more than one call
+/// is a method, so the line is either that method or the one call of <see cref="EditorActions"/> that is the whole body.
 /// </summary>
 [TestClass]
 public class LegacyCommandFamilyTests
@@ -29,11 +29,9 @@ public class LegacyCommandFamilyTests
     [DynamicData(nameof(Families))]
     public void EveryEntryOfTheFamilyIsOneLineOfItsBlock_AndAnEditorActionsBodyIsOneCall(CommandType type, string block)
     {
-        string commandTable = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs"));
         string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", block)).Replace("\r\n", "\n", StringComparison.Ordinal);
         CommandObj[] commands = [.. CommandHandler.Commands.Where(command => command.Type == type)];
 
-        StringAssert.DoesNotMatch(commandTable, new Regex("CommandType\\." + type + "\\b"), "The entries of the type " + type + " are declared in " + block + ", not in Command.cs.");
         Assert.IsTrue(commands.Length > 0, type.ToString());
 
         foreach (CommandObj command in commands)

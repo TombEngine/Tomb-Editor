@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using TestSupport;
+using TombEditor.Commands;
 using TombEditor.Composition;
 using TombLib.Services;
 using TombLib.Workbench.Commands;

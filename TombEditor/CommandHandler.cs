@@ -1,6 +1,5 @@
 #nullable enable
 
-using Keys = TombLib.Input.EditorKey;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -15,7 +14,6 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.View;
 using TombEditor.Features.ColorEditing;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF;
@@ -24,45 +22,6 @@ using TombLib.WPF;
 
 namespace TombEditor
 {
-    public enum CommandType
-    {
-        General,
-        File,
-        Edit,
-        Rooms,
-        Geometry,
-        Sectors,
-        Objects,
-        Textures,
-        Lighting,
-        View,
-        Windows,
-        Settings
-    }
-
-    public class CommandObj
-    {
-        public string Name { get; set; }
-        public string FriendlyName { get; set; }
-        public Action<CommandArgs> Execute { get; set; }
-        public CommandType Type { get; set; }
-    }
-
-    public class CommandArgs
-    {
-        public Editor Editor;
-        public IWindowOwner Window;
-        public Keys KeyData = Keys.None;
-
-        public CommandArgs() { }
-
-        public CommandArgs(IWindowOwner window, Editor editor)
-        {
-            Window = window;
-            Editor = editor;
-        }
-    }
-
     public static class CommandHandler
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();

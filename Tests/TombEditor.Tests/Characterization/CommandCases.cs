@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Commands;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;

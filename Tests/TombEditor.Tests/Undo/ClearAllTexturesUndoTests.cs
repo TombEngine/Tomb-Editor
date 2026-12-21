@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Texturing;

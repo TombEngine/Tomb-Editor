@@ -526,7 +526,7 @@ public partial class MainWindow : Window, IShellCommands
 
     // ToggleToolWindow(name) -> the AvalonDock ContentId is the panel name with a lowercased
     // first letter ("TexturePanel" -> "texturePanel"). Keep the LayoutAnchorable ContentIds in
-    // XAML consistent with the names raised in Command.cs.
+    // XAML consistent with the names that the commands of the Windows family raise (WindowLegacyCommands).
     private static string ContentIdForPanelName(string panelName)
     {
         if (string.IsNullOrEmpty(panelName))

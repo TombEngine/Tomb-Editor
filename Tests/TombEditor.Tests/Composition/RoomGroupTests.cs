@@ -182,10 +182,7 @@ public class RoomGroupTests
     [TestMethod]
     public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
-        string commandTable = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs"));
         string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomLegacyCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
-
-        StringAssert.DoesNotMatch(commandTable, new Regex("CommandType\\.Rooms"), "The entries of the type Rooms are declared in RoomLegacyCommands.AddTo, not in Command.cs.");
 
         foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms))
         {
