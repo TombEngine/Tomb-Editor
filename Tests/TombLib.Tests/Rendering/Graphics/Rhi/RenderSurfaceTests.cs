@@ -120,12 +120,14 @@ public class RenderSurfaceTests
 
     [TestMethod]
     [TestCategory("Graphics")]
-    public void OpenGLResolvesOnlyMultisampledEdges()
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    public void DesktopBackendResolvesOnlyMultisampledEdges(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
 
-        using var device = new GLDevice();
+        using IRhiDevice device = backend == RhiBackendKind.DirectX11 ? new Dx11Device() : new GLDevice();
         Assert.IsTrue(device.SampleCount > 1);
         VerifyEdges(device);
     }

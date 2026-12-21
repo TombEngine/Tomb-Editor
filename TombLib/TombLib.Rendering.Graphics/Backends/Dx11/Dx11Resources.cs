@@ -60,6 +60,7 @@ internal sealed class Dx11Pipeline : IDisposable
     public ComPtr<DX.ID3D11PixelShader>       Ps;
     public ComPtr<DX.ID3D11InputLayout>       InputLayout;
     public ComPtr<DX.ID3D11RasterizerState>   Rasterizer;
+    public ComPtr<DX.ID3D11RasterizerState>   MultisampleRasterizer;
     public ComPtr<DX.ID3D11BlendState>        Blend;
     public ComPtr<DX.ID3D11DepthStencilState> Depth;
     public Silk.NET.Core.Native.D3DPrimitiveTopology Topology;
@@ -69,6 +70,7 @@ internal sealed class Dx11Pipeline : IDisposable
     {
         Depth.Dispose();
         Blend.Dispose();
+        MultisampleRasterizer.Dispose();
         Rasterizer.Dispose();
         InputLayout.Dispose();
         Ps.Dispose();

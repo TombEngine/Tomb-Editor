@@ -47,7 +47,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
     internal readonly Dictionary<uint, Dx11Swapchain> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
-    public int SampleCount => 1;
+    public int SampleCount { get; }
     internal BufferHandle DrawOffset;
 
     public Dx11Device()
@@ -114,6 +114,14 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
         ComPtr<DX.ID3D11Buffer> pushCb = default;
         SilkMarshal.ThrowHResult(Device.CreateBuffer(in pushCbDesc, (DX.SubresourceData*)null, pushCb.GetAddressOf()));
         PushCb = pushCb;
+
+        bool SupportsFourSamples(Format format)
+        {
+            uint levels = 0;
+            return Device.CheckMultisampleQualityLevels(Dx11Mapping.ToDxgi(format), 4, &levels) >= 0 && levels > 0;
+        }
+
+        SampleCount = SupportsFourSamples(Format.B8G8R8A8_UNorm) && SupportsFourSamples(Format.D24_UNorm_S8_UInt) ? 4 : 1;
 
         Capabilities = new RhiCapabilities(
             backend:        RhiBackendKind.DirectX11,

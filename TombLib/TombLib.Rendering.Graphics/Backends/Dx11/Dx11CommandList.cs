@@ -24,9 +24,9 @@ public unsafe sealed class Dx11CommandList : ICommandList
     private readonly Dx11Device _dev;
     private Dx11Pipeline? _boundPipeline;
 
-    // Currently-bound swapchain target for the open pass, if any. Used by
-    // BeginPass(UseSwapchain) to find the RTV/DSV pair.
-    private Dx11Swapchain? _passSwapchain;
+    private bool _multisampled;
+    private Dx11Texture? _resolveSource;
+    private Dx11Texture? _resolveTarget;
 
     internal Dx11CommandList(Dx11Device dev) => _dev = dev;
 
@@ -40,7 +40,7 @@ public unsafe sealed class Dx11CommandList : ICommandList
         if (desc.UseSwapchain)
         {
             var sc = _dev.GetSwapchain(desc.Swapchain);
-            _passSwapchain = sc;
+            _multisampled = sc.Samples > 1;
             rtv0 = sc.ColorView.Handle;
             dsv  = sc.DepthView.Handle;
             if (width  == 0) width  = sc.Width;
@@ -49,6 +49,14 @@ public unsafe sealed class Dx11CommandList : ICommandList
         else if (desc.ColorAttachments != null && desc.ColorAttachments.Length > 0)
         {
             var color = _dev.GetTexture(desc.ColorAttachments[0]);
+            _multisampled = color.Samples > 1;
+
+            if (desc.ResolveAttachment.IsValid)
+            {
+                _resolveSource = color;
+                _resolveTarget = _dev.GetTexture(desc.ResolveAttachment);
+            }
+
             rtv0 = color.Rtv.Handle;
             if (desc.DepthAttachment.IsValid)
                 dsv = _dev.GetTexture(desc.DepthAttachment).Dsv.Handle;
@@ -95,11 +103,19 @@ public unsafe sealed class Dx11CommandList : ICommandList
 
     public void EndPass()
     {
-        _passSwapchain = null;
+        _multisampled = false;
         _boundPipeline = null;
         // Unbind targets to avoid carryover into the next pass.
         DX.ID3D11RenderTargetView** none = stackalloc DX.ID3D11RenderTargetView*[1] { null };
         _dev.Context.OMSetRenderTargets(0u, none, (DX.ID3D11DepthStencilView*)null);
+
+        if (_resolveSource is { } source && _resolveTarget is { } target)
+        {
+            _dev.Context.ResolveSubresource((DX.ID3D11Resource*)target.Native.Handle, 0,
+                (DX.ID3D11Resource*)source.Native.Handle, 0, Dx11Mapping.ToDxgi(target.Format));
+            _resolveSource = null;
+            _resolveTarget = null;
+        }
     }
 
     public void SetPipeline(PipelineHandle pipeline)
@@ -111,7 +127,7 @@ public unsafe sealed class Dx11CommandList : ICommandList
         _dev.Context.IASetPrimitiveTopology(p.Topology);
         _dev.Context.VSSetShader(p.Vs, (DX.ID3D11ClassInstance**)null, 0);
         _dev.Context.PSSetShader(p.Ps, (DX.ID3D11ClassInstance**)null, 0);
-        _dev.Context.RSSetState(p.Rasterizer);
+        _dev.Context.RSSetState(_multisampled ? p.MultisampleRasterizer : p.Rasterizer);
 
         float* blendFactor = stackalloc float[4] { 1.0f, 1.0f, 1.0f, 1.0f };
         _dev.Context.OMSetBlendState(p.Blend, blendFactor, 0xFFFFFFFFu);

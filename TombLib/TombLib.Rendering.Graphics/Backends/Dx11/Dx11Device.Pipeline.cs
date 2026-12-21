@@ -104,6 +104,13 @@ public unsafe sealed partial class Dx11Device
         };
         ComPtr<DX.ID3D11RasterizerState> rasterizerState = default;
         SilkMarshal.ThrowHResult(Device.CreateRasterizerState(in rasterizerDesc, rasterizerState.GetAddressOf()));
+        ComPtr<DX.ID3D11RasterizerState> multisampleRasterizer = default;
+
+        if (SampleCount > 1)
+        {
+            rasterizerDesc.MultisampleEnable = true;
+            SilkMarshal.ThrowHResult(Device.CreateRasterizerState(in rasterizerDesc, multisampleRasterizer.GetAddressOf()));
+        }
 
         // ---- Depth / stencil state ----
         var depthStencil = desc.DepthStencil;
@@ -152,6 +159,7 @@ public unsafe sealed partial class Dx11Device
             Ps            = pixelShader,
             InputLayout   = inputLayout,
             Rasterizer    = rasterizerState,
+            MultisampleRasterizer = multisampleRasterizer,
             Blend         = blendState,
             Depth         = depthStencilState,
             Topology      = Dx11Mapping.ToD3d(desc.Topology),
