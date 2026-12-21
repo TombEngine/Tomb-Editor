@@ -53,6 +53,18 @@ public sealed class WadMeshPickerTests
         Assert.AreEqual(1.0f, Pick(0.8f, 0.3f));
         Assert.AreEqual(1.0f, Pick(0.25f, 0.25f, bilinear: true));
         Assert.AreEqual(1.0f, Pick(0.75f, 0.75f, bilinear: true));
+
+        // Keep only the upper right texel opaque across the quad diagonal.
+        image.SetPixel(0, 1, 255, 0, 0, 0);
+        var mirror = Matrix4x4.CreateScale(-1.0f, 1.0f, 1.0f);
+
+        foreach (float y in new[] { 0.1f, 0.3f })
+        {
+            var ray = new Ray(new Vector3(-0.8f, y, 0), Vector3.UnitZ);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(picker.TryPick(mesh, mirror, ray, ref nearest, hideTransparentFaces: true, cullBackfaces: true));
+            Assert.AreEqual(1.0f, nearest);
+        }
     }
 
     [TestMethod]

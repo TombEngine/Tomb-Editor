@@ -15,6 +15,7 @@ internal interface IPickGeometry
 internal struct MeshPickHit(float limit, bool includeBackfaces)
 {
     public readonly bool IncludeBackfaces = includeBackfaces;
+    public bool ReverseWinding;
     public bool AlphaTest;
     public bool HideTransparentFaces;
     public bool BilinearFilter;

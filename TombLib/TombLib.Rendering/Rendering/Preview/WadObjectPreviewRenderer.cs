@@ -313,7 +313,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     public bool TryPickMesh(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
     {
         _picker ??= new WadMeshPicker();
-        return _picker.TryPick(mesh, transform, ray, ref nearest, AlphaTest, Bilinear, TextureInset);
+        return _picker.TryPick(mesh, transform, ray, ref nearest, AlphaTest, Bilinear, TextureInset, cullBackfaces: true);
     }
 
     /// <summary>Allow atlas replacement between draws when each frame contains only one object or sprite.</summary>

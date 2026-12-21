@@ -343,6 +343,57 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public void BonePickingRespectsTheRenderedFaceOrientation(bool skin, bool doubleSided)
+    {
+        var mesh = CreateRedVertexMesh();
+        var face = mesh.Polys[0];
+        face.Texture.DoubleSided = doubleSided;
+        mesh.Polys[0] = face;
+        var actor = new WadMoveable(new WadMoveableId(1));
+        actor.Bones.Add(new WadBone { Mesh = mesh });
+        var pose = new AnimationPose(actor);
+
+        using var device = CreateDevice();
+        using var viewport = new WadViewportRenderer(device);
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+
+        foreach (bool reflected in new[] { false, true })
+        {
+            var transform = Matrix4x4.CreateScale(reflected ? -1.0f : 1.0f, 1.0f, 1.0f);
+            pose.AnimationTransforms[0] = transform;
+            viewport.Begin();
+            var pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                if (skin)
+                {
+                    viewport.DrawSkin(commands, mesh, pose, Matrix4x4.Identity, true);
+                }
+                else
+                {
+                    viewport.Objects.QueueMesh(mesh, transform);
+                    viewport.Objects.FlushMeshBatch(commands, Matrix4x4.Identity);
+                }
+            });
+
+            var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
+            float nearest = 1.0f;
+            bool picked = skin
+                ? viewport.PickSkinBone(ray, ref nearest) == 0
+                : viewport.Objects.TryPickMesh(mesh, transform, ray, ref nearest);
+            bool visible = pixels[(32 * 65 + 32) * 4 + 3] != 0;
+            Assert.AreEqual(doubleSided || reflected, visible, "Draw orientation");
+            Assert.AreEqual(visible, picked, "Hit orientation");
+            Assert.AreEqual(visible ? 0.5f : 1.0f, nearest, 0.0001f);
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void SkinAndRigidPickingFollowVisibleTexelsAcrossFilterChanges()
     {
         var mesh = CreateRedVertexMesh();
