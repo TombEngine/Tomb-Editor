@@ -39,16 +39,7 @@ public partial class AnimationEditorWindowViewModel
     private void CycleSoundCondition()
     {
         if (_referenceLevel.Level is null && !ReferenceLevelPrompt.BrowseAndLoad(_referenceLevel, Owner)) return;
-        var t = Configuration.AnimationEditor_SoundPreviewType;
-        bool isTEN = IsTombEngine;
-        Configuration.AnimationEditor_SoundPreviewType = t switch
-        {
-            SoundPreviewType.Land => SoundPreviewType.LandWithMaterial,
-            SoundPreviewType.LandWithMaterial => SoundPreviewType.Water,
-            SoundPreviewType.Water => isTEN ? SoundPreviewType.Quicksand : SoundPreviewType.Land,
-            SoundPreviewType.Quicksand when isTEN => SoundPreviewType.Underwater,
-            _ => SoundPreviewType.Land
-        };
+        Configuration.AnimationEditor_SoundPreviewType = AnimationSoundPreview.Next(Configuration.AnimationEditor_SoundPreviewType, IsTombEngine);
         UpdateSoundCondition();
     }
 
@@ -383,68 +374,8 @@ public partial class AnimationEditorWindowViewModel
         if (!Configuration.AnimationEditor_SoundPreview || _referenceLevel.Level is null)
             return;
 
-        _overallPlaybackCount++;
-        if (_overallPlaybackCount > _materialIndexSwitchInterval)
-        {
-            _overallPlaybackCount = 0;
-            var materialSounds = _referenceLevel.Level.Settings.GlobalSoundMap
-                .Where(s => s.Name.IndexOf("FOOTSTEPS_", StringComparison.InvariantCultureIgnoreCase) >= 0).ToList();
-            if (materialSounds.Count > 1)
-                while (true)
-                {
-                    var newMaterialIndex = (new Random()).Next(0, materialSounds.Count - 1);
-                    if (materialSounds.Count == 1 || newMaterialIndex != _currentMaterialIndex)
-                    {
-                        _currentMaterialIndex = materialSounds[newMaterialIndex].Id;
-                        break;
-                    }
-                }
-        }
-
-        var previewSoundType = Configuration.AnimationEditor_SoundPreviewType;
-        foreach (var ac in _editor.CurrentAnim.WadAnimation.AnimCommands)
-        {
-            int idToPlay = -1;
-            if (ac.Type == WadAnimCommandType.PlaySound)
-                idToPlay = ac.Parameter2;
-            else if (ac.Type == WadAnimCommandType.FlipEffect && previewSoundType == SoundPreviewType.LandWithMaterial &&
-                     _editor.Wad.GameVersion.Native() >= TRVersion.Game.TR3)
-            {
-                var flipID = ac.Parameter2;
-                if (flipID == 32 || flipID == 33) idToPlay = _currentMaterialIndex;
-            }
-
-            if (idToPlay == -1 || ac.Parameter1 != _frameCount)
-                continue;
-
-            var soundType = ac.Type == WadAnimCommandType.FlipEffect ? WadSoundEnvironmentType.Land : (WadSoundEnvironmentType)ac.Parameter3;
-
-            if (ac.Type == WadAnimCommandType.FlipEffect &&
-                (previewSoundType == SoundPreviewType.Water || previewSoundType == SoundPreviewType.Quicksand || previewSoundType == SoundPreviewType.Underwater))
-                continue;
-            if (soundType == WadSoundEnvironmentType.Land && !(previewSoundType == SoundPreviewType.Land || previewSoundType == SoundPreviewType.LandWithMaterial))
-                continue;
-            if (soundType == WadSoundEnvironmentType.Water && previewSoundType != SoundPreviewType.Water) continue;
-            if (soundType == WadSoundEnvironmentType.Quicksand && previewSoundType != SoundPreviewType.Quicksand) continue;
-            if (soundType == WadSoundEnvironmentType.Underwater && previewSoundType != SoundPreviewType.Underwater) continue;
-
-            var soundInfo = _referenceLevel.Level.Settings.GlobalSoundMap.FirstOrDefault(s => s.Id == idToPlay);
-            if (soundInfo is null)
-            {
-                ShowPopup(L("MsgSoundMissing", idToPlay), PopupType.Warning);
-                continue;
-            }
-
-            if (!_referenceLevel.Level.Settings.SelectedSounds.Contains(idToPlay))
-                ShowPopup(L("MsgSoundDisabled", idToPlay), PopupType.Warning);
-            else
-                try { WadSoundPlayer.PlaySoundInfo(_referenceLevel.Level, soundInfo); }
-                catch (Exception exc)
-                {
-                    _logger.Warn(exc, "Unable to play sound info {Id}.", idToPlay);
-                    ShowPopup(L("MsgSoundPlayFailed", idToPlay, exc.Message), PopupType.Warning);
-                }
-        }
+        _sounds.Play(_referenceLevel.Level, _editor.CurrentAnim.WadAnimation, _frameCount, Configuration.AnimationEditor_SoundPreviewType, _editor.Wad.GameVersion,
+            (key, args) => ShowPopup(L(key, args), PopupType.Warning));
     }
 
     private void UpdateReferenceLevel()

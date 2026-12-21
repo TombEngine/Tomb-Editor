@@ -31,7 +31,7 @@ public sealed class WadToolGodFileRatchetTests
         ["WadTool/WadToolClass.cs: nested event types"] = 1,
         ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 623,
         // Raised by 3: the parts name the namespaces of the file services and of the reference level prompt.
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2636,
+        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2490,
     };
 
     /// <summary>Gets the measures, each with the file it reads and the count it takes. The types nested in the tool object are the events of its hub.</summary>

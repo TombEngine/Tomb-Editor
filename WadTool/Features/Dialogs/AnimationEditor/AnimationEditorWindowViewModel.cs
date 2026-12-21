@@ -55,7 +55,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly PopUpInfo _popup = new();
 
     // Chained playback / blend / sound state.
-    private static readonly int _materialIndexSwitchInterval = 30 * 3;
     private static readonly int _gridRecoveryWaitInterval = 30 * 2;
     private static readonly float _gridRecoveryStep = 1 / (30 * 0.5f);
 
@@ -68,8 +67,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private int _chainedInitialCursorPos;
     private TombLib.VectorInt2 _chainedInitialSelection;
     private readonly AnimBlendPreviewState _blendState = new();
-    private int _overallPlaybackCount = 30 * 3;
-    private int _currentMaterialIndex;
+    private readonly AnimationSoundPreview _sounds = new();
 
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
