@@ -51,8 +51,9 @@ are not offered there. When the key is pressed in a floating dock window, the ma
 
 The 3D viewports share a graphics device per WPF dispatcher through the rendering hardware interface (RHI).
 The portable graphics assembly provides the RHI and shared rendering code. Each backend owns its bindings and
-shaders in a separate assembly. Vulkan is portable. Direct3D 11 and OpenGL use Windows-specific window integration. The settings list installed backends. Vulkan is the default
-and the first fallback when a preferred backend is unavailable. The title shows the active device.
+shaders in a separate assembly. Vulkan is portable. Direct3D 11 and OpenGL use Windows-specific window integration.
+The settings list backends whose assemblies and managed bindings are installed. The default order is Vulkan,
+OpenGL, then Direct3D 11. The title shows the active device.
 
 To distribute only Vulkan, publish each application to a fresh directory, for example
 `dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.

@@ -28,15 +28,16 @@ public static class ViewportDevice
     /// <summary>Graphics API names shared by the editor settings and the device factory.</summary>
     public static IReadOnlyList<object> Options { get; } = Array.AsReadOnly<object>([.. s_backends.Keys]);
 
-    /// <summary>Use the default when a saved preference refers to an absent backend.</summary>
-    public static string ResolvePreference(string preference) => s_backends.ContainsKey(preference) ? preference : "Vulkan";
+    /// <summary>Use the first installed API when a saved preference is unavailable.</summary>
+    public static string? ResolvePreference(string preference)
+        => s_backends.ContainsKey(preference) ? preference : s_backends.Keys.FirstOrDefault();
 
     private static Dictionary<string, Func<IRhiDevice>> GetBackends()
     {
-        var backends = new Dictionary<string, Func<IRhiDevice>>
-        {
-            ["Vulkan"] = static () => new VkDevice(WindowSystem.Win32)
-        };
+        var backends = new Dictionary<string, Func<IRhiDevice>>();
+
+        if (IsInstalled("TombLib.Rendering.Graphics.Vulkan"))
+            backends.Add("Vulkan", static () => new VkDevice(WindowSystem.Win32));
 
 #if !VULKAN_ONLY
         if (IsInstalled("TombLib.Rendering.Graphics.OpenGL"))
@@ -49,25 +50,31 @@ public static class ViewportDevice
         return backends;
     }
 
-#if !VULKAN_ONLY
     private static bool IsInstalled(string assemblyName)
     {
-        if (File.Exists(Path.Combine(AppContext.BaseDirectory, assemblyName + ".dll")))
-            return true;
-
-        // Bundled assemblies have no individual file on disk.
         try
         {
-            Assembly.Load(assemblyName);
+            // Check the managed bindings without creating a graphics context or loading a native driver.
+            var backend = Assembly.Load(assemblyName);
+
+            foreach (var reference in backend.GetReferencedAssemblies())
+            {
+                if (reference.Name is not { } name || !name.StartsWith("Silk.NET.", StringComparison.Ordinal))
+                    continue;
+
+                // Bundled assemblies have no individual file on disk.
+                if (!File.Exists(Path.Combine(AppContext.BaseDirectory, name + ".dll")))
+                    Assembly.Load(reference);
+            }
+
             return true;
         }
         catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or BadImageFormatException)
         {
+            LogManager.GetCurrentClassLogger().Debug(ex, "Graphics backend {0} is unavailable.", assemblyName);
             return false;
         }
     }
-#endif
-
     /// <summary>Sets the preferred API before any viewport on this dispatcher is created.</summary>
     public static void Configure(string preference) => t_preference = preference;
 
@@ -89,6 +96,9 @@ public static class ViewportDevice
             "dx11" or "d3d11" => "DX11",
             _ => t_preference ?? "Vulkan"
         };
+        if (s_backends.Count == 0)
+            throw new InvalidOperationException("No graphics backend is installed. Restore the graphics backend DLLs and their Silk.NET dependencies.");
+
         var failures = new List<Exception>();
 
         foreach (var (backend, create) in s_backends.OrderByDescending(pair => pair.Key == preferred))
