@@ -1,0 +1,20 @@
+== TombEngine ==
+room Hall: vertices n=147 fnv=8f673ef1a24a36fa, polygons n=142 fnv=b226860922c34208
+room Pit: vertices n=75 fnv=2316c4135b5612cc, polygons n=70 fnv=1d131f55c3958a09
+room RampX: vertices n=22 fnv=253cda86e40eac44, polygons n=20 fnv=494ad3eeb14dc68e
+room RampXZ: vertices n=24 fnv=c14ae7ec08ebcab8, polygons n=22 fnv=b564536eed6c6d0d
+room Hub: vertices n=64 fnv=99b2aac150c1f261, polygons n=51 fnv=4d1d5fa43107af97
+room West: vertices n=40 fnv=87868db8c792c2a3, polygons n=38 fnv=ef17b006d182a5fb
+room East: vertices n=40 fnv=6eb942d41b859d81, polygons n=38 fnv=e02cd96858ee999b
+room South: vertices n=45 fnv=90411ccfb4769cba, polygons n=43 fnv=df4efd2b52d2f5cd
+room North: vertices n=40 fnv=38d0553c8b154941, polygons n=39 fnv=c02b43f43c613ba4
+== TR5 ==
+room Hall: vertices n=147 fnv=2c82a310672a6535
+room Pit: vertices n=75 fnv=f0218f6b30cfc967
+room RampX: vertices n=22 fnv=87a3642c1b7f9e2d
+room RampXZ: vertices n=24 fnv=1cf5e49d9af554e1
+room Hub: vertices n=64 fnv=c0142f5942fb5d75
+room West: vertices n=40 fnv=a9278ae595978de5
+room East: vertices n=40 fnv=05d012131025cd03
+room South: vertices n=45 fnv=e6b72a870ed4a475
+room North: vertices n=40 fnv=e6fcde158ba66858

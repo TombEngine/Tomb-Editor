@@ -16,8 +16,8 @@ namespace TestSupport;
 
 /// <summary>
 /// Small levels built in code for the golden tests of the compiled level files: the floor and portal levels of <see cref="PathfindingLevels"/> (steps,
-/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and five levels of their own for ceilings,
-/// room shading, objects with triggers, imported geometry and diagonal steps with detached step halves. Every face is textured and every level gets a wad with Lara, so the compilers write
+/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and six levels of their own for ceilings,
+/// room shading, objects with triggers, imported geometry, diagonal steps with detached step halves, and portals of every shape. Every face is textured and every level gets a wad with Lara, so the compilers write
 /// rooms, meshes and animations as they do for a real level.
 /// </summary>
 /// <remarks>
@@ -48,7 +48,8 @@ public static class CompileLevels
         ["Shading"] = Shading,
         ["Objects"] = Objects,
         ["ImportedGeometry"] = ImportedModels,
-        ["DetachedHalves"] = DetachedHalves
+        ["DetachedHalves"] = DetachedHalves,
+        ["Portals"] = Portals
     };
 
     /// <summary>Gets the names of the levels, in a fixed order.</summary>
@@ -458,6 +459,75 @@ public static class CompileLevels
         upper.DiagonalWall(2, 2, DiagonalSplit.XpZn);
         lower.DiagonalWall(2, 2, DiagonalSplit.XpZn);
         upper.Portal(new RectangleInt2(2, 2, 2, 2), PortalDirection.Floor, lower.Room);
+    }
+
+    // Floor and ceiling portals in every shape the compilers write a quad for, and a wall portal on each side of a room. A hall stands over three rooms:
+    // an opening whose sectors lie in many planes (tilted along X, along Z and along both, flat at two heights, steep, and split in two triangles along
+    // either diagonal), a ramp along X whose ceiling side is a mirror, and a ramp tilted on both axes whose floor side is a mirror. A hub has a room on
+    // each side, with other floor and ceiling heights, one of them lower and one of them a mirror.
+    private static void Portals(LevelBuilder builder)
+    {
+        const int Depth = 8;
+        RoomBuilder hall = builder.AddRoom("Hall", 15, 5);
+
+        // Each sector of the opening by its corners in clicks (negative X and positive Z first, then clockwise), and whether its split is toggled.
+        (int XnZp, int XpZp, int XpZn, int XnZn, bool Toggled)[,] opening =
+        {
+            { (1, 2, 2, 1, false), (2, 2, 2, 2, false), (3, 1, 1, 3, false), (2, 2, 1, 1, false) },
+            { (1, 1, 4, 4, false), (2, 3, 1, 0, false), (1, 1, 3, 1, false), (1, 1, 3, 1, true) },
+            { (2, 2, 2, 2, false), (3, 3, 3, 3, false), (0, 6, 6, 0, false), (2, 0, 2, 0, false) }
+        };
+
+        RoomBuilder pit = builder.AddRoom("Pit", 6, 5, new VectorInt3(1, -Depth * Click, 0), ceiling: Depth * Click);
+
+        for (int row = 0; row < opening.GetLength(0); row++)
+        {
+            for (int column = 0; column < opening.GetLength(1); column++)
+            {
+                var (xnZp, xpZp, xpZn, xnZn, toggled) = opening[row, column];
+
+                hall.FloorCorners(2 + column, 1 + row, xnZp * Click, xpZp * Click, xpZn * Click, xnZn * Click, splitToggled: toggled);
+                pit.CeilingCorners(1 + column, 1 + row, (Depth + xnZp) * Click, (Depth + xpZp) * Click, (Depth + xpZn) * Click, (Depth + xnZn) * Click,
+                    splitToggled: toggled);
+            }
+        }
+
+        hall.Portal(new RectangleInt2(2, 1, 5, 3), PortalDirection.Floor, pit.Room);
+
+        RoomBuilder rampX = builder.AddRoom("RampX", 4, 4, new VectorInt3(7, -Depth * Click, 0), ceiling: Depth * Click);
+        hall.FloorSlope(new RectangleInt2(8, 1, 9, 2), Direction.PositiveX, Click);
+        rampX.CeilingSlope(new RectangleInt2(1, 1, 2, 2), Direction.PositiveX, Click, Depth * Click);
+        hall.Portal(new RectangleInt2(8, 1, 9, 2), PortalDirection.Floor, rampX.Room);
+        rampX.Room.Portals.Single(portal => portal.AdjoiningRoom == hall.Room).Effect = PortalEffectType.ClassicMirror;
+
+        RoomBuilder rampXZ = builder.AddRoom("RampXZ", 4, 4, new VectorInt3(11, -Depth * Click, 0), ceiling: Depth * Click);
+
+        for (int x = 0; x < 2; x++)
+        {
+            for (int z = 0; z < 2; z++)
+            {
+                int Height(int cornerX, int cornerZ) => (4 + cornerX - 2 * cornerZ) * Click;
+
+                hall.FloorCorners(12 + x, 1 + z, Height(x, z + 1), Height(x + 1, z + 1), Height(x + 1, z), Height(x, z));
+                rampXZ.CeilingCorners(1 + x, 1 + z, Depth * Click + Height(x, z + 1), Depth * Click + Height(x + 1, z + 1), Depth * Click + Height(x + 1, z),
+                    Depth * Click + Height(x, z));
+            }
+        }
+
+        hall.Portal(new RectangleInt2(12, 1, 13, 2), PortalDirection.Floor, rampXZ.Room).Effect = PortalEffectType.ClassicMirror;
+
+        RoomBuilder hub = builder.AddRoom("Hub", 6, 6, new VectorInt3(6, 0, 12));
+        RoomBuilder west = builder.AddRoom("West", 5, 6, new VectorInt3(3, 0, 12), ceiling: 10 * Click);
+        RoomBuilder east = builder.AddRoom("East", 5, 6, new VectorInt3(10, 0, 12));
+        RoomBuilder south = builder.AddRoom("South", 6, 5, new VectorInt3(6, -2 * Click, 9));
+        RoomBuilder north = builder.AddRoom("North", 6, 5, new VectorInt3(6, 0, 16));
+
+        east.Floor(new RectangleInt2(1, 1, 3, 4), Click);
+        north.FloorSlope(new RectangleInt2(1, 1, 4, 3), Direction.PositiveZ, Click);
+        hub.Portal(new RectangleInt2(0, 1, 0, 4), PortalDirection.WallNegativeX, west.Room);
+        hub.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, east.Room).Effect = PortalEffectType.ClassicMirror;
+        hub.Portal(new RectangleInt2(1, 0, 4, 0), PortalDirection.WallNegativeZ, south.Room);
+        hub.Portal(new RectangleInt2(1, 5, 4, 5), PortalDirection.WallPositiveZ, north.Room);
     }
 
     // Sets the floor or ceiling of a sector to a diagonal step whose step half has heights of its own: the main half at one height with its corner at the

@@ -138,7 +138,17 @@ public sealed class CompiledOutput
         text.AppendLine("animated textures: " + CompilerStateText.Summary(CompilerStateText.Written(writer => CompilerStateText.Call(textures, "WriteAnimatedTextures", writer))));
 
         foreach ((string title, string field) in s_tombEngineLists)
-            WriteList(text, title, CompilerStateText.Field(compiler, field));
+        {
+            object? list = CompilerStateText.Field(compiler, field);
+            WriteList(text, title, list);
+
+            // A mirror is a plane and the room it reflects in; written in full, so a change shows which plane moved.
+            if (field == "_mirrors")
+            {
+                foreach (object? mirror in CompilerStateText.Entries(list))
+                    text.AppendLine("  " + CompilerStateText.Line(mirror));
+            }
+        }
 
         // The compiler writes the name, the type and the found maps of a material; its paths are those of the machine.
         text.AppendLine("materials: " + Invariant.I(materials.Count));
