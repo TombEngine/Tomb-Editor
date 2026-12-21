@@ -49,6 +49,9 @@ public class PanelRenderingStaticEditor : RenderingPanel
             if (!ReferenceEquals(_static, value))
             {
                 _gizmo?.ResetInteraction();
+                _displayedLightPositions.Clear();
+                _displayedStaticPosition = null;
+                _displayedGizmoLight = null;
                 SelectedLight = null;
             }
 
@@ -58,6 +61,9 @@ public class PanelRenderingStaticEditor : RenderingPanel
     }
 
     private WadStatic? _static;
+    private readonly Dictionary<WadLight, Vector3> _displayedLightPositions = new(ReferenceEqualityComparer.Instance);
+    private Vector3? _displayedStaticPosition;
+    private WadLight? _displayedGizmoLight;
     internal float GizmoScale { get; private set; } = 0.1f;
     private WadViewportRenderer? _viewport;
     private bool _lightingDirty;
@@ -216,10 +222,15 @@ public class PanelRenderingStaticEditor : RenderingPanel
         if (DrawCollisionBox)
             viewport.Lines.AddBox(Static.CollisionBox, Matrix4x4.Identity, 0xFF00FF00);
 
+        _displayedStaticPosition = DrawGizmo ? world.Translation : null;
+        _displayedGizmoLight = DrawLights ? SelectedLight : null;
+        _displayedLightPositions.Clear();
+
         if (DrawLights)
         {
             foreach (var light in Static.Lights)
             {
+                _displayedLightPositions[light] = light.Position;
                 viewport.Lines.AddWireSphere(light.Position, 128.0f, UnitSphere.LightMarker, 0xFF00FFFF);
 
                 if (light == SelectedLight)
@@ -309,7 +320,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             {
                 if (DrawGizmo)
                 {
-                    var result = _gizmo.DoPicking(ray);
+                    var result = PickGizmo(_gizmo, ray);
                     if (result is not null)
                     {
                         _gizmo.ActivateGizmo(result);
@@ -323,7 +334,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
                 if (SelectedLight is not null)
                 {
-                    var result = _gizmoLight.DoPicking(ray);
+                    var result = PickGizmo(_gizmoLight, ray);
                     if (result is not null)
                     {
                         _gizmoLight.ActivateGizmo(result);
@@ -337,7 +348,10 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
                 foreach (var light in Static.Lights)
                 {
-                    if (Collision.RayIntersectsSphere(ray, new BoundingSphere(light.Position, 128.0f), out float distance) && distance < minDistance)
+                    if (!_displayedLightPositions.TryGetValue(light, out var position))
+                        continue;
+
+                    if (Collision.RayIntersectsSphere(ray, new BoundingSphere(position, 128.0f), out float distance) && distance < minDistance)
                     {
                         minDistance = distance;
                         nearest = light;
@@ -407,9 +421,25 @@ public class PanelRenderingStaticEditor : RenderingPanel
         PositionChanged?.Invoke();
     }
 
+    private PickingResultGizmo? PickGizmo(BaseGizmo gizmo, Ray ray)
+    {
+        if (gizmo == _gizmoLight)
+        {
+            if (SelectedLight is not { } light || !ReferenceEquals(light, _displayedGizmoLight) || !_displayedLightPositions.TryGetValue(light, out var position))
+                return null;
+
+            return gizmo.PickAtDisplayedPosition(ray, light.Position, position);
+        }
+
+        if (_displayedStaticPosition is not { } displayed)
+            return null;
+
+        return gizmo.PickAtDisplayedPosition(ray, StaticPosition, displayed);
+    }
+
     private void UpdateGizmo(BaseGizmo gizmo, Ray ray, Matrix4x4 viewProjection)
     {
-        bool hover = gizmo.GizmoUpdateHoverEffect(gizmo.DoPicking(ray));
+        bool hover = gizmo.GizmoUpdateHoverEffect(PickGizmo(gizmo, ray));
 
         if (gizmo.MouseMoved(viewProjection, ray) || hover)
             Invalidate();

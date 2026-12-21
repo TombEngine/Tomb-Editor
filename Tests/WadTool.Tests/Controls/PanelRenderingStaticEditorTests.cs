@@ -58,10 +58,17 @@ public sealed class PanelRenderingStaticEditorTests
                 int y = size.Height / 2;
                 panel.Update();
                 Assert.IsNull(panel.RenderingError);
+                if (moveLight)
+                    first.Position = new Vector3(2048, 0, 0);
+                else
+                    panel.StaticPosition = new Vector3(2048, 0, 0);
+
                 panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
                 panel.Invalidate();
                 SendMessage(panel.Handle, 0x0200, 0, (y << 16) | x);
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
+                first.Position = Vector3.Zero;
+                panel.StaticPosition = Vector3.Zero;
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 20));
                 var translation = moveLight ? first.Position : panel.StaticPosition;
                 Assert.AreNotEqual(Vector3.Zero, translation);
@@ -170,6 +177,20 @@ public sealed class PanelRenderingStaticEditorTests
                 Assert.AreEqual(1, panel.Static.Lights.Count);
                 Assert.AreEqual(128.0f, panel.Static.Lights[0].Position.X, 2.0f);
                 Assert.AreEqual(0.375f, mesh.VertexColors.Single().X, 0.005f);
+
+                Click();
+                Assert.IsNull(panel.SelectedLight);
+
+                panel.Update();
+                var light = panel.Static.Lights.Single();
+                light.Position += Vector3.UnitX * 2048.0f;
+                panel.Invalidate();
+                Click();
+                Assert.AreSame(light, panel.SelectedLight);
+
+                panel.Update();
+                Click();
+                Assert.IsNull(panel.SelectedLight);
             }
             finally
             {
