@@ -50,7 +50,7 @@ namespace TombEditor.Controls.Panel3D
                 foreach (Room room in rooms)
                 {
                     if (room?.RoomGeometry == null) continue;
-                    labels.Add(TextLabel.World(room.Name, room.WorldPos + room.GetLocalCenter(),
+                    labels.Add(TextLabel.World(room.Name, _visibility.GetWorldCenter(room),
                                                _textWhite, overlay, _alignCenter));
                 }
 
@@ -101,22 +101,15 @@ namespace TombEditor.Controls.Panel3D
         private void AddCardinalDirections(List<TextLabel> labels, bool overlay)
         {
             Room room = _editor.SelectedRoom;
-            string[] messages = _editor.Configuration.Rendering3D_UseRoomEditorDirections
-                ? new[] { "+Z (East)", "-Z (West)", "+X (South)", "-X (North)" }
-                : new[] { "+Z (North)", "-Z (South)", "+X (East)", "-X (West)" };
+            bool legacyDirections = _editor.Configuration.Rendering3D_UseRoomEditorDirections;
+            var center = _visibility.GetWorldCenter(room);
+            var east = Vector3.UnitX * (room.NumXSectors * Level.HalfSectorSizeUnit);
+            var north = Vector3.UnitZ * (room.NumZSectors * Level.HalfSectorSizeUnit);
 
-            Vector3[] offsets =
-            {
-                new(0, 0,  room.NumZSectors * Level.HalfSectorSizeUnit),
-                new(0, 0, -room.NumZSectors * Level.HalfSectorSizeUnit),
-                new( room.NumXSectors * Level.HalfSectorSizeUnit, 0, 0),
-                new(-room.NumXSectors * Level.HalfSectorSizeUnit, 0, 0),
-            };
-
-            Vector3 center = room.WorldPos + room.GetLocalCenter();
-            for (int i = 0; i < 4; i++)
-                labels.Add(TextLabel.World(messages[i], center + offsets[i],
-                                           _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "+Z (East)" : "+Z (North)", center + north, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "-Z (West)" : "-Z (South)", center - north, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "+X (South)" : "+X (East)", center + east, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "-X (North)" : "-X (West)", center - east, _textWhite, overlay, _alignCenter));
         }
 
         private void AddDebugString(List<TextLabel> labels, bool overlay)

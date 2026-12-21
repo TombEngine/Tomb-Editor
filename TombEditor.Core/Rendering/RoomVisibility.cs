@@ -22,6 +22,26 @@ internal sealed class RoomVisibility
     /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
     public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
 
+    /// <summary>Returns the room label anchor using the same cached sector heights as culling.</summary>
+    public Vector3 GetWorldCenter(Room room) => GetWorldCenter(GetBounds(room));
+
+    private static Vector3 GetWorldCenter(BoundingBox bounds)
+    {
+        // WorldBoundingBox ends at the last sector origin. Room.GetLocalCenter includes the final half-sector.
+        return bounds.Center + new Vector3(Level.HalfSectorSizeUnit, 0.0f, Level.HalfSectorSizeUnit);
+    }
+
+    private BoundingBox GetBounds(Room room)
+    {
+        if (!_bounds.TryGetValue(room, out var bounds))
+        {
+            bounds = room.WorldBoundingBox;
+            _bounds.Add(room, bounds);
+        }
+
+        return bounds;
+    }
+
     public void Invalidate(Room room)
     {
         _bounds.Remove(room);
@@ -122,19 +142,12 @@ internal sealed class RoomVisibility
         {
             var room = _candidates[i];
 
-            if (!_bounds.TryGetValue(room, out var bounds))
-            {
-                bounds = room.WorldBoundingBox;
-                _bounds.Add(room, bounds);
-            }
+            var bounds = GetBounds(room);
 
             if (!_frustum.Contains(bounds))
                 continue;
 
-            // WorldBoundingBox ends at the last sector origin. GetLocalCenter
-            // also includes the last half-sector on both horizontal axes.
-            var center = bounds.Center + new Vector3(Level.SectorSizeUnit * 0.5f, 0.0f, Level.SectorSizeUnit * 0.5f);
-            _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, center);
+            _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, GetWorldCenter(bounds));
             _visible.Add(room);
         }
 

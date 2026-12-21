@@ -332,6 +332,40 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void RoomLabelsTrackEditedHeightsAndRoomMovementInBothDirectionModes()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            panel.ShowRoomNames = true;
+            panel.ShowCardinalDirections = true;
+
+            void VerifyLabels(bool legacy)
+            {
+                editor.Configuration.Rendering3D_UseRoomEditorDirections = legacy;
+                var center = room.WorldPos + room.GetLocalCenter();
+                var labels = panel.BuildSceneLabels([room], out var _);
+                Assert.AreEqual(center, labels.Single(label => label.Text == room.Name).WorldPosition);
+                var edge = center + Vector3.UnitZ * (room.NumZSectors * Level.HalfSectorSizeUnit);
+                Assert.AreEqual(edge, labels.Single(label => label.Text == (legacy ? "+Z (East)" : "+Z (North)")).WorldPosition);
+            }
+
+            VerifyLabels(false);
+            var initialCenter = room.GetLocalCenter();
+            room.Sectors[5, 5].Ceiling.XnZn = room.GetHighestCorner() + (int)Level.SectorSizeUnit;
+            editor.RoomGeometryChange(room);
+            Assert.AreNotEqual(initialCenter, room.GetLocalCenter());
+            VerifyLabels(true);
+
+            room.Position += new VectorInt3(2, 256, -3);
+            editor.RoomPositionChange(room);
+            VerifyLabels(false);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void SelectionTagsAndHeightLinesFollowVisibleRoomsAndObjectCategories()
     {
         WithViewport((rig, panel, _) =>
