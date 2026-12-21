@@ -1,3 +1,4 @@
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -59,7 +60,7 @@ public class SilentRoomPropertyWriterUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
@@ -91,7 +92,7 @@ public class SilentRoomPropertyWriterUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 
@@ -117,7 +118,7 @@ public class SilentRoomPropertyWriterUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
         room.Properties.FlagHorizon = true;
 
         new FaceTexturing(editor).ApplyTexture(room, new VectorInt2(3, 3), SectorFace.Floor, new TextureArea { Texture = TextureInvisible.Instance });
@@ -133,7 +134,7 @@ public class SilentRoomPropertyWriterUndoTests
         using var editor = UndoTestSupport.CreateEditor();
         var room = editor.SelectedRoom;
 
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var texture = new TextureArea { Texture = TextureInvisible.Instance };
 

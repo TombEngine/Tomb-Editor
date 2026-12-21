@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Editor toolbar. The buttons are built in code from Configuration.UI_ToolbarButtons (see
+        Editor toolbar. The buttons are built in code from the ToolbarButtons setting (see
         EditorToolbarView.xaml.cs + ToolbarButtonRegistry) so the "Customize..." dialog actually
         drives the layout.
     -->

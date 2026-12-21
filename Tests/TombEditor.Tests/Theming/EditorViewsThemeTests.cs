@@ -8,6 +8,7 @@ using TombEditor.Features.Dialogs.EventSetEditor;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.StatisticsBar;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Theming;
 
@@ -31,7 +32,7 @@ public class EditorViewsThemeTests
             // The toolbox resolves its localization from the service locator; the scope puts the previous provider back, so no later test finds this one.
             using var services = new DialogServiceScope();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;

@@ -64,11 +64,11 @@ namespace TombEditor.Controls.Panel3D
                 new Vector4(multiplier, multiplier, multiplier, (float)mode));
         }
 
-        protected override bool Antialias => _editor.Configuration.Rendering3D_Antialias;
+        protected override bool Antialias => View.Antialias;
 
         protected override Vector4 ClearColor =>
             _editor.SelectedRoom?.AlternateBaseRoom is not null ?
-                _editor.Configuration.UI_ColorScheme.ColorFlipRoom :
-                ShowHorizon ? new Vector4(0) : _editor.Configuration.UI_ColorScheme.Color3DBackground;
+                View.Colors.ColorFlipRoom :
+                ShowHorizon ? new Vector4(0) : View.Colors.Color3DBackground;
     }
 }

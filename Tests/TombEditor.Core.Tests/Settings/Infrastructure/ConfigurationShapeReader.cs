@@ -6,37 +6,22 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using TombLib.Rendering;
+using TombEditor.Settings;
 using TombLib.Workbench.Settings;
 
-namespace TombEditor.Settings;
+namespace TombEditor.Tests.Settings.Infrastructure;
 
 /// <summary>
-/// What a save of the configuration into the settings did.
-/// </summary>
-/// <param name="Result">How the write ended; <see cref="SettingsWriteOutcome.Saved"/> when nothing had to be written.</param>
-/// <param name="Written">How many settings were written or reset.</param>
-/// <param name="Skipped">One sentence for each value of the configuration that the validation of its setting refuses, which was not written.</param>
-public sealed record ConfigurationSaveResult(SettingsWriteResult Result, int Written, IReadOnlyList<string> Skipped);
-
-/// <summary>
-/// Forwards between the settings and the configuration object that the editor reads while it runs (its properties have the names of the elements of the old
-/// configuration file): it fills the object from <see cref="ISettings"/> and writes what changed in the object back.
+/// Reads the values of the settings from an object of the shape of the old configuration of the editor (<see cref="LegacyConfigurationShape"/>), so that a test can
+/// hold the defaults of the settings against the defaults that the old configuration had.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The object is reached by reflection, by the names of <see cref="LegacyConfigurationMap"/> and of the structured values (the colors of <c>UI_ColorScheme</c>, the
-/// last tools, the toolbar, the layouts and the <c>Window_Form*</c> places), so the forwarder needs no reference to the program that defines the object.
-/// A property that the object does not have is listed in <see cref="MissingProperties"/> and left out.
-/// </para>
-/// <para>
-/// A setting is written only when its value differs from what the file holds, and a value that equals the default is removed from the file, so the file holds
-/// what the user changed.
-/// </para>
+/// last tools, the toolbar, the layouts and the <c>Window_Form*</c> places). A property that the object does not have is listed in <see cref="MissingProperties"/>
+/// and left out.
 /// </remarks>
-public sealed partial class ConfigurationForwarder
+public sealed partial class ConfigurationShapeReader
 {
     private readonly List<Binding> _bindings = [];
     private readonly Dictionary<string, Binding> _byId = new(StringComparer.Ordinal);
@@ -44,10 +29,10 @@ public sealed partial class ConfigurationForwarder
     private readonly List<Action<object>> _prepare = [];
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ConfigurationForwarder"/> class for a type of configuration.
+    /// Initializes a new instance of the <see cref="ConfigurationShapeReader"/> class for a type of configuration.
     /// </summary>
     /// <param name="configurationType">The type of the configuration object.</param>
-    public ConfigurationForwarder(Type configurationType)
+    public ConfigurationShapeReader(Type configurationType)
     {
         foreach (LegacySetting setting in LegacyConfigurationMap.PlainSettings)
             BindPlain(configurationType, setting);
@@ -61,7 +46,7 @@ public sealed partial class ConfigurationForwarder
     }
 
     /// <summary>
-    /// Gets the settings that the forwarder fills and saves.
+    /// Gets the settings that the reader reads.
     /// </summary>
     public IEnumerable<SettingDescriptor> Descriptors => _bindings.Select(static binding => binding.Descriptor);
 
@@ -77,90 +62,6 @@ public sealed partial class ConfigurationForwarder
     /// <returns>The value of each setting, as the settings hold it; a value can be one that the validation of its setting refuses.</returns>
     public IReadOnlyList<SettingValue> Capture(object configuration)
         => [.. _bindings.Select(binding => new SettingValue(binding.Descriptor, binding.Read(configuration)))];
-
-    /// <summary>
-    /// Fills the configuration from the effective values of the settings. A configuration that holds the shared default color scheme gets a copy of its own first.
-    /// </summary>
-    /// <param name="settings">The settings.</param>
-    /// <param name="configuration">The configuration object.</param>
-    /// <param name="ids">The ids of the settings to fill, or <see langword="null"/> for every setting.</param>
-    /// <returns>The settings whose value in the configuration changed.</returns>
-    public IReadOnlyList<SettingDescriptor> Apply(ISettings settings, object configuration, IEnumerable<string>? ids = null)
-    {
-        IEnumerable<Binding> bindings = ids is null ? _bindings : ids.Distinct(StringComparer.Ordinal).Select(id => _byId.GetValueOrDefault(id)).OfType<Binding>();
-        List<SettingDescriptor> changed = [];
-
-        foreach (Action<object> prepare in _prepare)
-            prepare(configuration);
-
-        foreach (Binding binding in bindings)
-        {
-            object? value = settings.GetValue(binding.Descriptor);
-
-            if (!SettingValueComparer.AreEqual(binding.Read(configuration), value) && binding.Write(configuration, value))
-                changed.Add(binding.Descriptor);
-        }
-
-        return changed;
-    }
-
-    /// <summary>
-    /// Writes the values of the configuration that differ from the user file of the settings: a value that equals the default is removed from the file, and a value
-    /// that the validation of its setting refuses is not written.
-    /// </summary>
-    /// <param name="settings">The settings.</param>
-    /// <param name="configuration">The configuration object; it is read on the calling thread, before the write starts.</param>
-    /// <param name="cancellationToken">A token that cancels the write.</param>
-    /// <returns>What was written.</returns>
-    public Task<ConfigurationSaveResult> SaveAsync(ISettings settings, object configuration, CancellationToken cancellationToken = default)
-        => SaveValuesAsync(settings, Capture(configuration), cancellationToken);
-
-    /// <summary>
-    /// Writes values that <see cref="Capture"/> read: a value that differs from the user file of the settings is written, a value that equals the default is removed
-    /// from the file, and a value that the validation of its setting refuses is not written.
-    /// </summary>
-    /// <param name="settings">The settings.</param>
-    /// <param name="values">The values.</param>
-    /// <param name="cancellationToken">A token that cancels the write.</param>
-    /// <returns>What was written.</returns>
-    public static async Task<ConfigurationSaveResult> SaveValuesAsync(ISettings settings, IReadOnlyList<SettingValue> values, CancellationToken cancellationToken = default)
-    {
-        List<SettingValue> changed = [];
-        List<SettingDescriptor> reset = [];
-        List<string> skipped = [];
-
-        foreach ((SettingDescriptor descriptor, object? value) in values)
-        {
-            if (descriptor.ValidateValue(value) is { } reason)
-            {
-                skipped.Add(descriptor.Id + ": " + reason);
-                continue;
-            }
-
-            bool isSet = settings.IsSet(descriptor, SettingScopes.User);
-
-            if (SettingValueComparer.AreEqual(value, descriptor.DefaultValue))
-            {
-                if (isSet)
-                    reset.Add(descriptor);
-
-                continue;
-            }
-
-            if (!isSet || !SettingValueComparer.AreEqual(settings.GetStoredValue(descriptor, SettingScopes.User), value))
-                changed.Add(new SettingValue(descriptor, value));
-        }
-
-        var result = new SettingsWriteResult(SettingsWriteOutcome.Saved);
-
-        if (changed.Count > 0)
-            result = await settings.SetValuesAsync(changed, SettingScopes.User, cancellationToken).ConfigureAwait(false);
-
-        if (result.Succeeded && reset.Count > 0)
-            result = await settings.ResetValuesAsync(reset, SettingScopes.User, cancellationToken).ConfigureAwait(false);
-
-        return new ConfigurationSaveResult(result, changed.Count + reset.Count, skipped);
-    }
 
     [GeneratedRegex(@"^Window_Form(?<window>\w+?)_Position$", RegexOptions.CultureInvariant)]
     private static partial Regex WindowPositionPattern();

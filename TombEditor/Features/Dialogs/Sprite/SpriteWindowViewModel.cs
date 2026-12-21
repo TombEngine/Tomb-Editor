@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Media;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -33,7 +34,7 @@ public partial class SpriteWindowViewModel : DialogViewModel
     {
         _instance = instance;
         _editor = Editor.Instance;
-        _previewBackground = _editor.Configuration.UI_ColorScheme.Color3DBackground.ToWPFBrush();
+        _previewBackground = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Background3D).ToWPFBrush();
         _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
         _editor.EditorEventRaised += OnEditorEvent;
         Populate();
@@ -46,7 +47,7 @@ public partial class SpriteWindowViewModel : DialogViewModel
         if (editorEvent is Editor.LoadedWadsChangedEvent or Editor.LevelChangedEvent)
             Populate();
         else if (editorEvent is Editor.ConfigurationChangedEvent)
-            PreviewBackground = _editor.Configuration.UI_ColorScheme.Color3DBackground.ToWPFBrush();
+            PreviewBackground = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Background3D).ToWPFBrush();
     }
 
     private void Populate()

@@ -43,7 +43,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor?.Level == null)
                 return labels;
 
-            bool overlay = _editor.Configuration.Rendering3D_DrawFontOverlays;
+            bool overlay = View.DrawFontOverlays;
 
             // --- Room names --------------------------------------------------
             if (ShowRoomNames)
@@ -101,7 +101,7 @@ namespace TombEditor.Controls.Panel3D
         private void AddCardinalDirections(List<TextLabel> labels, bool overlay)
         {
             Room room = _editor.SelectedRoom;
-            string[] messages = _editor.Configuration.Rendering3D_UseRoomEditorDirections
+            string[] messages = View.UseRoomEditorDirections
                 ? new[] { "+Z (East)", "-Z (West)", "+X (South)", "-X (North)" }
                 : new[] { "+Z (North)", "-Z (South)", "+X (East)", "-X (West)" };
 
@@ -123,7 +123,7 @@ namespace TombEditor.Controls.Panel3D
         {
             string debug = "";
 
-            if (_editor.Configuration.Rendering3D_ShowFPS)
+            if (View.ShowFps)
             {
                 double dt = _fpsWatch.Elapsed.TotalSeconds;
                 _fpsWatch.Restart();

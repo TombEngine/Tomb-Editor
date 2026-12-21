@@ -14,7 +14,7 @@ namespace TombEditor.Tests.Settings;
 [TestClass]
 public sealed class LegacyConfigurationReaderTests
 {
-    private static readonly ConfigurationForwarder s_forwarder = new(typeof(LegacyConfigurationShape));
+    private static readonly ConfigurationShapeReader s_reader = new(typeof(LegacyConfigurationShape));
 
     [TestMethod]
     public void AFileWithEverySettingChanged_ReadsAsTheEarlierVersionsReadIt()
@@ -25,7 +25,7 @@ public sealed class LegacyConfigurationReaderTests
 
         Assert.AreEqual(0, content.Problems.Count, string.Join("; ", content.Problems));
 
-        foreach ((SettingDescriptor descriptor, object? expected) in s_forwarder.Capture(SettingsFolder.Deserialize(file)))
+        foreach ((SettingDescriptor descriptor, object? expected) in s_reader.Capture(SettingsFolder.Deserialize(file)))
         {
             Assert.IsTrue(read.TryGetValue(descriptor, out object? value), descriptor.Id + " is read.");
             Assert.IsTrue(SettingValueComparer.AreEqual(expected, value), descriptor.Id);
@@ -58,7 +58,7 @@ public sealed class LegacyConfigurationReaderTests
 
         Assert.AreEqual(0, content.Problems.Count, string.Join("; ", content.Problems));
 
-        foreach ((SettingDescriptor descriptor, object? expected) in s_forwarder.Capture(SettingsFolder.Deserialize(file)))
+        foreach ((SettingDescriptor descriptor, object? expected) in s_reader.Capture(SettingsFolder.Deserialize(file)))
         {
             if (read.TryGetValue(descriptor, out object? value))
                 Assert.IsTrue(SettingValueComparer.AreEqual(expected, value), descriptor.Id);

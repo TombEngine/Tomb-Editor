@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Texturing;
 using TombEditor.SectorEditing;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEditing;
@@ -95,7 +96,7 @@ public sealed class FaceTexturing
 
     private void CheckTextureAttributes(Room room, VectorInt2 pos, SectorFace face, TextureArea texture)
     {
-        if (!_editor.Configuration.TextureMap_WarnAboutIncorrectAttributes)
+        if (!_editor.Settings.Get(TextureMapSettings.WarnAboutIncorrectAttributes))
             return;
 
         // Identify if double-sided texture is applied to non-double-sided face
@@ -123,7 +124,7 @@ public sealed class FaceTexturing
     }
 
     private bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
-        => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
+        => _editor.Settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
             !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
     private void SwitchToSkybox(Room room)

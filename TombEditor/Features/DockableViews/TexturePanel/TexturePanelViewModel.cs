@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -75,7 +76,7 @@ public partial class TexturePanelViewModel : ObservableObject
                 return;
             if (_suppressEditorSync)
                 return;
-            _editor.Configuration.TextureMap_TileSelectionSize = TileSelectionSize.Wrap(value);
+            _ = _editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Wrap(value));
             _editor.ConfigurationChange();
         }
     }
@@ -159,8 +160,8 @@ public partial class TexturePanelViewModel : ObservableObject
         _editor.EditorEventRaised += OnEditorEventRaised;
 
         // Start from the configured tile size instead of the field default.
-        if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
-            _selectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+        if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
+            _selectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
 
         AddTextureCommand = HostedCommands.GetCommand("AddTexture", _editor);
 
@@ -248,12 +249,12 @@ public partial class TexturePanelViewModel : ObservableObject
 
         if (obj is Editor.ConfigurationChangedEvent cfg)
         {
-            if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
+            if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
             {
                 _suppressEditorSync = true;
                 try
                 {
-                    SelectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+                    SelectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
                 }
                 finally { _suppressEditorSync = false; }
             }
@@ -378,7 +379,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var list = Textures.Cast<Texture>();
-        var result = MaterialEditorDialog.Show(list, _editor.Configuration, SelectedTexture);
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(

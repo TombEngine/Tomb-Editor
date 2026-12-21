@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -106,7 +107,7 @@ public class PaletteGrid : FrameworkElement
     {
         var editor = _editor;
 
-        if (editor is null || !editor.Configuration.Palette_PickColorFromSelectedObject || editor.SelectedObject is null)
+        if (editor is null || !editor.Settings.Get(InterfaceSettings.PickColorFromSelectedObject) || editor.SelectedObject is null)
             return;
 
         if (editor.SelectedObject is not IColorable instance)

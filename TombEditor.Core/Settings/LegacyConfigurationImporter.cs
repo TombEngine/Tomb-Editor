@@ -38,45 +38,52 @@ public static class LegacyConfigurationImporter
     /// <summary>
     /// Imports the old configuration, unless an earlier start did.
     /// </summary>
-    /// <param name="settings">The settings, loaded.</param>
+    /// <param name="settings">The settings, loaded; a write that returns has reached the files.</param>
     /// <param name="files">The files of the settings.</param>
     /// <param name="resolveTheme">Turns the theme elements of the old file into the id of a theme, or <see langword="null"/> to take <c>UI_ColorTheme</c> as it is.</param>
+    /// <param name="recentFiles">The recent level files that earlier versions kept in the application settings, outside the old file, or <see langword="null"/> for none.</param>
     /// <param name="cancellationToken">A token that cancels the import before the settings are written.</param>
     /// <returns>What was imported.</returns>
     /// <exception cref="IOException">The old file or the record cannot be read or written now; the import is tried again on the next start.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the old file or the record is denied now.</exception>
-    public static async Task<LegacyImportResult> ImportAsync(ISettings settings, TombEditorSettingsFiles files, LegacyThemeResolver? resolveTheme = null, CancellationToken cancellationToken = default)
+    public static async Task<LegacyImportResult> ImportAsync(
+        ISettings settings,
+        TombEditorSettingsFiles files,
+        LegacyThemeResolver? resolveTheme = null,
+        IReadOnlyList<string>? recentFiles = null,
+        CancellationToken cancellationToken = default)
     {
         if (File.Exists(files.ImportMarkerFile))
             return new LegacyImportResult(AlreadyDone: true, FileFound: false, 0, [], Done: true);
 
-        if (!File.Exists(files.LegacyConfigurationFile))
-        {
-            await MarkDoneAsync(files, "There was no configuration of an earlier version to import.", cancellationToken).ConfigureAwait(false);
+        bool fileFound = File.Exists(files.LegacyConfigurationFile);
+        LegacyConfigurationContent? content = fileFound ? LegacyConfigurationReader.ReadFile(files.LegacyConfigurationFile, resolveTheme) : null;
+        IEnumerable<SettingValue> values = content?.Values ?? [];
 
-            return new LegacyImportResult(AlreadyDone: false, FileFound: false, 0, [], Done: true);
-        }
+        if (recentFiles is { Count: > 0 })
+            values = values.Append(new SettingValue(UiStateSettings.RecentLevelFiles, recentFiles));
 
-        if (LegacyConfigurationReader.ReadFile(files.LegacyConfigurationFile, resolveTheme) is not { } content)
-        {
-            await MarkDoneAsync(files, "The configuration of an earlier version is not valid XML and was not imported.", cancellationToken).ConfigureAwait(false);
-
-            return new LegacyImportResult(AlreadyDone: false, FileFound: true, 0, [files.LegacyConfigurationFile + " is not a valid configuration file; the defaults apply."], Done: true);
-        }
-
-        SettingValue[] changes = [.. content.Values.Where(value => !SettingValueComparer.AreEqual(value.Value, value.Descriptor.DefaultValue) && !settings.IsSet(value.Descriptor, SettingScopes.User))];
+        SettingValue[] changes = [.. values.Where(value => !SettingValueComparer.AreEqual(value.Value, value.Descriptor.DefaultValue) && !settings.IsSet(value.Descriptor, SettingScopes.User))];
+        IReadOnlyList<string> problems = content?.Problems ?? (fileFound ? [files.LegacyConfigurationFile + " is not a valid configuration file; the defaults apply."] : []);
 
         if (changes.Length > 0)
         {
             SettingsWriteResult result = await settings.SetValuesAsync(changes, SettingScopes.User, cancellationToken).ConfigureAwait(false);
 
             if (!result.Succeeded)
-                return new LegacyImportResult(AlreadyDone: false, FileFound: true, 0, [.. content.Problems, "The settings could not be written (" + result.Outcome + "): " + result.Reason], Done: false);
+                return new LegacyImportResult(AlreadyDone: false, fileFound, 0, [.. problems, "The settings could not be written (" + result.Outcome + "): " + result.Reason], Done: false);
         }
 
-        await MarkDoneAsync(files, "The configuration of an earlier version was imported: " + changes.Length.ToString(CultureInfo.InvariantCulture) + " settings.", cancellationToken).ConfigureAwait(false);
+        string record = (fileFound, content) switch
+        {
+            (false, _) => "There was no configuration of an earlier version to import.",
+            (true, null) => "The configuration of an earlier version is not valid XML and was not imported.",
+            _ => "The configuration of an earlier version was imported: " + changes.Length.ToString(CultureInfo.InvariantCulture) + " settings."
+        };
 
-        return new LegacyImportResult(AlreadyDone: false, FileFound: true, changes.Length, content.Problems, Done: true);
+        await MarkDoneAsync(files, record, cancellationToken).ConfigureAwait(false);
+
+        return new LegacyImportResult(AlreadyDone: false, fileFound, changes.Length, problems, Done: true);
     }
 
     private static async Task MarkDoneAsync(TombEditorSettingsFiles files, string text, CancellationToken cancellationToken)

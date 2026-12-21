@@ -5,6 +5,7 @@ using MouseButtons = TombLib.Input.PointerButtons;
 using MouseEventArgs = TombLib.Input.PointerEventArgs;
 using System;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls;
@@ -15,17 +16,31 @@ public sealed class EditorItemPreview : PanelItemPreview
     private readonly Editor _editor;
     private readonly bool _allowDragging;
 
+    // The settings that each frame reads, read again at each change of the configuration.
+    private bool _antialias;
+    private Vector4 _clearColor;
+
     public EditorItemPreview(Editor editor, bool allowDragging = true)
     {
         _editor = editor;
         _allowDragging = allowDragging;
+        ReadFrameSettings();
         _editor.EditorEventRaised += OnEditorEvent;
+    }
+
+    private void ReadFrameSettings()
+    {
+        _antialias = _editor.Settings.Get(ItemPreviewSettings.Antialias);
+        _clearColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Background3D);
     }
 
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
-            Camera.FieldOfView = _editor.Configuration.RenderingItem_FieldOfView * (float)(Math.PI / 180);
+        {
+            ReadFrameSettings();
+            Camera.FieldOfView = _editor.Settings.Get(ItemPreviewSettings.FieldOfView) * (float)(Math.PI / 180);
+        }
 
         if (editorEvent is Editor.ChosenItemsChangedEvent)
             ResetCamera();
@@ -56,13 +71,13 @@ public sealed class EditorItemPreview : PanelItemPreview
         base.Dispose(disposing);
     }
 
-    protected override bool Antialias => _editor.Configuration.RenderingItem_Antialias;
+    protected override bool Antialias => _antialias;
 
-    protected override Vector4 ClearColor => _editor.Configuration.UI_ColorScheme.Color3DBackground;
-    public override float FieldOfView => _editor.Configuration.RenderingItem_FieldOfView;
-    public override float NavigationSpeedMouseWheelZoom => _editor.Configuration.RenderingItem_NavigationSpeedMouseWheelZoom;
-    public override float NavigationSpeedMouseZoom => _editor.Configuration.RenderingItem_NavigationSpeedMouseZoom;
-    public override float NavigationSpeedMouseTranslate => _editor.Configuration.RenderingItem_NavigationSpeedMouseTranslate;
-    public override float NavigationSpeedMouseRotate => _editor.Configuration.RenderingItem_NavigationSpeedMouseRotate;
+    protected override Vector4 ClearColor => _clearColor;
+    public override float FieldOfView => _editor.Settings.Get(ItemPreviewSettings.FieldOfView);
+    public override float NavigationSpeedMouseWheelZoom => _editor.Settings.Get(ItemPreviewSettings.NavigationSpeedMouseWheelZoom);
+    public override float NavigationSpeedMouseZoom => _editor.Settings.Get(ItemPreviewSettings.NavigationSpeedMouseZoom);
+    public override float NavigationSpeedMouseTranslate => _editor.Settings.Get(ItemPreviewSettings.NavigationSpeedMouseTranslate);
+    public override float NavigationSpeedMouseRotate => _editor.Settings.Get(ItemPreviewSettings.NavigationSpeedMouseRotate);
     public override bool ReadOnly => true;
 }

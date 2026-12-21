@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -36,7 +37,7 @@ public sealed class ImportedGeometryListEditor(
         var paths = LevelFileDialog.BrowseFiles(owner, null, initialDirectory, GetText("BrowseFilesTitle"), BaseGeometryImporter.FileExtensions);
 
         var importInfos = new List<KeyValuePair<ImportedGeometry, ImportedGeometryInfo>>();
-        var configuration = editor.Configuration;
+        var appSettings = editor.Settings;
 
         foreach (string path in paths)
         {
@@ -47,13 +48,12 @@ public sealed class ImportedGeometryListEditor(
             }
 
             var ioViewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-            ioViewModel.SelectPreset(configuration?.GeometryIO_LastUsedGeometryImportPresetName);
+            ioViewModel.SelectPreset(appSettings.Get(UiStateSettings.GeometryImportPreset));
 
             if (!await dialogService.ShowDialogAsync(ownerViewModel, ioViewModel))
                 continue;
 
-            if (configuration is not null)
-                configuration.GeometryIO_LastUsedGeometryImportPresetName = ioViewModel.SelectedPreset?.Name;
+            _ = appSettings.SetAsync(UiStateSettings.GeometryImportPreset, ioViewModel.SelectedPreset?.Name ?? string.Empty);
 
             var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), ioViewModel.GetCurrentSettings());
             importInfos.Add(new KeyValuePair<ImportedGeometry, ImportedGeometryInfo>(new ImportedGeometry(), info));

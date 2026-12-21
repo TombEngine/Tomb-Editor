@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -323,7 +324,7 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             }
         }
 
-        Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview));
+        Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         foreach (Room room in relevantRooms)
             _editor.RoomTextureChange(room);

@@ -103,7 +103,7 @@ namespace TombEditor
 
             var watch = new Stopwatch();
             watch.Start();
-            room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             watch.Stop();
             logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
             _editor.RoomGeometryChange(room);
@@ -370,7 +370,7 @@ namespace TombEditor
 
             // Sort object list and prioritize key/switch/bridge objects above all
             if (objectList.First() is MoveableInstance &&
-                _editor.Configuration.UI_AutoFillTriggerTypesForSwitchAndKey)
+                _editor.Settings.Get(Settings.InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey))
             {
                 objectList = objectList.OrderByDescending(o =>
                 {
@@ -905,7 +905,7 @@ namespace TombEditor
             if (!objects.Any())
                 return;
 
-            bool silent = !_editor.Configuration.UI_WarnBeforeDeletingObjects;
+            bool silent = !_editor.Settings.Get(Settings.InterfaceSettings.WarnBeforeDeletingObjects);
             silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
             silent |= owner == null;
 
@@ -987,23 +987,23 @@ namespace TombEditor
 
             if (instance is PortalInstance)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
                 if (adjoiningRoom != null)
                 {
-                    adjoiningRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    adjoiningRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                     _editor.RoomSectorPropertiesChange(adjoiningRoom);
 
                     if (adjoiningRoom.AlternateOpposite != null)
                     {
-                        adjoiningRoom.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                        adjoiningRoom.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                         _editor.RoomSectorPropertiesChange(adjoiningRoom.AlternateOpposite);
                     }
                 }
 
                 if (room.AlternateOpposite != null)
                 {
-                    room.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    room.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                     _editor.RoomSectorPropertiesChange(room.AlternateOpposite);
                 }
             }
@@ -1129,7 +1129,7 @@ namespace TombEditor
                 var newInvisibleTexture = TextureArea.Invisible;
 
                 // Preserve current attribs if option is set
-                if (_editor.Configuration.TextureMap_PickTextureWithoutAttributes)
+                if (_editor.Settings.Get(Settings.TextureMapSettings.PickTextureWithoutAttributes))
                 {
                     newInvisibleTexture.BlendMode = _editor.SelectedTexture.BlendMode;
                     newInvisibleTexture.DoubleSided = _editor.SelectedTexture.DoubleSided;
@@ -1140,7 +1140,7 @@ namespace TombEditor
             else
             {
                 // Preserve current attribs if option is set
-                if (_editor.Configuration.TextureMap_PickTextureWithoutAttributes)
+                if (_editor.Settings.Get(Settings.TextureMapSettings.PickTextureWithoutAttributes))
                 {
                     area.BlendMode = _editor.SelectedTexture.BlendMode;
                     area.DoubleSided = _editor.SelectedTexture.DoubleSided;
@@ -1452,8 +1452,8 @@ namespace TombEditor
         public static void MakeNewRoom(int index, bool select = true)
         {
             Room newRoom = new Room(_editor.Level,
-                        _editor.Configuration.Editor_DefaultNewRoomSize,
-                        _editor.Configuration.Editor_DefaultNewRoomSize,
+                        _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
+                        _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
                         _editor.Level.Settings.DefaultAmbientLight,
                         "Room " + index);
 
@@ -1465,7 +1465,7 @@ namespace TombEditor
                 _editor.SelectRoom(newRoom);
 
             // Make border wall grids, as in dxtre3d
-            if (_editor.Configuration.Editor_GridNewRoom)
+            if (_editor.Settings.Get(Settings.GeneralSettings.GridNewRoom))
                 GridWallsOfNewRoom(newRoom, newRoom.LocalArea);
         }
 
@@ -1476,7 +1476,7 @@ namespace TombEditor
         public static void GridWallsOfNewRoom(Room room, RectangleInt2 area)
         {
             WallGrid.GridSquares(room, area, false, _editor.IncrementReference);
-            room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
         }
 
         public static void RenameRoom(Room room, string name)
@@ -1547,8 +1547,8 @@ namespace TombEditor
             // Update selection
             foreach (Room adjoiningRoom in adjoiningRooms)
             {
-                adjoiningRoom?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
-                adjoiningRoom?.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                adjoiningRoom?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
+                adjoiningRoom?.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             // Select last room, if available. Else select first existing room.
@@ -1625,7 +1625,7 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { room }, new[] { room }, ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // Cleanup
@@ -1729,7 +1729,7 @@ namespace TombEditor
             // Update
             foreach (Room portalRoom in portals.Select(portal => portal.Room).Distinct())
             {
-                portalRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                portalRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             foreach (PortalInstance portal in portals)
@@ -1762,7 +1762,7 @@ namespace TombEditor
             newRoom.Properties.Locked = false;
 
             newRoom.Name = room + " (Flipped)";
-            newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
             // Assign room
             _editor.Level.AssignRoomToFree(newRoom);
@@ -2001,10 +2001,10 @@ namespace TombEditor
             newRoom.Properties.FlagOutside = room.Properties.FlagOutside;
             newRoom.Properties.FlagHorizon = room.Properties.FlagHorizon;
 
-            if (_editor.Configuration.UI_GenerateRoomDescriptions)
+            if (_editor.Settings.Get(Settings.InterfaceSettings.GenerateRoomDescriptions))
                 newRoom.Name += " (dug " + dirString + ")";
 
-            if (grid && _editor.Configuration.Editor_GridNewRoom && roomArea.Size.X > 0 && roomArea.Size.Y > 0)
+            if (grid && _editor.Settings.Get(Settings.GeneralSettings.GridNewRoom) && roomArea.Size.X > 0 && roomArea.Size.Y > 0)
                 GridWallsOfNewRoom(newRoom, roomArea);
 
             _editor.RoomListChange();
@@ -2012,14 +2012,14 @@ namespace TombEditor
             // Build the geometry of the new room
             Parallel.Invoke(() =>
             {
-                newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }, () =>
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }, () =>
             {
                 // The new portal is in the flip room too, so its geometry changes as well.
-                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             if (switchRoom && (_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite))
@@ -2327,7 +2327,7 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { newRoom }, new[] { newRoom }.Concat(mergeRooms), ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // The content of a merged room lives on in the kept room, so the triggers that point at the merged room (or at its flip room)
@@ -2409,7 +2409,7 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { room, splitRoom }, new[] { room, splitRoom }, ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // Cleanup
@@ -2496,7 +2496,7 @@ namespace TombEditor
 
             var newRoom = source.Clone(_editor.Level);
             newRoom.Name = cutName + " (copy" + buffer + ")";
-            newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
             undo.Push();
@@ -2528,7 +2528,7 @@ namespace TombEditor
                 return false;
             string lockedRoomList = "Locked rooms: " + string.Join(" ,", rooms.Where(room => room.Properties.Locked).Select(s => s.Name));
 
-            if (_editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked)
+            if (_editor.Settings.Get(Settings.InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked))
             {
                 _editor.SendMessage("Can't move rooms because some rooms are locked.\n" + lockedRoomList, PopupType.Info);
                 return true;
@@ -2820,10 +2820,10 @@ namespace TombEditor
                 return null;
 
             var geometry = new ImportedGeometry();
-            var config = Editor.Instance?.Configuration;
+            var config = Editor.Instance?.Settings;
 
             var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-            viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryImportPresetName);
+            viewModel.SelectPreset(config?.Get(Settings.UiStateSettings.GeometryImportPreset));
 
             DialogHost.Show(viewModel, owner);
 
@@ -2831,7 +2831,7 @@ namespace TombEditor
                 return null;
 
             if (config is not null)
-                config.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+                _ = config.SetAsync(Settings.UiStateSettings.GeometryImportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
             var settings = viewModel.GetCurrentSettings();
             var info = new ImportedGeometryInfo(path, settings);
@@ -3022,8 +3022,8 @@ namespace TombEditor
                 // HACK: We can't tell the difference between TR4 and NG wads for sure. Hence, if incoming
                 // version is TR4 and default game version is an NG engine, we force incoming version as that engine.
                 if (incomingVersion == TRVersion.Game.TR4 &&
-                    _editor.Configuration.Editor_DefaultProjectGameVersion.IsNG())
-                    incomingVersion = _editor.Configuration.Editor_DefaultProjectGameVersion;
+                    _editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion).IsNG())
+                    incomingVersion = _editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion);
 
                 settings.GameVersion = incomingVersion;
                 settings.ConvertLevelExtension();
@@ -3241,7 +3241,7 @@ namespace TombEditor
             var newRooms = _editor.Level.TransformRooms(rooms, transformation);
             foreach (Room room in newRooms)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             if (select)
@@ -3370,11 +3370,11 @@ namespace TombEditor
             // Redraw rooms in portals
             portals.Select(p => p.AdjoiningRoom).ToList().ForEach(room =>
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                 _editor.RoomGeometryChange(room);
             });
 
-            _editor.SelectedRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            _editor.SelectedRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.RoomSectorPropertiesChange(_editor.SelectedRoom);
         }
 
@@ -3456,7 +3456,7 @@ namespace TombEditor
                 _editor.UndoManager.PushPortalPropertiesChanged(portal);
 
             portal.Opacity = opacity;
-            portal.Room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            portal.Room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.RoomGeometryChange(portal.Room);
             _editor.ObjectChange(portal, ObjectChangeType.Change);
         }
@@ -3591,14 +3591,14 @@ namespace TombEditor
                 return;
             }
 
-            var config = Editor.Instance?.Configuration;
+            var config = Editor.Instance?.Settings;
 
             var viewModel = new GeometryIOSettingsWindowViewModel(
                 IOSettingsPresets.GeometryExportSettingsPresets,
                 new() { Export = true, ExportRoom = true }
             );
 
-            viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryExportPresetName);
+            viewModel.SelectPreset(config?.Get(Settings.UiStateSettings.GeometryExportPreset));
 
             DialogHost.Show(viewModel, owner);
 
@@ -3606,7 +3606,7 @@ namespace TombEditor
                 return;
 
             if (config is not null)
-                config.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
+                _ = config.SetAsync(Settings.UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
             var settings = viewModel.GetCurrentSettings();
 
@@ -3814,7 +3814,7 @@ namespace TombEditor
 
                 if (exc is FileNotFoundException)
                 {
-                    RecentLevelFiles.User.Remove(fileName);
+                    new RecentLevelFiles(_editor.Settings).Remove(fileName);
                     _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }
@@ -3840,8 +3840,8 @@ namespace TombEditor
 
             var importViewModel = new ImportPrjWindowViewModel(
                 fileName,
-                _editor.Configuration.Editor_RespectFlybyPatchOnPrjImport,
-                _editor.Configuration.Editor_UseHalfPixelCorrectionOnPrjImport);
+                _editor.Settings.Get(Settings.GeneralSettings.RespectFlybyPatchOnPrjImport),
+                _editor.Settings.Get(Settings.GeneralSettings.UseHalfPixelCorrectionOnPrjImport));
 
             DialogHost.Show(importViewModel, owner);
 
@@ -3862,7 +3862,7 @@ namespace TombEditor
                         return;
 
                     foreach (Room r in newLevel.ExistingRooms)
-                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
+                        r.RebuildLighting(_editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
                     _editor.Level = newLevel;
                     newLevel = null;
@@ -3904,7 +3904,7 @@ namespace TombEditor
             // Update
             foreach (Room room in roomsToUpdate)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                 _editor.RoomSectorPropertiesChange(room);
             }
 

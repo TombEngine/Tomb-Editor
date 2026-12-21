@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Surfaces;
@@ -97,10 +98,8 @@ internal sealed class LegacyMenuStateOracle : IDisposable
     /// <summary>The View menu opened: the check marks of its two toggles.</summary>
     public void OpenViewMenu()
     {
-        var configuration = _editor.Configuration;
-
-        SetChecked("DrawWhiteTextureLightingOnly", configuration.Rendering3D_ShowLightingWhiteTextureOnly);
-        SetChecked("ShowRealTintForObjects", configuration.Rendering3D_ShowRealTintForObjects);
+        SetChecked("DrawWhiteTextureLightingOnly", _editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly));
+        SetChecked("ShowRealTintForObjects", _editor.Settings.Get(ViewportSettings.ShowRealTintForObjects));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
@@ -146,7 +145,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
     {
         var level = _editor.Level;
         bool tombEngine = level.IsTombEngine;
-        bool stepHeight = tombEngine || _editor.Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines;
+        bool stepHeight = tombEngine || _editor.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
         SetVisible(level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "AddSprite");
         SetVisible(level.IsNG, "MakeQuickItemGroup");

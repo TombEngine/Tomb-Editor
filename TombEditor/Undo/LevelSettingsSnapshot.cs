@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using NLog;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -345,7 +346,7 @@ public sealed class LevelSettingsSnapshot
 
         editor.RaiseEvent(new Editor.SuspendRenderingEvent());
 
-        Parallel.ForEach(restoredRooms, room => room.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+        Parallel.ForEach(restoredRooms, room => room.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         foreach (var room in restoredRooms)
             editor.RoomTextureChange(room);

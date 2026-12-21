@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -787,7 +788,7 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, handles) =>
         {
             handles.Island.Properties.Locked = true;
-            editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked = small;
+            _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
             var wrappers = new RoomCommandWrappers(
                 editor,

@@ -12,6 +12,7 @@ using TombEditor.Services;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Services;
@@ -147,7 +148,7 @@ public class TombEditorCompositionTests
 
         try
         {
-            using var created = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var created = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
 
             editor = created;
 
@@ -169,7 +170,7 @@ public class TombEditorCompositionTests
 
         services.AddTombEditor();
 
-        Type[] views = [typeof(IEditorChanges), typeof(IEditorConfiguration), typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IShellCommands), typeof(IUndoService)];
+        Type[] views = [typeof(IEditorChanges), typeof(IEditorMode), typeof(ILevelContext), typeof(ISelection), typeof(IShellCommands), typeof(IUndoService)];
 
         Assert.IsFalse(services.Any(descriptor => descriptor.ServiceType == typeof(Editor) || views.Contains(descriptor.ServiceType)), "The editor is read from the accessor, never registered.");
         Assert.IsFalse(services.Any(static descriptor => descriptor.ImplementationInstance is Editor));
@@ -193,7 +194,7 @@ public class TombEditorCompositionTests
     [TestMethod]
     public void TheKeyBindingsFileLivesBesideTheConfigurationFile()
     {
-        string folder = SuiteUserData.GetToolFolder(new Configuration().ToolName);
+        string folder = SuiteUserData.GetToolFolder(SuiteUserData.TombEditor);
 
         Assert.AreEqual(folder, TombEditorUserData.ToolFolder);
         Assert.AreEqual("TombEditorKeyBindings.json", Path.GetFileName(TombEditorUserData.KeyBindingsFile));

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using TombEditor.Controls;
+using TombEditor.Settings;
 using TombLib.Wad;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Input;
@@ -26,7 +27,7 @@ public partial class WadPreviewWindow : Window
 
         _panelItem = new EditorItemPreview(editor, allowDragging: false)
         {
-            AnimatePreview = editor.Configuration.RenderingItem_Animate
+            AnimatePreview = editor.Settings.Get(ItemPreviewSettings.Animate)
         };
         _panelItem.InitializePreview();
 

@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -490,7 +491,7 @@ public class SectorGroupTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
-            editor.Configuration.Editor_StepHeight = 0;
+            editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
 
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
@@ -525,7 +526,7 @@ public class SectorGroupTests
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
-                editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
+                editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
                 GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
@@ -561,7 +562,7 @@ public class SectorGroupTests
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
-                editor.Configuration.Editor_StepHeight = 0;
+                editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
 
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 

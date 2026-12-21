@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
@@ -57,7 +58,7 @@ internal static class TexturingLegacyCommands
     /// <param name="editor">The editor.</param>
     public static void ChangeTileSelectionSize(Editor editor)
     {
-        editor.Configuration.TextureMap_TileSelectionSize = TileSelectionSize.Next(editor.Configuration.TextureMap_TileSelectionSize);
+        _ = editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Next(editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)));
         editor.ConfigurationChange();
     }
 

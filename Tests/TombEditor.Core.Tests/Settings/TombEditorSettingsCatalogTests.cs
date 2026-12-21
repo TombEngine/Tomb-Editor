@@ -55,22 +55,22 @@ public sealed class TombEditorSettingsCatalogTests
     [TestMethod]
     public void TheDefaults_AreTheDefaultsOfTheConfiguration()
     {
-        var forwarder = new ConfigurationForwarder(typeof(LegacyConfigurationShape));
+        var reader = new ConfigurationShapeReader(typeof(LegacyConfigurationShape));
 
-        foreach ((SettingDescriptor descriptor, object? value) in forwarder.Capture(new LegacyConfigurationShape()))
+        foreach ((SettingDescriptor descriptor, object? value) in reader.Capture(new LegacyConfigurationShape()))
             Assert.IsTrue(SettingValueComparer.AreEqual(descriptor.DefaultValue, value), descriptor.Id + ": the configuration starts with " + Describe(value) + ", the setting with " + Describe(descriptor.DefaultValue) + ".");
     }
 
     [TestMethod]
-    public void TheForwarderFindsEveryProperty_AndCoversEverySettingButTheRecentFiles()
+    public void TheReaderFindsEveryProperty_AndCoversEverySettingButTheRecentFiles()
     {
-        var forwarder = new ConfigurationForwarder(typeof(LegacyConfigurationShape));
+        var reader = new ConfigurationShapeReader(typeof(LegacyConfigurationShape));
 
-        Assert.AreEqual(0, forwarder.MissingProperties.Count, string.Join(", ", forwarder.MissingProperties));
+        Assert.AreEqual(0, reader.MissingProperties.Count, string.Join(", ", reader.MissingProperties));
 
-        SettingDescriptor[] notForwarded = [.. TombEditorSettingsCatalog.All.Except(forwarder.Descriptors)];
+        SettingDescriptor[] notRead = [.. TombEditorSettingsCatalog.All.Except(reader.Descriptors)];
 
-        CollectionAssert.AreEqual(new SettingDescriptor[] { UiStateSettings.RecentLevelFiles }, notForwarded, "The recent files are kept by the application settings and copied on each save.");
+        CollectionAssert.AreEqual(new SettingDescriptor[] { UiStateSettings.RecentLevelFiles }, notRead, "The recent files were kept outside the configuration file.");
     }
 
     [TestMethod]

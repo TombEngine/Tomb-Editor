@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -455,7 +456,7 @@ public sealed class ObjectServices : IObjectServices
 
             Room.FixupNeighborPortals(editor.Level, [room], [room], ref relevantRooms);
 
-            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (Room relevantRoom in relevantRooms)
                 editor.RoomPropertiesChange(relevantRoom);

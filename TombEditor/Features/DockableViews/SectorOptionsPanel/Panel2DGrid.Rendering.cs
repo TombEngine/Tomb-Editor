@@ -6,9 +6,11 @@ using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
 using TombEditor.SectorEditing;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -47,7 +49,9 @@ public partial class Panel2DGrid
                 return;
 
             var resources = new SectorTileRenderer.Resources();
-            dc.DrawRectangle(resources.GetBrush(editor.Configuration.UI_ColorScheme.Color2DBackground), null, totalArea);
+            ColorScheme colors = _colors!.Value;
+            bool probeThroughPortals = editor.Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+            dc.DrawRectangle(resources.GetBrush(colors.Color2DBackground), null, totalArea);
 
             for (int x = 0; x < roomSize.X; x++)
             {
@@ -59,7 +63,7 @@ public partial class Panel2DGrid
                         gridStep,
                         gridStep);
 
-                    SectorTileRenderer.PaintSectorTile(dc, editor, room, resources, tileRect, x, z);
+                    SectorTileRenderer.PaintSectorTile(dc, editor, colors, probeThroughPortals, room, resources, tileRect, x, z);
                 }
             }
 
@@ -120,7 +124,7 @@ public partial class Panel2DGrid
     {
         if (editor.SelectedSectors.Valid)
         {
-            Vector4 color = editor.Configuration.UI_ColorScheme.ColorSelection;
+            Vector4 color = _colors!.Value.ColorSelection;
             SectorRegion region = editor.SelectedSectors.Region;
 
             if (region.IsWholeRectangle && !region.HasHalves)

@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -379,8 +380,8 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             return;
 
         // A TR4 wad cannot be told apart from a wad of an NG engine, so the default NG engine of the editor wins over TR4.
-        if (incoming == TRVersion.Game.TR4 && Current.Configuration.Editor_DefaultProjectGameVersion.IsNG())
-            incoming = Current.Configuration.Editor_DefaultProjectGameVersion;
+        if (incoming == TRVersion.Game.TR4 && Current.Settings.Get(GeneralSettings.DefaultGameVersion).IsNG())
+            incoming = Current.Settings.Get(GeneralSettings.DefaultGameVersion);
 
         replacement.GameVersion = incoming;
         replacement.ConvertLevelExtension();

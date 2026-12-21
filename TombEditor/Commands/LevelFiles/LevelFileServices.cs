@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
@@ -49,9 +50,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
     /// </summary>
     /// <param name="editor">The editor.</param>
-    /// <returns>The service, over the recent files of the user settings.</returns>
+    /// <returns>The service, over the recent files of the settings of the editor.</returns>
     public static LevelFileServices For(Editor editor)
-        => new(new EditorAccessor(() => editor), RecentLevelFiles.User);
+        => new(new EditorAccessor(() => editor), new RecentLevelFiles(editor.Settings));
 
     /// <summary>
     /// Tells why a level that was read from a file cannot be opened in this version of the editor.
@@ -65,7 +66,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     public void CreateNew(TRVersion.Game? gameVersion, bool discardUnsavedChanges)
     {
         RequireCanReplaceLevel(discardUnsavedChanges);
-        CreateLevel(gameVersion ?? Current.Configuration.Editor_DefaultProjectGameVersion);
+        CreateLevel(gameVersion ?? Current.Settings.Get(GeneralSettings.DefaultGameVersion));
     }
 
     /// <inheritdoc />
@@ -118,7 +119,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         GC.Collect(); // Clean up memory
 
         // Make border wall grids, as in dxtre3d
-        if (current.Configuration.Editor_GridNewRoom)
+        if (current.Settings.Get(GeneralSettings.GridNewRoom))
             EditorActions.GridWallsOfNewRoom(current.Level.Rooms[0], current.Level.Rooms[0].LocalArea);
     }
 
@@ -134,7 +135,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         Editor current = Current;
 
         foreach (Room room in level.ExistingRooms)
-            room.RebuildLighting(current.Configuration.Rendering3D_HighQualityLightPreview);
+            room.RebuildLighting(current.Settings.Get(ViewportSettings.HighQualityLightPreview));
 
         recent.Add(path);
 

@@ -13,6 +13,8 @@ using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
@@ -49,12 +51,6 @@ internal sealed class SurfaceRig : IDisposable
 
         (Level level, Handles) = FixtureLevel.CreateLevel(kind);
 
-        var configuration = new Configuration();
-
-        configuration.Window_Layout.ShowStats = false;
-        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-        configuration.AutoSave_Enable = false;
-
         var services = new ServiceCollection();
 
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
@@ -68,7 +64,7 @@ internal sealed class SurfaceRig : IDisposable
 
         // The editor, the window and the 3D view share the level session host, the messenger and the notifications of the container, as in the program, so a view that reads the
         // session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
-        Editor = new Editor(Context, configuration, level, Provider.GetRequiredService<ILevelSessionHost>(), Provider.GetRequiredService<IMessenger>(),
+        Editor = new Editor(Context, TestSettings.Quiet(), level, Provider.GetRequiredService<ILevelSessionHost>(), Provider.GetRequiredService<IMessenger>(),
             Provider.GetRequiredService<INotificationService>()) { HasUnsavedChanges = false };
 
         Window = new MainWindow(Editor, initializeViewports: false);
@@ -82,7 +78,7 @@ internal sealed class SurfaceRig : IDisposable
         EditorToolbarView toolbar = Window.editorAreaHost.Children.OfType<EditorToolbarView>().Single();
 
         // Every button of the registry, so the walk covers all of them.
-        Editor.Configuration.UI_ToolbarButtons = [.. ToolbarButtonRegistry.AllTokens];
+        _ = Editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, [.. ToolbarButtonRegistry.AllTokens]).Result;
         toolbar.BuildToolbar();
         Toolbar = toolbar;
 

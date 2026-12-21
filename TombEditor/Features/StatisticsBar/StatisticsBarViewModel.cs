@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using TombEditor.Settings;
 using TombLib.Wad.Catalog;
 
 namespace TombEditor.Features.StatisticsBar;
@@ -81,14 +82,14 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     private void UpdateVisibility()
     {
-        IsStatsVisible = _editor.Configuration.Window_Layout.ShowStats;
+        IsStatsVisible = _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowStats;
         IsStepHeightVisible = _editor.Level is not null && _editor.IsPreciseGeometryAllowed;
         IsVisible = IsStatsVisible || IsStepHeightVisible;
     }
 
     private void SyncStepHeight()
     {
-        StepHeightIndex = _editor.Configuration.Editor_StepHeight switch
+        StepHeightIndex = _editor.Settings.Get(GeneralSettings.StepHeight) switch
         {
             32 => 0,
             64 => 1,
@@ -100,18 +101,18 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     partial void OnStepHeightIndexChanged(int value)
     {
-        // The 3D panel reads IncrementReference live from the configuration, so writing the value is enough (no event needed).
-        // A non-standard configured step height maps to -1 and must not overwrite the configuration.
+        // The 3D panel reads IncrementReference live from the settings, so writing the value is enough (no event needed).
+        // A non-standard step height maps to -1 and must not overwrite the setting.
         if (value < 0)
             return;
 
-        _editor.Configuration.Editor_StepHeight = value switch
+        _ = _editor.Settings.SetAsync(GeneralSettings.StepHeight, value switch
         {
             0 => 32,
             1 => 64,
             2 => 128,
             _ => 256
-        };
+        });
     }
 
     private void Rebuild()

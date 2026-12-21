@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Composition;
 using TombEditor.SectorEditing;
 using TombEditor.Services;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
@@ -17,6 +18,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands;
 
@@ -28,7 +30,7 @@ namespace TombEditor.Commands;
 /// <remarks>
 /// <para>
 /// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
-/// <see cref="ILevelContext"/>, <see cref="IEditorConfiguration"/>). The geometry is rebuilt by <see cref="EditorActions.SmartBuildGeometry"/>, and a portal is made by
+/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="EditorActions.SmartBuildGeometry"/>, and a portal is made by
 /// <see cref="EditorActions.CreatePortal"/>; both still reach the editor through <see cref="Editor.Instance"/> (their honest limit: they are static), so the editor of the accessor must be that
 /// instance in production, as it is in every test of the editor.
 /// </para>
@@ -84,12 +86,12 @@ public sealed class SectorServices : ISectorServices
     private IEditorChanges Changes
         => _editor.Current;
 
-    private Configuration Configuration
-        => ((IEditorConfiguration)_editor.Current).Configuration;
+    private ISettings Settings
+        => _editor.Current.Settings;
 
     // The option of the user that a raise of the whole face also moves the halves of split sectors that meet the sectors around them.
     private bool RaisesConnectedHalves
-        => Configuration.Editor_RaiseConnectedDiagonalHalves;
+        => Settings.Get(ViewportSettings.RaiseConnectedDiagonalHalves);
 
     /// <inheritdoc />
     public int GetSlot(Room room)
@@ -375,11 +377,11 @@ public sealed class SectorServices : ISectorServices
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
 
-        bool probeThroughPortals = Configuration.UI_ProbeAttributesThroughPortals;
+        bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
         List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
 
         UndoManager.PushGeometryChanged(rooms);
-        SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Configuration.UI_SetAttributesAtOnce);
+        SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
 
         foreach (Room changed in rooms)
             Changes.RoomSectorPropertiesChange(changed);

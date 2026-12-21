@@ -37,6 +37,7 @@ using TombLib.Utils;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
 
@@ -142,7 +143,7 @@ public static class TombEditorServiceCollectionExtensions
         services.AddCommandGroup<NavigationCommandContributor>();
 
         // Level files: new, open and save of the level without a dialog. A test registers recent files of its own, so it never writes the list of the user.
-        services.TryAddSingleton<IRecentLevelFiles>(static _ => RecentLevelFiles.User);
+        services.TryAddSingleton<IRecentLevelFiles>(static provider => new RecentLevelFiles(provider.GetRequiredService<ISettings>()));
         services.AddSingleton<ILevelFileServices, LevelFileServices>();
         services.AddCommandGroup<LevelFilesCommandContributor>();
 

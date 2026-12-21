@@ -6,7 +6,9 @@ using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
@@ -73,7 +75,7 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
 
-        rig.Editor.Configuration.UI_DiscardSelectionOnModeSwitch = discard;
+        _ = rig.Editor.Settings.SetAsync(InterfaceSettings.DiscardSelectionOnModeSwitch, discard).Result;
         rig.Editor.SelectedSectors = s_area;
         rig.Editor.HighlightedSectors = s_area;
         rig.Editor.Mode = EditorMode.FaceEdit;
@@ -352,13 +354,7 @@ public sealed class EditorForwardingTests
             Host = _services.GetRequiredService<ILevelSessionHost>();
             Notifications = _services.GetRequiredService<INotificationService>();
 
-            var configuration = new Configuration();
-
-            configuration.Window_Layout.ShowStats = false;
-            configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-            configuration.AutoSave_Enable = false;
-
-            Editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
+            Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), Level.CreateSimpleLevel(), Host, _services.GetRequiredService<IMessenger>(), Notifications);
             Editor.EditorEventRaised += Events.Add;
         }
 

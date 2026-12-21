@@ -11,32 +11,38 @@ using System.Windows.Interop;
 namespace TombLib.WPF;
 
 /// <summary>
-/// WPF counterpart of <see cref="TombLib.Utils.ConfigurationBase"/>'s
-/// <c>Configuration.ConfigureWindow(Form, ConfigurationBase)</c>.
-/// Persists a <see cref="Window"/>'s size, position and maximized flag into
-/// <see cref="ConfigurationBase"/> properties named <c>Window_&lt;key&gt;_Size / _Position / _Maximized</c>.
-/// A position of (-1,-1) (the config default) means "never moved": the window keeps the placement
-/// from its <see cref="Window.WindowStartupLocation"/>, mirroring the previous behavior; an owned window
-/// that was closed exactly at that offset from its owner opens at its start location too.
-/// The position is in the pixels of the virtual desktop, relative to the frame of the owner for an owned window
-/// (see <see cref="RememberedWindowPosition"/>), and the restored window is kept on the monitors that exist now.
+/// Restores the size, the position and the maximized state of a <see cref="Window"/> from an <see cref="IWindowPlacementStore"/> and keeps them there when the window
+/// closes. A position of (-1,-1) means "never moved": the window keeps the placement of its <see cref="Window.WindowStartupLocation"/>, as an owned window that
+/// was closed exactly at that offset from its owner does too. The position is in the pixels of the virtual desktop, relative to the frame of the owner for an owned
+/// window (see <see cref="RememberedWindowPosition"/>), and the restored window is kept on the monitors that exist now.
 /// </summary>
 public static class WindowConfiguration
 {
     /// <summary>
-    /// Load size/position/maximized state from <paramref name="config"/> onto <paramref name="window"/>,
-    /// then hook <see cref="Window.Closing"/> to save it back. Pass <paramref name="key"/> when the
-    /// previous form name differs from the WPF window's class name, so existing user configs
-    /// keep applying.
+    /// Restores a window from the properties <c>Window_&lt;key&gt;_Size</c>, <c>_Position</c> and <c>_Maximized</c> of a configuration
+    /// (<see cref="ConfigurationWindowPlacementStore"/>) and keeps it there when it closes.
     /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="config">The configuration.</param>
+    /// <param name="key">The key of the window, or <see langword="null"/> for the name of its class.</param>
     public static void ConfigureWindow(Window window, ConfigurationBase config, string? key = null)
     {
         if (window is null || config is null)
             return;
 
-        var effectiveKey = key ?? window.GetType().Name;
-        LoadWindowProperties(window, config, effectiveKey);
-        window.Closing += (_, _) => SaveWindowProperties(window, config, effectiveKey);
+        ConfigureWindow(window, new ConfigurationWindowPlacementStore(config), key ?? window.GetType().Name);
+    }
+
+    /// <summary>
+    /// Restores a window from a store and hooks <see cref="Window.Closing"/> to keep it there.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="store">Where the places of the windows are kept.</param>
+    /// <param name="key">The key of the window in the store.</param>
+    public static void ConfigureWindow(Window window, IWindowPlacementStore store, string key)
+    {
+        LoadWindowProperties(window, store.Read(key));
+        window.Closing += (_, _) => SaveWindowProperties(window, store, key);
     }
 
     /// <summary>
@@ -53,16 +59,24 @@ public static class WindowConfiguration
             ConfigureWindow(window, config, key);
     }
 
-    private static void LoadWindowProperties(Window window, ConfigurationBase config, string key)
+    /// <summary>
+    /// Applies <see cref="ConfigureWindow(Window, IWindowPlacementStore, string)"/> to the window of the dialog service that shows a dialog view; call it once the
+    /// view is loaded.
+    /// </summary>
+    /// <param name="view">The view of the dialog.</param>
+    /// <param name="store">Where the places of the windows are kept.</param>
+    /// <param name="key">The key of the window in the store.</param>
+    public static void ConfigureWindow(FrameworkElement view, IWindowPlacementStore store, string key)
     {
-        var prefix = "Window_" + key;
-        var size = config.GetType().GetProperty(prefix + "_Size")?.GetValue(config);
-        var pos = config.GetType().GetProperty(prefix + "_Position")?.GetValue(config);
-        var max = config.GetType().GetProperty(prefix + "_Maximized")?.GetValue(config);
+        if (Window.GetWindow(view) is { } window)
+            ConfigureWindow(window, store, key);
+    }
 
+    private static void LoadWindowProperties(Window window, StoredWindowPlacement placement)
+    {
         // Auto-sized dialogs must keep their measured size: applying a persisted size (e.g. one
         // saved by the previous form) would leave a dead band beyond the content.
-        if (window.SizeToContent == SizeToContent.Manual && size is Size s)
+        if (window.SizeToContent == SizeToContent.Manual && placement.Size is { } s)
         {
             window.Width = s.Width;
             window.Height = s.Height;
@@ -72,10 +86,10 @@ public static class WindowConfiguration
             RecenterOnOwner(window);
         }
 
-        bool isMaximized = max is true;
+        bool isMaximized = placement.IsMaximized is true;
 
         // (-1,-1) means the user never moved the window, so the WindowStartupLocation placement stays in effect.
-        if (pos is Point position && (position.X != -1 || position.Y != -1))
+        if (placement.Position is { } position && (position.X != -1 || position.Y != -1))
             RestorePlacementOnceCreated(window, position, isMaximized);
         else if (isMaximized)
             window.WindowState = WindowState.Maximized;
@@ -150,22 +164,25 @@ public static class WindowConfiguration
         return ownerFrame is not null || window.GetVisibleOwner() is null;
     }
 
-    private static void SaveWindowProperties(Window window, ConfigurationBase config, string key)
+    private static void SaveWindowProperties(Window window, IWindowPlacementStore store, string key)
     {
         if (window.WindowState == WindowState.Minimized)
             return;
 
-        var prefix = "Window_" + key;
-        config.GetType().GetProperty(prefix + "_Maximized")?.SetValue(config, window.WindowState == WindowState.Maximized);
+        bool isMaximized = window.WindowState == WindowState.Maximized;
+        Size? size = null;
+        Point? position = null;
 
-        if (window.WindowState != WindowState.Maximized)
+        if (!isMaximized)
         {
             // Auto-sized dialogs get their size from their content. See LoadWindowProperties.
             if (window.SizeToContent == SizeToContent.Manual)
-                config.GetType().GetProperty(prefix + "_Size")?.SetValue(config, new Size((int)window.Width, (int)window.Height));
+                size = new Size((int)window.Width, (int)window.Height);
 
             if (TryGetOwnerFrame(window, out var ownerFrame))
-                config.GetType().GetProperty(prefix + "_Position")?.SetValue(config, RememberedWindowPosition.Remember(window.GetBounds(), ownerFrame));
+                position = RememberedWindowPosition.Remember(window.GetBounds(), ownerFrame);
         }
+
+        store.Write(key, new StoredWindowPlacement(position, size, isMaximized));
     }
 }

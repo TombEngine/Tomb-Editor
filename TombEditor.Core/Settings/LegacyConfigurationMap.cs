@@ -11,7 +11,7 @@ namespace TombEditor.Settings;
 /// </summary>
 /// <remarks>
 /// The other settings came from structured elements and have code of their own: the colors (<c>UI_ColorScheme</c>), the color theme, the last tools, the
-/// toolbar, the layouts and the window places (<see cref="LegacyConfigurationReader"/>, <see cref="ConfigurationForwarder"/>).
+/// toolbar, the layouts and the window places (<see cref="LegacyConfigurationReader"/>).
 /// </remarks>
 public static class LegacyConfigurationMap
 {

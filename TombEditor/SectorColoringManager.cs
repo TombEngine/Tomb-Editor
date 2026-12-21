@@ -1,8 +1,12 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Threading;
+using TombEditor.Settings;
 using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor;
 
@@ -10,6 +14,8 @@ namespace TombEditor;
 public class SectorColoringManager : IDisposable
 {
     private const float TransitionSpeed = 0.335f;
+    private static readonly HashSet<string> s_colorIds = [.. ThemeSettings.ViewColors.Select(static color => color.Descriptor.Id)];
+
     private readonly Editor _editor;
     private readonly DispatcherTimer _transitionAnimator = new() { Interval = TimeSpan.FromMilliseconds(50) };
 
@@ -21,7 +27,8 @@ public class SectorColoringManager : IDisposable
     {
         _editor = editor;
         _transitionAnimator.Tick += UpdateTransitionAnimation;
-        ColoringInfo = new SectorColoringInfo(_editor.Configuration.UI_ColorScheme);
+        ColoringInfo = new SectorColoringInfo(ViewColorScheme.Read(_editor.Settings));
+        _editor.Settings.SettingChanged += OnSettingChanged;
     }
 
     /// <summary>Stops transition updates and releases the timer callback.</summary>
@@ -29,6 +36,14 @@ public class SectorColoringManager : IDisposable
     {
         _transitionAnimator.Stop();
         _transitionAnimator.Tick -= UpdateTransitionAnimation;
+        _editor.Settings.SettingChanged -= OnSettingChanged;
+    }
+
+    // The sectors take a changed color of the view at once; the views draw it at the next change of the configuration.
+    private void OnSettingChanged(object? sender, SettingChangedEventArgs e)
+    {
+        if (s_colorIds.Contains(e.Id))
+            ColoringInfo.SectorColorScheme = ViewColorScheme.Read(_editor.Settings);
     }
 
     /// <summary>Animates a change to the dominant sector coloring type.</summary>

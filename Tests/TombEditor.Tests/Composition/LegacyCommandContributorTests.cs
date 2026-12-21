@@ -10,6 +10,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Commands;
@@ -143,7 +144,7 @@ public partial class LegacyCommandContributorTests
 
             try
             {
-                using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+                using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
                 var timer = timerField.GetValue(editor) as DispatcherTimer ?? throw new InvalidOperationException("The autosave timer is not a DispatcherTimer.");
 
                 timer.IsEnabled = true;

@@ -5,8 +5,8 @@ using TombLib.Theming.Wpf;
 namespace TombEditor.Settings;
 
 /// <summary>
-/// Turns the theme elements of the old XML configuration into a theme id for the import of the settings (<see cref="LegacyThemeResolver"/>), by the rules of
-/// <see cref="Configuration.MigrateLegacyBrightness"/>.
+/// Turns the theme elements of the old XML configuration into a theme id for the import of the settings (<see cref="LegacyThemeResolver"/>): a brightness of
+/// the earlier versions picks the theme that comes closest (<see cref="LegacyThemeMigration.FromDarkBrightness"/>).
 /// </summary>
 internal static class LegacyThemeChoice
 {
