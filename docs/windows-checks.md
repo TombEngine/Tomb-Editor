@@ -1124,3 +1124,25 @@ do not regenerate any.
   palette (Ctrl+Shift+P by default) lists the commands with their shortcuts and runs one. The Level settings and
   Options windows, Remap texture, Search textures, Search (Ctrl+F), Room properties and the object transform open
   from the menu (their bodies are passed in by `CommandHandler`).
+
+## Sounds list, reloads, the selection and the compile undo step (AG-GAPS-4)
+- NOTES-AG-GAPS-4.md, "Check on Windows". New agent commands `sounds.list`, `resources.reload` (off by default in
+  Auto) and `view.selection`; what `level.compile` and `level.play` fill in the level settings is now one undo step.
+  The menu commands Reload all wads and Reload all sound catalogs moved into `WadAndCatalogFiles`; the sound list of
+  the level settings window takes its rows from `LevelSounds` of TombLib.Data; Build level and the batch build fill in
+  the settings as before.
+- Run in `TombEditor.Tests` (new, Windows only): `LevelDataCommandTests`
+  `TheSoundListNamesEachSoundWithItsCatalog_AndTheSelectedSoundsThatNoCatalogHolds` and
+  `AReloadReadsTheFilesAgainWithoutAnUndoStep_AndListsTheFilesThatDidNotLoad`, `NavigationCommandTests`
+  `TheSelectionIsReadWithoutChangingIt_TheSectorsAsAnAreaWithItsCells_AndAnObjectWithItsAddress`, and
+  `LevelBuildCommandTests` `WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack` and
+  `APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings` (they compile the fixture into
+  a temporary folder; the outcome may be a failed compile, only the undo step and the fast mode are checked). Run
+  `LevelDataCommandTests`, `NavigationCommandTests`, `LevelBuildCommandTests` and `TombEditorAgentRulesTests` in full
+  (the committed `AgentCommands.txt` was regenerated on Linux), and `Agent/*`, `Undo/LevelSettingsUndoTests` and
+  `Surfaces/*`.
+- By hand in Tomb Editor (Debug): Items > Reload all wads and Reload all sound catalogs with a wad file renamed on the
+  disk (the error dialog as before, the item list follows); the Sound Infos page of the level settings window with
+  its filter, a selected sound that no catalog holds (its row "[ Not present in any of loaded catalogs ]") and the
+  sample counts as before; Build level on a level without a sound catalog (the default catalog is loaded and the
+  message lists it, as before, with no undo step) and the batch build of a level.

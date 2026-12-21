@@ -8,8 +8,11 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
+using TombEditor.LevelResources;
 using TombEditor.Settings;
+using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -27,6 +30,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
     // The ambient light goes up to 2 per component, as the ambient light of a room does.
     private const float MaxAmbient = 2.0f;
+
+    // The error of a reloaded file without a path.
+    private const string NoPathError = "The file has no path, so nothing was read; a texture without a path shows the unloaded placeholder.";
 
     private Editor Current
         => editor.Current;
@@ -350,13 +356,133 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         return Resources(settings.GameVersion, ["The selected sounds stay selected; a sound that no catalog holds any more is left out by the compiler."]);
     }
 
+    /// <inheritdoc />
+    public SoundListResult ListSounds(SoundListArguments arguments)
+    {
+        LevelSettings settings = Level.Settings;
+
+        if (arguments.Catalog is { } catalog && (catalog < 0 || catalog >= settings.SoundCatalogs.Count))
+            throw new CommandInvalidArgumentsException($"The level has no sound catalog {catalog}; it has {settings.SoundCatalogs.Count}.");
+
+        IReadOnlyList<LevelSound> sounds = LevelSounds.Of(settings);
+        LevelSound[] matches = [.. sounds.Where(sound => Matches(sound, arguments))];
+
+        (IReadOnlyList<LevelSound> taken, int remaining) = AnswerPage.Take(matches, arguments.Offset, arguments.Limit);
+
+        // The sound folders are searched once for the page, as the sound list of the level settings window searches them once for its rows.
+        List<string> soundPaths = taken.Any(static sound => sound.Info is not null) ? settings.GetRecursiveListOfSoundPaths() : [];
+
+        SoundEntry[] page = [.. taken.Select(sound => new SoundEntry(
+            sound.Id,
+            sound.Name,
+            sound.Catalog,
+            sound.Selected,
+            sound.Info?.Samples?.Count ?? 0,
+            sound.Info?.SampleCount(settings, soundPaths) is { } found and >= 0 ? found : null))];
+
+        int inCatalogs = sounds.Count(static sound => sound.Info is not null);
+        int notInCatalogs = sounds.Count - inCatalogs;
+        var result = new SoundListResult(page, matches.Length, arguments.Offset, remaining, inCatalogs, settings.SelectedSounds.Count, notInCatalogs, string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
+    }
+
+    /// <inheritdoc />
+    public ReloadResourcesResult ReloadResources(ReloadResourcesArguments arguments)
+    {
+        if (arguments.Kinds.Count == 0)
+            throw new CommandInvalidArgumentsException("Name at least one kind of file to read again: wads, soundCatalogs or textures.");
+
+        foreach (ReloadedResource kind in arguments.Kinds)
+        {
+            if (!Enum.IsDefined(kind))
+                throw new CommandInvalidArgumentsException($"The kind {kind} is not known; give wads, soundCatalogs or textures.");
+        }
+
+        CommandResources.EnsureNoChangePending(Current);
+
+        HashSet<ReloadedResource> kinds = [.. arguments.Kinds];
+        var objectFiles = new WadAndCatalogFiles(Current, Current);
+
+        // The reload commands of the menus, without their dialogs: a file that cannot be read keeps its load error, which the answer lists.
+        if (kinds.Contains(ReloadedResource.Wads))
+            objectFiles.ReloadWads(null);
+
+        if (kinds.Contains(ReloadedResource.SoundCatalogs))
+            objectFiles.ReloadSoundCatalogs(null);
+
+        if (kinds.Contains(ReloadedResource.Textures))
+            new LevelTextureFiles(Current).ReloadAll();
+
+        LevelSettings settings = Level.Settings;
+        var failed = new List<ReloadFailure>();
+
+        if (kinds.Contains(ReloadedResource.Wads))
+            failed.AddRange(Failures(ReloadedResource.Wads, settings, settings.Wads));
+
+        if (kinds.Contains(ReloadedResource.SoundCatalogs))
+            failed.AddRange(Failures(ReloadedResource.SoundCatalogs, settings, settings.SoundCatalogs));
+
+        if (kinds.Contains(ReloadedResource.Textures))
+            failed.AddRange(Failures(ReloadedResource.Textures, settings, settings.Textures));
+
+        (IReadOnlyList<ReloadFailure> listed, int moreFailed) = AnswerPage.Take(failed, 0, AnswerPage.MaxLimit);
+
+        return new ReloadResourcesResult(
+            kinds.Contains(ReloadedResource.Wads) ? settings.Wads.Count : 0,
+            kinds.Contains(ReloadedResource.SoundCatalogs) ? settings.SoundCatalogs.Count : 0,
+            kinds.Contains(ReloadedResource.Textures) ? settings.Textures.Count : 0,
+            listed,
+            moreFailed,
+            CountMissingObjects(),
+            settings.SelectedAndMissingSounds.Count,
+            Get().Fingerprint);
+    }
+
     private LevelResourcesResult Resources(TRVersion.Game before, IReadOnlyList<string> notes)
     {
         LevelSettings settings = Level.Settings;
         LevelSettingsResult read = Get();
-        int missing = Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && ObjectList.IsMissing(instance, settings));
 
-        return new LevelResourcesResult(settings.GameVersion, settings.GameVersion != before, read.Wads, read.SoundCatalogs, settings.SelectedSounds.Count, missing, notes, read.Fingerprint);
+        return new LevelResourcesResult(settings.GameVersion, settings.GameVersion != before, read.Wads, read.SoundCatalogs, settings.SelectedSounds.Count, CountMissingObjects(), notes, read.Fingerprint);
+    }
+
+    // The moveables and static meshes of the rooms that no wad of the level holds.
+    private int CountMissingObjects()
+    {
+        LevelSettings settings = Level.Settings;
+
+        return Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && ObjectList.IsMissing(instance, settings));
+    }
+
+    private static bool Matches(LevelSound sound, SoundListArguments arguments)
+    {
+        if (arguments.SelectedOnly && !sound.Selected)
+            return false;
+
+        if (arguments.Catalog is { } catalog && sound.Catalog != catalog)
+            return false;
+
+        return LevelSounds.HasName(sound, arguments.Name);
+    }
+
+    // The files of one kind that did not load, by their index in their list. A file without a path is one: a wad or a catalog without a path has a load error, but a texture
+    // without a path has none and shows the unloaded placeholder after the reload.
+    private static IEnumerable<ReloadFailure> Failures(ReloadedResource kind, LevelSettings settings, IEnumerable<IReloadableResource> files)
+    {
+        int index = 0;
+
+        foreach (IReloadableResource file in files)
+        {
+            string? path = file.GetPath();
+
+            if (file.LoadException is { } error)
+                yield return new ReloadFailure(kind, index, new PathValue(path, string.IsNullOrEmpty(path) ? null : settings.MakeAbsolute(path)), error.Message);
+            else if (string.IsNullOrEmpty(path))
+                yield return new ReloadFailure(kind, index, new PathValue(path, null), NoPathError);
+
+            index++;
+        }
     }
 
     // The Add wad command switches the game version when every wad has one version that differs from the level's, and takes TRNG for TR4 wads when TRNG is the default of new projects

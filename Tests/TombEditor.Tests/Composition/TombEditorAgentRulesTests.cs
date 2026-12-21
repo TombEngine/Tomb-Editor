@@ -146,9 +146,11 @@ public class TombEditorAgentRulesTests
         CamerasCommandIds.ListFlybys,
         ImportedGeometryCommandIds.List,
         LevelSetupCommandIds.Get,
+        LevelSetupCommandIds.ListSounds,
         LightingAssistantCommandIds.Levels,
         LightingAssistantCommandIds.Check,
         NavigationCommandIds.Look,
+        NavigationCommandIds.Selection,
         AgentSessionCommandIds.Summary
     };
 
@@ -624,6 +626,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
         runs.TryAdd(LevelBuildCommandIds.CompileLog, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
         runs.TryAdd(LevelBuildCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{}"));
+        runs.TryAdd(NavigationCommandIds.Selection, (Characterization.Selection.InSectors, (_, _) => null));
         runs.TryAdd(PlayabilityCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
 
         return runs;

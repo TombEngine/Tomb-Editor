@@ -78,7 +78,7 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
 
         try
         {
-            foreach (string line in EditorActions.PrepareSettingsForBuild(level).Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string line in EditorActions.PrepareSettingsForBuild(level.Settings).Split('\n', StringSplitOptions.RemoveEmptyEntries))
                 progress.ReportInfo(line);
 
             _ = EditorActions.CompileLevel(level, fileName, progress, cancellationToken);

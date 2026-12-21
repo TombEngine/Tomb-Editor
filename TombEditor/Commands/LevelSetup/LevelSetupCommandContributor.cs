@@ -10,8 +10,8 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.LevelSetup;
 
 /// <summary>
-/// The LevelSetup command group: the Query <c>levelSettings.get</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and
-/// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>), and the four interactive commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
+/// The LevelSetup command group: the Queries <c>levelSettings.get</c> and <c>sounds.list</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c>,
+/// <c>soundCatalogs.remove</c> and <c>resources.reload</c> (<see cref="ILevelSetupServices"/>), and the four interactive commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
 /// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), each declared with the descriptor of an entry of the table (<see cref="InteractiveCommandDescriptors"/>: Interactive, the friendly name as the title).
 /// </summary>
 /// <param name="editor">Gives the editor that the interactive commands run on.</param>
@@ -45,5 +45,7 @@ public sealed class LevelSetupCommandContributor(
         yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveWad, "LevelSetup.RemoveWad", services.RemoveWad);
         yield return Core<AddSoundCatalogArguments, LevelResourcesResult>(LevelSetupCommandIds.AddSoundCatalog, "LevelSetup.AddSoundCatalog", services.AddSoundCatalog);
         yield return Core<RemoveResourceArguments, LevelResourcesResult>(LevelSetupCommandIds.RemoveSoundCatalog, "LevelSetup.RemoveSoundCatalog", services.RemoveSoundCatalog);
+        yield return Query<SoundListArguments, SoundListResult>(LevelSetupCommandIds.ListSounds, "LevelSetup.ListSounds", services.ListSounds);
+        yield return Core<ReloadResourcesArguments, ReloadResourcesResult>(LevelSetupCommandIds.ReloadResources, "LevelSetup.ReloadResources", services.ReloadResources);
     }
 }

@@ -15,7 +15,7 @@ namespace TombEditor.Tests.Composition;
 /// <summary>
 /// The Level build group: the claim of the build commands of the File menu, and its commands (<c>level.compile</c>, <c>level.compile-log</c> and <c>level.check</c>) on the fixture level: a compile that cannot start answers the reason of
 /// Build level of the menu as data and writes nothing, its log is kept for the log query of the same editor, and the level checks answer their findings with room and sector, filtered and
-/// paged. The checks themselves are tested in <c>TombLib.Tests</c>.
+/// paged; what a compile fills in the level settings is one undo step. The checks themselves are tested in <c>TombLib.Tests</c>.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -76,7 +76,7 @@ public class LevelBuildCommandTests
         Assert.AreEqual(0, compile.Prepared.Count, "Nothing is filled in when the compile does not start.");
         Assert.IsFalse(Directory.Exists(missingFolder), "Nothing was written.");
         Assert.AreEqual(1, compile.Checks.Single(static check => check.Id == LaraCheck.CheckId).Errors, "The fixture has no Lara.");
-        Assert.AreEqual(0, steps, "A compile makes no undo step.");
+        Assert.AreEqual(0, steps, "A compile that does not start makes no undo step.");
 
         Assert.AreEqual(compile.Compile, errors.Compile);
         Assert.AreEqual(CompileOutcome.NotStarted, errors.Outcome);
@@ -184,6 +184,97 @@ public class LevelBuildCommandTests
             Assert.IsNotNull(notCompiled.Error);
             Assert.AreEqual(0, launcher.Launches, "No game starts after a compile that did not succeed.");
             Assert.IsTrue(fastMode, "The fast mode of the preview is set for the compile only.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-prepare-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+
+        // A game folder of the new layout, which the compile fills in for the executable path of the old layout.
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            var (compile, steps, filledIn, undone) = WithFixture(editor =>
+            {
+                LevelSettings settings = editor.Level.Settings;
+
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+
+                int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+                using var rig = GroupHostRig.Create(editor);
+
+                CompileLevelResult compiled = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
+                int made = editor.UndoManager.Bridge.History.UndoDescriptions.Count - history;
+                string afterCompile = editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath);
+
+                rig.Run("edit.undo", null).AssertCompleted();
+
+                return (compiled, made, afterCompile, editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath));
+            });
+
+            Assert.AreNotEqual(CompileOutcome.NotStarted, compile.Outcome, string.Join(" ", compile.Errors));
+            Assert.IsTrue(compile.Prepared.Any(static line => line.Contains("Executable path", StringComparison.Ordinal)), string.Join(" ", compile.Prepared));
+            Assert.AreEqual(1, steps, "What the compile filled in is one undo step.");
+            Assert.AreEqual(upgraded, filledIn, "The compile upgraded the executable path.");
+            Assert.AreEqual(legacy, undone, "The undo takes the filled-in settings back.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-preview-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+        var launcher = new RecordingLauncher();
+
+        // Both layouts exist, so play finds the executable, and the compile still fills in the path of the new layout and so replaces the settings.
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(legacy, string.Empty);
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            var (played, replaced, fastMode) = WithFixture(editor =>
+            {
+                LevelSettings settings = editor.Level.Settings;
+
+                InMemoryWad.AddLara(settings);
+                FixtureLevel.PlaceLara(editor.Level);
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+                settings.FastMode = false;
+
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+
+                PlayLevelResult result = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
+
+                return (result, !ReferenceEquals(settings, editor.Level.Settings), editor.Level.Settings.FastMode);
+            });
+
+            Assert.AreNotEqual(CompileOutcome.NotStarted, played.Compile.Outcome, string.Join(" ", played.Compile.Errors));
+            Assert.IsTrue(replaced, "The compile filled in the settings, so they were replaced: " + string.Join(" ", played.Compile.Prepared));
+            Assert.IsFalse(fastMode, "The fast mode of the preview is set for the compile only, on the settings that the compile replaced.");
         }
         finally
         {

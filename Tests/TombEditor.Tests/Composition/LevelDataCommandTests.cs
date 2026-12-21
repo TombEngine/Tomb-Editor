@@ -23,7 +23,7 @@ namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// The command groups of the level data: triggers, volumes and event sets, flip maps, cameras with flyby sequences and sinks, imported geometry, and the level settings with the wads and the sound
-/// catalogs. The table of the cores, the effect and the undo of each edit, the refusals of what the game version cannot hold, and the strict-dialog check that no core shows anything.
+/// catalogs, the list of the sounds and the reload of the files. The table of the cores, the effect and the undo of each edit, the refusals of what the game version cannot hold, and the strict-dialog check that no core shows anything.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -58,7 +58,9 @@ public class LevelDataCommandTests
         new(LevelSetupCommandIds.AddWads, CommandKind.Action, "LevelSetup.AddWads"),
         new(LevelSetupCommandIds.RemoveWad, CommandKind.Action, "LevelSetup.RemoveWad"),
         new(LevelSetupCommandIds.AddSoundCatalog, CommandKind.Action, "LevelSetup.AddSoundCatalog"),
-        new(LevelSetupCommandIds.RemoveSoundCatalog, CommandKind.Action, "LevelSetup.RemoveSoundCatalog")
+        new(LevelSetupCommandIds.RemoveSoundCatalog, CommandKind.Action, "LevelSetup.RemoveSoundCatalog"),
+        new(LevelSetupCommandIds.ListSounds, CommandKind.Query, "LevelSetup.ListSounds"),
+        new(LevelSetupCommandIds.ReloadResources, CommandKind.Action, "LevelSetup.ReloadResources")
     ];
 
     // The selection of the user that the run of a core of the table starts from: the flip room for the delete of the flip room, which moves the selection to its base room; the hall otherwise.
@@ -289,6 +291,91 @@ public class LevelDataCommandTests
     }
 
     [TestMethod]
+    public void TheSoundListNamesEachSoundWithItsCatalog_AndTheSelectedSoundsThatNoCatalogHolds()
+    {
+        WithRig(rig =>
+        {
+            SoundListResult before = ListSounds(rig, "{}");
+
+            CollectionAssert.AreEqual(new[] { 3, 7 }, before.Sounds.Select(static sound => sound.Id).ToArray(), "The fixture selects the sounds 3 and 7 and loads no catalog.");
+            Assert.IsTrue(before.Sounds.All(static sound => sound.Catalog is null && sound.Selected && sound.SamplesFound is null));
+            Assert.AreEqual(0, before.InCatalogs);
+            Assert.AreEqual(2, before.SelectedNotInCatalogs);
+
+            LevelResourcesResult added = rig.Run(LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile })).ReadValue<LevelResourcesResult>()!;
+            int catalog = added.SoundCatalogs.Count - 1;
+            int steps = rig.UndoSteps;
+
+            SoundEntry sound = ListSounds(rig, Json(new { catalog })).Sounds.Single();
+
+            Assert.AreEqual(42, sound.Id);
+            Assert.AreEqual("NEW_SOUND", sound.Name);
+            Assert.AreEqual(catalog, sound.Catalog);
+            Assert.IsFalse(sound.Selected, "The catalog was added without selecting its sounds.");
+            Assert.AreEqual(0, sound.Samples);
+            Assert.IsNull(sound.SamplesFound, "A sound without samples has no count of found samples.");
+
+            CollectionAssert.AreEqual(new[] { 42 }, ListSounds(rig, Json(new { name = "new_" })).Sounds.Select(static entry => entry.Id).ToArray(), "The name filter ignores case.");
+            CollectionAssert.AreEqual(new[] { 3, 7 }, ListSounds(rig, Json(new { selectedOnly = true })).Sounds.Select(static entry => entry.Id).ToArray());
+
+            SoundListResult page = ListSounds(rig, Json(new { offset = 1, limit = 1 }));
+
+            CollectionAssert.AreEqual(new[] { 7 }, page.Sounds.Select(static entry => entry.Id).ToArray(), "The sounds are ordered by id.");
+            Assert.AreEqual(3, page.Total);
+            Assert.AreEqual(1, page.Remaining);
+            Assert.AreEqual(1, page.InCatalogs);
+            Assert.AreEqual(steps, rig.UndoSteps, "A list makes no undo step.");
+        });
+    }
+
+    [TestMethod]
+    public void AReloadReadsTheFilesAgainWithoutAnUndoStep_AndListsTheFilesThatDidNotLoad()
+    {
+        WithRig(rig =>
+        {
+            rig.Run(LevelSetupCommandIds.AddWads, Json(new { paths = new[] { WadFile } })).AssertCompleted();
+            rig.Run(LevelSetupCommandIds.AddSoundCatalog, Json(new { path = CatalogFile })).AssertCompleted();
+
+            LevelSettings settings = rig.Editor.Level.Settings;
+            string missing = Path.Combine(s_files.Value, "missing.wad2");
+
+            settings.Wads.Add(new ReferencedWad(settings, missing));
+
+            int steps = rig.UndoSteps;
+            ReloadResourcesResult reloaded = rig.Run(LevelSetupCommandIds.ReloadResources, Json(new { kinds = new[] { "wads", "soundCatalogs" } })).ReadValue<ReloadResourcesResult>()!;
+
+            Assert.AreEqual(2, reloaded.Wads);
+            Assert.AreEqual(1, reloaded.SoundCatalogs);
+            Assert.AreEqual(0, reloaded.Textures, "The textures were not asked for.");
+
+            ReloadFailure failure = reloaded.Failed.Single();
+
+            Assert.AreEqual(ReloadedResource.Wads, failure.Kind);
+            Assert.AreEqual(1, failure.Index);
+            StringAssert.EndsWith(failure.Path.Resolved, "missing.wad2");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(failure.Error), "The answer says why the file did not load.");
+            Assert.IsNull(settings.Wads[0].LoadException, "The wad on the disk loaded again.");
+            Assert.AreEqual(steps, rig.UndoSteps, "A reload makes no undo step.");
+
+            settings.Textures.Add(new LevelTexture());
+
+            ReloadResourcesResult textures = rig.Run(LevelSetupCommandIds.ReloadResources, Json(new { kinds = new[] { "textures" } })).ReadValue<ReloadResourcesResult>()!;
+
+            Assert.AreEqual(2, textures.Textures);
+            Assert.AreEqual(0, textures.Wads);
+            Assert.AreEqual(2, textures.Failed.Count, "The texture of the fixture is held in memory, and no file on the disk holds it; the texture without a path has nothing to read.");
+            Assert.IsTrue(textures.Failed.All(static failed => failed.Kind == ReloadedResource.Textures));
+
+            ReloadFailure withoutPath = textures.Failed[1];
+
+            Assert.AreEqual(1, withoutPath.Index);
+            Assert.IsNull(withoutPath.Path.Resolved);
+            Assert.IsTrue(settings.Textures[1].IsUnavailable, "The texture without a path shows the placeholder, and the answer lists it.");
+            Assert.AreEqual(steps, rig.UndoSteps);
+        });
+    }
+
+    [TestMethod]
     public void ARemovedModelLeavesItsObjectsWithoutAModel_AndTheListFilterAndFingerprintCoverEveryPage()
     {
         WithRig(rig =>
@@ -373,6 +460,8 @@ public class LevelDataCommandTests
 
             return settings.SoundCatalogs.Count - 1;
         }));
+        yield return (LevelSetupCommandIds.ListSounds, Done, (_, _) => Json(new { name = "a", limit = 5 }));
+        yield return (LevelSetupCommandIds.ReloadResources, Done, (_, _) => Json(new { kinds = new[] { "wads", "soundCatalogs", "textures" } }));
 
         // Bad input and refusals: nothing is shown.
         yield return (VolumesCommandIds.Edit, CommandRunOutcome.InvalidArguments, (editor, handles) => Json(new { volume = Target(editor, handles.BoxVolume!), diameter = 512 }));
@@ -438,6 +527,8 @@ public class LevelDataCommandTests
 
             return (ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint }));
         });
+        yield return ("a sound catalog that the level does not have", Ten, Invalid, static rig => (LevelSetupCommandIds.ListSounds, Json(new { catalog = 3 })));
+        yield return ("a reload of no kind of file", Ten, Invalid, static rig => (LevelSetupCommandIds.ReloadResources, Json(new { kinds = Array.Empty<string>() })));
         yield return ("a texture padding above 128", Ten, Invalid, static rig => (LevelSetupCommandIds.Edit, Json(new { texturePadding = 200 })));
         yield return ("a missing wad file", Ten, Invalid, static rig => (LevelSetupCommandIds.AddWads, Json(new { paths = new[] { Path.Combine(s_files.Value, "missing.wad2") } })));
         yield return ("an imported model loaded twice", Ten, Refused, static rig =>
@@ -482,6 +573,15 @@ public class LevelDataCommandTests
         string fingerprint = new LevelSetupServices(new EditorAccessor(() => editor)).Get().Fingerprint;
 
         return Json(new { index, fingerprint });
+    }
+
+    private static SoundListResult ListSounds(DataRig rig, string arguments)
+    {
+        CommandRunResult run = rig.Run(LevelSetupCommandIds.ListSounds, arguments);
+
+        run.AssertCompleted();
+
+        return run.ReadValue<SoundListResult>()!;
     }
 
     private static string Json(object value)

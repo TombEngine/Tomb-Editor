@@ -14,6 +14,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Sounds;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -658,32 +659,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private void PopulateSoundInfoList()
         {
             SoundInfos.Clear();
-            var rows = new List<SoundInfoRow>();
             var paths = _settings.GetRecursiveListOfSoundPaths();
 
-            foreach (var info in _settings.GlobalSoundMap)
+            foreach (LevelSound sound in LevelSounds.Of(_settings, SoundFilter))
             {
-                if (!string.IsNullOrEmpty(SoundFilter) && info.Name.IndexOf(SoundFilter, StringComparison.InvariantCultureIgnoreCase) < 0)
-                    continue;
+                string area = GetNgDescription(sound.Id, out int originalId);
 
-                string area = GetNgDescription(info.Id, out int originalId);
+                if (sound.Info is not { } info)
+                {
+                    SoundInfos.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, sound.Id, sound.Name, _localizationService["CatalogNotPresent"], string.Empty, area, originalId, true));
+                    continue;
+                }
+
                 int sampleCount = info.SampleCount(_settings, paths);
                 string samples = sampleCount == 0 ? _localizationService["SamplesMissing"] : sampleCount == -1 ? _localizationService["SamplesNone"] : sampleCount.ToString();
-                rows.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, info.Id, info.Name, info.SoundCatalog, samples, area, originalId, sampleCount == 0));
+                SoundInfos.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, sound.Id, sound.Name, info.SoundCatalog, samples, area, originalId, sampleCount == 0));
             }
-
-            foreach (var missing in _settings.SelectedAndMissingSounds)
-            {
-                string name = TrCatalog.GetOriginalSoundName(_settings.GameVersion, (uint)missing);
-                if (!string.IsNullOrEmpty(SoundFilter) && name.IndexOf(SoundFilter, StringComparison.InvariantCultureIgnoreCase) < 0)
-                    continue;
-
-                string area = GetNgDescription(missing, out int originalId);
-                rows.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, missing, name, _localizationService["CatalogNotPresent"], string.Empty, area, originalId, true));
-            }
-
-            foreach (var row in rows.OrderBy(row => row.Id))
-                SoundInfos.Add(row);
 
             RaiseSoundStatisticsChanged();
             OnPropertyChanged(nameof(HasMissingSounds));
