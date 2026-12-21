@@ -20,6 +20,7 @@ using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
+using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -219,6 +220,9 @@ namespace TombEditor.Features.Dialogs.Options
                     case bool b:
                         item.Value = b;
                         break;
+                    case string backend when setting == ViewportSettings.Backend:
+                        item.Value = ViewportDevice.ResolvePreference(backend);
+                        break;
                     case string s:
                         item.Value = s;
                         break;
@@ -411,6 +415,7 @@ namespace TombEditor.Features.Dialogs.Options
             // 3D window
             Tabs.Add(Tab(Loc("Tab_3DWindow"),
                 Group(Loc("Group_Rendering"),
+                    Combo("Opt_Rendering3D_Backend", ViewportSettings.Backend, ViewportDevice.Options),
                     Bool("Opt_Rendering3D_Antialias", ViewportSettings.Antialias),
                     Bool("Opt_Rendering3D_HighQualityLightPreview", ViewportSettings.HighQualityLightPreview),
                     Bool("Opt_Rendering3D_AllowTexturingInLightingMode", ViewportSettings.AllowTexturingInLightingMode),

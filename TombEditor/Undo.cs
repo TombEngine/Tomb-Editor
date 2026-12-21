@@ -141,7 +141,6 @@ namespace TombEditor
         internal IReadOnlyList<Room> MovedRooms => Rooms;
     }
 
-#nullable enable
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
@@ -202,8 +201,6 @@ namespace TombEditor
         // Whether the step that pushed the instance created the object, so the undo removes it; otherwise the step removed it.
         internal bool IsCreation => Created;
     }
-
-#nullable restore
 
     public class TransformObjectUndoInstance : EditorUndoRedoInstance
     {
@@ -282,8 +279,7 @@ namespace TombEditor
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
-        private object Base;
-        private List<object> Properties;
+        private readonly object[] _properties = [];
 
         public ChangeObjectPropertyUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj) : base(parent, obj.Room)
         {
@@ -292,125 +288,123 @@ namespace TombEditor
             if (UndoObject is MoveableInstance)
             {
                 var uo = (MoveableInstance)UndoObject;
-                Base = uo.WadObjectId;
-                Properties = new List<object> { uo.Ocb, uo.Invisible, uo.ClearBody, uo.CodeBits, uo.Color };
+                _properties = [uo.Ocb, uo.Invisible, uo.ClearBody, uo.CodeBits, uo.Color, uo.WadObjectId];
             }
             else if (UndoObject is StaticInstance)
             {
                 var uo = (StaticInstance)UndoObject;
-                Base = uo.WadObjectId;
-                Properties = new List<object> { uo.Ocb, uo.Color };
-            }
-            else if (UndoObject is ImportedGeometryInstance)
-            {
-                var uo = (ImportedGeometryInstance)UndoObject;
-                Base = uo.Model;
-                Properties = new List<object> { uo.Scale, uo.Color };
+                _properties = [uo.Ocb, uo.Color, uo.WadObjectId];
             }
             else if (UndoObject is SpriteInstance)
             {
                 var uo = (SpriteInstance)UndoObject;
-                Properties = new List<object> { uo.Sequence, uo.Frame };
+                _properties = [uo.Sequence, uo.Frame];
             }
             else if (UndoObject is FlybyCameraInstance)
             {
                 var uo = (FlybyCameraInstance)UndoObject;
-                Properties = new List<object> { uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY, uo.DofDistance, uo.DofRange, uo.DofStrength, uo.DofMode };
+                _properties = [uo.Sequence, uo.Number, uo.Timer, uo.Flags, uo.Speed, uo.Fov, uo.Roll, uo.RotationX, uo.RotationY, uo.DofDistance, uo.DofRange, uo.DofStrength, uo.DofMode];
             }
             else if (UndoObject is LightInstance)
             {
                 var uo = (LightInstance)UndoObject;
-                Properties = new List<object> { uo.Color, uo.Type, uo.Quality, uo.Intensity,
+                _properties = [uo.Color, uo.Type, uo.Quality, uo.Intensity,
                     uo.InnerRange, uo.OuterRange, uo.InnerAngle, uo.OuterAngle,
                     uo.RotationX, uo.RotationY, uo.Enabled, uo.IsObstructedByRoomGeometry,
-                    uo.IsDynamicallyUsed, uo.IsStaticallyUsed, uo.IsUsedForImportedGeometry, uo.CastDynamicShadows };
+                    uo.IsDynamicallyUsed, uo.IsStaticallyUsed, uo.IsUsedForImportedGeometry, uo.CastDynamicShadows];
             }
             else if (UndoObject is SinkInstance)
-                Properties = new List<object> { ((SinkInstance)UndoObject).Strength };
+                _properties = [((SinkInstance)UndoObject).Strength];
             else if (UndoObject is SoundSourceInstance)
-                Properties = new List<object> { ((SoundSourceInstance)UndoObject).SoundId };
+                _properties = [((SoundSourceInstance)UndoObject).SoundId];
 
             Valid = () => UndoObject != null && UndoObject.Room != null && Room.ExistsInLevel;
+
+            RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, UndoObject);
+
+            if (obj is ImportedGeometryInstance geometry)
+            {
+                Action restore = ObjectStateCaptures.ImportedGeometry(geometry)();
+
+                UndoAction = () =>
+                {
+                    restore();
+                    parent.Changes.ObjectChange(geometry, ObjectChangeType.Change);
+                };
+
+                return;
+            }
 
             UndoAction = () =>
             {
                 if (UndoObject is MoveableInstance)
                 {
                     var uo = ((MoveableInstance)UndoObject);
-                    uo.WadObjectId = (WadMoveableId)Base;
-                    uo.Ocb = (short)Properties[0];
-                    uo.Invisible = (bool)Properties[1];
-                    uo.ClearBody = (bool)Properties[2];
-                    uo.CodeBits = (byte)Properties[3];
-                    uo.Color = (Vector3)Properties[4];
+                    uo.WadObjectId = (WadMoveableId)_properties[5];
+                    uo.Ocb = (short)_properties[0];
+                    uo.Invisible = (bool)_properties[1];
+                    uo.ClearBody = (bool)_properties[2];
+                    uo.CodeBits = (byte)_properties[3];
+                    uo.Color = (Vector3)_properties[4];
                 }
                 else if (UndoObject is StaticInstance)
                 {
                     var uo = ((StaticInstance)UndoObject);
-                    uo.WadObjectId = (WadStaticId)Base;
-                    uo.Ocb = (short)Properties[0];
-                    uo.Color = (Vector3)Properties[1];
-                }
-                else if (UndoObject is ImportedGeometryInstance)
-                {
-                    var uo = ((ImportedGeometryInstance)UndoObject);
-                    uo.Model = (ImportedGeometry)Base;
-                    uo.Scale = (float)Properties[0];
-                    uo.Color = (Vector3)Properties[1];
+                    uo.WadObjectId = (WadStaticId)_properties[2];
+                    uo.Ocb = (short)_properties[0];
+                    uo.Color = (Vector3)_properties[1];
                 }
                 else if (UndoObject is SpriteInstance)
                 {
                     var uo = ((SpriteInstance)UndoObject);
-                    uo.Sequence = (int)Properties[0];
-                    uo.Frame    = (int)Properties[1];
+                    uo.Sequence = (int)_properties[0];
+                    uo.Frame    = (int)_properties[1];
                 }
                 else if (UndoObject is FlybyCameraInstance)
                 {
                     var uo = ((FlybyCameraInstance)UndoObject);
-                    uo.Sequence = (ushort)Properties[0];
-                    uo.Number = (ushort)Properties[1];
-                    uo.Timer = (short)Properties[2];
-                    uo.Flags = (ushort)Properties[3];
-                    uo.Speed = (float)Properties[4];
-                    uo.Fov = (float)Properties[5];
-                    uo.Roll = (float)Properties[6];
-                    uo.RotationX = (float)Properties[7];
-                    uo.RotationY = (float)Properties[8];
-                    uo.DofDistance = (float)Properties[9];
-                    uo.DofRange = (float)Properties[10];
-                    uo.DofStrength = (float)Properties[11];
-                    uo.DofMode = (DofMode)Properties[12];
+                    uo.Sequence = (ushort)_properties[0];
+                    uo.Number = (ushort)_properties[1];
+                    uo.Timer = (short)_properties[2];
+                    uo.Flags = (ushort)_properties[3];
+                    uo.Speed = (float)_properties[4];
+                    uo.Fov = (float)_properties[5];
+                    uo.Roll = (float)_properties[6];
+                    uo.RotationX = (float)_properties[7];
+                    uo.RotationY = (float)_properties[8];
+                    uo.DofDistance = (float)_properties[9];
+                    uo.DofRange = (float)_properties[10];
+                    uo.DofStrength = (float)_properties[11];
+                    uo.DofMode = (DofMode)_properties[12];
                 }
                 else if (UndoObject is LightInstance)
                 {
                     var uo = (LightInstance)UndoObject;
-                    uo.Color = (Vector3)Properties[0];
-                    uo.Type = (LightType)Properties[1];
-                    uo.Quality = (LightQuality)Properties[2];
-                    uo.Intensity = (float)Properties[3];
-                    uo.InnerRange = (float)Properties[4];
-                    uo.OuterRange = (float)Properties[5];
-                    uo.InnerAngle = (float)Properties[6];
-                    uo.OuterAngle = (float)Properties[7];
-                    uo.RotationX = (float)Properties[8];
-                    uo.RotationY = (float)Properties[9];
-                    uo.Enabled = (bool)Properties[10];
-                    uo.IsObstructedByRoomGeometry = (bool)Properties[11];
-                    uo.IsDynamicallyUsed = (bool)Properties[12];
-                    uo.IsStaticallyUsed = (bool)Properties[13];
-                    uo.IsUsedForImportedGeometry = (bool)Properties[14];
-                    uo.CastDynamicShadows = (bool)Properties[15];
+                    uo.Color = (Vector3)_properties[0];
+                    uo.Type = (LightType)_properties[1];
+                    uo.Quality = (LightQuality)_properties[2];
+                    uo.Intensity = (float)_properties[3];
+                    uo.InnerRange = (float)_properties[4];
+                    uo.OuterRange = (float)_properties[5];
+                    uo.InnerAngle = (float)_properties[6];
+                    uo.OuterAngle = (float)_properties[7];
+                    uo.RotationX = (float)_properties[8];
+                    uo.RotationY = (float)_properties[9];
+                    uo.Enabled = (bool)_properties[10];
+                    uo.IsObstructedByRoomGeometry = (bool)_properties[11];
+                    uo.IsDynamicallyUsed = (bool)_properties[12];
+                    uo.IsStaticallyUsed = (bool)_properties[13];
+                    uo.IsUsedForImportedGeometry = (bool)_properties[14];
+                    uo.CastDynamicShadows = (bool)_properties[15];
                     parent.UpdateRoomLighting(uo.Room);
                 }
                 else if (UndoObject is SinkInstance)
-                    ((SinkInstance)UndoObject).Strength = (short)Properties[0];
+                    ((SinkInstance)UndoObject).Strength = (short)_properties[0];
                 else if (UndoObject is SoundSourceInstance)
-                    ((SoundSourceInstance)UndoObject).SoundId = (short)Properties[0];
+                    ((SoundSourceInstance)UndoObject).SoundId = (short)_properties[0];
 
                 parent.Changes.ObjectChange(UndoObject, ObjectChangeType.Change);
             };
-
-            RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, UndoObject);
         }
     }
 
@@ -519,27 +513,32 @@ namespace TombEditor
             {
                 Parent.SuspendRendering();
 
-                for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
-                    for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
-                        Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
+                try
+                {
+                    for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+                    {
+                        for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                            Room.Sectors[x, z].ReplaceGeometry(Parent.Level, Sectors[i, j]);
+                    }
 
-                Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                Parent.Changes.RoomGeometryChange(Room);
-                Parent.Changes.RoomSectorPropertiesChange(Room);
-                var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
-                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+                    Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
+                    Parent.Changes.RoomGeometryChange(Room);
+                    Parent.Changes.RoomSectorPropertiesChange(Room);
 
+                    var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
+                    Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
-                foreach (Room relevantRoom in relevantRooms)
-                    Parent.Changes.RoomGeometryChange(relevantRoom);
-
-                Parent.ResumeRendering();
+                    foreach (Room relevantRoom in relevantRooms)
+                        Parent.Changes.RoomGeometryChange(relevantRoom);
+                }
+                finally
+                {
+                    Parent.ResumeRendering();
+                }
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
     }
-
-#nullable enable
 
     /// <summary>
     /// The undo history of one level: the steps that the commands, the gestures and the dialogs push, kept in a history of the Toolkit (<see cref="LegacyUndoBridge"/>), and the
@@ -759,8 +758,6 @@ namespace TombEditor
             Lighting.UpdateRooms(rooms.OfType<Room>());
         }
 
-#nullable restore
-
         public void PushRoomCreated(Room room) => Push(new AddRoomUndoInstance(this, room));
         public void PushAdjoiningRoomCreated(Room room) => Push(new AddAdjoiningRoomUndoInstance(this, room));
         public void PushRoomsMoved(List<Room> rooms, VectorInt3 delta) { if (delta != VectorInt3.Zero) Push(new MoveRoomsUndoInstance(this, rooms, delta)); }
@@ -810,8 +807,6 @@ namespace TombEditor
         /// Call it before the group number changes.
         /// </summary>
         public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
-
-#nullable enable
 
         /// <summary>
         /// Pushes one undo step that restores the event sets to a snapshot taken before they changed.
@@ -938,8 +933,6 @@ namespace TombEditor
         /// The reason of the newest block, or <see langword="null"/> when undo and redo are not blocked.
         /// </summary>
         internal string? CurrentBlockReason => _blocks.CurrentReason;
-
-#nullable restore
 
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));

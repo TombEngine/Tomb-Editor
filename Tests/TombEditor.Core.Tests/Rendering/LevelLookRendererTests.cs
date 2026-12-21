@@ -5,9 +5,9 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -21,12 +21,12 @@ public sealed class LevelLookRendererTests
     private const uint Green = 0x00FF00u;
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void ALookFromAboveShowsTheFloorsOfTheRoomsItDraws_AtTheSizeAskedFor_AndTheRoomScopeDecidesWhichRoomsAreDrawn()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
-
         (Level level, Room west, Room east) = CreateTwoRooms();
         var scheme = new ColorScheme { Color3DBackground = new Vector4(0.0f, 0.0f, 1.0f, 1.0f) };
         var coloring = new SectorColoringInfo(scheme);
@@ -34,7 +34,7 @@ public sealed class LevelLookRendererTests
         // Straight down over the gap between the rooms, far enough to see both.
         var middle = new Vector3(7.0f * Level.SectorSizeUnit, 0.0f, 3.0f * Level.SectorSizeUnit);
         LookCamera camera = LookCamera.Create(middle, 0.0f, 90.0f, 12000.0f, 50.0f);
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         var renderer = new LevelLookRenderer(device);
 
         LookPicture Look(Room? start, LookRoomScope scope, bool labels = false)
@@ -80,18 +80,18 @@ public sealed class LevelLookRendererTests
 
         CollectionAssert.AreEquivalent(new[] { west, east }, labeled.Rooms.ToArray(), "Without a start room every room is drawn.");
         Assert.AreNotEqual(0xFF000000u | Red, At(labeled, westMiddle), "The label of the room covers its middle.");
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void TwoLooksFromDifferentCamerasDrawWhatEachCameraSees_OnOneDevice()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
-
         (Level level, Room west, Room east) = CreateTwoRooms();
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         var renderer = new LevelLookRenderer(device);
 
         uint Middle(Room room)
@@ -106,7 +106,7 @@ public sealed class LevelLookRendererTests
         Assert.AreEqual(Red, Middle(west));
         Assert.AreEqual(Green, Middle(east));
         Assert.AreEqual(Red, Middle(west), "A look leaves nothing behind that the next look draws.");
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     // Two rooms of 6 by 6 sectors with 2 sectors between them: the west one has a red floor, the east one a green floor.

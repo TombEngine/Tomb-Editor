@@ -59,6 +59,7 @@
 	<Rendering3D_HideTransparentFaces>true</Rendering3D_HideTransparentFaces>
 	<Rendering3D_BilinearFilter>true</Rendering3D_BilinearFilter>
 	<Rendering3D_ShowLightingWhiteTextureOnly>false</Rendering3D_ShowLightingWhiteTextureOnly>
+	<Rendering3D_Backend>Vulkan</Rendering3D_Backend>
 	<Rendering3D_FontName>Segoe UI</Rendering3D_FontName>
 	<Rendering3D_FontSize>16</Rendering3D_FontSize>
 	<Rendering3D_FontIsBold>true</Rendering3D_FontIsBold>

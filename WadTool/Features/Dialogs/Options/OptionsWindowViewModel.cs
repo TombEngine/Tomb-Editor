@@ -12,6 +12,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
+using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -176,6 +177,9 @@ namespace WadTool.Features.Dialogs.Options
                     case bool b:
                         item.Value = b;
                         break;
+                    case string backend when item.ConfigName == nameof(Configuration.Rendering3D_Backend):
+                        item.Value = ViewportDevice.ResolvePreference(backend);
+                        break;
                     case string s:
                         item.Value = s;
                         break;
@@ -293,6 +297,13 @@ namespace WadTool.Features.Dialogs.Options
                     Bool(_localizationService["Opt_Tool_AutoConsolidateTexturesOnCopy"], "Tool_AutoConsolidateTexturesOnCopy"),
                     Num(_localizationService["Opt_AnimationEditor_UndoDepth"], "AnimationEditor_UndoDepth", 1, 1000)),
                 Group(_localizationService["Group_UserInterface"],
+                    new OptionItem
+                    {
+                        Kind = OptionKind.Combo,
+                        Label = _localizationService["Opt_Rendering3D_Backend"],
+                        ConfigName = nameof(Configuration.Rendering3D_Backend),
+                        Items = ViewportDevice.Options
+                    },
                     Bool(_localizationService["Opt_RenderingItem_Antialias"], "RenderingItem_Antialias"),
                     Bool(_localizationService["Opt_RenderingItem_ShowDebugInfo"], "RenderingItem_ShowDebugInfo"),
                     Bool(_localizationService["Opt_RenderingItem_Animate"], "RenderingItem_Animate"),

@@ -2,26 +2,34 @@ using System.Numerics;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
 [TestClass]
+[TestCategory("LevelRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public sealed class ServiceMarkerTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void SelectedSoundRangeTracksCatalogChangesInSectorUnits()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var source = new SoundSourceInstance { Position = room.GetLocalCenter(), SoundId = 42 };
         room.AddObject(level, source);
+
+        // Sorting moves the selected icon past this source, whose range must stay hidden.
+        room.AddObject(level, new SoundSourceInstance
+        {
+            Position = source.Position - Vector3.UnitX * Level.SectorSizeUnit,
+            SoundId = 42
+        });
+
         var directory = Directory.CreateTempSubdirectory();
 
         try
@@ -38,11 +46,10 @@ public sealed class ServiceMarkerTests
         const int Size = 257;
         var eye = source.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, Size, Size);
 
@@ -80,16 +87,14 @@ public sealed class ServiceMarkerTests
             Assert.AreEqual(0, Radius(true));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
-    public void SpotLightRimsScaleLinearlyEvenAtRightAngles()
+    [DataRow(0, 60, 90, 36, 109)]
+    [DataRow(90, 0, 25, 32, 64)]
+    public void SpotLightRimsPreserveDirectionAndScale(int yaw, int innerAngle, int outerAngle, int innerExtent, int outerExtent)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var light = new LightInstance(LightType.Spot)
@@ -97,13 +102,14 @@ public sealed class ServiceMarkerTests
             Position = room.GetLocalCenter(),
             InnerRange = 1,
             OuterRange = 2,
-            InnerAngle = 60,
-            OuterAngle = 90
+            RotationY = yaw,
+            InnerAngle = innerAngle,
+            OuterAngle = outerAngle
         };
         room.AddObject(level, light);
         var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 257, 257);
         var pixels = surface.Draw(Vector4.Zero, commands =>
@@ -120,35 +126,34 @@ public sealed class ServiceMarkerTests
             for (int i = channel; i < pixels.Length; i += 4)
             {
                 if (pixels[i] > 0)
-                    radius = Math.Max(radius, Math.Abs(i / 4 / 257 - 128));
+                {
+                    // Measure the upright rim vertically and the side view along the beam.
+                    int coordinate = yaw == 0 ? i / 4 / 257 : i / 4 % 257;
+                    radius = Math.Max(radius, Math.Abs(coordinate - 128));
+                }
             }
 
             return radius;
         }
 
-        Assert.AreEqual(36.0, Radius(1), 1.0);
-        Assert.AreEqual(109.0, Radius(0), 1.0);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        Assert.AreEqual((double)innerExtent, Radius(1), 1.0);
+        Assert.AreEqual((double)outerExtent, Radius(0), 1.0);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void FogBulbsShowOnlyTheOuterRangeWhilePointLightsShowBoth()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var light = new LightInstance(LightType.Point) { Position = room.GetLocalCenter(), InnerRange = 1, OuterRange = 2 };
         room.AddObject(level, light);
         var eye = light.WorldPosition - Vector3.UnitZ * 4096.0f;
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, 257, 257);
 
@@ -178,22 +183,201 @@ public sealed class ServiceMarkerTests
             Assert.AreEqual((false, false), Ranges(false));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
-    public void IconsFadeAsCameraApproaches()
+    public void RotatedSolidMarkerKeepsVisibleCornersBeyondViewportAndDepthPlanes()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var marker = new FlybyCameraInstance { Position = room.GetLocalCenter(), RotationY = 45.0f };
+        room.AddObject(level, marker);
 
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        bool Visible(float x, float depth)
+        {
+            var eye = marker.WorldPosition - new Vector3(x, 0.0f, depth);
+            var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(256, 256, 1, 1000);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, false, false, Vector4.One));
+            return pixels.AsSpan().ContainsAnyExcept((byte)0);
+        }
+
+        Assert.IsTrue(Visible(294.0f, 500.0f));
+        Assert.IsTrue(Visible(0.0f, 1160.0f));
+        Assert.IsTrue(Visible(0.0f, -160.0f));
+        Assert.IsFalse(Visible(400.0f, 500.0f));
+        Assert.IsFalse(Visible(0.0f, 1300.0f));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void CameraMarkerRemainsVisibleUntilItsLastEdgeLeavesTheViewport()
+    {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         var camera = new CameraInstance { Position = room.GetLocalCenter() };
         room.AddObject(level, camera);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 256, 128);
+        var origin = camera.WorldPosition - Vector3.UnitZ * 1024.0f;
+
+        bool Visible(float x, float y)
+        {
+            var eye = origin + new Vector3(x, y, 0.0f);
+            var projection = Matrix4x4.CreateTranslation(-eye) *
+                Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI / 2.0f, 2.0f, 1.0f, 10000.0f);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 128));
+            return pixels.AsSpan().ContainsAnyExcept((byte)0);
+        }
+
+        foreach (float sign in new[] { -1.0f, 1.0f })
+        {
+            Assert.IsTrue(Visible(sign * 2064.0f, 0.0f));
+            Assert.IsTrue(Visible(0.0f, sign * 1040.0f));
+            Assert.IsFalse(Visible(sign * 2560.0f, 0.0f));
+            Assert.IsFalse(Visible(0.0f, sign * 1536.0f));
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void EqualDepthFlybyIconsKeepTheirOrderWhenOtherMarkersEnterTheView()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var side = center + Vector3.UnitX * 2048.0f;
+        room.AddObject(level, new CameraInstance { Position = side });
+        room.AddObject(level, new FlybyCameraInstance { Position = center, Sequence = 1 });
+        room.AddObject(level, new FlybyCameraInstance { Position = center, Sequence = 2 });
+
+        var eye = room.WorldPos + center - Vector3.UnitZ * 4096.0f;
+        var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(8192, 8192, 1, 10000);
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 256, 256);
+
+        byte[] Draw() => surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+            eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 256));
+
+        var original = Draw();
+
+        for (int i = 0; i < 24; i++)
+            room.AddObject(level, new CameraInstance { Position = side + Vector3.UnitY * (i * 64.0f) });
+
+        // A more distant marker forces a depth sort while leaving the center unobstructed.
+        room.AddObject(level, new CameraInstance { Position = side + Vector3.UnitZ * 512.0f });
+        var crowded = Draw();
+        bool visible = false;
+
+        for (int y = 96; y < 160; y++)
+        {
+            int offset = (y * 256 + 96) * 4;
+            var row = original.AsSpan(offset, 64 * 4);
+            visible |= row.ContainsAnyExcept((byte)0);
+            Assert.IsTrue(row.SequenceEqual(crowded.AsSpan(offset, row.Length)));
+        }
+
+        Assert.IsTrue(visible);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void ServiceIconScreenSizeIsIndependentOfPerspectiveFieldOfView()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 320, 240);
+
+        int Width(float fieldOfView, float distance)
+        {
+            var eye = camera.WorldPosition - Vector3.UnitZ * distance;
+            var projection = Matrix4x4.CreateTranslation(-eye) *
+                Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(fieldOfView, 320.0f / 240, 1, 10000);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 240));
+            int left = 320;
+            int right = -1;
+
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 1] == 0)
+                    continue;
+
+                int x = i / 4 % 320;
+                left = Math.Min(left, x);
+                right = Math.Max(right, x);
+            }
+
+            return right - left + 1;
+        }
+
+        int width = Width(0.7f, 1600);
+        Assert.IsTrue(width > 0);
+        Assert.AreEqual(width, Width(1.6f, 1600), 2);
+        Assert.AreEqual(width, 2 * Width(0.7f, 3200), 5);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void ServiceIconDetailTracksDistanceRelativeToViewportHeight()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = CreateDevice();
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 120, 120);
+
+        // Hold the projected size fixed to isolate changes in the sampled image.
+        byte[] Draw(float distance, int height)
+        {
+            var eye = camera.WorldPosition - Vector3.UnitZ * distance;
+            var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(512, 512, 1, 20000);
+            return surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: height));
+        }
+
+        var previous = Draw(400, 120);
+
+        for (int step = 1; step <= 4; step++)
+        {
+            var pixels = Draw(step * 1024, 120);
+            Assert.IsTrue(pixels.AsSpan().ContainsAnyExcept((byte)0));
+            CollectionAssert.AreNotEqual(previous, pixels);
+            CollectionAssert.AreEqual(pixels, Draw(step * 2048, 240));
+            previous = pixels;
+        }
+
+        CollectionAssert.AreEqual(previous, Draw(16000, 120));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void IconsFadeAsCameraApproaches()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, 129, 129);
 
@@ -215,18 +399,14 @@ public sealed class ServiceMarkerTests
         int near = Brightness(128.0f);
         Assert.AreEqual(far, Brightness(512.0f));
         Assert.IsTrue(near > 0 && near < far);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(LightType.Point)]
     [DataRow(LightType.Spot)]
     public void DynamicShadowIndicatorOnlyDarkensEligibleTombEngineLightIcons(LightType type)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         const int size = 129;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -236,7 +416,7 @@ public sealed class ServiceMarkerTests
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(
             2.0f * MathF.Atan(0.5f), 1.0f, 1.0f, 5000.0f);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new ServiceObjectRenderer(device);
         using var surface = new OffscreenSurface(device, size, size);
 
@@ -263,19 +443,15 @@ public sealed class ServiceMarkerTests
 
         light.Type = LightType.FogBulb;
         CollectionAssert.AreEqual(Draw(TRVersion.Game.TombEngine, false), Draw(TRVersion.Game.TombEngine, true));
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     [DataRow(true, false)]
     [DataRow(false, false)]
     [DataRow(false, true)]
     public void SolidMarkerPixelsMatchPickBounds(bool light, bool rotated)
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         const int size = 129;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -288,11 +464,10 @@ public sealed class ServiceMarkerTests
         var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(
             2.0f * MathF.Atan(0.5f), 1.0f, 1.0f, 5000.0f);
 
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var renderer = new ServiceObjectRenderer(device);
             using var surface = new OffscreenSurface(device, size, size);
             var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
@@ -311,6 +486,6 @@ public sealed class ServiceMarkerTests
             }
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }

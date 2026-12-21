@@ -77,7 +77,7 @@ namespace TombEditor.Controls.Panel3D
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool BilinearFilter { get; set; }
 
-        // These options require explicit setters because they probe into room cache.
+        // Slide directions and illegal slopes affect the cached sector colors.
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowSlideDirections
@@ -128,9 +128,16 @@ namespace TombEditor.Controls.Panel3D
         public bool DisablePickingForHiddenRooms
         {
             get { return _disablePickingForHiddenRooms; }
-            set { if (value == _disablePickingForHiddenRooms) return; _disablePickingForHiddenRooms = value; InvalidateLevel(); }
+            set
+            {
+                if (value == _disablePickingForHiddenRooms)
+                    return;
+
+                _disablePickingForHiddenRooms = value;
+                Invalidate();
+            }
         }
-        private bool _disablePickingForHiddenRooms = false;
+        private bool _disablePickingForHiddenRooms;
 
         // Overall state
         private readonly Editor _editor;
@@ -152,7 +159,10 @@ namespace TombEditor.Controls.Panel3D
         private float _nextCameraDist;
         private readonly DispatcherTimer _flyModeTimer;
         private Camera? _oldCamera;
+
+        // Pointer input may change the live camera before the next frame is drawn.
         private Matrix4x4 _viewProjection;
+        private Vector3 _displayedCameraPosition;
 
         // Flyby preview state
         private FlybyPreview? _flybyPreview;
@@ -219,11 +229,6 @@ namespace TombEditor.Controls.Panel3D
 
                 _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
                 _flyModeTimer.Tick += FlyModeTimer_Tick;
-                IsVisibleChanged += (_, _) =>
-                {
-                    if (!IsVisible)
-                        ExitFlyMode(centerCursor: false);
-                };
             }
         }
 
@@ -259,7 +264,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor.SelectedObject is FlybyCameraInstance flyby)
             {
                 const float minimumDistance = 512.0f;
-                return Vector3.DistanceSquared(flyby.WorldPosition, Camera.GetPosition()) >= minimumDistance * minimumDistance;
+                return Vector3.DistanceSquared(flyby.WorldPosition, _displayedCameraPosition) >= minimumDistance * minimumDistance;
             }
 
             return true;
@@ -286,6 +291,9 @@ namespace TombEditor.Controls.Panel3D
             else if (obj is Editor.SelectedRoomChangedEvent || obj is Editor.ModeChangedEvent)
                 _currentRoomLastPos = _editor.SelectedRoom.WorldPos;
 
+            if (obj is Editor.ModeChangedEvent or Editor.ToggleFlyModeEvent)
+                _brushWheelRemainder = 0;
+
             // Reset tool handler state
             if (obj is Editor.ModeChangedEvent ||
                 obj is Editor.ToolChangedEvent ||
@@ -297,12 +305,21 @@ namespace TombEditor.Controls.Panel3D
             if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
                 _visibility.InvalidatePortals();
 
+            if (obj is Editor.ObjectChangedEvent { Object: MemoInstance, ChangeType: ObjectChangeType.Add or ObjectChangeType.Remove } memoChange)
+                _visibility.InvalidateMemos(memoChange.Room);
+
+            if (obj is Editor.ObjectChangedEvent { Object: GhostBlockInstance } ghostChange)
+                _levelRenderer?.InvalidateGhostBlocks(ghostChange.Room);
+
             if (obj is IEditorRoomEvent roomEvent)
             {
                 var room = roomEvent.Room;
 
-                if (obj is Editor.RoomLightingChangedEvent)
-                    _levelRenderer?.InvalidateRoomMesh(room);
+                // The seam tint of the geometry view reads the textures of the faces, so a repaint rebuilds that view too while it is shown.
+                if (obj is Editor.RoomTextureChangedEvent && !_drawSeamCracks)
+                    _levelRenderer?.InvalidateRoomTextures(room);
+                else if (obj is Editor.RoomLightingChangedEvent)
+                    _levelRenderer?.InvalidateRoomLighting(room);
                 else
                     InvalidateRoom(room);
 
@@ -317,8 +334,8 @@ namespace TombEditor.Controls.Panel3D
                     InvalidateSeamNeighbours(room);
             }
 
-            if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })
-                _levelRenderer?.InvalidateRoomMesh(light.Room);
+            if (obj is Editor.ObjectChangedEvent { Object: LightInstance light } change)
+                _levelRenderer?.InvalidateRoomLighting(change.ChangeType == ObjectChangeType.Remove ? change.Room : light.Room);
 
             if (obj is Editor.RoomListChangedEvent ||
                 obj is Editor.LoadedWadsChangedEvent ||
@@ -429,6 +446,12 @@ namespace TombEditor.Controls.Panel3D
 
             _movementTimer.Release(e.KeyCode);
 
+            if (e.KeyCode is Keys.ShiftKey or Keys.ControlKey or Keys.Menu
+                or Keys.LShiftKey or Keys.RShiftKey or Keys.LControlKey or Keys.RControlKey or Keys.LMenu or Keys.RMenu)
+            {
+                _brushWheelRemainder = 0;
+            }
+
             if (_viewport.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
@@ -466,6 +489,12 @@ namespace TombEditor.Controls.Panel3D
             OnMouseMoved(e.Button, e.Location);
         }
 
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            ClearGizmoHover(_gizmo);
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
@@ -487,8 +516,13 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnLostFocus(EventArgs e)
         {
             base.OnLostFocus(e);
+
+            if (_editor is null)
+                return;
+
             ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
+            _brushWheelRemainder = 0;
             _editor.HighlightedSplit = 0;
         }
     }

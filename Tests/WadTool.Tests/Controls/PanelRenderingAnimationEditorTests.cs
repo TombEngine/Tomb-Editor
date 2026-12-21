@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
@@ -14,6 +15,61 @@ namespace WadTool.Tests.Controls;
 [DoNotParallelize]
 public sealed class PanelRenderingAnimationEditorTests
 {
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void OrbitResumesAtTheReleasePointAfterAMultiButtonDrag()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var scope = new ToolScope();
+            var moveable = CreateMoveable();
+            var wad = new Wad2();
+            wad.Add(moveable.Id, moveable);
+            scope.Wads.Destination = wad;
+            var editor = scope.EditAnimations(moveable.Id);
+            editor.CurrentAnim = editor.Animations[0];
+            using var panel = new PanelRenderingAnimationEditor();
+            panel.InitializeRendering(editor, scope.Configuration, null);
+            var window = new Window
+            {
+                Content = panel,
+                Width = 400,
+                Height = 400,
+                Left = -10000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+                nint start = (100 << 16) | 100;
+                nint release = start + 80;
+                float initial = panel.Camera.RotationY;
+                SendMessage(panel.Handle, 0x0204, 2, start);
+                SendMessage(panel.Handle, 0x0207, 18, start);
+                SendMessage(panel.Handle, 0x0200, 18, release);
+                SendMessage(panel.Handle, 0x0208, 2, release);
+                Assert.IsTrue(panel.Capture);
+                SendMessage(panel.Handle, 0x0200, 2, release);
+                Assert.AreEqual(initial, panel.Camera.RotationY);
+
+                SendMessage(panel.Handle, 0x0200, 2, release + 12);
+                Assert.AreNotEqual(initial, panel.Camera.RotationY);
+                SendMessage(panel.Handle, 0x0205, 0, release + 12);
+                Assert.IsFalse(panel.Capture);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     [TestMethod]
     [TestCategory("Vulkan")]
     public void RotationRingRequiresASelectedBoneAndPublishesTheUpdatedPoseDuringDrag()
@@ -66,8 +122,38 @@ public sealed class PanelRenderingAnimationEditorTests
                 Click();
                 Assert.AreEqual(0, picks);
                 Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
+
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                var originalPose = panel.Model.AnimationTransforms[0];
+                panel.Model.AnimationTransforms[0] = Matrix4x4.CreateTranslation(4096, 0, 0);
+                panel.Invalidate();
                 Click();
                 Assert.AreEqual(1, picks);
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreEqual(1, picks);
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Model.AnimationTransforms[0] = originalPose;
+                panel.SelectedMesh = panel.Model.Meshes[0];
+                panel.Update();
+                picks = 0;
+                panel.Camera.MoveCameraLinear(new Vector3(4096, 0, 0));
+                panel.Invalidate();
+                Click();
+                Assert.AreEqual(1, picks);
+                panel.Update();
+                Assert.IsNull(panel.RenderingError);
+                Click();
+                Assert.AreEqual(1, picks);
+                Assert.IsNull(panel.SelectedMesh);
+
+                panel.Camera.MoveCameraLinear(new Vector3(-4096, 0, 0));
+                panel.Update();
+                Click();
+                Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
                 scope.Configuration.AnimationEditor_ShowGizmo = false;
                 Click();
                 Assert.AreEqual(1, picks);
@@ -103,6 +189,21 @@ public sealed class PanelRenderingAnimationEditorTests
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 45));
                 Assert.IsNull(displayed);
                 Assert.AreEqual(lastRotation, editor.CurrentKeyFrame.Quaternions[0]);
+
+                panel.Update();
+                float arrow = scope.Configuration.GizmoAnimationEditor_Size * 1.13f;
+                var tip = Vector4.Transform(new Vector4(arrow, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+                int arrowX = (int)Math.Round((1.0f + tip.X / tip.W) * size.Width * 0.5f);
+                int row = (size.Height / 2) << 16;
+                SendMessage(panel.Handle, 0x0201, 1, row | arrowX);
+                SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 30));
+                var moved = editor.CurrentKeyFrame.Translations[0];
+                Assert.AreNotEqual(Vector3.Zero, moved);
+
+                // Repeated input before the next draw must not apply the same translation twice.
+                SendMessage(panel.Handle, 0x0200, 1, row | (arrowX + 30));
+                SendMessage(panel.Handle, 0x0202, 0, row | (arrowX + 30));
+                Assert.AreEqual(moved.X, editor.CurrentKeyFrame.Translations[0].X, 0.001f);
             }
             finally
             {
@@ -113,7 +214,9 @@ public sealed class PanelRenderingAnimationEditorTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void RigidBonePickingFollowsTheDisplayedFrameUntilTheNextDraw()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RigidBonePickingFollowsTheDisplayedFrameUntilTheNextDraw(bool collapsedSkin)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -124,6 +227,19 @@ public sealed class PanelRenderingAnimationEditorTests
             scope.Configuration.AnimationEditor_ShowGizmo = false;
             var moveable = CreateMoveable();
             var wad = new Wad2();
+
+            if (collapsedSkin)
+            {
+                wad.GameVersion = TRVersion.Game.TombEngine;
+                scope.Configuration.AnimationEditor_ShowSkin = true;
+                moveable.Bones[0].Mesh.Hidden = true;
+                moveable.Skin = new WadMesh
+                {
+                    VertexPositions = [Vector3.Zero],
+                    Polys = [new WadPolygon { Shape = WadPolygonShape.Triangle }]
+                };
+            }
+
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Wads.Destination = wad;
             var editor = scope.EditAnimations(moveable.Id);

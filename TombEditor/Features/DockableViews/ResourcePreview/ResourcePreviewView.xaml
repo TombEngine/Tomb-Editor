@@ -24,6 +24,7 @@
         <Border
             Background="Transparent"
             Cursor="Hand"
+            ToolTip="{Binding Message}"
             Visibility="{Binding IsAvailable, Converter={StaticResource InverseBoolToVisibility}}">
             <Border.InputBindings>
                 <MouseBinding Command="{Binding ReloadCommand}" MouseAction="LeftClick" />

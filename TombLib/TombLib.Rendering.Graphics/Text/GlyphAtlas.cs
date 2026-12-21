@@ -43,6 +43,8 @@ public sealed class GlyphAtlas : IDisposable
     private const float DefaultSize = 16.0f;
     private OverlayFont _style;
     private float _rasterSize;
+    private int _restoreThreshold;
+    private HashSet<int>? _visibleGlyphs;
     internal bool Overflowed { get; private set; }
     internal float Scale { get; private set; } = 1.0f;
 
@@ -101,13 +103,54 @@ public sealed class GlyphAtlas : IDisposable
             return;
 
         _style = style;
-        ResetFont(MathF.Min(style.PixelSize, Size / 8.0f));
+        RestoreResolution();
+    }
+
+    internal void RestoreResolutionIfSmall(IReadOnlyList<TextLabel> labels)
+    {
+        if (_restoreThreshold == 0)
+            return;
+
+        // Atlas pressure depends on distinct glyphs, even when many labels repeat the same text.
+        _visibleGlyphs ??= [];
+        _visibleGlyphs.Clear();
+        _visibleGlyphs.Add(' ');
+
+        for (int i = 0; i < labels.Count; i++)
+        {
+            var lines = labels[i].Text.AsSpan().EnumerateLines();
+
+            while (lines.MoveNext())
+            {
+                var runes = lines.Current.EnumerateRunes();
+
+                while (runes.MoveNext())
+                {
+                    int codepoint = runes.Current.Value;
+
+                    if (codepoint != '\t' && _visibleGlyphs.Add(codepoint) && _visibleGlyphs.Count > _restoreThreshold)
+                        return;
+                }
+            }
+        }
+
+        RestoreResolution();
+    }
+
+    private void RestoreResolution()
+    {
+        _restoreThreshold = 0;
+        ResetFont(MathF.Min(_style.PixelSize, Size / 8.0f));
     }
 
     internal bool Repack(bool reduceSize)
     {
         if (reduceSize && _rasterSize <= 4.0f)
             return false;
+
+        // Leave headroom for wider glyphs and avoid repacking a crowded frame repeatedly.
+        if (reduceSize && _restoreThreshold == 0)
+            _restoreThreshold = _glyphs.Count / 2;
 
         ResetFont(reduceSize ? _rasterSize * 0.5f : _rasterSize);
         return Available;
@@ -168,7 +211,21 @@ public sealed class GlyphAtlas : IDisposable
             family = families.Current;
         }
 
-        _font = family.CreateFont(style.PixelSize, style.Bold ? FontStyle.Bold : FontStyle.Regular);
+        // The editor stores the height of a character cell, including ascent and descent.
+        var face = style.Bold ? FontStyle.Bold : FontStyle.Regular;
+        _font = family.CreateFont(style.PixelSize, face);
+        var metrics = _font.FontMetrics;
+        var horizontal = metrics.HorizontalMetrics;
+        int cell = horizontal.Ascender - horizontal.Descender;
+        LineHeight = style.PixelSize;
+
+        if (cell > 0)
+        {
+            // Compact fallback faces can fill the entire cell with accented capitals and descenders.
+            float emSize = style.PixelSize * MathF.Min(0.75f, (float)metrics.UnitsPerEm / cell);
+            _font = family.CreateFont(emSize, face);
+            LineHeight += MathF.Round(style.PixelSize * Math.Max(0, (int)horizontal.LineGap) / cell);
+        }
 
         // Fallback families for code points the primary font lacks -- chiefly
         // CJK, but also anything else SixLabors needs to fill in. Drawing /
@@ -186,13 +243,6 @@ public sealed class GlyphAtlas : IDisposable
         foreach (string name in fallbackNames)
             if (SystemFonts.TryGet(name, out FontFamily fam)) list.Add(fam);
         _fallbacks = list.ToArray();
-
-        try
-        {
-            FontRectangle adv = TextMeasurer.MeasureAdvance("Ayg", MakeOptions(Vector2.Zero));
-            if (adv.Height > 1.0f) LineHeight = adv.Height;
-        }
-        catch { /* keep the default line height */ }
     }
 
     private RichTextOptions MakeOptions(Vector2 origin) => new(_font!)

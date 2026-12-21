@@ -43,7 +43,13 @@
 						</DataTemplate>
 					</ControlTemplate.Resources>
 
-					<StackPanel Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
+					<Grid Margin="{StaticResource Metric_LargeThickness}" HorizontalAlignment="Center">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="*" />
+							<RowDefinition Height="Auto" />
+						</Grid.RowDefinitions>
+
 						<ContentPresenter
 							x:Name="IconHost"
 							Margin="{StaticResource Metric_MediumThickness_Bottom}"
@@ -53,6 +59,8 @@
 
 						<TextBlock
 							x:Name="MessageText"
+							Grid.Row="1"
+							TextTrimming="CharacterEllipsis"
 							HorizontalAlignment="Center"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{TemplateBinding Message}"
@@ -61,12 +69,13 @@
 
 						<ContentPresenter
 							x:Name="ActionHost"
+							Grid.Row="2"
 							Margin="{StaticResource Metric_MediumThickness_Top}"
 							HorizontalAlignment="Center"
 							Content="{TemplateBinding Content}"
 							ContentTemplate="{TemplateBinding ContentTemplate}"
 							Focusable="False" />
-					</StackPanel>
+					</Grid>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="Icon" Value="{x:Null}">

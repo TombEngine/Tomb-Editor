@@ -52,6 +52,26 @@ namespace TombLib.LevelData
         public Dictionary<Material, Submesh> Submeshes { get; } = [];
         public BoundingBox BoundingBox { get; private set; }
 
+        private MeshPickIndex<ImportedGeometryPicker>? _picker;
+
+        internal void Pick(Ray ray, ref MeshPickHit hit)
+        {
+            if (_picker is not null)
+            {
+                _picker.Pick(ray, ref hit);
+                return;
+            }
+
+            if (!Collision.RayIntersectsBox(ray, BoundingBox, out float entry) || entry >= hit.Distance)
+                return;
+
+            var picker = new ImportedGeometryPicker(this);
+            int count = Indices.Count / 3;
+
+            for (int i = 0; i < count; i++)
+                picker.PickFace(i, ray, ref hit);
+        }
+
         internal void Rebuild()
         {
             Indices.Clear();
@@ -72,6 +92,7 @@ namespace TombLib.LevelData
             }
 
             BoundingBox = new BoundingBox(min, max);
+            _picker = MeshPickIndex<ImportedGeometryPicker>.Create(new ImportedGeometryPicker(this), Indices.Count / 3, BoundingBox);
         }
     }
 
@@ -122,6 +143,17 @@ namespace TombLib.LevelData
 
         public sealed class Model(float scale)
         {
+            private readonly struct MeshGroup(List<ImportedGeometryMesh> meshes) : IPickGeometry
+            {
+                public BoundingBox GetFaceBounds(int face) => meshes[face].BoundingBox;
+                public void PickFace(int face, Ray ray, ref MeshPickHit hit) => meshes[face].Pick(ray, ref hit);
+            }
+
+            private MeshPickIndex<MeshGroup>? _meshIndex;
+
+            /// <summary>Conservative local bounds of the rebuilt vertices for culling before GPU upload.</summary>
+            public BoundingSphere RenderBounds { get; private set; }
+
             public float Scale { get; } = scale;
             public BoundingBox BoundingBox { get; internal set; }
             public List<ImportedGeometryMesh> Meshes { get; } = [];
@@ -129,44 +161,51 @@ namespace TombLib.LevelData
             public int TotalTriangles => Meshes.Sum(mesh => mesh.Indices.Count / 3);
 
             /// <summary>Tests the rendered triangles and updates the nearest hit in world units.</summary>
-            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest)
+            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest, bool alphaTest = false,
+                bool bilinearFilter = false, bool hideTransparentFaces = false)
             {
                 if (!ray.TryToLocal(transform, out var local, out float scale))
                     return false;
 
-                float limit = nearest * scale;
-                float closest = limit;
-
-                foreach (var mesh in Meshes)
+                var hit = new MeshPickHit(nearest * scale, includeBackfaces: true)
                 {
-                    if (!Collision.RayIntersectsBox(local, mesh.BoundingBox, out float entry) || entry >= closest)
-                        continue;
+                    AlphaTest = alphaTest,
+                    BilinearFilter = bilinearFilter,
+                    HideTransparentFaces = hideTransparentFaces
+                };
 
-                    var indices = mesh.Indices;
-                    var vertices = mesh.Vertices;
-
-                    for (int i = 0; i < indices.Count; i += 3)
-                    {
-                        var a = vertices[indices[i]].Position;
-                        var b = vertices[indices[i + 1]].Position;
-                        var c = vertices[indices[i + 2]].Position;
-
-                        if (Collision.RayIntersectsTriangle(local, a, b, c, true, out float distance) && distance < closest)
-                            closest = distance;
-                    }
+                if (_meshIndex is not null)
+                {
+                    _meshIndex.Pick(local, ref hit);
+                }
+                else
+                {
+                    foreach (var mesh in Meshes)
+                        mesh.Pick(local, ref hit);
                 }
 
-                if (closest >= limit)
+                if (hit.Face < 0)
                     return false;
 
-                nearest = closest / scale;
+                nearest = hit.Distance / scale;
                 return true;
             }
 
             public void UpdateBuffers()
             {
+                var bounds = new BoundingBox(new Vector3(float.MaxValue), new Vector3(float.MinValue));
+
                 foreach (var mesh in Meshes)
+                {
                     mesh.Rebuild();
+                    bounds = bounds.Union(mesh.BoundingBox);
+                }
+
+                // Rebuild from the current vertices, including edits made after import.
+                _meshIndex = MeshPickIndex<MeshGroup>.Create(new MeshGroup(Meshes), Meshes.Count, bounds);
+                RenderBounds = bounds.Minimum.X <= bounds.Maximum.X
+                    ? new BoundingSphere(bounds.Center, bounds.Size.Length() * 0.5f)
+                    : default;
             }
         }
 

@@ -7,10 +7,10 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -36,19 +36,19 @@ public sealed class SelectionHalvesRenderingTests
     private static readonly VectorInt2 s_whole = new(FirstSector + 6, WallRow);
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void OnlyTheTriangleOfASelectedHalfShowsTheSelection()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         Level level = Level.CreateSimpleLevel();
         Room room = level.Rooms[0];
         BuildSplitSectors(room);
 
         var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 1, 0, 1), ColorFloor = new Vector4(0.5f, 0.5f, 0.5f, 1) });
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
 
@@ -97,7 +97,7 @@ public sealed class SelectionHalvesRenderingTests
         foreach (Action check in checks)
             check();
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     // A row of diagonal steps, one per split from west to east with a sector between them, split on the floor and the ceiling; a diagonal wall; all of them textured grey, so the

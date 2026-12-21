@@ -21,6 +21,7 @@ using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.WPF;
+using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
@@ -82,6 +83,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _settings = settings;
         _configuration = settings.Configuration;
         _notifications = notifications;
+        ViewportDevice.Configure(_configuration.Rendering3D_Backend);
         _shell = shell;
         _files = files;
         Commands = commands;
@@ -125,6 +127,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _notifications.Posted += OnNotificationPosted;
 
         ShowInitialState();
+        UpdateSaveUI(_workspace.Destination is { } destination && WadDocumentState.Of(destination).HasUnsavedChanges);
 
         // The key FormMain is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _configuration, key: "FormMain");
@@ -153,6 +156,7 @@ public partial class MainWindow : Window, IWadToolWindow
     /// <inheritdoc />
     void IWadToolWindow.ApplyOptions()
     {
+        _panel3D.Camera.FieldOfView = float.DegreesToRadians(_panel3D.FieldOfView);
         _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
         _panel3D.Invalidate();
     }
@@ -356,7 +360,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
     private void UpdateSaveUI(bool hasUnsavedChanges)
     {
-        var title = "WadTool";
+        var title = "WadTool" + ViewportDevice.TitleSuffix;
         if (_workspace.Destination is { } destination)
         {
             var fileName = WadDocumentState.Of(destination).FileName;

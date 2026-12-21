@@ -22,9 +22,8 @@ public partial class ImportedGeometryBrowserView : UserControl
         _viewModel = new ImportedGeometryBrowserViewModel(Editor.Instance);
         _viewModel.SelectedGeometryChanged += (_, geo) =>
         {
-            // Mirror SelectedGeometry into the native preview's CurrentObject; the preview
-            // listens to Editor.ChosenItemsChangedEvent on its own to reset the camera.
             _panelItem.CurrentObject = geo;
+            _panelItem.ResetCamera();
         };
 
         DataContext = _viewModel;

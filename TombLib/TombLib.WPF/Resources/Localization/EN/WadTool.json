@@ -146,6 +146,7 @@
         "Opt_AnimationEditor_ClampStateChangeValues": "Automatically bound state change editor values",
         "Opt_Tool_AutoConsolidateTexturesOnCopy": "Auto-consolidate textures when copying objects",
         "Opt_AnimationEditor_UndoDepth": "Undo / redo depth:",
+        "Opt_Rendering3D_Backend": "Graphics API (requires restart)",
         "Opt_RenderingItem_Antialias": "Use antialiasing (requires restart)",
         "Opt_RenderingItem_ShowDebugInfo": "Show debug information",
         "Opt_RenderingItem_Animate": "Animate main preview",

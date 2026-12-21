@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Utils;
@@ -9,68 +10,167 @@ namespace TombLib.Wad;
 /// <summary>Tests rays against CPU mesh data, caching local bounds across changes of pose.</summary>
 public sealed class WadMeshPicker
 {
-    private readonly Dictionary<WadMesh, BoundingBox> _bounds = new(ReferenceEqualityComparer.Instance);
+    private readonly struct Geometry(WadMesh mesh) : IPickGeometry
+    {
+        public BoundingBox GetFaceBounds(int face)
+        {
+            var polygon = mesh.Polys[face];
+            var positions = mesh.VertexPositions;
 
-    /// <summary>Discard bounds after editing vertices or replacing the loaded WAD.</summary>
-    public void Clear() => _bounds.Clear();
+            if (!polygon.HasValidIndices(positions.Count))
+                return default;
+
+            var a = positions[polygon.Index0];
+            var b = positions[polygon.Index1];
+            var c = positions[polygon.Index2];
+            var min = Vector3.Min(a, Vector3.Min(b, c));
+            var max = Vector3.Max(a, Vector3.Max(b, c));
+
+            if (!polygon.IsTriangle)
+            {
+                var d = positions[polygon.Index3];
+                min = Vector3.Min(min, d);
+                max = Vector3.Max(max, d);
+            }
+
+            return new BoundingBox(min, max);
+        }
+
+        public void PickFace(int index, Ray ray, ref MeshPickHit hit)
+        {
+            var positions = mesh.VertexPositions;
+            var face = mesh.Polys[index];
+
+            if (!face.HasValidIndices(positions.Count))
+                return;
+
+            var second = positions[face.Index1];
+            var end = positions[face.IsTriangle ? face.Index2 : face.Index3];
+            TestTriangle(face, index, false, positions[face.Index0], second, end, ray, ref hit);
+
+            if (!face.IsTriangle)
+                TestTriangle(face, index, true, end, second, positions[face.Index2], ray, ref hit);
+        }
+
+        private static void TestTriangle(in WadPolygon face, int index, bool second, Vector3 a, Vector3 b, Vector3 c,
+            Ray ray, ref MeshPickHit hit)
+        {
+            bool bothSides = hit.IncludeBackfaces || face.Texture.DoubleSided;
+
+            if (hit.ReverseWinding)
+                (b, c) = (c, b);
+
+            if (!Collision.RayIntersectsTriangle(ray, a, b, c, bothSides, out float distance, out var weights) || distance > hit.Distance)
+                return;
+
+            if (hit.HideTransparentFaces)
+            {
+                // Texture coordinates still follow the original corner order after reflection.
+                if (hit.ReverseWinding)
+                    (weights.Y, weights.Z) = (weights.Z, weights.Y);
+
+                if (!PassesAlphaTest(face, second, weights, hit.BilinearFilter, hit.TextureInset))
+                    return;
+            }
+
+            hit.Consider(index, distance);
+        }
+    }
+
+    /// <summary>Samples the WAD texture at the hit point using the same triangle split and margin as the draw pass.</summary>
+    public static bool PassesAlphaTest(in WadPolygon face, bool second, Vector3 weights, bool bilinear, float inset)
+    {
+        if (face.Texture.Texture is not { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture)
+            return true;
+
+        Span<Vector2> coords = stackalloc Vector2[4];
+        var corners = face.CopyTextureCoordinates(coords);
+        MathC.InsetTextureCoordinates(corners, inset);
+        var first = second ? corners[3] : corners[0];
+        var last = face.IsTriangle || second ? corners[2] : corners[3];
+        var uv = first * weights.X + corners[1] * weights.Y + last * weights.Z;
+        return texture.Image.SampleAlpha(uv, bilinear) > 0.01f * 255.0f;
+    }
+
+    private readonly record struct Entry(BoundingBox Bounds, MeshPickIndex<Geometry>? Index);
+    private readonly Dictionary<WadMesh, Entry> _meshes = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Discard bounds and face indices after editing geometry or replacing the loaded WAD.</summary>
+    public void Clear() => _meshes.Clear();
 
     /// <summary>Tests a normalized world ray and keeps the nearest distance in world units.</summary>
-    public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
+    public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest,
+        bool hideTransparentFaces = false, bool bilinearFilter = false, float textureInset = 0.5f, bool cullBackfaces = false)
     {
         if (mesh.Polys.Count == 0 || !ray.TryToLocal(transform, out var local, out float scale))
             return false;
 
-        if (!_bounds.TryGetValue(mesh, out var bounds))
+        var hit = new MeshPickHit(nearest * scale, includeBackfaces: !cullBackfaces)
         {
-            bounds = mesh.CalculateBoundingBox();
-            _bounds.Add(mesh, bounds);
-        }
+            ReverseWinding = cullBackfaces && transform.GetDeterminant() < 0.0f,
+            HideTransparentFaces = hideTransparentFaces,
+            BilinearFilter = bilinearFilter,
+            TextureInset = textureInset
+        };
+        Pick(mesh, local, ref hit);
 
-        float limit = nearest * scale;
-
-        if (!Collision.RayIntersectsBox(local, bounds, out float entry) || entry >= limit)
+        if (hit.Face < 0)
             return false;
 
-        if (FindFace(mesh, local, true, ref limit) < 0)
-            return false;
-
-        nearest = limit / scale;
+        nearest = hit.Distance / scale;
         return true;
     }
 
-    /// <summary>Returns the nearest visible polygon for a local ray, or -1 on a miss.</summary>
-    public static int PickFace(WadMesh mesh, Ray ray)
+    /// <summary>Returns the nearest visible face using cached bounds for repeated local rays.</summary>
+    public int PickCachedFace(WadMesh mesh, Ray ray)
     {
-        float nearest = float.PositiveInfinity;
-        return FindFace(mesh, ray, false, ref nearest);
+        var hit = new MeshPickHit(float.PositiveInfinity, includeBackfaces: false);
+        Pick(mesh, ray, ref hit);
+        return hit.Face;
     }
 
-    private static int FindFace(WadMesh mesh, Ray ray, bool includeBackfaces, ref float nearest)
+    private void Pick(WadMesh mesh, Ray local, ref MeshPickHit hit)
     {
-        var positions = mesh.VertexPositions;
-        int candidate = -1;
-
-        for (int i = 0; i < mesh.Polys.Count; i++)
+        if (!_meshes.TryGetValue(mesh, out var cached))
         {
-            var face = mesh.Polys[i];
-            var first = positions[face.Index0];
-            var third = positions[face.Index2];
-            bool bothSides = includeBackfaces || face.Texture.DoubleSided;
+            cached = new Entry(mesh.CalculateBoundingBox(), null);
+            _meshes.Add(mesh, cached);
+        }
 
-            if (Collision.RayIntersectsTriangle(ray, first, positions[face.Index1], third, bothSides, out float distance) && distance < nearest)
-            {
-                nearest = distance;
-                candidate = i;
-            }
+        if (cached.Index is null)
+        {
+            if (!Collision.RayIntersectsBox(local, cached.Bounds, out float entry) || entry >= hit.Distance)
+                return;
 
-            if (!face.IsTriangle && Collision.RayIntersectsTriangle(ray, third, positions[face.Index3], first, bothSides, out distance) && distance < nearest)
+            var index = MeshPickIndex<Geometry>.Create(new Geometry(mesh), mesh.Polys.Count, cached.Bounds);
+
+            if (index is not null)
             {
-                nearest = distance;
-                candidate = i;
+                cached = new Entry(cached.Bounds, index);
+                _meshes[mesh] = cached;
             }
         }
 
-        return candidate;
+        if (cached.Index is { } spatialIndex)
+            spatialIndex.Pick(local, ref hit);
+        else
+            FindFace(mesh, local, ref hit);
+    }
+
+    /// <summary>Returns the nearest visible polygon for a local ray on changing geometry, or -1 on a miss.</summary>
+    public static int PickFace(WadMesh mesh, Ray ray)
+    {
+        var hit = new MeshPickHit(float.PositiveInfinity, includeBackfaces: false);
+        FindFace(mesh, ray, ref hit);
+        return hit.Face;
+    }
+
+    private static void FindFace(WadMesh mesh, Ray ray, ref MeshPickHit hit)
+    {
+        var geometry = new Geometry(mesh);
+
+        for (int i = 0; i < mesh.Polys.Count; i++)
+            geometry.PickFace(i, ray, ref hit);
     }
 
     /// <summary>Finds the nearest vertex marker and cycles only among vertices at that position on repeated clicks.</summary>

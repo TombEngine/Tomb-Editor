@@ -53,6 +53,33 @@ public sealed class RoomVisibilityTests
     }
 
     [TestMethod]
+    public void ChangingViewReusesStorageWithoutDroppingRoomsFromTheTraversal()
+    {
+        var level = Level.CreateSimpleLevel();
+        var near = AddRoom(level, 0, -5, 1);
+        var far = AddRoom(level, 1, -5, 12);
+        var visibility = new RoomVisibility();
+        visibility.Collect(level, near, true, false, 0, Vector3.Zero);
+        var projection = Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(1.0f, 1.0f, 1.0f, 50000.0f);
+        var camera = new Vector3(0, 0, 11500);
+        var moved = Matrix4x4.CreateTranslation(-camera) * projection;
+
+        CollectionAssert.AreEqual(new[] { far }, visibility.CullAndSort(moved, camera).ToArray());
+        CollectionAssert.AreEqual(new[] { far, near }, visibility.CullAndSort(projection, Vector3.Zero).ToArray());
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < 100; i++)
+        {
+            visibility.CullAndSort(moved, camera);
+            visibility.CullAndSort(projection, Vector3.Zero);
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.AreEqual(0L, allocated);
+    }
+
+    [TestMethod]
     public void MovedRoomsAreCulledAndRemainingRoomsStayInBackToFrontOrder()
     {
         var level = Level.CreateSimpleLevel();
@@ -64,7 +91,7 @@ public sealed class RoomVisibilityTests
         Room[] Visible()
         {
             visibility.Collect(level, near, true, false, 0, Vector3.Zero);
-            return visibility.CullAndSort(projection, Vector3.Zero);
+            return visibility.CullAndSort(projection, Vector3.Zero).ToArray();
         }
 
         CollectionAssert.AreEqual(new[] { far, near }, Visible());

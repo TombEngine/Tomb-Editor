@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>TombEditor.Tests</RootNamespace>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(WindowsRendererTests)' != 'true'">net10.0</TargetFramework>
     <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/RenderingTestDevice.cs" Link="Shared/RenderingTestDevice.cs" />
     <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
+    <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.Vulkan/TombLib.Rendering.Graphics.Vulkan.csproj" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
@@ -25,5 +27,9 @@
     <Compile Include="../Shared/ProjectSources.cs" Link="Shared/ProjectSources.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/StaticStateScan.cs" Link="Shared/StaticStateScan.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WindowsRendererTests)' == 'true'">
+    <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.DX11/TombLib.Rendering.Graphics.DX11.csproj" />
+    <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.OpenGL/TombLib.Rendering.Graphics.OpenGL.csproj" />
   </ItemGroup>
 </Project>

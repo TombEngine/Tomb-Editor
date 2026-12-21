@@ -35,7 +35,7 @@ namespace TombEditor.Controls.Panel3D
         /// object read-out, the selected object's detailed tag, and memos
         /// flagged "always display".
         /// </summary>
-        internal IReadOnlyList<TextLabel> BuildSceneLabels(Room[] rooms, out (Vector3 From, Vector3 To)? heightLine)
+        internal IReadOnlyList<TextLabel> BuildSceneLabels(ReadOnlySpan<Room> rooms, out (Vector3 From, Vector3 To)? heightLine)
         {
             heightLine = null;
             var labels = _sceneLabels;
@@ -50,7 +50,7 @@ namespace TombEditor.Controls.Panel3D
                 foreach (Room room in rooms)
                 {
                     if (room?.RoomGeometry == null) continue;
-                    labels.Add(TextLabel.World(room.Name, room.WorldPos + room.GetLocalCenter(),
+                    labels.Add(TextLabel.World(room.Name, _visibility.GetWorldCenter(room),
                                                _textWhite, overlay, _alignCenter));
                 }
 
@@ -82,18 +82,20 @@ namespace TombEditor.Controls.Panel3D
                                                _alignTopLeft, _objectTagOffset));
             }
 
-            // --- Memos flagged "always display" -----------------------------
             if (ShowOtherObjects)
-                foreach (Room room in rooms)
+            {
+                foreach (var room in rooms)
                 {
-                    if (room?.Objects == null) continue;
-                    foreach (var obj in room.Objects)
-                        if (obj is MemoInstance memo && memo.AlwaysDisplay
-                            && !ReferenceEquals(memo, selected) && !string.IsNullOrEmpty(memo.Text))
-                            labels.Add(TextLabel.World(memo.Text, memo.Room.WorldPos + memo.Position,
-                                                       _textWhite, overlay,
-                                                       _alignTopLeft, _objectTagOffset));
+                    if (room is null)
+                        continue;
+
+                    foreach (var memo in _visibility.GetMemos(room))
+                    {
+                        if (memo.AlwaysDisplay && !ReferenceEquals(memo, selected) && !string.IsNullOrEmpty(memo.Text))
+                            labels.Add(TextLabel.World(memo.Text, memo.WorldPosition, _textWhite, overlay, _alignTopLeft, _objectTagOffset));
+                    }
                 }
+            }
 
             return labels;
         }
@@ -101,22 +103,15 @@ namespace TombEditor.Controls.Panel3D
         private void AddCardinalDirections(List<TextLabel> labels, bool overlay)
         {
             Room room = _editor.SelectedRoom;
-            string[] messages = View.UseRoomEditorDirections
-                ? new[] { "+Z (East)", "-Z (West)", "+X (South)", "-X (North)" }
-                : new[] { "+Z (North)", "-Z (South)", "+X (East)", "-X (West)" };
+            bool legacyDirections = View.UseRoomEditorDirections;
+            var center = _visibility.GetWorldCenter(room);
+            var east = Vector3.UnitX * (room.NumXSectors * Level.HalfSectorSizeUnit);
+            var north = Vector3.UnitZ * (room.NumZSectors * Level.HalfSectorSizeUnit);
 
-            Vector3[] offsets =
-            {
-                new(0, 0,  room.NumZSectors * Level.HalfSectorSizeUnit),
-                new(0, 0, -room.NumZSectors * Level.HalfSectorSizeUnit),
-                new( room.NumXSectors * Level.HalfSectorSizeUnit, 0, 0),
-                new(-room.NumXSectors * Level.HalfSectorSizeUnit, 0, 0),
-            };
-
-            Vector3 center = room.WorldPos + room.GetLocalCenter();
-            for (int i = 0; i < 4; i++)
-                labels.Add(TextLabel.World(messages[i], center + offsets[i],
-                                           _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "+Z (East)" : "+Z (North)", center + north, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "-Z (West)" : "-Z (South)", center - north, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "+X (South)" : "+X (East)", center + east, _textWhite, overlay, _alignCenter));
+            labels.Add(TextLabel.World(legacyDirections ? "-X (North)" : "-X (West)", center - east, _textWhite, overlay, _alignCenter));
         }
 
         private void AddDebugString(List<TextLabel> labels, bool overlay)
@@ -144,9 +139,9 @@ namespace TombEditor.Controls.Panel3D
                                             _textWhite, overlay, _alignTopLeft));
         }
 
-        private bool ShowObjectTag(ObjectInstance instance, Room[] rooms)
+        private bool ShowObjectTag(ObjectInstance instance, ReadOnlySpan<Room> rooms)
         {
-            if (instance.Room is null || Array.IndexOf(rooms, instance.Room) < 0)
+            if (instance.Room is null || !rooms.Contains(instance.Room))
                 return false;
 
             // Missing models and hidden imported geometry use the service marker pass.

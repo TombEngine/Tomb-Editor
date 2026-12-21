@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -12,15 +14,56 @@ internal sealed class RoomVisibility
 {
     private readonly Dictionary<Room, BoundingBox> _bounds = [];
     private readonly Dictionary<Room, PortalInstance[]> _portals = [];
+    private readonly Dictionary<Room, (int ObjectCount, MemoInstance[] Memos)> _memos = [];
     private readonly HashSet<Room> _visited = [];
     private readonly List<Room> _candidates = [];
     private readonly Frustum _frustum = new();
-    private Room[] _visible = [];
+    private readonly List<Room> _visible = [];
     private float[] _distances = [];
+
+    /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
+    public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
+
+    /// <summary>Returns the room label anchor using the same cached sector heights as culling.</summary>
+    public Vector3 GetWorldCenter(Room room) => GetWorldCenter(GetBounds(room));
+
+    private static Vector3 GetWorldCenter(BoundingBox bounds)
+    {
+        // WorldBoundingBox ends at the last sector origin. Room.GetLocalCenter includes the final half-sector.
+        return bounds.Center + new Vector3(Level.HalfSectorSizeUnit, 0.0f, Level.HalfSectorSizeUnit);
+    }
+
+    private BoundingBox GetBounds(Room room)
+    {
+        if (!_bounds.TryGetValue(room, out var bounds))
+        {
+            bounds = room.WorldBoundingBox;
+            _bounds.Add(room, bounds);
+        }
+
+        return bounds;
+    }
+
+    /// <summary>Returns memo references in room order so edits to text and visibility apply immediately.</summary>
+    public ReadOnlySpan<MemoInstance> GetMemos(Room room)
+    {
+        var objects = room.Objects;
+
+        if (!_memos.TryGetValue(room, out var entry) || entry.ObjectCount != objects.Count)
+        {
+            entry = (objects.Count, objects.OfType<MemoInstance>().ToArray());
+            _memos[room] = entry;
+        }
+
+        return entry.Memos;
+    }
+
+    public void InvalidateMemos(Room room) => _memos.Remove(room);
 
     public void Invalidate(Room room)
     {
         _bounds.Remove(room);
+        InvalidateMemos(room);
         _portals.Remove(room);
     }
 
@@ -29,10 +72,11 @@ internal sealed class RoomVisibility
     public void Clear()
     {
         _bounds.Clear();
+        _memos.Clear();
         _portals.Clear();
         _visited.Clear();
         _candidates.Clear();
-        _visible = [];
+        _visible.Clear();
     }
 
     public List<Room> Collect(Level level, Room selected, bool all, bool throughPortals, int maxDepth, Vector3 cameraDirection)
@@ -104,42 +148,32 @@ internal sealed class RoomVisibility
         _ => 0.0f
     };
 
-    /// <summary>Compacts the current traversal and orders visible rooms from far to near.</summary>
-    public Room[] CullAndSort(Matrix4x4 viewProjection, Vector3 cameraPosition)
+    /// <summary>Returns visible rooms from far to near. The span is valid until the next cull or clear.</summary>
+    public ReadOnlySpan<Room> CullAndSort(Matrix4x4 viewProjection, Vector3 cameraPosition)
     {
         _frustum.Update(viewProjection);
 
         if (_distances.Length < _candidates.Count)
             _distances = new float[_candidates.Count];
 
-        int count = 0;
+        _visible.Clear();
 
         for (int i = 0; i < _candidates.Count; i++)
         {
             var room = _candidates[i];
 
-            if (!_bounds.TryGetValue(room, out var bounds))
-            {
-                bounds = room.WorldBoundingBox;
-                _bounds.Add(room, bounds);
-            }
+            var bounds = GetBounds(room);
 
             if (!_frustum.Contains(bounds))
                 continue;
 
-            // WorldBoundingBox ends at the last sector origin. GetLocalCenter
-            // also includes the last half-sector on both horizontal axes.
-            var center = bounds.Center + new Vector3(Level.SectorSizeUnit * 0.5f, 0.0f, Level.SectorSizeUnit * 0.5f);
-            _distances[count] = Vector3.DistanceSquared(cameraPosition, center);
-            _candidates[count++] = room;
+            _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, GetWorldCenter(bounds));
+            _visible.Add(room);
         }
 
-        if (_visible.Length != count)
-            _visible = new Room[count];
-
-        _candidates.CopyTo(0, _visible, 0, count);
-        Array.Sort(_distances, _visible, 0, count);
-        Array.Reverse(_visible);
-        return _visible;
+        var visible = CollectionsMarshal.AsSpan(_visible);
+        _distances.AsSpan(0, visible.Length).Sort(visible);
+        visible.Reverse();
+        return visible;
     }
 }

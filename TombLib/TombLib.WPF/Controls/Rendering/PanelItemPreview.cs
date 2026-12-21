@@ -1,4 +1,3 @@
-using DrawingPoint = System.Drawing.Point;
 using System;
 using System.Diagnostics;
 using System.Numerics;
@@ -10,7 +9,6 @@ using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
 using TombLib.Wad;
-using TombLib.WPF.Input;
 
 namespace TombLib.WPF.Controls.Rendering;
 
@@ -30,7 +28,6 @@ public abstract class PanelItemPreview : RenderingPanel
     private readonly Stopwatch _tickClock = Stopwatch.StartNew();
     private TimeSpan _lastTick;
     private float _rotationFactor;
-    private DrawingPoint _lastMousePosition;
 
     /// <summary>Gets or sets the object displayed by this viewport.</summary>
     public IWadObject? CurrentObject
@@ -42,6 +39,11 @@ public abstract class PanelItemPreview : RenderingPanel
             {
                 _animationTimer.Stop();
                 _currentFrame = 0;
+
+                if (value is null)
+                    _preview?.InvalidateAll();
+                else
+                    _preview?.ClearObjectGeometry();
             }
 
             _currentObject = value;
@@ -92,7 +94,7 @@ public abstract class PanelItemPreview : RenderingPanel
     public void InitializePreview(IRhiDevice device)
     {
         _preview?.Dispose();
-        _preview = new WadObjectPreviewRenderer(device);
+        _preview = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
         InitializeSurface(device, DrawPreview);
         ResetCamera();
     }
@@ -106,8 +108,8 @@ public abstract class PanelItemPreview : RenderingPanel
 
         if (current is WadSpriteSequence sequence)
         {
-            if (_currentFrame < sequence.Sprites.Count)
-                _preview.RenderSprite(commands, sequence.Sprites[_currentFrame].Texture, size.Width, size.Height);
+            if (_currentFrame < sequence.Sprites.Count && sequence.Sprites[_currentFrame].Texture is { } texture)
+                _preview.RenderSprite(commands, texture, size.Width, size.Height);
 
             return;
         }
@@ -122,6 +124,8 @@ public abstract class PanelItemPreview : RenderingPanel
         Camera = _preview is not null && CurrentObject is { } current && current is not WadSpriteSequence
             ? _preview.CreateCamera(current, FieldOfView) ?? CreateDefaultCamera()
             : CreateDefaultCamera();
+
+        Invalidate();
     }
 
     private ArcBallCamera CreateDefaultCamera() => new(new Vector3(0.0f, 256.0f, 0.0f), 0.0f, 0.0f,
@@ -147,10 +151,16 @@ public abstract class PanelItemPreview : RenderingPanel
 
     private void UpdateAnimation()
     {
-        bool sprite = CurrentObject is WadSpriteSequence;
+        var sequence = CurrentObject as WadSpriteSequence;
+
+        if (sequence is not null && _currentFrame >= sequence.Sprites.Count)
+            _currentFrame = 0;
+
         bool navigating = (PressedButtons & (PointerButtons.Right | PointerButtons.Middle)) != 0;
 
-        if (!IsVisible || !ValidObject(CurrentObject) || (!sprite && (!AnimatePreview || navigating)))
+        bool animate = sequence is null ? AnimatePreview && !navigating : sequence.Sprites.Count > 1;
+
+        if (!IsVisible || !animate || !ValidObject(CurrentObject))
         {
             _animationTimer.Stop();
             return;
@@ -160,7 +170,7 @@ public abstract class PanelItemPreview : RenderingPanel
             return;
 
         _lastTick = _tickClock.Elapsed;
-        _animationTimer.Interval = TimeSpan.FromSeconds(sprite ? SpriteFrameSeconds : TickSeconds);
+        _animationTimer.Interval = TimeSpan.FromSeconds(sequence is null ? TickSeconds : SpriteFrameSeconds);
         _animationTimer.Start();
     }
 
@@ -175,7 +185,15 @@ public abstract class PanelItemPreview : RenderingPanel
 
         if (CurrentObject is WadSpriteSequence sequence)
         {
-            _currentFrame = sequence.Sprites.Count > 0 ? (_currentFrame + 1) % sequence.Sprites.Count : 0;
+            if (sequence.Sprites.Count <= 1)
+            {
+                _animationTimer.Stop();
+                _currentFrame = 0;
+            }
+            else
+            {
+                _currentFrame = (_currentFrame + 1) % sequence.Sprites.Count;
+            }
         }
         else
         {
@@ -190,8 +208,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
-        if (!Focused && IsOwnerActive && HoverFocus.MayTake(this))
-            Focus();
+        FocusOnHover();
     }
 
     protected override void OnMouseWheel(PointerEventArgs e)
@@ -204,7 +221,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
-        _lastMousePosition = e.Location;
+
         if (CurrentObject is not WadSpriteSequence && e.Button != PointerButtons.Left)
         {
             _animationTimer.Stop();
@@ -226,8 +243,7 @@ public abstract class PanelItemPreview : RenderingPanel
         if (CurrentObject is null || (e.Button != PointerButtons.Right && e.Button != PointerButtons.Middle))
             return;
 
-        var delta = Delta(e.Location, _lastMousePosition);
-        _lastMousePosition = e.Location;
+        var delta = NavigationDelta(e.Location);
         ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys,
             NavigationSpeedMouseRotate, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate);
 

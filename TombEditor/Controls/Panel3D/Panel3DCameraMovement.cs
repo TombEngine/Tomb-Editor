@@ -77,6 +77,8 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
+        protected override void OnCaptureInterrupted() => ExitFlyMode(centerCursor: false);
+
         private void FlyModeTimer_Tick(object sender, EventArgs e)
         {
             bool active = _lastWindow == GetForegroundWindow();

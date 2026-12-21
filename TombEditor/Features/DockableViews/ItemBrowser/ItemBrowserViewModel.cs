@@ -135,7 +135,14 @@ public partial class ItemBrowserViewModel : ObservableObject
             if (wadObject is null)
                 return;
 
+            if (Equals(SelectedItem?.WadObject, wadObject))
+            {
+                ResetCameraRequested?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
             _suppressEditorSync = true;
+
             try
             {
                 SelectedItem = Items.FirstOrDefault(i => Equals(i.WadObject, wadObject));
@@ -144,8 +151,6 @@ public partial class ItemBrowserViewModel : ObservableObject
             {
                 _suppressEditorSync = false;
             }
-
-            ResetCameraRequested?.Invoke(this, EventArgs.Empty);
         }
 
         if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
@@ -160,6 +165,7 @@ public partial class ItemBrowserViewModel : ObservableObject
             if (_editor.Level?.Settings is not { } settings)
             {
                 Items.Clear();
+                SelectedItem = null;
                 return;
             }
 

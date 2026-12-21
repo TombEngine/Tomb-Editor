@@ -25,6 +25,8 @@ namespace TombEditor.Controls.Panel3D
         private bool _brushParamDeadzoneExceeded = false;
         private Vector3? _brushParamPinPoint;
         private Vector2 _brushParamPinHoverPos;
+        private Keys _brushWheelModifiers;
+        private int _brushWheelRemainder;
 
         // Brush cursor state (replaces Editor cursor fields).
         private Vector3? _brushCursorPosition;
@@ -82,54 +84,55 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // Returns true if the scroll event was consumed by the brush handler.
-        private bool HandleBrushWheelScroll(int delta, Point location)
+        internal bool HandleBrushWheelScroll(int delta, Point location, Keys modifiers)
         {
-            if (_editor.Mode != EditorMode.ObjectPlacement)
-                return false;
-
-            bool settingsChanged = false;
-
-            // Alt + mousewheel adjusts brush rotation.
-            if (KeyboardState.ModifierKeys.HasFlag(Keys.Alt))
+            if (_editor.Mode != EditorMode.ObjectPlacement || (modifiers & (Keys.Alt | Keys.Shift)) == 0)
             {
-                float rotation = _editor.Settings.Get(UiStateSettings.ObjectBrushRotation) + (delta > 0 ? Constants.AngleAdjustmentStep : -Constants.AngleAdjustmentStep);
+                _brushWheelRemainder = 0;
+                return false;
+            }
+
+            if (_brushWheelModifiers != modifiers)
+            {
+                _brushWheelModifiers = modifiers;
+                _brushWheelRemainder = 0;
+            }
+
+            // Consume partial wheel detents without passing them through to camera zoom.
+            const int deltaPerDetent = 120;
+            int steps = Math.DivRem(_brushWheelRemainder + delta, deltaPerDetent, out _brushWheelRemainder);
+
+            if (steps == 0)
+                return true;
+
+            if (modifiers.HasFlag(Keys.Alt))
+            {
+                float rotation = _editor.Settings.Get(UiStateSettings.ObjectBrushRotation) + steps * Constants.AngleAdjustmentStep;
                 rotation = ((rotation % 360.0f) + 360.0f) % 360.0f;
                 Actions.MouseDirectionAngle = _lastBrushDirectionAngle = SetBrush(UiStateSettings.ObjectBrushRotation,
                     (float)(Math.Round(rotation / Constants.AngleAdjustmentStep) * Constants.AngleAdjustmentStep));
-                settingsChanged = true;
             }
 
-            if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift))
+            if (modifiers.HasFlag(Keys.Shift))
             {
-                if (KeyboardState.ModifierKeys.HasFlag(Keys.Control))
+                if (modifiers.HasFlag(Keys.Control))
                 {
-                    // Ctrl + shift + mousewheel adjusts brush density.
-
-                    float density = _editor.Settings.Get(UiStateSettings.ObjectBrushDensity) + (delta > 0 ? 0.1f : -0.1f);
-                    SetBrush(UiStateSettings.ObjectBrushDensity,
-                        Math.Min(Constants.MaxDensity, Math.Max(Constants.MinDensity, (float)Math.Round(density, 1))));
-                    settingsChanged = true;
+                    float density = _editor.Settings.Get(UiStateSettings.ObjectBrushDensity) + steps * 0.1f;
+                    SetBrush(UiStateSettings.ObjectBrushDensity, Math.Clamp((float)Math.Round(density, 1), Constants.MinDensity, Constants.MaxDensity));
                 }
                 else
                 {
-                    // Shift + mousewheel adjusts brush radius.
-
-                    float radius = _editor.Settings.Get(UiStateSettings.ObjectBrushRadius) + (delta > 0 ? Constants.RadiusAdjustmentStep : -Constants.RadiusAdjustmentStep);
+                    float radius = _editor.Settings.Get(UiStateSettings.ObjectBrushRadius) + steps * Constants.RadiusAdjustmentStep;
                     SetBrush(UiStateSettings.ObjectBrushRadius,
-                        Math.Min(Constants.MaxRadius * Level.SectorSizeUnit, Math.Max(Constants.MinRadius * Level.SectorSizeUnit, radius)));
-                    settingsChanged = true;
+                        Math.Clamp(radius, Constants.MinRadius * Level.SectorSizeUnit, Constants.MaxRadius * Level.SectorSizeUnit));
                 }
             }
 
-            if (settingsChanged)
-            {
-                _brushParamPinHoverPos = new Vector2(location.X, location.Y);
-                _brushParamDeadzoneExceeded = false;
-                _editor.ObjectBrushSettingsChange();
-                Invalidate();
-            }
-
-            return settingsChanged;
+            _brushParamPinHoverPos = new Vector2(location.X, location.Y);
+            _brushParamDeadzoneExceeded = false;
+            _editor.ObjectBrushSettingsChange();
+            Invalidate();
+            return true;
         }
 
         private void HandleObjectPlacementMouseDown(Point location)

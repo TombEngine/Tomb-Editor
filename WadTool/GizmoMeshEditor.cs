@@ -22,19 +22,14 @@ namespace WadTool
 
         protected override void GizmoMove(Vector3 newPos)
         {
-            _control.Mesh.BoundingSphere = new BoundingSphere(newPos, _control.Mesh.BoundingSphere.Radius);
-            _control.CurrentElement = -1; // It's needed to externally update sphere values in form UI
+            _control.UpdateBoundingSphere(new BoundingSphere(newPos, _control.Mesh.BoundingSphere.Radius));
         }
 
         protected override void GizmoScaleX(float newScale)
         {
-            // The floor only stops the scale from collapsing; a very small object can still be too small to pick.
-            if (newScale < 0.1f)
-                newScale = 0.1f;
-
-            _control.Mesh.BoundingSphere = new BoundingSphere(_control.Mesh.BoundingSphere.Center, newScale);
-            _control.CurrentElement = -1; // It's needed to externally update sphere values in form UI
+            _control.UpdateBoundingSphere(new BoundingSphere(_control.Mesh.BoundingSphere.Center, Math.Max(0.1f, newScale)));
         }
+
         protected override void GizmoScaleY(float newScale) => GizmoScaleX(newScale);
         protected override void GizmoScaleZ(float newScale) => GizmoScaleX(newScale);
 
@@ -50,11 +45,11 @@ namespace WadTool
         protected override float RotationX => 0.0f;
         protected override float RotationZ => 0.0f;
 
-        protected override float CenterCubeSize => _UIscale * _configuration.GizmoStatic_CenterCubeSize;
-        protected override float TranslationConeSize => _UIscale * _configuration.GizmoStatic_TranslationConeSize;
-        protected override float Size => _UIscale * _configuration.GizmoStatic_Size;
-        protected override float ScaleCubeSize => _UIscale * _configuration.GizmoStatic_ScaleCubeSize;
-        protected override float LineThickness => _UIscale * _configuration.GizmoStatic_LineThickness;
+        protected override float CenterCubeSize => GizmoScale * _configuration.GizmoStatic_CenterCubeSize;
+        protected override float TranslationConeSize => GizmoScale * _configuration.GizmoStatic_TranslationConeSize;
+        protected override float Size => GizmoScale * _configuration.GizmoStatic_Size;
+        protected override float ScaleCubeSize => GizmoScale * _configuration.GizmoStatic_ScaleCubeSize;
+        protected override float LineThickness => GizmoScale * _configuration.GizmoStatic_LineThickness;
 
         protected override GizmoOrientation Orientation => GizmoOrientation.Normal;
 
@@ -66,6 +61,6 @@ namespace WadTool
         protected override bool SupportRotationX => false;
         protected override bool SupportRotationZ => false;
 
-        private float _UIscale => Math.Max(_control.Mesh.CalculateBoundingSphere().Radius / (Level.SectorSizeUnit * 2), 0.1f);
+        private float GizmoScale => Math.Max(_control.GeometryBounds.Radius / (Level.SectorSizeUnit * 2), 0.1f);
     }
 }

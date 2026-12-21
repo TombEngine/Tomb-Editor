@@ -1,10 +1,13 @@
+using Moq;
 using System;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using TombLib.Input;
+using TombLib.Rendering.Graphics.Rhi;
 using TombLib.WPF.Controls.Rendering;
 using DrawingPoint = System.Drawing.Point;
 using WpfSize = System.Windows.Size;
@@ -109,6 +112,160 @@ public class NativeRenderingPanelTests
             ReceivedObject = e.Data?.GetData("EditorObject");
             e.Effect = TransferEffects.Copy;
         }
+    }
+
+    [TestMethod]
+    public void ZeroWidthChildSuspendsPresentationUntilItsNativeSizeReturns()
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel();
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(true);
+
+            // Skip WM_WINDOWPOSCHANGING so HwndHost cannot restore the WPF layout size.
+            void ResizeChild(int width)
+            {
+                const uint flags = 0x0400 | 0x0010 | 0x0004; // NOSENDCHANGING, NOACTIVATE, NOZORDER.
+                Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, width, 120, flags));
+            }
+
+            int draws = 0;
+            ResizeChild(0);
+            panel.InitializeSurface(device.Object, _ => draws++);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Never);
+
+            ResizeChild(192);
+            Assert.AreEqual(1, draws);
+            ResizeChild(0);
+            Assert.AreEqual(1, draws);
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+
+            ResizeChild(224);
+            Assert.AreEqual(2, draws);
+            Assert.IsNull(panel.RenderingError);
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), 224, 120), Times.Once);
+        });
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ResumingAfterASuspendedFramePresentsTheLatestChangesWithoutInput(bool hidden)
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel();
+
+            void Suspend(bool suspended)
+            {
+                if (hidden)
+                    panel.Visibility = suspended ? Visibility.Hidden : Visibility.Visible;
+                else
+                    panel.AllowRendering = !suspended;
+            }
+
+            Suspend(true);
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(true);
+
+            int draws = 0;
+            panel.InitializeSurface(device.Object, _ => draws++);
+            panel.Invalidate();
+            PumpFrames();
+            Assert.AreEqual(0, draws);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Never);
+
+            Suspend(false);
+            PumpFrames();
+            Assert.IsNull(panel.RenderingError);
+            Assert.AreEqual(1, draws);
+            device.Verify(api => api.CreateSwapchain(in It.Ref<SwapchainDesc>.IsAny), Times.Once);
+
+            Suspend(true);
+            const uint flags = 0x0400 | 0x0010 | 0x0004; // NOSENDCHANGING, NOACTIVATE, NOZORDER.
+            Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, 192, 120, flags));
+            Assert.IsTrue(SetWindowPos(panel.Handle, IntPtr.Zero, 0, 0, 224, 120, flags));
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+
+            Suspend(false);
+            panel.Update();
+            device.Verify(api => api.ResizeSwapchain(It.IsAny<SwapchainHandle>(), 224, 120), Times.Once);
+            Assert.AreEqual(2, draws);
+        });
+
+        static void PumpFrames()
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            timer.Tick += (_, _) => frame.Continue = false;
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+            timer.Stop();
+        }
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void DiscardedPresentationRetriesOnceWithoutAnotherInputEvent(bool retrySucceeds)
+    {
+        StaTest.Run(() =>
+        {
+            using var panel = new RenderingPanel();
+            using var source = CreateSource();
+            source.RootVisual = panel;
+            panel.Measure(new WpfSize(160, 120));
+            panel.Arrange(new Rect(0, 0, 160, 120));
+            panel.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            var device = new Mock<IRhiDevice>();
+            var commands = new Mock<ICommandList>();
+            commands.Setup(list => list.TryBeginPass(in It.Ref<PassDesc>.IsAny)).Returns(true);
+            device.Setup(api => api.BeginCommandList()).Returns(commands.Object);
+
+            var frame = new DispatcherFrame();
+            int presentations = 0;
+            var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            device.Setup(api => api.Present(It.IsAny<SwapchainHandle>())).Returns(() =>
+            {
+                if (++presentations == 1)
+                    return false;
+
+                if (presentations == 2)
+                    timeout.Interval = TimeSpan.FromMilliseconds(200);
+
+                return retrySucceeds;
+            });
+
+            timeout.Tick += (_, _) => frame.Continue = false;
+            panel.InitializeSurface(device.Object, _ => { });
+            timeout.Start();
+            Dispatcher.PushFrame(frame);
+            timeout.Stop();
+
+            Assert.IsNull(panel.RenderingError);
+            Assert.AreEqual(2, presentations);
+        });
     }
 
     [TestMethod]

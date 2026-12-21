@@ -32,6 +32,11 @@ internal sealed class SpriteRenderer : IDisposable
     private readonly List<ProjectedSprite> _sprites = [];
     private int _nextSprite;
 
+    // Scene edits can arrive after this frame was drawn and before the next composition tick.
+    private readonly Dictionary<SpriteInstance, (Vector3 Center, WadSprite Frame)> _displayed = new(ReferenceEqualityComparer.Instance);
+    private Size _viewport;
+    private bool _bilinear;
+
     private readonly record struct ProjectedSprite(
         Vector4 Bounds, Vector2 UvMin, Vector2 UvMax, uint Tint, uint Layer, float Depth, int Order);
 
@@ -107,19 +112,38 @@ internal sealed class SpriteRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    internal bool Prepare(ICommandList cl, IReadOnlyList<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
+    internal void ClearDisplayedSprites() => _displayed.Clear();
+
+    internal bool TryPick(SpriteInstance sprite, TextureAtlas atlas, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
+    {
+        distance = 0.0f;
+
+        if (!_displayed.TryGetValue(sprite, out var shown) ||
+            !projection.TryPickSprite(ray, camera, shown.Center, shown.Frame.Alignment, _viewport, out distance, out var uv))
+        {
+            return false;
+        }
+
+        var image = atlas.GetSpriteImage(shown.Frame.Texture);
+        var texel = new Vector2(0.5f) + uv * new Vector2(image.Width - 1, image.Height - 1);
+        return image.SampleAlpha(texel, _bilinear) > 0.0f;
+    }
+
+    internal bool Prepare(ICommandList cl, ReadOnlySpan<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
     {
         var viewport = scene.ViewportSize;
 
-        if (viewport.Width <= 0 || viewport.Height <= 0 || atlas.SpriteSequences is not { Count: > 0 } sequences)
+        if (viewport.Width <= 0 || viewport.Height <= 0 || !atlas.HasSpriteSequences)
             return false;
 
+        _viewport = viewport;
+        _bilinear = scene.BilinearFilter;
         var camera = scene.Camera.GetPosition();
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
         var selectionTint = scene.SelectionTint;
         uint selRgba = PackRgba(selectionTint);
 
-        CollectSprites(visibleRooms, sequences, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
+        CollectSprites(visibleRooms, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
 
         if (_sprites.Count == 0)
             return false;
@@ -185,33 +209,40 @@ internal sealed class SpriteRenderer : IDisposable
 
     // ============================================================ helpers
 
-    private void CollectSprites(IReadOnlyList<Room> rooms, IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence> sequences,
+    private void CollectSprites(ReadOnlySpan<Room> rooms,
         TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
         _sprites.Clear();
         bool needsSort = false;
 
-        for (int r = 0; r < rooms.Count; r++)
+        for (int r = 0; r < rooms.Length; r++)
         {
             var room = rooms[r];
-            if (room?.Objects == null) continue;
+
+            if (room is null)
+                continue;
+
             Vector3 wp = room.WorldPos;
-            foreach (var obj in room.Objects)
+            var objects = room.Objects;
+
+            for (int i = 0, count = objects.Count; i < count; i++)
             {
-                if (obj is not SpriteInstance sprite) continue;
-
-                if (sprite.Sequence < 0 || !sequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var seq) ||
-                    (uint)sprite.Frame >= (uint)seq.Sprites.Count)
+                if (objects[i] is not SpriteInstance sprite ||
+                    !atlas.TryGetSpriteFrame(sprite, out var frame, out var uvMin, out var uvMax, out int layer))
+                {
                     continue;
-
-                if (!atlas.TryGetSpriteFrameUv(seq, sprite.Frame, out var uvMin, out var uvMax, out int layer)) continue;
-                var alignment = seq.Sprites[sprite.Frame].Alignment;
+                }
 
                 // Project the world position to viewport pixels (top-left origin).
-                if (!Project(wp + sprite.Position, vp, viewport, out Vector2 anchor, out float depth)) continue;
-                if (depth < 0f || depth >= 1f) continue;
+                var center = wp + sprite.Position;
 
-                var bounds = BillboardProjection.SpriteBounds(camera, wp + sprite.Position, alignment, viewport);
+                if (!Project(center, vp, viewport, out Vector2 anchor, out float depth))
+                    continue;
+
+                if (depth < 0.0f || depth >= 1.0f)
+                    continue;
+
+                var bounds = BillboardProjection.SpriteBounds(camera, center, frame.Alignment, viewport);
                 float x0 = anchor.X + bounds.X;
                 float y0 = anchor.Y + bounds.Y;
                 float x1 = anchor.X + bounds.Z;
@@ -233,6 +264,7 @@ internal sealed class SpriteRenderer : IDisposable
                 if (!needsSort && _sprites.Count > 0 && depth > _sprites[^1].Depth)
                     needsSort = true;
 
+                _displayed[sprite] = (center, frame);
                 _sprites.Add(new ProjectedSprite(new Vector4(x0, y0, x1, y1), uvMin, uvMax, tint, (uint)layer, depth, _sprites.Count));
             }
         }

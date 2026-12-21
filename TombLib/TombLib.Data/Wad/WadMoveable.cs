@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
@@ -18,7 +20,7 @@ namespace TombLib.Wad
         }
 
         public int CompareTo(WadMoveableId other) => TypeId.CompareTo(other.TypeId);
-        public int CompareTo(object other) => CompareTo((WadMoveableId)other);
+        public int CompareTo(object? other) => other is null ? 1 : CompareTo((WadMoveableId)other);
         public static bool operator <(WadMoveableId first, WadMoveableId second) => first.TypeId < second.TypeId;
         public static bool operator <=(WadMoveableId first, WadMoveableId second) => first.TypeId <= second.TypeId;
         public static bool operator >(WadMoveableId first, WadMoveableId second) => first.TypeId > second.TypeId;
@@ -26,7 +28,7 @@ namespace TombLib.Wad
         public static bool operator ==(WadMoveableId first, WadMoveableId second) => first.TypeId == second.TypeId;
         public static bool operator !=(WadMoveableId first, WadMoveableId second) => !(first == second);
         public bool Equals(WadMoveableId other) => this == other;
-        public override bool Equals(object other) => other is WadMoveableId && this == (WadMoveableId)other;
+        public override bool Equals(object? other) => other is WadMoveableId id && this == id;
         public override int GetHashCode() => unchecked((int)TypeId);
 
         public string ToString(TRVersion.Game gameVersion)
@@ -76,10 +78,9 @@ namespace TombLib.Wad
     {
         public WadMoveableId Id { get; private set; }
         public DataVersion Version { get; set; } = DataVersion.GetNext();
-        public WadMesh Skin { get; set; }
+        public WadMesh? Skin { get; set; }
         public List<WadMesh> Meshes => Bones.Select(bone => bone.Mesh).ToList();
         public List<WadAnimation> Animations { get; } = new List<WadAnimation>();
-        //public WadBone Skeleton { get; set; } = new WadBone();
         public List<WadBone> Bones { get; } = new List<WadBone>();
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
 
@@ -95,10 +96,9 @@ namespace TombLib.Wad
         public WadMoveable Clone()
         {
             var mov = new WadMoveable(Id);
-            mov.Skin = Skin?.Clone() ?? null;
+            mov.Skin = Skin?.Clone();
             mov.LuaProperties = LuaProperties.Clone();
-            foreach (var mesh in Meshes)
-                mov.Meshes.Add(mesh.Clone());
+
             foreach (var bone in Bones)
                 mov.Bones.Add(bone.Clone());
             foreach (var animation in Animations)
@@ -106,61 +106,48 @@ namespace TombLib.Wad
             return mov;
         }
 
-        // Keep a reference to model's skin and skinned model to prevent memory leaks
-        // which happen for unclear reason if new moveable is always returned.
+        private sealed record SkinPreview(WadMoveable Skin, DataVersion SkinVersion, DataVersion SourceVersion, WadMoveable Model);
 
-        private WadMoveable _skin = null;
-        private WadMoveable _skinnedModel = null;
+        private SkinPreview? _preview;
 
+        /// <summary>Combines the original skeleton and first animation with matching replacement meshes for previews.</summary>
         public WadMoveable ReplaceDummyMeshes(WadMoveable skin)
         {
-            if (skin.Meshes.Count != Meshes.Count) return this;
-            if (Meshes.Count != Bones.Count) return this;
-
-            // Identify mesh ID which occurs several times in a model which possibly indicates
-            // that used mesh is a dummy mesh. If there is no such mesh, return original model.
-
-            var dummyHash = Meshes.GroupBy(m => m.Hash).Where(g => g.Count() > 1).FirstOrDefault()?.Key ?? Hash.Zero;
-            if (dummyHash == Hash.Zero)
+            if (skin.Bones.Count != Bones.Count || Bones.Count < 2)
                 return this;
 
-            // If skin is the same as in previous call, immediately return same skinned model.
-            // Otherwise construct skinned model again.
+            if (_preview is { } preview && ReferenceEquals(preview.Skin, skin) &&
+                preview.SkinVersion == skin.Version && preview.SourceVersion == Version)
+                return preview.Model;
 
-            if (_skin != null && _skinnedModel != null && _skinnedModel.Version == skin.Version)
-                return _skinnedModel;
+            // Preserve the first repeated mesh in bone order as the dummy, even if several groups repeat.
+            var hashes = Bones.ConvertAll(bone => bone.Mesh.Hash);
+            var dummy = hashes.GroupBy(hash => hash).FirstOrDefault(group => group.Count() > 1)?.Key ?? Hash.Zero;
 
-            _skin = skin;
-            _skinnedModel = new WadMoveable(Id);
-
-            if (skin.Skin != null)
-                _skinnedModel.Skin = skin.Skin;
-
-            for (int i = 0; i < Meshes.Count; i++)
+            if (dummy == Hash.Zero)
             {
-                WadMesh msh = Meshes[i].Clone();
-                WadMesh msh2 = skin.Meshes[i].Clone();
-                WadBone bone = Bones[i].Clone();
-
-                if (msh.Hash != dummyHash)
-                {
-                    _skinnedModel.Bones.Add(bone);
-                    continue;
-                }
-                bone.Mesh = msh2;
-                _skinnedModel.Bones.Add(bone);
+                _preview = null;
+                return this;
             }
 
-            // Copy only first animation of the model to skin because it's the only one
-            // which is used by preview windows utilizing skinned model.
+            var model = new WadMoveable(Id) { Skin = skin.Skin };
 
-            if (Animations.Count > 0)
-                _skinnedModel.Animations.Add(Animations[0].Clone());
-            else
-                _skinnedModel.Animations.Add(new WadAnimation());
+            for (int i = 0; i < Bones.Count; i++)
+            {
+                var source = Bones[i];
+                var mesh = hashes[i] == dummy ? skin.Bones[i].Mesh : source.Mesh;
+                model.Bones.Add(new WadBone
+                {
+                    Name = source.Name,
+                    Translation = source.Translation,
+                    OpCode = source.OpCode,
+                    Mesh = mesh.Clone()
+                });
+            }
 
-            _skinnedModel.Version = skin.Version;
-            return _skinnedModel;
+            model.Animations.Add(Animations.Count > 0 ? Animations[0].Clone() : new WadAnimation());
+            _preview = new SkinPreview(skin, skin.Version, Version, model);
+            return model;
         }
     }
 }

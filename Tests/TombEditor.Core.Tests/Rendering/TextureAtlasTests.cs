@@ -4,22 +4,22 @@ using System.Numerics;
 using TombEditor.Rendering;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
 [TestClass]
+[TestCategory("LevelRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public sealed class TextureAtlasTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void PaintingFullPagesPreservesExistingLayersAndRescalesOversizedRegions()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
         const int size = 1024;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -48,11 +48,10 @@ public sealed class TextureAtlasTests
 
         var original = Paint(2, 64, 45);
         room.BuildGeometry();
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var atlas = new TextureAtlas(device, level, size);
             var pixels = new byte[size * size * 4];
 
@@ -76,6 +75,7 @@ public sealed class TextureAtlasTests
             int initialLayers = atlas.LayerCount;
             var oldMapping = Map(original);
             var first = Paint(3, size, 90);
+            var firstArea = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
             var second = Paint(4, size * 2, 180);
             room.BuildGeometry();
             atlas.InvalidateRoom(room);
@@ -87,6 +87,8 @@ public sealed class TextureAtlasTests
             Check(atlas, first, 90);
             Check(atlas, second, 180);
 
+            WadTexture replacement;
+
             // A smaller pool must retain both halves of every texture, including newly painted tiles.
             using (var compact = new TextureAtlas(device, level, size, maxLayers: initialLayers + 1))
             {
@@ -94,7 +96,7 @@ public sealed class TextureAtlasTests
                 Check(compact, original, 45);
                 Check(compact, first, 90);
                 Check(compact, second, 180);
-                var replacement = Paint(3, size, 135);
+                replacement = Paint(3, size, 135);
                 room.BuildGeometry();
                 compact.InvalidateRoom(room);
                 Assert.IsTrue(compact.TryIncludeRooms([room]));
@@ -102,31 +104,92 @@ public sealed class TextureAtlasTests
                 Check(compact, second, 180);
             }
 
-            // Replacing an entire page leaves its old layer unused and should trigger compaction.
+            // Replacing a full page can reuse its layer without moving any other texture.
+            var handle = atlas.Texture;
+            var previous = Map(first);
+            var unchanged = Map(second);
             atlas.InvalidateRoom(room);
-            Assert.IsFalse(atlas.TryIncludeRooms([room]));
+            Assert.IsTrue(atlas.TryIncludeRooms([room]));
+            Assert.AreEqual(handle, atlas.Texture);
             Assert.AreEqual(initialLayers + 2, atlas.LayerCount);
+            Assert.AreEqual(previous.Layer, Map(replacement).Layer);
+            Assert.AreEqual(unchanged.Layer, Map(second).Layer);
+            Check(atlas, replacement, 135);
+            Check(atlas, second, 180);
+
+            // The new page remains in use by a room outside the current view.
+            var other = new Room(level, 10, 10, Vector3.One);
+            level.Rooms[1] = other;
+            other.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor));
+            other.BuildGeometry();
+            var latest = Paint(3, size, 225);
+            room.BuildGeometry();
+            atlas.InvalidateRoom(room);
+            Assert.IsTrue(atlas.TryIncludeRooms([room]));
+            Assert.AreEqual(initialLayers + 3, atlas.LayerCount);
+            Check(atlas, replacement, 135);
+            Check(atlas, latest, 225);
+
+            // Restoring an evicted texture must upload its pixels again.
+            handle = atlas.Texture;
+            room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, firstArea);
+            room.BuildGeometry();
+            atlas.InvalidateRoom(room);
+            Assert.IsTrue(atlas.TryIncludeRooms([room]));
+            Assert.AreEqual(handle, atlas.Texture);
+            Check(atlas, first, 90);
+            Check(atlas, replacement, 135);
+            Check(atlas, second, 180);
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
-    public void ExportReadsTheLatestPaintedRegionAndItsGutter()
+    public void SparseAtlasPreservesOddWidthRowsAndClearsUnusedPixels()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
+        const int size = 1024;
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
-        var device = new VkDevice(WindowSystem.Headless);
+        var image = ImageC.CreateNew(809, 731);
+        var end = new Vector2(image.Width, image.Height);
+        image.SetPixel(0, 0, 255, 0, 0);
+        image.SetPixel(image.Width - 1, image.Height - 1, 0, 255, 0);
+        var texture = new WadTexture(image);
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = texture,
+            TexCoord1 = new Vector2(end.X, 0),
+            TexCoord2 = end,
+            TexCoord3 = new Vector2(0, end.Y)
+        });
+        room.BuildGeometry();
+
+        using var device = CreateDevice();
+        using var atlas = new TextureAtlas(device, level, size);
+        var mapping = atlas.MapFace(texture, Vector2.Zero, end);
+        var pixels = new byte[size * size * 4];
+        device.ReadTextureLayer(atlas.Texture, mapping.Layer, pixels);
+        var origin = mapping.Map(Vector2.Zero) * size;
+        uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, (y * size + x) * 4);
+
+        Assert.AreEqual(0xFFFF0000u, Pixel((int)origin.X - 1, (int)origin.Y - 1));
+        Assert.AreEqual(0xFF00FF00u, Pixel((int)origin.X + image.Width, (int)origin.Y + image.Height));
+        Assert.AreEqual(0u, Pixel(size - 1, size - 1));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void ExportReadsTheLatestPaintedRegionAndItsGutter()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var device = CreateDevice();
         var directory = Directory.CreateTempSubdirectory();
 
         try
         {
             using var lifetime = device;
-            Assert.IsTrue(device.ValidationEnabled);
             using var atlas = new TextureAtlas(device, level, 1024);
             var image = ImageC.CreateNew(64, 64);
 
@@ -163,6 +226,6 @@ public sealed class TextureAtlasTests
             directory.Delete(recursive: true);
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }

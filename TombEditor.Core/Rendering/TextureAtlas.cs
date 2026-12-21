@@ -303,35 +303,44 @@ public sealed class TextureAtlas : IDisposable
     private void UploadLayers(List<PackJob> jobs, VectorInt2 whiteBlock)
     {
         var groups = jobs.ToLookup(job => job.Layer);
-        var heights = new int[LayerCount];
-        heights[0] = whiteBlock.Y + 3;
+        var extents = new VectorInt2[LayerCount];
+        extents[0] = new VectorInt2(whiteBlock.X + 3, whiteBlock.Y + 3);
 
         foreach (var job in jobs)
-            heights[job.Layer] = Math.Max(heights[job.Layer], job.InnerOrigin.Y + job.H + Gutter);
+        {
+            ref var extent = ref extents[job.Layer];
+            extent.X = Math.Max(extent.X, job.InnerOrigin.X + job.W + Gutter);
+            extent.Y = Math.Max(extent.Y, job.InnerOrigin.Y + job.H + Gutter);
+        }
 
-        int stride = Size.X * 4;
-        var bytes = new byte[heights.Max() * stride];
-
-        if (heights.Any(rows => rows < Size.Y))
+        if (extents.Any(extent => extent != Size))
             _device.ClearTexture(Texture);
 
-        for (int layer = 0; layer < LayerCount; layer++)
+        var bytes = ArrayPool<byte>.Shared.Rent(extents.Max(extent => checked(extent.X * extent.Y * 4)));
+
+        try
         {
-            int length = heights[layer] * stride;
-
-            if (layer > 0)
+            for (int layer = 0; layer < LayerCount; layer++)
             {
+                var extent = extents[layer];
+                int stride = extent.X * 4;
+                int length = extent.Y * stride;
                 Array.Clear(bytes, 0, length);
-            }
-            else
-            {
-                for (int row = 0; row < 3; row++)
-                    bytes.AsSpan((whiteBlock.Y + row) * stride + whiteBlock.X * 4, 12).Fill(byte.MaxValue);
-            }
 
-            // Packed rectangles include their gutters and never overlap.
-            Parallel.ForEach(groups[layer], job => BlitRegion(bytes, Size.X, job.InnerOrigin, job));
-            _device.UpdateTexture(Texture, layer, 0, 0, Size.X, heights[layer], stride, bytes.AsSpan(0, length));
+                if (layer == 0)
+                {
+                    for (int row = 0; row < 3; row++)
+                        bytes.AsSpan((whiteBlock.Y + row) * stride + whiteBlock.X * 4, 12).Fill(byte.MaxValue);
+                }
+
+                // Packed rectangles include their gutters and never overlap.
+                Parallel.ForEach(groups[layer], job => BlitRegion(bytes, extent.X, job.InnerOrigin, job));
+                _device.UpdateTexture(Texture, layer, 0, 0, extent.X, extent.Y, stride, bytes.AsSpan(0, length));
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(bytes);
         }
     }
 
@@ -366,6 +375,7 @@ public sealed class TextureAtlas : IDisposable
             return false;
 
         int layers = LayerCount;
+        bool checkUnusedLayers = layers > _initialLayers;
         List<PackJob>? pending = null;
 
         foreach (var room in rooms)
@@ -383,8 +393,20 @@ public sealed class TextureAtlas : IDisposable
                 int width = Math.Min(region.W, _regionLimit);
                 int height = Math.Min(region.H, _regionLimit);
 
-                if (!TryPackPool(_packers, width, height, ref layers, out int layer, out var origin))
-                    return false;
+                var pool = _packers.AsSpan(0, checkUnusedLayers ? layers : _packers.Length);
+
+                if (!TryPackPool(pool, width, height, ref layers, out int layer, out var origin))
+                {
+                    if (!checkUnusedLayers)
+                        return false;
+
+                    // Only scan the level when the next allocation would grow the array.
+                    checkUnusedLayers = false;
+                    ReclaimUnusedPaintLayers();
+
+                    if (!TryPackPool(_packers, width, height, ref layers, out layer, out origin))
+                        return false;
+                }
 
                 var image = region.Texture.Image;
                 var job = new PackJob(layer, origin, image.ToByteArray(), image.Width * 4,
@@ -402,12 +424,7 @@ public sealed class TextureAtlas : IDisposable
         }
 
         if (pending is not null)
-        {
-            if (HasUnusedPaintLayer())
-                return false;
-
             GrowArray(layers, pending);
-        }
 
         _requiresRepack = false;
         return true;
@@ -421,13 +438,9 @@ public sealed class TextureAtlas : IDisposable
 
     // Only appended layers contain room paint exclusively. Check all rooms, including those
     // outside the frustum, before paying for another GPU allocation.
-    private bool HasUnusedPaintLayer()
+    private void ReclaimUnusedPaintLayers()
     {
         int remaining = LayerCount - _initialLayers;
-
-        if (remaining == 0)
-            return false;
-
         Span<bool> referenced = stackalloc bool[MaxLayers];
         referenced.Clear();
 
@@ -445,11 +458,23 @@ public sealed class TextureAtlas : IDisposable
                 referenced[entry.Layer] = true;
 
                 if (--remaining == 0)
-                    return false;
+                    return;
             }
         }
 
-        return true;
+        // These layers contain only room paint. Their old UVs must not be used if the
+        // user later restores a previous texture through undo.
+        foreach (var (region, entry) in _regions)
+        {
+            if (entry.Layer >= _initialLayers && !referenced[entry.Layer])
+                _regions.Remove(region);
+        }
+
+        for (int layer = _initialLayers; layer < LayerCount; layer++)
+        {
+            if (!referenced[layer])
+                _packers[layer] = new RectPackerSimpleStack(Size);
+        }
     }
 
     // One replacement per frame keeps old mesh UVs and layer indices valid, even for bulk edits.
@@ -569,7 +594,7 @@ public sealed class TextureAtlas : IDisposable
     // ============================================================== Packing
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static bool TryPackPool(RectPackerSimpleStack[] packers, int w, int h,
+    private static bool TryPackPool(ReadOnlySpan<RectPackerSimpleStack> packers, int w, int h,
                                     ref int usedLayers, out int layer, out VectorInt2 innerOrigin)
     {
         for (int i = 0; i < packers.Length; i++)
@@ -769,7 +794,46 @@ public sealed class TextureAtlas : IDisposable
             (pattern.Origin.Y + pxInPattern.Y) / Size.Y));
     }
 
-    internal IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence>? SpriteSequences { get; }
+    private IReadOnlyDictionary<WadSpriteSequenceId, WadSpriteSequence>? SpriteSequences { get; }
+
+    internal bool HasSpriteSequences => SpriteSequences is { Count: > 0 };
+
+    // Match the atlas box filter only for oversized frames reached by a pick ray.
+    private Dictionary<WadTexture, ImageC>? _resizedSpriteFrames;
+
+    internal ImageC GetSpriteImage(WadTexture texture)
+    {
+        var source = texture.Image;
+
+        if (source.Width <= _regionLimit && source.Height <= _regionLimit)
+            return source;
+
+        _resizedSpriteFrames ??= [];
+
+        if (!_resizedSpriteFrames.TryGetValue(texture, out var image))
+        {
+            image = ImageC.Resize(source, Math.Min(source.Width, _regionLimit), Math.Min(source.Height, _regionLimit));
+            _resizedSpriteFrames.Add(texture, image);
+        }
+
+        return image;
+    }
+
+    internal bool TryGetSpriteFrame(SpriteInstance sprite, out WadSprite frame, out Vector2 uvMin, out Vector2 uvMax, out int layer)
+    {
+        if (sprite.Sequence >= 0 && SpriteSequences is not null &&
+            SpriteSequences.TryGetValue(new WadSpriteSequenceId((uint)sprite.Sequence), out var sequence) &&
+            TryGetSpriteFrameUv(sequence, sprite.Frame, out uvMin, out uvMax, out layer))
+        {
+            frame = sequence.Sprites[sprite.Frame];
+            return true;
+        }
+
+        frame = default;
+        uvMin = uvMax = default;
+        layer = 0;
+        return false;
+    }
 
     /// <summary>
     /// Resolves the (layer + UV rectangle) of a TR1 / TR2 sprite frame inside

@@ -1,4 +1,5 @@
 using Silk.NET.Vulkan;
+using System.Collections.Generic;
 using VkBuffer = Silk.NET.Vulkan.Buffer;
 using RhiFormat = TombLib.Rendering.Graphics.Rhi.Format;
 using RhiBufferUsage = TombLib.Rendering.Graphics.Rhi.BufferUsage;
@@ -48,8 +49,9 @@ internal sealed class VkSamplerRes
 internal sealed class VkPipelineRes(Rhi.PipelineDesc description)
 {
     public readonly Rhi.PipelineDesc Description = description;
-    public Pipeline SingleSample;
-    public Pipeline Multisample;
+    public readonly Dictionary<ulong, Pipeline> Variants = [];
+    public ulong LastPass;
+    public Pipeline LastPipeline;
 }
 
 internal sealed class VkSwapchainRes
@@ -85,5 +87,6 @@ internal sealed class VkSwapchainRes
     public bool           ImageAcquired;
     public Semaphore      ImageAvailable;
     public bool           NeedsRebuild;
+    public bool           ResizePending;
     public int            RequestedWidth, RequestedHeight;
 }

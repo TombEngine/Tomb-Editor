@@ -24,6 +24,9 @@ internal static class TombLibProjectGraph
         new("TombLib.Updates", ProjectLayer.Support, []),
 
         new("TombLib.Rendering.Graphics", ProjectLayer.Rendering, []),
+        new("TombLib.Rendering.Graphics.Vulkan", ProjectLayer.Rendering, ["TombLib.Rendering.Graphics"]),
+        new("TombLib.Rendering.Graphics.DX11", ProjectLayer.Rendering, ["TombLib.Rendering.Graphics"]),
+        new("TombLib.Rendering.Graphics.OpenGL", ProjectLayer.Rendering, ["TombLib.Rendering.Graphics"]),
         new("TombLib.Rendering", ProjectLayer.Rendering, ["TombLib", "TombLib.Rendering.Graphics"]),
 
         new("TombLib.Scripting", ProjectLayer.Scripting, []),
@@ -40,7 +43,10 @@ internal static class TombLibProjectGraph
         new("TombLib.Theming.Wpf", ProjectLayer.Wpf, ["DarkUI.WPF"]),
         new("TombLib.Scripting.Wpf", ProjectLayer.Wpf, ["TombLib.Scripting", "TombLib.Theming.Wpf"]),
         new("TombLib.WPF", ProjectLayer.Wpf,
-            ["DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Rendering", "TombLib.Rendering.Graphics", "TombLib.Theming.Wpf", "TombLib.Updates"]),
+            [
+                "DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Rendering", "TombLib.Rendering.Graphics", "TombLib.Rendering.Graphics.DX11",
+                "TombLib.Rendering.Graphics.OpenGL", "TombLib.Rendering.Graphics.Vulkan", "TombLib.Theming.Wpf", "TombLib.Updates"
+            ]),
         new("TombLib.Workbench.Wpf.Hosting", ProjectLayer.Wpf, ["DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib.Workbench"]),
         new("TombLib.Workbench.Wpf", ProjectLayer.Wpf,
             ["DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Workbench", "TombLib.Workbench.Wpf.Hosting"]),

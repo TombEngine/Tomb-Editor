@@ -20,6 +20,21 @@ public unsafe sealed partial class VkDevice
 {
     private readonly WindowSystem _windowSystem;
 
+    private static void ValidateWindowSystem(WindowSystem windowSystem)
+    {
+        bool supported = windowSystem switch
+        {
+            WindowSystem.Headless => true,
+            WindowSystem.Win32 => OperatingSystem.IsWindows(),
+            WindowSystem.Xlib or WindowSystem.Wayland => OperatingSystem.IsLinux() || OperatingSystem.IsFreeBSD(),
+            WindowSystem.Metal => OperatingSystem.IsMacOS(),
+            _ => throw new ArgumentOutOfRangeException(nameof(windowSystem))
+        };
+
+        if (!supported)
+            throw new PlatformNotSupportedException($"Vulkan cannot create a {windowSystem} surface on this platform.");
+    }
+
     private string SurfaceExtension => _windowSystem switch
     {
         WindowSystem.Win32 => KhrWin32Surface.ExtensionName,

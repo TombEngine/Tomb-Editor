@@ -27,6 +27,7 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
+    <SilkVersion>2.21.0</SilkVersion>
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.13</NickelonyVersion>
     <!-- The IrisScript libraries of NG_Scripter.NET, from the package folder Libs/NGScripter (Libs/Update-NGScripterPackages.ps1 sets the version). -->
     <IrisScriptVersion Condition="'$(IrisScriptVersion)' == ''">1.0.0-ng.25.gd2e7e49</IrisScriptVersion>

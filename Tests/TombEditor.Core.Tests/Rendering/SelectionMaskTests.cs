@@ -6,9 +6,9 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -128,12 +128,12 @@ public sealed class SelectionMaskTests
     }
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void TheSelectionColourCoversTheSelectedSectorsOfAShapeAndNoOther()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
         room.BuildGeometry();
@@ -145,7 +145,7 @@ public sealed class SelectionMaskTests
             Matrix4x4.CreateOrthographicLeftHanded(SectorsAcross * Level.SectorSizeUnit, SectorsAcross * Level.SectorSizeUnit, 1, 1024);
         var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 1, 0, 1), ColorFloor = new Vector4(0.5f, 0.5f, 0.5f, 1) });
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
 
@@ -169,7 +169,7 @@ public sealed class SelectionMaskTests
         // Another shape in the same bounds is a new mask.
         SectorRegion other = s_shape.With(new VectorInt2(3, 3));
         AssertSelectionColourCovers(Draw(other), other);
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     // Every pixel away from the grid lines that shows the selection colour lies on a selected sector, and the middle of every sector shows it exactly when the sector is selected.

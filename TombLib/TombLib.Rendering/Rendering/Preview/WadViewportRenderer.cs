@@ -24,6 +24,9 @@ public sealed class WadViewportRenderer : IDisposable
     private WadMesh? _visibleSkin;
     private readonly SkinPicker _skinPicker = new();
 
+    /// <summary>Projection used by the most recently drawn geometry and overlays.</summary>
+    public Matrix4x4? DisplayedViewProjection { get; private set; }
+
     public bool HasVisibleSkin => _visibleSkin is not null;
 
     public WadObjectPreviewRenderer Objects { get; }
@@ -34,7 +37,7 @@ public sealed class WadViewportRenderer : IDisposable
     public WadViewportRenderer(IRhiDevice device)
     {
         _device = device;
-        Objects = new WadObjectPreviewRenderer(device) { BlendTransparentFaces = false };
+        Objects = new WadObjectPreviewRenderer(device) { BlendTransparentFaces = false, SingleObjectPreview = true };
         Lines = new LinePrimitiveRenderer(device);
     }
 
@@ -80,7 +83,7 @@ public sealed class WadViewportRenderer : IDisposable
     /// <summary>Returns the dominant bone under the pointer, or -1 if a closer object blocks the skin.</summary>
     public int PickSkinBone(Ray ray, ref float nearest)
     {
-        return _visibleSkin is null ? -1 : _skinPicker.Pick(_visibleSkin, _palette, ray, ref nearest);
+        return _visibleSkin is null ? -1 : _skinPicker.Pick(_visibleSkin, _palette, Objects, ray, ref nearest);
     }
 
     public OverlayFont LabelFont { get; set; }
@@ -108,9 +111,11 @@ public sealed class WadViewportRenderer : IDisposable
         if (_labels.Count > 0)
         {
             _text ??= new TextRenderer(_device);
-            _text.Prepare(_labels, LabelFont);
-            _text.Render(commands, _labels, viewProjection, width, height);
+            var visible = _text.PrepareVisible(_labels, viewProjection, width, height, LabelFont);
+            _text.Render(commands, visible, Matrix4x4.Identity, width, height);
         }
+
+        DisplayedViewProjection = viewProjection;
     }
 
     public void Dispose()

@@ -23,6 +23,8 @@ public sealed class OffscreenSurface : IDisposable
         int samples = antialias ? device.SampleCount : 1;
         var pass = new PassDesc
         {
+            ViewportWidth = width,
+            ViewportHeight = height,
             ColorAttachments = new TextureHandle[1],
             ColorLoadOps = [LoadOp.Clear],
             ColorStoreOps = [StoreOp.Store],
@@ -66,6 +68,8 @@ public sealed class OffscreenSurface : IDisposable
     public void Draw(Vector4 clearColor, Action<ICommandList> draw, Span<byte> destination)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, checked(Width * Height * 4));
+
         _pass.ClearColors[0] = clearColor;
         var commands = _device.BeginCommandList();
 
@@ -82,6 +86,9 @@ public sealed class OffscreenSurface : IDisposable
     public void DrawBatch(Vector4 clearColor, int count, Action<ICommandList, int> draw, Span<byte> destination)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, checked(Width * Height * 4 * count));
+
         _pass.ClearColors[0] = clearColor;
         _device.DrawAndReadFrames(_pass, count, draw, destination);
     }

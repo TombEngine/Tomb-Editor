@@ -1,10 +1,13 @@
 #nullable enable
 
+using DrawingPoint = System.Drawing.Point;
 using System;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using TombLib.Graphics;
 using TombLib.Input;
 using TombLib.Services;
 using TombLib.WPF.Input;
@@ -14,6 +17,7 @@ namespace TombLib.WPF.Controls.Rendering;
 public partial class RenderingPanel
 {
     protected PointerButtons PressedButtons { get; private set; }
+    private DrawingPoint _navigationOrigin;
     private bool _manualCapture;
     private bool _mouseInside;
     private bool _eatCharMessages;
@@ -45,18 +49,63 @@ public partial class RenderingPanel
     /// <summary>Ends a gesture without treating an interrupted drag as a click or a drop.</summary>
     protected virtual void OnPointerCanceled() { }
 
+    /// <summary>Ends modes that capture the mouse independently of a button press.</summary>
+    protected virtual void OnCaptureInterrupted() { }
+
+    protected void FocusOnHover()
+    {
+        if (!Focused && IsOwnerActive && HoverFocus.MayTake(this))
+            Focus();
+    }
+
     protected virtual void OnMouseEnter(EventArgs e) { }
     protected virtual void OnMouseLeave(EventArgs e) { }
+
+    protected void ClearGizmoHover(BaseGizmo? gizmo)
+    {
+        // A captured drag can continue outside the viewport.
+        if (gizmo?.GizmoUpdateHoverEffect(null) == true)
+            Invalidate();
+    }
     protected virtual void OnMouseMove(PointerEventArgs e) { }
     protected virtual void OnMouseWheel(PointerEventArgs e) { }
-    protected virtual void OnMouseDown(PointerEventArgs e) => MouseDown?.Invoke(this, e);
-    protected virtual void OnMouseUp(PointerEventArgs e) => MouseUp?.Invoke(this, e);
+
+    protected virtual void OnMouseDown(PointerEventArgs e)
+    {
+        _navigationOrigin = e.Location;
+        MouseDown?.Invoke(this, e);
+    }
+
+    protected virtual void OnMouseUp(PointerEventArgs e)
+    {
+        // Resume navigation from the release point when another button remains down.
+        _navigationOrigin = e.Location;
+        MouseUp?.Invoke(this, e);
+    }
+
+    /// <summary>Returns normalized camera motion since the last navigation move or button transition.</summary>
+    protected Vector2 NavigationDelta(DrawingPoint location, bool wrap = false)
+    {
+        var previous = _navigationOrigin;
+        _navigationOrigin = location;
+        return wrap ? WarpMouseCursor(location, previous) : Delta(location, previous);
+    }
+
     protected virtual void OnMouseDoubleClick(PointerEventArgs e) => MouseDoubleClick?.Invoke(this, e);
     protected virtual void OnKeyDown(EditorKeyEventArgs e) { }
     protected virtual void OnKeyUp(EditorKeyEventArgs e) { }
 
+    private bool CanReceiveInput => !_disposing && IsVisible && IsEnabled;
+
     protected override IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // Queued input can still reach the child HWND after a view switch.
+        if ((message is >= 0x0100 and <= 0x0107 or >= 0x0200 and <= 0x020A) && !CanReceiveInput)
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
+
         switch (message)
         {
             case 0x000F:
@@ -81,10 +130,20 @@ public partial class RenderingPanel
                 break;
             case 0x001F: // WM_CANCELMODE
                 CancelPointer();
+
+                if (!_disposing)
+                    OnCaptureInterrupted();
+
                 break;
             case 0x0215: // WM_CAPTURECHANGED
+                // An intentional release clears the manual flag before Windows calls back.
+                bool interrupted = _manualCapture;
                 _manualCapture = false;
                 CancelPressedButtons();
+
+                if (interrupted && !_disposing)
+                    OnCaptureInterrupted();
+
                 break;
             case 0x0100:
             case 0x0104:
@@ -158,7 +217,7 @@ public partial class RenderingPanel
         if (PressedButtons == PointerButtons.None && !Focused)
             Focus();
 
-        if (_windowHandle != hwnd || _disposing)
+        if (_windowHandle != hwnd || !CanReceiveInput)
             return;
 
         if (!Capture)

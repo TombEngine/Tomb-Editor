@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TombLib.Workbench.Settings;
 using static TombEditor.Settings.SettingFactory;
@@ -16,6 +17,15 @@ public static class ViewportSettings
     private const string DisplayGroup = "Viewport/Display";
     private const string KeyboardGroup = "Viewport/Keyboard";
     private const string MouseGroup = "Viewport/Mouse";
+
+    // The names of the graphics APIs, which ViewportDevice knows them by.
+    private static readonly string[] s_backends = ["Vulkan", "OpenGL", "DX11"];
+
+    public static SettingDescriptor<string> Backend { get; } = Text(
+        "viewport.backend", RenderingGroup, "Vulkan",
+        "Graphics API (requires restart)", "The graphics API that draws the 3D views. Applies at the next start. When it is missing or cannot start, the editor uses the next one that works.",
+        new SettingEditorHint.Choice(s_backends),
+        static value => Array.IndexOf(s_backends, value) >= 0 ? null : "The value names no graphics API.");
 
     public static SettingDescriptor<bool> Antialias { get; } = Flag(
         "viewport.antialias", RenderingGroup, true,
@@ -259,7 +269,7 @@ public static class ViewportSettings
     /// </summary>
     public static IReadOnlyList<SettingDescriptor> All { get; } =
     [
-        Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
+        Backend, Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom, SelectSplitSectorHalves,
         RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,

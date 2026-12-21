@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics;
-using System.Runtime.Intrinsics.X86;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics;
@@ -32,12 +30,39 @@ public static class WadMoveablePose
     public const int MaxBones = 128;
 
     /// <summary>Render-only geometry. Mesh data can be shared with the source WAD and must not be edited.</summary>
-    public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform);
+    public readonly record struct Part(WadMesh Mesh, Matrix4x4 Transform)
+    {
+        /// <summary>Identifies the skin even when its pose has been baked into a separate mesh.</summary>
+        public bool IsSkin { get; init; }
+    }
 
     /// <summary>A skin only replaces hidden rigid meshes when it can draw triangles.</summary>
     public static WadMesh? GetRenderableSkin(WadMoveable model)
     {
-        return model.Skin is { VertexPositions.Count: > 0, Polys.Count: > 0 } skin ? skin : null;
+        if (model.Skin is not { VertexPositions.Count: > 0 } skin)
+            return null;
+
+        int vertexCount = skin.VertexPositions.Count;
+
+        foreach (ref readonly var face in CollectionsMarshal.AsSpan(skin.Polys))
+        {
+            if (!face.HasValidIndices(vertexCount))
+                continue;
+
+            // Both halves of a quad share the diagonal from corner 1 to corner 3.
+            int end = face.IsTriangle ? face.Index2 : face.Index3;
+
+            if (face.Index1 == end)
+                continue;
+
+            if (face.Index0 != face.Index1 && face.Index0 != end)
+                return skin;
+
+            if (!face.IsTriangle && face.Index2 != face.Index1 && face.Index2 != end)
+                return skin;
+        }
+
+        return null;
     }
 
     /// <summary>Uses the skeleton's first pose even when a separate model supplies the meshes.</summary>
@@ -65,7 +90,7 @@ public static class WadMoveablePose
         if (skin is not null)
         {
             var posed = frame is null ? skin : BakeSkin(skeleton, skin, transforms);
-            parts[index++] = new Part(posed, Matrix4x4.Identity);
+            parts[index++] = new Part(posed, Matrix4x4.Identity) { IsSkin = true };
         }
 
         for (int i = 0; i < bones.Count; i++)
@@ -167,7 +192,7 @@ public static class WadMoveablePose
 
         for (int i = 0; i < vertexCount; i++)
         {
-            var blend = hasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i]) : SkinWeight.Root;
+            var blend = hasWeights ? SkinWeight.FromVertex(skin.VertexWeights[i], count) : SkinWeight.Root;
             var sourcePosition = skin.VertexPositions[i];
             var sourceNormal = hasNormals ? skin.VertexNormals[i] : Vector3.Zero;
             var position = Vector3.Zero;
@@ -224,10 +249,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private const int WhitePixelBlockSize = 3;
     public  const int MaxLayers           = 4;   // 4 x 2048^2 x 4 bytes = 64 MB cap
 
+    private const int FullTextureLimit = AtlasSize - Gutter * 2;
+
     private readonly RectPackerSimpleStack?[] _packers = new RectPackerSimpleStack?[MaxLayers];
     private TextureHandle _atlasArray;
     private int _capacity;
-    private bool                   _atlasPoolExhaustedReported;
+    private int _textureLimit = FullTextureLimit;
+
+    /// <summary>At least one texture could not fit since the last cache reset.</summary>
+    public bool AtlasExhausted { get; private set; }
+
+    public bool HasPackedTextures => _texturePositions.Count > 0;
 
     private readonly record struct AtlasEntry(int Layer, Vector2 Origin, Vector2 Scale);
 
@@ -240,8 +272,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         public int          VertexCount;
         public BoundingBox  Bounds;
         public DrawRange[] Ranges = [];
+        public int OpaqueRangeCount;
         public ImportedGeometry.Model? ImportedModel;
         public BufferHandle Weights;
+        public int? BoneCount;
         public ObjectVertex[]? DynamicVertices;
         public int[] SourceIndices = [];
     }
@@ -259,15 +293,31 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly Dictionary<WadMesh, PerObject> _skinCache = new(ReferenceEqualityComparer.Instance);
     private readonly BufferHandle   _viewCb;
     private readonly List<BufferHandle> _additionalViews = [];
-    private BufferHandle            _dynamicInstanceVb;
+    private BufferHandle _previewInstances;
+    private BufferHandle _dynamicInstanceVb;
     private int                     _dynamicInstanceCapacity;
     private byte[]                  _batchCpu = new byte[InstanceStride * 16];
-    private readonly List<(PerObject Mesh, int InstanceOffset)> _pendingDraws = new();
+    private readonly List<(WadMesh Source, PerObject Mesh, int InstanceOffset)> _pendingDraws = [];
+    private bool _canReclaimAtlas;
     private int                     _pendingInstanceCount;
     private readonly SamplerHandle _sampler;
     private SamplerHandle _pointSampler;
-    private bool _bilinear = true;
     private bool _useVertexLuminance;
+    private bool _bilinear = true;
+    private WadMeshPicker? _picker;
+
+    // A smaller inset keeps point samples inside the face at antialiased edges.
+    internal float TextureInset => Bilinear ? 0.5f : 0.15f;
+
+    /// <summary>Tests a rigid preview mesh with the current texture filter and transparency settings.</summary>
+    public bool TryPickMesh(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest)
+    {
+        _picker ??= new WadMeshPicker();
+        return _picker.TryPick(mesh, transform, ray, ref nearest, AlphaTest, Bilinear, TextureInset, cullBackfaces: true);
+    }
+
+    /// <summary>Allow atlas replacement between draws when each frame contains only one object or sprite.</summary>
+    public bool SingleObjectPreview { get; init; }
 
     public bool AlphaTest { get; set; } = true;
 
@@ -300,11 +350,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 EnsurePointSampler();
 
             // Filtering changes the inset baked into the atlas coordinates.
-            InvalidateAll();
+            InvalidateGeometry();
             _bilinear = value;
         }
     }
 
+    private readonly List<ObjectVertex> _scratchVertices = [];
     private readonly BufferHandle[]        _scratchCbuf = new BufferHandle[1];
     private readonly TextureHandle[]       _scratchTex  = new TextureHandle[1];
     private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
@@ -348,7 +399,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 // VK_LOCATION(8) in the shader, even though it lives on the
                 // per-vertex slot 0.
                 new VertexAttribute("POSITION", 0, Format.R32G32B32_Float, bufferSlot: 0, offset: 0),
-                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm,  bufferSlot: 0, offset: 12),
+                new VertexAttribute("COLOR",    0, Format.R32_UInt,  bufferSlot: 0, offset: 12),
                 new VertexAttribute("TEXCOORD", 0, Format.R16G16_UNorm,    bufferSlot: 0, offset: 16),
                 new VertexAttribute("TEXCOORD", 1, Format.R32G32B32A32_Float, bufferSlot: 1, offset: 0,  perInstance: true),
                 new VertexAttribute("TEXCOORD", 2, Format.R32G32B32A32_Float, bufferSlot: 1, offset: 16, perInstance: true),
@@ -381,15 +432,23 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         _sampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Linear, AddressMode.Clamp, maxAnisotropy: 1));
+    }
 
-        _dynamicInstanceCapacity = 16;
-        _dynamicInstanceVb = device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: _dynamicInstanceCapacity * InstanceStride,
-                usage:     BufferUsage.DynamicVertex,
-                bindFlags: BufferBindFlags.Vertex,
-                debugName: "PreviewDynamicInstance"),
-            ReadOnlySpan<byte>.Empty);
+    private BufferHandle GetPreviewInstances()
+    {
+        if (_previewInstances.IsValid)
+            return _previewInstances;
+
+        // A single Vulkan submission can contain both unlit WAD previews and vertex-colored imported models.
+        ReadOnlySpan<InstanceData> instances =
+        [
+            new() { Model = Matrix4x4.Identity, Tint = Vector4.One },
+            new() { Model = Matrix4x4.Identity, Tint = new Vector4(Vector3.One, 0.0f) }
+        ];
+        var bytes = MemoryMarshal.AsBytes(instances);
+        _previewInstances = _device.CreateBuffer(new BufferDesc(bytes.Length, BufferUsage.Immutable,
+            BufferBindFlags.Vertex, debugName: "PreviewInstances"), bytes);
+        return _previewInstances;
     }
 
     private void EnsureBatchCapacity(int instanceCount)
@@ -400,7 +459,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         if (_dynamicInstanceCapacity >= instanceCount)
             return;
-        int newCap = _dynamicInstanceCapacity;
+        int newCap = Math.Max(16, _dynamicInstanceCapacity);
         while (newCap < instanceCount) newCap *= 2;
         if (_dynamicInstanceVb.IsValid) _device.Destroy(_dynamicInstanceVb);
         _dynamicInstanceCapacity = newCap;
@@ -413,11 +472,33 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    private void InvalidateGeometry()
+    /// <summary>Releases complete object meshes while retaining the shared texture atlas and editable mesh buffers.</summary>
+    public void ClearObjectGeometry()
     {
         foreach (var per in _cache.Values)
-            if (per.Vb.IsValid) _device.Destroy(per.Vb);
+        {
+            if (per.Vb.IsValid)
+                _device.Destroy(per.Vb);
+        }
+
         _cache.Clear();
+    }
+
+    private void ReleasePreviousPreview()
+    {
+        if (!SingleObjectPreview)
+            return;
+
+        if (_textureLimit != FullTextureLimit)
+            InvalidateAll();
+        else if (_cache.Count > 0)
+            ClearObjectGeometry();
+    }
+
+    private void InvalidateGeometry()
+    {
+        _picker?.Clear();
+        ClearObjectGeometry();
 
         foreach (var per in _meshCache.Values)
             if (per.Vb.IsValid) _device.Destroy(per.Vb);
@@ -432,14 +513,29 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         _skinCache.Clear();
     }
 
+    /// <summary>Retry an isolated preview at a smaller texture size after all pending draws have completed.</summary>
+    public bool TryReduceTextureLimit()
+    {
+        if (!AtlasExhausted || _textureLimit == 1)
+            return false;
+
+        int nextLimit = Math.Max(1, _textureLimit / 2 - Gutter);
+        InvalidateAll();
+        _textureLimit = nextLimit;
+        return true;
+    }
+
     public void InvalidateAll()
     {
+        _textureLimit = FullTextureLimit;
         InvalidateGeometry();
+        _scratchVertices.Clear();
+        _scratchVertices.TrimExcess();
         _texturePositions.Clear();
         Array.Clear(_packers);
         _capacity = 0;
         _whitePixel = default;
-        _atlasPoolExhaustedReported = false;
+        AtlasExhausted = false;
 
         if (_atlasArray.IsValid)
         {
@@ -452,6 +548,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         if (mesh is null)
             return;
+
+        _picker?.Clear();
+
         if (_skinCache.Remove(mesh, out var skin))
         {
             _device.Destroy(skin.Vb);
@@ -465,23 +564,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         }
     }
 
-    private void DrawRanges(ICommandList commands, PerObject mesh, bool skinned, ref int active)
+    private void DrawRanges(ICommandList commands, ReadOnlySpan<DrawRange> ranges, bool skinned, ref int active)
     {
-        if (mesh.Ranges.Length == 0)
-        {
-            BindMaterial(commands, 0, ref active);
-            commands.SetVertexBuffers(_scratchVbs);
-            commands.Draw(mesh.VertexCount);
-            return;
-        }
-
         bool bound = false;
 
-        foreach (var range in mesh.Ranges)
+        foreach (var range in ranges)
         {
+            int previous = active;
             BindMaterial(commands, (AlphaTest ? range.Material : range.Material & 1) + (skinned ? 4 : 0), ref active);
 
-            if (!bound)
+            // Each OpenGL material pipeline owns a separate vertex array.
+            if (!bound || previous != active)
             {
                 commands.SetVertexBuffers(_scratchVbs);
                 bound = true;
@@ -503,6 +596,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         {
             var description = (index & 4) == 0 ? _objectPipeline : _skinPipeline ??= CreateSkinPipeline();
             description.Rasterizer = new RasterizerState((index & 1) == 0 ? CullMode.Back : CullMode.None);
+            description.DepthStencil = (index & 2) != 0 ? DepthStencilState.DepthReadOnly : DepthStencilState.Default;
             description.BlendStates[0] = (index & 10) switch
             {
                 10 => BlendState.Additive,
@@ -526,7 +620,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             VertexAttributes =
             [
                 new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
-                new("COLOR", 0, Format.R8G8B8A8_UNorm, 0, 12),
+                new("COLOR", 0, Format.R32_UInt, 0, 12),
                 new("TEXCOORD", 0, Format.R16G16_UNorm, 0, 16),
                 new("BLENDINDICES", 0, Format.R8G8B8A8_UInt, 1, 0),
                 new("BLENDWEIGHT", 0, Format.R32G32B32A32_Float, 1, 4),
@@ -538,13 +632,17 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         };
     }
 
-    /// <summary>Uploads the pose once and deforms the weighted mesh on the GPU.</summary>
+    /// <summary>Flushes queued rigid bones and the weighted skin together, with additive faces after opaque geometry.</summary>
     public void RenderSkin(ICommandList commands, WadMesh skin, Matrix4x4 viewProjection, ReadOnlySpan<Matrix4x4> palette)
     {
-        var mesh = GetOrBuildMesh(skin, true);
+        int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
+        var mesh = PrepareMeshBatch(skin, count);
 
         if (mesh is null)
+        {
+            FlushMeshBatch(commands, viewProjection);
             return;
+        }
 
         int bufferSize = Unsafe.SizeOf<SceneView>() + WadMoveablePose.MaxBones * 64;
 
@@ -555,16 +653,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var view = new SceneView { ViewProjection = viewProjection, AlphaCutoff = AlphaTest ? 0.01f : -1.0f };
         MemoryMarshal.Write(data, in view);
         var matrices = MemoryMarshal.Cast<byte, Matrix4x4>(data[Unsafe.SizeOf<SceneView>()..]);
-        int count = Math.Min(palette.Length, WadMoveablePose.MaxBones);
         palette[..count].CopyTo(matrices);
         matrices[count..].Fill(Matrix4x4.Identity);
 
         commands.UpdateBuffer(_skinConstants, 0, data);
-        BindMeshResources(commands, _skinConstants);
-        _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
-        _scratchVbs[1] = new VertexBufferBinding(mesh.Weights, 0);
-        int active = -1;
-        DrawRanges(commands, mesh, true, ref active);
+        FlushMeshBatch(commands, viewProjection, 0, mesh);
     }
 
     public void RenderMesh(ICommandList cl, WadMesh mesh, Matrix4x4 model, Matrix4x4 viewProjection)
@@ -583,6 +676,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public void BeginMeshBatch()
     {
+        _canReclaimAtlas = HasPackedTextures;
         _pendingDraws.Clear();
         _pendingInstanceCount = 0;
     }
@@ -605,11 +699,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (per is null || per.VertexCount == 0)
             return;
 
-        QueueInstance(per, model, tint);
-    }
-
-    private void QueueInstance(PerObject per, Matrix4x4 model, Vector4 tint)
-    {
         int instanceIndex = _pendingInstanceCount;
         EnsureBatchCapacity(instanceIndex + 1);
 
@@ -620,15 +709,108 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         };
         MemoryMarshal.Write(_batchCpu.AsSpan(instanceIndex * InstanceStride), in data);
 
-        _pendingDraws.Add((per, instanceIndex * InstanceStride));
+        _pendingDraws.Add((mesh, per, instanceIndex * InstanceStride));
         _pendingInstanceCount++;
     }
 
     public void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex = 0)
     {
-        if (_pendingInstanceCount == 0 || !_atlasArray.IsValid)
+        PrepareMeshBatch(null, 0);
+        FlushMeshBatch(cl, viewProjection, viewIndex, null);
+    }
+
+    private PerObject? PrepareMeshBatch(WadMesh? skin, int boneCount)
+    {
+        var weighted = skin is null ? null : GetOrBuildMesh(skin, boneCount);
+
+        // All queued buffers contain atlas coordinates. Repack the entire batch before
+        // binding any of them, including the skin that may have filled the last layer.
+        while (SingleObjectPreview && AtlasExhausted)
+        {
+            if (_canReclaimAtlas)
+            {
+                _canReclaimAtlas = false;
+                InvalidateAll();
+            }
+            else if (!TryReduceTextureLimit())
+            {
+                break;
+            }
+
+            for (int i = 0; i < _pendingDraws.Count; i++)
+            {
+                var (source, previous, offset) = _pendingDraws[i];
+                var rebuilt = GetOrBuildMesh(source, dynamicVertices: previous.DynamicVertices is not null)
+                    ?? throw new InvalidOperationException("Queued mesh geometry changed while repacking the atlas.");
+                _pendingDraws[i] = (source, rebuilt, offset);
+            }
+
+            weighted = skin is null ? null : GetOrBuildMesh(skin, boneCount);
+        }
+
+        return weighted;
+    }
+
+    private void FlushMeshBatch(ICommandList cl, Matrix4x4 viewProjection, int viewIndex, PerObject? skin)
+    {
+        if ((_pendingInstanceCount == 0 && skin is null) || !_atlasArray.IsValid)
             return;
 
+        int active = -1;
+        bool hasAdditive = false;
+
+        if (_pendingInstanceCount > 0)
+        {
+            cl.UpdateBuffer(_dynamicInstanceVb, 0, _batchCpu.AsSpan(0, _pendingInstanceCount * InstanceStride));
+            BindView(cl, viewProjection, viewIndex);
+
+            hasAdditive = DrawRigidMeshes(cl, false, ref active);
+        }
+
+        if (skin is not null)
+        {
+            BindMeshResources(cl, _skinConstants);
+            _scratchVbs[0] = new VertexBufferBinding(skin.Vb, 0);
+            _scratchVbs[1] = new VertexBufferBinding(skin.Weights, 0);
+            DrawRanges(cl, skin.Ranges, true, ref active);
+        }
+
+        if (hasAdditive)
+        {
+            if (skin is not null)
+                BindMeshResources(cl, GetViewBuffer(viewIndex));
+
+            DrawRigidMeshes(cl, true, ref active);
+        }
+
+        _pendingDraws.Clear();
+        _pendingInstanceCount = 0;
+    }
+
+    private bool DrawRigidMeshes(ICommandList commands, bool additive, ref int active)
+    {
+        bool hasAdditive = false;
+
+        foreach (var (_, mesh, instanceOffset) in _pendingDraws)
+        {
+            ReadOnlySpan<DrawRange> ranges = mesh.Ranges;
+            int split = AlphaTest ? mesh.OpaqueRangeCount : ranges.Length;
+            hasAdditive |= split < ranges.Length;
+            ranges = additive ? ranges[split..] : ranges[..split];
+
+            if (ranges.IsEmpty)
+                continue;
+
+            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
+            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
+            DrawRanges(commands, ranges, false, ref active);
+        }
+
+        return hasAdditive;
+    }
+
+    private BufferHandle GetViewBuffer(int viewIndex)
+    {
         // Distinct camera constants must survive until all frames in the batch are submitted.
         while (_additionalViews.Count < viewIndex)
         {
@@ -636,7 +818,12 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             _additionalViews.Add(_device.CreateBuffer(desc, []));
         }
 
-        var view = viewIndex == 0 ? _viewCb : _additionalViews[viewIndex - 1];
+        return viewIndex == 0 ? _viewCb : _additionalViews[viewIndex - 1];
+    }
+
+    private void BindView(ICommandList cl, Matrix4x4 viewProjection, int viewIndex)
+    {
+        var view = GetViewBuffer(viewIndex);
         var vp = new SceneView
         {
             ViewProjection = viewProjection,
@@ -649,22 +836,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             cl.UpdateBuffer(view, 0, span);
         }
 
-        cl.UpdateBuffer(_dynamicInstanceVb, 0,
-            new ReadOnlySpan<byte>(_batchCpu, 0, _pendingInstanceCount * InstanceStride));
-
         BindMeshResources(cl, view);
-        int activePipeline = -1;
-
-        foreach (var (mesh, instanceOffset) in _pendingDraws)
-        {
-            _scratchVbs[0] = new VertexBufferBinding(mesh.Vb, 0);
-            _scratchVbs[1] = new VertexBufferBinding(_dynamicInstanceVb, instanceOffset);
-
-            DrawRanges(cl, mesh, false, ref activePipeline);
-        }
-
-        _pendingDraws.Clear();
-        _pendingInstanceCount = 0;
     }
 
     private void BindMeshResources(ICommandList commands, BufferHandle constants)
@@ -729,15 +901,26 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         commands.UpdateBuffer(cached.Vb, 0, MemoryMarshal.AsBytes(vertices.AsSpan()));
     }
 
-    private PerObject? GetOrBuildMesh(WadMesh mesh, bool skinned = false, bool dynamicVertices = false)
+    private PerObject? GetOrBuildMesh(WadMesh mesh, int? boneCount = null, bool dynamicVertices = false)
     {
-        var cache = skinned ? _skinCache : _meshCache;
+        var cache = boneCount.HasValue ? _skinCache : _meshCache;
 
         if (cache.TryGetValue(mesh, out var existing))
-            return existing;
+        {
+            if (existing.BoneCount == boneCount)
+                return existing;
+
+            // The same mesh can be previewed against a skeleton with a different set of valid influences.
+            cache.Remove(mesh);
+            _device.Destroy(existing.Vb);
+            _device.Destroy(existing.Weights);
+        }
+
         EnsureAtlasArray();
 
-        var verts  = new List<ObjectVertex>();
+        var verts = _scratchVertices;
+        verts.Clear();
+
         var bounds = new BoundingBox();
         bool boundsInit = false;
         void AccBounds(Vector3 p)
@@ -746,13 +929,13 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             else bounds = new BoundingBox(Vector3.Min(bounds.Minimum, p), Vector3.Max(bounds.Maximum, p));
         }
         List<int>? indices = dynamicVertices ? [] : null;
-        List<SkinWeight>? weights = skinned ? [] : null;
+        List<SkinWeight>? weights = boneCount.HasValue ? [] : null;
         var ranges = new List<DrawRange>(4);
 
         for (int material = 0; material < 4; material++)
         {
             int first = verts.Count;
-            AppendWadMesh(verts, mesh, Matrix4x4.Identity, AccBounds, material, weights, indices);
+            AppendWadMesh(verts, mesh, Matrix4x4.Identity, AccBounds, material, weights, indices, boneCount.GetValueOrDefault());
 
             if (verts.Count > first)
                 ranges.Add(new DrawRange(material, first, verts.Count - first));
@@ -777,6 +960,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             Bounds      = boundsInit ? bounds : new BoundingBox(Vector3.Zero, Vector3.Zero),
         };
         per.Ranges = [.. ranges];
+        per.OpaqueRangeCount = ranges.Count;
+
+        while (per.OpaqueRangeCount > 0 && (per.Ranges[per.OpaqueRangeCount - 1].Material & 2) != 0)
+            per.OpaqueRangeCount--;
 
         if (indices is not null)
         {
@@ -787,6 +974,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (weights is not null)
         {
             var bytes = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(weights));
+            per.BoneCount = boneCount;
             per.Weights = _device.CreateBuffer(new BufferDesc(bytes.Length, BufferUsage.Immutable, BufferBindFlags.Vertex), bytes);
         }
 
@@ -806,20 +994,87 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     public bool TryGetBounds(IWadObject obj, out BoundingBox box)
     {
-        if (GetOrBuild(obj) is { } po)
+        // A selection may change several times before WPF draws the next frame.
+        // Thumbnail batches still prepare GPU resources before recording any draws.
+        var cached = SingleObjectPreview ? GetCached(obj) : GetOrBuild(obj);
+
+        if (cached is not null)
         {
-            box = po.Bounds;
+            box = cached.Bounds;
             return true;
         }
+
+        if (SingleObjectPreview)
+            return TryMeasureBounds(obj, out box);
+
         box = default;
         return false;
+    }
+
+    private static bool TryMeasureBounds(IWadObject obj, out BoundingBox box)
+    {
+        var minimum = new Vector3(float.MaxValue);
+        var maximum = new Vector3(float.MinValue);
+
+        void Include(Vector3 position)
+        {
+            minimum = Vector3.Min(minimum, position);
+            maximum = Vector3.Max(maximum, position);
+        }
+
+        void IncludeMesh(WadMesh mesh, Matrix4x4 transform)
+        {
+            var positions = mesh.VertexPositions;
+
+            foreach (ref readonly var face in CollectionsMarshal.AsSpan(mesh.Polys))
+            {
+                if (!face.HasValidIndices(positions.Count))
+                    continue;
+
+                Include(Vector3.Transform(positions[face.Index0], transform));
+                Include(Vector3.Transform(positions[face.Index1], transform));
+                Include(Vector3.Transform(positions[face.Index2], transform));
+
+                if (!face.IsTriangle)
+                    Include(Vector3.Transform(positions[face.Index3], transform));
+            }
+        }
+
+        switch (obj)
+        {
+            case WadStatic { Mesh: { } mesh }:
+                IncludeMesh(mesh, Matrix4x4.Identity);
+                break;
+            case WadMoveable moveable:
+                foreach (var part in WadMoveablePose.BuildDefaultPose(moveable, moveable, showSkin: true))
+                    IncludeMesh(part.Mesh, part.Transform);
+
+                break;
+            case ImportedGeometry { LoadedModel: { } model }:
+                foreach (var imported in model.Meshes)
+                {
+                    foreach (int index in imported.Indices)
+                        Include(imported.Vertices[index].Position);
+                }
+
+                break;
+        }
+
+        if (minimum.X > maximum.X)
+        {
+            box = default;
+            return false;
+        }
+
+        box = new BoundingBox(minimum, maximum);
+        return true;
     }
 
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct SpriteVertex(Vector2 Position, Vector2 Uv, uint Color, uint Layer);
 
     private PipelineHandle _spritePipeline;
-    private BufferHandle _spriteVertices;
+    private readonly List<BufferHandle> _spriteVertices = [];
 
     private void EnsurePointSampler()
     {
@@ -851,12 +1106,30 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             DepthAttachmentFormat = Format.D24_UNorm_S8_UInt,
             DebugName = "WadSpritePreview"
         });
-        _spriteVertices = _device.CreateBuffer(new BufferDesc(6 * stride, BufferUsage.DynamicVertex, BufferBindFlags.Vertex), []);
+
         EnsurePointSampler();
     }
 
+    /// <summary>Pack before recording a batch so atlas growth cannot invalidate earlier draws.</summary>
+    public void PrepareSprite(WadTexture texture) => GetSpriteEntry(texture);
+
+    private AtlasEntry GetSpriteEntry(WadTexture texture)
+    {
+        ReleasePreviousPreview();
+
+        EnsureAtlasArray();
+        var entry = EnsurePacked(texture);
+
+        if (!SingleObjectPreview || !AtlasExhausted)
+            return entry;
+
+        InvalidateAll();
+        EnsureAtlasArray();
+        return EnsurePacked(texture);
+    }
+
     /// <summary>Fits a sprite inside the viewport with a five percent margin on each side.</summary>
-    public void RenderSprite(ICommandList commands, WadTexture texture, int width, int height)
+    public void RenderSprite(ICommandList commands, WadTexture texture, int width, int height, int viewIndex = 0)
     {
         if (!_spritePipeline.IsValid)
             CreateSpritePipeline();
@@ -869,8 +1142,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         var max = viewport * 0.5f + extent;
 
         // Interpolate between texel centers in the packed image, including resized sprites.
-        EnsureAtlasArray();
-        var entry = EnsurePacked(texture);
+        var entry = GetSpriteEntry(texture);
         int layer = entry.Layer;
         var inset = new Vector2(0.5f);
         var start = (entry.Origin + inset) / AtlasSize;
@@ -887,16 +1159,24 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             topLeft, bottomRight, new(new(min.X, max.Y), new(start.X, end.Y), uint.MaxValue, (uint)layer)
         ];
         ReadOnlySpan<Vector4> parameters = [new(2.0f / width, 2.0f / height, 0.0f, 0.0f)];
-        commands.UpdateBuffer(_viewCb, 0, MemoryMarshal.AsBytes(parameters));
-        commands.UpdateBuffer(_spriteVertices, 0, MemoryMarshal.AsBytes(vertices));
+
+        while (_spriteVertices.Count <= viewIndex)
+        {
+            var desc = new BufferDesc(6 * Unsafe.SizeOf<SpriteVertex>(), BufferUsage.DynamicVertex, BufferBindFlags.Vertex);
+            _spriteVertices.Add(_device.CreateBuffer(desc, []));
+        }
+
+        var view = GetViewBuffer(viewIndex);
+        commands.UpdateBuffer(view, 0, MemoryMarshal.AsBytes(parameters));
+        commands.UpdateBuffer(_spriteVertices[viewIndex], 0, MemoryMarshal.AsBytes(vertices));
         commands.SetPipeline(_spritePipeline);
         commands.SetBindings(new Bindings
         {
-            ConstantBuffers = [_viewCb],
+            ConstantBuffers = [view],
             Textures = [_atlasArray],
             Samplers = [_pointSampler]
         });
-        commands.SetVertexBuffers([new(_spriteVertices, 0)]);
+        commands.SetVertexBuffers([new(_spriteVertices[viewIndex], 0)]);
         commands.Draw(6, 1, 0);
     }
 
@@ -908,12 +1188,19 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (per is null || per.VertexCount == 0)
             return;
 
-        BeginMeshBatch();
+        BindView(cl, viewProjection, viewIndex);
+        _scratchVbs[0] = new VertexBufferBinding(per.Vb, 0);
+        _scratchVbs[1] = new VertexBufferBinding(GetPreviewInstances(), obj is ImportedGeometry ? InstanceStride : 0);
+        int active = -1;
+        if (per.Ranges.Length == 0)
+        {
+            BindMaterial(cl, 0, ref active);
+            cl.SetVertexBuffers(_scratchVbs);
+            cl.Draw(per.VertexCount);
+            return;
+        }
 
-        // WAD browser previews display the texture without baked lighting. Imported models retain vertex colors.
-        var tint = obj is ImportedGeometry ? new Vector4(Vector3.One, 0.0f) : Vector4.One;
-        QueueInstance(per, Matrix4x4.Identity, tint);
-        FlushMeshBatch(cl, viewProjection, viewIndex);
+        DrawRanges(cl, per.Ranges, false, ref active);
     }
 
     // ==================================================== Shared atlas state
@@ -964,14 +1251,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return _packers[index] ??= new RectPackerSimpleStack(new VectorInt2(AtlasSize, AtlasSize));
     }
 
-    private (int Layer, Vector2 Uv) GetAtlasUv(Texture? tex, Vector2 srcPixelCoord)
-    {
-        EnsureAtlasArray();
-        AtlasEntry entry = EnsurePacked(tex);
-        const float Inv = 1.0f / AtlasSize;
-        return (entry.Layer, (entry.Origin + srcPixelCoord * entry.Scale) * Inv);
-    }
-
     private AtlasEntry EnsurePacked(Texture? tex, bool repeat = false)
     {
         if (tex is null || tex is TextureInvisible || tex.IsUnavailable)
@@ -985,9 +1264,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             return _whitePixel;
 
         // A full-width image starts on the row below the reserved white block.
-        const int limit = AtlasSize - Gutter * 2;
-        int width = Math.Min(source.Width, limit);
-        int height = Math.Min(source.Height, width > limit - WhitePixelBlockSize ? limit - WhitePixelBlockSize : limit);
+        int width = Math.Min(source.Width, _textureLimit);
+        int height = Math.Min(source.Height, _textureLimit);
+
+        if (width > FullTextureLimit - WhitePixelBlockSize)
+            height = Math.Min(height, FullTextureLimit - WhitePixelBlockSize);
         var padded = new VectorInt2(width + Gutter * 2, height + Gutter * 2);
 
         // Try every layer in order, allocating the next on demand. A packer
@@ -1011,13 +1292,11 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             return entry;
         }
 
-        if (!_atlasPoolExhaustedReported)
+        if (!AtlasExhausted)
         {
-            _atlasPoolExhaustedReported = true;
-            s_logger.Warn("Preview atlas pool exhausted ({0} layers, {1}x{1} each). " +
-                         "Some textures will render as plain white. Consider raising MaxLayers " +
-                         "or downscaling source textures.",
-                         MaxLayers, AtlasSize);
+            AtlasExhausted = true;
+            s_logger.Warn("Preview atlas full ({0} layers, {1}x{1} each). Unpacked textures use white until the cache resets.",
+                MaxLayers, AtlasSize);
         }
         return _whitePixel;
     }
@@ -1060,24 +1339,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private uint PackVertexColor(Vector3 color)
-        => PackColorRgba8(UseVertexLuminance ? new Vector3(color.GetLuma()) : color);
-
-    private static uint PackColorRgba8(Vector3 c)
-    {
-        if (Sse2.IsSupported)
-        {
-            Vector128<float> v = Vector128.Create(c.X, c.Y, c.Z, 1.0f);
-            v = Sse.Multiply(v, Vector128.Create(255.0f));
-            Vector128<int>   vi = Sse2.ConvertToVector128Int32(v);
-            Vector128<short> sh = Sse2.PackSignedSaturate(vi, vi);
-            Vector128<byte>  by = Sse2.PackUnsignedSaturate(sh, sh);
-            return by.AsUInt32().ToScalar();
-        }
-        uint r = (uint)Math.Clamp((int)(c.X * 255.0f + 0.5f), 0, 255);
-        uint g = (uint)Math.Clamp((int)(c.Y * 255.0f + 0.5f), 0, 255);
-        uint b = (uint)Math.Clamp((int)(c.Z * 255.0f + 0.5f), 0, 255);
-        return r | (g << 8) | (b << 16) | (0xFFu << 24);
-    }
+        => ObjectVertexColor.Pack(UseVertexLuminance ? new Vector3(color.GetLuma()) : color);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static ushort PackUNorm16(float v) =>
@@ -1085,20 +1347,51 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     // ============================================================ Build path
 
+    private PerObject? GetCached(IWadObject obj)
+    {
+        if (!_cache.TryGetValue(obj, out var existing))
+            return null;
+
+        if (obj is not ImportedGeometry imported || ReferenceEquals(imported.LoadedModel, existing.ImportedModel))
+            return existing;
+
+        _cache.Remove(obj);
+        _device.Destroy(existing.Vb);
+        return null;
+    }
+
     private PerObject? GetOrBuild(IWadObject obj)
     {
-        if (_cache.TryGetValue(obj, out var existing))
-        {
-            if (obj is not ImportedGeometry imported || ReferenceEquals(imported.LoadedModel, existing.ImportedModel))
-                return existing;
+        if (GetCached(obj) is { } existing)
+            return existing;
 
-            _cache.Remove(obj);
-            _device.Destroy(existing.Vb);
+        ReleasePreviousPreview();
+
+        bool canReclaimSpace = SingleObjectPreview && HasPackedTextures;
+        var per = BuildAndCache(obj);
+
+        if (!SingleObjectPreview || !AtlasExhausted)
+            return per;
+
+        if (canReclaimSpace)
+        {
+            InvalidateAll();
+            per = BuildAndCache(obj);
         }
 
+        while (TryReduceTextureLimit())
+            per = BuildAndCache(obj);
+
+        return per;
+    }
+
+    private PerObject? BuildAndCache(IWadObject obj)
+    {
         var per = Build(obj);
+
         if (per is not null)
             _cache[obj] = per;
+
         return per;
     }
 
@@ -1106,7 +1399,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     {
         EnsureAtlasArray();
 
-        var verts  = new List<ObjectVertex>();
+        var verts = _scratchVertices;
+        verts.Clear();
+
         var bounds = new BoundingBox();
         bool boundsInit = false;
 
@@ -1195,10 +1490,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                     verts.Add(new ObjectVertex
                     {
                         Position = v.Position,
-                        Color    = PackColorRgba8(col),
+                        Color    = ObjectVertexColor.PackImported(col),
                         UvU      = PackUNorm16(uv.X),
                         UvV      = PackUNorm16(uv.Y),
-                        Layer    = (uint)entry.Layer,
+                        Layer    = ImportedAtlasGeometry.PackLayer(entry.Layer),
                     });
                     trackBounds(v.Position);
                 });
@@ -1207,65 +1502,63 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     }
 
     private void AppendWadMesh(List<ObjectVertex> verts, WadMesh mesh, Matrix4x4 transform, Action<Vector3> trackBounds,
-        int material = -1, List<SkinWeight>? weights = null, List<int>? indices = null)
+        int material = -1, List<SkinWeight>? weights = null, List<int>? indices = null, int boneCount = 0)
     {
         if (mesh is null)
             return;
         var pos = mesh.VertexPositions;
         var col = mesh.VertexColors;
         bool hasColors = col is not null && col.Count == pos.Count;
+        Span<Vector2> coords = stackalloc Vector2[4];
 
-        foreach (var poly in mesh.Polys)
+        foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
         {
-            var ta = poly.Texture;
+            if (!poly.HasValidIndices(pos.Count))
+                continue;
+
+            ref readonly var ta = ref poly.Texture;
             int group = (ta.DoubleSided ? 1 : 0) | (ta.BlendMode == BlendMode.Additive ? 2 : 0);
 
             if (material >= 0 && material != group)
                 continue;
 
-            // Half-pixel inset -- mirrors legacy ObjectMesh.FromWad2 which calls
-            // poly.CorrectTexCoords(0.5f) to keep bilinear filtering from
-            // sampling the atlas gutter at face edges (the "bordino" effect).
-            var coords = Bilinear ? poly.CorrectTexCoords(0.5f) : ta.TexCoords;
-            var (layer0, uv0) = GetAtlasUv(ta.Texture, coords[0]);
-            var (_,      uv1) = GetAtlasUv(ta.Texture, coords[1]);
-            var (_,      uv2) = GetAtlasUv(ta.Texture, coords[2]);
-            var (_,      uv3) = poly.Shape == WadPolygonShape.Quad
-                                ? GetAtlasUv(ta.Texture, coords[3])
-                                : (layer0, default(Vector2));
+            var corners = poly.CopyTextureCoordinates(coords);
 
-            // All UVs of a single poly target the same texture -- one layer.
-            uint layer = (uint)layer0;
+            MathC.InsetTextureCoordinates(corners, TextureInset);
+
+            var entry = EnsurePacked(ta.Texture);
+            uint layer = (uint)entry.Layer;
+
+            foreach (ref var uv in corners)
+                uv = (entry.Origin + uv * entry.Scale) * (1.0f / AtlasSize);
 
             if (poly.Shape == WadPolygonShape.Triangle)
             {
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index1, layer, uv1);
-                Push(poly.Index2, layer, uv2);
+                Push(poly.Index0, layer, coords[0]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index2, layer, coords[2]);
             }
             else
             {
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index1, layer, uv1);
-                Push(poly.Index2, layer, uv2);
-                Push(poly.Index0, layer, uv0);
-                Push(poly.Index2, layer, uv2);
-                Push(poly.Index3, layer, uv3);
+                Push(poly.Index0, layer, coords[0]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index3, layer, coords[3]);
+                Push(poly.Index3, layer, coords[3]);
+                Push(poly.Index1, layer, coords[1]);
+                Push(poly.Index2, layer, coords[2]);
             }
         }
 
         void Push(int i, uint layer, Vector2 uv)
         {
-            if (i < 0 || i >= pos.Count)
-                return;
             Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
             indices?.Add(i);
-            weights?.Add(mesh.HasWeights ? SkinWeight.FromVertex(mesh.VertexWeights[i]) : SkinWeight.Root);
+            weights?.Add(mesh.HasWeights ? SkinWeight.FromVertex(mesh.VertexWeights[i], boneCount) : SkinWeight.Root);
             Vector3 p = Vector3.Transform(pos[i], transform);
             verts.Add(new ObjectVertex
             {
                 Position = p,
-                Color    = weights is null ? PackVertexColor(c) : uint.MaxValue,
+                Color    = weights is null ? PackVertexColor(c) : ObjectVertexColor.Pack(Vector3.One),
                 UvU      = PackUNorm16(uv.X),
                 UvV      = PackUNorm16(uv.Y),
                 Layer    = layer,
@@ -1281,14 +1574,21 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (_spritePipeline.IsValid)
             _device.Destroy(_spritePipeline);
 
-        if (_spriteVertices.IsValid)
-            _device.Destroy(_spriteVertices);
+        foreach (var buffer in _spriteVertices)
+            _device.Destroy(buffer);
+
+        _spriteVertices.Clear();
 
         if (_pointSampler.IsValid)
             _device.Destroy(_pointSampler);
 
         if (_sampler.IsValid)            _device.Destroy(_sampler);
-        if (_dynamicInstanceVb.IsValid)  _device.Destroy(_dynamicInstanceVb);
+        if (_previewInstances.IsValid)
+            _device.Destroy(_previewInstances);
+
+        if (_dynamicInstanceVb.IsValid)
+            _device.Destroy(_dynamicInstanceVb);
+
         foreach (var view in _additionalViews)
             _device.Destroy(view);
 

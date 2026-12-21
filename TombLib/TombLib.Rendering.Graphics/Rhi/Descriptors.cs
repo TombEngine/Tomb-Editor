@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Text;
 
 namespace TombLib.Rendering.Graphics.Rhi;
 
@@ -14,7 +15,7 @@ public static class RhiLimits
     public const int MaxConstantBuffers   = 4;   // b0..b3
     public const int MaxTextureBindings   = 8;   // t0..t7
     public const int MaxSamplerBindings   = 4;   // s0..s3
-    public const int MaxStorageBuffers    = 2;   // SSBO / StructuredBuffer
+    public const int MaxStorageBuffers    = 2;   // t8..t9 on DX11, after the textures; binding 3 and up on Vulkan and OpenGL
     public const int PushConstantSize     = 128; // emulated via b0 on DX11/GL
 }
 
@@ -35,6 +36,28 @@ public readonly struct BufferDesc
         StructureStride = structureStride;
         DebugName       = debugName;
     }
+
+    /// <summary>Validates a byte range before mapping memory or issuing a native upload.</summary>
+    public static void ValidateWrite(int sizeBytes, int offsetBytes, int length)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sizeBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(offsetBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, sizeBytes - offsetBytes);
+    }
+
+    /// <summary>Provides a full source for native APIs that read the entire allocation at creation.</summary>
+    public ReadOnlySpan<byte> FullInitialData(ReadOnlySpan<byte> data)
+    {
+        ValidateWrite(SizeBytes, 0, data.Length);
+
+        if (data.IsEmpty || data.Length == SizeBytes)
+            return data;
+
+        var padded = new byte[SizeBytes];
+        data.CopyTo(padded);
+        return padded;
+    }
 }
 
 public readonly struct TextureDesc
@@ -48,6 +71,29 @@ public readonly struct TextureDesc
     public readonly TextureBindFlags BindFlags;
     public readonly int Samples;        // 1 = no MSAA
     public readonly string? DebugName;
+
+    /// <summary>Checks device limits and the base layer upload before allocating native storage.</summary>
+    public void Validate(in RhiCapabilities capabilities, int sampleCount, ReadOnlySpan<byte> initialData)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Height);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Width, capabilities.MaxTextureSize);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Height, capabilities.MaxTextureSize);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ArrayLayers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ArrayLayers, capabilities.MaxTextureArrayLayers);
+        ArgumentOutOfRangeException.ThrowIfNegative(MipLevels);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MipLevels, BitOperations.Log2((uint)Math.Max(Width, Height)) + 1);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Samples);
+
+        if (Kind == TextureKind.Texture2D && ArrayLayers != 1)
+            throw new ArgumentException("Multiple layers require a texture array.", nameof(ArrayLayers));
+
+        if (Samples > 1 && (Samples != sampleCount || MipLevels != 1 || Kind != TextureKind.Texture2D || !initialData.IsEmpty))
+            throw new NotSupportedException("Multisampling requires an empty 2D texture with one mip level and the device sample count.");
+
+        if (!initialData.IsEmpty && initialData.Length < checked(Width * Height * TextureUpload.BytesPerPixel(Format)))
+            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+    }
 
     public TextureDesc(TextureKind kind, int width, int height, Format format,
                        TextureBindFlags bindFlags,
@@ -204,24 +250,30 @@ public readonly struct BlendState
         BlendFactor.One, BlendFactor.OneMinusSrcAlpha, BlendOp.Add);
 }
 
-// Embedded shader bytecode for one stage. The build pipeline produces three
-// variants per shader; the backend picks the matching one.
+/// <summary>Read-only shader data for one pipeline stage.</summary>
 public readonly struct ShaderBytecode
 {
-    public readonly ShaderStage Stage;
-    public readonly byte[]      DxbcBytes;   // DX11
-    public readonly byte[]      SpirvBytes;  // Vulkan
-    public readonly byte[]      Glsl430Utf8; // OpenGL 4.3 (text source as UTF-8)
-    public readonly string      EntryPoint;
+    private readonly Lazy<byte[]>? _dxbc;
+    private readonly Lazy<byte[]>? _spirv;
+    private readonly Lazy<string>? _glsl;
 
-    public ShaderBytecode(ShaderStage stage, byte[] dxbc, byte[] spirv,
-                          byte[] glsl, string entryPoint = "main")
+    public readonly ShaderStage Stage;
+    public readonly string EntryPoint;
+
+    public ReadOnlySpan<byte> DxbcBytes => _dxbc?.Value ?? throw new InvalidOperationException("Missing DX11 shader.");
+    public ReadOnlySpan<byte> SpirvBytes => _spirv?.Value ?? throw new InvalidOperationException("Missing Vulkan shader.");
+    public string GlslSource => _glsl?.Value ?? throw new InvalidOperationException("Missing OpenGL shader.");
+
+    public ShaderBytecode(ShaderStage stage, byte[] dxbc, byte[] spirv, byte[] glsl, string entryPoint = "main")
+        : this(stage, new Lazy<byte[]>(dxbc), new Lazy<byte[]>(spirv), new Lazy<string>(() => Encoding.UTF8.GetString(glsl)), entryPoint) { }
+
+    internal ShaderBytecode(ShaderStage stage, Lazy<byte[]> dxbc, Lazy<byte[]> spirv, Lazy<string> glsl, string entryPoint)
     {
-        Stage       = stage;
-        DxbcBytes   = dxbc;
-        SpirvBytes  = spirv;
-        Glsl430Utf8 = glsl;
-        EntryPoint  = entryPoint;
+        Stage = stage;
+        _dxbc = dxbc;
+        _spirv = spirv;
+        _glsl = glsl;
+        EntryPoint = entryPoint;
     }
 }
 
@@ -229,7 +281,8 @@ public readonly struct ShaderBytecode
 // once at creation; SetPipeline at draw time is a single state swap.
 public sealed class PipelineDesc
 {
-    internal PipelineDesc Snapshot()
+    /// <summary>Copies mutable layout arrays for backends that defer pipeline compilation.</summary>
+    public PipelineDesc Snapshot()
     {
         var copy = (PipelineDesc)MemberwiseClone();
         copy.VertexAttributes = [.. VertexAttributes];

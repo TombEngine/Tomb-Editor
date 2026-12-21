@@ -95,7 +95,7 @@ public sealed partial class MeshEditorFaceAttributes : ObservableObject
         }
 
         panel.Mesh.Polys[index] = MeshFaceEdits.Paint(face, Attributes, textureEdit, map.SelectedTexture);
-        panel.InvalidateMesh();
+        panel.InvalidateFaceAttributes();
     }
 
     private void Read(WadPolygon face)

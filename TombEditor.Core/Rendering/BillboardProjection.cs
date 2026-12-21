@@ -38,13 +38,42 @@ internal readonly struct BillboardProjection
         return center + Right * shift.X + Up * shift.Y;
     }
 
-    public bool TryPickMarker(Ray ray, Vector3 center, out float distance)
+    public bool IntersectsViewport(Vector4 clip, float halfExtent, float shadowOffset)
     {
+        if (clip.W <= 0.0f || clip.Z < 0.0f || clip.Z > clip.W)
+            return false;
+
+        var limit = new Vector2(clip.W) + _scale * halfExtent;
+        float padding = shadowOffset * clip.W;
+        return clip.X >= -limit.X - padding && clip.X <= limit.X &&
+               clip.Y >= -limit.Y && clip.Y <= limit.Y + padding;
+    }
+
+    // Perspective icons span DisplaySize * viewport height / camera distance in pixels.
+    // Convert that size back to the billboard plane so the shader and hit test share the same bounds.
+    public float MarkerHalfExtent(Vector3 center, float cameraDistance)
+    {
+        if (_forward == Vector3.Zero)
+            return 192.0f;
+
+        float w = Vector3.Dot(center, _forward) + _wOffset;
+        return ServiceIconAtlas.DisplaySize * w / (_scale.Y * MathF.Max(cameraDistance, 1.0f));
+    }
+
+    public bool TryPickMarker(Ray ray, Vector3 camera, Vector3 center, out float distance, out Vector2 uv)
+    {
+        uv = default;
+
         if (!TryIntersect(ray, center, out distance, out var offset, out _))
             return false;
 
-        return MathF.Abs(offset.X) <= ServiceObjectRenderer.MarkerHalfExtent &&
-               MathF.Abs(offset.Y) <= ServiceObjectRenderer.MarkerHalfExtent;
+        float extent = MarkerHalfExtent(center, Vector3.Distance(camera, center));
+
+        if (MathF.Abs(offset.X) > extent || MathF.Abs(offset.Y) > extent)
+            return false;
+
+        uv = new Vector2(0.5f) + new Vector2(offset.X, -offset.Y) / (2.0f * extent);
+        return true;
     }
 
     // WAD bounds use upward Y after projection and a mirrored horizontal origin.
@@ -55,14 +84,24 @@ internal readonly struct BillboardProjection
         return new Vector4(-alignment.X1, alignment.Y0, -alignment.X0, alignment.Y1) * scale;
     }
 
-    public bool TryPickSprite(Ray ray, Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport, out float distance)
+    public bool TryPickSprite(Ray ray, Vector3 camera, Vector3 center, RectangleInt2 alignment, Size viewport,
+        out float distance, out Vector2 uv)
     {
+        uv = default;
+
         if (!TryIntersect(ray, center, out distance, out var offset, out float w))
             return false;
 
         var bounds = SpriteBounds(camera, center, alignment, viewport);
         var pixels = offset * _scale * new Vector2(viewport.Width, -viewport.Height) / (2.0f * w);
-        return pixels.X >= bounds.X && pixels.X <= bounds.Z && pixels.Y >= bounds.Y && pixels.Y <= bounds.W;
+        var origin = new Vector2(bounds.X, bounds.Y);
+        var extent = new Vector2(bounds.Z, bounds.W) - origin;
+
+        if (extent.X == 0.0f || extent.Y == 0.0f)
+            return false;
+
+        uv = (pixels - origin) / extent;
+        return uv.X is >= 0.0f and <= 1.0f && uv.Y is >= 0.0f and <= 1.0f;
     }
 
     private bool TryIntersect(Ray ray, Vector3 center, out float distance, out Vector2 offset, out float w)

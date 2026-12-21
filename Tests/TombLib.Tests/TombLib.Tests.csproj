@@ -29,6 +29,9 @@
     <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Rendering.Graphics.DX11\TombLib.Rendering.Graphics.DX11.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Rendering.Graphics.OpenGL\TombLib.Rendering.Graphics.OpenGL.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Rendering.Graphics.Vulkan\TombLib.Rendering.Graphics.Vulkan.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
   </ItemGroup>

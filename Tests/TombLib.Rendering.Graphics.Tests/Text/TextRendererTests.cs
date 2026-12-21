@@ -1,25 +1,78 @@
 using System.Numerics;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombLib.Rendering.Graphics.Tests.Text;
 
 [TestClass]
+[TestCategory("PreviewRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public class TextRendererTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
+    [DataRow(16)]
+    [DataRow(24)]
+    [DataRow(32)]
+    public void MultilineLabelsFitTheConfiguredCellHeight(int size)
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, size * 3);
+        using var renderer = new TextRenderer(device);
+        var font = new OverlayFont("Segoe UI", size, true);
+        const string line = "\u00C9tage Agyp";
+        TextLabel[] labels = [TextLabel.Screen(line + "\n" + line, Vector2.Zero, Vector4.One, false, Vector2.Zero)];
+        var pixels = surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.Prepare(labels, font);
+            renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        int stride = surface.Width * 4;
+        var rows = Enumerable.Range(0, surface.Height)
+            .Where(y => pixels.AsSpan(y * stride, stride).IndexOfAnyExcept((byte)0) >= 0).ToArray();
+        Assert.IsTrue(rows.Length > size);
+        Assert.IsTrue(rows[^1] < size * 2, $"Ink reaches row {rows[^1]} for two {size}-pixel lines.");
+        Assert.IsTrue(rows.Zip(rows.Skip(1), (a, b) => b - a).Max() >= 2, "Adjacent labels must have a clear row between them.");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void LineEndingsKeepBlankLinesAndTabsAlignedAcrossPlatforms()
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+
+        byte[] Draw(string separator)
+        {
+            var text = string.Join(separator, "Room 1", "", "Mesh\t2", "");
+            TextLabel[] labels = [TextLabel.Screen(text, new Vector2(128, 64), Vector4.One, true, new Vector2(0.5f))];
+
+            return surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.Prepare(labels);
+                renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+            });
+        }
+
+        var reference = Draw("\n");
+        Assert.IsTrue(reference.Any(value => value != 0));
+        CollectionAssert.AreEqual(reference, Draw("\r\n"));
+        CollectionAssert.AreEqual(reference, Draw("\r"));
+        CollectionAssert.AreEqual(reference, Draw("\u2028"));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void FontChangesRebuildGlyphsAndRestoreTheOriginalLayout()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var surface = new OffscreenSurface(device, 512, 128);
             using var renderer = new TextRenderer(device);
             TextLabel[] labels = [TextLabel.Screen("Room 42", Vector2.Zero, Vector4.One, false, Vector2.Zero)];
@@ -39,37 +92,61 @@ public class TextRendererTests
             CollectionAssert.AreEqual(original, Draw(regular));
 
             var largeFont = new OverlayFont(null, 128.0f, true);
-            var alphabet = string.Concat(Enumerable.Range(33, 180).Select(value => (char)value));
+            var single = TextLabel.Screen("M", Vector2.Zero, Vector4.One, false, Vector2.Zero);
+            labels = [single];
+            var originalGlyph = Draw(largeFont);
+            var repeated = TextLabel.Screen(new string('M', 1024), Vector2.Zero, Vector4.One, false, Vector2.Zero);
+            labels = [repeated];
+            var originalRepeated = Draw(largeFont);
+
+            var alphabet = string.Concat(Enumerable.Range(33, 700).Select(value => (char)value));
             labels = [TextLabel.Screen("M" + alphabet, Vector2.Zero, Vector4.One, false, Vector2.Zero)];
             var crowded = Draw(largeFont);
             Assert.IsTrue(crowded.Any(value => value != 0));
             CollectionAssert.AreEqual(crowded, Draw(largeFont));
 
-            labels = [TextLabel.Screen("M", Vector2.Zero, Vector4.One, false, Vector2.Zero)];
-            var firstGlyph = Draw(largeFont);
-
-            for (int row = 0; row < surface.Height; row++)
-            {
-                int offset = row * surface.Width * 4;
-                Assert.IsTrue(crowded.AsSpan(offset, 48 * 4).SequenceEqual(firstGlyph.AsSpan(offset, 48 * 4)));
-            }
+            labels = [repeated];
+            CollectionAssert.AreEqual(originalRepeated, Draw(largeFont));
+            labels = [single];
+            CollectionAssert.AreEqual(originalGlyph, Draw(largeFont));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
+    public void HiddenWorldLabelsDoNotReduceVisibleTextResolution()
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+        var font = new OverlayFont(null, 128.0f, true);
+
+        byte[] Draw(params TextLabel[] labels) => surface.Draw(Vector4.Zero, commands =>
+        {
+            var visible = renderer.PrepareVisible(labels, Matrix4x4.Identity, surface.Width, surface.Height, font);
+            renderer.Render(commands, visible, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        var reference = Draw(TextLabel.Screen("M", new Vector2(8, 0), Vector4.One, true, Vector2.Zero));
+        var alphabet = string.Concat(Enumerable.Range(33, 700).Select(value => (char)value));
+        var actual = Draw(
+            TextLabel.World(alphabet, -Vector3.UnitZ, Vector4.One, false, Vector2.Zero),
+            TextLabel.World("M", new Vector3(-1.25f, 1.0f, 0.5f), Vector4.One, true, Vector2.Zero, new Vector2(40, 0)),
+            TextLabel.World(alphabet, Vector3.UnitZ * 2.0f, Vector4.One, false, Vector2.Zero));
+
+        Assert.IsTrue(reference.Any(value => value != 0));
+        CollectionAssert.AreEqual(reference, actual);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void AddingGlyphsDuringRecordingPreservesEarlierLabels()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Set TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host with the validation layer installed.");
-
-        var device = new VkDevice(WindowSystem.Headless);
+        var device = CreateDevice();
 
         using (device)
         {
-            Assert.IsTrue(device.ValidationEnabled);
             using var surface = new OffscreenSurface(device, 256, 64);
             using var renderer = new TextRenderer(device);
             var first = TextLabel.Screen("Room 1", new Vector2(4, 4), Vector4.One, false, Vector2.Zero);
@@ -95,6 +172,6 @@ public class TextRendererTests
             CollectionAssert.AreEqual(original, Draw(first));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 }

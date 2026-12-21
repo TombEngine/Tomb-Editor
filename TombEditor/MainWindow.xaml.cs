@@ -109,6 +109,10 @@ public partial class MainWindow : Window, IShellCommands
         IServiceProvider services = ServiceLocator.Current ?? throw new InvalidOperationException("The main window is made with the services of the program.");
 
         _editor = editor;
+
+        if (initializeViewports)
+            ViewportDevice.Configure(editor.Settings.Get(ViewportSettings.Backend));
+
         _messenger = services.GetRequiredService<IMessenger>();
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
@@ -369,7 +373,7 @@ public partial class MainWindow : Window, IShellCommands
             ? "Untitled"
             : PathC.GetFileNameWithoutExtensionTry(level.Settings.LevelFilePath);
 
-        Title = "Tomb Editor " + ProductVersion + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
+        Title = "Tomb Editor " + ProductVersion + ViewportDevice.TitleSuffix + " - " + levelName + (_editor.HasUnsavedChanges ? "*" : "");
     }
 
     private void OnEditorEventForFloatingToolboxes(IEditorEvent obj)

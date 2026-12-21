@@ -1,6 +1,5 @@
 #nullable enable
 
-using DrawingPoint = System.Drawing.Point;
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
@@ -15,7 +14,6 @@ using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
-using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 
 namespace WadTool.Controls;
@@ -71,18 +69,32 @@ public class PanelRenderingSkeleton : RenderingPanel
         }
     }
 
-    internal Vector3 SelectedCenter
+    internal Vector3 SelectedCenter => SelectedNode is { } node ? GetCenter(node, node.GlobalTransform) : Vector3.Zero;
+
+    private Matrix4x4 GetDisplayedTransform(WadMeshBoneNode node)
     {
-        get
-        {
-            if (SelectedNode is not { } node)
-                return Vector3.Zero;
+        return _displayedTransforms.GetValueOrDefault(node, node.GlobalTransform);
+    }
 
-            if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
-                return Vector3.Transform(bounds.Center, node.GlobalTransform);
+    private PickingResultGizmo? PickGizmo(GizmoSkeletonEditor gizmo, WadMeshBoneNode node, Ray ray)
+    {
+        var displayed = GetDisplayedTransform(node);
 
-            return node.Center;
-        }
+        if (displayed == node.GlobalTransform)
+            return gizmo.DoPicking(ray);
+
+        return gizmo.PickAtDisplayedPosition(ray, SelectedCenter, GetCenter(node, displayed));
+    }
+
+    private Vector3 GetCenter(WadMeshBoneNode node, Matrix4x4 transform)
+    {
+        if (node.Mesh is null)
+            return Vector3.Zero;
+
+        if (_viewport is not null && _viewport.Objects.TryGetMeshBounds(node.Mesh, out var bounds))
+            return Vector3.Transform(bounds.Center, transform);
+
+        return Vector3.Transform(node.Mesh.BoundingBox.Center, transform);
     }
 
     public Matrix4x4 GizmoTransform
@@ -97,11 +109,10 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     // General state: the game version of the wad of the moveable, which decides how the vertex colours are lit
     private TRVersion.Game? _gameVersion;
-    private readonly WadMeshPicker _picker = new();
+    private readonly Dictionary<WadMeshBoneNode, Matrix4x4> _displayedTransforms = new();
     private WadViewportRenderer? _viewport;
 
     // Interaction state
-    private DrawingPoint _lastMousePosition;
     private bool _drawGizmo = true;
     private WadMeshBoneNode? _selectedNode;
     private GizmoSkeletonEditor? _gizmo;
@@ -150,8 +161,12 @@ public class PanelRenderingSkeleton : RenderingPanel
         viewport.Begin();
         viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
 
+        _displayedTransforms.Clear();
+
         foreach (var node in Skeleton)
         {
+            _displayedTransforms[node] = node.GlobalTransform;
+
             if (node.Mesh is { Polys.Count: > 0 } mesh)
                 viewport.Objects.QueueLitMesh(mesh, node.GlobalTransform);
         }
@@ -176,11 +191,16 @@ public class PanelRenderingSkeleton : RenderingPanel
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
     }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
-        // Make this control able to receive scroll and key board events...
         base.OnMouseEnter(e);
-        Focus();
+        FocusOnHover();
     }
 
     protected override void OnMouseWheel(PointerEventArgs e)
@@ -197,15 +217,14 @@ public class PanelRenderingSkeleton : RenderingPanel
     protected override void OnMouseDown(PointerEventArgs e)
     {
         base.OnMouseDown(e);
-        _lastMousePosition = e.Location;
 
         // Nothing is picked before the panel is initialized for the wad of its moveable.
-        if (e.Button != PointerButtons.Left || _gameVersion is null)
+        if (e.Button != PointerButtons.Left || _gameVersion is null || _viewport is null)
             return;
 
-        var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+        var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _);
 
-        if (DrawGizmo && SelectedNode is not null && _gizmo?.DoPicking(ray) is { } hit)
+        if (DrawGizmo && SelectedNode is not null && _gizmo is not null && PickGizmo(_gizmo, SelectedNode, ray) is { } hit)
         {
             _gizmo.ActivateGizmo(hit);
             Invalidate();
@@ -217,7 +236,7 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         foreach (var node in Skeleton)
         {
-            if (node.Mesh is not null && _picker.TryPick(node.Mesh, node.GlobalTransform, ray, ref distance))
+            if (node.Mesh is not null && _viewport.Objects.TryPickMesh(node.Mesh, GetDisplayedTransform(node), ray, ref distance))
                 nearest = node;
         }
 
@@ -232,18 +251,16 @@ public class PanelRenderingSkeleton : RenderingPanel
 
         if (DrawGizmo && SelectedNode is not null && _gizmo is not null && e.Button is not (PointerButtons.Right or PointerButtons.Middle))
         {
-            var size = ClientSize;
-            var ray = Ray.GetPickRay(Camera, size, e.X, e.Y);
-            bool hover = _gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray));
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
+            bool hover = _gizmo.GizmoUpdateHoverEffect(PickGizmo(_gizmo, SelectedNode, ray));
 
-            if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(size.Width, size.Height), ray) || hover)
+            if (_gizmo.MouseMoved(viewProjection, ray) || hover)
                 Invalidate();
         }
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            var delta = Delta(e.Location, _lastMousePosition);
-            _lastMousePosition = e.Location;
+            var delta = NavigationDelta(e.Location);
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, Configuration.RenderingItem_NavigationSpeedMouseRotate,
                 Configuration.RenderingItem_NavigationSpeedMouseZoom, Configuration.RenderingItem_NavigationSpeedMouseTranslate);
 
@@ -275,7 +292,6 @@ public class PanelRenderingSkeleton : RenderingPanel
 
     public void UpdateModel()
     {
-        _picker.Clear();
         _viewport?.Objects.InvalidateAll();
         Invalidate();
     }

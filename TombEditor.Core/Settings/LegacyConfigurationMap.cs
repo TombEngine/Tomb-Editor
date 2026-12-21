@@ -76,6 +76,7 @@ public static class LegacyConfigurationMap
         new("Rendering3D_HideTransparentFaces", ViewportSettings.HideTransparentFaces),
         new("Rendering3D_BilinearFilter", ViewportSettings.BilinearFilter),
         new("Rendering3D_ShowLightingWhiteTextureOnly", ViewportSettings.ShowLightingWhiteTextureOnly),
+        new("Rendering3D_Backend", ViewportSettings.Backend),
         new("Rendering3D_FontName", ViewportSettings.FontName),
         new("Rendering3D_FontSize", ViewportSettings.FontSize),
         new("Rendering3D_FontIsBold", ViewportSettings.FontIsBold),

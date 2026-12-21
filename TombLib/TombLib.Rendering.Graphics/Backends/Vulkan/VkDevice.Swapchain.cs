@@ -4,6 +4,7 @@ using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
 using TombLib.Rendering.Graphics.Rhi;
 using SwapchainDesc = TombLib.Rendering.Graphics.Rhi.SwapchainDesc;
+using VkFormat = Silk.NET.Vulkan.Format;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 
@@ -12,6 +13,9 @@ namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 // off-screen multisampled colour target, plus the framebuffers.
 public unsafe sealed partial class VkDevice
 {
+    /// <summary>Number of native swapchains created across all viewports on this device.</summary>
+    public int SwapchainCreationCount { get; private set; }
+
     public SwapchainHandle CreateSwapchain(in SwapchainDesc desc)
     {
         var surface = CreateSurface(desc);
@@ -35,7 +39,10 @@ public unsafe sealed partial class VkDevice
             if (!supported)
                 throw new InvalidOperationException("Selected queue family cannot present to the window surface.");
 
-            CreateSwapchainResources(swapchain, default);
+            if (TryGetExtent(swapchain, out var capabilities, out var extent))
+                CreateSwapchainResources(swapchain, default, capabilities, extent);
+            else
+                swapchain.NeedsRebuild = true;
         }
         catch
         {
@@ -48,54 +55,109 @@ public unsafe sealed partial class VkDevice
         return new SwapchainHandle(id);
     }
 
-    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain)
+    private bool TryGetExtent(VkSwapchainRes swapchain, out SurfaceCapabilitiesKHR capabilities, out Extent2D extent)
     {
-        // ---- Surface format: prefer the requested ColorFormat, else fall
-        // back to the surface's first supported format. ----
-        uint formatCount = 0;
-        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, swapchain.Surface, ref formatCount, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
-
-        if (formatCount == 0)
-            throw new InvalidOperationException("The selected device exposes no formats for the window surface.");
-
-        var formats = new SurfaceFormatKHR[formatCount];
-        fixed (SurfaceFormatKHR* pFormats = formats)
-            CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, swapchain.Surface, ref formatCount, pFormats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
-
-        var preferredFormat = VkMapping.ToVk(swapchain.ColorFormat);
-        SurfaceFormatKHR chosenFormat = formats[0];
-        for (int i = 0; i < formats.Length; i++)
-            if (formats[i].Format == preferredFormat) { chosenFormat = formats[i]; break; }
-        swapchain.SwapchainFormat = chosenFormat.Format;
-
-        // ---- Surface capabilities: extent, image count, transform. ----
-        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceCapabilities(PhysicalDevice, swapchain.Surface, out var surfaceCaps),
+        CheckResult(KhrSurface.GetPhysicalDeviceSurfaceCapabilities(PhysicalDevice, swapchain.Surface, out capabilities),
             "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
 
+        extent = capabilities.CurrentExtent;
+
         if (swapchain.RequestedWidth <= 0 || swapchain.RequestedHeight <= 0 ||
-            surfaceCaps.CurrentExtent.Width == 0 || surfaceCaps.CurrentExtent.Height == 0 ||
-            surfaceCaps.MaxImageExtent.Width == 0 || surfaceCaps.MaxImageExtent.Height == 0)
+            capabilities.MaxImageExtent.Width == 0 || capabilities.MaxImageExtent.Height == 0)
         {
-            swapchain.NeedsRebuild = true;
-            return;
+            return false;
         }
 
+        if (extent.Width == uint.MaxValue)
+        {
+            extent = new Extent2D(
+                Math.Clamp((uint)swapchain.RequestedWidth, capabilities.MinImageExtent.Width, capabilities.MaxImageExtent.Width),
+                Math.Clamp((uint)swapchain.RequestedHeight, capabilities.MinImageExtent.Height, capabilities.MaxImageExtent.Height));
+        }
+
+        return extent.Width != 0 && extent.Height != 0;
+    }
+
+    internal static SurfaceFormatKHR SelectSurfaceFormat(ReadOnlySpan<SurfaceFormatKHR> formats, VkFormat requested)
+    {
+        if (formats.IsEmpty)
+            throw new InvalidOperationException("The selected device exposes no formats for the window surface.");
+
+        // Editor shaders already output display values. An sRGB attachment would encode them again.
+        VkFormat alternate = requested switch
+        {
+            VkFormat.B8G8R8A8Unorm => VkFormat.R8G8B8A8Unorm,
+            VkFormat.R8G8B8A8Unorm => VkFormat.B8G8R8A8Unorm,
+            _ => requested
+        };
+
+        SurfaceFormatKHR? standard = null;
+        SurfaceFormatKHR? fallback = null;
+
+        foreach (var candidate in formats)
+        {
+            if (candidate.Format != requested && candidate.Format != alternate)
+                continue;
+
+            if (candidate.ColorSpace == ColorSpaceKHR.SpaceSrgbNonlinearKhr)
+            {
+                if (candidate.Format == requested)
+                    return candidate;
+
+                standard = candidate;
+            }
+            else if (fallback is null || candidate.Format == requested)
+            {
+                fallback = candidate;
+            }
+        }
+
+        return standard ?? fallback ?? formats[0];
+    }
+
+    private SurfaceFormatKHR GetSurfaceFormat(SurfaceKHR surface, VkFormat requested)
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            uint count = 0;
+            CheckResult(KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, surface, ref count, null), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+            var formats = new SurfaceFormatKHR[count];
+            Result result;
+
+            fixed (SurfaceFormatKHR* data = formats)
+                result = KhrSurface.GetPhysicalDeviceSurfaceFormats(PhysicalDevice, surface, ref count, data);
+
+            if (result == Result.Incomplete)
+                continue;
+
+            CheckResult(result, "vkGetPhysicalDeviceSurfaceFormatsKHR");
+
+            if (count > formats.Length)
+                continue;
+
+            return SelectSurfaceFormat(formats.AsSpan(0, (int)count), requested);
+        }
+
+        throw new InvalidOperationException("The Vulkan surface format list kept changing during enumeration.");
+    }
+
+    private void CreateSwapchainResources(VkSwapchainRes swapchain, SwapchainKHR oldSwapchain, in SurfaceCapabilitiesKHR surfaceCaps, Extent2D extent)
+    {
+        var chosenFormat = GetSurfaceFormat(swapchain.Surface, VkMapping.ToVk(swapchain.ColorFormat));
+        swapchain.SwapchainFormat = chosenFormat.Format;
+
         uint desiredImageCount = surfaceCaps.MinImageCount + 1;
+
         if (surfaceCaps.MaxImageCount > 0 && desiredImageCount > surfaceCaps.MaxImageCount)
             desiredImageCount = surfaceCaps.MaxImageCount;
-        var extent = surfaceCaps.CurrentExtent.Width != uint.MaxValue
-                     ? surfaceCaps.CurrentExtent
-                     : new Extent2D(
-                         (uint)Math.Clamp(swapchain.RequestedWidth,  (int)surfaceCaps.MinImageExtent.Width,  (int)surfaceCaps.MaxImageExtent.Width),
-                         (uint)Math.Clamp(swapchain.RequestedHeight, (int)surfaceCaps.MinImageExtent.Height, (int)surfaceCaps.MaxImageExtent.Height));
         swapchain.Width  = (int)extent.Width;
         swapchain.Height = (int)extent.Height;
 
-        // ---- Present mode: FIFO is always supported; MAILBOX / IMMEDIATE
-        // (vsync off) only sometimes -- fall back to FIFO if missing so the
-        // editor still runs on a tearing-conservative driver. ----
+        // Wayland may withhold frame callbacks from hidden surfaces. Mailbox keeps presentation
+        // synchronized with the compositor without waiting for the previous callback on the UI thread.
         var presentMode = PresentModeKHR.FifoKhr;
-        if (!swapchain.VSync)
+
+        if (!swapchain.VSync || _windowSystem == WindowSystem.Wayland)
         {
             uint presentModeCount = 0;
             CheckResult(KhrSurface.GetPhysicalDeviceSurfacePresentModes(PhysicalDevice, swapchain.Surface, ref presentModeCount, null), "vkGetPhysicalDeviceSurfacePresentModesKHR");
@@ -103,11 +165,17 @@ public unsafe sealed partial class VkDevice
             fixed (PresentModeKHR* pPresentModes = presentModes)
                 CheckResult(KhrSurface.GetPhysicalDeviceSurfacePresentModes(PhysicalDevice, swapchain.Surface, ref presentModeCount, pPresentModes), "vkGetPhysicalDeviceSurfacePresentModesKHR");
 
-            for (int i = 0; i < presentModes.Length; i++)
-                if (presentModes[i] == PresentModeKHR.MailboxKhr) { presentMode = PresentModeKHR.MailboxKhr; break; }
-            if (presentMode == PresentModeKHR.FifoKhr)
-                for (int i = 0; i < presentModes.Length; i++)
-                    if (presentModes[i] == PresentModeKHR.ImmediateKhr) { presentMode = PresentModeKHR.ImmediateKhr; break; }
+            foreach (var mode in presentModes.AsSpan(0, (int)presentModeCount))
+            {
+                if (mode == PresentModeKHR.MailboxKhr)
+                {
+                    presentMode = mode;
+                    break;
+                }
+
+                if (!swapchain.VSync && mode == PresentModeKHR.ImmediateKhr)
+                    presentMode = mode;
+            }
         }
 
         // Image usage: ColorAttachmentBit is always allowed; TransferDstBit is
@@ -168,6 +236,7 @@ public unsafe sealed partial class VkDevice
                 $"Full negotiation log at: {System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TombEditorVk.log")}");
         }
         swapchain.SwapchainHandle = created;
+        SwapchainCreationCount++;
         DebugLog($"  swapchain OK: handle=0x{swapchain.SwapchainHandle.Handle:X}");
 
         // ---- Swapchain colour images + views. ----
@@ -200,6 +269,16 @@ public unsafe sealed partial class VkDevice
 
         var depthFormatVk = AttachmentFormat(swapchain.DepthFormat);
         swapchain.Samples = swapchain.RequestedSamples;
+
+        // A compositor can require a different color format from the offscreen targets.
+        if (swapchain.Samples > 1)
+        {
+            var supported = AttachmentSamples(PhysicalDevice, chosenFormat.Format, ImageUsageFlags.ColorAttachmentBit) &
+                            AttachmentSamples(PhysicalDevice, depthFormatVk, ImageUsageFlags.DepthStencilAttachmentBit);
+
+            if ((supported & VkMapping.ToSampleCount(swapchain.Samples)) == 0)
+                swapchain.Samples = 1;
+        }
 
         try
         {
@@ -300,11 +379,21 @@ public unsafe sealed partial class VkDevice
 
         swapchain.RequestedWidth = width;
         swapchain.RequestedHeight = height;
-        swapchain.NeedsRebuild = true;
+        swapchain.ResizePending = true;
     }
 
     private VkSwapchainRes RebuildSwapchain(SwapchainHandle handle, VkSwapchainRes previous)
     {
+        if (!TryGetExtent(previous, out var capabilities, out var extent))
+            return previous;
+
+        // A layout change may leave the native extent unchanged. Driver requests still require a rebuild.
+        if (!previous.NeedsRebuild && previous.Width == extent.Width && previous.Height == extent.Height)
+        {
+            previous.ResizePending = false;
+            return previous;
+        }
+
         var next = new VkSwapchainRes
         {
             Surface = previous.Surface,
@@ -321,7 +410,7 @@ public unsafe sealed partial class VkDevice
 
         try
         {
-            CreateSwapchainResources(next, previous.SwapchainHandle);
+            CreateSwapchainResources(next, previous.SwapchainHandle, capabilities, extent);
         }
         catch
         {
@@ -329,9 +418,6 @@ public unsafe sealed partial class VkDevice
             DestroySwapchainInternal(next);
             throw;
         }
-
-        if (next.NeedsRebuild)
-            return previous;
 
         previous.Surface = default;
         DestroySwapchainViews(previous);
@@ -350,20 +436,25 @@ public unsafe sealed partial class VkDevice
         // Limit retries when the native window keeps changing size during acquisition.
         for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (swapchain.NeedsRebuild)
+            if (swapchain.NeedsRebuild || swapchain.ResizePending)
             {
                 swapchain = RebuildSwapchain(handle, swapchain);
 
-                if (swapchain.NeedsRebuild)
+                if (swapchain.NeedsRebuild || swapchain.ResizePending)
                     return null;
             }
 
             if (swapchain.ImageAcquired)
                 return swapchain;
 
+            // A hidden surface may stop releasing images. Let the host retry without blocking other viewports.
+            const ulong acquireTimeoutNanoseconds = 50_000_000;
             uint index = 0;
-            var result = KhrSwapchain.AcquireNextImage(Device, swapchain.SwapchainHandle, ulong.MaxValue,
+            var result = KhrSwapchain.AcquireNextImage(Device, swapchain.SwapchainHandle, acquireTimeoutNanoseconds,
                 swapchain.ImageAvailable, default, &index);
+
+            if (result is Result.Timeout or Result.NotReady)
+                return null;
 
             if (result == Result.ErrorOutOfDateKhr)
             {

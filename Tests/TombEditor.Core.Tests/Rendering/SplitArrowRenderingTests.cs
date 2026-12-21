@@ -7,9 +7,9 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -36,12 +36,12 @@ public sealed class SplitArrowRenderingTests
     private static readonly VectorInt2 s_flatQuad = new(3, QuadRow);
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void EachHalfShowsItsArrowInsideItselfAndOtherSectorsKeepTheWholePicture()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         Level level = Level.CreateSimpleLevel();
         Room room = level.Rooms[0];
         BuildSplitSectors(room);
@@ -49,7 +49,7 @@ public sealed class SplitArrowRenderingTests
         var colors = new SectorColoringInfo(new ColorScheme { ColorSelection = new Vector4(0, 1, 0, 1), ColorFloor = new Vector4(0.5f, 0.5f, 0.5f, 1) });
         var selection = new SectorRegion(new RectangleInt2(FirstSector, FirstSector, FirstSector + SectorsAcross - 1, FirstSector + SectorsAcross - 1));
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
 
@@ -97,7 +97,7 @@ public sealed class SplitArrowRenderingTests
             }
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     // A row of diagonal steps and a row of diagonal walls, one per split from west to east with a sector between them, on the floor and the ceiling; and a sector that is not flat,

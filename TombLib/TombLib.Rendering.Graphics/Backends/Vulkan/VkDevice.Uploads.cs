@@ -152,24 +152,10 @@ public unsafe sealed partial class VkDevice
     private void UploadTexture(VkTextureRes texture, int subresource, int x, int y, int width, int height,
         int rowPitchBytes, ReadOnlySpan<byte> data)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(subresource);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(subresource, texture.ArrayLayers * texture.MipLevels);
-        ArgumentOutOfRangeException.ThrowIfNegative(x);
-        ArgumentOutOfRangeException.ThrowIfNegative(y);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-
+        int rowBytes = TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers, texture.Samples,
+            TextureUpload.BytesPerPixel(texture.Format), subresource, x, y, width, height, rowPitchBytes, data);
         int mip = subresource % texture.MipLevels;
         int layer = subresource / texture.MipLevels;
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(width, Math.Max(1, texture.Width >> mip) - x);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(height, Math.Max(1, texture.Height >> mip) - y);
-
-        int rowBytes = checked(width * VkMapping.BytesPerPixel(texture.Format));
-        ArgumentOutOfRangeException.ThrowIfLessThan(rowPitchBytes, rowBytes);
-
-        if (data.Length < checked((height - 1) * rowPitchBytes + rowBytes))
-            throw new ArgumentException("The pixel data does not cover the requested region.", nameof(data));
-
         int size = checked(rowBytes * height);
         int offset = ReserveUpload(size);
         var target = new Span<byte>(_upload.Data + offset, size);

@@ -59,6 +59,7 @@ public sealed class LevelRenderer : IDisposable
     private SpriteRenderer?                     _sprites;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
     // blocks, flyby paths, the selected object's height line).
+    private readonly Dictionary<Room, GhostBlockInstance[]> _roomGhosts = [];
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
 
@@ -239,10 +240,13 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo = new EditorGeometryRenderer(_device);
     }
 
-    public void RenderFrame(ICommandList cl, in RenderScene scene, Room[] visibleRooms)
+    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
     {
-        if (_text != null && scene.Labels is { Count: > 0 })
-            _text.Prepare(scene.Labels, scene.LabelFont);
+        _sprites?.ClearDisplayedSprites();
+        var labels = scene.Labels;
+
+        if (_text is not null && labels is { Count: > 0 })
+            labels = _text.PrepareVisible(labels, scene.ViewProjection, scene.ViewportSize.Width, scene.ViewportSize.Height, scene.LabelFont);
 
         // Upload view-projection. NOTE: no transpose. .NET's Matrix4x4 is
         // row-major and HLSL matrices default to column-major, so the
@@ -379,6 +383,9 @@ public sealed class LevelRenderer : IDisposable
                 cl.Draw(mesh.OpaqueVertexCount, firstInstance: firstInstance);
             }
 
+            // Objects must establish depth and color before room faces blend over them.
+            _objects?.Render(cl, visibleRooms, scene, _atlas);
+
             if (_transparentRooms.Count > 0)
                 cl.SetPipeline(_roomTransparentPipeline);
 
@@ -389,8 +396,6 @@ public sealed class LevelRenderer : IDisposable
                 cl.SetVertexBuffers(_scratchVb);
                 cl.Draw(transparentCount, 1, mesh.OpaqueVertexCount, firstInstance);
             }
-
-            _objects?.Render(cl, visibleRooms, scene, _atlas);
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
@@ -407,15 +412,8 @@ public sealed class LevelRenderer : IDisposable
 
             if (scene.ShowGhostBlocks)
             {
-                // A ghost occupies exactly one sector. Share the scan across all overlay passes.
                 foreach (var room in visibleRooms)
-                {
-                    foreach (var sector in room.Sectors)
-                    {
-                        if (sector.GhostBlock is { } ghost)
-                            _visibleGhosts.Add(ghost);
-                    }
-                }
+                    _visibleGhosts.AddRange(GetGhostBlocks(room));
             }
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
@@ -427,7 +425,7 @@ public sealed class LevelRenderer : IDisposable
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
                                  scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
-                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor);
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -475,11 +473,17 @@ public sealed class LevelRenderer : IDisposable
             // Text overlay - room names, coordinates, selected-object info,
             // cardinal directions, FPS. Drawn after the gizmo so labels read
             // on top of everything else.
-            if (_text != null && scene.Labels is { Count: > 0 })
-                _text.Render(cl, scene.Labels, scene.ViewProjection, scene.ViewportSize.Width, scene.ViewportSize.Height);
+            if (_text is not null && labels is { Count: > 0 })
+                _text.Render(cl, labels, Matrix4x4.Identity, scene.ViewportSize.Width, scene.ViewportSize.Height);
 
         }
 
+    }
+
+    internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
+    {
+        distance = 0.0f;
+        return _atlas is not null && _sprites is not null && _sprites.TryPick(sprite, _atlas, projection, ray, camera, out distance);
     }
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
@@ -673,11 +677,34 @@ public sealed class LevelRenderer : IDisposable
         return mesh;
     }
 
+    // Keep references so edits to heights and handles are visible without rebuilding the list.
+    internal ReadOnlySpan<GhostBlockInstance> GetGhostBlocks(Room room)
+    {
+        if (_roomGhosts.TryGetValue(room, out var cached))
+            return cached;
+
+        List<GhostBlockInstance>? ghosts = null;
+
+        foreach (var sector in room.Sectors)
+        {
+            if (sector.GhostBlock is { } ghost)
+                (ghosts ??= []).Add(ghost);
+        }
+
+        cached = ghosts?.ToArray() ?? [];
+        _roomGhosts.Add(room, cached);
+        return cached;
+    }
+
+    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+
     private void DropRoomMeshes()
     {
         foreach (var m in _roomMeshes.Values)
             _device.Destroy(m.Vb);
         _roomMeshes.Clear();
+        _roomGhosts.Clear();
+        _visibleGhosts.Clear();
     }
 
     /// <summary>
@@ -686,8 +713,17 @@ public sealed class LevelRenderer : IDisposable
     /// </summary>
     public void InvalidateRoom(Room room)
     {
+        InvalidateGhostBlocks(room);
         _atlas?.InvalidateRoom(room);
         InvalidateRoomMesh(room);
+    }
+
+    /// <summary>Refreshes the textured views after a repaint. The geometry view draws no texture and no back faces, so its mesh stays.</summary>
+    internal void InvalidateRoomTextures(Room room)
+    {
+        _atlas?.InvalidateRoom(room);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
     // Only the geometry view bakes the color scheme and sector overlays into vertices.
@@ -714,6 +750,9 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
+    /// <summary>Only the lighting mesh stores the baked vertex colors.</summary>
+    internal void InvalidateRoomLighting(Room room) => InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
         if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
@@ -723,6 +762,7 @@ public sealed class LevelRenderer : IDisposable
     /// <summary>Drop all cached room meshes and the atlas (call on LevelChanged).</summary>
     public void InvalidateAllRooms()
     {
+        _sprites?.ClearDisplayedSprites();
         DropRoomMeshes();
         _atlas?.Dispose();
         _atlas = null;

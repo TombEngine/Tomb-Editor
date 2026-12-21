@@ -62,7 +62,7 @@ public unsafe sealed partial class VkDevice
         if (texture.Samples != 1 || texture.Aspect != ImageAspectFlags.ColorBit)
             throw new ArgumentException("Readback requires a resolved color target.", nameof(handle));
 
-        int size = checked(texture.Width * texture.Height * VkMapping.BytesPerPixel(texture.Format));
+        int size = checked(texture.Width * texture.Height * TextureUpload.BytesPerPixel(texture.Format));
 
         if (destination.Length < size)
             throw new ArgumentException("Insufficient memory for the resolved texture.", nameof(destination));
@@ -83,7 +83,7 @@ public unsafe sealed partial class VkDevice
             throw new ArgumentException("Readback requires an offscreen render target.", nameof(pass));
 
         var texture = Textures[(pass.ResolveAttachment.IsValid ? pass.ResolveAttachment : pass.ColorAttachments[0]).Id];
-        int stride = checked(texture.Width * texture.Height * VkMapping.BytesPerPixel(texture.Format));
+        int stride = checked(texture.Width * texture.Height * TextureUpload.BytesPerPixel(texture.Format));
         int size = checked(stride * count);
 
         if (destination.Length < size)
@@ -121,7 +121,7 @@ public unsafe sealed partial class VkDevice
             texture.CurrentLayout != ImageLayout.ShaderReadOnlyOptimal)
             throw new ArgumentException("Expected an uploaded single-sample color texture.", nameof(handle));
 
-        int size = checked(texture.Width * texture.Height * VkMapping.BytesPerPixel(texture.Format));
+        int size = checked(texture.Width * texture.Height * TextureUpload.BytesPerPixel(texture.Format));
 
         if (destination.Length < size)
             throw new ArgumentException("Insufficient space for the texture layer.", nameof(destination));

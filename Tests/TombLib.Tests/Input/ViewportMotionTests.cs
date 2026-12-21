@@ -9,6 +9,19 @@ namespace TombLib.Test.Input;
 public sealed class ViewportMotionTests
 {
     [TestMethod]
+    public void FastDragInsideOneAxisSurvivesAWarpOnTheOther()
+    {
+        var size = new Size(160, 100);
+        var edge = new Point(159, 10);
+        var crossing = ViewportMotion.Calculate(edge, new Point(157, 90), size, wrap: true);
+        Assert.AreEqual(new Point(1, 10), crossing.Position);
+        Assert.AreEqual(new Vector2(0.02f, -0.8f), crossing.Delta);
+
+        var combined = ViewportMotion.Calculate(new Point(4, 90), edge, size, wrap: true);
+        Assert.AreEqual(new Vector2(0.03f, 0.8f), combined.Delta);
+    }
+
+    [TestMethod]
     public void CrossingACornerPreservesOvershootWithoutRotatingBackOnTheNextMove()
     {
         var size = new Size(160, 100);

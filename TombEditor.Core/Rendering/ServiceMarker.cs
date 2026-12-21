@@ -14,12 +14,17 @@ internal static class ServiceMarker
     private static readonly Vector3[] s_cube = CreateCube();
     private static readonly Vector3[] s_sphere = CreateSphere();
 
+    // The circumscribed sphere covers all eight corners at any cube rotation.
+    private static readonly float s_cubeRadius = Radius * MathF.Sqrt(3.0f);
+
+    internal static BoundingSphere Bounds(Vector3 center, bool light) => new(center, light ? Radius : s_cubeRadius);
+
     internal static ReadOnlySpan<Vector3> Triangles(bool light) => light ? s_sphere : s_cube;
 
     internal static bool TryPick(Ray ray, PositionBasedObjectInstance marker, out float distance)
     {
         if (marker is LightInstance)
-            return Collision.RayIntersectsSphere(ray, new BoundingSphere(marker.WorldPosition, Radius), out distance);
+            return Collision.RayIntersectsSphere(ray, Bounds(marker.WorldPosition, true), out distance);
 
         // A rigid transform keeps the ray distance comparable to other world-space hits.
         var model = marker.RotationPositionMatrix;

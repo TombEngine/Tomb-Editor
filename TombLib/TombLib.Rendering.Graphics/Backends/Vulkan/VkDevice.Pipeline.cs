@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
+using System.Text;
 using Silk.NET.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
-using RhiFormat = TombLib.Rendering.Graphics.Rhi.Format;
 using VkFormat  = Silk.NET.Vulkan.Format;
 
 namespace TombLib.Rendering.Graphics.Backends.Vulkan;
@@ -11,6 +10,9 @@ namespace TombLib.Rendering.Graphics.Backends.Vulkan;
 // Graphics-pipeline and render-pass creation for the Vulkan backend.
 public unsafe sealed partial class VkDevice
 {
+    // Share driver compilation results across viewports using this device.
+    private PipelineCache _pipelineCache;
+
     // Cache of render passes keyed by attachment shape. A pipeline needs a
     // "compatible" render pass at creation time and BeginPass needs one too --
     // keying on these values yields one VkRenderPass per shape, reused
@@ -133,31 +135,55 @@ public unsafe sealed partial class VkDevice
         return new PipelineHandle(id);
     }
 
-    internal Pipeline GetPipeline(VkPipelineRes resource, int samples)
+    internal Pipeline GetPipeline(VkPipelineRes resource, RenderPass renderPass, int samples)
     {
-        ref var handle = ref (samples == 1 ? ref resource.SingleSample : ref resource.Multisample);
+        if (resource.LastPass == renderPass.Handle)
+            return resource.LastPipeline;
 
-        if (handle.Handle == 0)
-            handle = CompilePipeline(resource.Description, samples);
+        // The surface can negotiate a different color format from the pipeline description.
+        if (!resource.Variants.TryGetValue(renderPass.Handle, out var pipeline))
+        {
+            pipeline = CompilePipeline(resource.Description, renderPass, samples);
+            resource.Variants.Add(renderPass.Handle, pipeline);
+        }
 
-        return handle;
+        resource.LastPass = renderPass.Handle;
+        resource.LastPipeline = pipeline;
+        return pipeline;
     }
 
-    private Pipeline CompilePipeline(PipelineDesc desc, int samples)
+    private Pipeline CompilePipeline(PipelineDesc desc, RenderPass renderPass, int samples)
     {
-        // ---- Shader stages -- load SPIR-V into shader modules ----
-        byte[] vertexShaderSpirv = desc.VertexShader.SpirvBytes
-            ?? throw new InvalidOperationException("VertexShader.SpirvBytes is null. Did dxc produce the .spv?");
-        byte[] pixelShaderSpirv = desc.FragmentShader.SpirvBytes
-            ?? throw new InvalidOperationException("FragmentShader.SpirvBytes is null. Did dxc produce the .spv?");
-        var vertexShaderModule = CreateShaderModule(vertexShaderSpirv);
-        var pixelShaderModule  = CreateShaderModule(pixelShaderSpirv);
+        var vertexShaderModule = CreateShaderModule(desc.VertexShader.SpirvBytes);
+        ShaderModule pixelShaderModule = default;
 
-        // The SPIR-V entry points keep their HLSL names ("vs_main" / "ps_main")
-        // because the build pipeline invokes DXC with `-E <name>`; the pipeline
-        // must reference each by the exact name baked into its SPIR-V.
-        byte* vertexEntryPoint = (byte*)Marshal.StringToHGlobalAnsi(desc.VertexShader.EntryPoint   ?? "vs_main");
-        byte* pixelEntryPoint  = (byte*)Marshal.StringToHGlobalAnsi(desc.FragmentShader.EntryPoint ?? "ps_main");
+        try
+        {
+            pixelShaderModule = CreateShaderModule(desc.FragmentShader.SpirvBytes);
+
+            // DXC preserves the HLSL entry point names in SPIR-V.
+            fixed (byte* vertexEntryPoint = EntryPoint(desc.VertexShader.EntryPoint ?? "vs_main"))
+            fixed (byte* pixelEntryPoint = EntryPoint(desc.FragmentShader.EntryPoint ?? "ps_main"))
+            {
+                return CreateGraphicsPipeline(desc, renderPass, samples, vertexShaderModule, pixelShaderModule, vertexEntryPoint, pixelEntryPoint);
+            }
+        }
+        finally
+        {
+            Api.DestroyShaderModule(Device, pixelShaderModule, null);
+            Api.DestroyShaderModule(Device, vertexShaderModule, null);
+        }
+    }
+
+    private static ReadOnlySpan<byte> EntryPoint(string name) => name switch
+    {
+        "vs_main" => "vs_main\0"u8,
+        "ps_main" => "ps_main\0"u8,
+        _ => Encoding.UTF8.GetBytes(name + '\0')
+    };
+    private Pipeline CreateGraphicsPipeline(PipelineDesc desc, RenderPass renderPass, int samples,
+        ShaderModule vertexShaderModule, ShaderModule pixelShaderModule, byte* vertexEntryPoint, byte* pixelEntryPoint)
+    {
         var shaderStages = stackalloc PipelineShaderStageCreateInfo[2]
         {
             new()
@@ -267,9 +293,6 @@ public unsafe sealed partial class VkDevice
                 LineWidth               = 1.0f,
             };
 
-            // Every pipeline in this renderer targets the (MSAA) swapchain, so
-            // it is compiled at the swapchain's sample count and against the
-            // swapchain's render-pass shape.
             var multisampleState = new PipelineMultisampleStateCreateInfo
             {
                 SType                = StructureType.PipelineMultisampleStateCreateInfo,
@@ -318,17 +341,6 @@ public unsafe sealed partial class VkDevice
                 PDynamicStates    = dynamicStates,
             };
 
-            // Compile against a render pass whose shape matches the swapchain
-            // exactly (SampleCount + resolveToSwapchain), so the same cache key
-            // yields the same VkRenderPass and the pipeline is guaranteed
-            // compatible at draw time.
-            var colorFormat = desc.ColorAttachmentFormats.Length > 0
-                              ? desc.ColorAttachmentFormats[0]
-                              : RhiFormat.R8G8B8A8_UNorm;
-            var depthFormat = desc.DepthAttachmentFormat;
-            var renderPass  = GetOrCreateRenderPass(
-                VkMapping.ToVk(colorFormat), AttachmentFormat(depthFormat), samples, resolveToSwapchain: PresentationEnabled);
-
             var pipelineCreateInfo = new GraphicsPipelineCreateInfo
             {
                 SType               = StructureType.GraphicsPipelineCreateInfo,
@@ -348,7 +360,7 @@ public unsafe sealed partial class VkDevice
             };
 
             Pipeline pipeline;
-            var result = Api.CreateGraphicsPipelines(Device, default, 1, in pipelineCreateInfo, null, &pipeline);
+            var result = Api.CreateGraphicsPipelines(Device, _pipelineCache, 1, in pipelineCreateInfo, null, &pipeline);
             if (result != Result.Success)
                 throw new InvalidOperationException(
                     $"vkCreateGraphicsPipelines failed: {result} (debug='{desc.DebugName}'). " +
@@ -356,16 +368,11 @@ public unsafe sealed partial class VkDevice
                     "location not declared in the shader, push-constant size > device max, " +
                     "or render-pass attachment count mismatch.");
 
-            Api.DestroyShaderModule(Device, vertexShaderModule, null);
-            Api.DestroyShaderModule(Device, pixelShaderModule, null);
-            Marshal.FreeHGlobal((IntPtr)vertexEntryPoint);
-            Marshal.FreeHGlobal((IntPtr)pixelEntryPoint);
-
             return pipeline;
         }
     }
 
-    private ShaderModule CreateShaderModule(byte[] spirv)
+    private ShaderModule CreateShaderModule(ReadOnlySpan<byte> spirv)
     {
         fixed (byte* pSpirv = spirv)
         {
@@ -375,7 +382,7 @@ public unsafe sealed partial class VkDevice
                 CodeSize = (nuint)spirv.Length,
                 PCode    = (uint*)pSpirv,
             };
-            Api.CreateShaderModule(Device, in createInfo, null, out var module);
+            CheckResult(Api.CreateShaderModule(Device, in createInfo, null, out var module), "vkCreateShaderModule");
             return module;
         }
     }
@@ -388,11 +395,8 @@ public unsafe sealed partial class VkDevice
 
     internal void DestroyPipelineInternal(VkPipelineRes pipeline)
     {
-        if (pipeline.SingleSample.Handle != 0)
-            Api.DestroyPipeline(Device, pipeline.SingleSample, null);
-
-        if (pipeline.Multisample.Handle != 0)
-            Api.DestroyPipeline(Device, pipeline.Multisample, null);
+        foreach (var variant in pipeline.Variants.Values)
+            Api.DestroyPipeline(Device, variant, null);
         // Layout is shared (SharedPipelineLayout) -- not destroyed here.
     }
 }

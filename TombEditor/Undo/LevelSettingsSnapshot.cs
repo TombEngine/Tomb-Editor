@@ -347,12 +347,17 @@ public sealed class LevelSettingsSnapshot
 
         undo.SuspendRendering();
 
-        Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+        try
+        {
+            Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
-        foreach (var room in restoredRooms)
-            undo.Changes.RoomTextureChange(room);
-
-        undo.ResumeRendering();
+            foreach (var room in restoredRooms)
+                undo.Changes.RoomTextureChange(room);
+        }
+        finally
+        {
+            undo.ResumeRendering();
+        }
     }
 
     // The animated texture sets that were restored as a whole have their frames back. Sets that were edited after the step stay, and

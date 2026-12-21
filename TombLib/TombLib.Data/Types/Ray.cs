@@ -21,7 +21,7 @@ namespace TombLib
         }
 
         /// <summary>Transforms a normalized world ray to model space and returns local units per world unit.</summary>
-        internal readonly bool TryToLocal(Matrix4x4 model, out Ray local, out float scale)
+        public readonly bool TryToLocal(Matrix4x4 model, out Ray local, out float scale)
         {
             local = default;
             scale = 0.0f;

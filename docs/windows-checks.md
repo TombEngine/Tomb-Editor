@@ -1199,3 +1199,32 @@ do not regenerate any.
   commands and close it with the title bar: the title gets no `*` and closing the editor asks nothing (item 6.14). The
   same with Cancel, and with Cancel of State changes. Add a command, close without OK: the command is gone from the
   timeline and there is still no `*`. Add a command and press OK: `*`, and Undo takes it back.
+
+## Merge with the renderer branch
+NOTES-MERGE-RENDERER.md. **`RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc` are stale**: they come from the renderer
+branch, so DirectX 11 draws split sectors and selections of other shapes than a rectangle wrong. Do item 1 before anyone
+uses DirectX 11.
+
+1. **Rebuild the room shaders first**: `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`
+   (needs `dxc` and `spirv-cross` from the Vulkan SDK, and `fxc` from the Windows SDK, on the path). It writes the stale
+   `RoomGeometry.vs.dxbc` and `RoomGeometry.ps.dxbc`, and the `.spv` and `.glsl` files that Linux made with glslang. Only
+   `RoomGeometry.*` should change; commit them.
+2. Then the pixel tests on each backend, with `TOMBEDITOR_RHI` set to `DX11` and to `OpenGL`:
+   `dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering` and
+   `dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering`.
+   `SelectionMaskTests`, `SelectionHalvesRenderingTests` and `SplitArrowRenderingTests` check the storage buffer.
+3. The 27 new lines of `Tools/CloudSession/linux-test-baseline.txt`, with `TOMBEDITOR_VK_VALIDATION=1`: `LevelViewportTests`,
+   `WpfTextureMapViewTests`, `ContentBrowserViewTests`, `ItemBrowserViewTests` (TombEditor.Tests),
+   `WadToolWindowBindingTests` (WadTool.Tests) and `NativeRenderingPanelTests` (TombLib.Tests). Also
+   `ImportedGeometryBrowserViewTests`, `LevelSettingsUndoTests`, and the panel tests in `Tests/WadTool.Tests/Controls`.
+4. By hand, Tomb Editor, once per graphics API (Options, 3D window; restart): the title names the API; a rectangle, a shape
+   (Ctrl+Shift+drag) and a diagonal half show the selection and its arrows; split highlights and the half markers.
+5. By hand, Tomb Editor: paint a face with "Draw seam cracks" on and see the tint follow; a double-sided face shows its back
+   in the texture view and not in the geometry view; the object brush wheel (Alt, Shift, Ctrl+Shift).
+6. By hand, Tomb Editor: a texture, a wad and an imported geometry whose file is gone show one message, trimmed in a
+   narrow panel, with the whole path in the tooltip; a click offers a replacement.
+7. By hand, Tomb Editor: change the visibility, the lighting model and the alpha test of an imported geometry, undo and
+   redo; the same for the depth of field of a flyby camera.
+8. By hand, WadTool, once per graphics API: the title names the API; picking and the gizmos in the mesh, skeleton, static
+   and animation editors; undo of a drag of the bounding sphere; the field of view in the options.
+9. An old `TombEditorConfiguration.xml` with `Rendering3D_Backend` set to `OpenGL` imports as OpenGL.

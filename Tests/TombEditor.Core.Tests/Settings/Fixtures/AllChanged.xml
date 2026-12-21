@@ -59,6 +59,7 @@
 	<Rendering3D_HideTransparentFaces>false</Rendering3D_HideTransparentFaces>
 	<Rendering3D_BilinearFilter>false</Rendering3D_BilinearFilter>
 	<Rendering3D_ShowLightingWhiteTextureOnly>true</Rendering3D_ShowLightingWhiteTextureOnly>
+	<Rendering3D_Backend>OpenGL</Rendering3D_Backend>
 	<Rendering3D_FontName>Consolas</Rendering3D_FontName>
 	<Rendering3D_FontSize>19</Rendering3D_FontSize>
 	<Rendering3D_FontIsBold>false</Rendering3D_FontIsBold>

@@ -78,6 +78,7 @@ public static class WadToolSettingsMapper
             MeshEditorBilinear = configuration.MeshEditor_Bilinear,
             MeshEditorWireframe = configuration.MeshEditor_Wireframe,
             MeshEditorAlphaTest = configuration.MeshEditor_AlphaTest,
+            Rendering3DBackend = configuration.Rendering3D_Backend,
             Rendering3DFontName = configuration.Rendering3D_FontName,
             Rendering3DFontSize = configuration.Rendering3D_FontSize,
             Rendering3DFontIsBold = configuration.Rendering3D_FontIsBold,
@@ -146,6 +147,7 @@ public static class WadToolSettingsMapper
         target.MeshEditor_Bilinear = settings.MeshEditorBilinear;
         target.MeshEditor_Wireframe = settings.MeshEditorWireframe;
         target.MeshEditor_AlphaTest = settings.MeshEditorAlphaTest;
+        target.Rendering3D_Backend = settings.Rendering3DBackend;
         target.Rendering3D_FontName = settings.Rendering3DFontName;
         target.Rendering3D_FontSize = settings.Rendering3DFontSize;
         target.Rendering3D_FontIsBold = settings.Rendering3DFontIsBold;

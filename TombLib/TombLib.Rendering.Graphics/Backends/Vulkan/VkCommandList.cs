@@ -25,9 +25,11 @@ public unsafe sealed class VkCommandList : ICommandList
     private readonly CommandBuffer _commandBuffer;
 
     private int _passSamples;
+    private RenderPass _renderPass;
     private bool _measuring;
     internal bool TimingRecorded { get; private set; }
-    private VkPipelineRes?  _boundPipeline;
+    private PipelineHandle _boundPipeline;
+    private VertexBufferBinding _firstVertexBuffer;
     private bool            _passActive;
 
     /// <summary>
@@ -36,17 +38,11 @@ public unsafe sealed class VkCommandList : ICommandList
     /// </summary>
     internal bool Disowned;
 
-    // Last-set bindings -- used to allocate descriptor sets on demand. Stored
-    // as plain handle arrays because the spans in `Bindings` are stack-only.
-    private readonly BufferHandle[]  _constantBuffers = new BufferHandle[RhiLimits.MaxConstantBuffers];
-    private readonly TextureHandle[] _textures        = new TextureHandle[RhiLimits.MaxTextureBindings];
-    private readonly SamplerHandle[] _samplers        = new SamplerHandle[RhiLimits.MaxSamplerBindings];
-    private readonly BufferHandle[]  _storageBuffers  = new BufferHandle[RhiLimits.MaxStorageBuffers];
-    private int  _constantBufferCount;
-    private int  _textureCount;
-    private int  _samplerCount;
-    private int  _storageBufferCount;
-    private bool _bindingsDirty;
+    // All graphics pipelines use the same four bindings in SharedPipelineLayout.
+    internal readonly record struct DescriptorKey(BufferHandle Uniform, TextureHandle Texture, SamplerHandle Sampler, BufferHandle Storage);
+
+    private DescriptorKey _bindings;
+    private DescriptorKey? _boundDescriptors;
 
     /// <summary>Swapchain acquired this frame (for Submit's semaphore wait + Present sync).</summary>
     internal VkSwapchainRes? AcquiredSwapchain;
@@ -71,7 +67,6 @@ public unsafe sealed class VkCommandList : ICommandList
         if (Disowned)
             return false;
 
-        RenderPass renderPass;
         Framebuffer framebuffer;
         int width, height;
 
@@ -84,14 +79,14 @@ public unsafe sealed class VkCommandList : ICommandList
 
             AcquiredSwapchain = swapchain;
             _passSamples = swapchain.Samples;
-            renderPass = swapchain.RenderPass;
+            _renderPass = swapchain.RenderPass;
             framebuffer = swapchain.Framebuffers[swapchain.CurrentImageIndex];
             width = swapchain.Width;
             height = swapchain.Height;
         }
         else
         {
-            (renderPass, framebuffer, width, height, _passSamples) = _device.GetOffscreenTarget(desc);
+            (_renderPass, framebuffer, width, height, _passSamples) = _device.GetOffscreenTarget(desc);
         }
 
         if (desc.ViewportWidth > 0)
@@ -110,7 +105,7 @@ public unsafe sealed class VkCommandList : ICommandList
         var passBeginInfo = new RenderPassBeginInfo
         {
             SType           = StructureType.RenderPassBeginInfo,
-            RenderPass      = renderPass,
+            RenderPass      = _renderPass,
             Framebuffer     = framebuffer,
             RenderArea      = new Rect2D(new Offset2D(desc.ViewportX, desc.ViewportY),
                                          new Extent2D((uint)width, (uint)height)),
@@ -145,7 +140,7 @@ public unsafe sealed class VkCommandList : ICommandList
         }
 
         _passActive    = false;
-        _boundPipeline = null;
+        _boundPipeline = default;
     }
 
     // =================================================== Pipeline / bindings
@@ -154,10 +149,14 @@ public unsafe sealed class VkCommandList : ICommandList
     {
         if (Disowned)
             return;
-        var pipelineRes = _device.Pipelines[pipeline.Id];
-        _boundPipeline  = pipelineRes;
-        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, _device.GetPipeline(pipelineRes, _passSamples));
-        _bindingsDirty = true;
+
+        if (_boundPipeline == pipeline && pipeline.IsValid)
+            return;
+
+        var resource = _device.Pipelines[pipeline.Id];
+        var handle = _device.GetPipeline(resource, _renderPass, _passSamples);
+        _device.Api.CmdBindPipeline(_commandBuffer, PipelineBindPoint.Graphics, handle);
+        _boundPipeline = pipeline;
     }
 
     public void SetBindings(in Bindings bindings)
@@ -165,51 +164,40 @@ public unsafe sealed class VkCommandList : ICommandList
         if (Disowned)
             return;
 
-        // Copy the spans into our private arrays so EnsureDescriptorSet can
-        // reuse them later (the input spans are stack-only).
-        _constantBufferCount = Math.Min(bindings.ConstantBuffers.Length, RhiLimits.MaxConstantBuffers);
-        for (int i = 0; i < _constantBufferCount; i++) _constantBuffers[i] = bindings.ConstantBuffers[i];
-
-        _textureCount = Math.Min(bindings.Textures.Length, RhiLimits.MaxTextureBindings);
-        for (int i = 0; i < _textureCount; i++) _textures[i] = bindings.Textures[i];
-
-        _samplerCount = Math.Min(bindings.Samplers.Length, RhiLimits.MaxSamplerBindings);
-        for (int i = 0; i < _samplerCount; i++) _samplers[i] = bindings.Samplers[i];
-
-        _storageBufferCount = Math.Min(bindings.StorageBuffers.Length, RhiLimits.MaxStorageBuffers);
-        for (int i = 0; i < _storageBufferCount; i++) _storageBuffers[i] = bindings.StorageBuffers[i];
-
-        _bindingsDirty = true;
+        _bindings = new DescriptorKey(
+            bindings.ConstantBuffers.IsEmpty ? default : bindings.ConstantBuffers[0],
+            bindings.Textures.IsEmpty ? default : bindings.Textures[0],
+            bindings.Samplers.IsEmpty ? default : bindings.Samplers[0],
+            bindings.StorageBuffers.IsEmpty ? default : bindings.StorageBuffers[0]);
     }
 
     private void EnsureDescriptorSet()
     {
-        if (!_bindingsDirty || _boundPipeline == null)
+        if (!_boundPipeline.IsValid || _boundDescriptors == _bindings)
             return;
-        _bindingsDirty = false;
 
-        // Allocate a fresh descriptor set from the per-frame transient pool.
-        // The pool was reset at BeginCommandList, so allocations always
-        // succeed up to the pool's MaxSets capacity.
-        var setLayout = _device.SharedDescLayout;
-        var allocInfo = new DescriptorSetAllocateInfo
+        if (!_device.FrameDescriptors.TryGetValue(_bindings, out var set))
         {
-            SType              = StructureType.DescriptorSetAllocateInfo,
-            DescriptorPool     = _device.TransientDescPool,
-            DescriptorSetCount = 1,
-            PSetLayouts        = &setLayout,
-        };
-        DescriptorSet set;
-        _device.Api.AllocateDescriptorSets(_device.Device, in allocInfo, &set);
+            set = _device.AllocateDescriptorSet();
+            WriteDescriptors(set);
+            _device.FrameDescriptors.Add(_bindings, set);
+        }
 
+        _device.Api.CmdBindDescriptorSets(_commandBuffer, PipelineBindPoint.Graphics,
+            _device.SharedPipelineLayout, 0, 1, in set, 0, null);
+        _boundDescriptors = _bindings;
+    }
+
+    private void WriteDescriptors(DescriptorSet set)
+    {
         // Layout binding numbers match the HLSL VK_BINDING values:
         //   binding 0 = ConstantBuffers[0]  (ViewParams cbuf)
         //   binding 1 = Textures[0]         (Atlas)
         //   binding 2 = Samplers[0]         (AtlasSamp)
         //   binding 3 = StorageBuffers[0]   (read-only StructuredBuffer)
         // Bindings beyond slot 0 of each category are ignored for now -- if a
-        // shader needs them, both the VK_BINDING decoration and this mapping
-        // must grow together.
+        // shader needs them, the VK_BINDING decoration, DescriptorKey and this
+        // mapping must grow together.
         var writes = stackalloc WriteDescriptorSet[4];
         DescriptorBufferInfo bufferInfo  = default;
         DescriptorImageInfo  imageInfo   = default;
@@ -217,9 +205,9 @@ public unsafe sealed class VkCommandList : ICommandList
         DescriptorBufferInfo storageInfo = default;
         int writeCount = 0;
 
-        if (_constantBufferCount > 0 && _constantBuffers[0].IsValid)
+        if (_bindings.Uniform.IsValid)
         {
-            var buffer = _device.Buffers[_constantBuffers[0].Id];
+            var buffer = _device.Buffers[_bindings.Uniform.Id];
             bufferInfo = new DescriptorBufferInfo { Buffer = buffer.Handle, Offset = 0, Range = buffer.Size };
             writes[writeCount++] = new WriteDescriptorSet
             {
@@ -231,9 +219,9 @@ public unsafe sealed class VkCommandList : ICommandList
                 PBufferInfo     = &bufferInfo,
             };
         }
-        if (_textureCount > 0 && _textures[0].IsValid)
+        if (_bindings.Texture.IsValid)
         {
-            var texture = _device.Textures[_textures[0].Id];
+            var texture = _device.Textures[_bindings.Texture.Id];
             imageInfo = new DescriptorImageInfo
             {
                 ImageView   = texture.View,
@@ -249,9 +237,9 @@ public unsafe sealed class VkCommandList : ICommandList
                 PImageInfo      = &imageInfo,
             };
         }
-        if (_samplerCount > 0 && _samplers[0].IsValid)
+        if (_bindings.Sampler.IsValid)
         {
-            var sampler = _device.Samplers[_samplers[0].Id];
+            var sampler = _device.Samplers[_bindings.Sampler.Id];
             samplerInfo = new DescriptorImageInfo { Sampler = sampler.Handle };
             writes[writeCount++] = new WriteDescriptorSet
             {
@@ -263,9 +251,9 @@ public unsafe sealed class VkCommandList : ICommandList
                 PImageInfo      = &samplerInfo,
             };
         }
-        if (_storageBufferCount > 0 && _storageBuffers[0].IsValid)
+        if (_bindings.Storage.IsValid)
         {
-            var buffer = _device.Buffers[_storageBuffers[0].Id];
+            var buffer = _device.Buffers[_bindings.Storage.Id];
             storageInfo = new DescriptorBufferInfo { Buffer = buffer.Handle, Offset = 0, Range = buffer.Size };
             writes[writeCount++] = new WriteDescriptorSet
             {
@@ -280,24 +268,33 @@ public unsafe sealed class VkCommandList : ICommandList
 
         if (writeCount > 0)
             _device.Api.UpdateDescriptorSets(_device.Device, (uint)writeCount, writes, 0, null);
-        _device.Api.CmdBindDescriptorSets(_commandBuffer, PipelineBindPoint.Graphics,
-                                          _device.SharedPipelineLayout, 0, 1, in set, 0, null);
     }
 
     public void SetVertexBuffers(ReadOnlySpan<VertexBufferBinding> buffers)
     {
-        if (Disowned || buffers.IsEmpty || _boundPipeline == null)
+        if (Disowned || buffers.IsEmpty || !_boundPipeline.IsValid)
             return;
 
-        int count = Math.Min(buffers.Length, RhiLimits.MaxVertexBuffers);
+        // Instanced draws often change only the instance range in slot one.
+        var first = buffers[0];
+        int start = first.Buffer == _firstVertexBuffer.Buffer && first.OffsetBytes == _firstVertexBuffer.OffsetBytes ? 1 : 0;
+        int count = Math.Min(buffers.Length, RhiLimits.MaxVertexBuffers) - start;
+
+        if (count == 0)
+            return;
+
         var vertexBuffers = stackalloc VkBuffer[RhiLimits.MaxVertexBuffers];
-        var offsets       = stackalloc ulong[RhiLimits.MaxVertexBuffers];
+        var offsets = stackalloc ulong[RhiLimits.MaxVertexBuffers];
+
         for (int i = 0; i < count; i++)
         {
-            vertexBuffers[i] = buffers[i].Buffer.IsValid ? _device.Buffers[buffers[i].Buffer.Id].Handle : default;
-            offsets[i]       = (ulong)buffers[i].OffsetBytes;
+            var binding = buffers[start + i];
+            vertexBuffers[i] = binding.Buffer.IsValid ? _device.Buffers[binding.Buffer.Id].Handle : default;
+            offsets[i] = (ulong)binding.OffsetBytes;
         }
-        _device.Api.CmdBindVertexBuffers(_commandBuffer, 0, (uint)count, vertexBuffers, offsets);
+
+        _device.Api.CmdBindVertexBuffers(_commandBuffer, (uint)start, (uint)count, vertexBuffers, offsets);
+        _firstVertexBuffer = first;
     }
 
     public void SetIndexBuffer(BufferHandle buffer, IndexFormat format, int offsetBytes = 0)
@@ -311,7 +308,7 @@ public unsafe sealed class VkCommandList : ICommandList
 
     public void PushConstants(ReadOnlySpan<byte> data)
     {
-        if (Disowned || data.IsEmpty || _boundPipeline == null)
+        if (Disowned || data.IsEmpty || !_boundPipeline.IsValid)
             return;
         fixed (byte* pData = data)
             _device.Api.CmdPushConstants(_commandBuffer, _device.SharedPipelineLayout,
@@ -369,7 +366,9 @@ public unsafe sealed class VkCommandList : ICommandList
     {
         if (Disowned || data.IsEmpty)
             return;
+
         var bufferRes = _device.Buffers[buffer.Id];
+        BufferDesc.ValidateWrite(checked((int)bufferRes.Size), offsetBytes, data.Length);
 
         // Dynamic buffers: write directly into the persistently-mapped region.
         // No barrier needed because HOST_COHERENT memory is visible to the GPU

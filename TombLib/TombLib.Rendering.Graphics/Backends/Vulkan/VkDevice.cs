@@ -77,10 +77,16 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     internal CommandPool    GraphicsPool;
     internal CommandBuffer  FrameCmd;
     internal Fence          FrameFence;
-    internal DescriptorPool TransientDescPool;
+
+    private const int SetsPerPool = 1024;
+    private readonly List<DescriptorPool> _descriptorPools = [];
+    private int _descriptorSetCount;
+    internal readonly Dictionary<VkCommandList.DescriptorKey, DescriptorSet> FrameDescriptors = [];
+
     internal bool           FrameRecording;   // true between BeginCommandList and Submit
 
     public int SampleCount { get; private set; }
+    private const ImageUsageFlags TextureTransfers = ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
     private VkFormat _depthStencilFormat;
 
     private VkFormat AttachmentFormat(Rhi.Format format)
@@ -94,9 +100,11 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     internal readonly Dictionary<uint, VkSwapchainRes> Swapchains = new();
 
     public RhiCapabilities Capabilities { get; }
+    public string? AdapterName { get; private set; }
 
     public VkDevice(WindowSystem windowSystem)
     {
+        ValidateWindowSystem(windowSystem);
         _windowSystem = windowSystem;
         Api = Vk.GetApi();
 
@@ -105,6 +113,10 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             CreateInstance();
             PickPhysicalDevice();
             CreateLogicalDevice();
+
+            var cacheInfo = new PipelineCacheCreateInfo { SType = StructureType.PipelineCacheCreateInfo };
+            CheckResult(Api.CreatePipelineCache(Device, in cacheInfo, null, out _pipelineCache), "vkCreatePipelineCache");
+
             CreateSharedDescriptorLayout();
             CreateFrameResources();
         }
@@ -122,7 +134,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             anisotropy:     Features.SamplerAnisotropy,
             debugMarkers:   true,
             maxTexSize:     (int)Limits.MaxImageDimension2D,
-            maxArrayLayers: (int)Limits.MaxImageArrayLayers);
+            maxArrayLayers: (int)Limits.MaxImageArrayLayers,
+            mappedVertexWrites: true);
     }
 
     // =============================================================== Instance
@@ -320,7 +333,14 @@ public unsafe sealed partial class VkDevice : IRhiDevice
                 PhysicalDeviceType.VirtualGpu    => 100,
                 _                                => 10,
             };
-            if (score > bestScore) { best = candidate; bestScore = score; }
+
+            if (score <= bestScore || !TrySelectAttachments(candidate, properties.Limits, out var depth, out int samples))
+                continue;
+
+            best = candidate;
+            bestScore = score;
+            _depthStencilFormat = depth;
+            SampleCount = samples;
         }
         if (bestScore < 0)
             throw new InvalidOperationException("No Vulkan 1.1 or newer graphics device supports the requested configuration.");
@@ -328,20 +348,57 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         PhysicalDevice = best;
         Api.GetPhysicalDeviceMemoryProperties(PhysicalDevice, out MemoryProperties);
         Api.GetPhysicalDeviceProperties(PhysicalDevice, out var deviceProperties);
-        string name = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName) ?? "Unknown";
-        System.Diagnostics.Trace.WriteLine($"Vulkan selected {name} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
+        AdapterName = Marshal.PtrToStringUTF8((IntPtr)deviceProperties.DeviceName);
+        System.Diagnostics.Trace.WriteLine($"Vulkan selected {AdapterName} ({deviceProperties.DeviceType}) from {devices.Length} adapters.");
         Limits = deviceProperties.Limits;
-        var samples = Limits.FramebufferColorSampleCounts & Limits.FramebufferDepthSampleCounts & Limits.FramebufferStencilSampleCounts;
-        SampleCount = (samples & SampleCountFlags.Count4Bit) != 0 ? 4 : 1;
-
-        // Some Metal devices only expose packed depth/stencil with a 32-bit depth component.
-        _depthStencilFormat = VkFormat.D24UnormS8Uint;
-        Api.GetPhysicalDeviceFormatProperties(PhysicalDevice, _depthStencilFormat, out var properties24);
-
-        if ((properties24.OptimalTilingFeatures & FormatFeatureFlags.DepthStencilAttachmentBit) == 0)
-            _depthStencilFormat = VkFormat.D32SfloatS8Uint;
-
         Api.GetPhysicalDeviceFeatures(PhysicalDevice, out Features);
+    }
+
+    private bool TrySelectAttachments(PhysicalDevice device, in PhysicalDeviceLimits limits, out VkFormat depth, out int samples)
+    {
+        depth = VkFormat.Undefined;
+        samples = 1;
+
+        var supported = limits.FramebufferColorSampleCounts & limits.FramebufferDepthSampleCounts & limits.FramebufferStencilSampleCounts;
+        supported &= AttachmentSamples(device, VkFormat.B8G8R8A8Unorm, ImageUsageFlags.ColorAttachmentBit | TextureTransfers);
+
+        if ((supported & SampleCountFlags.Count1Bit) == 0)
+            return false;
+
+        // Some Metal devices only support packed depth/stencil with a 32-bit depth component.
+        ReadOnlySpan<VkFormat> formats = [VkFormat.D24UnormS8Uint, VkFormat.D32SfloatS8Uint];
+
+        foreach (var format in formats)
+        {
+            var common = supported & AttachmentSamples(device, format, ImageUsageFlags.DepthStencilAttachmentBit | TextureTransfers);
+
+            if ((common & SampleCountFlags.Count1Bit) == 0)
+                continue;
+
+            if ((common & SampleCountFlags.Count4Bit) != 0)
+            {
+                depth = format;
+                samples = 4;
+                return true;
+            }
+
+            if (depth == VkFormat.Undefined)
+                depth = format;
+        }
+
+        return depth != VkFormat.Undefined;
+    }
+
+    private SampleCountFlags AttachmentSamples(PhysicalDevice device, VkFormat format, ImageUsageFlags usage)
+    {
+        var result = Api.GetPhysicalDeviceImageFormatProperties(device, format, ImageType.Type2D, ImageTiling.Optimal,
+            usage, 0, out var properties);
+
+        if (result == Result.ErrorFormatNotSupported)
+            return 0;
+
+        CheckResult(result, "vkGetPhysicalDeviceImageFormatProperties");
+        return properties.SampleCounts;
     }
 
     private bool HasGraphicsQueue(PhysicalDevice device)
@@ -602,29 +659,54 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         };
         CheckResult(Api.CreateFence(Device, in fenceInfo, null, out var fence), "vkCreateFence");
         FrameFence = fence;
+    }
 
-        // Transient descriptor pool -- sized to one descriptor of each type per
-        // allocation x MaxSets. SetBindings allocates a fresh descriptor set
-        // every call within a frame; the pool resets at frame start.
-        const int setsPerFrame = 1024;
+    private DescriptorPool CreateDescriptorPool()
+    {
+        // Each shared layout consumes one descriptor of each type.
         const int poolSizeCount = 4;
         var poolSizes = stackalloc DescriptorPoolSize[poolSizeCount]
         {
-            new() { Type = DescriptorType.UniformBuffer, DescriptorCount = setsPerFrame },
-            new() { Type = DescriptorType.SampledImage,  DescriptorCount = setsPerFrame },
-            new() { Type = DescriptorType.Sampler,       DescriptorCount = setsPerFrame },
-            new() { Type = DescriptorType.StorageBuffer, DescriptorCount = setsPerFrame },
+            new() { Type = DescriptorType.UniformBuffer, DescriptorCount = SetsPerPool },
+            new() { Type = DescriptorType.SampledImage,  DescriptorCount = SetsPerPool },
+            new() { Type = DescriptorType.Sampler,       DescriptorCount = SetsPerPool },
+            new() { Type = DescriptorType.StorageBuffer, DescriptorCount = SetsPerPool },
         };
         var descriptorPoolInfo = new DescriptorPoolCreateInfo
         {
             SType         = StructureType.DescriptorPoolCreateInfo,
-            MaxSets       = setsPerFrame,
+            MaxSets       = SetsPerPool,
             PoolSizeCount = poolSizeCount,
             PPoolSizes    = poolSizes,
             Flags         = 0, // no individual free -- the whole pool resets each frame
         };
         CheckResult(Api.CreateDescriptorPool(Device, in descriptorPoolInfo, null, out var descriptorPool), "vkCreateDescriptorPool");
-        TransientDescPool = descriptorPool;
+        return descriptorPool;
+    }
+
+    internal DescriptorSet AllocateDescriptorSet()
+    {
+        int index = _descriptorSetCount / SetsPerPool;
+
+        // Only recycle pools reached by this frame. BeginCommandList has already waited for the fence.
+        if (index == _descriptorPools.Count)
+            _descriptorPools.Add(CreateDescriptorPool());
+        else if (_descriptorSetCount % SetsPerPool == 0)
+            CheckResult(Api.ResetDescriptorPool(Device, _descriptorPools[index], 0), "vkResetDescriptorPool");
+
+        var layout = SharedDescLayout;
+        var info = new DescriptorSetAllocateInfo
+        {
+            SType = StructureType.DescriptorSetAllocateInfo,
+            DescriptorPool = _descriptorPools[index],
+            DescriptorSetCount = 1,
+            PSetLayouts = &layout
+        };
+
+        DescriptorSet set;
+        CheckResult(Api.AllocateDescriptorSets(Device, in info, &set), "vkAllocateDescriptorSets");
+        _descriptorSetCount++;
+        return set;
     }
 
     internal uint AllocHandle() => _nextHandle++;
@@ -673,6 +755,9 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         foreach (var renderPass in RenderPassCache.Values)
             Api.DestroyRenderPass(Device, renderPass, null);
 
+        if (_pipelineCache.Handle != 0)
+            Api.DestroyPipelineCache(Device, _pipelineCache, null);
+
         RenderPassCache.Clear();
         Swapchains.Clear();
         Pipelines.Clear();
@@ -680,7 +765,11 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         Textures.Clear();
         Buffers.Clear();
 
-        if (TransientDescPool.Handle    != 0) Api.DestroyDescriptorPool(Device, TransientDescPool, null);
+        foreach (var pool in _descriptorPools)
+            Api.DestroyDescriptorPool(Device, pool, null);
+
+        _descriptorPools.Clear();
+
         if (FrameFence.Handle           != 0) Api.DestroyFence(Device, FrameFence, null);
         if (GraphicsPool.Handle         != 0) Api.DestroyCommandPool(Device, GraphicsPool, null);
         if (SharedPipelineLayout.Handle != 0) Api.DestroyPipelineLayout(Device, SharedPipelineLayout, null);
@@ -712,8 +801,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     public BufferHandle CreateBuffer(in BufferDesc desc, ReadOnlySpan<byte> initialData)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.SizeBytes);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(initialData.Length, desc.SizeBytes);
+        BufferDesc.ValidateWrite(desc.SizeBytes, 0, initialData.Length);
 
         bool isDynamic = desc.Usage == BufferUsage.DynamicUniform || desc.Usage == BufferUsage.DynamicVertex;
 
@@ -796,11 +884,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     public TextureHandle CreateTexture(in TextureDesc desc, ReadOnlySpan<byte> initialData)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Width);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Height);
-
-        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * VkMapping.BytesPerPixel(desc.Format)))
-            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+        desc.Validate(Capabilities, SampleCount, initialData);
 
         bool hasColor  = (desc.BindFlags & TextureBindFlags.RenderTarget)   != 0;
         bool hasDepth  = (desc.BindFlags & TextureBindFlags.DepthStencil)   != 0;
@@ -811,19 +895,9 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         if (hasShader) imageUsage |= ImageUsageFlags.SampledBit;
         if (hasColor)  imageUsage |= ImageUsageFlags.ColorAttachmentBit;
         if (hasDepth)  imageUsage |= ImageUsageFlags.DepthStencilAttachmentBit;
-        // Always allow TransferDst. It is needed for create-time uploads
-        // (below) AND for every later UpdateTexture call -- and UpdateTexture
-        // routinely targets a texture created with no initial data (the
-        // preview / WAD-thumbnail atlases create empty on purpose, then fill
-        // regions incrementally). Gating this on initialData made
-        // vkCmdCopyBufferToImage fail validation (VUID-...-dstImage-00177) on
-        // those atlases, which on a strict driver loses the device and hangs
-        // the next frame's WaitForFences. It is free on a texture that is
-        // never copied into -- exactly like TransferSrc just below.
-        imageUsage |= ImageUsageFlags.TransferDstBit;
-        // Always allow TransferSrc so ReadTexture (thumbnail capture) can copy
-        // out of any texture; vkCmdCopyImageToBuffer needs it.
-        imageUsage |= ImageUsageFlags.TransferSrcBit;
+
+        // Atlases receive incremental uploads and thumbnail capture reads back render targets.
+        imageUsage |= TextureTransfers;
 
         int mipLevels = Math.Max(1, desc.MipLevels);
         var imageInfo = new ImageCreateInfo
@@ -861,7 +935,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             if (!initialData.IsEmpty)
             {
                 UploadTexture(textureRes, 0, 0, 0, desc.Width, desc.Height,
-                    checked(desc.Width * VkMapping.BytesPerPixel(desc.Format)), initialData);
+                    checked(desc.Width * TextureUpload.BytesPerPixel(desc.Format)), initialData);
             }
             else if (hasShader)
             {
@@ -1075,7 +1149,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             FlushPendingDeletes();
 
         CheckResult(Api.ResetCommandBuffer(FrameCmd, 0), "vkResetCommandBuffer");
-        CheckResult(Api.ResetDescriptorPool(Device, TransientDescPool, 0), "vkResetDescriptorPool");
+        _descriptorSetCount = 0;
+        FrameDescriptors.Clear();
         var beginInfo = new CommandBufferBeginInfo
         {
             SType = StructureType.CommandBufferBeginInfo,
@@ -1137,14 +1212,15 @@ public unsafe sealed partial class VkDevice : IRhiDevice
         _activeCmd = null;
     }
 
-    public void Present(SwapchainHandle handle)
+    public bool Present(SwapchainHandle handle)
     {
         var swapchain = Swapchains[handle.Id];
         // Present only the swapchain whose frame was actually submitted this
         // cycle. Presenting an abandoned frame would wait on a render-finished
         // semaphore that was never signalled.
         if (swapchain != _pendingPresent || !swapchain.ImageAcquired)
-            return;
+            return false;
+
         _pendingPresent = null;
 
         // Wait on the same per-image semaphore Submit signalled for this image.
@@ -1167,5 +1243,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             swapchain.NeedsRebuild = true;
         else
             CheckResult(result, "vkQueuePresentKHR");
+
+        return result != Result.ErrorOutOfDateKhr;
     }
 }

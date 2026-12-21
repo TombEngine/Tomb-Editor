@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
@@ -47,22 +48,6 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
 
-    // Picking constants exposed to Panel3D so the same hitbox math drives
-    // both the renderer's billboards and the ray-cast.
-    public const float MarkerHalfExtent = 192.0f;
-
-    // ----- Icon atlas layout -------------------------------------------------
-    // 16 icons of 89x89 each, packed in a 4x4 grid. Each cell gets an
-    // edge-replicated gutter so bilinear / mip sampling can't bleed pixels
-    // from the neighbouring icon.
-    private const int IconSize   = 89;
-    private const int IconGutter = 8;
-    private const int IconCell   = IconSize + IconGutter * 2;  // 105
-    private const int AtlasCols  = 4;
-    private const int AtlasRows  = 4;
-    private const int AtlasW     = IconCell * AtlasCols;       // 420
-    private const int AtlasH     = IconCell * AtlasRows;
-
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct SpriteVertex
     {
@@ -76,8 +61,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float DistanceSquared, float Depth, bool HasShadow, bool Selected);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, int Order, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
+    private readonly Frustum _solidFrustum = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct LineVertex
@@ -173,64 +159,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
         AllocSpriteVb(8192);
         AllocLineVb(2048);
 
-        // Icon atlas: BGRA8, single mip - CreateTexture takes only mip-0 data
-        // here. The per-cell edge-replicated gutter keeps bilinear sampling
-        // from bleeding across neighbouring icons.
-        var atlasBytes = BuildIconAtlas();
-        _iconAtlas = device.CreateTexture(
-            new TextureDesc(TextureKind.Texture2D, AtlasW, AtlasH,
-                            Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource,
-                            mipLevels: 1, debugName: "ServiceIconAtlas"),
-            atlasBytes);
-        // Anisotropic sampling takes several taps even without a mip chain,
-        // which softens the minification aliasing on distant billboards.
+        _iconAtlas = ServiceIconAtlas.Shared.Upload(device);
         _iconSampler = device.CreateSampler(new SamplerDesc(
             FilterMode.Anisotropic, AddressMode.Clamp, maxAnisotropy: 16));
-    }
-
-    private static byte[] BuildIconAtlas()
-    {
-        var bytes = new byte[AtlasW * AtlasH * 4];
-        var icons = Enum.GetValues<ServiceObjectTexture>();
-        for (int i = 0; i < icons.Length && i < AtlasCols * AtlasRows; i++)
-        {
-            var img = ViewportTextures.Load(icons[i]);
-            if (img.Width != IconSize || img.Height != IconSize) continue;
-            byte[] src = img.ToByteArray();
-
-            int col = i % AtlasCols, row = i / AtlasCols;
-            int ox = col * IconCell + IconGutter;
-            int oy = row * IconCell + IconGutter;
-
-            // Inner icon.
-            for (int y = 0; y < IconSize; y++)
-                Buffer.BlockCopy(src, y * IconSize * 4, bytes,
-                                 ((oy + y) * AtlasW + ox) * 4, IconSize * 4);
-
-            // Top / bottom gutter - replicate the icon's edge rows.
-            for (int g = 1; g <= IconGutter; g++)
-            {
-                Buffer.BlockCopy(bytes, (oy * AtlasW + ox) * 4,
-                                 bytes, ((oy - g) * AtlasW + ox) * 4, IconSize * 4);
-                Buffer.BlockCopy(bytes, ((oy + IconSize - 1) * AtlasW + ox) * 4,
-                                 bytes, ((oy + IconSize - 1 + g) * AtlasW + ox) * 4, IconSize * 4);
-            }
-
-            // Left / right gutter (full padded height - fills the corners too).
-            for (int y = -IconGutter; y < IconSize + IconGutter; y++)
-            {
-                int yc       = Math.Clamp(y, 0, IconSize - 1);
-                int leftIdx  = ((oy + yc) * AtlasW + ox) * 4;
-                int rightIdx = ((oy + yc) * AtlasW + ox + IconSize - 1) * 4;
-                int rowBase  = (oy + y) * AtlasW * 4;
-                for (int g = 1; g <= IconGutter; g++)
-                {
-                    Buffer.BlockCopy(bytes, leftIdx,  bytes, rowBase + (ox - g) * 4, 4);
-                    Buffer.BlockCopy(bytes, rightIdx, bytes, rowBase + (ox + IconSize - 1 + g) * 4, 4);
-                }
-            }
-        }
-        return bytes;
     }
 
     private void AllocSpriteVb(int vertexCapacity)
@@ -281,34 +212,32 @@ internal sealed class ServiceObjectRenderer : IDisposable
         }
     }
 
-    public SelectionOverlay Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, Level level,
+    public SelectionOverlay Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, Level level,
                         Matrix4x4 viewProjection, Vector3 camPos,
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
-                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480)
     {
-        if (visibleRooms.Count == 0)
+        if (visibleRooms.IsEmpty)
             return default;
 
         var projection = new BillboardProjection(viewProjection);
 
         // ---- Build sprite + line geometry (resize loop on each VB) ----
-        // Collect every billboard, then depth-sort farthest-first so the
+        // Collect visible billboards, then depth-sort farthest-first so the
         // alpha-blended icons composite correctly where they overlap.
         _markers.Clear();
-        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, highlighted, selectionTint,
+        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, projection, useSprites, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
-                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor);
+                          showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, out var selectedMarker);
         int spriteN = 0;
         int selectedVertices = 0;
 
         if (useSprites)
         {
-            _markers.Sort(static (a, b) => a.Selected == b.Selected
-                ? b.Depth.CompareTo(a.Depth)
-                : a.Selected.CompareTo(b.Selected));
+            SortIcons();
 
             for (int i = _markers.Count - 1; i >= 0 && _markers[i].Selected; i--)
                 selectedVertices += _markers[i].HasShadow ? 12 : 6;
@@ -320,7 +249,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             var span = MemoryMarshal.Cast<byte, SpriteVertex>(_spriteVbCpu.AsSpan());
 
-            EmitIcons(projection, span, ref spriteN);
+            EmitIcons(projection, span, ref spriteN, viewportHeight);
+        }
+        else
+        {
+            _solidFrustum.Update(viewProjection);
         }
 
         int lineN;
@@ -328,16 +261,29 @@ internal sealed class ServiceObjectRenderer : IDisposable
         for (;;)
         {
             var span = MemoryMarshal.Cast<byte, LineVertex>(_lineVbCpu.AsSpan());
-            lineN = BuildLines(span, level, highlighted, showLightMeshes);
+            lineN = BuildRangeLines(span, level, selectedMarker, showLightMeshes);
             vertexCount = lineN;
 
             if (!useSprites)
             {
-                foreach (var marker in _markers)
+                foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
                 {
                     var transform = marker.Instance?.RotationPositionMatrix ?? Matrix4x4.CreateTranslation(marker.Center);
 
-                    foreach (var offset in ServiceMarker.Triangles(marker.Instance is LightInstance))
+                    bool light = marker.Instance is LightInstance;
+
+                    if (!_solidFrustum.Contains(ServiceMarker.Bounds(transform.Translation, light)))
+                        continue;
+
+                    var triangles = ServiceMarker.Triangles(light);
+
+                    if (triangles.Length > span.Length - vertexCount)
+                    {
+                        vertexCount += triangles.Length;
+                        continue;
+                    }
+
+                    foreach (var offset in triangles)
                         Push(Vector3.Transform(offset, transform), marker.Tint, span, ref vertexCount);
                 }
             }
@@ -407,6 +353,30 @@ internal sealed class ServiceObjectRenderer : IDisposable
         return new SelectionOverlay(this, spriteN - selectedVertices, selectedVertices);
     }
 
+    private void SortIcons()
+    {
+        static int Compare(in Marker a, in Marker b)
+        {
+            if (a.Selected != b.Selected)
+                return a.Selected ? 1 : -1;
+
+            int depth = b.Depth.CompareTo(a.Depth);
+            return depth != 0 ? depth : a.Order.CompareTo(b.Order);
+        }
+
+        // Already ordered icons need no sort, including rooms full of coplanar markers.
+        var markers = CollectionsMarshal.AsSpan(_markers);
+
+        for (int i = 1; i < markers.Length; i++)
+        {
+            if (Compare(markers[i - 1], markers[i]) > 0)
+            {
+                _markers.Sort(static (a, b) => Compare(a, b));
+                return;
+            }
+        }
+    }
+
     // Merge the sorted streams without rebinding the atlas for adjacent icons.
     // Game sprites precede service icons at equal depth, as in the editor draw list.
     private void DrawDepthIcons(ICommandList commands, int count, SpriteRenderer? gameSprites)
@@ -417,7 +387,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         {
             int vertex = 0;
 
-            foreach (var marker in _markers)
+            foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
             {
                 if (marker.Selected)
                     break;
@@ -473,28 +443,43 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     // ======================================================== Sprite build
 
-    private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN)
+    private static float IconDistanceStep(int viewportHeight) => 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
+
+    internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight, bool bilinear)
     {
-        foreach (var marker in _markers)
+        if (!TryGetServiceIcon(instance, level, true, true, true, out var icon, out _))
+            return false;
+
+        return ServiceIconAtlas.Shared.HasCoverage(icon, distance / IconDistanceStep(viewportHeight), uv, bilinear);
+    }
+
+    private void EmitIcons(in BillboardProjection projection, Span<SpriteVertex> span, ref int spriteN, int viewportHeight)
+    {
+        float step = IconDistanceStep(viewportHeight);
+
+        foreach (ref readonly var marker in CollectionsMarshal.AsSpan(_markers))
         {
-            const float fadeDistance = 256.0f;
-            float fade = marker.DistanceSquared < fadeDistance * fadeDistance
-                ? MathF.Sqrt(marker.DistanceSquared) / fadeDistance
-                : 1.0f;
+            float distance = marker.Distance;
+            float fade = MathF.Min(1.0f, distance / 256.0f);
+            var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, distance / step);
+            float extent = projection.MarkerHalfExtent(marker.Center, distance);
 
             if (marker.HasShadow)
             {
                 // The editor offsets the shadow by eight units in the scaled icon rectangle.
-                const int iconWidth = (int)(IconSize * 3.5f);
-                float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, MathF.Sqrt(marker.DistanceSquared));
-                var offset = new Vector2(8.0f, -8.0f) * (scale / iconWidth);
+                var offset = new Vector2(1.0f, -1.0f) * ShadowOffset(distance);
                 var center = projection.OffsetCenter(marker.Center, offset);
-                EmitBillboard(center, marker.Icon, (uint)(255.0f * fade) << 24, span, ref spriteN);
+                EmitBillboard(center, extent, region, (uint)(255.0f * fade) << 24, span, ref spriteN);
             }
 
             uint tint = fade < 1.0f ? FadeTint(marker.Tint, fade) : marker.Tint;
-            EmitBillboard(marker.Center, marker.Icon, tint, span, ref spriteN);
+            EmitBillboard(marker.Center, extent, region, tint, span, ref spriteN);
         }
+    }
+
+    private static float ShadowOffset(float distance)
+    {
+        return 16.0f * Level.SectorSizeUnit / (MathF.Max(1.0f, distance) * ServiceIconAtlas.DisplaySize);
     }
 
     private static uint FadeTint(uint tint, float fade)
@@ -503,11 +488,14 @@ internal sealed class ServiceObjectRenderer : IDisposable
         return PackRgba(color * (fade / 255.0f));
     }
 
-    private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
-                                          in Matrix4x4 viewProjection, HighlightedObjects? highlighted, Vector4 selectionTint,
+    private static int CollectMarkers(List<Marker> outList, ReadOnlySpan<Room> rooms, Level level, Vector3 camera,
+                                          in Matrix4x4 viewProjection, in BillboardProjection projection, bool useSprites,
+                                          HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
-                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor)
+                                          bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor,
+                                          out Marker selectedMarker)
     {
+        selectedMarker = default;
         int shadows = 0;
         bool supportsShadows = level.Settings.GameVersion == TRVersion.Game.TombEngine;
         uint selRgba = PackRgba(selectionTint);
@@ -524,37 +512,62 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 var center = ghost.Center(true);
                 var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, Vector3.DistanceSquared(center, camera), depth, false, false));
+                float distance = Vector3.Distance(center, camera);
+
+                if (useSprites && !projection.IntersectsViewport(clip, projection.MarkerHalfExtent(center, distance), 0.0f))
+                    continue;
+
+                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, distance, depth, outList.Count, false, false));
             }
         }
 
         foreach (var room in rooms)
         {
-            if (room?.Objects == null) continue;
+            if (room is null)
+                continue;
+
+            var objects = room.Objects;
             Vector3 wp = room.WorldPos;
-            foreach (var obj in room.Objects)
+
+            for (int i = 0, count = objects.Count; i < count; i++)
             {
+                var obj = objects[i];
+
                 if (obj is VolumeInstance ? !showVolumes : !showOtherObjects)
                     continue;
 
-                if (obj is not PositionBasedObjectInstance instance ||
-                    !TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
+                if (!TryGetServiceIcon(obj, level, showMoveables, showStatics, showImportedGeometry,
                                        out ServiceObjectTexture icon, out Vector3 position))
+                {
                     continue;
+                }
 
-                bool sel = highlighted != null && highlighted.Contains(obj);
-                uint tint = obj is VolumeInstance vol
-                    ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
-                    : sel ? selRgba : ServiceObjectColor(obj);
+                bool sel = highlighted is not null && highlighted.Contains(obj);
                 var center = wp + position;
-                bool hasShadow = supportsShadows && instance is LightInstance { CanCastDynamicShadows: true };
+                bool hasShadow = supportsShadows && obj is LightInstance { CanCastDynamicShadows: true };
+                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                float distance = Vector3.Distance(center, camera);
+
+                // Selected lights and sounds may have visible range guides even when their icons are offscreen.
+                if (useSprites && !sel)
+                {
+                    float padding = hasShadow ? ShadowOffset(distance) : 0.0f;
+
+                    if (!projection.IntersectsViewport(clip, projection.MarkerHalfExtent(center, distance), padding))
+                        continue;
+                }
 
                 if (hasShadow)
                     shadows++;
 
-                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                uint tint = obj is VolumeInstance vol
+                    ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
+                    : sel ? selRgba : ServiceObjectColor(obj);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), depth, hasShadow, sel));
+                outList.Add(new Marker(center, icon, tint, obj, distance, depth, outList.Count, hasShadow, sel));
+
+                if (sel && highlighted?.SingleSelection == obj)
+                    selectedMarker = outList[^1];
             }
         }
 
@@ -678,18 +691,12 @@ internal sealed class ServiceObjectRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitBillboard(Vector3 centre, ServiceObjectTexture icon, uint tint,
+    private static void EmitBillboard(Vector3 centre, float h, Vector4 region, uint tint,
                                        Span<SpriteVertex> v, ref int n)
     {
         if (n + 6 > v.Length) { n += 6; return; }
 
-        int idx = (int)icon;
-        int col = idx % AtlasCols, row = idx / AtlasCols;
-        float u0 = (col * IconCell + IconGutter + 0.5f) / AtlasW;
-        float v0 = (row * IconCell + IconGutter + 0.5f) / AtlasH;
-        float u1 = (col * IconCell + IconGutter + IconSize - 0.5f) / AtlasW;
-        float v1 = (row * IconCell + IconGutter + IconSize - 0.5f) / AtlasH;
-        float h  = MarkerHalfExtent;
+        float u0 = region.X, v0 = region.Y, u1 = region.Z, v1 = region.W;
 
         // Quad corners in (right, up) coefficients. Up = +Y in the shader's
         // computed basis, so +up = top-of-screen. UV.v=0 is also top of the
@@ -716,32 +723,23 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // OuterRange / InnerRange scale linearly by 1024 to get world units.
     private const float LightRangeToWorld = Level.SectorSizeUnit;
 
-    private int BuildLines(Span<LineVertex> vertices, Level level, HighlightedObjects? highlighted, bool showLightMeshes)
+    private static int BuildRangeLines(Span<LineVertex> vertices, Level level, in Marker marker, bool showLightMeshes)
     {
-        if (highlighted is null)
-            return 0;
-
         int count = 0;
 
-        foreach (var marker in _markers)
+        switch (marker.Instance)
         {
-            if (!marker.Selected)
-                continue;
+            case SoundSourceInstance source:
+                int sectors = SoundRange(level, source.SoundId);
 
-            switch (marker.Instance)
-            {
-                case SoundSourceInstance source when highlighted.SingleSelection == source:
-                    int sectors = SoundRange(level, source.SoundId);
+                if (sectors > 0)
+                    EmitWireSphere(marker.Center, sectors * Level.SectorSizeUnit, marker.Tint, vertices, ref count);
 
-                    if (sectors > 0)
-                        EmitWireSphere(marker.Center, sectors * Level.SectorSizeUnit, marker.Tint, vertices, ref count);
+                break;
 
-                    break;
-
-                case LightInstance light when showLightMeshes && highlighted.SingleSelection == light:
-                    EmitLightVolume(marker.Center, light, vertices, ref count);
-                    break;
-            }
+            case LightInstance light when showLightMeshes:
+                EmitLightVolume(marker.Center, light, vertices, ref count);
+                break;
         }
 
         return count;
@@ -811,11 +809,19 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     private static void EmitLightCone(Matrix4x4 model, float range, float width, uint color, Span<LineVertex> vertices, ref int count)
     {
-        if (range <= 0.0f || width <= 0.0f)
+        if (range <= 0.0f || width < 0.0f)
             return;
 
         // The editor scales the diameter linearly relative to a cone one sector wide and deep.
         float length = range * LightRangeToWorld;
+
+        if (width == 0.0f)
+        {
+            Push(model.Translation, color, vertices, ref count);
+            Push(Vector3.Transform(Vector3.UnitZ * length, model), color, vertices, ref count);
+            return;
+        }
+
         float diameter = width * length;
         var transform = Matrix4x4.CreateScale(diameter, diameter, length) * model;
         var previous = Vector3.Transform(s_lightRim[^1], transform);

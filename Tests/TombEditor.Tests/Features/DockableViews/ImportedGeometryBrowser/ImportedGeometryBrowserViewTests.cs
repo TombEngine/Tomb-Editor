@@ -1,0 +1,86 @@
+using System.IO;
+using System.Numerics;
+using System.Windows.Controls;
+using TestSupport;
+using TombEditor.Controls;
+using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
+using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Tests.Surfaces;
+using TombLib.LevelData;
+using TombLib.Utils;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Features.DockableViews.ImportedGeometryBrowser;
+
+[TestClass]
+public sealed class ImportedGeometryBrowserViewTests
+{
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    public void ExternalSelectionFramesTheNewGeometryInsteadOfThePreviousOne()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Requires a graphics host.");
+
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var view = new ImportedGeometryBrowserView();
+            var directory = Directory.CreateTempSubdirectory();
+
+            try
+            {
+                view.InitializeRendering();
+                var settings = rig.Editor.Level.Settings;
+                var preview = (EditorItemPreview)((Border)((ResourcePreviewView)view.FindName("PreviewView")).FindName("PreviewHost")).Child;
+                settings.ImportedGeometries.Clear();
+                ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
+                File.WriteAllText(Path.Combine(directory.FullName, "mesh.mtl"), "newmtl Red\nmap_Kd red.png\n");
+
+                foreach (int offset in new[] { 0, 5000 })
+                {
+                    var info = ImportedGeometryInfo.Default;
+                    info.Name = $"Mesh{offset}";
+                    info.Path = Path.Combine(directory.FullName, $"{info.Name}.obj");
+                    File.WriteAllText(info.Path, $"""
+                        mtllib mesh.mtl
+                        o Mesh
+                        usemtl Red
+                        v {offset} 0 0
+                        v {offset + 100} 0 0
+                        v {offset} 100 0
+                        vt 0 0
+                        vt 1 0
+                        vt 0 1
+                        f 1/1 2/2 3/3
+                        """);
+                    var geometry = new ImportedGeometry();
+                    settings.ImportedGeometries.Add(geometry);
+                    settings.ImportedGeometryUpdate(geometry, info);
+                    Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
+                }
+
+                rig.Editor.LoadedImportedGeometriesChange(false);
+                var selected = settings.ImportedGeometries.Last();
+                rig.Editor.ChosenItems = [selected];
+                Assert.AreSame(selected, preview.CurrentObject);
+                Assert.IsNotNull(selected.LoadedModel);
+                var center = selected.LoadedModel.Meshes.Single().BoundingBox.Center;
+                Assert.AreEqual(center, preview.Camera.GetTarget());
+
+                preview.Camera.MoveCameraLinear(Vector3.UnitX * 100);
+                var panned = preview.Camera.GetTarget();
+                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                Assert.AreEqual(panned, preview.Camera.GetTarget());
+
+                rig.Editor.ChosenItems = [selected];
+                Assert.AreEqual(center, preview.Camera.GetTarget());
+            }
+            finally
+            {
+                view.Cleanup();
+                directory.Delete(true);
+            }
+        });
+    }
+}

@@ -1,4 +1,6 @@
-﻿using System;
+#nullable enable
+
+using System;
 using System.IO;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -327,7 +329,7 @@ namespace TombLib
         /// <param name="poly">points that define the polygon</param>
         /// <returns>centroid point, or PointF.Empty if something wrong</returns>
         /// https://stackoverflow.com/questions/9815699/how-to-calculate-centroid
-        public static Vector2 GetCentroid(Vector2[] poly)
+        public static Vector2 GetCentroid(ReadOnlySpan<Vector2> poly)
         {
             float accumulatedArea = 0.0f;
             float centerX = 0.0f;
@@ -397,13 +399,7 @@ namespace TombLib
             if (isTriangle && coords.Length > 3)
                 Array.Resize(ref coords, 3);
 
-            var centroid = GetCentroid(coords);
-            for (int i = 0; i < coords.Length; i++)
-            {
-                var diff = coords[i] - centroid;
-                coords[i].X -= Math.Sign(diff.X) * margin;
-                coords[i].Y -= Math.Sign(diff.Y) * margin;
-            }
+            InsetTextureCoordinates(coords, margin);
 
             if (isTriangle)
             {
@@ -412,6 +408,19 @@ namespace TombLib
             }
 
             return coords;
+        }
+
+        /// <summary>Moves the active corners of a texture polygon toward its centroid in pixel space.</summary>
+        public static void InsetTextureCoordinates(Span<Vector2> coords, float margin)
+        {
+            var centroid = GetCentroid(coords);
+
+            foreach (ref var coord in coords)
+            {
+                var diff = coord - centroid;
+                coord.X -= Math.Sign(diff.X) * margin;
+                coord.Y -= Math.Sign(diff.Y) * margin;
+            }
         }
 
         public static Vector3 Screen(Vector3 ambient, Vector3 tint)

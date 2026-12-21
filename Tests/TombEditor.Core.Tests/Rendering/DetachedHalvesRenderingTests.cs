@@ -7,10 +7,10 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
 using TombLib.Wad;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
@@ -42,15 +42,15 @@ public sealed class DetachedHalvesRenderingTests
     }
 
     [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
     [TestCategory("Vulkan")]
+#endif
     public void ADetachedStepHalfIsDrawnAtItsOwnHeights()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
-
         var colors = new SectorColoringInfo(ColorScheme.Default);
 
-        using var device = new VkDevice(WindowSystem.Headless);
+        using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
 
@@ -94,7 +94,7 @@ public sealed class DetachedHalvesRenderingTests
         foreach (Action check in checks)
             check();
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     // A level with a row of diagonal steps on the floor and the ceiling, one per split. The floor's main half is flat at 2 clicks and its step half falls to

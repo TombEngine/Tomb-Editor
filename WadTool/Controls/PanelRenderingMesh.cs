@@ -5,7 +5,6 @@ using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
 using System.Numerics;
 using System.Windows.Threading;
 using TombLib;
@@ -40,8 +39,9 @@ public class PanelRenderingMesh : RenderingPanel
 
             ResetMeshInteraction();
             _viewport?.Objects.InvalidateAll();
+            _displayedGizmoCenter = null;
             _mesh = value;
-            _previewMesh = _mesh is null ? null : _mesh.Clone();
+            _previewMesh = _previewTimer.IsEnabled ? _mesh?.Clone() : null;
             InitializeVertexBuffer();
 
             if (ResetCameraOnMeshChange)
@@ -54,6 +54,10 @@ public class PanelRenderingMesh : RenderingPanel
         }
     }
     private WadMesh _mesh;
+    private BoundingSphere? _geometryBounds;
+
+    // Camera framing and gizmo size follow the vertices, independently of the editable collision sphere.
+    internal BoundingSphere GeometryBounds => _geometryBounds ??= Mesh.CalculateBoundingSphere();
 
     public WadMesh VisibleMesh => ((_editingMode == MeshEditingMode.VertexWeights || _previewTimer.IsEnabled) && _previewMesh is not null) ? _previewMesh : _mesh;
     private WadMesh? _previewMesh;
@@ -113,11 +117,8 @@ public class PanelRenderingMesh : RenderingPanel
                     break;
             }
 
-            if (engageUndo && !_actionStarted && value != -1)
-            {
-                _undo.PushMeshChanged(this);
-                _actionStarted = true;
-            }
+            if (engageUndo && value != -1)
+                BeginMeshChange();
 
             ElementChanged?.Invoke(this, _currentElement);
         }
@@ -235,6 +236,9 @@ public class PanelRenderingMesh : RenderingPanel
 
         foreach (var face in _mesh.Polys)
         {
+            if (!face.HasValidIndices(positions.Count))
+                continue;
+
             total += Vector3.Distance(positions[face.Index0], positions[face.Index1]);
             total += Vector3.Distance(positions[face.Index1], positions[face.Index2]);
 
@@ -262,19 +266,23 @@ public class PanelRenderingMesh : RenderingPanel
     // Interaction state
     private bool _actionStarted;
     private bool _highlightFace;
-    private Point _lastMousePosition;
     private int _lastPickedVertex = -1;
     private float _normalLength = 1.0f;
+    private readonly WadMeshPicker _facePicker = new();
 
     // Vertex effect preview
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private int _frameCount;
+    private int[]? _effectPhases;
+    private const int EffectPeriod = 64;
+    private static readonly float[] s_effectWave = CreateEffectWave();
 
     // Vertex weight preview
     private static readonly Vector4[] s_boneColors = GenerateBoneColors();
 
     // Gizmo
     private GizmoMeshEditor _gizmo;
+    private Vector3? _displayedGizmoCenter;
     private WadViewportRenderer? _viewport;
     private bool _vertexColorsDirty;
     private float _vertexRadius;
@@ -380,7 +388,9 @@ public class PanelRenderingMesh : RenderingPanel
             viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
-        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, sphere && DrawExtraInfo ? _gizmo : null);
+        var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
+        viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
+        _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
     }
 
     private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces)
@@ -400,6 +410,9 @@ public class PanelRenderingMesh : RenderingPanel
         for (int i = start; i < end; i++)
         {
             var poly = mesh.Polys[i];
+            if (!poly.HasValidIndices(positions.Count))
+                continue;
+
             bool highlight = i == highlighted;
             uint face = 0;
 
@@ -409,10 +422,10 @@ public class PanelRenderingMesh : RenderingPanel
                 face = Pack(new Vector3(1.0f, 1.0f - strength, 1.0f - strength));
             }
 
-            DrawTriangle(poly.Index0, poly.Index1, poly.Index2);
+            DrawTriangle(poly.Index0, poly.Index1, poly.IsTriangle ? poly.Index2 : poly.Index3);
 
             if (!poly.IsTriangle)
-                DrawTriangle(poly.Index2, poly.Index3, poly.Index0);
+                DrawTriangle(poly.Index3, poly.Index1, poly.Index2);
 
             uint ColorAt(int index)
             {
@@ -547,11 +560,16 @@ public class PanelRenderingMesh : RenderingPanel
             Invalidate();
     }
 
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearGizmoHover(_gizmo);
+    }
+
     protected override void OnMouseEnter(EventArgs e)
     {
-        // Make this control able to receive scroll and key board events...
         base.OnMouseEnter(e);
-        Focus();
+        FocusOnHover();
     }
 
     protected override void OnMouseWheel(PointerEventArgs e)
@@ -566,11 +584,9 @@ public class PanelRenderingMesh : RenderingPanel
     {
         base.OnMouseDown(e);
 
-        _lastMousePosition = e.Location;
-
         if (e.Button == PointerButtons.Left && EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
-            var result = _gizmo.DoPicking(Ray.GetPickRay(Camera, ClientSize, e.X, e.Y));
+            var result = PickSphereGizmo(_viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out _));
             if (result is not null)
             {
                 _gizmo.ActivateGizmo(result);
@@ -586,7 +602,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
-            var delta = WarpMouseCursor(e.Location, _lastMousePosition);
+            var delta = NavigationDelta(e.Location, wrap: true);
             var config = _configuration;
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
                 config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
@@ -602,28 +618,47 @@ public class PanelRenderingMesh : RenderingPanel
         }
         else if (EditingMode == MeshEditingMode.Sphere && DrawExtraInfo)
         {
-            var ray = Ray.GetPickRay(Camera, ClientSize, e.X, e.Y);
+            var ray = _viewport.GetPointerRay(Camera, ClientSize, e.X, e.Y, out var viewProjection);
 
-            if (_gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(ray)))
+            if (_gizmo.GizmoUpdateHoverEffect(PickSphereGizmo(ray)))
                 Invalidate();
-            if (_gizmo.MouseMoved(Camera.GetViewProjectionMatrix(ClientSize.Width, ClientSize.Height), ray))
-            {
+
+            if (_gizmo.MouseMoved(viewProjection, ray))
                 Invalidate();
-                if (!_actionStarted)
-                {
-                    _undo.PushMeshChanged(this);
-                    _actionStarted = true;
-                }
-            }
         }
-
-        _lastMousePosition = e.Location;
     }
 
     protected override void OnPointerCanceled()
     {
         ResetMeshInteraction();
         Invalidate();
+    }
+
+    private PickingResultGizmo? PickSphereGizmo(Ray ray)
+    {
+        if (_displayedGizmoCenter is not { } center)
+            return null;
+
+        return _gizmo.PickAtDisplayedPosition(ray, Mesh.BoundingSphere.Center, center);
+    }
+
+    internal void UpdateBoundingSphere(BoundingSphere sphere)
+    {
+        if (Mesh.BoundingSphere.Equals(sphere))
+            return;
+
+        BeginMeshChange();
+        Mesh.BoundingSphere = sphere;
+        CurrentElement = -1;
+    }
+
+    private void BeginMeshChange()
+    {
+        if (_actionStarted)
+            return;
+
+        _undo.PushMeshChanged(this);
+        _actionStarted = true;
     }
 
     private void ResetMeshInteraction()
@@ -664,13 +699,16 @@ public class PanelRenderingMesh : RenderingPanel
         if (_mesh is null)
             return;
 
-        var ray = Ray.GetPickRay(Camera, ClientSize, x, y);
+        var ray = _viewport.GetPointerRay(Camera, ClientSize, x, y, out _);
 
         int candidate;
 
         if (EditingMode == MeshEditingMode.FaceAttributes)
         {
-            candidate = WadMeshPicker.PickFace(VisibleMesh, ray);
+            var visible = VisibleMesh;
+            candidate = ReferenceEquals(visible, _mesh)
+                ? _facePicker.PickCachedFace(visible, ray)
+                : WadMeshPicker.PickFace(visible, ray);
         }
         else if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
             MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
@@ -703,7 +741,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (Mesh is not null)
         {
-            var bs = Mesh.CalculateBoundingSphere();
+            var bs = GeometryBounds;
             center = bs.Center;
             radius = bs.Radius * 1.15f; // Zoom out a bit
         }
@@ -712,19 +750,38 @@ public class PanelRenderingMesh : RenderingPanel
         Invalidate();
     }
 
+    private static float[] CreateEffectWave()
+    {
+        // Preserve the signed remainder used by the original animation for negative position hashes.
+        var wave = new float[EffectPeriod * 2 - 1];
+
+        for (int phase = 1 - EffectPeriod; phase < EffectPeriod; phase++)
+            wave[phase + EffectPeriod - 1] = (float)Math.Sin((phase / (float)EffectPeriod) * Math.Tau);
+
+        return wave;
+    }
+
     private void TransformVertices()
     {
         if (_mesh is null || _previewMesh is null || _mesh.VertexPositions.Count == 0 || !_mesh.HasAttributes)
             return;
+
+        // Effect phases depend only on the undeformed geometry.
+        if (_effectPhases is null || _effectPhases.Length != _mesh.VertexPositions.Count)
+        {
+            _effectPhases = new int[_mesh.VertexPositions.Count];
+
+            for (int i = 0; i < _effectPhases.Length; i++)
+                _effectPhases[i] = MathC.GetVector3Hash(_mesh.VertexPositions[i]).GetHashCode();
+        }
 
         for (int i = 0; i < _mesh.VertexPositions.Count; i++)
         {
             var v = _mesh.VertexPositions[i];
             var a = _mesh.VertexAttributes[i];
 
-            var hash = MathC.GetVector3Hash(v).GetHashCode();
-
-            var wibble = (float)Math.Sin((((_frameCount + hash) % 64) / 64.0f) * (Math.PI * 2));
+            int phase = (_frameCount + _effectPhases[i]) % EffectPeriod;
+            float wibble = s_effectWave[phase + EffectPeriod - 1];
 
             var newPos = v;
             var newCol = _mesh.HasColors ? _mesh.VertexColors[i] : Vector3.One;
@@ -791,6 +848,9 @@ public class PanelRenderingMesh : RenderingPanel
 
     private void PreviewTimer_Tick(object? sender, EventArgs e)
     {
+        if (!IsVisible || !AllowRendering)
+            return;
+
         TransformVertices();
         Invalidate();
         _frameCount++;
@@ -803,6 +863,14 @@ public class PanelRenderingMesh : RenderingPanel
     }
 
     public void InvalidateMesh()
+    {
+        _effectPhases = null;
+        _facePicker.Clear();
+        _geometryBounds = null;
+        InvalidateFaceAttributes();
+    }
+
+    internal void InvalidateFaceAttributes()
     {
         _vertexColorsDirty = false;
 
@@ -828,6 +896,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (_previewMesh is not null)
             _viewport?.Objects.InvalidateMesh(_previewMesh);
 
+        _effectPhases = null;
         _previewMesh = null;
         Invalidate();
     }

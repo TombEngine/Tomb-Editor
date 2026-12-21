@@ -49,7 +49,26 @@ are not offered there. When the key is pressed in a floating dock window, the ma
 
 ## Rendering views
 
-The 3D viewports share a Vulkan device per WPF dispatcher through the rendering hardware interface (RHI). `TombLib.WPF.Controls.Rendering.RenderingPanel` is an
+The 3D viewports share a graphics device per WPF dispatcher through the rendering hardware interface (RHI).
+The portable graphics assembly provides the RHI and shared rendering code. Each backend owns its bindings and
+shaders in a separate assembly. Vulkan is portable. Direct3D 11 and OpenGL use Windows-specific window integration.
+The settings list backends whose assemblies and managed bindings are installed. The default order is Vulkan,
+OpenGL, then Direct3D 11. The title shows the active device.
+
+The portable rendering tests use Vulkan with `TOMBEDITOR_VK_VALIDATION=1`. On Windows, set
+`TOMBEDITOR_RHI` to `DX11` or `OpenGL` and run the following commands to compare level geometry,
+WAD previews and viewport text on the selected backend. The tests create the requested device
+directly so that an unavailable backend cannot silently fall back to another one.
+
+```powershell
+dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering
+dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering
+```
+
+To distribute only Vulkan, publish each application to a fresh directory, for example
+`dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.
+The property applies to the WPF applications. The solution also builds the backend projects and graphics tests independently.
+`TombLib.WPF.Controls.Rendering.RenderingPanel` is an
 `HwndHost` that owns a native child window, manages the rendering surface and forwards input.
 
 - Input is translated to presentation-neutral types (`TombLib.Input`) so that the editor code does not depend on a UI framework; the
@@ -74,8 +93,9 @@ geometry previews (`ResourcePreviewView`) and the texture maps all use it. The p
 the empty panel opens the load dialog, or the replace dialog for a resource that failed to load, and the empty panel
 shows the hand cursor. The texts are in the `LoadHint` section of `TombLib.json`, and
 `TombLib.WPF.ResourceLoadHint` composes the text of a panel from the kind of resource and the resource that failed:
-why it failed, that a click chooses a replacement, and the path. `TextureMapBase` draws itself, so it hosts the
-`EmptyState` as its one visual child, which takes no hits; the click reaches the map under it.
+why it failed, that a click chooses a replacement, and the path. A text that does not fit the panel is trimmed, and the tooltip of the empty panel shows all of it.
+`TextureMapBase` draws itself, so it hosts the `EmptyState` as its one visual child, which takes no hits; the click
+reaches the map under it.
 
 ## Docking
 

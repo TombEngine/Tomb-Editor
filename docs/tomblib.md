@@ -67,7 +67,7 @@ applications   TombEditor, WadTool, SoundTool, TombIDE, NgXmlBuilder
 WPF               | (Tomb Editor only)        TombLib.WPF, TombLib.Workbench.Wpf(.Hosting),
                   |                           TombLib.Scripting.Wpf, TombLib.Theming.Wpf, TombLib.Icons
                   |                           |
-rendering         |                           TombLib.Rendering, TombLib.Rendering.Graphics
+rendering         |                           TombLib.Rendering, TombLib.Rendering.Graphics(.Vulkan, .DX11, .OpenGL)
                   |                           |
 compilers and     TombLib.Compilers           TombLib, TombLib.Updates
 support           |                           |

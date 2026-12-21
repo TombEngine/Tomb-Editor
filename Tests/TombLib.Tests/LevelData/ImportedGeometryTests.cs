@@ -1,17 +1,166 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using TombLib.GeometryIO;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData;
 
 [TestClass]
 public class ImportedGeometryTests
 {
+    [TestMethod]
+    public void PickingAcrossManyMeshesTracksRebuildsAndWorldDistance()
+    {
+        var model = new ImportedGeometry.Model(1.0f);
+        var material = new Material("surface");
+
+        for (int i = 0; i < 256; i++)
+        {
+            var mesh = new ImportedGeometryMesh($"tile {i}");
+            var part = new Submesh(material);
+            mesh.Submeshes.Add(material, part);
+            var origin = new Vector3(i * 31 % 128, 0, i < 128 ? 10 : 5);
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin + Vector3.UnitX });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = origin + Vector3.UnitY });
+            part.Indices.AddRange([0, 1, 2]);
+            model.Meshes.Add(mesh);
+        }
+
+        model.UpdateBuffers();
+        var transform = Matrix4x4.CreateScale(2.0f, 1.0f, 3.0f);
+        var ray = new Ray(new Vector3(0.5f, 0.25f, 0), Vector3.UnitZ);
+        float nearest = 14.0f;
+        Assert.IsFalse(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(14.0f, nearest);
+
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(15.0f, nearest, 0.0001f);
+
+        var moved = model.Meshes[128];
+
+        for (int i = 0; i < moved.Vertices.Count; i++)
+        {
+            var vertex = moved.Vertices[i];
+            vertex.Position.X += 256.0f;
+            moved.Vertices[i] = vertex;
+        }
+
+        model.UpdateBuffers();
+        nearest = float.PositiveInfinity;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(30.0f, nearest, 0.0001f);
+
+        ray.Position.X += 512.0f;
+        Assert.IsTrue(model.TryPick(transform, ray, ref nearest));
+        Assert.AreEqual(15.0f, nearest, 0.0001f);
+    }
+
+    [TestMethod]
+    public void DenseMeshPickingFindsTheNearestLayerBeforeAndAfterMovingVertices()
+    {
+        var model = new ImportedGeometry.Model(1.0f);
+        var mesh = new ImportedGeometryMesh("grid");
+        var material = new Material("surface");
+        var part = new Submesh(material);
+        mesh.Submeshes.Add(material, part);
+        model.Meshes.Add(mesh);
+
+        // Overlap two layers and interleave distant triangles in the material index buffer.
+        for (int i = 0; i < 514; i++)
+        {
+            int cell = i * 31 % 257;
+            var corner = new Vector3(cell % 16, cell / 16, i < 257 ? 10.0f : 5.0f);
+            int start = mesh.Vertices.Count;
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner + Vector3.UnitX });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner + Vector3.UnitY });
+            part.Indices.AddRange([start, start + 1, start + 2]);
+        }
+
+        void Check(float offset)
+        {
+            model.UpdateBuffers();
+            CollectionAssert.AreEqual(part.Indices, mesh.Indices);
+
+            for (int cell = 0; cell < 257; cell++)
+            {
+                var origin = new Vector3(offset + cell % 16 + 0.25f, cell / 16 + 0.25f, 0.0f);
+                var ray = new Ray(origin, Vector3.UnitZ);
+                float nearest = float.PositiveInfinity;
+                Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest));
+                Assert.AreEqual(5.0f, nearest, 0.0001f);
+
+                var miss = new Ray(origin + new Vector3(0.5f, 0.5f, 0.0f), Vector3.UnitZ);
+                nearest = float.PositiveInfinity;
+                Assert.IsFalse(model.TryPick(Matrix4x4.Identity, miss, ref nearest));
+            }
+        }
+
+        Check(0.0f);
+
+        for (int i = 0; i < mesh.Vertices.Count; i++)
+        {
+            var vertex = mesh.Vertices[i];
+            vertex.Position.X += 100.0f;
+            mesh.Vertices[i] = vertex;
+        }
+
+        Check(100.0f);
+    }
+
+    [TestMethod]
+    public void AlphaTestSkipsCutoutsAndKeepsSearchingTheSameMesh()
+    {
+        var image = ImageC.CreateNew(2, 1);
+        image.SetPixel(0, 0, 255, 0, 0, 0);
+        image.SetPixel(1, 0, 255, 0, 0, 255);
+        var front = new Material("front") { Texture = new WadTexture(image) };
+        var model = new ImportedGeometry.Model(1.0f);
+        var mesh = new ImportedGeometryMesh("layers");
+        model.Meshes.Add(mesh);
+
+        foreach (var material in new[] { front, new Material("back") })
+        {
+            int start = mesh.Vertices.Count;
+            float z = material == front ? 1.0f : 2.0f;
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(-1, 0, z), UV = new(-1, 0) });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(3, 0, z), UV = new(3, 0) });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(-1, 4, z), UV = new(-1, 4) });
+            mesh.Submeshes.Add(material, new Submesh(material) { Indices = [start, start + 1, start + 2] });
+        }
+
+        model.UpdateBuffers();
+
+        float Pick(float x, bool alphaTest = true, bool bilinear = false, bool hideTransparentFaces = false)
+        {
+            var ray = new Ray(new Vector3(x, 0.25f, 0), Vector3.UnitZ);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest, alphaTest, bilinear, hideTransparentFaces));
+            return nearest;
+        }
+
+        Assert.AreEqual(2.0f, Pick(0.5f));
+        Assert.AreEqual(1.0f, Pick(0.5f, alphaTest: false));
+        Assert.AreEqual(1.0f, Pick(-0.5f));
+        Assert.AreEqual(1.0f, Pick(0.0f, bilinear: true));
+        Assert.AreEqual(2.0f, Pick(0.25f, bilinear: true));
+        Assert.AreEqual(2.0f, Pick(0.5f, alphaTest: false, hideTransparentFaces: true));
+        Assert.AreEqual(1.0f, Pick(0.25f, alphaTest: false, bilinear: true, hideTransparentFaces: true));
+
+        front.AdditiveBlending = true;
+        Assert.AreEqual(1.0f, Pick(0.5f));
+        Assert.AreEqual(2.0f, Pick(0.5f, hideTransparentFaces: true));
+        Assert.AreEqual(1.0f, Pick(0.25f, bilinear: true, hideTransparentFaces: true));
+    }
+
     [TestMethod]
     public void PickingScaledGeometryRespectsTheNearestWorldHitFromEitherSide()
     {
@@ -132,6 +281,7 @@ public class ImportedGeometryTests
             Assert.IsNotNull(geometry.LoadedModel);
             var mesh = geometry.LoadedModel.Meshes.Single();
             var material = mesh.Submeshes.Values.Single().Material;
+            Assert.IsNotNull(material.Texture);
             CollectionAssert.AreEqual(ImageC.Red.ToByteArray(), material.Texture.Image.ToByteArray());
 
             material.DoubleSided = true;

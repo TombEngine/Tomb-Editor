@@ -666,6 +666,9 @@ public abstract class TextureMapBase : Control
 
         _emptyState.Message = message;
         _emptyState.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
+
+        // The empty state trims a text that does not fit, so the tooltip holds all of it, with the full path of the file.
+        ToolTip = string.IsNullOrEmpty(message) ? null : message;
     }
 
     protected virtual void OnPaintSelection(DrawingContext drawingContext)

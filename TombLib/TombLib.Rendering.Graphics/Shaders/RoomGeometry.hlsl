@@ -14,8 +14,10 @@
 //                    white pixel + sector arrows + the first batch of level
 //                    textures, additional layers spill over when full)
 //   s0  AtlasSamp  : SamplerState
-//   t1  SelectionMask : StructuredBuffer<uint> (one byte per sector of the
-//                    selection's bounds; read when SelectionMasked != 0)
+//   t8  SelectionMask : StructuredBuffer<uint> (one byte per sector of the
+//                    selection's bounds; read when SelectionMasked != 0).
+//                    DX11 binds storage buffers after the texture slots t0-t7,
+//                    OpenGL at the Vulkan binding number.
 //
 // Vertex layout (stride 28):
 //   POSITION  : float3   (world space)
@@ -31,8 +33,9 @@ cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
     #include "LevelView.hlsli"
-    float WhiteLighting;
-    float3 SelectionOutline;
+    // x: 1 draws the lighting on white; yzw: the selection colour. One vector, so that the
+    // std140 rules of OpenGL and the packing of Direct3D give the same offsets.
+    float4 LightingAndOutline;
     int4 SelectionArea;
     int4 HighlightArea;
     // Per tile: atlas start and end (16-bit UNorm pairs), layer, flags (bit 0 overlay;
@@ -55,7 +58,7 @@ VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
 // bit 2 the half is on the ceiling; bits 3-4 its corner at the right angle
 // (SectorEdge); bit 5 it is the solid half of a diagonal wall; bit 6 the arrow
 // moves the half whole, so it shows the plain tile 0 of the whole face.
-VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t1);
+VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 
 struct VsIn
 {
@@ -137,8 +140,19 @@ bool FaceShowsPart(uint part, uint flags)
     return faceHalf == (8u | ((part >> 2) & 7u)) || (faceHalf == 16u && (part & 32u) != 0u);
 }
 
+// D3D11 reports a zero-based instance ID even when a draw starts at a later instance.
+#ifndef SPIRV
+cbuffer DrawOffset : register(b5)
+{
+    uint FirstInstance;
+};
+#endif
+
 VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 {
+#ifndef SPIRV
+    activeRoom += FirstInstance;
+#endif
     VsOut o;
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
     o.Color         = input.Color;
@@ -185,7 +199,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
                 o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
                 o.Layer = (o.Layer & 64u) | tile.z;
                 float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
-                o.Color.rgb = floor(saturate(SelectionOutline * dim) * 255.0 + 0.5) / 255.0;
+                o.Color.rgb = floor(saturate(LightingAndOutline.yzw * dim) * 255.0 + 0.5) / 255.0;
                 o.Color.a = tile.w & 1u;
                 o.Arrow = uint3(tile.xy, tile.w >> 1);
             }
@@ -237,7 +251,7 @@ float4 ps_main(VsOut input) : SV_Target
 
     float4 sampled = 1.0;
     [branch]
-    if (WhiteLighting < 0.5)
+    if (LightingAndOutline.x < 0.5)
         sampled = Atlas.Sample(AtlasSamp, float3(uv, (float)(input.Layer & 63u)));
 
     sampled.rgb *= arrowCoverage;
@@ -313,7 +327,7 @@ float4 ps_main(VsOut input) : SV_Target
     float3 outline = 0.0;
     if (selected)
     {
-        outline = SelectionOutline;
+        outline = LightingAndOutline.yzw;
         outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
     }
 

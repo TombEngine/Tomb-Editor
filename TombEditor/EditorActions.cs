@@ -103,14 +103,19 @@ namespace TombEditor
         {
             _editor.SuspendRendering();
 
-            var watch = new Stopwatch();
-            watch.Start();
-            room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            watch.Stop();
-            logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
-            _editor.RoomGeometryChange(room);
-
-            _editor.ResumeRendering();
+            try
+            {
+                var watch = new Stopwatch();
+                watch.Start();
+                room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
+                watch.Stop();
+                logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
+                _editor.RoomGeometryChange(room);
+            }
+            finally
+            {
+                _editor.ResumeRendering();
+            }
         }
 
         public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)
