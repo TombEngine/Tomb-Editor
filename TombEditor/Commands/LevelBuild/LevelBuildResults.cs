@@ -60,6 +60,17 @@ public sealed record CompileLevelResult(
     [property: Description("The number of lines of the whole log of the compile (info, warnings and errors), which level.compile-log pages through.")] int LogLines,
     [property: Description("The number of findings of each level check (missing Lara, bad portals, unreachable rooms and the others), run on the level as it was compiled; read the findings with level.check. The compiler does not stop for them.")] IReadOnlyList<LevelCheckSummary> Checks);
 
+/// <summary>What <c>level.play</c> answers: the compile and whether the game started.</summary>
+/// <param name="Compile">The answer of the compile, as <c>level.compile</c> gives it.</param>
+/// <param name="Started">Whether the game started.</param>
+/// <param name="Executable">The full path of the game executable.</param>
+/// <param name="Error">Why the game did not start, or <see langword="null"/>.</param>
+public sealed record PlayLevelResult(
+    [property: Description("The compile, as level.compile answers it; the game starts only when it succeeded.")] CompileLevelResult Compile,
+    [property: Description("Whether the game executable was started. The agent cannot see or control the game: what happens in it is for the user to watch.")] bool Started,
+    [property: Description("The full path of the game executable from the level settings.")] string Executable,
+    [property: Description("Why the game did not start: the compile did not succeed, or the executable could not be run. Null when it started.")] string? Error);
+
 /// <summary>What <c>level.compile-log</c> answers: one page of the lines of the log that match the filters.</summary>
 /// <param name="Compile">The number of the compile whose log this is, or <see langword="null"/> when no compile ran.</param>
 /// <param name="Outcome">How that compile ended, or <see langword="null"/> when no compile ran.</param>

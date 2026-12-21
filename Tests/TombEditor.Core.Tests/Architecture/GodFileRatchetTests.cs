@@ -19,7 +19,7 @@ public sealed class GodFileRatchetTests
     {
         ["TombEditor/Command.cs: lines"] = 1785,
         ["TombEditor/Command.cs: AddCommand entries"] = 337,
-        ["TombEditor/EditorActions.cs: lines"] = 4294,
+        ["TombEditor/EditorActions.cs: lines"] = 4291,
         ["TombEditor/EditorActions.cs: methods"] = 157,
     };
 

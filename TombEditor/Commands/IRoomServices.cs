@@ -90,6 +90,11 @@ public interface IRoomServices
     /// <param name="arguments">The arguments.</param>
     RoomFlagResult SetFlag(SetRoomFlagArguments arguments);
 
+    /// <summary>Changes the environment of a room: its type and type strength, light effect and effect strength, light interpolation, reverb and tags, with the checks of the room options panel for the game version.</summary>
+    /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <returns>The room after the edit and the values that changed.</returns>
+    RoomEditResult Edit(EditRoomArguments arguments);
+
     /// <summary>Renames a room.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Rename(RenameRoomArguments arguments);

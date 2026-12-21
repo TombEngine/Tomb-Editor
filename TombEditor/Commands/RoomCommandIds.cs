@@ -44,6 +44,9 @@ public static class RoomCommandIds
     /// <summary>Sets or toggles a flag of a room (<see cref="SetRoomFlagArguments"/>).</summary>
     public const string SetFlag = "rooms.set-flag";
 
+    /// <summary>Changes the type, the light effect, the light interpolation, the reverb and the tags of a room (<see cref="EditRoomArguments"/>, answering <see cref="RoomEditResult"/>).</summary>
+    public const string Edit = "rooms.edit";
+
     /// <summary>Renames a room (<see cref="RenameRoomArguments"/>).</summary>
     public const string Rename = "rooms.rename";
 

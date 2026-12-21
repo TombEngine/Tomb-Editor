@@ -65,6 +65,7 @@ public class RoomGroupTests
             [RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", "room", true],
             [RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}", "room", true],
             [RoomCommandIds.Rename, "{\"room\": 0, \"name\": \"Great hall\"}", "room", true],
+            [RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"effect\": \"glow\", \"effectStrength\": 2, \"lightInterpolation\": \"noInterpolate\", \"reverberation\": 3, \"tags\": [\"wet\", \"Deep\"]}", "room", true],
             [RoomCommandIds.SelectConnected, "{\"rooms\": [0]}", "room", false],
             [RoomCommandIds.SelectWhere, "{\"kind\": \"water\"}", "room", false],
             [RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", "room", false],
@@ -116,7 +117,8 @@ public class RoomGroupTests
             [RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}}"],
             [RoomCommandIds.CreateAdjoining, "{\"room\": 1, \"side\": \"down\"}"],
             [RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"locked\"}"],
-            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"]
+            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"],
+            [RoomCommandIds.Edit, "{\"room\": 1, \"type\": \"quicksand\", \"reverberation\": 1, \"tags\": []}"]
         ];
 
     /// <summary>Gets the display name of a case: the first argument.</summary>
@@ -296,7 +298,14 @@ public class RoomGroupTests
             (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
             (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
             (RoomCommandIds.SelectByTags, "{\"tags\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
-            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist")
+            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"rain\"}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "rain and snow rooms are TRNG only"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"quicksand\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "The room types of TR2: normal, water"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 1}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "from TR3 on"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"typeStrength\": 2}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "has no strength"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"effectStrength\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"tags\": [\"two words\"]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "two words")
         ];
 
         foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)

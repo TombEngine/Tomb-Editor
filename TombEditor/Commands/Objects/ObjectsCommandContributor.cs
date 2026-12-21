@@ -72,6 +72,9 @@ public sealed class ObjectsCommandContributor(
         yield return Core<SplitSectorObjectArguments, ObjectResult>(ObjectsCommandIds.SplitSectorObject, "Objects.SplitSectorObject", SplitSectorObject);
         yield return Core<DeleteObjectArguments, DeleteObjectResult>(ObjectsCommandIds.Delete, "Objects.Delete", arguments => objects.Delete(objects.Resolve(arguments.Target)));
         yield return Core<ColorStaticMeshesArguments, ColorStaticMeshesResult>(ObjectsCommandIds.ColorStaticMeshes, "Objects.ColorStaticMeshes", ColorStaticMeshes);
+        yield return Core<EditObjectArguments, ObjectEditResult>(ObjectsCommandIds.Edit, "Objects.Edit", Edit);
+        yield return Core<DuplicateObjectArguments, DuplicateObjectResult>(ObjectsCommandIds.Duplicate, "Objects.Duplicate", Duplicate);
+        yield return Core<ReplaceObjectsArguments, ReplaceObjectsResult>(ObjectsCommandIds.Replace, "Objects.Replace", Replace);
     }
 
     private ObjectResult Rotate(RotateObjectArguments arguments)
@@ -168,6 +171,59 @@ public sealed class ObjectsCommandContributor(
         Vector3? color = arguments.Color is { } value ? new Vector3(value.R, value.G, value.B) : null;
 
         return new ColorStaticMeshesResult(objects.ColorStaticMeshes(rooms, color));
+    }
+
+    private ObjectEditResult Edit(EditObjectArguments arguments)
+    {
+        ObjectInstance target = objects.Resolve(arguments.Target);
+        IReadOnlyList<string> changed = objects.Edit(target, arguments);
+
+        return new ObjectEditResult(objects.Get(target), changed);
+    }
+
+    private DuplicateObjectResult Duplicate(DuplicateObjectArguments arguments)
+    {
+        if (arguments.Placements is not { Count: > 0 } placements)
+            throw new CommandInvalidArgumentsException("Give at least one placement.");
+
+        if (placements.Count > DuplicateObjectArguments.MaxPlacements)
+            throw new CommandInvalidArgumentsException($"Give at most {DuplicateObjectArguments.MaxPlacements} placements in one call; this call gave {placements.Count}.");
+
+        ObjectInstance target = objects.Resolve(arguments.Target);
+
+        if (target is not PositionBasedObjectInstance source)
+            throw new CommandRefusedException("Only an object with a position can be copied; a portal, a trigger or a ghost block cannot.", PopupType.Info);
+
+        var resolved = new List<ObjectCopyPlacement>(placements.Count);
+
+        foreach (DuplicatePlacement placement in placements)
+        {
+            Room room = objects.ResolveRoom(placement.Room);
+
+            RoomSectors.EnsureInside(placement.Room, room, placement.X, placement.Z);
+            resolved.Add(new ObjectCopyPlacement(room, new VectorInt2(placement.X, placement.Z), placement.Height));
+        }
+
+        IReadOnlyList<PositionBasedObjectInstance> copies = objects.Duplicate(source, resolved);
+
+        // The copies are described after the last is placed, so that every fingerprint is that of the final list of its room.
+        return new DuplicateObjectResult([.. copies.Select(objects.Describe)]);
+    }
+
+    private ReplaceObjectsResult Replace(ReplaceObjectsArguments arguments)
+    {
+        if (arguments.From < 0 || arguments.To < 0)
+            throw new CommandInvalidArgumentsException("The ids of the items must not be negative.");
+
+        if (arguments.From == arguments.To)
+            throw new CommandInvalidArgumentsException($"from and to are both {arguments.From}; give the id that takes its place.");
+
+        Room[]? rooms = arguments.Rooms is { } slots ? [.. slots.Distinct().Select(objects.ResolveRoom)] : null;
+        ObjectReplacement replacement = objects.ReplaceItems(arguments.Kind == ReplaceableItemKind.Static, (uint)arguments.From, (uint)arguments.To, rooms, arguments.Ocb);
+
+        (IReadOnlyList<ObjectInstance> listed, int more) = AnswerPage.Take(replacement.Replaced, 0, ReplaceObjectsResult.MaxListedObjects, ReplaceObjectsResult.MaxListedObjects);
+
+        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. listed.Select(objects.Describe)], more);
     }
 
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)

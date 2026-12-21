@@ -34,8 +34,8 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;
-using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 
@@ -495,7 +495,8 @@ public class TombEditorAgentRulesTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, selection, Action: (editor, handles) =>
         {
-            MoveableInstance lara = PlaceLara(editor);
+            // The fixture has no Lara, so the run adds her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
+            MoveableInstance lara = FixtureLevel.PlaceLara(editor.Level);
 
             if (selectedObject is not null)
                 editor.SelectedObject = selectedObject == "Lara" ? lara : handles.Get(selectedObject);
@@ -520,18 +521,6 @@ public class TombEditorAgentRulesTests
 
         return (before ?? throw new InvalidOperationException("The run did not start."), after ?? throw new InvalidOperationException("The run did not end."), result ?? throw new InvalidOperationException("The run gave no answer."), cameraResets);
     }
-
-    // The fixture has no Lara, so the runs add her to the hall, where the first moveable of that id is the one that objects.move-lara moves.
-    private static MoveableInstance PlaceLara(Editor editor)
-    {
-        Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
-        var lara = new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) };
-
-        hall.AddObject(editor.Level, lara);
-
-        return lara;
-    }
-
 
     // One run of each core of the list that completes on the fixture, from the tables that the groups run their cores by.
     private static Dictionary<string, (Characterization.Selection Selection, Func<Editor, FixtureHandles, string?> Arguments)> Runs()
@@ -617,6 +606,7 @@ public class TombEditorAgentRulesTests
         runs.TryAdd(LevelFileCommandIds.Open, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(WriteLevelFile()) + ", \"discardUnsavedChanges\": true}"));
         runs.TryAdd(LevelFileCommandIds.Save, (Characterization.Selection.InRoom, (_, _) => "{\"path\": " + JsonSerializer.Serialize(NewLevelFilePath()) + "}"));
         runs.TryAdd(LevelBuildCommandIds.Compile, (Characterization.Selection.InRoom, static (editor, _) => NoCompile(editor)));
+        runs.TryAdd(LevelBuildCommandIds.Play, (Characterization.Selection.InRoom, static (editor, _) => NoPlay(editor)));
         runs.TryAdd(LevelBuildCommandIds.CompileLog, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"warning\", \"error\"]}"));
         runs.TryAdd(LevelBuildCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{}"));
         runs.TryAdd(PlayabilityCommandIds.Check, (Characterization.Selection.InRoom, (_, _) => "{\"kinds\": [\"room\", \"door\"]}"));
@@ -628,6 +618,27 @@ public class TombEditorAgentRulesTests
     private static string NoCompile(Editor editor)
     {
         editor.Level.Settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
+
+        return "{}";
+    }
+
+    // The play of the fixture has Lara and a game executable, but its compile is pointed at a folder that does not exist, so no game starts; it still runs through the agent path and answers.
+    private static string NoPlay(Editor editor)
+    {
+        LevelSettings settings = editor.Level.Settings;
+
+        InMemoryWad.AddLara(settings);
+
+        if (!LaraStart.PlacedLaras(editor.Level).Any())
+            FixtureLevel.PlaceLara(editor.Level);
+
+        Directory.CreateDirectory(s_files);
+
+        string executable = Path.Combine(s_files, "tomb.exe");
+
+        File.WriteAllText(executable, string.Empty);
+        settings.GameExecutableFilePath = executable;
+        settings.GameLevelFilePath = Path.Combine(s_files, "no-such-folder", "fixture.ten");
 
         return "{}";
     }

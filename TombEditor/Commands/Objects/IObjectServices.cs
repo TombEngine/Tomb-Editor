@@ -143,9 +143,50 @@ public interface IObjectServices
     /// <returns>The room that held it and the number of triggers that went with it.</returns>
     DeleteObjectResult Delete(ObjectInstance target);
 
+    /// <summary>Changes the property values of one object, as its property window does: the values that the arguments give, checked against the kind of the object and the game version first.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="arguments">The values; a value that is left out stays as it is.</param>
+    /// <returns>The names of the values that changed.</returns>
+    IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments);
+
+    /// <summary>Places copies of an object, with all its properties, in sectors of rooms, as Stamp does; the triggers that point at the object are not copied.</summary>
+    /// <param name="source">The object to copy.</param>
+    /// <param name="placements">Where the copies go; every placement is checked before the first copy is placed.</param>
+    /// <returns>The copies, in the order of the placements.</returns>
+    IReadOnlyList<PositionBasedObjectInstance> Duplicate(PositionBasedObjectInstance source, IReadOnlyList<ObjectCopyPlacement> placements);
+
+    /// <summary>Replaces the objects of rooms that match a source with a destination, as Search and replace objects does: each keeps its position, rotation and triggers.</summary>
+    /// <param name="rooms">The rooms to search; a <see langword="null"/> entry is skipped.</param>
+    /// <param name="source">What to search for.</param>
+    /// <param name="destination">What the matches become.</param>
+    /// <param name="searchProperties">Whether a match must have the secondary property of the source too (the OCB of an item, the color of a light).</param>
+    /// <param name="replaceProperties">Whether the secondary property of the destination is copied too.</param>
+    /// <returns>The objects that changed and the number of rooms that held them.</returns>
+    ObjectReplacement Replace(IEnumerable<Room?> rooms, IReplaceable source, IReplaceable destination, bool searchProperties, bool replaceProperties);
+
+    /// <summary>Replaces every moveable or static mesh of one id with another id, keeping the OCB and the other properties of each.</summary>
+    /// <param name="isStatic">Whether static meshes are replaced, not moveables.</param>
+    /// <param name="from">The id that is replaced.</param>
+    /// <param name="to">The id that takes its place; an id that the wads lack makes missing objects, as <see cref="Add"/> does.</param>
+    /// <param name="rooms">The rooms to search, or <see langword="null"/> for every room.</param>
+    /// <param name="ocb">Only the objects that have this OCB, or <see langword="null"/> for any.</param>
+    /// <returns>The objects that changed and the number of rooms that held them.</returns>
+    ObjectReplacement ReplaceItems(bool isStatic, uint from, uint to, IReadOnlyList<Room>? rooms, int? ocb);
+
     /// <summary>Sets the color of the static meshes of rooms, as one undo step.</summary>
     /// <param name="rooms">The rooms.</param>
     /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
     /// <returns>The number of static meshes whose color changed.</returns>
     int ColorStaticMeshes(IReadOnlyList<Room> rooms, Vector3? color);
 }
+
+/// <summary>Where <see cref="IObjectServices.Duplicate"/> puts one copy.</summary>
+/// <param name="Room">The room.</param>
+/// <param name="Sector">The sector, in the coordinates of the room.</param>
+/// <param name="Height">The height above the middle of the floor of the sector, in world units.</param>
+public sealed record ObjectCopyPlacement(Room Room, VectorInt2 Sector, float Height);
+
+/// <summary>What <see cref="IObjectServices.Replace"/> changed.</summary>
+/// <param name="Replaced">The objects that changed.</param>
+/// <param name="Rooms">The number of rooms that held them.</param>
+public sealed record ObjectReplacement(IReadOnlyList<ObjectInstance> Replaced, int Rooms);

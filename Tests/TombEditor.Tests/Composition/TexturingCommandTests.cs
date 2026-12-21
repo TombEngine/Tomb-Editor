@@ -34,6 +34,7 @@ public class TexturingCommandTests
         new(TexturingCommandIds.CopyRoom, CommandKind.Action, "Texturing.CopyRoom"),
         new(TexturingCommandIds.Load, CommandKind.Action, "Texturing.Load"),
         new(TexturingCommandIds.Remove, CommandKind.Action, "Texturing.Remove"),
+        new(TexturingCommandIds.Replace, CommandKind.Action, "Texturing.Replace"),
         new(TexturingCommandIds.AddAnimatedSet, CommandKind.Action, "Texturing.AddAnimatedSet"),
         new(TexturingCommandIds.EditAnimatedSet, CommandKind.Action, "Texturing.EditAnimatedSet"),
         new(TexturingCommandIds.RemoveAnimatedSet, CommandKind.Action, "Texturing.RemoveAnimatedSet")
@@ -157,6 +158,52 @@ public class TexturingCommandTests
     }
 
     [TestMethod]
+    public void ReplaceMovesTheFacesOfATileToAnother_InTheRoomsGiven_AndOneUndoTakesItBack()
+    {
+        WithFixture(static editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            TextureTileZeroOnTheFloors(editor);
+
+            TextureArea before = hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor);
+            int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+            CommandRunResult elsewhere = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [" + FixtureLevel.IslandSlot + "]}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, elsewhere.Outcome, elsewhere.Message);
+            Assert.AreEqual(0, elsewhere.ReadValue<ReplaceTextureResult>()!.FacesChanged, "The island has no face of tile 0.");
+            Assert.AreEqual(steps, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A replace that changes nothing makes no step.");
+
+            CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}, \"rooms\": [0]}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+            ReplaceTextureResult result = run.ReadValue<ReplaceTextureResult>()!;
+
+            Assert.IsTrue(result.FacesChanged > 0);
+            Assert.AreEqual(result.FacesChanged, result.Rooms.Single(static room => room.Room == 0).Faces);
+            Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), result.To);
+            Assert.AreEqual(Fingerprint(editor), result.Fingerprint, "The answer carries the new fingerprint of textures.list, which the animatedSets commands check.");
+            Assert.AreEqual(new TextureRect(192.0f, 0.0f, 256.0f, 64.0f), ToRect(hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).GetRect()), "The floor shows tile 3.");
+            Assert.AreEqual(steps + 1, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "The replace is one step.");
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual(before, hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), "One undo step takes the whole replace back.");
+
+            CommandRunResult skewed = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"area\": {\"x0\": 0, \"y0\": 64, \"x1\": 128, \"y1\": 128}}}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, skewed.Outcome, "An area scaled across and not down is refused.");
+
+            CommandRunResult cleared = HostRuns.Run(editor, TexturingCommandIds.Replace, "{\"from\": {\"texture\": 0, \"tile\": 0}, \"rooms\": [0]}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, cleared.Outcome, cleared.Message);
+            Assert.IsNull(cleared.ReadValue<ReplaceTextureResult>()!.To);
+            Assert.IsNull(hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture, "Without to the faces lose their texture.");
+            return 0;
+        });
+    }
+
+    [TestMethod]
     public void ABlendModeThatTheEngineLacks_AndAStaleFingerprint_AreRefused()
     {
         (CommandRunResult blend, CommandRunResult stale) = WithFixture(static editor => (
@@ -181,9 +228,20 @@ public class TexturingCommandTests
         yield return (TexturingCommandIds.CopyRoom, static (_, _) => "{\"sourceRoom\": 0, \"targetRoom\": " + FixtureLevel.FlippedSlot + "}");
         yield return (TexturingCommandIds.Load, static (_, _) => "{\"paths\": [\"" + JsonText(s_loadableTexture.Value) + "\"]}");
         yield return (TexturingCommandIds.Remove, static (editor, _) => "{\"texture\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
+        yield return (TexturingCommandIds.Replace, static (editor, _) => TextureTileZeroOnTheFloors(editor));
         yield return (TexturingCommandIds.AddAnimatedSet, static (_, _) => "{\"name\": \"Lava\", \"frames\": [{\"texture\": 0, \"tile\": 0}, {\"texture\": 0, \"tile\": 1}], \"fps\": 4}");
         yield return (TexturingCommandIds.EditAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\", \"fps\": 12}");
         yield return (TexturingCommandIds.RemoveAnimatedSet, static (editor, _) => "{\"set\": 0, \"fingerprint\": \"" + Fingerprint(editor) + "\"}");
+    }
+
+    // Textures the floors of the hall with tile 0, so a replace of tile 0 has faces to move; answers the arguments of that replace.
+    private static string TextureTileZeroOnTheFloors(Editor editor)
+    {
+        CommandRunResult run = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 0}}", asAgent: true);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+        return "{\"from\": {\"texture\": 0, \"tile\": 0}, \"to\": {\"texture\": 0, \"tile\": 3}}";
     }
 
     private static string Fingerprint(Editor editor)

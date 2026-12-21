@@ -19,6 +19,16 @@ public interface ILevelBuildServices
     /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The warning limit is outside 0 to <see cref="CompileLevelArguments.MaxWarningLimit"/>.</exception>
     CompileLevelResult Compile(CompileLevelArguments arguments, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Compiles the level as <see cref="Compile"/> does and starts the game with it, as Build and play of the menu does. It refuses before the compile when the level has no Lara or the
+    /// level settings name no game executable that exists.
+    /// </summary>
+    /// <param name="arguments">Whether the compile is the fast one of the preview, and how many warnings to answer.</param>
+    /// <param name="cancellationToken">Stops the compile.</param>
+    /// <returns>The compile and whether the game started.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandRefusedException">The level has no Lara, or the game executable is not set or does not exist.</exception>
+    PlayLevelResult Play(PlayLevelArguments arguments, CancellationToken cancellationToken);
+
     /// <summary>Reads one page of the log of the last compile of <see cref="Compile"/>.</summary>
     /// <param name="arguments">The filters and the page.</param>
     /// <returns>The page; empty, with no compile number, when no compile ran.</returns>

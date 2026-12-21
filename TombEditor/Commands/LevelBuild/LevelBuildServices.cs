@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using TombEditor.Composition;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
 using TombLib.Utils;
@@ -31,7 +32,8 @@ namespace TombEditor.Commands.LevelBuild;
 /// </para>
 /// </remarks>
 /// <param name="editor">Gives the editor whose level the cores compile and check.</param>
-public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServices
+/// <param name="launcher">Starts the game for <c>level.play</c>.</param>
+public sealed class LevelBuildServices(EditorAccessor editor, IGameLauncher launcher) : ILevelBuildServices
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -132,6 +134,46 @@ public sealed class LevelBuildServices(EditorAccessor editor) : ILevelBuildServi
             prepared,
             entries.Count,
             Summarize(LevelChecks.All, LevelChecks.Run(level)));
+    }
+
+    /// <inheritdoc />
+    public PlayLevelResult Play(PlayLevelArguments arguments, CancellationToken cancellationToken)
+    {
+        Level level = editor.Current.Level;
+        LevelSettings settings = level.Settings;
+
+        if (!LaraStart.IsPlayable(level))
+            throw new CommandRefusedException("No Lara found. Place Lara to play level.", PopupType.Error);
+
+        if (string.IsNullOrWhiteSpace(settings.GameExecutableFilePath))
+            throw new CommandRefusedException("The level settings name no game executable; set gameExecutableFilePath with levelSettings.edit first.", PopupType.Error);
+
+        string executable = settings.MakeAbsolute(settings.GameExecutableFilePath);
+
+        if (!File.Exists(executable))
+            throw new CommandRefusedException($"The game executable '{executable}' does not exist; set gameExecutableFilePath with levelSettings.edit.", PopupType.Error);
+
+        // The fast mode is set for this compile only, as Build and play preview of the menu does.
+        bool fastMode = settings.FastMode;
+        CompileLevelResult compile;
+
+        settings.FastMode = arguments.Preview;
+
+        try
+        {
+            compile = Compile(new CompileLevelArguments(arguments.WarningLimit), cancellationToken);
+        }
+        finally
+        {
+            settings.FastMode = fastMode;
+        }
+
+        if (compile.Outcome != CompileOutcome.Succeeded)
+            return new PlayLevelResult(compile, false, executable, "The compile did not succeed, so the game was not started; its errors are in the compile.");
+
+        string? error = launcher.Launch(settings);
+
+        return new PlayLevelResult(compile, error is null, executable, error);
     }
 
     /// <inheritdoc />

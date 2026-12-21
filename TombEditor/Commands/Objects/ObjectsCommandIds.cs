@@ -49,4 +49,13 @@ public static class ObjectsCommandIds
 
     /// <summary>Sets the color of the static meshes of rooms.</summary>
     public const string ColorStaticMeshes = "objects.color-static-meshes";
+
+    /// <summary>Changes the property values of an object: those of its property window.</summary>
+    public const string Edit = "objects.edit";
+
+    /// <summary>Places copies of an object with all its properties in sectors of rooms.</summary>
+    public const string Duplicate = "objects.duplicate";
+
+    /// <summary>Replaces every moveable or static mesh of one id with another id.</summary>
+    public const string Replace = "objects.replace";
 }

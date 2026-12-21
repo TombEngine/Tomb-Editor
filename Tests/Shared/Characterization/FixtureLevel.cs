@@ -140,6 +140,19 @@ public static class FixtureLevel
     public static TextureArea CreateTextureArea(Texture texture, BlendMode blend = BlendMode.Normal, bool doubleSided = false)
         => Area(texture, blend, doubleSided, 32.0f);
 
+    /// <summary>Places Lara (moveable 0) on the floor of sector (7, 7) of the hall; the fixture has none of its own.</summary>
+    /// <param name="level">The level of the fixture.</param>
+    /// <returns>The placed Lara.</returns>
+    public static MoveableInstance PlaceLara(Level level)
+    {
+        Room hall = level.Rooms[HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+        var lara = new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) };
+
+        hall.AddObject(level, lara);
+
+        return lara;
+    }
+
     private static void ShapeHall(RoomBuilder hall)
     {
         // A sloped floor, a diagonal floor step, a floor and a ceiling split, a flagged sector, a wall, a twisted ceiling and one raised floor corner.
