@@ -197,7 +197,7 @@ Options for the feature:
 - Picking needs no change, because it is geometry based (`RoomGeometry.RayIntersectsGeometry`, RoomGeometry.cs:1353).
 
 **Compilers:**
-- TEN: `RoomSectorShape` carries six heights. Each plane comes from its triangle's own three corners, which removes the `DiagonalStep` trick (TombEngine/FloorData.cs:443-481, 521-602). The portal planes (TombEngine/Rooms.cs:1480-1493) use the step-half plane instead of a flat plane.
+- TEN: `RoomSectorShape` carries six heights. Each plane comes from its triangle's own three corners: the step half's own corners replace the `DiagonalStepAtXn`/`DiagonalStepAtXp` apex offsets (set in TombEngine/FloorData.cs:457-498, read by `GetSplitPlane` at 515-545). The portal planes (TombEngine/Rooms.cs:1476-1493) use the step-half plane instead of a flat plane.
 - Classic: the step is the step half minus the main half at each diagonal end. If the two are equal, encode it as today (offset). If not, use the rounded average and `ReportWarn`. Wall sectors use the floor half's diagonal values for the shared corner values.
 - TR1/TR2: keep the tilt approximation and add a warning.
 
@@ -265,7 +265,7 @@ Cases:
 - **Transform:** 4 rotations = identity, mirror twice = identity, and the step corners follow `DiagonalSplit` through all 8 transforms.
 - **PRJ2:** round-trip through a memory stream; a file without the chunk loads flat; a chunk with an unknown id is skipped.
 - **Geometry:** the step triangle has three distinct heights; the diagonal `QA` face spans different heights at its two ends; cardinal walls next to the step half use its edge heights.
-- **TEN collision:** the two planes match the geometry at all six corners; the existing mismatch for sloped steps is fixed (regression test).
+- **TEN collision:** the two planes match the geometry at all six corners.
 - **Classic floordata:**
   - a constant step decodes back exactly (extend `Compilers/FloordataSequenceTests.cs`);
   - a twisted step gives a warning plus the average;
@@ -292,7 +292,7 @@ Total: about 13-21 days.
 - TEN step detection (`IsSurfaceDiagonalStep`) uses the plane heights at the sector centre. A variable-height step will still be detected, because the invariant keeps the step on one side. Lara's deflection angle on steep or twisted steps was not tested.
 - The pathfinding emulation (`PathfindingGenerator`, shared by classic and TEN) was not traced in depth. It may need per-triangle heights for correct box heights near detached halves.
 - All memory figures are estimates from field layouts, not profiler measurements. Texture and sound costs were not measured.
-- Today's compilers already produce a tilted collision plane for a "flat" step on a sloped sector (section 5). This was found by reading the code, not by running it. It is worth confirming in-game, since the new code changes TEN behaviour for such existing levels (for the better).
+- The classic compilers (TR3 to TRNG) produce a tilted collision plane for a "flat" step on a sector whose main half slopes along the diagonal: their `DiagonalStep` (Compilers/FloorData.cs:832) adds one constant step to both diagonal corners of the main half. This was found by reading the code, not by running it, and is worth confirming in-game. TEN already keeps the step half flat at its apex (section 5), so the new code changes TEN behaviour only for detached halves.
 - UX item 2 (Y/H on a sector with no split now detaching) changes what an old key does on plain sectors. It should be opt-in or confirmed.
 
 ## 12. Smart raise of connected halves
