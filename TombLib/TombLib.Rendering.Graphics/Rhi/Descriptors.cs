@@ -72,6 +72,29 @@ public readonly struct TextureDesc
     public readonly int Samples;        // 1 = no MSAA
     public readonly string? DebugName;
 
+    /// <summary>Checks device limits and the base layer upload before allocating native storage.</summary>
+    public void Validate(in RhiCapabilities capabilities, int sampleCount, ReadOnlySpan<byte> initialData)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Height);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Width, capabilities.MaxTextureSize);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(Height, capabilities.MaxTextureSize);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ArrayLayers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ArrayLayers, capabilities.MaxTextureArrayLayers);
+        ArgumentOutOfRangeException.ThrowIfNegative(MipLevels);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MipLevels, BitOperations.Log2((uint)Math.Max(Width, Height)) + 1);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Samples);
+
+        if (Kind == TextureKind.Texture2D && ArrayLayers != 1)
+            throw new ArgumentException("Multiple layers require a texture array.", nameof(ArrayLayers));
+
+        if (Samples > 1 && (Samples != sampleCount || MipLevels != 1 || Kind != TextureKind.Texture2D || !initialData.IsEmpty))
+            throw new NotSupportedException("Multisampling requires an empty 2D texture with one mip level and the device sample count.");
+
+        if (!initialData.IsEmpty && initialData.Length < checked(Width * Height * TextureUpload.BytesPerPixel(Format)))
+            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+    }
+
     public TextureDesc(TextureKind kind, int width, int height, Format format,
                        TextureBindFlags bindFlags,
                        int arrayLayers = 1, int mipLevels = 1, int samples = 1,

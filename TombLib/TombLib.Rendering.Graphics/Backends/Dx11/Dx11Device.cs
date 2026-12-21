@@ -243,6 +243,8 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
 
     public TextureHandle CreateTexture(in TextureDesc desc, ReadOnlySpan<byte> initialData)
     {
+        desc.Validate(Capabilities, SampleCount, initialData);
+
         // MipLevels == 0 -> auto-generate a full mip chain. Required for
         // anisotropic filtering to look right at distance. Such a texture
         // also has to be a render target so GenerateMips can run on it.
@@ -278,7 +280,6 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
         };
 
         int pitch = initialData.IsEmpty ? 0 : checked(desc.Width * TextureUpload.BytesPerPixel(desc.Format));
-        ArgumentOutOfRangeException.ThrowIfLessThan(initialData.Length, checked(pitch * desc.Height));
 
         // D3D11 expects one initializer per subresource. The RHI supplies only layer zero, mip zero.
         bool initializeDirectly = desc.ArrayLayers == 1 && desc.MipLevels == 1;
@@ -362,7 +363,7 @@ public unsafe sealed partial class Dx11Device : IRhiDevice
                               int rowPitchBytes, ReadOnlySpan<byte> data)
     {
         var texture = Textures[handle.Id];
-        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers,
+        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers, texture.Samples,
             TextureUpload.BytesPerPixel(texture.Format), subresource, x, y, width, height, rowPitchBytes, data);
 
         var box = new DX.Box

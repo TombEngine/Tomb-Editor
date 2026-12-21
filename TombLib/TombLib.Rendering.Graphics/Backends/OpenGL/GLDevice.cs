@@ -419,24 +419,15 @@ public unsafe sealed partial class GLDevice : IRhiDevice
 
     public TextureHandle CreateTexture(in TextureDesc desc, ReadOnlySpan<byte> initialData)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Width);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Height);
-
-        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * TextureUpload.BytesPerPixel(desc.Format)))
-            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+        desc.Validate(Capabilities, SampleCount, initialData);
 
         var (internalFormat, pixelFormat, pixelType) = GLMapping.ToGl(desc.Format);
         int mipLevels   = Math.Max(1, desc.MipLevels);
-        int arrayLayers = Math.Max(1, desc.ArrayLayers);
+        int arrayLayers = desc.ArrayLayers;
         var target      = desc.Kind == TextureKind.Texture2DArray ? TextureTarget.Texture2DArray : TextureTarget.Texture2D;
 
         if (desc.Samples > 1)
-        {
-            if (desc.Samples != SampleCount || mipLevels != 1 || target != TextureTarget.Texture2D || !initialData.IsEmpty)
-                throw new NotSupportedException("Multisampling requires an empty 2D render target with one mip level.");
-
             target = TextureTarget.Texture2DMultisample;
-        }
 
         uint texture;
         Gl.CreateTextures(target, 1, &texture);
@@ -486,6 +477,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             Height      = desc.Height,
             MipLevels   = mipLevels,
             ArrayLayers = arrayLayers,
+            Samples = desc.Samples,
             IsArray = desc.Kind == TextureKind.Texture2DArray,
             Format      = desc.Format,
             BindFlags   = desc.BindFlags,
@@ -502,7 +494,7 @@ public unsafe sealed partial class GLDevice : IRhiDevice
         var (_, pixelFormat, pixelType) = GLMapping.ToGl(texture.Format);
 
         int bytesPerPixel = TextureUpload.BytesPerPixel(texture.Format);
-        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers,
+        TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers, texture.Samples,
             bytesPerPixel, subresource, x, y, width, height, rowPitchBytes, data);
         int mip = subresource % texture.MipLevels;
         int layer = subresource / texture.MipLevels;

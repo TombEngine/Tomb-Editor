@@ -152,7 +152,7 @@ public unsafe sealed partial class VkDevice
     private void UploadTexture(VkTextureRes texture, int subresource, int x, int y, int width, int height,
         int rowPitchBytes, ReadOnlySpan<byte> data)
     {
-        int rowBytes = TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers,
+        int rowBytes = TextureUpload.Validate(texture.Width, texture.Height, texture.MipLevels, texture.ArrayLayers, texture.Samples,
             TextureUpload.BytesPerPixel(texture.Format), subresource, x, y, width, height, rowPitchBytes, data);
         int mip = subresource % texture.MipLevels;
         int layer = subresource / texture.MipLevels;

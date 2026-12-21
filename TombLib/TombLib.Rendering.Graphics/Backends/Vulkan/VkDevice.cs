@@ -835,11 +835,7 @@ public unsafe sealed partial class VkDevice : IRhiDevice
 
     public TextureHandle CreateTexture(in TextureDesc desc, ReadOnlySpan<byte> initialData)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Width);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(desc.Height);
-
-        if (!initialData.IsEmpty && initialData.Length < checked(desc.Width * desc.Height * TextureUpload.BytesPerPixel(desc.Format)))
-            throw new ArgumentException("Initial pixels must cover the base mip level.", nameof(initialData));
+        desc.Validate(Capabilities, SampleCount, initialData);
 
         bool hasColor  = (desc.BindFlags & TextureBindFlags.RenderTarget)   != 0;
         bool hasDepth  = (desc.BindFlags & TextureBindFlags.DepthStencil)   != 0;

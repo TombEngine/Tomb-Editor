@@ -19,9 +19,12 @@ public static class TextureUpload
     };
 
     /// <summary>Returns the number of pixel bytes per row, excluding padding.</summary>
-    public static int Validate(int textureWidth, int textureHeight, int mipLevels, int arrayLayers, int bytesPerPixel,
+    public static int Validate(int textureWidth, int textureHeight, int mipLevels, int arrayLayers, int samples, int bytesPerPixel,
         int subresource, int x, int y, int width, int height, int rowPitchBytes, ReadOnlySpan<byte> data)
     {
+        if (samples != 1)
+            throw new NotSupportedException("Pixel uploads require a single-sample texture.");
+
         ArgumentOutOfRangeException.ThrowIfNegative(subresource);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(subresource, arrayLayers * mipLevels);
         ArgumentOutOfRangeException.ThrowIfNegative(x);

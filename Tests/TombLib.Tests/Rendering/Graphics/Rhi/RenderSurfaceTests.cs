@@ -326,6 +326,50 @@ public class RenderSurfaceTests
     [DataRow(RhiBackendKind.DirectX11)]
     [DataRow(RhiBackendKind.OpenGL)]
     [DataRow(RhiBackendKind.Vulkan)]
+    public void InvalidTextureRequestsAreRejectedBeforeNativeAllocationOrUpload(RhiBackendKind backend)
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Run on a desktop with graphics drivers enabled.");
+
+        using var device = CreateHeadlessDevice(backend);
+        var limits = device.Capabilities;
+
+        TextureDesc ArrayTexture(int width, int layers, int mips = 1) => new(TextureKind.Texture2DArray,
+            width, 2, Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, arrayLayers: layers, mipLevels: mips);
+
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => device.CreateTexture(ArrayTexture(limits.MaxTextureSize + 1, 1), []));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => device.CreateTexture(ArrayTexture(2, limits.MaxTextureArrayLayers + 1), []));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => device.CreateTexture(ArrayTexture(2, 0), []));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => device.CreateTexture(ArrayTexture(2, 1, 3), []));
+        Assert.ThrowsException<ArgumentException>(() => device.CreateTexture(ArrayTexture(2, 1), new byte[15]));
+
+        if (device.SampleCount > 1)
+        {
+            var target = new TextureDesc(TextureKind.Texture2D, 2, 2, Format.B8G8R8A8_UNorm,
+                TextureBindFlags.RenderTarget, samples: device.SampleCount);
+            var pixels = new byte[16];
+            Assert.ThrowsException<NotSupportedException>(() => device.CreateTexture(target, pixels));
+            var texture = device.CreateTexture(target, []);
+
+            try
+            {
+                Assert.ThrowsException<NotSupportedException>(() => device.UpdateTexture(texture, 0, 0, 0, 2, 2, 8, pixels));
+            }
+            finally
+            {
+                device.Destroy(texture);
+            }
+        }
+
+        if (device is VkDevice vulkan)
+            Assert.AreEqual(0, vulkan.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Graphics")]
+    [DataRow(RhiBackendKind.DirectX11)]
+    [DataRow(RhiBackendKind.OpenGL)]
+    [DataRow(RhiBackendKind.Vulkan)]
     public void TextureUploadSkipsBytePaddingBetweenRows(RhiBackendKind backend)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
