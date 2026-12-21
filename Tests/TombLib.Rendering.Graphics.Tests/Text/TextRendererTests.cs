@@ -40,6 +40,33 @@ public class TextRendererTests
     }
 
     [TestMethod]
+    public void LineEndingsKeepBlankLinesAndTabsAlignedAcrossPlatforms()
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+
+        byte[] Draw(string separator)
+        {
+            var text = string.Join(separator, "Room 1", "", "Mesh\t2", "");
+            TextLabel[] labels = [TextLabel.Screen(text, new Vector2(128, 64), Vector4.One, true, new Vector2(0.5f))];
+
+            return surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.Prepare(labels);
+                renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+            });
+        }
+
+        var reference = Draw("\n");
+        Assert.IsTrue(reference.Any(value => value != 0));
+        CollectionAssert.AreEqual(reference, Draw("\r\n"));
+        CollectionAssert.AreEqual(reference, Draw("\r"));
+        CollectionAssert.AreEqual(reference, Draw("\u2028"));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void FontChangesRebuildGlyphsAndRestoreTheOriginalLayout()
     {
         var device = CreateDevice();

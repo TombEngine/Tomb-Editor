@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
 using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombLib.Rendering.Graphics.Text;
@@ -32,7 +31,6 @@ public sealed class TextRenderer : IDisposable
     private readonly TextureHandle[]       _scratchTex  = new TextureHandle[1];
     private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
-    private readonly List<string>          _lineScratch = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct TextVertex
@@ -120,9 +118,9 @@ public sealed class TextRenderer : IDisposable
         {
             _atlas.GetGlyph(' ');
 
-            foreach (var label in labels)
+            for (int i = 0; i < labels.Count; i++)
             {
-                EnsureGlyphs(label.Text);
+                EnsureGlyphs(labels[i].Text);
 
                 if (_atlas.Overflowed)
                     break;
@@ -204,12 +202,18 @@ public sealed class TextRenderer : IDisposable
     {
         if (string.IsNullOrEmpty(text))
             return;
-        foreach (Rune rune in text.EnumerateRunes())
+
+        var lines = text.AsSpan().EnumerateLines();
+
+        while (lines.MoveNext())
         {
-            int cp = rune.Value;
-            if (cp == '\n' || cp == '\r' || cp == '\t')
-                continue;
-            _atlas.GetGlyph(cp);
+            var runes = lines.Current.EnumerateRunes();
+
+            while (runes.MoveNext())
+            {
+                if (runes.Current.Value != '\t')
+                    _atlas.GetGlyph(runes.Current.Value);
+            }
         }
     }
 
@@ -221,8 +225,10 @@ public sealed class TextRenderer : IDisposable
         float lineHeight = _atlas.LineHeight * scale;
         float tabWidth   = _atlas.GetGlyph(' ').Advance * 4.0f;
 
-        foreach (TextLabel label in labels)
+        for (int index = 0; index < labels.Count; index++)
         {
+            var label = labels[index];
+
             if (string.IsNullOrEmpty(label.Text))
                 continue;
 
@@ -234,16 +240,19 @@ public sealed class TextRenderer : IDisposable
                 continue;
             anchor += label.PixelOffset;
 
-            // Split into lines and measure the block bounds.
-            SplitLines(label.Text);
+            var text = label.Text.AsSpan();
             float blockW = 0.0f;
-            foreach (string line in _lineScratch)
-            {
-                float w = MeasureLine(line, tabWidth) * scale;
-                if (w > blockW) blockW = w;
-            }
-            float blockH = _lineScratch.Count * lineHeight;
+            int lineCount = 0;
 
+            var lines = text.EnumerateLines();
+
+            while (lines.MoveNext())
+            {
+                blockW = MathF.Max(blockW, MeasureLine(lines.Current, tabWidth) * scale);
+                lineCount++;
+            }
+
+            float blockH = lineCount * lineHeight;
             float blockLeft = MathF.Round(anchor.X - label.Alignment.X * blockW);
             float blockTop  = MathF.Round(anchor.Y - label.Alignment.Y * blockH);
 
@@ -255,14 +264,26 @@ public sealed class TextRenderer : IDisposable
                               blockW + 6.0f, blockH + 4.0f, BackgroundColor);
 
             // Glyphs, line by line. Lines are left-aligned within the block.
-            for (int i = 0; i < _lineScratch.Count; i++)
+            int lineIndex = 0;
+
+            lines = text.EnumerateLines();
+
+            while (lines.MoveNext())
             {
-                float penX    = 0.0f;
-                float lineTop = blockTop + i * lineHeight;
-                foreach (Rune rune in _lineScratch[i].EnumerateRunes())
+                float penX = 0.0f;
+                float lineTop = blockTop + lineIndex++ * lineHeight;
+
+                var runes = lines.Current.EnumerateRunes();
+
+                while (runes.MoveNext())
                 {
-                    int cp = rune.Value;
-                    if (cp == '\t') { penX += tabWidth; continue; }
+                    int cp = runes.Current.Value;
+
+                    if (cp == '\t')
+                    {
+                        penX += tabWidth;
+                        continue;
+                    }
                     Glyph g = _atlas.GetGlyph(cp);
                     if (g.HasPixels)
                     {
@@ -277,27 +298,15 @@ public sealed class TextRenderer : IDisposable
         return n;
     }
 
-    private void SplitLines(string text)
-    {
-        _lineScratch.Clear();
-        int start = 0;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (text[i] != '\n')
-                continue;
-            int end = (i > start && text[i - 1] == '\r') ? i - 1 : i;
-            _lineScratch.Add(text.Substring(start, end - start));
-            start = i + 1;
-        }
-        _lineScratch.Add(text.Substring(start));
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private float MeasureLine(string line, float tabWidth)
+    private float MeasureLine(ReadOnlySpan<char> line, float tabWidth)
     {
         float w = 0.0f;
-        foreach (Rune rune in line.EnumerateRunes())
-            w += rune.Value == '\t' ? tabWidth : _atlas.GetGlyph(rune.Value).Advance;
+        var runes = line.EnumerateRunes();
+
+        while (runes.MoveNext())
+            w += runes.Current.Value == '\t' ? tabWidth : _atlas.GetGlyph(runes.Current.Value).Advance;
+
         return w;
     }
 
