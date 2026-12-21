@@ -37,13 +37,9 @@ Branch `agents/AG-GAPS-2`, built and tested on Linux only. It closes the Tomb Ed
   mirrors (a review suggested null off a mirror): `objects.edit` takes the reflections on any portal of a TEN level,
   so answering null there would hide what an edit changed.
 - Undo: `PortalPropertyUndoInstance` now captures and restores the five reflections too, so an agent edit of the
-  mirror and the reflections is one step. The portal window is unchanged and still sets the effect and the reflections
-  without an undo step: making it undoable is not free, it needs the step to be created before the dialog and pushed
-  on OK in `EditorActions.EditPortal`, which this lane may not grow. Size S for a later item.
-- A side effect of that gap: `PortalPropertyUndoInstance` is also the step of the Toggle opacity commands and of the
-  mirror toggle, so undoing an older toggle puts back the reflections it captured, undoing a later change of them in
-  the portal window (which made no step). The effect already behaved this way; the follow-up that gives the portal
-  window its undo step ends both.
+  mirror and the reflections is one step. The portal window makes the same step on OK since UNDO-GAPS
+  (`NOTES-UNDO-GAPS.md`), which also ends the side effect this note described: an undo of an older Toggle opacity
+  step no longer puts back reflections that the window changed later, because the window's own step is undone first.
 
 ### TRNG static mesh flags by name (`objects.edit` `ngFlags`, read by `objects.get` `item.ngFlags`)
 
@@ -147,11 +143,8 @@ Branch `agents/AG-GAPS-2`, built and tested on Linux only. It closes the Tomb Ed
 ## Left, with sizes
 
 - Event set node graphs node by node (`eventSets.edit` replaces chains whole): size L, left out by the item.
-- The portal window without an undo step (see above): size S, needs `EditorActions.EditPortal`.
-- The Texture sounds and Bump maps windows change the squares without an undo step, as before: size S-M (they would
-  need the same edited copy of the settings on OK).
-- Pre-existing, not changed: the description of `useFloor` of `rooms.crop` says that the vertical extent follows the
-  floor; `Room.Resize` uses it to fill new sectors with floor or walls (as `rooms.resize` describes it). Size XS.
+- Done in UNDO-GAPS (`NOTES-UNDO-GAPS.md`): the undo step of the portal window, one undo step per opening of the
+  Texture sounds and Bump maps windows, and the description of `useFloor` of `rooms.crop`.
 
 ## Library candidates (IDEKit)
 
