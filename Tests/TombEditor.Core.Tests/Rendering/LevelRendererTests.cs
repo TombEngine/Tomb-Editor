@@ -1184,7 +1184,10 @@ public sealed class LevelRendererTests
             var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
                 default, default, default, colors, false, false, false, false, false, false, false, true,
                 false, false, false, EditorMode.FaceEdit, 10, flybyPathSequence: sequence);
-            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+            byte[] Draw() => surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+
+            var pixels = Draw();
+            CollectionAssert.AreEqual(pixels, Draw(), "Rebuilding the path must preserve the camera pyramids.");
 
             for (int y = 124; y <= 132; y++)
             {
@@ -1195,7 +1198,6 @@ public sealed class LevelRendererTests
             return false;
         }
 
-        Assert.IsTrue(CrossesCenter(0));
         Assert.IsTrue(CrossesCenter(0));
         Assert.IsFalse(CrossesCenter(-1));
         left.Flags = FlybyPath.FlagCameraCut;

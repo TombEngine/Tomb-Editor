@@ -195,26 +195,27 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (level is null || rooms.IsEmpty)
             return;
 
-        int n;
-        for (;;)
-        {
-            var span = MemoryMarshal.Cast<byte, LineVertex>(_vbCpu.AsSpan());
-            n = Build(span, rooms, level, scene, ghosts);
-            if (n <= _vbCapacity) break;
-            AllocVb(Math.Max(n, _vbCapacity * 2));
-        }
-
         int pathCount = scene.ShowServiceObjects && scene.FlybyPathSequence >= 0
             ? PrepareFlybyPath(cl, level, scene.FlybyPathSequence)
             : 0;
 
+        int n;
         int tn;
+
         for (;;)
         {
-            var span = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
-            tn = BuildTriangles(span, rooms, scene, ghosts);
-            if (tn <= _triCapacity) break;
-            AllocTriVb(Math.Max(tn, _triCapacity * 2));
+            var lines = MemoryMarshal.Cast<byte, LineVertex>(_vbCpu.AsSpan());
+            var triangles = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
+            (n, tn) = Build(lines, triangles, rooms, level, scene, ghosts);
+
+            if (n <= _vbCapacity && tn <= _triCapacity)
+                break;
+
+            if (n > _vbCapacity)
+                AllocVb(Math.Max(n, _vbCapacity * 2));
+
+            if (tn > _triCapacity)
+                AllocTriVb(Math.Max(tn, _triCapacity * 2));
         }
 
         if (n == 0 && tn == 0 && pathCount == 0)
@@ -272,12 +273,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================================ build
 
-    private static int Build(Span<LineVertex> v, ReadOnlySpan<Room> rooms, Level level,
-                             in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
+    private static (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
+        int tn = 0;
         var highlighted = scene.Highlighted;
-        uint selRgba = PackRgba(scene.SelectionTint);
 
         if (scene.ShowRoomBounds)
         {
@@ -296,52 +297,85 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (scene.ObjectHeightLine is var hl && hl.HasValue)
             Line(v, ref n, hl.Value.From, hl.Value.To, HeightColor);
 
-        // ---- Per-room objects ----
-        foreach (Room room in rooms)
-        {
-            if (room == null) continue;
-            Vector3 wp = room.WorldPos;
-
-            if (room.Objects != null)
-                foreach (var obj in room.Objects)
-                {
-                    bool sel = highlighted != null && highlighted.Contains(obj);
-                    switch (obj)
-                    {
-                        case FlybyCameraInstance camera when scene.ShowServiceObjects:
-                            EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: false);
-                            break;
-                        case BoxVolumeInstance box when scene.ShowVolumeGeometry:
-                            EmitWireBox(v, ref n, box.RotationPositionMatrix, box.Size * 0.5f,
-                                        VolumeWireColor(scene.VolumeColor, box.Enabled, sel));
-                            break;
-
-                        case SphereVolumeInstance sphere when scene.ShowVolumeGeometry:
-                            EmitWireSphere(v, ref n, wp + sphere.Position, sphere.Size * 0.5f,
-                                           VolumeWireColor(scene.VolumeColor, sphere.Enabled, sel));
-                            break;
-
-                        case MoveableInstance mov when scene.ShowBoundingBoxes:
-                            EmitMoveableBox(v, ref n, mov, level, sel ? selRgba : BBoxColor);
-                            break;
-
-                        case StaticInstance stat when scene.ShowBoundingBoxes:
-                            EmitStaticBox(v, ref n, stat, level, sel ? selRgba : BBoxColor);
-                            break;
-                    }
-                }
-        }
+        if (scene.ShowServiceObjects || scene.ShowVolumeGeometry || scene.ShowBoundingBoxes)
+            EmitRoomObjects(v, ref n, triangles, ref tn, rooms, level, scene);
 
         foreach (var ghost in ghosts)
         {
-            if (ghost.SelectedCorner is not { } corner || highlighted?.Contains(ghost) != true)
+            bool selected = highlighted?.Contains(ghost) == true;
+
+            if (selected)
+            {
+                if (ghost.SelectedCorner is { } corner)
+                {
+                    var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
+                    var radius = new Vector3(GhostHandleRadius);
+                    EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
+                }
+
+                EmitGhostHandles(triangles, ref tn, ghost, scene.GhostBlockColor, scene.GhostBlockUnfold);
+            }
+
+            EmitGhostBlockBody(triangles, ref tn, ghost, scene.GhostBlockColor, selected);
+        }
+
+        EmitSectorSplits(triangles, ref tn, scene);
+        return (n, tn);
+    }
+
+    private static void EmitRoomObjects(Span<LineVertex> lines, ref int n, Span<LineVertex> triangles, ref int tn,
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene)
+    {
+        var highlighted = scene.Highlighted;
+        uint selectionColor = PackRgba(scene.SelectionTint);
+
+        foreach (var room in rooms)
+        {
+            if (room is null)
                 continue;
 
-            var center = ghost.ControlPositions(ghost.SelectedFloor)[(int)corner];
-            var radius = new Vector3(GhostHandleRadius);
-            EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
+            var objects = room.Objects;
+
+            for (int i = 0, count = objects.Count; i < count; i++)
+            {
+                var obj = objects[i];
+
+                switch (obj)
+                {
+                    case FlybyCameraInstance camera when scene.ShowServiceObjects:
+                        EmitFlybyPyramid(lines, ref n, triangles, ref tn, camera, scene);
+                        break;
+
+                    case BoxVolumeInstance box when scene.ShowVolumeGeometry:
+                    {
+                        bool selected = highlighted?.Contains(box) == true;
+                        var transform = box.RotationPositionMatrix;
+                        var halfSize = box.Size * 0.5f;
+                        EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected));
+                        break;
+                    }
+
+                    case SphereVolumeInstance sphere when scene.ShowVolumeGeometry:
+                    {
+                        bool selected = highlighted?.Contains(sphere) == true;
+                        var center = room.WorldPos + sphere.Position;
+                        float radius = sphere.Size * 0.5f;
+                        EmitWireSphere(lines, ref n, center, radius, VolumeWireColor(scene.VolumeColor, sphere.Enabled, selected));
+                        EmitSolidSphere(triangles, ref tn, center, radius, VolumeFillColor(scene.VolumeColor, sphere.Enabled, selected));
+                        break;
+                    }
+
+                    case MoveableInstance moveable when scene.ShowBoundingBoxes:
+                        EmitMoveableBox(lines, ref n, moveable, level, highlighted?.Contains(moveable) == true ? selectionColor : BBoxColor);
+                        break;
+
+                    case StaticInstance stat when scene.ShowBoundingBoxes:
+                        EmitStaticBox(lines, ref n, stat, level, highlighted?.Contains(stat) == true ? selectionColor : BBoxColor);
+                        break;
+                }
+            }
         }
-        return n;
     }
 
     private const float SplitRibbonHalfHeight = 12.0f;
@@ -770,51 +804,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================ triangle (solid) geometry
 
-    private static int BuildTriangles(Span<LineVertex> v, ReadOnlySpan<Room> rooms,
-                                      in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
-    {
-        int n = 0;
-        var highlighted = scene.Highlighted;
-
-        foreach (Room room in rooms)
-        {
-            if (room?.Objects == null) continue;
-            Vector3 wp = room.WorldPos;
-            foreach (var obj in room.Objects)
-            {
-                bool sel = highlighted != null && highlighted.Contains(obj);
-                switch (obj)
-                {
-                    case FlybyCameraInstance camera when scene.ShowServiceObjects:
-                        EmitFlybyPyramid(v, ref n, camera, scene, sel, solid: true);
-                        break;
-                    // Volumes - translucent fill using the editor's ColorTrigger.
-                    case BoxVolumeInstance bx when scene.ShowVolumeGeometry:
-                        EmitSolidBox(v, ref n, bx.RotationPositionMatrix, bx.Size * 0.5f,
-                                     VolumeFillColor(scene.VolumeColor, bx.Enabled, sel));
-                        break;
-                    case SphereVolumeInstance sp when scene.ShowVolumeGeometry:
-                        EmitSolidSphere(v, ref n, wp + sp.Position, sp.Size * 0.5f,
-                                        VolumeFillColor(scene.VolumeColor, sp.Enabled, sel));
-                        break;
-                }
-            }
-        }
-
-        foreach (var ghost in ghosts)
-        {
-            bool selected = highlighted?.Contains(ghost) == true;
-
-            if (selected)
-                EmitGhostHandles(v, ref n, ghost, scene.GhostBlockColor, scene.GhostBlockUnfold);
-
-            EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, selected);
-        }
-
-        EmitSectorSplits(v, ref n, scene);
-        return n;
-    }
-
     // Solid translucent box (12 triangles) - winding is irrelevant, the
     // triangle pass is CullNone.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -1016,14 +1005,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitTri(v, ref n, a0, a2, b2, color);  EmitTri(v, ref n, b2, b0, a0, color);
     }
 
-    private static void EmitFlybyPyramid(Span<LineVertex> v, ref int n, FlybyCameraInstance camera,
-        in RenderScene scene, bool highlighted, bool solid)
+    private static void EmitFlybyPyramid(Span<LineVertex> v, ref int n, Span<LineVertex> triangles, ref int tn,
+        FlybyCameraInstance camera, in RenderScene scene)
     {
         bool selected = scene.Highlighted?.SingleSelection == camera;
-
-        if (solid && selected)
-            return;
-
+        bool highlighted = scene.Highlighted?.Contains(camera) == true;
         var tint = highlighted ? scene.SelectionTint : MathC.GetRandomColorByIndex(camera.Sequence, 32, 0.7f);
         tint.W *= Math.Min(1.0f, Vector3.Distance(camera.WorldPosition, scene.Camera.GetPosition()) / 512.0f);
 
@@ -1056,14 +1042,13 @@ internal sealed class EditorGeometryRenderer : IDisposable
             Vector3.Transform(new Vector3(-halfWidth, -halfHeight, length), transform)
         ];
 
-        if (solid)
+        if (!selected)
         {
             for (int i = 0; i < corners.Length; i++)
-                EmitTri(v, ref n, apex, corners[i], corners[(i + 1) % corners.Length], color);
+                EmitTri(triangles, ref tn, apex, corners[i], corners[(i + 1) % corners.Length], color);
 
-            EmitTri(v, ref n, corners[0], corners[1], corners[2], color);
-            EmitTri(v, ref n, corners[0], corners[2], corners[3], color);
-            return;
+            EmitTri(triangles, ref tn, corners[0], corners[1], corners[2], color);
+            EmitTri(triangles, ref tn, corners[0], corners[2], corners[3], color);
         }
 
         for (int i = 0; i < corners.Length; i++)
