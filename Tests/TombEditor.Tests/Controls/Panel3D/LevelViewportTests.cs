@@ -175,6 +175,18 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.AreSame(ghost, editor.SelectedObject);
+
+            editor.SelectedObject = null;
+            var room = ghost.Room;
+            room.RemoveObject(editor.Level, ghost);
+            editor.ObjectChange(ghost, ObjectChangeType.Remove, room);
+            ClickCenter(panel);
+            Assert.IsNull(editor.SelectedObject);
+
+            room.AddObject(editor.Level, ghost);
+            editor.ObjectChange(ghost, ObjectChangeType.Add);
+            ClickCenter(panel);
+            Assert.AreSame(ghost, editor.SelectedObject);
         });
     }
 

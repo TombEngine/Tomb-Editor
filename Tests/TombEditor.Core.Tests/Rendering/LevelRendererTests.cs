@@ -1269,6 +1269,14 @@ public sealed class LevelRendererTests
         Assert.IsFalse(Filled(floor[2], 1.0f));
         Assert.IsTrue(Filled(ceiling[2], 1.0f));
         Assert.IsTrue(Filled(floor[1], 1.0f));
+
+        room.RemoveObject(level, ghost);
+        renderer.InvalidateRoom(room);
+        Assert.IsFalse(Filled(center, 1.0f, selected: false));
+
+        room.AddObject(level, ghost);
+        renderer.InvalidateGhostBlocks(room);
+        Assert.IsTrue(Filled(center, 1.0f, selected: false));
         AssertNoValidationErrors(device);
     }
 

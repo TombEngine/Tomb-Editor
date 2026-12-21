@@ -58,6 +58,7 @@ public sealed class LevelRenderer : IDisposable
     private SpriteRenderer?                     _sprites;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
     // blocks, flyby paths, the selected object's height line).
+    private readonly Dictionary<Room, GhostBlockInstance[]> _roomGhosts = [];
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
 
@@ -382,15 +383,8 @@ public sealed class LevelRenderer : IDisposable
 
             if (scene.ShowGhostBlocks)
             {
-                // A ghost occupies exactly one sector. Share the scan across all overlay passes.
                 foreach (var room in visibleRooms)
-                {
-                    foreach (var sector in room.Sectors)
-                    {
-                        if (sector.GhostBlock is { } ghost)
-                            _visibleGhosts.Add(ghost);
-                    }
-                }
+                    _visibleGhosts.AddRange(GetGhostBlocks(room));
             }
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
@@ -552,11 +546,34 @@ public sealed class LevelRenderer : IDisposable
         return mesh;
     }
 
+    // Keep references so edits to heights and handles are visible without rebuilding the list.
+    internal ReadOnlySpan<GhostBlockInstance> GetGhostBlocks(Room room)
+    {
+        if (_roomGhosts.TryGetValue(room, out var cached))
+            return cached;
+
+        List<GhostBlockInstance>? ghosts = null;
+
+        foreach (var sector in room.Sectors)
+        {
+            if (sector.GhostBlock is { } ghost)
+                (ghosts ??= []).Add(ghost);
+        }
+
+        cached = ghosts?.ToArray() ?? [];
+        _roomGhosts.Add(room, cached);
+        return cached;
+    }
+
+    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+
     private void DropRoomMeshes()
     {
         foreach (var m in _roomMeshes.Values)
             _device.Destroy(m.Vb);
         _roomMeshes.Clear();
+        _roomGhosts.Clear();
+        _visibleGhosts.Clear();
     }
 
     /// <summary>
@@ -565,6 +582,7 @@ public sealed class LevelRenderer : IDisposable
     /// </summary>
     public void InvalidateRoom(Room room)
     {
+        InvalidateGhostBlocks(room);
         _atlas?.InvalidateRoom(room);
         InvalidateRoomMesh(room);
     }

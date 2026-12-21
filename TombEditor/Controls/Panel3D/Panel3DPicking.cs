@@ -126,7 +126,7 @@ namespace TombEditor.Controls.Panel3D
                         result = TryPickServiceObject(instance, ray, result, projection);
 
                 if (!skipObjects && ShowGhostBlocks)
-                    foreach (var ghost in room.GhostBlocks)
+                    foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
                     {
                         if (_editor.SelectedObject == ghost)
                         {
