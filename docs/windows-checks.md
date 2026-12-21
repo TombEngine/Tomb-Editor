@@ -124,3 +124,16 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   `KeyBindings/TombEditorKeysStartTests`, `Surfaces/*`, `Undo/*`, `Composition/*` and `Characterization/*`. By hand:
   toasts (paste with an empty clipboard, Copy Script ID, the fly mode hint, the Room Properties "applied" toast), the
   switch to the 2D map clears the toast, a broken key bindings file shows a warning at start, Help > Check for Updates.
+
+## Detached halves geometry and the smart raise
+- Geometry of detached halves (NOTES-P3P-2.md): the compile goldens must stay byte-identical (no compiler changed);
+  run the WPF part of `TombEditor.Tests`. By hand: open levels with diagonal steps and diagonal walls, with the
+  slide-direction and illegal-slope overlays on; nothing should look different. No shader changed.
+- Smart raise (NOTES-P3P-SR.md, "Not verified / check on Windows"): the goldens `RaiseQA1Click`, `RaiseQA4Click`,
+  `LowerQA1Click`, `LowerQA4Click`, `Redo.after-undo` and `Undo.after-edit` were produced on Linux by hand. Run
+  `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `SectorGroupTests` (including
+  `TheRaiseKeyMovesTheConnectedStepHalvesOfTheSelectionInOneStep_OnlyWithTheOptionOn`). If a golden differs only in its
+  geometry hash, regenerate it with `TE_UPDATE_GOLDENS=1` and check that its sector lines are the same. By hand: the
+  new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
+  wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
+  press; with the option off the old behaviour.
