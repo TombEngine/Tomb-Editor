@@ -181,7 +181,8 @@ namespace WadTool
             tool.ToggleUnsavedChanges(false);
         }
 
-        public static bool LoadReferenceLevel(WadToolClass tool, Configuration configuration, IWindowOwner owner, string path = null)
+        // Asks for the project when no path is given; the reference level service loads it and remembers it for the next start.
+        public static bool LoadReferenceLevel(IReferenceLevelService referenceLevel, IWindowOwner owner, string? path = null)
         {
             if (string.IsNullOrEmpty(path))
             {
@@ -191,23 +192,8 @@ namespace WadTool
             if (string.IsNullOrEmpty(path))
                 return false;
 
-            tool.ReferenceLevel = Prj2Loader.LoadFromPrj2(path, null, CancellationToken.None, new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
-
-            if (tool.ReferenceLevel is not null)
-            {
-                configuration.Tool_ReferenceProject = path;
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        public static void UnloadReferenceLevel(WadToolClass tool, Configuration configuration)
-        {
-            tool.ReferenceLevel = null;
-            configuration.Tool_ReferenceProject = string.Empty;
+            referenceLevel.Load(path);
+            return true;
         }
 
         public static IWadObjectId? ChangeSlot(WadToolClass tool, INotificationService notifications, IWadToolDialogs dialogs, Action beforeChange)
@@ -531,7 +517,7 @@ namespace WadTool
             return newIds.ToList();
         }
 
-        public static void EditObject(WadToolClass tool, Configuration configuration, INotificationService notifications, IWindowOwner owner)
+        public static void EditObject(WadToolClass tool, Configuration configuration, IReferenceLevelService referenceLevel, INotificationService notifications, IWindowOwner owner)
         {
             Wad2 wad = tool.GetWad(tool.MainSelection?.WadArea);
             var wadObject = wad?.TryGet(tool.MainSelection?.Id);
@@ -558,7 +544,7 @@ namespace WadTool
             }
             else if (wadObject is WadMoveable)
             {
-                var animViewModel = new AnimationEditorWindowViewModel(tool, configuration, wad, ((WadMoveable)wadObject).Id);
+                var animViewModel = new AnimationEditorWindowViewModel(tool, configuration, referenceLevel, wad, ((WadMoveable)wadObject).Id);
                 DialogHost.Show(animViewModel, owner);
 
                 if (animViewModel.DialogResult != true)

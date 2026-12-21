@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
 using System;
@@ -9,6 +10,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.Commands;
+using WadTool.Services;
 
 namespace WadTool.Tests;
 
@@ -290,7 +292,7 @@ public class WadToolActionTests
             using var host = new WadToolTestHost();
             var tool = host.Tool;
 
-            tool.ReferenceLevel = Level.CreateSimpleLevel();
+            host.Provider.GetRequiredService<ReferenceLevelService>().Replace(Level.CreateSimpleLevel());
             host.Session.Configuration.Tool_ReferenceProject = @"C:\Levels\reference.prj2";
             host.Session.AddRecentFile(@"C:\Wads\a.wad2");
             host.Dialogs.Strict = true;

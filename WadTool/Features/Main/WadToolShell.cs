@@ -12,7 +12,6 @@ using WadTool.Documents;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Operations;
-using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -55,6 +54,9 @@ public sealed class WadToolShell : IDisposable
     private readonly INotificationService _notifications;
     private readonly IWadToolDialogs _dialogs;
     private readonly IWadWorkspace _workspace;
+    private readonly IWadDocument _document;
+    private readonly IWadSelection _selection;
+    private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
     private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
@@ -67,6 +69,9 @@ public sealed class WadToolShell : IDisposable
     /// <param name="workspace">
     /// The open wads and the main selection; every operation that changes the destination records its step in the undo history of its session and reports the change to its document state.
     /// </param>
+    /// <param name="document">The open wads as the commands read them: the unsaved mark of the destination, which Save and Save As follow.</param>
+    /// <param name="selection">The objects selected in the trees, which deleting and copying take.</param>
+    /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
     public WadToolShell(
@@ -75,6 +80,9 @@ public sealed class WadToolShell : IDisposable
         INotificationService notifications,
         IWadToolDialogs dialogs,
         IWadWorkspace workspace,
+        IWadDocument document,
+        IWadSelection selection,
+        IReferenceLevelService referenceLevel,
         IMessenger messenger,
         UserRunActivity activity)
     {
@@ -83,6 +91,9 @@ public sealed class WadToolShell : IDisposable
         _notifications = notifications;
         _dialogs = dialogs;
         _workspace = workspace;
+        _document = document;
+        _selection = selection;
+        _referenceLevel = referenceLevel;
         _messenger = messenger;
         _activity = activity;
 
@@ -94,7 +105,7 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Gets a value indicating whether the destination has changes that can be saved, or no file yet.</summary>
     public bool CanSave
-        => _workspace.Destination is { } destination && (WadDocumentState.Of(destination).HasUnsavedChanges || string.IsNullOrEmpty(destination.Wad.FileName));
+        => _document.DestinationWad is { } wad && (_document.HasUnsavedChanges || string.IsNullOrEmpty(wad.FileName));
 
     /// <summary>Gets a value indicating whether the destination can be saved under another file name.</summary>
     public bool CanSaveAs
@@ -177,14 +188,14 @@ public sealed class WadToolShell : IDisposable
     public void Exit()
         => _dialogs.RequestClose();
 
-    /// <summary>Loads the reference level.</summary>
+    /// <summary>Loads the reference level, which is remembered for the next start.</summary>
     /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>
     public void LoadReference(string? path = null)
-        => WadActions.LoadReferenceLevel(_tool, _settings.Configuration, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
+        => WadActions.LoadReferenceLevel(_referenceLevel, _dialogs.Owner, string.IsNullOrWhiteSpace(path) ? null : path);
 
-    /// <summary>Unloads the reference level.</summary>
+    /// <summary>Unloads the reference level, so the next start loads none.</summary>
     public void UnloadReference()
-        => WadActions.UnloadReferenceLevel(_tool, _settings.Configuration);
+        => _referenceLevel.Unload();
 
     /// <summary>Creates a new object in a slot that the user chooses, and selects it.</summary>
     /// <param name="kind">The kind of the object.</param>
@@ -214,7 +225,7 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _notifications, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _settings.Configuration, _referenceLevel, _notifications, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
@@ -273,7 +284,7 @@ public sealed class WadToolShell : IDisposable
     /// <remarks>The key Delete and the button of the toolbar are this operation.</remarks>
     public void DeleteSelected()
     {
-        var ids = SelectedObjects(WadArea.Destination);
+        var ids = _selection.GetSelectedObjects(WadArea.Destination);
 
         if (ids.Count == 0 || _workspace.Destination is null)
             return;
@@ -288,7 +299,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
     public void CopyFromSource(bool otherSlot)
     {
-        var ids = SelectedObjects(WadArea.Source);
+        var ids = _selection.GetSelectedObjects(WadArea.Source);
         var result = RunRecordedAfterAsking(
             "StepCopyObjects",
             begin => WadActions.CopyObject(_tool, _settings.Configuration, _notifications, [.. ids], otherSlot, _dialogs, begin));
@@ -438,10 +449,6 @@ public sealed class WadToolShell : IDisposable
         return (destination.Wad, WadHistory.Of(destination), WadDocumentState.Of(destination));
     }
 
-    // The objects that the tree of a wad has selected; none while no wad is open there.
-    private IReadOnlyList<IWadObjectId> SelectedObjects(WadArea area)
-        => _workspace.Get(area) is { } session ? WadTreeSelection.Of(session).Objects : [];
-
     // An operation that asks first changes nothing while no destination is open (it tells the user and stops before the action that begins the change), so there is no history to record in.
     private T RunRecordedAfterAsking<T>(string step, Func<Action, T> operation)
         => _workspace.Destination is { } destination ? WadHistory.Of(destination).RunRecordedAfterAsking(step, operation) : operation(static () => { });
@@ -466,9 +473,9 @@ public sealed class WadToolShell : IDisposable
     // Save As becomes available with the first change (or for a new and imported wad) and stays available while a destination exists.
     private void UpdateSaveAsLatch()
     {
-        if (_workspace.Destination is not { } destination)
+        if (_document.DestinationWad is not { } wad)
             _saveAsLatched = false;
-        else if (string.IsNullOrEmpty(destination.Wad.FileName) || WadDocumentState.Of(destination).HasUnsavedChanges)
+        else if (string.IsNullOrEmpty(wad.FileName) || _document.HasUnsavedChanges)
             _saveAsLatched = true;
     }
 }

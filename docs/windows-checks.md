@@ -610,3 +610,6 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   accept: the history ends with the barrier; open and cancel an editor: it does not. Change the notes of the wad after
   an undoable change, then undo: the title keeps the unsaved mark. Tools > Animated textures still follows a change of
   the destination; the animation editor still sees a reference level loaded from its playback.
+- The reference level has one loader, the service: start WadTool with `-r <project>.prj2` and toggle the sound of
+  the animation editor with no reference loaded (it asks for a project): each loads the project, the label follows,
+  and the next start loads it again.

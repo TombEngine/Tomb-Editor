@@ -313,10 +313,10 @@ boundary where nothing begins or ends; B pays now for a list of documents that t
 |---|---|---|
 | `Configuration`, `Settings` | `Configuration` and `WadToolSettingsSession` by constructor | app |
 | `DestinationWad`, `SourceWad`, `GetWad` | `IWadWorkspace` slots; code inside a session takes its `WadSession` | app / wad |
-| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project) | app |
+| `ReferenceLevel` | `IReferenceLevelService` (load, unload, the configured project); the one loader, which `WadActions.LoadReferenceLevel` calls after its file dialog | app |
 | `MainSelection` | the workspace (repaired by `Open` and `Close`) | app |
-| `Get/SetSelectedObjects` | `IWadTreeSelection` | wad |
-| `HasUnsavedChanges`, `ToggleUnsavedChanges`, `WadChanged` | the wad session's document state beside its history; `WadChangedMessage(Session)` | wad |
+| `Get/SetSelectedObjects` | `WadTreeSelection`, a service of the wad session (`WadTreeSelection.Of(session)`); `TreeSelectionChangedMessage` | wad |
+| `HasUnsavedChanges`, `ToggleUnsavedChanges`, `WadChanged` | `WadDocumentState`, the wad session's document state beside its history (`WadDocumentState.Of(session)`); `WadChangedMessage(Session)`, `UnsavedChangesMarkedMessage` | wad |
 | `SendMessage` | cores throw or return; the interactive layer reports to the notifications of its window (main window: app; editor: its session) | app / editor |
 | `EditorEventRaised`, 23 event types | messages on the app messenger (workspace, wads), messages on the editor's messenger (editor state), plain events of a control (a panel telling its view model what was picked) | |
 | `UndoManager` | one stack per editor session | editor |

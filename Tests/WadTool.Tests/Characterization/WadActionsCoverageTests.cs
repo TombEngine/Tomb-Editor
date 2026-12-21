@@ -82,8 +82,7 @@ public class WadActionsCoverageTests
     {
         [nameof(WadActions.LoadWadOpenFileDialog)] = "File picker",
         [nameof(WadActions.CreateNewWad)] = "Dialog (game version); the result is an empty Wad2 of that game version, with nothing to characterize",
-        [nameof(WadActions.LoadReferenceLevel)] = "Loads a level project (prj2) as a reference for the preview and writes the configuration; it does not change wad data",
-        [nameof(WadActions.UnloadReferenceLevel)] = "Clears the reference level and the configuration; it does not change wad data",
+        [nameof(WadActions.LoadReferenceLevel)] = "File picker; the reference level service loads the project (ReferenceLevelServiceTests); it does not change wad data",
         [nameof(WadActions.EditObject)] = "Opens the static, animation or sprite sequence editor window",
         [nameof(WadActions.EditLuaProperties)] = "Opens the Lua properties window",
         [nameof(WadActions.EditSkeleton)] = "Opens the skeleton editor window (needs a rendering device)",

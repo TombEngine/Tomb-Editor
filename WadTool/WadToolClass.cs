@@ -49,7 +49,8 @@ namespace WadTool
         // The state of the open wads lives in the workspace and in the services of each wad session, and the reference level in its service; these members forward to them. A role
         // without a wad reads null. The two events of the hub that the editors still follow are raised from the messages of those services.
         private readonly IWadWorkspace _workspace;
-        private readonly ReferenceLevelService _referenceLevel;
+        private readonly IReferenceLevelService _referenceLevel;
+        private readonly IWadDocument _document;
 
         public Wad2 DestinationWad
         {
@@ -81,11 +82,9 @@ namespace WadTool
                 WadDocumentState.Of(session).MarkUnsaved();
         }
 
-        public Level ReferenceLevel
-        {
-            get => _referenceLevel.Level;
-            set => _referenceLevel.Replace(value);
-        }
+        // Loaded and unloaded through the reference level service only, which remembers the project for the next start.
+        public Level? ReferenceLevel
+            => _referenceLevel.Level;
 
         public Wad2 GetWad(WadArea? wadArea)
         {
@@ -254,7 +253,7 @@ namespace WadTool
 
         // The unsaved mark of the destination wad; false when no destination is open.
         public bool HasUnsavedChanges
-            => _workspace.Destination is { } destination && WadDocumentState.Of(destination).HasUnsavedChanges;
+            => _document.HasUnsavedChanges;
 
         public void ToggleUnsavedChanges(bool unsaved = true)
         {
@@ -291,10 +290,11 @@ namespace WadTool
         }
 
         // The configuration gives the depth of the undo stack of the editors.
-        public WadToolClass(Configuration configuration, IWadWorkspace workspace, ReferenceLevelService referenceLevel, IMessenger messenger)
+        public WadToolClass(Configuration configuration, IWadWorkspace workspace, IReferenceLevelService referenceLevel, IWadDocument document, IMessenger messenger)
         {
             _workspace = workspace;
             _referenceLevel = referenceLevel;
+            _document = document;
             UndoManager = new WadToolUndoManager(this, configuration.AnimationEditor_UndoDepth);
 
             // The messages are sent on the UI thread, where the editors run, so the events are raised at once.

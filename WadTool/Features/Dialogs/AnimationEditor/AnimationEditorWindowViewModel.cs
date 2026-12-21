@@ -22,6 +22,7 @@ using WadTool.Controls;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
 using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Notifications;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -34,6 +35,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
+    private readonly IReferenceLevelService _referenceLevel;
 
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
@@ -135,9 +137,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the notifications of the editor, which it shows as a popup over the 3D view.</summary>
     public NotificationService Notifications { get; } = new();
 
-    public AnimationEditorWindowViewModel(WadToolClass tool, WadTool.Configuration configuration, Wad2 wad, WadMoveableId id)
+    public AnimationEditorWindowViewModel(WadToolClass tool, WadTool.Configuration configuration, IReferenceLevelService referenceLevel, Wad2 wad, WadMoveableId id)
     {
         _moveableId = id;
+        _referenceLevel = referenceLevel;
         Configuration = configuration;
         _editor = new AnimationEditor(tool, configuration, Notifications, wad, id);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);

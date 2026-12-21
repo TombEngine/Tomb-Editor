@@ -59,7 +59,10 @@ public sealed class ReferenceLevelService : IReferenceLevelService
         _configuration.Tool_ReferenceProject = string.Empty;
     }
 
-    /// <summary>Makes a level that the caller loaded the reference level, or unloads it, without changing the remembered project; a change is announced.</summary>
+    /// <summary>
+    /// Makes a level the reference level, or unloads it, without changing the remembered project; a change is announced. <see cref="Load"/> and <see cref="Unload"/> go through it, and
+    /// the tests use it to set a level that has no project file.
+    /// </summary>
     /// <param name="level">The level, or <see langword="null"/> for none.</param>
     internal void Replace(Level? level)
     {

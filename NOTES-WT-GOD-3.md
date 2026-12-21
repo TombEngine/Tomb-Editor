@@ -33,7 +33,7 @@ Commits, in order:
    - `IReferenceLevelService` / `ReferenceLevelService` (`WadTool/Services`, app singleton): `Level`, `Load(path)`
      (loads the project without textures and wads, remembers it in `Configuration.Tool_ReferenceProject`),
      `LoadRememberedProject()` (the start-up load, when the file exists), `Unload()` (forgets the project), and the
-     internal `Replace(level)` that the tool object's `ReferenceLevel` setter forwards to. A change sends
+     internal `Replace(level)` (the tool object's setter forwarded to it until the review fix, commit 4). A change sends
      `ReferenceLevelChangedMessage(Previous, Current)`, once per real change. It lives in WadTool because it writes the
      configuration, which is a WadTool type.
    - `IWadDocument` and `IWadSelection` are implemented over the services by `WadWorkspaceDocument` and
@@ -66,6 +66,23 @@ Commits, in order:
      `TheToolObjectAndTheReferenceLevelAreOneInstanceEach_...` and
      `TheSelectionIsWhatTheTreesOfTheOpenWadsReport_AndTheDocumentIsTheStateOfTheDestination`.
 3. **Docs**: section 4.5 marks the slice done; `docs/windows-checks.md` has the checks below.
+4. **Review fixes: one reference level loader, and the shell reads the facades.**
+   - The reference level has one loader, `IReferenceLevelService`. `WadActions.LoadReferenceLevel(referenceLevel,
+     owner, path)` asks for the project when no path is given and calls `Load(path)`; `WadActions.UnloadReferenceLevel`
+     is deleted and the shell calls `Unload()`. The callers that loaded through the tool object's setter now load
+     through the service: the shell's Load/Unload reference commands, `Program.cs` (the `-r` argument, which has a
+     path, calls `Load` directly) and the animation editor's sound toggles (the view model takes the service from
+     `WadActions.EditObject`). The tool object's `ReferenceLevel` is a `Level?` getter only, so no second way to set
+     the level remains; `ReferenceLevelService.Replace` stays internal for `Load`, `Unload` and the tests that need a
+     level without a project file.
+   - `WadToolShell` takes `IWadDocument`, `IWadSelection` and `IReferenceLevelService`: delete and copy read the tree
+     selection through `IWadSelection.GetSelectedObjects`, and `CanSave` and the Save As latch read the unsaved mark
+     through `IWadDocument`. The tool object's `HasUnsavedChanges` forwards to `IWadDocument`, so the expression lives
+     once, in `WadWorkspaceDocument`.
+   - Test: `ReferenceLevelServiceTests.TheCommandsOfTheMainWindowLoadAndUnloadThroughTheService_...` writes a project,
+     loads it with the shell's command and unloads it: the tool object reads the loaded level, the project is
+     remembered and then forgotten, and each change is announced once. `WadActionsCoverageTests` drops the deleted
+     operation.
 
 ### Ratchets
 
@@ -73,14 +90,17 @@ Commits, in order:
 |---|---|---|---|
 | God file | `WadTool/WadToolClass.cs: lines` | 352 | 314 |
 | God file | `WadTool/WadToolClass.cs: nested event types` | 20 | 15 |
-| God file | `WadTool/WadActions.cs: lines` | 1015 | 1035 (see below) |
-| God file | `WadTool/WadActions.cs: methods` | 20 | 22 (see below) |
-| Ambient | `WadTool: WadToolClass` | 112 | 80 |
+| God file | `WadTool/WadActions.cs: lines` | 1015 | 1021 (see below) |
+| God file | `WadTool/WadActions.cs: methods` | 20 | 21 (see below) |
+| God file | `WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines` | 2633 | 2636 (raised on purpose) |
+| Ambient | `WadTool: WadToolClass` | 112 | 78 |
 | Ambient | `WadTool: EditorEventRaised subscriptions` | 13 | 7 |
 
 The two `WadActions.cs` ceilings were red at the base commit: the merge of WT-EXPORT added `ExportMeshInBackground` and
-`ReportMeshExportError` (1,035 lines, 22 methods) and did not move them. This slice does not touch `WadActions.cs`; the
-ceilings are set to the measures so the ratchets are green again.
+`ReportMeshExportError` (1,035 lines, 22 methods) and did not move them. The ceilings are set to the measures, which
+the review fix lowered (one reference level loader). The animation editor's view model grew by three lines on purpose:
+it takes the reference level service (a using, a field, the assignment), so its sound toggles load through the one
+loader.
 
 ## Behaviour notes
 
@@ -97,8 +117,11 @@ ceilings are set to the measures so the ratchets are green again.
 - The tree selection belongs to the session: a replaced wad starts with nothing selected, until its tree reports.
   Before, the ids of the old wad stayed readable until then. A test that selects and then replaces the wad (a save of a
   new wad reloads it) now reads an empty selection; none was found in the Windows tests, which can only be run there.
-- The reference level is loaded with a `ProgressReporterSimple` instead of a null reporter: the loader's notes go to the
-  log, and a warning of the room loader, which takes a non-null reporter, is logged instead of throwing.
+- Every load of the reference level (the start-up load of the remembered project, the menu and the label, the `-r`
+  argument and the animation editor's sound toggles) goes through `IReferenceLevelService.Load`, which loads with a
+  `ProgressReporterSimple` instead of the null reporter of the old `WadActions` load: the loader's notes go to the log,
+  and a warning of the room loader, which takes a non-null reporter, is logged instead of throwing. A failed load
+  still throws to the caller and changes nothing, as before.
 - The characterization goldens are unchanged.
 
 ## Tests run on Linux
@@ -110,8 +133,9 @@ ceilings are set to the measures so the ratchets are green again.
   history and the new tests pass.
 - `dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: every reference current.
 - Full solution build: 0 errors; no new warning in the touched files (WadTool built with `--no-incremental` and compared
-  with the base build: `MainWindow.xaml.cs` lost two, `WadToolClass.cs` keeps its count, the reference level getter's
-  CS8603 replacing the field's CS8618).
+  with the base build: `MainWindow.xaml.cs` lost two, `WadToolClass.cs` lost its CS8618; after the review fix the
+  reference level getter is `Level?`, so no CS8603 replaces it, and the new lines of `WadActions.cs`, `WadToolShell.cs`
+  and the animation editor add none).
 
 ## Check on Windows
 
@@ -155,7 +179,9 @@ None.
 
 - `WadFileService` still reads and replaces the wads through the tool object's forwarders: its open, new and save move
   with the file operations of `WadActions` (WT-GOD-4), where the replace-time unsaved mark that the Save As latch
-  relies on can be redesigned with them.
+  relies on can be redesigned with them. The rule has two more homes that WT-GOD-4 should redesign together with it:
+  `MainWindow.ShowInitialState` marks the start-up empty wad unsaved itself (`WadDocumentState.Of(...).MarkUnsaved()`),
+  and `MainWindow.Tree.cs` (`treeDestWad_MetadataChanged`) sets the mark through `ToggleUnsavedChanges`.
 - `WadToolAnimatedTexturesContext`, `AnimatedTextureChanges`, `WadToolDialogs`, `Program.cs` and the editors keep using
   the tool object (dialogs and editors are WT-GOD-4 and WT-GOD-5); the animated textures context and the animation
   editor hear the bridged hub events.
