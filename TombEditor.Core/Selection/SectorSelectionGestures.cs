@@ -32,15 +32,20 @@ public static class SectorSelectionGestures
     /// <param name="insideSelection">Whether the clicked sector is selected.</param>
     /// <returns><see langword="true"/> when the click changes the selection that way.</returns>
     /// <remarks>
-    /// The group texturing tool of face editing keeps Ctrl+Shift inside the selection for itself (Ctrl divides the walls, Shift does not unify the texture), so there it only adds
-    /// sectors outside the selection.
+    /// Two tools keep Ctrl+Shift inside the selection for themselves, so there they only add sectors outside the selection: the group texturing tool of face editing (Ctrl
+    /// divides the walls, Shift does not unify the texture) and the portal digger (Ctrl keeps the current room, Shift digs one height step).
     /// </remarks>
     public static bool StartsMultiSelect(EditorMode mode, EditorToolType tool, EditorKey modifiers, bool insideSelection)
     {
         if (modifiers != MultiSelectModifiers || !ToolSelectsSectors(mode, tool))
             return false;
 
+        if (!insideSelection)
+            return true;
+
         bool texturing = mode is EditorMode.FaceEdit or EditorMode.Lighting;
-        return !(texturing && tool == EditorToolType.Group && insideSelection);
+        bool groupTexturing = texturing && tool == EditorToolType.Group;
+        bool digging = mode == EditorMode.Geometry && tool == EditorToolType.PortalDigger;
+        return !groupTexturing && !digging;
     }
 }

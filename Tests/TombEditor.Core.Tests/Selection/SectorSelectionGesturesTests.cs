@@ -4,8 +4,8 @@ using TombLib.Input;
 namespace TombEditor.Tests.Selection;
 
 /// <summary>
-/// Which clicks of the 3D view add sectors to the selection or take them out: exactly Ctrl+Shift with a tool that selects sectors, except where the group texturing tool keeps
-/// Ctrl+Shift for itself.
+/// Which clicks of the 3D view add sectors to the selection or take them out: exactly Ctrl+Shift with a tool that selects sectors, except where the group texturing tool or the
+/// portal digger keeps Ctrl+Shift for itself.
 /// </summary>
 [TestClass]
 public sealed class SectorSelectionGesturesTests
@@ -39,6 +39,13 @@ public sealed class SectorSelectionGesturesTests
         Assert.IsFalse(SectorSelectionGestures.StartsMultiSelect(EditorMode.Lighting, EditorToolType.Group, CtrlShift, true));
         Assert.IsTrue(SectorSelectionGestures.StartsMultiSelect(EditorMode.FaceEdit, EditorToolType.Group, CtrlShift, false));
         Assert.IsTrue(SectorSelectionGestures.StartsMultiSelect(EditorMode.Geometry, EditorToolType.Group, CtrlShift, true));
+    }
+
+    [TestMethod]
+    public void PortalDiggerKeepsCtrlShiftInsideTheSelection_AndAddsOutsideIt()
+    {
+        Assert.IsFalse(SectorSelectionGestures.StartsMultiSelect(EditorMode.Geometry, EditorToolType.PortalDigger, CtrlShift, true));
+        Assert.IsTrue(SectorSelectionGestures.StartsMultiSelect(EditorMode.Geometry, EditorToolType.PortalDigger, CtrlShift, false));
     }
 
     [TestMethod]

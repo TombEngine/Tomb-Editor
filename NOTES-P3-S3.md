@@ -16,8 +16,9 @@ its core no longer refuses a smooth raise of cells (below). Halves are not part 
     selected one, so a click toggles).
   - `SectorSelectionGestures`: `ToolSelectsSectors(mode, tool)` (the tool/mode test that `Panel3DMouseDown` had inline,
     now shared) and `StartsMultiSelect(mode, tool, modifiers, insideSelection)`: exactly Ctrl+Shift with a tool that
-    selects sectors, except the Group tool of Face Edit / Lighting inside the selection, which keeps Ctrl+Shift for
-    texturing (design 3.3 exception).
+    selects sectors, except two tools inside the selection, which keep Ctrl+Shift for themselves: the Group tool of
+    Face Edit / Lighting (texturing, design 3.3 exception) and the Portal Digger of Geometry mode (Shift digs one
+    precise step and Ctrl keeps the current room, design 4.1). Outside the selection Ctrl+Shift adds with both.
 - 3D view (`Panel3D`, field `_sectorRegionDrag`; mouse down / move / up):
   - Ctrl+Shift click toggles the sector; Ctrl+Shift drag adds the rectangle when it started on an unselected sector and
     takes it out when it started on a selected one. Plain click/drag and Ctrl click are unchanged.
@@ -65,7 +66,9 @@ its core no longer refuses a smooth raise of cells (below). Halves are not part 
   moves whole. The `ArgumentException` for a smooth edit of a shape is gone. The rectangle path is unchanged (only
   re-indented into an `else`, and the local `smoothEdit` moved up so both paths share it).
 - `SectorServices.Raise` (core of `geometry.raise`) no longer refuses `smooth` with cells; `ISectorServices` remarks
-  say what a smooth raise of cells moves. The refusal row of `SectorGroupTests` is replaced by a test that the smooth
+  say what a smooth raise of cells moves, and so do the descriptions of `smooth` and `arrow` that the model reads
+  (with smooth and cells that do not fill the area, the arrow is not used). `AgentCommands.txt` and
+  `docs/agents/tombeditor-commands.md` carry the new descriptions. The refusal row of `SectorGroupTests` is replaced by a test that the smooth
   raise of cells completes and moves the corners the gap shares with the cells.
 - `ShapeGroup` and `ApplyHeightmap` (P3-S2 already laid them over the bounds) write through
   `TombEditor.Core/SectorEditing/SectorRegionCorners.ModifyHeight` (moved out of `EditorActions.ModifyCornerHeight`,
@@ -87,8 +90,8 @@ its core no longer refuses a smooth raise of cells (below). Halves are not part 
 
 - Ctrl+Shift at the press now always means multi-select for tools that select sectors, including the Drag and shape
   tools: pressing Ctrl+Shift before a shape-tool drag no longer starts a precise Floor2 drag; press the modifiers after
-  the drag has started (the drag reads them at each move). Only the Face Edit Group tool keeps Ctrl+Shift inside the
-  selection (design 3.3).
+  the drag has started (the drag reads them at each move). Only the Face Edit Group tool (design 3.3) and the Portal
+  Digger (design 4.1: a precise dig that keeps the room) keep Ctrl+Shift inside the selection.
 - With tools that do not select sectors (Brush, Pencil, Fill in Face Edit), Ctrl+Shift click now paints like a plain
   click; before, the `HasFlag` test made it rotate the texture.
 - Alt+Ctrl or Alt+Shift click no longer flips the split, and Shift+Ctrl click no longer rotates sectors (exact modifiers,
@@ -118,6 +121,13 @@ Run on Linux (after the full solution build, Debug x64, 0 errors, no new warning
   baseline. With the Vulkan variables set, `TombLib.Tests` also fails
   `RenderSurfaceTests.InterruptedDrawDoesNotBlockAnotherSurfaceOrReuseItsAcquireSemaphore`, which stops at
   `Thread.SetApartmentState` (COM is not supported on Linux) before any Vulkan call; it is Inconclusive without them.
+
+- Review fixes (second commit): `SectorSelectionGesturesTests` (5/5, with the Portal Digger case) and
+  `TombEditorAgentReferenceTests.TheCommittedReferenceIsCurrent` (the reference written from the catalog matches
+  `docs/agents/tombeditor-commands.md`) pass on Linux. The `AgentCommands.txt` golden was edited by hand (the two
+  description strings have no characters that JSON escapes); `TombEditorAgentRulesTests` and
+  `TheReferenceDescribesTheCommandsAsTheProgramDoes`, which check it and the descriptions against the real host, need
+  WPF and are in the baseline: run them on Windows.
 
 Need Windows:
 
