@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -15,7 +16,7 @@ internal sealed class RoomVisibility
     private readonly HashSet<Room> _visited = [];
     private readonly List<Room> _candidates = [];
     private readonly Frustum _frustum = new();
-    private Room[] _visible = [];
+    private readonly List<Room> _visible = [];
     private float[] _distances = [];
 
     public void Invalidate(Room room)
@@ -32,7 +33,7 @@ internal sealed class RoomVisibility
         _portals.Clear();
         _visited.Clear();
         _candidates.Clear();
-        _visible = [];
+        _visible.Clear();
     }
 
     public List<Room> Collect(Level level, Room selected, bool all, bool throughPortals, int maxDepth, Vector3 cameraDirection)
@@ -104,15 +105,15 @@ internal sealed class RoomVisibility
         _ => 0.0f
     };
 
-    /// <summary>Compacts the current traversal and orders visible rooms from far to near.</summary>
-    public Room[] CullAndSort(Matrix4x4 viewProjection, Vector3 cameraPosition)
+    /// <summary>Returns visible rooms from far to near. The span is valid until the next cull or clear.</summary>
+    public ReadOnlySpan<Room> CullAndSort(Matrix4x4 viewProjection, Vector3 cameraPosition)
     {
         _frustum.Update(viewProjection);
 
         if (_distances.Length < _candidates.Count)
             _distances = new float[_candidates.Count];
 
-        int count = 0;
+        _visible.Clear();
 
         for (int i = 0; i < _candidates.Count; i++)
         {
@@ -130,16 +131,13 @@ internal sealed class RoomVisibility
             // WorldBoundingBox ends at the last sector origin. GetLocalCenter
             // also includes the last half-sector on both horizontal axes.
             var center = bounds.Center + new Vector3(Level.SectorSizeUnit * 0.5f, 0.0f, Level.SectorSizeUnit * 0.5f);
-            _distances[count] = Vector3.DistanceSquared(cameraPosition, center);
-            _candidates[count++] = room;
+            _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, center);
+            _visible.Add(room);
         }
 
-        if (_visible.Length != count)
-            _visible = new Room[count];
-
-        _candidates.CopyTo(0, _visible, 0, count);
-        Array.Sort(_distances, _visible, 0, count);
-        Array.Reverse(_visible);
-        return _visible;
+        var visible = CollectionsMarshal.AsSpan(_visible);
+        _distances.AsSpan(0, visible.Length).Sort(visible);
+        visible.Reverse();
+        return visible;
     }
 }

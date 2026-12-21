@@ -106,7 +106,7 @@ internal sealed class SpriteRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    internal bool Prepare(ICommandList cl, IReadOnlyList<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
+    internal bool Prepare(ICommandList cl, ReadOnlySpan<Room> visibleRooms, TextureAtlas atlas, in RenderScene scene)
     {
         var viewport = scene.ViewportSize;
 
@@ -184,13 +184,13 @@ internal sealed class SpriteRenderer : IDisposable
 
     // ============================================================ helpers
 
-    private void CollectSprites(IReadOnlyList<Room> rooms,
+    private void CollectSprites(ReadOnlySpan<Room> rooms,
         TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
     {
         _sprites.Clear();
         bool needsSort = false;
 
-        for (int r = 0; r < rooms.Count; r++)
+        for (int r = 0; r < rooms.Length; r++)
         {
             var room = rooms[r];
             if (room?.Objects == null) continue;

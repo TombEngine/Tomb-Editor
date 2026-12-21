@@ -35,7 +35,7 @@ namespace TombEditor.Controls.Panel3D
         /// object read-out, the selected object's detailed tag, and memos
         /// flagged "always display".
         /// </summary>
-        internal IReadOnlyList<TextLabel> BuildSceneLabels(Room[] rooms, out (Vector3 From, Vector3 To)? heightLine)
+        internal IReadOnlyList<TextLabel> BuildSceneLabels(ReadOnlySpan<Room> rooms, out (Vector3 From, Vector3 To)? heightLine)
         {
             heightLine = null;
             var labels = _sceneLabels;
@@ -144,9 +144,9 @@ namespace TombEditor.Controls.Panel3D
                                             _textWhite, overlay, _alignTopLeft));
         }
 
-        private bool ShowObjectTag(ObjectInstance instance, Room[] rooms)
+        private bool ShowObjectTag(ObjectInstance instance, ReadOnlySpan<Room> rooms)
         {
-            if (instance.Room is null || Array.IndexOf(rooms, instance.Room) < 0)
+            if (instance.Room is null || !rooms.Contains(instance.Room))
                 return false;
 
             // Missing models and hidden imported geometry use the service marker pass.

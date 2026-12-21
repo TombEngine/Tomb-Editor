@@ -212,7 +212,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         }
     }
 
-    public SelectionOverlay Render(ICommandList cl, IReadOnlyList<Room> visibleRooms, Level level,
+    public SelectionOverlay Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, Level level,
                         Matrix4x4 viewProjection, Vector3 camPos,
                         HighlightedObjects? highlighted, Vector4 selectionTint,
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
@@ -220,7 +220,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true, bool bilinearFilter = true,
                         SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480)
     {
-        if (visibleRooms.Count == 0)
+        if (visibleRooms.IsEmpty)
             return default;
 
         var projection = new BillboardProjection(viewProjection);
@@ -456,7 +456,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         return PackRgba(color * (fade / 255.0f));
     }
 
-    private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
+    private static int CollectMarkers(List<Marker> outList, ReadOnlySpan<Room> rooms, Level level, Vector3 camera,
                                           in Matrix4x4 viewProjection, in BillboardProjection projection, bool useSprites,
                                           HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,

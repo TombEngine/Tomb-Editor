@@ -292,7 +292,7 @@ internal sealed class ObjectRenderer : IDisposable
         };
     }
 
-    public void Render(ICommandList cl, IList<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas)
+    public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas)
     {
         _atlas = atlas;
         var level = scene.Level;

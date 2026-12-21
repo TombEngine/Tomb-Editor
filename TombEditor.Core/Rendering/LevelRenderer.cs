@@ -220,7 +220,7 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo = new EditorGeometryRenderer(_device);
     }
 
-    public void RenderFrame(ICommandList cl, in RenderScene scene, Room[] visibleRooms)
+    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
     {
         var labels = scene.Labels;
 

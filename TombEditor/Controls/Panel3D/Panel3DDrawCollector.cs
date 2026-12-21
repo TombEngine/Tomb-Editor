@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombEditor.Rendering;
@@ -19,7 +20,7 @@ public partial class Panel3D
         return _visibility.Collect(_editor.Level, baseRoom, all, portals, _editor.Configuration.Rendering3D_DrawRoomsMaxDepth, direction);
     }
 
-    private Room[] CollectVisibleRooms()
+    private ReadOnlySpan<Room> CollectVisibleRooms()
     {
         CollectRoomsToDraw(_editor.SelectedRoom, true);
         return _visibility.CullAndSort(_viewProjection, _displayedCameraPosition);

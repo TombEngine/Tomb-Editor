@@ -195,10 +195,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    public void Render(ICommandList cl, IReadOnlyList<Room> rooms, Level level,
+    public void Render(ICommandList cl, ReadOnlySpan<Room> rooms, Level level,
                        Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
     {
-        if (level == null || rooms == null || rooms.Count == 0) return;
+        if (level is null || rooms.IsEmpty)
+            return;
 
         int n;
         for (;;)
@@ -277,7 +278,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================================ build
 
-    private static int Build(Span<LineVertex> v, IReadOnlyList<Room> rooms, Level level,
+    private static int Build(Span<LineVertex> v, ReadOnlySpan<Room> rooms, Level level,
                              in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
@@ -744,7 +745,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================ triangle (solid) geometry
 
-    private static int BuildTriangles(Span<LineVertex> v, IReadOnlyList<Room> rooms,
+    private static int BuildTriangles(Span<LineVertex> v, ReadOnlySpan<Room> rooms,
                                       in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
