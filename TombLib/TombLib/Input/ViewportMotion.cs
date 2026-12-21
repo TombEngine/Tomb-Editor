@@ -80,7 +80,8 @@ public static class ViewportMotion
     {
         float delta = current - previous;
 
-        if (Math.Abs(delta) < extent * 0.5f)
+        // A fast drag between two interior pixels cannot be a cursor warp on this axis.
+        if (Math.Abs(delta) < extent * 0.5f || (previous > 0 && previous < extent - 1 && current > 0 && current < extent - 1))
             return delta;
 
         // A native move can combine the cursor warp with real movement after the crossing.
