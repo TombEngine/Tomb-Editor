@@ -41,3 +41,28 @@ Each app started for 30 seconds, its windows listed, then closed with `CloseMain
 
 No WARN, ERROR or FATAL line in the logs of these starts. The run 2 blocker (TombIDE's duplicate command id
 `levels.rename`) is fixed.
+
+## 2. Closing Tomb Editor, and the second monitor
+
+Tomb Editor Debug on a separate user data folder (`TOMBEDITOR_USERDATA_DIR`). The palette was opened with the "Search
+commands" button (log line `ShowCommandPalette`); it shows inside the main window.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 2.1 | Posted `WM_SYSCOMMAND SC_CLOSE`, palette never opened | passed: closed |
+| 2.2 | SC_CLOSE after the palette was opened and closed by opening a menu | passed: closed (run 2 item 2 fixed) |
+| 2.3 | SC_CLOSE with the palette left open | passed: closed |
+| 2.4 | UI Automation `WindowPattern.Close`, palette closed by a menu, and palette left open | passed: closed both times |
+| 2.5 | A real Alt+F4 (key events to the foreground editor) with the palette open | passed: closed; the log ends "Tomb Editor has exited cleanly." |
+| 2.6 | Alt+F4 with the modal Options dialog in front | passed: only the dialog closed, the editor kept running |
+| 2.7 | The unsaved changes prompt on these closes (Cancel keeps the editor) | not run: needs an edited level; for the owner |
+| 2.8 | "Close window" on the taskbar | not run (it sends the same SC_CLOSE as 2.2 and 2.3) |
+| 2.9 | Options keeps its place (run 2 item 5): moved and sized, closed by the Close button, OK and Cancel | passed: reopens at the same place and size each time; after a restart too; `state.windowPlacements` has `Options` |
+| 2.10 | Main window moved to the second monitor (-1800,60, 1500x900), restart | passed: opens there; closed maximized there, opens maximized there and restores to that place |
+| 2.11 | Level settings kept on the primary monitor while the main window is on the second, reopened after a restart and after the main window moved down 100 pixels | passed: opens on the primary at X 300; Y fitted to the work area (145 + 875 = 1020, the bottom of the work area) |
+| 2.12 | WIN3-B: the same with the two monitors at different scales (the 33-pixel jump of run 2 item 22) | not run: both monitors were at 125 percent and nobody could change the scale; for the owner |
+
+## 5. Agent references
+
+`dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check`: passed, exit 0, all four current
+(`tombeditor-commands.md`, `wadtool-commands.md`, `soundtool-commands.md`, `tombide-projects-commands.md`).
