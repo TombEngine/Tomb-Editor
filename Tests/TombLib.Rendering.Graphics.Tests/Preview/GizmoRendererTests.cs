@@ -1,23 +1,46 @@
 using System.Numerics;
 using TombLib.Graphics;
-using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
+using static TestSupport.RenderingTestDevice;
 
 namespace TombLib.Rendering.Graphics.Tests.Preview;
 
 [TestClass]
+[TestCategory("PreviewRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
 public sealed class GizmoRendererTests
 {
     [TestMethod]
-    [TestCategory("Vulkan")]
+    public void HandlesUseConfiguredDiametersAndExtendPastTheTranslationGrabPoint()
+    {
+        using var device = CreateDevice();
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo();
+        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+        var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+
+        uint Pixel(int x, int y) => BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
+
+        Assert.AreEqual(0xFFFF0000u, Pixel(100, 1));
+        Assert.AreEqual(0u, Pixel(100, 3));
+        Assert.AreEqual(0xFF0000FFu, Pixel(-128, 0));
+        Assert.AreEqual(0u, Pixel(-131, 0));
+        Assert.AreEqual(0xFFFF0000u, Pixel(144, 4));
+        Assert.AreEqual(0u, Pixel(144, 9));
+        Assert.AreEqual(0xFFFF0000u, Pixel(155, 0));
+        Assert.AreEqual(0u, Pixel(161, 0));
+        Assert.AreNotEqual(0xFFFFFFFFu, Pixel(0, 0));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void TranslationHighlightPersistsDuringDragAndClearsOnCancellation()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
-        Assert.IsTrue(device.ValidationEnabled);
+        using var device = CreateDevice();
         using var renderer = new GizmoRenderer(device);
         using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
         var gizmo = new AxisGizmo();
@@ -41,7 +64,7 @@ public sealed class GizmoRendererTests
 
         gizmo.ResetInteraction();
         Assert.AreEqual(0xFFFF0000u, ShaftColor());
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]
@@ -88,14 +111,9 @@ public sealed class GizmoRendererTests
     }
 
     [TestMethod]
-    [TestCategory("Vulkan")]
     public void RotationSectorAndSpokeFollowThePointerOnBothSidesOfTheZRing()
     {
-        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
-            Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
-
-        using var device = new VkDevice(WindowSystem.Headless);
-        Assert.IsTrue(device.ValidationEnabled);
+        using var device = CreateDevice();
         using var renderer = new GizmoRenderer(device);
         using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
         var gizmo = new AxisGizmo();
@@ -117,7 +135,7 @@ public sealed class GizmoRendererTests
             Assert.AreEqual(0u, Pixel(-50, -side * 60));
         }
 
-        Assert.AreEqual(0, device.ValidationErrorCount);
+        AssertNoValidationErrors(device);
     }
 
     [TestMethod]

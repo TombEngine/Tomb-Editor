@@ -178,13 +178,11 @@ public sealed class GizmoRenderer : IDisposable
 
     private static void BuildGeometry(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
     {
-        bool  upside    = s.Orientation == GizmoOrientation.UpsideDown;
-        float arrowAxis = (upside ? -s.Size : s.Size);             // length of arrow shaft
-        float coneTip   = arrowAxis * 1.13f;                       // where the cone apex lands
-        float coneR     = s.TranslationConeSize;
-        float axisR     = Math.Max(s.LineThickness, 1.0f);
-        float scaleAxis = arrowAxis * 0.5f;                        // scale cylinder length
-        float scaleR    = axisR * 1.1f;
+        float size = s.Orientation == GizmoOrientation.UpsideDown ? -s.Size : s.Size;
+        float shaftLength = size * 1.13f;
+        float axisR = s.LineThickness * 0.5f;
+        float scaleAxis = size * 0.5f;
+        float scaleR = axisR * 1.1f;
         float scaleCube = s.ScaleCubeSize;
 
         // --- Rotation rings ------------------------------------------------
@@ -195,21 +193,21 @@ public sealed class GizmoRenderer : IDisposable
             var m = s.ActiveMode == GizmoMode.RotateY ? s.FrozenRotateMatrixY : s.RotateMatrixY;
             // Around Y -> loop in XZ plane.
             EmitRing(s.Position, axis: Vector3.UnitY, perpA: Vector3.UnitX, perpB: Vector3.UnitZ,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateY, s, Cy, CyHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateY, s, Cy, CyHi), v, ref n);
         }
         if (s.SupportRotationX)
         {
             var m = s.ActiveMode == GizmoMode.RotateX ? s.FrozenRotateMatrixX : s.RotateMatrixX;
             // Around X -> loop in YZ plane.
             EmitRing(s.Position, axis: Vector3.UnitX, perpA: Vector3.UnitY, perpB: Vector3.UnitZ,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateX, s, Cx, CxHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateX, s, Cx, CxHi), v, ref n);
         }
         if (s.SupportRotationZ)
         {
             var m = s.ActiveMode == GizmoMode.RotateZ ? s.FrozenRotateMatrixZ : s.RotateMatrixZ;
             // Around Z -> loop in XY plane.
             EmitRing(s.Position, axis: Vector3.UnitZ, perpA: Vector3.UnitX, perpB: Vector3.UnitY,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateZ, s, Cz, CzHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateZ, s, Cz, CzHi), v, ref n);
         }
 
         // --- Scale handles -------------------------------------------------
@@ -239,18 +237,15 @@ public sealed class GizmoRenderer : IDisposable
 
         // --- Translate arrows ---------------------------------------------
         if (s.SupportTranslateX)
-            EmitAxisAndCone(s.Position, Vector3.UnitX, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, Vector3.UnitX, shaftLength, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateX, s, Cx, CxHi), v, ref n);
         if (s.SupportTranslateY)
-            EmitAxisAndCone(s.Position, Vector3.UnitY, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, Vector3.UnitY, shaftLength, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateY, s, Cy, CyHi), v, ref n);
         if (s.SupportTranslateZ)
             // TR Z axis points -Z in pick math (Position - UnitZ * arrowShift).
-            EmitAxisAndCone(s.Position, -Vector3.UnitZ, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, -Vector3.UnitZ, shaftLength, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateZ, s, Cz, CzHi), v, ref n);
-
-        // --- Centre cube (small white marker, not pickable) ---------------
-        EmitCube(s.Position, s.CentreCubeSize, 0xFF_FF_FF_FFu, v, ref n);
 
         // --- Rotation pie helper (only while a rotate handle is dragged) --
         switch (s.ActiveMode)
@@ -282,8 +277,7 @@ public sealed class GizmoRenderer : IDisposable
     // Translate arrow: cylinder shaft + cone cap.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitAxisAndCone(Vector3 origin, Vector3 dir,
-                                         float axisLen, float coneApexAt,
-                                         float axisRadius, float coneRadius,
+                                         float shaftLength, float axisRadius, float coneDiameter,
                                          uint color,
                                          Span<GizmoVertex> v, ref int n)
     {
@@ -292,13 +286,13 @@ public sealed class GizmoRenderer : IDisposable
         Vector3 u = Vector3.Normalize(Vector3.Cross(reference, dir));
         Vector3 w = Vector3.Cross(dir, u);
 
-        Vector3 axisStart = origin;
-        Vector3 axisEnd   = origin + dir * axisLen;
-        EmitTube(axisStart, axisEnd, u, w, axisRadius, AxisSegments, color, v, ref n);
+        Vector3 shaftEnd = origin + dir * shaftLength;
+        EmitTube(origin, shaftEnd, u, w, axisRadius, AxisSegments, color, v, ref n);
 
-        Vector3 coneBase = axisEnd;
-        Vector3 coneApex = origin + dir * coneApexAt;
-        EmitCone(coneBase, coneApex, u, w, coneRadius, ConeSegments, color, v, ref n);
+        // The grab sphere is centered on the shaft end, inside the arrowhead.
+        Vector3 apex = origin + dir * (shaftLength * 1.1f);
+        Vector3 coneBase = apex - dir * MathF.CopySign(1.3f * coneDiameter, shaftLength);
+        EmitCone(coneBase, apex, u, w, coneDiameter * 0.5f, ConeSegments, color, v, ref n);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
