@@ -5,7 +5,7 @@ using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Commands.AgentSession;
 
-/// <summary>The arguments of <c>agent.summary</c>.</summary>
+/// <summary>The arguments of <c>edit.session-summary</c>.</summary>
 /// <param name="State">Only the steps in this state, or <see langword="null"/> for every step.</param>
 /// <param name="Room">Only the steps that changed the room in this slot, or <see langword="null"/> for every step.</param>
 /// <param name="Offset">The number of matching steps to skip, for the next page.</param>

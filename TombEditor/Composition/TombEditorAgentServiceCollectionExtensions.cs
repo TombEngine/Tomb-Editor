@@ -74,7 +74,7 @@ public static class TombEditorAgentServiceCollectionExtensions
 
         services.AddSingleton(static provider => new TombEditorAgentSession(provider.GetRequiredService<AgentBridgeHost>(), provider.GetRequiredService<IUiDispatcher>()));
 
-        // The journal of the steps of an agent session, which agent.summary reads. The undo contributor attaches the history of the editor the first time it sees it, and the start of the
+        // The journal of the steps of an agent session, which edit.session-summary reads. The undo contributor attaches the history of the editor the first time it sees it, and the start of the
         // bridge makes the journal follow the session (the session depends on the command host, so it cannot be a dependency of a contributor).
         services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
         services.AddSingleton(static provider => new TombEditorAgentSteps(

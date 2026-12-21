@@ -60,7 +60,7 @@ public static class TombEditorAgentReference
         services.AddSingleton(DescribeOnlyService.For<IGraphicsDeviceSource>());
         services.AddSingleton(DescribeOnlyService.For<IRecentLevelFiles>());
 
-        // The journal of the steps of an agent, which agent.summary reads; the agent registrations keep it in the editor, and here it stays empty.
+        // The journal of the steps of an agent, which edit.session-summary reads; the agent registrations keep it in the editor, and here it stays empty.
         services.AddSingleton(static _ => new AgentSessionJournal<UndoStepChanges>());
         services.AddTombEditorCommandGroups();
 

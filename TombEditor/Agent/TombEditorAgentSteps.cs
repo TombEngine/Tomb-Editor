@@ -8,7 +8,7 @@ using TombLib.Workbench.AgentBridge;
 namespace TombEditor.Agent;
 
 /// <summary>
-/// Keeps the journal of the undo steps that agents make in a session of Tomb Editor (<see cref="AgentSessionJournal{TChanges}"/>), which <c>agent.summary</c> reads: it follows the
+/// Keeps the journal of the undo steps that agents make in a session of Tomb Editor (<see cref="AgentSessionJournal{TChanges}"/>), which <c>edit.session-summary</c> reads: it follows the
 /// history of the editor (<see cref="LegacyUndoBridge.StepChanged"/>) and the agent session (<see cref="TombEditorAgentSession"/>).
 /// </summary>
 /// <remarks>

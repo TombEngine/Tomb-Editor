@@ -14,7 +14,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The summary of an agent session (<c>agent.summary</c>) through the real host: the steps of agents in order with their command, rooms and kinds of change and without the steps of the
+/// The summary of an agent session (<c>edit.session-summary</c>) through the real host: the steps of agents in order with their command, rooms and kinds of change and without the steps of the
 /// user, their undo and redo by the user or the agent, a step that left the history, the filters and the pages, and no step of its own.
 /// </summary>
 [TestClass]

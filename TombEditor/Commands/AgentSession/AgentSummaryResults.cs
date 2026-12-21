@@ -6,7 +6,7 @@ using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Commands.AgentSession;
 
-/// <summary>What <c>agent.summary</c> answers: a page of the undo steps of the agent session, oldest first, and the counts of the whole session.</summary>
+/// <summary>What <c>edit.session-summary</c> answers: a page of the undo steps of the agent session, oldest first, and the counts of the whole session.</summary>
 /// <param name="SessionOpen">Whether an agent session is open.</param>
 /// <param name="StepCount">The number of steps of the session that the journal keeps.</param>
 /// <param name="AppliedCount">How many of them are applied.</param>
