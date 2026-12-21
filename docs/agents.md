@@ -15,15 +15,16 @@ Scope for now is **one agent at a time** per tool. Several agents editing one le
 | TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename and list files; check the script; read the TombEngine Lua API reference |
 | SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; by id: sound.get, sound.edit, sound.setSamples, sound.assignId, sound.remove and sound.setIncluded, with a fingerprint in their answers; saving, opening and building still ask the user for files (Interactive) |
 | WadTool | starts from the options | new, open and save wads; list, read, create, copy and remove objects; import statics and meshes, replace and export textures, the settings of an object; list, add, delete and edit animations, and import them from FBX, DAE, XML or TRW files (a file's animations listed first); two lighting and two UV conversions, consolidate textures |
-| Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `edit.undo-own` of its own newest steps; `edit.undo` and `edit.redo` only in Full control. Level data: triggers (`triggers.options`, `triggers.add`, `triggers.edit`), volumes and event sets (`volumes.add`, `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove`), flip maps (`flipMaps.list`, `flipMaps.add-room`, `flipMaps.remove-room`, `flipMaps.set-group`), cameras, flybys and sinks (`cameras.edit`, `flybys.list`, `flybys.add`, `flybys.edit`, `sinks.edit`), imported geometry (`importedGeometry.list`, `importedGeometry.load`, `importedGeometry.remove`, `importedGeometry.add`, `importedGeometry.edit`), level settings, wads and sound catalogs (`levelSettings.get`, `levelSettings.edit`, `wads.add`, `wads.remove`, `soundCatalogs.add`, `soundCatalogs.remove`). Compile and check: `level.compile`, `level.compile-log`, `level.check` (checks lara, portals, reachability and seams). Movement and engine limits, the movement limits a level setting with a Gameplay page: `rules.get`, `rules.set-movement`, `rules.reset-movement`. Assistants: light estimates and dark or flat rooms (`lights.levels`, `lights.check`), texture tiles and texturing that breaks at edges (`textures.tiles`, `textures.check`), T-junctions (`seams.list`, and the Draw seam cracks toggle of the 3D view). Building: `build.corridor`, `build.connect-rooms`, `build.door`, `build.stairs`, `build.slope`, `build.pit`, `build.ledge`, and rooms from a text blueprint (`rooms.build`). A look at the level as an image, from its own offscreen camera: `view.look`. The [level-building guide](level-building-guide.md) with the movement limits of the level filled in: `rules.guide` |
+| Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `edit.undo-own` of its own newest steps (a `run_batch` is one step); `edit.session-summary`, the steps that agents made in this session, what each changed and whether it is still applied; `edit.undo` and `edit.redo` only in Full control. Level data: triggers (`triggers.options`, `triggers.add`, `triggers.edit`), volumes and event sets (`volumes.add`, `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove`), flip maps (`flipMaps.list`, `flipMaps.add-room`, `flipMaps.remove-room`, `flipMaps.set-group`), cameras, flybys and sinks (`cameras.edit`, `flybys.list`, `flybys.add`, `flybys.edit`, `sinks.edit`), imported geometry (`importedGeometry.list`, `importedGeometry.load`, `importedGeometry.remove`, `importedGeometry.add`, `importedGeometry.edit`), level settings, wads and sound catalogs (`levelSettings.get`, `levelSettings.edit`, `wads.add`, `wads.remove`, `soundCatalogs.add`, `soundCatalogs.remove`). Compile and check: `level.compile`, `level.compile-log`, `level.check` (checks lara, portals, reachability, seams and playability). The play-through from Lara's start through doors, switches, keys and puzzles, with secrets, the finish and what stays shut: `level.playability`. Movement and engine limits, the movement limits a level setting with a Gameplay page: `rules.get`, `rules.set-movement`, `rules.reset-movement`. Assistants: light estimates and dark or flat rooms (`lights.levels`, `lights.check`), texture tiles and texturing that breaks at edges (`textures.tiles`, `textures.check`), T-junctions (`seams.list`, and the Draw seam cracks toggle of the 3D view). Building: `build.corridor`, `build.connect-rooms`, `build.door`, `build.stairs`, `build.slope`, `build.pit`, `build.ledge`, and rooms from a text blueprint (`rooms.build`). Enemy pathfinding without a compile, from the generator of the compiler: where each kind of enemy can walk, its zones as a layer of the text map, and whether it reaches Lara or another place (`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector`, `pathfinding.reach`). A look at the level as an image, from its own offscreen camera: `view.look`. The [level-building guide](level-building-guide.md) with the movement limits of the level filled in: `rules.guide` |
 
 The bridge itself is shared: `TombLib/TombLib.Workbench/AgentBridge` serves the command catalog of a tool over a named pipe
 of the current user (no network port), off by default, with an explicit allow-list and an approval prompt. Each running
 window (each open project in TombIDE) serves a pipe of its own and enters itself in a list of the running instances beside
 the suite settings file; the relay that an MCP client starts lists the running tools of the suite (`list_instances`) and
 connects to the window the agent picks (`select_instance`), or by itself to the only one. In Tomb Editor, WadTool and
-SoundTool the bridge also offers `run_batch`: several listed commands run as one undo step that is kept whole or taken
-back, with one approval question that lists them, and `preview` runs them, answers and takes them back.
+SoundTool the bridge also offers `run_batch` (IDEKit 1.0.0-preview.83.13): several listed commands run as one undo step
+that is kept whole or taken back, with one approval question that lists them, and `preview` runs them, answers and takes
+them back. TombIDE offers no batch, since its command hosts have no undo source.
 
 [Connect an agent](connect-an-agent.md) tells a user how to turn a bridge on and set up an agent, and the command
 references in [`agents`](agents), which `Tools/AgentReference` generates from the catalogs, list what each tool offers.
@@ -104,7 +105,8 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-03. Batches and preview.** One command that runs a list of edits as one undo step, all or nothing: if one
   edit fails, none is applied and the answer names the failing edit. A preview flag on the batch runs it, answers
   what changed and undoes it, so no command needs a separate dry-run path. Batching is general to the command framework, so check first
-  whether it belongs in the IDEKit command library (as a general-purpose feature) rather than in the suite.
+  whether it belongs in the IDEKit command library (as a general-purpose feature) rather than in the suite. Done:
+  `run_batch` of the IDEKit bridge (1.0.0-preview.83.13), wired in Tomb Editor, WadTool and SoundTool (AG-03W).
 
 ### Tomb Editor
 
@@ -184,12 +186,15 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-24. Level-building guide.** A guide for agents on building spaces the player can use: corridor, crawlspace and
   doorway heights, step, climb and jump limits, slopes that slide, ladders, monkey swings, water, doors with their
   triggers, and which building-block commands make each. Every number comes from AG-23 with the engine source it was
-  read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it (an MCP
-  resource or prompt), so every MCP client gets it, not only one vendor's skill format; the text lives in `docs/`. It covers lighting craft too: most rooms get a subtle sun light for
+  read from (TombEngine for TEN, the TRX project for the classic engines). The server of Tomb Editor serves it as the
+  query `rules.guide`, with the movement limits of the level filled in, so every MCP client gets it, not only one
+  vendor's skill format; the text lives in [level-building-guide.md](level-building-guide.md). The Toolkit server
+  answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
+  `NOTES-AG-24.md`. It covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from
-  their lights). Whether an engine limits sun lights per room
-  is unverified: check the engine sources before the guide states a limit.
+  their lights). No engine limits sun lights per room (read in the TRX and TombEngine sources); the guide says to
+  use one per room, since the engines differ in which suns a moveable takes.
 - **AG-25. Rooms from a text blueprint.** The reverse of the text views (AG-13): the agent writes a room as a
   character grid with floor and ceiling heights, walls, portals and slopes, and one command builds or reshapes the
   room from it as one undo step. The blueprint format is the same one the text map answers, so an agent can read a
@@ -278,7 +283,9 @@ that door open: the fingerprints that queries and edits already carry (see the r
 their command. No conflict checks, claims or per-agent undo are built now.
 
 - **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
-  for the user to review.
+  for the user to review. Tomb Editor has it (`edit.session-summary`; the id cannot start with `agent.`, which the
+  bridge keeps for its own switches). WadTool and SoundTool wait for entry notifications of the Toolkit undo history
+  (the library proposal in `NOTES-AG-62.md`); the journal in `TombLib.Workbench` is ready for them.
 
 ## Not now
 
