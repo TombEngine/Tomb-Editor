@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
@@ -62,6 +63,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // composite in the correct order.
     private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
+    private readonly Frustum _solidFrustum = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct LineVertex
@@ -251,6 +253,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
             EmitIcons(projection, span, ref spriteN, viewportHeight);
         }
+        else
+        {
+            _solidFrustum.Update(viewProjection);
+        }
 
         int lineN;
         int vertexCount;
@@ -266,7 +272,20 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 {
                     var transform = marker.Instance?.RotationPositionMatrix ?? Matrix4x4.CreateTranslation(marker.Center);
 
-                    foreach (var offset in ServiceMarker.Triangles(marker.Instance is LightInstance))
+                    bool light = marker.Instance is LightInstance;
+
+                    if (!_solidFrustum.Contains(ServiceMarker.Bounds(transform.Translation, light)))
+                        continue;
+
+                    var triangles = ServiceMarker.Triangles(light);
+
+                    if (triangles.Length > span.Length - vertexCount)
+                    {
+                        vertexCount += triangles.Length;
+                        continue;
+                    }
+
+                    foreach (var offset in triangles)
                         Push(Vector3.Transform(offset, transform), marker.Tint, span, ref vertexCount);
                 }
             }

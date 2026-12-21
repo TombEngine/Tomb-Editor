@@ -183,6 +183,39 @@ public sealed class ServiceMarkerTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void RotatedSolidMarkerKeepsVisibleCornersBeyondViewportAndDepthPlanes()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var marker = new FlybyCameraInstance { Position = room.GetLocalCenter(), RotationY = 45.0f };
+        room.AddObject(level, marker);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        bool Visible(float x, float depth)
+        {
+            var eye = marker.WorldPosition - new Vector3(x, 0.0f, depth);
+            var projection = Matrix4x4.CreateTranslation(-eye) * Matrix4x4.CreateOrthographicLeftHanded(256, 256, 1, 1000);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, false, false, Vector4.One));
+            return pixels.AsSpan().ContainsAnyExcept((byte)0);
+        }
+
+        Assert.IsTrue(Visible(294.0f, 500.0f));
+        Assert.IsTrue(Visible(0.0f, 1160.0f));
+        Assert.IsTrue(Visible(0.0f, -160.0f));
+        Assert.IsFalse(Visible(400.0f, 500.0f));
+        Assert.IsFalse(Visible(0.0f, 1300.0f));
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void CameraMarkerRemainsVisibleUntilItsLastEdgeLeavesTheViewport()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
