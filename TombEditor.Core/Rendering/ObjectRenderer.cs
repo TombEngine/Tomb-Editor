@@ -263,7 +263,7 @@ internal sealed class ObjectRenderer : IDisposable
             instance.LightingModel == ImportedGeometryLightingModel.VertexColors, imported: true);
     }
 
-    private static InstanceData MoveableData(in RenderScene scene, MoveableInstance instance, Vector4? selection)
+    private static InstanceData MoveableData(in RenderScene scene, MoveableInstance instance, in Matrix4x4 model, Vector4? selection)
     {
         var tint = selection ?? Vector4.One;
         var normalTint = tint;
@@ -280,7 +280,7 @@ internal sealed class ObjectRenderer : IDisposable
 
         return new InstanceData
         {
-            Model = Matrix4x4.Transpose(instance.ObjectMatrix),
+            Model = Matrix4x4.Transpose(model),
             Tint = tint,
             NormalTint = normalTint
         };
@@ -330,7 +330,6 @@ internal sealed class ObjectRenderer : IDisposable
             if (room?.Objects == null) continue;
             foreach (var obj in room.Objects)
             {
-                bool isSelected = highlighted != null && highlighted.Contains(obj);
                 switch (obj)
                 {
                     case StaticInstance si when scene.ShowStatics:
@@ -339,11 +338,15 @@ internal sealed class ObjectRenderer : IDisposable
                             if (s?.Mesh == null) continue;
 
                             var mesh = GetOrBuildStatic(s);
-                            if (!IsVisible(mesh, si.ObjectMatrix, si.Scale))
+                            var model = si.ObjectMatrix;
+
+                            if (!IsVisible(mesh, model, si.Scale))
                                 continue;
+
+                            bool isSelected = highlighted is not null && highlighted.Contains(obj);
                             AddInstance(mesh.Instances, obj, new InstanceData
                             {
-                                Model = Matrix4x4.Transpose(si.ObjectMatrix),
+                                Model = Matrix4x4.Transpose(model),
                                 Tint = isSelected ? selTint : StaticTint(scene, si, s.Mesh),
                             });
                             break;
@@ -354,9 +357,13 @@ internal sealed class ObjectRenderer : IDisposable
                             if (mv == null) continue;
 
                             var mesh = GetOrBuildMoveable(mv, level.Settings);
-                            if (!IsVisible(mesh, mi.ObjectMatrix))
+                            var model = mi.ObjectMatrix;
+
+                            if (!IsVisible(mesh, model))
                                 continue;
-                            AddInstance(mesh.Instances, obj, MoveableData(scene, mi, isSelected ? selTint : null));
+
+                            bool isSelected = highlighted is not null && highlighted.Contains(obj);
+                            AddInstance(mesh.Instances, obj, MoveableData(scene, mi, model, isSelected ? selTint : null));
                             break;
                         }
                     case ImportedGeometryInstance ig when scene.ShowImportedGeometry:
@@ -365,11 +372,15 @@ internal sealed class ObjectRenderer : IDisposable
                                 continue;
 
                             var mesh = GetOrBuildImported(ig.Model);
-                            if (!IsVisible(mesh, ig.ObjectMatrix, ig.Scale))
+                            var model = ig.ObjectMatrix;
+
+                            if (!IsVisible(mesh, model, ig.Scale))
                                 continue;
+
+                            bool isSelected = highlighted is not null && highlighted.Contains(obj);
                             AddInstance(mesh.Instances, obj, new InstanceData
                             {
-                                Model = Matrix4x4.Transpose(ig.ObjectMatrix),
+                                Model = Matrix4x4.Transpose(model),
                                 Tint = isSelected ? selTint : ImportedTint(scene, ig),
                                 // Imports have no normal-lit bones, so this channel can select the material per instance.
                                 NormalTint = allowAlphaTest && ig != opaque && ig.UseAlphaTestInsteadOfAlphaBlend ? Vector4.UnitX : Vector4.Zero
