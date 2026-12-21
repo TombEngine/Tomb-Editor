@@ -183,6 +183,44 @@ public sealed class ServiceMarkerTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void CameraMarkerRemainsVisibleUntilItsLastEdgeLeavesTheViewport()
+    {
+        if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
+            Assert.Inconclusive("Enable Vulkan validation to run the rendering test.");
+
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var camera = new CameraInstance { Position = room.GetLocalCenter() };
+        room.AddObject(level, camera);
+
+        using var device = new VkDevice(WindowSystem.Headless);
+        using var renderer = new ServiceObjectRenderer(device);
+        using var surface = new OffscreenSurface(device, 256, 128);
+        var origin = camera.WorldPosition - Vector3.UnitZ * 1024.0f;
+
+        bool Visible(float x, float y)
+        {
+            var eye = origin + new Vector3(x, y, 0.0f);
+            var projection = Matrix4x4.CreateTranslation(-eye) *
+                Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI / 2.0f, 2.0f, 1.0f, 10000.0f);
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection,
+                eye, null, Vector4.One, true, true, true, false, true, false, Vector4.One, viewportHeight: 128));
+            return pixels.AsSpan().ContainsAnyExcept((byte)0);
+        }
+
+        foreach (float sign in new[] { -1.0f, 1.0f })
+        {
+            Assert.IsTrue(Visible(sign * 2064.0f, 0.0f));
+            Assert.IsTrue(Visible(0.0f, sign * 1040.0f));
+            Assert.IsFalse(Visible(sign * 2560.0f, 0.0f));
+            Assert.IsFalse(Visible(0.0f, sign * 1536.0f));
+        }
+
+        Assert.AreEqual(0, device.ValidationErrorCount);
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void ServiceIconScreenSizeIsIndependentOfPerspectiveFieldOfView()
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")

@@ -60,7 +60,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     // One service-object icon. Billboards are collected, depth-sorted
     // farthest-first, then emitted so overlapping alpha-blended icons
     // composite in the correct order.
-    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float DistanceSquared, float Depth, bool HasShadow, bool Selected);
+    private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -224,10 +224,10 @@ internal sealed class ServiceObjectRenderer : IDisposable
         var projection = new BillboardProjection(viewProjection);
 
         // ---- Build sprite + line geometry (resize loop on each VB) ----
-        // Collect every billboard, then depth-sort farthest-first so the
+        // Collect visible billboards, then depth-sort farthest-first so the
         // alpha-blended icons composite correctly where they overlap.
         _markers.Clear();
-        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, highlighted, selectionTint,
+        int shadows = CollectMarkers(_markers, visibleRooms, level, camPos, viewProjection, projection, useSprites, highlighted, selectionTint,
                           showMoveables, showStatics, showImportedGeometry,
                           showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor);
         int spriteN = 0;
@@ -408,7 +408,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
         foreach (var marker in _markers)
         {
-            float distance = MathF.Sqrt(marker.DistanceSquared);
+            float distance = marker.Distance;
             float fade = MathF.Min(1.0f, distance / 256.0f);
             var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, distance / step);
             float extent = projection.MarkerHalfExtent(marker.Center, distance);
@@ -416,8 +416,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
             if (marker.HasShadow)
             {
                 // The editor offsets the shadow by eight units in the scaled icon rectangle.
-                float scale = 2.0f * Level.SectorSizeUnit / MathF.Max(1.0f, distance);
-                var offset = new Vector2(8.0f, -8.0f) * (scale / ServiceIconAtlas.DisplaySize);
+                var offset = new Vector2(1.0f, -1.0f) * ShadowOffset(distance);
                 var center = projection.OffsetCenter(marker.Center, offset);
                 EmitBillboard(center, extent, region, (uint)(255.0f * fade) << 24, span, ref spriteN);
             }
@@ -427,6 +426,11 @@ internal sealed class ServiceObjectRenderer : IDisposable
         }
     }
 
+    private static float ShadowOffset(float distance)
+    {
+        return 16.0f * Level.SectorSizeUnit / (MathF.Max(1.0f, distance) * ServiceIconAtlas.DisplaySize);
+    }
+
     private static uint FadeTint(uint tint, float fade)
     {
         var color = new Vector4(tint & 255, (tint >> 8) & 255, (tint >> 16) & 255, tint >> 24);
@@ -434,7 +438,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
     }
 
     private static int CollectMarkers(List<Marker> outList, IReadOnlyList<Room> rooms, Level level, Vector3 camera,
-                                          in Matrix4x4 viewProjection, HighlightedObjects? highlighted, Vector4 selectionTint,
+                                          in Matrix4x4 viewProjection, in BillboardProjection projection, bool useSprites,
+                                          HighlightedObjects? highlighted, Vector4 selectionTint,
                                           bool showMoveables, bool showStatics, bool showImportedGeometry,
                                           bool showVolumes, Vector4 volumeColor, bool showOtherObjects, ReadOnlySpan<GhostBlockInstance> ghosts, Vector4 ghostColor)
     {
@@ -454,7 +459,12 @@ internal sealed class ServiceObjectRenderer : IDisposable
                 var center = ghost.Center(true);
                 var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, Vector3.DistanceSquared(center, camera), depth, false, false));
+                float distance = Vector3.Distance(center, camera);
+
+                if (useSprites && !projection.IntersectsViewport(clip, projection.MarkerHalfExtent(center, distance), 0.0f))
+                    continue;
+
+                outList.Add(new Marker(center, ServiceObjectTexture.ghost_block, tint, null, distance, depth, false, false));
             }
         }
 
@@ -473,18 +483,28 @@ internal sealed class ServiceObjectRenderer : IDisposable
                     continue;
 
                 bool sel = highlighted != null && highlighted.Contains(obj);
-                uint tint = obj is VolumeInstance vol
-                    ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
-                    : sel ? selRgba : ServiceObjectColor(obj);
                 var center = wp + position;
                 bool hasShadow = supportsShadows && instance is LightInstance { CanCastDynamicShadows: true };
+                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                float distance = Vector3.Distance(center, camera);
+
+                // Selected lights and sounds may have visible range guides even when their icons are offscreen.
+                if (useSprites && !sel)
+                {
+                    float padding = hasShadow ? ShadowOffset(distance) : 0.0f;
+
+                    if (!projection.IntersectsViewport(clip, projection.MarkerHalfExtent(center, distance), padding))
+                        continue;
+                }
 
                 if (hasShadow)
                     shadows++;
 
-                var clip = Vector4.Transform(new Vector4(center, 1.0f), viewProjection);
+                uint tint = obj is VolumeInstance vol
+                    ? EditorGeometryRenderer.VolumeFillColor(volumeColor, vol.Enabled, sel)
+                    : sel ? selRgba : ServiceObjectColor(obj);
                 float depth = clip.W > 0.0f ? clip.Z / clip.W : float.NegativeInfinity;
-                outList.Add(new Marker(center, icon, tint, instance, Vector3.DistanceSquared(center, camera), depth, hasShadow, sel));
+                outList.Add(new Marker(center, icon, tint, instance, distance, depth, hasShadow, sel));
             }
         }
 

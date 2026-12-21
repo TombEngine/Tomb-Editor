@@ -38,6 +38,17 @@ internal readonly struct BillboardProjection
         return center + Right * shift.X + Up * shift.Y;
     }
 
+    public bool IntersectsViewport(Vector4 clip, float halfExtent, float shadowOffset)
+    {
+        if (clip.W <= 0.0f || clip.Z < 0.0f || clip.Z > clip.W)
+            return false;
+
+        var limit = new Vector2(clip.W) + _scale * halfExtent;
+        float padding = shadowOffset * clip.W;
+        return clip.X >= -limit.X - padding && clip.X <= limit.X &&
+               clip.Y >= -limit.Y && clip.Y <= limit.Y + padding;
+    }
+
     // Perspective icons span DisplaySize * viewport height / camera distance in pixels.
     // Convert that size back to the billboard plane so the shader and hit test share the same bounds.
     public float MarkerHalfExtent(Vector3 center, float cameraDistance)
