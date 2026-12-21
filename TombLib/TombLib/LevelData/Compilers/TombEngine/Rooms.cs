@@ -1264,7 +1264,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         {
             // Try to extend an existing portal plane
             for (int i = 0; i < portalPlanes.Count; ++i)
-                if (PortalPlane.FastEquals(portalPlanes[i], portalPlane))
+                if (portalPlanes[i] == portalPlane)
                 {
                     var area = portalAreas[i];
                     area.X0 = Math.Min(area.X0, x);
