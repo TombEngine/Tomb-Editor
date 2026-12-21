@@ -593,7 +593,8 @@ public sealed class LevelRenderer : IDisposable
     }
 
     private static int SplitHalfArrowIndex(bool ceiling, DiagonalSplit split, SurfaceHalf half, bool isWall)
-        => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (int)half) * 2 + (isWall ? 1 : 0);
+        // The shader reads bit 1 of the tile as "the main half" (RoomGeometry.hlsl, FaceShowsPart), so the bit does not follow the order of SurfaceHalf.
+        => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (half == SurfaceHalf.Main ? 1 : 0)) * 2 + (isWall ? 1 : 0);
 
     private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
     {
