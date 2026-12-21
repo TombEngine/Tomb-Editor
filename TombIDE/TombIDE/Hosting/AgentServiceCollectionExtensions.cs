@@ -40,6 +40,7 @@ public static class AgentServiceCollectionExtensions
 		services.AddCommandContributor<PluginCommands>();
 		services.AddCommandContributor<PlayCommands>();
 		services.AddCommandContributor<BrandingCommands>();
+		services.AddCommandContributor<GameImageCommands>();
 
 		// The store of the agent settings is the one that every studio shares, so the Options window of a studio and this bridge never write each other's changes away.
 		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.
