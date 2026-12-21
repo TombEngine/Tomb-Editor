@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The level compilers, the renderer support and the application support of the suite, on top of the level and wad data of TombLib.Data. -->
+  <!-- The renderer support, input, the native image decoders, user data and the application support of the suite, on top of the level and wad data of TombLib.Data.
+       The level compilers are in TombLib.Compilers, which this library does not reference. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -13,13 +14,10 @@
     <ProjectReference Include="..\TombLib.Data\TombLib.Data.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="DirectXTexNet" Version="1.0.7" />
     <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
     <!-- Reads JPEG and GIF files (Imaging/SkiaImageDecoder.cs) through its native library, of which only the x64 Windows build ships (Directory.Build.targets). The decoder adds
          itself to the image decoders of TombLib.Data, so reading level and wad files needs no native library. -->
     <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
-    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
-    <PackageReference Include="System.IO.Hashing" Version="6.0.0" />
   </ItemGroup>
 </Project>

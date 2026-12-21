@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The classic and TombEngine level compilers and the pathfinding generators, on top of the level and wad data of TombLib.Data. The folders keep the layout and the
+       namespaces they had in TombLib, so the root namespace is TombLib. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <RootNamespace>TombLib</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombLib.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TombLib.Data\TombLib.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Compresses the textures of TombEngine levels (LevelData/Compilers/TombEngine/Textures.cs). -->
+    <PackageReference Include="DirectXTexNet" Version="1.0.7" />
+    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
+    <PackageReference Include="System.IO.Hashing" Version="6.0.0" />
+  </ItemGroup>
+</Project>

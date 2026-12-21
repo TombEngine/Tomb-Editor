@@ -25,7 +25,7 @@ internal sealed class SoundToolTestHost : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "soundtool-host-test-" + Guid.NewGuid().ToString("N"));
 
-    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null, bool agentEnabled = false)
+    public SoundToolTestHost(SoundToolSettings? settings = null, string? agentBridgeName = null, bool agentEnabled = false, bool realDialogs = false)
     {
         Directory.CreateDirectory(_folder);
 
@@ -45,7 +45,8 @@ internal sealed class SoundToolTestHost : IDisposable
 
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
-        services.AddSingleton<ISoundToolDialogs>(Dialogs);
+        if (!realDialogs)
+            services.AddSingleton<ISoundToolDialogs>(Dialogs);
         services.AddSingleton<ISoundClipboard>(Clipboard);
         services.AddSingleton<ISoundPlayer>(Player);
         services.AddTransient<ILocalizationService, LocalizationService>();

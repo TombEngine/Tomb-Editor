@@ -7,6 +7,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Graphics;
@@ -26,10 +27,10 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, window) =>
         {
             var narrow = SampleCamera(panel);
-            bool original = rig.Editor.Configuration.Rendering3D_Antialias;
-            rig.Editor.Configuration.Rendering3D_Antialias = !original;
+            bool original = rig.Editor.Settings.Get(ViewportSettings.Antialias);
+            rig.Editor.Settings.SetAsync(ViewportSettings.Antialias, !original).Wait();
             Assert.AreEqual(narrow, SampleCamera(panel), 0.0001f);
-            rig.Editor.Configuration.Rendering3D_Antialias = original;
+            rig.Editor.Settings.SetAsync(ViewportSettings.Antialias, original).Wait();
             window.Width = 640;
             var wide = SampleCamera(panel);
             Assert.IsTrue(wide < narrow, "A wider viewport must widen the picking cone.");
@@ -45,7 +46,7 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             var editor = rig.Editor;
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = useSprites;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, useSprites).Wait();
             var room = editor.SelectedRoom;
             var volume = new BoxVolumeInstance { Position = room.GetLocalCenter() };
             room.AddObject(editor.Level, volume);
@@ -92,12 +93,12 @@ public sealed class LevelViewportTests
             // Aim between the edge of the solid cube and the wider billboard.
             var target = ghost.Center(true) + Vector3.UnitX * 160.0f;
             panel.Camera = new ArcBallCamera(target, 0.9f, 0, -1.57f, 1.57f, distance, 10, 100000, 1);
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = false;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.IsNull(editor.SelectedObject);
 
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, true).Wait();
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.AreSame(ghost, editor.SelectedObject);
@@ -193,7 +194,7 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
 
             var size = panel.ClientSize;
-            float offset = editor.Configuration.Gizmo_Size * 1.13f;
+            float offset = editor.Settings.Get(GizmoSettings.Size) * 1.13f;
             var tip = new Vector4(first.WorldPosition + Vector3.UnitX * offset, 1);
             var projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
             int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
@@ -338,7 +339,7 @@ public sealed class LevelViewportTests
     {
         WithViewport((rig, panel, _) =>
         {
-            rig.Editor.Configuration.Rendering3D_AnimateCameraOnReset = true;
+            rig.Editor.Settings.SetAsync(ViewportSettings.AnimateCameraOnReset, true).Wait();
             panel.Camera.RotationX = 0.1f;
             panel.ResetCamera();
             panel.ToggleFlyMode(true);

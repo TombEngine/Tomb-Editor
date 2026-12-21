@@ -1,7 +1,9 @@
 using Nickelony.Toolkit.Commands;
 using TombIDE.Agent;
+using TombIDE.Core.Game;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 
 namespace TombIDE.Tests.Hosting;
@@ -32,9 +34,10 @@ public class ProjectAgentBridgeTests
 
 		// Making the descriptors reads none of the services; the host checks that each one is well formed.
 		_ = host.Register(new ProjectCommands(null!, null!, null!, null!, null!, null!, null!, null!));
-		_ = host.Register(new LevelCommands(null!, null!, null!));
+		_ = host.Register(new LevelCommands(null!, null!, null!, null!, null!));
 		_ = host.Register(new PluginCommands(null!, null!));
 		_ = host.Register(new PlayCommands(null!, null!, null!, null!, null!, null!, null!, TimeProvider.System));
+		_ = host.Register(new BrandingCommands(null!, DescribeOnlyService.For<ILauncherRenamer>(), DescribeOnlyService.For<ILauncherIconService>(), DescribeOnlyService.For<IImageSlotStore>()));
 
 		string[] ids = [.. host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
 

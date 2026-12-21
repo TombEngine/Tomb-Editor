@@ -4,6 +4,8 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 
@@ -116,6 +118,31 @@ public class PathfindingPreviewTests
 
         cache.Get(PathfindingLevels.Build("Flat", TRVersion.Game.TR4), out built);
         Assert.IsTrue(built, "another level is built");
+    }
+
+    [TestMethod]
+    public void TheCacheBuildsAgainWhenOnlyTheStepHalfOfADetachedCeilingChanges()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
+        hall.CeilingCorners(2, 2, 9 * 256, 9 * 256, 9 * 256, 10 * 256, DiagonalSplit.XpZp);
+        Level level = builder.Build();
+        ref SectorSurface ceiling = ref hall.Room.Sectors[2, 2].Ceiling;
+        ceiling.SetStepDiagonal(11 * 256, 11 * 256);
+        var cache = new PathfindingPreviewCache();
+
+        cache.Get(level, out bool built);
+        Assert.IsTrue(built, "the first call builds");
+
+        // The generator takes the ceiling of a sector from its highest corner, and the step half's own diagonal heights count for it.
+        ceiling.SetStepDiagonal(12 * 256, 11 * 256);
+        Assert.AreEqual(12 * 256, ceiling.Max, "the raised step half is the highest point of the ceiling");
+        cache.Get(level, out built);
+        Assert.IsTrue(built, "a detached step half of a ceiling is read by the generator");
+
+        ceiling.JoinStepHalf();
+        cache.Get(level, out built);
+        Assert.IsTrue(built, "joining the step half to its apex lowers the ceiling the generator reads");
     }
 
     [TestMethod]

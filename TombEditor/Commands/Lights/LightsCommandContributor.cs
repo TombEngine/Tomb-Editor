@@ -10,8 +10,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Lights;
 
 /// <summary>
-/// The Lights command group: the Actions <c>lights.*</c> that add, move and edit lights, set the ambient light and the sun light of rooms, and relight rooms (<see cref="ILightServices"/>). The group
-/// claims no legacy command: the Add light commands of the menu start the placement of the mouse, and the lighting panel edits the selected light, so they stay with <see cref="LegacyCommandContributor"/>.
+/// The Lights command group: the Actions <c>lights.*</c> that add, move and edit lights, set the ambient light and the sun light of rooms, and relight rooms (<see cref="ILightServices"/>), and the
+/// legacy command that edits the ambient light of the selected room with the color picker (<c>EditAmbientLight</c>, typed <see cref="CommandType.Rooms"/>) under its legacy id (an Interactive
+/// wrapper). The Add light commands of the menu start the placement of the mouse, and the lighting panel edits the selected light, so they stay with <see cref="LegacyCommandContributor"/>.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -24,7 +25,7 @@ public sealed class LightsCommandContributor(
     ILightServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(CommandGroupClaim.None.Including("EditAmbientLight"), editor, states, text, getWindowOwner)
 {
     /// <inheritdoc />
     public override string Contributor => "lights";

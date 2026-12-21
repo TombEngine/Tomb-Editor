@@ -10,9 +10,9 @@ namespace TombEditor.Tests.KeyBindings;
 [TestClass]
 public partial class KeySwitchTests
 {
-    // The files that may still say UI_Hotkeys in code: the property of the configuration, which stays as legacy data so that an older version finds its keys, and the migration,
-    // which reads the element of the XML by its name, once, when the file of the key bindings is missing.
-    private static readonly string[] s_codeAllowed = ["Configuration.cs", "HotkeyMigrationStartup.cs"];
+    // The one file that may still say UI_Hotkeys in code: the migration, which reads the element of the XML by its name, once, when the file of the key bindings is
+    // missing. The XML stays as it is, so that an older version finds its keys.
+    private static readonly string[] s_codeAllowed = ["HotkeyMigrationStartup.cs"];
 
     [TestMethod]
     public void NothingReadsOrWritesTheHotkeyTableOfTheConfiguration_ButTheMigrationOfTheXml()
@@ -55,18 +55,19 @@ public partial class KeySwitchTests
     }
 
     [TestMethod]
-    public void TheProgramMigratesBeforeAnythingThatCanRewriteTheXml_AndOnlyWhenItIsNoBatchRun()
+    public void TheProgramMigratesTheKeysAfterTheSettingsAndBeforeAnythingSaves_AndOnlyWhenItIsNoBatchRun()
     {
         string source = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Program.cs"));
         int migration = source.IndexOf("HotkeyMigrationStartup.RunWhenMissing", StringComparison.Ordinal);
 
         Assert.IsTrue(migration > 0, "Program.cs starts the migration.");
         Assert.AreEqual(1, Regex.Count(source, "HotkeyMigrationStartup\\.RunWhenMissing"), "The migration is called once.");
-        Assert.IsTrue(migration > source.IndexOf("LoadOrUseDefault<Configuration>", StringComparison.Ordinal), "The path of the file is known after the load.");
-        Assert.IsTrue(migration > source.IndexOf("MigrateLegacyBrightness()", StringComparison.Ordinal), "The migrations of the configuration that do not save come first.");
+        Assert.IsTrue(migration > source.IndexOf("settingsFiles.LegacyConfigurationFile", StringComparison.Ordinal), "The path of the old XML configuration is known before the migration.");
+        Assert.IsTrue(migration > source.IndexOf("StartSettings(settingsFiles, initialEvents)", StringComparison.Ordinal), "The settings, which import the XML once and never write it, are read first.");
+        Assert.IsFalse(source.Contains("SaveTry()", StringComparison.Ordinal), "Nothing in the program writes the XML configuration.");
 
-        foreach (string writer in new[] { "ThemeSelectionStore.FromDelegates", "InitializeWPF", "SaveTry()" })
-            Assert.IsTrue(migration < source.IndexOf(writer, StringComparison.Ordinal), writer + " can write the XML, so the migration comes first.");
+        foreach (string writer in new[] { "ThemeSelectionStore.FromDelegates", "InitializeWPF", "FlushSettings(settingsHost)" })
+            Assert.IsTrue(migration < source.IndexOf(writer, StringComparison.Ordinal), writer + " saves the settings, so the migration of the keys comes first.");
 
         // The guard encloses the call: the statement that the condition governs is the call itself.
         Assert.IsTrue(MigrationUnderTheBatchGuard().IsMatch(source), "The call is the statement of the `if (!doBatchCompile)` guard, so batch mode starts nothing new.");

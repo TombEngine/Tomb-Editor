@@ -1,5 +1,6 @@
 using System.Numerics;
 using TestSupport;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -22,7 +23,7 @@ internal sealed class RoomStructureScenario : IDisposable
 
         var level = Level.CreateSimpleLevel(game);
         Level = level;
-        Editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), level);
+        Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), level);
 
         Room0 = level.Rooms[0];
         Room1 = AddRoom(1, RoomSize - 2);

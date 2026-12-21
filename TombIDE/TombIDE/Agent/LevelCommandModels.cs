@@ -122,3 +122,53 @@ internal sealed record LevelChangeResult(
 	[property: Description("Why the level was not registered in the scripts when that was asked for, or nothing.")] string? ScriptProblem,
 	[property: Description("The .prj2 files whose game settings could not be set to those of the project, with the reason; the level is there anyway.")] IReadOnlyList<string> GameSettingsFailures,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
+
+/// <summary>The arguments of <c>levels.rename</c>.</summary>
+/// <param name="Level">The level.</param>
+/// <param name="NewName">The new name.</param>
+/// <param name="RenameFolder">Whether the folder is renamed with it.</param>
+/// <param name="RenameScriptEntries">Whether the script entries are renamed with it.</param>
+/// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+internal sealed record RenameLevelArguments(
+	[property: Description(LevelCommands.LevelArgument)] string Level,
+	[property: Description("The new name of the level. The characters that a path or a script cannot have are removed; no other level of the project may have the name (the case does not count).")] string NewName,
+	[property: Description("True to rename the folder of the level after the name, false to keep it. Empty for what the Rename Level dialog switches on: the folder is renamed when the level is inside the levels folder. True for an external level is refused.")] bool? RenameFolder = null,
+	[property: Description("True to rename the script entry and the string of the level with it (the Scripting Studio changes them as one change), false to keep them. Empty for what the dialog switches on: they are renamed when the scripts have every entry that the engine keeps for a level (levels.getScript tells). True when an entry is missing is refused.")] bool? RenameScriptEntries = null,
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
+
+/// <summary>The arguments of <c>levels.move</c>.</summary>
+/// <param name="Level">The level.</param>
+/// <param name="Index">The new position.</param>
+/// <param name="Project">The project, or <see langword="null"/> for the project in front.</param>
+internal sealed record MoveLevelArguments(
+	[property: Description(LevelCommands.LevelArgument)] string Level,
+	[property: Description("The position that the level gets in the list of the project, from 0 (the first) to the number of levels less one (the last); the levels between move by one.")] int Index,
+	[property: Description(AgentProjects.ProjectArgument)] string? Project = null);
+
+/// <summary>The answer of <c>levels.rename</c>.</summary>
+/// <param name="Level">The level after the rename.</param>
+/// <param name="OldName">The name before.</param>
+/// <param name="FolderRenamed">Whether the folder was renamed.</param>
+/// <param name="ScriptEntriesRenamed">Whether the script entries were renamed.</param>
+/// <param name="ScriptProblem">Why the script entries were not renamed.</param>
+/// <param name="Script">What the scripts hold about the level.</param>
+/// <param name="Fingerprint">The fingerprint of the project file.</param>
+internal sealed record LevelRenameAnswer(
+	[property: Description("The level after the rename, as levels.list lists it.")] LevelInfo Level,
+	[property: Description("The name of the level before the rename.")] string OldName,
+	[property: Description("Whether the folder of the level was renamed.")] bool FolderRenamed,
+	[property: Description("Whether the Scripting Studio renamed the script entry and the string of the level.")] bool ScriptEntriesRenamed,
+	[property: Description("Why the script entries were not renamed when that was asked for, or nothing; the level keeps its new name.")] string? ScriptProblem,
+	[property: Description("What the scripts hold about the level under its new name after the command.")] LevelScriptResult Script,
+	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
+
+/// <summary>The answer of <c>levels.delete</c>.</summary>
+/// <param name="Level">The name of the level.</param>
+/// <param name="Folder">The folder of the level.</param>
+/// <param name="FolderRecycled">Whether the folder went to the recycle bin.</param>
+/// <param name="Fingerprint">The fingerprint of the project file.</param>
+internal sealed record LevelDeleteResult(
+	[property: Description("The name of the level that left the list.")] string Level,
+	[property: Description("The full path of the folder of the level.")] string Folder,
+	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched.")] bool FolderRecycled,
+	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);

@@ -23,4 +23,9 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- A test project that uses WPF lays out and renders at 96 dpi whatever the display scale. The condition of an item sees the UseWPF of the project. -->
+  <ItemGroup Condition="'$(UseWPF)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\UnscaledWpfTestProcess.cs" Link="Shared\UnscaledWpfTestProcess.cs" />
+  </ItemGroup>
+
 </Project>

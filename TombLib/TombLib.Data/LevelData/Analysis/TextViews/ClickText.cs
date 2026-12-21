@@ -48,4 +48,17 @@ internal static class ClickText
 
         return low + "~" + high;
     }
+
+    /// <summary>Writes the heights between two values as a height cell of a map: <c>h</c> when they are the same, otherwise <c>a~b</c>.</summary>
+    /// <param name="lowest">The lowest height in world units.</param>
+    /// <param name="highest">The highest height in world units.</param>
+    /// <returns>The cell, with the heights in clicks.</returns>
+    public static string Range(int lowest, int highest)
+        => lowest == highest ? Format(lowest) : Format(lowest) + "~" + Format(highest);
+
+    /// <summary>Writes the heights of a detached step half at its two diagonal corners as <c>step half: a/b</c>, the corner of the lower X first.</summary>
+    /// <param name="step">The heights in world units.</param>
+    /// <returns>The text, with the heights in clicks.</returns>
+    public static string StepHalf(StepHalfHeights step)
+        => "step half: " + Format(step.AtLowXEnd) + "/" + Format(step.AtHighXEnd);
 }

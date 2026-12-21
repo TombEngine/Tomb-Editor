@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.ArchiveExtraction;
+using Nickelony.Toolkit.AtomicFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,13 +14,19 @@ namespace TombIDE.Core.Extraction;
 /// publishes each file whole. This class is the <see cref="IArchiveExtractor"/> that the IDE injects, so that its services are tested with an extractor that fails.
 /// </summary>
 /// <remarks>
+/// <para>
 /// An entry name that is not a path at all (only blanks, a device name that the system refuses) makes <see cref="ConfinedPathResolver"/> throw <see cref="InvalidDataException"/>, which names
 /// the entry, while the extraction is planned, before anything is written; the contract of <see cref="IArchiveExtractor"/> calls every refused entry an <see cref="InvalidDataException"/>,
 /// which the callers report as an archive that cannot be extracted safely.
+/// </para>
+/// <para>
+/// A file that replaces one that another program holds (a security program that scans an executable the extraction just wrote) waits for it as
+/// <see cref="HeldFileReplaceRetry.Default"/> says.
+/// </para>
 /// </remarks>
 public sealed class ToolkitArchiveExtractor : IArchiveExtractor
 {
-	private readonly ArchiveExtractor _extractor = new();
+	private readonly ArchiveExtractor _extractor = new(new AtomicFileWriter(HeldFileReplaceRetry.Default.Wrap(AtomicFilePrimitives.Default)));
 
 	/// <inheritdoc/>
 	public Task<ArchiveExtractionResult> ExtractAsync(

@@ -100,6 +100,20 @@ mention the fallback when it materially limits repository context.
 - Remove duplication when the duplicated behavior is genuinely the same. Use a
     shared helper or service when that reduces maintenance without creating a
     vague utility layer.
+- Reuse before writing. Before adding a control, style, service, helper,
+    converter or test rig, search the suite for one that already does the job
+    and use or extend it; do not write a second version of something that
+    exists. When a change meets two copies of the same thing, pull them into
+    one shared piece in the lowest project both can reference, in its own
+    commit.
+- Unify only what truly does the same job. A small option on a shared piece is
+    fine; reshaping a piece to serve several purposes is not, when it stops
+    having one clear job, its API becomes a set of special cases, or one tool's
+    behavior bends to match another's. Then keep two clear pieces.
+- TombIDE is the reference for architecture (the messenger, the settings
+    framework, composition and services, startup and shutdown). Adopt its
+    design where it suits the tool; Tomb Editor, WadTool and TombIDE are
+    different tools, so do not force a design that does not fit.
 - Prefer modern .NET and C# APIs when they are supported by the target framework
     and preserve the existing behavior.
 - Prefer dependency injection seams for new code. Use the temporary
@@ -113,11 +127,14 @@ mention the fallback when it materially limits repository context.
     forwarding to it until its last caller has moved. Do not move unrelated
     slices in the same change. The slices, their order, the level session and
     the checklist for moving one are in `docs/editor-state.md`.
-- TombLib is two projects: `TombLib.Data` (the level and wad data, plain .NET,
-    usable alone) and `TombLib` (the level compilers, the native image
-    decoders, and the renderer and application support) on top of it. Put new
+- TombLib is three projects: `TombLib.Data` (the level and wad data, plain
+    .NET, usable alone), `TombLib.Compilers` (the classic and TombEngine level
+    compilers and the pathfinding generators, on `TombLib.Data` alone) and
+    `TombLib` (the native image decoders, and the renderer and application
+    support, on `TombLib.Data`; it does not reference the compilers). Put new
     TombLib code in the layer and project that `docs/tomblib.md` names for it;
-    the layering tests in `Tests/TombLib.Tests/Architecture` enforce the map.
+    the layering and project graph tests in `Tests/TombLib.Tests/Architecture`
+    enforce the map.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
 - When the intent of a change shifts while it is being built, or an earlier
@@ -178,10 +195,10 @@ mention the fallback when it materially limits repository context.
     `TombLib.Workbench.Wpf.Hosting` sets its root namespace to
     `TombLib.Workbench.Wpf`, so its folders have no `Hosting` segment and share
     namespaces such as `TombLib.Workbench.Wpf.Surfaces` with that project.
-    `TombLib.Data` sets its root namespace to `TombLib`, so its folders keep
-    the namespaces they have in `TombLib` (`TombLib.Wad`, `TombLib.LevelData`
-    and the others) and a folder can move between the two projects without
-    a namespace change. WadTool's animation editor namespace ends in
+    `TombLib.Data` and `TombLib.Compilers` set their root namespace to
+    `TombLib`, so their folders keep the namespaces they had in `TombLib`
+    (`TombLib.Wad`, `TombLib.LevelData` and the others) and a folder can move
+    between the three projects without a namespace change. WadTool's animation editor namespace ends in
     `AnimEditor`, because a namespace named `AnimationEditor` would shadow the
     class `WadTool.AnimationEditor` (CS0118). Existing files that differ keep
     their namespace until they are moved deliberately.

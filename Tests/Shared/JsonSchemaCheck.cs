@@ -26,6 +26,47 @@ internal static class JsonSchemaCheck
         return problems;
     }
 
+    /// <summary>
+    /// Finds the members that a schema of arguments requires although they may be null. The command framework requires every member without a default, so a member that may be null and
+    /// has no default must be sent, if only as null: a caller who leaves it out, as its description allows, is refused.
+    /// </summary>
+    /// <param name="schema">The schema of the arguments of a command.</param>
+    /// <returns>The paths of those members; empty when there are none.</returns>
+    public static IReadOnlyList<string> FindRequiredNullableMembers(JsonElement schema)
+    {
+        var members = new List<string>();
+
+        FindRequiredNullableMembers(schema, schema, "$", members, []);
+
+        return members;
+    }
+
+    private static void FindRequiredNullableMembers(JsonElement root, JsonElement schema, string path, List<string> members, HashSet<string> visited)
+    {
+        if (schema.TryGetProperty("$ref", out JsonElement reference) && !visited.Add(reference.GetString() ?? string.Empty))
+            return;
+
+        schema = Resolve(root, schema);
+
+        if (schema.TryGetProperty("items", out JsonElement items))
+            FindRequiredNullableMembers(root, items, path + "[]", members, visited);
+
+        if (!schema.TryGetProperty("properties", out JsonElement properties))
+            return;
+
+        HashSet<string> required = schema.TryGetProperty("required", out JsonElement names) ? [.. names.EnumerateArray().Select(name => name.GetString() ?? string.Empty)] : [];
+
+        foreach (JsonProperty property in properties.EnumerateObject())
+        {
+            JsonElement propertySchema = Resolve(root, property.Value);
+
+            if (required.Contains(property.Name) && propertySchema.TryGetProperty("type", out JsonElement type) && TypeNames(type).Contains("null"))
+                members.Add(path + "." + property.Name);
+
+            FindRequiredNullableMembers(root, property.Value, path + "." + property.Name, members, visited);
+        }
+    }
+
     private static void Check(JsonElement root, JsonElement schema, JsonElement value, string path, bool partial, List<string> problems)
     {
         schema = Resolve(root, schema);

@@ -60,6 +60,13 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         => Capture(parent, instances, null);
 
     /// <summary>
+    /// Records a trigger that is still part of its room, so that the undo of the record brings it back after it was deleted: the redo of the
+    /// step that created the trigger.
+    /// </summary>
+    internal static ObjectsDeletionUndoInstance Capture(EditorUndoManager parent, TriggerInstance trigger)
+        => new(parent, ObjectDeletionRecord.Capture(parent.Editor.Level, [], [trigger]), removed: true);
+
+    /// <summary>
     /// Records like <see cref="Capture(EditorUndoManager, IEnumerable{ObjectInstance})"/>, and makes the record a member of a group of records
     /// that are undone as one step: the undo of a record accepts what the other records of the group bring back.
     /// </summary>

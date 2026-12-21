@@ -2,8 +2,8 @@
 
 Fixes to the level compilers that change what a recompiled level contains. Each entry names the cause, the fix, the
 engines it affects and what changes in an existing level when it is compiled again. The classic compiler is
-`TombLib/TombLib/LevelData/Compilers` (TR1 to TR5, TRNG and the TRX targets); the TombEngine compiler is
-`TombLib/TombLib/LevelData/Compilers/TombEngine`.
+`TombLib/TombLib.Compilers/LevelData/Compilers` (TR1 to TR5, TRNG and the TRX targets); the TombEngine compiler is
+`TombLib/TombLib.Compilers/LevelData/Compilers/TombEngine`.
 
 ## Corner values of triangulated floors and ceilings are clamped to 0..15
 
@@ -57,3 +57,125 @@ engines it affects and what changes in an existing level when it is compiled aga
   floor data of TR1X and TR2X) a diagonal wall over a tilted subdivision now gets a flat quad at the height of the
   apex instead of the tilt of the wall's subdivision, and the floor or ceiling height of the sector can change with
   it; every other sector is unchanged.
+
+## Floor and ceiling portals keep the height of each plane
+
+- Issue: none (found by reading the code).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a floor or ceiling portal is compiled as one quad per plane of its sectors. Sectors in one plane share a quad
+  over the rectangle that holds them, and the corners of the quad are heights of that plane. Two planes were compared
+  by their first eight bytes. That once was the whole plane (two 16-bit slopes and a 32-bit height); since the slopes
+  are 32-bit numbers it is only the two slopes, so sectors with the same tilt at different heights, such as flat
+  sectors at two heights, shared one quad at the height of the first of them (row by row from negative Z, each row
+  from negative X). The engines skip a portal that faces away from the camera and clip the room beyond to the screen
+  area of the portal, so a quad above or below its sectors can hide or cut off the room beyond.
+- Fix: two planes are equal when both slopes and the height are equal. Both compilers use one `PortalPlane` in
+  `Compilers/Geometry`.
+- What changes in existing levels: only floor and ceiling portals whose sectors have the same tilt at more than one
+  height, most often a flat opening with a step in it. Every other portal compiles to the same bytes as before.
+  - Classic engines: such a portal gets one quad per height instead of one shared quad, so the room has more portals,
+    each lying in the surface of its sectors.
+  - TombEngine joins the quads of one opening into one flat quad, at the lowest point of a floor opening and the
+    highest point of a ceiling opening. That quad now lies at the true lowest or highest point; before, it was taken
+    from the wrong heights.
+  - TombEngine classic mirrors do not change. TombEngine draws every reflected object once for each mirror of the
+    camera's or Lara's room and does not clip a mirror to its area, so a mirror plane per height would show each
+    reflection once per height. A floor or ceiling mirror therefore still gets one mirror plane per tilt of its
+    sectors: the plane of the first sector with that tilt, as before.
+  - No level of the golden corpus has such a portal: every compile, room vertex, collision and pathfinding golden is
+    byte-identical.
+
+## The Lua property script ends its lines with a line feed on every platform
+
+- Issue: none (found by the TombEngine compile goldens, which differed on Windows only).
+- Engines: TombEngine.
+- Cause: `LuaPropertyScriptBuilder.BuildFullPropertyScript` wrote each line of the property script with
+  `StringBuilder.AppendLine`, which ends a line with the line ending of the platform: CR LF on Windows, LF elsewhere.
+  The same level compiled on Windows and on Linux gave two different files.
+- Fix: the builder ends every line with LF.
+- What changes in existing levels: a level compiled on Windows has the script with LF line endings, one byte shorter
+  per line. The engine runs the script as Lua, for which both line endings are the same. A level compiled on Linux does
+  not change, and neither do the portable compile goldens; the Windows compile goldens of TombEngine levels change with
+  the script.
+
+## The normal of a sloped TombEngine floor or ceiling portal stands on the portal
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine.
+- Cause: the normal of a floor or ceiling portal is built from the slopes of its plane, `(-SlopeX, 4, -SlopeZ)` (a floor
+  `-4`). In the classic compiler the slopes are clicks per sector and a sector is four clicks long, so this stands on
+  the plane. The TombEngine compiler copied it, but its slopes are world units per sector, so the Y part has to be one
+  sector, 1024. A floor rising one click per sector got the normal `(-64, -1, 0)`, nearly level, instead of
+  `(-1, -4, 0)`. TombEngine draws the room beyond a portal only when the dot product of the normal and the vector from
+  the first corner to the camera is not negative (`Renderer::GetVisibleRooms`, `RendererFrame.cpp`), so the room
+  below a sloped floor portal vanished when the camera stood beyond the high side of the portal, even looking down
+  into it. A classic mirror on a sloped floor or ceiling took the same normal for its plane, and a distance that left
+  out the X and Z parts, so it reflected in a plane far from the mirror.
+- Fix: the TombEngine portal rules give one sector in world units as the Y part. The plane of every mirror, on a wall,
+  floor or ceiling, now passes through the corners of its quad (`AddMirror`).
+- What changes in existing levels: TombEngine levels with a sloped floor or ceiling portal (the normal) or a mirror on
+  a sloped floor or ceiling (the plane). Level portals, wall portals and mirrors on walls and level floors compile to
+  the same bytes. TombEngine still reads such a portal as a floor or ceiling portal: `LoadRooms` (`level.cpp`) orders
+  the corners of a portal's collision mesh by whether the Y part of its normal is zero, which it still is not, and the
+  line of sight (`Los.cpp`) uses only the corners. In the golden corpus the sloped portals of `DetachedHalves` and
+  `Portals` and the two sloped mirrors of `Portals` change. The normal of a sloped ceiling portal still leans the
+  wrong way on X and Z; the next entry fixes that.
+
+## The normal of a sloped ceiling portal leans with the ceiling
+
+- Issue: none (found by reading the code; TRX names it, below).
+- Engines: all. TR1 to TR5, TRNG and TombEngine use the normal as it is; TRX already corrects it when it loads a level.
+- Cause: the normal of a ceiling portal was built as the normal of a floor portal with the Y part turned over,
+  `(-SlopeX, 4, -SlopeZ)`. Turning a normal around turns all three parts: a ceiling that rises toward positive X has
+  a downward normal that leans toward positive X, `(SlopeX, 4, SlopeZ)`. The X and Z parts had the wrong sign, so the
+  normal of a sloped ceiling portal was the mirror image of the right one. The engines skip a portal that does not
+  face the camera: TRX and the original TR3 and TR4 code when the dot product of the normal and the vector from the
+  camera to the first corner is not negative (`M_PortalFacesCamera`, `rooms/draw.c`; `GetRoomBounds`, `draw.cpp`),
+  TombEngine when the dot product of the normal and the vector from the first corner to the camera is negative. With
+  the mirrored normal the room above a sloped ceiling portal vanished when the camera stood below it, off to the side
+  toward which the ceiling rises. TRX documents the bug in `M_ComputePortalNormal` (`level/sections/rooms.c`): it
+  computes the normal of every floor and ceiling portal from its first three corners, keeps the sign of the stored Y
+  part, and replaces the stored normal with a "Fixed room, portal normal" warning, "for sloped ceiling portals, their
+  X and Z components have the wrong sign".
+- Fix: the normal of a ceiling portal is the normal of its plane pointing down, the floor normal turned around whole.
+- What changes in existing levels: levels with a sloped ceiling portal, every engine: the X and Z parts of its normal
+  change sign. TombEngine mirrors on a sloped ceiling get the plane of the mirror. Level ceiling portals and every
+  floor portal compile to the same bytes. In TRX the level plays the same and loads without the warning. In the golden
+  corpus the sloped ceiling portals of `DetachedHalves` and `Portals` and the ceiling mirror of `Portals` change.
+
+## A joined TombEngine floor or ceiling portal faces straight up or down
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine.
+- Cause: the TombEngine compiler joins the portals of a room to one adjoining room through the floor (or the ceiling)
+  into one level quad over the box that holds them all, at the lowest point of a floor and the highest point of a
+  ceiling (`MergePortals`). The joined quad kept the normal of the first portal. When that portal was sloped, a level
+  quad stood with a tilted normal; TombEngine tests a portal with its normal and its first corner, so the tilt let it
+  skip the joined portal for a camera above the level quad, off to the side toward which the first plane rises.
+- Fix: a joined floor portal gets the normal `(0, -1, 0)` and a joined ceiling portal `(0, 1, 0)`.
+- What changes in existing levels: TombEngine levels with a floor or ceiling opening in more than one plane (or several
+  openings to the same room through the floor or ceiling) whose first sector, row by row from negative Z, is sloped.
+  Every other portal compiles to the same bytes. In the golden corpus the opening of `Portals` between the hall and
+  the pit changes.
+
+## Both triangles of a twisted sector of a floor or ceiling portal get a portal
+
+- Issue: none (found by the portal oracle test, `PortalOracleTests`).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a sector of a floor or ceiling portal whose surface is one plane gets one portal plane; a twisted sector (its
+  four corners not in one plane) gets the plane of each triangle the room connection opens. The test for "one plane"
+  passed the corners to `SectorSurface.IsQuad2` in the wrong order, so it asked whether the two corners on positive X
+  add up to the two on negative X. A twisted sector whose corners do (for example 2, 0, 2 and 0 clicks around it) was
+  taken for one plane and got only one plane, through three of its corners (see below); at least one triangle lay
+  on no portal. Where that plane rises above a triangle, the engines skip the portal for a camera between
+  the two and clip the room beyond to the wrong rectangle. A sector that is one plane but slopes along X was taken
+  for twisted; its two triangle planes are the same plane, so it compiled right.
+- Fix: the portal code asks `SectorSurface.IsQuad`.
+- What changes in existing levels: only floor and ceiling portals with a twisted sector whose corners on positive X add
+  up to those on negative X. Such a sector used to get one portal, in the plane through its corners at negative X and
+  Z, positive X and negative Z, and negative X and positive Z (the plane of its triangle at negative X and Z when the
+  sector is split from positive X, negative Z to negative X, positive Z; of neither triangle when it is split the other
+  way). With a full connection it now gets one portal per triangle; in TombEngine the joined quad can sit lower (floor)
+  or higher (ceiling) if a triangle reaches further. With a connection that opens one triangle, the portal is moved,
+  not added: it leaves the old plane, which may be the closed triangle's, for the open triangle's plane. Every other
+  portal compiles to the same bytes. In the golden corpus one sector of `Portals` changes, in the classic versions.

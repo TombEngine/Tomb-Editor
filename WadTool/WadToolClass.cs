@@ -50,7 +50,7 @@ namespace WadTool
         public IWadObjectId Id;
     }
 
-    public class WadToolClass : IDisposable, IWadDocument, IWadSelection
+    public class WadToolClass : IWadDocument, IWadSelection
     {
         // The editor event
         public event Action<IEditorEvent> EditorEventRaised;
@@ -199,19 +199,8 @@ namespace WadTool
             RaiseEvent(new SelectedObjectsChangedEvent { WadArea = area });
         }
 
-        public class AnimatedTexturesChangedEvent : IEditorEvent
-        { }
-        public void AnimatedTexturesChanged()
-        {
-            RaiseEvent(new AnimatedTexturesChangedEvent());
-        }
-
         public class ReferenceLevelChangedEvent : IEditorEvent
         { }
-        public void ReferenceLevelChanged()
-        {
-            RaiseEvent(new ReferenceLevelChangedEvent());
-        }
 
         public class StaticSelectedLightChangedEvent : IEditorEvent
         { }
@@ -239,13 +228,6 @@ namespace WadTool
         public void BonePicked()
         {
             RaiseEvent(new BonePickedEvent());
-        }
-
-        public class SelectedObjectEditedEvent : IEditorEvent
-        { }
-        public void SelectedObjectEdited()
-        {
-            RaiseEvent(new SelectedObjectEditedEvent());
         }
 
         public class AnimationEditorMeshSelectedEvent : IEditorEvent
@@ -398,7 +380,7 @@ namespace WadTool
             });
         }
 
-        // Construction and destruction
+        // Construction
         public WadToolClass(WadToolSettingsSession settings)
         {
             Settings = settings;
@@ -410,10 +392,5 @@ namespace WadTool
         public WadToolClass(Configuration configuration)
             : this(WadToolSettingsSession.CreateDetached(configuration))
         { }
-
-        public void Dispose()
-        {
-
-        }
     }
 }

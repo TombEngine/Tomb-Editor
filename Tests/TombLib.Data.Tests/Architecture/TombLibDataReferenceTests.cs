@@ -6,7 +6,8 @@ namespace TombLib.Data.Tests.Architecture;
 
 /// <summary>
 /// Keeps TombLib.Data a library that reads and writes levels and wads on every platform: it targets plain .NET, references no other assembly of the
-/// suite, nothing that renders or draws a user interface, no native image decoder, and no assembly built for Windows only but the known ones.
+/// suite, nothing that renders or draws a user interface, no native image decoder, and no assembly built for Windows only but the known ones. The
+/// checks read what TombLib.Data references, so they give the same answer on every platform.
 /// </summary>
 [TestClass]
 public class TombLibDataReferenceTests
@@ -59,7 +60,7 @@ public class TombLibDataReferenceTests
     public void TombLibData_ReferencesNoWindowsOnlyAssembly_ButTheKnownOnes()
     {
         string[] windowsOnly = [.. s_data.GetReferencedAssemblies()
-            .Where(reference => IsWindowsOnly(Assembly.Load(reference)))
+            .Where(IsWindowsOnlyReference)
             .Select(reference => reference.Name ?? string.Empty)
             .Order(StringComparer.Ordinal)];
 
@@ -74,6 +75,22 @@ public class TombLibDataReferenceTests
 
     private static IEnumerable<string> ReferencedNames()
         => s_data.GetReferencedAssemblies().Select(reference => reference.Name ?? string.Empty);
+
+    // A reference is judged by what every platform gets, not by the build that this platform loads. An assembly of the shared framework is part of .NET
+    // on every platform, although the implementation that one platform runs is built for it (System.Console on Windows, for example). A package that
+    // ships a build for each platform (runtimes/<rid>/lib) loads the build of this platform from the runtimes folder of the output.
+    private static bool IsWindowsOnlyReference(AssemblyName reference)
+    {
+        string frameworkFolder = Path.GetDirectoryName(typeof(object).Assembly.Location) ?? string.Empty;
+
+        if (File.Exists(Path.Combine(frameworkFolder, reference.Name + ".dll")))
+            return false;
+
+        Assembly assembly = Assembly.Load(reference);
+        string relative = Path.GetRelativePath(AppContext.BaseDirectory, assembly.Location);
+
+        return !relative.StartsWith("runtimes" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && IsWindowsOnly(assembly);
+    }
 
     // A target framework for one platform, such as net10.0-windows, gives the assembly a target platform and a supported platform; the target
     // framework attribute names only .NET and its version.

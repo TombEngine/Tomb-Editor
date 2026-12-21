@@ -42,6 +42,7 @@ public partial class MainViewModel : ObservableObject
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private const string CatalogFilter = "Sound catalogs|*.xml;*.txt;*.sfx|XML sound catalogs|*.xml|Legacy sound catalogs|*.txt|Compiled TRLE sound files|*.sfx";
+    private static readonly string[] s_catalogExtensions = [".xml", ".txt", ".sfx"];
     private readonly ISoundToolSettingsStore _settings;
     private readonly ISoundToolDialogs _dialogs;
     private readonly IMessageService _messages;
@@ -116,10 +117,16 @@ public partial class MainViewModel : ObservableObject
         if (!ConfirmDiscard())
             return;
 
-        ClearSounds();
-        _currentArchive = null;
-        ResetHistory(isSaved: true);
-        RefreshState();
+        Clear();
+    }
+
+    /// <summary>Starts a new empty catalog without asking the user: the work of New without its question.</summary>
+    /// <param name="discardUnsavedChanges">Whether the unsaved changes of the catalog may be dropped.</param>
+    /// <exception cref="InvalidOperationException">The catalog has unsaved changes and <paramref name="discardUnsavedChanges"/> is <see langword="false"/>.</exception>
+    public void CreateNew(bool discardUnsavedChanges)
+    {
+        RequireCanReplace(discardUnsavedChanges);
+        Clear();
     }
 
     /// <summary>Opens a catalog.</summary>
@@ -133,30 +140,38 @@ public partial class MainViewModel : ObservableObject
         if (filename is null)
             return;
 
-        Run(() => {
-            var archive = WadSounds.ReadFromFile(filename);
-            if (archive is null)
-                return;
+        Run(() => TryLoad(filename));
+    }
 
-            ClearSounds();
-            foreach (var sound in archive.SoundInfos.OrderBy(sound => sound.Id))
-                Add(new SoundInfoViewModel(sound));
+    /// <summary>Opens a catalog without asking the user: the work of Open with a path and without its question.</summary>
+    /// <param name="filename">The full path of an XML catalog, a legacy TXT catalog or a compiled SFX file.</param>
+    /// <param name="discardUnsavedChanges">Whether the unsaved changes of the catalog may be dropped.</param>
+    /// <exception cref="ArgumentException">The file has an extension that is not a catalog, or it is not a valid catalog.</exception>
+    /// <exception cref="InvalidOperationException">The catalog has unsaved changes and <paramref name="discardUnsavedChanges"/> is <see langword="false"/>, or the file could not be read.</exception>
+    public void OpenFile(string filename, bool discardUnsavedChanges)
+    {
+        if (!s_catalogExtensions.Contains(Path.GetExtension(filename), StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException("A sound catalog is an .xml, .txt or .sfx file, not \"" + filename + "\".", nameof(filename));
 
-            _settings.Update(settings => settings with { LastCatalogPath = filename });
-            bool isXml = Path.GetExtension(filename).Equals(".xml", StringComparison.OrdinalIgnoreCase);
-            _currentArchive = isXml ? filename : null;
-            SelectedSound = Sounds.FirstOrDefault();
-            ResetHistory(isXml);
-            if (isXml)
-                AddRecent(filename);
+        RequireCanReplace(discardUnsavedChanges);
 
-            RefreshState();
-        });
+        if (!TryLoad(filename))
+            throw new InvalidOperationException("The file could not be read as a sound catalog: \"" + filename + "\".");
     }
 
     public void Save() => SaveArchive(_currentArchive);
 
     public void SaveAs() => SaveArchive(null);
+
+    /// <summary>Saves the catalog to its XML file without asking the user.</summary>
+    /// <exception cref="InvalidOperationException">The catalog has no XML file yet.</exception>
+    public void SaveFile()
+        => WriteArchive(_currentArchive ?? throw new InvalidOperationException("The catalog has no XML file yet: save it with a path first."));
+
+    /// <summary>Saves the catalog to an XML file without asking the user; the catalog takes the file as its own.</summary>
+    /// <param name="filename">The full path of the XML file; an existing file is replaced.</param>
+    public void SaveFileAs(string filename)
+        => WriteArchive(filename);
 
     private bool SaveArchive(string? filename)
     {
@@ -164,13 +179,55 @@ public partial class MainViewModel : ObservableObject
         if (filename is null)
             return false;
 
-        return Run(() => {
-            WadSounds.SaveToXml(filename, CreateArchive());
-            _currentArchive = filename;
-            _history.MarkSaved();
+        return Run(() => WriteArchive(filename));
+    }
+
+    private void WriteArchive(string filename)
+    {
+        WadSounds.SaveToXml(filename, CreateArchive());
+        _currentArchive = filename;
+        _history.MarkSaved();
+        AddRecent(filename);
+        RefreshState();
+    }
+
+    // The catalog changes only once the file is read, so a file that cannot be read leaves it as it was.
+    private bool TryLoad(string filename)
+    {
+        var archive = WadSounds.ReadFromFile(filename);
+        if (archive is null)
+            return false;
+
+        ClearSounds();
+        foreach (var sound in archive.SoundInfos.OrderBy(sound => sound.Id))
+            Add(new SoundInfoViewModel(sound));
+
+        _settings.Update(settings => settings with { LastCatalogPath = filename });
+        bool isXml = Path.GetExtension(filename).Equals(".xml", StringComparison.OrdinalIgnoreCase);
+        _currentArchive = isXml ? filename : null;
+        SelectedSound = Sounds.FirstOrDefault();
+        ResetHistory(isXml);
+        if (isXml)
             AddRecent(filename);
-            RefreshState();
-        });
+
+        RefreshState();
+
+        return true;
+    }
+
+    private void Clear()
+    {
+        ClearSounds();
+        _currentArchive = null;
+        ResetHistory(isSaved: true);
+        RefreshState();
+    }
+
+    // The rule of the question of New and Open: a catalog with unsaved changes would lose them.
+    private void RequireCanReplace(bool discardUnsavedChanges)
+    {
+        if (IsDirty && !discardUnsavedChanges)
+            throw new InvalidOperationException("The catalog has unsaved changes. Save them first, or run the command again with discardUnsavedChanges after the user agreed to lose them.");
     }
 
     /// <summary>Asks the user for the id of a new sound and adds it.</summary>
@@ -384,12 +441,25 @@ public partial class MainViewModel : ObservableObject
         if (filename is null || !File.Exists(filename))
             return;
 
-        Run(() => {
-            var level = Prj2Loader.LoadFromPrj2(filename, null, CancellationToken.None,
-                new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
-            _settings.Update(settings => settings with { ReferenceProject = filename });
-            SetReferenceLevel(level);
-        });
+        Run(() => ReadReference(filename));
+    }
+
+    /// <summary>Loads a Tomb Editor project as the reference project without asking the user: the work of Load reference project after its dialog.</summary>
+    /// <param name="filename">The full path of the <c>.prj2</c> file.</param>
+    /// <returns>The folders, with their subfolders, where the reference project finds the samples, in the order they are searched.</returns>
+    public IReadOnlyList<string> OpenReference(string filename)
+    {
+        ReadReference(filename);
+
+        return _referenceLevel?.Settings.GetRecursiveListOfSoundPaths() ?? [];
+    }
+
+    private void ReadReference(string filename)
+    {
+        var level = Prj2Loader.LoadFromPrj2(filename, null, CancellationToken.None,
+            new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
+        _settings.Update(settings => settings with { ReferenceProject = filename });
+        SetReferenceLevel(level);
     }
 
     public void UnloadReference()

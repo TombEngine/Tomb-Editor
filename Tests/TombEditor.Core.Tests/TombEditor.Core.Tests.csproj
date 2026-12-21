@@ -9,6 +9,18 @@
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Settings/Fixtures/*.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+  </ItemGroup>
+  <!-- The architecture tests read the sources of TombEditor and TombEditor.Core from the working tree as syntax, so they run where the WPF application cannot. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
+    <Compile Include="../Shared/AmbientAccessScan.cs" Link="Shared/AmbientAccessScan.cs" />
+    <Compile Include="../Shared/GodFileScan.cs" Link="Shared/GodFileScan.cs" />
+    <Compile Include="../Shared/ProjectSources.cs" Link="Shared/ProjectSources.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../Shared/StaticStateScan.cs" Link="Shared/StaticStateScan.cs" />
   </ItemGroup>
 </Project>

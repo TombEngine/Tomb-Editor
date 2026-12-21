@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -41,6 +42,7 @@ public class SectorGroupTests
             [SectorCommandIds.GridWalls, "{" + Hall + ", " + Area + "}"],
             [SectorCommandIds.Flatten, "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}"],
             [SectorCommandIds.Reset, "{" + Hall + ", " + Area + "}"],
+            [SectorCommandIds.DetachHalves, "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}"],
             [SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"kind\": \"wall\"}"],
             [SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"box\"}"],
             [SectorCommandIds.SetDiagonal, "{" + Hall + ", " + Area + ", \"target\": \"floorStep\"}"],
@@ -71,6 +73,8 @@ public class SectorGroupTests
             ["GridWallsIn5Squares", SectorCommandIds.GridWalls, "\"fiveDivisions\": true, \"squares\": true"],
             ["FlattenFloor", SectorCommandIds.Flatten, "\"surface\": \"floor\""],
             ["ResetGeometry", SectorCommandIds.Reset, string.Empty],
+            ["DetachFloorHalves", SectorCommandIds.DetachHalves, "\"surface\": \"floor\""],
+            ["DetachCeilingHalves", SectorCommandIds.DetachHalves, "\"surface\": \"ceiling\""],
             ["SetWall", SectorCommandIds.SetKind, "\"kind\": \"wall\""],
             ["SetFloor", SectorCommandIds.SetKind, "\"kind\": \"floor\""],
             ["SetCeiling", SectorCommandIds.SetKind, "\"kind\": \"ceiling\""],
@@ -114,11 +118,13 @@ public class SectorGroupTests
             // Other groups are registered too; this test checks the two of the Geometry and Sectors commands.
             var groups = rig.Services.GetServices<ICommandGroup>().Where(static group => group is GeometryCommandContributor or SectorsCommandContributor).ToArray();
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
-            CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors)];
+            // The Sectors group claims the toggle of the classic portal mirror too, which is typed Rooms and works on the selected portal.
+            CommandObj[] expected = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors || command.Name == "ToggleClassicPortalMirror")];
 
             Assert.AreEqual(2, groups.Length);
-            Assert.AreEqual(66, expected.Count(static command => command.Type == CommandType.Geometry));
+            Assert.AreEqual(70, expected.Count(static command => command.Type == CommandType.Geometry));
             Assert.AreEqual(17, expected.Count(static command => command.Type == CommandType.Sectors));
+            CollectionAssert.Contains(groups.OfType<SectorsCommandContributor>().Single().ClaimedIds.ToArray(), "ToggleClassicPortalMirror");
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
 
             foreach (CommandObj command in expected)
@@ -134,17 +140,17 @@ public class SectorGroupTests
     }
 
     [TestMethod]
-    public void TheBodyOfEveryLegacyCommandOfTheGroupsIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryLegacyCommandOfTheGroupsIsOneCallOfItsLegacyCommands()
     {
         string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
         foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type is CommandType.Geometry or CommandType.Sectors))
         {
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
+            string legacyCommands = command.Type == CommandType.Geometry ? nameof(GeometryLegacyCommands) : nameof(SectorLegacyCommands);
+            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\." + command.Type + ", args => (?<body>[^\n]*)\\);\n");
 
-            Assert.IsTrue(match.Success, command.Name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "SectorCommandWrappers.For(args.Editor).", command.Name);
-            Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, command.Name + ": a few lines, and here one.");
+            Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
+            StringAssert.StartsWith(match.Groups["body"].Value, legacyCommands + ".", command.Name);
         }
     }
 
@@ -218,6 +224,114 @@ public class SectorGroupTests
 
         int[] expected = [.. before.Select((height, corner) => (SectorEdge)corner == SectorEdge.XnZp ? height : height + 256)];
         CollectionAssert.AreEqual(expected, after, "The sloped half moves its three corners and the level half stays.");
+    }
+
+    [TestMethod]
+    public void ARaiseByAnArrowThatNamesNoCornerOfTheMovingHalfIsRefused_WithNoStep()
+    {
+        (string Json, string Case)[] cases =
+        [
+            // A surface with no split has no step half, so the keys for the diagonal step move nothing of it by an edge.
+            ("{" + Hall + ", \"area\": {\"x0\": 5, \"z0\": 3, \"x1\": 5, \"z1\": 3}, \"amount\": 256, \"part\": \"qa\", \"oppositeDiagonal\": true, \"arrow\": \"edgeN\"}", "step half of a plain floor"),
+
+            // The step at (3, 2) has its main half at xnZp; the corner xpZn is the apex of the step half only.
+            ("{" + Hall + ", \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 3, \"z1\": 2}, \"amount\": 256, \"part\": \"qa\", \"arrow\": \"cornerSE\", \"halves\": [{\"x\": 3, \"z\": 2, \"corner\": \"xnZp\"}]}", "main half by the apex of the step half")
+        ];
+
+        foreach ((string json, string what) in cases)
+        {
+            List<CoreRun> runs = RunCoresInTurn([(SectorCommandIds.Raise, json)], static _ => { });
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, runs[0].Result.Outcome, what + ": " + runs[0].Result.Message);
+            StringAssert.Contains(runs[0].Result.Message ?? string.Empty, "choose another arrow", what);
+            Assert.IsFalse(runs[0].Changed, what);
+            Assert.AreEqual(0, runs[0].Steps, what);
+        }
+    }
+
+    [TestMethod]
+    public void DetachingHalvesSkipsTheSurfacesWithNoSplitUnderAPortal_AndRefusesAnAreaWithNothingToDetach()
+    {
+        // The ceiling portal of the hall covers x 3 to 5 at z 6 and 7; the column x 2 beside it has a plain ceiling.
+        const string Mixed = "\"area\": {\"x0\": 2, \"z0\": 6, \"x1\": 5, \"z1\": 7}";
+        const string UnderThePortal = "\"area\": {\"x0\": 3, \"z0\": 6, \"x1\": 5, \"z1\": 7}";
+        bool portalSectorsKept = false;
+
+        List<CoreRun> runs = RunCoresInTurn(
+            [
+                (SectorCommandIds.DetachHalves, "{" + Hall + ", " + UnderThePortal + ", \"surface\": \"ceiling\"}"),
+                (SectorCommandIds.DetachHalves, "{" + Hall + ", " + Mixed + ", \"surface\": \"ceiling\"}")
+            ],
+            level =>
+            {
+                Room hall = level.Rooms[FixtureLevel.HallSlot];
+                portalSectorsKept = Enumerable.Range(3, 3).SelectMany(x => new[] { hall.Sectors[x, 6], hall.Sectors[x, 7] }).All(static sector => sector.Ceiling.DiagonalSplit == DiagonalSplit.None);
+            });
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, runs[0].Result.Outcome, runs[0].Result.Message);
+        Assert.IsFalse(runs[0].Changed, "An area under the portal only has nothing to detach.");
+        Assert.AreEqual(0, runs[0].Steps);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[1].Result.Outcome, runs[1].Result.Message);
+        Assert.AreEqual(1, runs[1].Steps);
+        CollectionAssert.AreEqual(new[] { 6, 7 }, runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.Select(static half => half.Z).ToArray(), "The answer names the two plain sectors.");
+        Assert.IsTrue(runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.All(static half => half.X == 2), "Only the column beside the portal changed.");
+        Assert.IsTrue(portalSectorsKept, "The ceilings under the portal keep no split.");
+    }
+
+    [TestMethod]
+    public void JoiningDetachedHalvesMakesEveryStepHalfFlatAgain_InOneUndoStepAndNamingTheSameHalves()
+    {
+        string json = "{" + Hall + ", " + Area + ", \"surface\": \"floor\"}";
+        bool anyDetached = true;
+
+        List<CoreRun> runs = RunCoresInTurn(
+            [(SectorCommandIds.DetachHalves, json), (SectorCommandIds.JoinHalves, json), (SectorCommandIds.JoinHalves, json)],
+            level =>
+            {
+                Room hall = level.Rooms[FixtureLevel.HallSlot];
+                anyDetached = Enumerable.Range(2, 4).SelectMany(x => Enumerable.Range(2, 3).Select(z => hall.Sectors[x, z])).Any(static sector => sector.Floor.StepHalfDetached);
+            });
+
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[0].Result.Outcome, runs[0].Result.Message);
+        Assert.AreEqual(CommandRunOutcome.Completed, runs[1].Result.Outcome, runs[1].Result.Message);
+        Assert.AreEqual(1, runs[0].Steps);
+        Assert.AreEqual(1, runs[1].Steps);
+        Assert.IsTrue(runs[1].Changed);
+        CollectionAssert.AreEqual(runs[0].Result.ReadValue<SectorEditResult>()?.Halves?.ToArray(), runs[1].Result.ReadValue<SectorEditResult>()?.Halves?.ToArray(), "The join names the halves that the detach made.");
+        Assert.IsFalse(anyDetached, "Every step half is flat at its apex again.");
+
+        Assert.AreEqual(CommandRunOutcome.Unavailable, runs[2].Result.Outcome, "A second join has nothing to join.");
+        Assert.IsFalse(runs[2].Changed);
+        Assert.AreEqual(0, runs[2].Steps);
+    }
+
+    private sealed record CoreRun(CommandRunResult Result, int Steps, bool Changed);
+
+    // Runs cores one after another on the fixture as an agent, with the sectors selected, and answers each run with the undo steps that it recorded and whether it changed the level.
+    // The inspection reads the level after the last run.
+    private static List<CoreRun> RunCoresInTurn((string Id, string Json)[] cores, Action<Level> inspect)
+    {
+        var runs = new List<CoreRun>(cores.Length);
+
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
+        {
+            foreach ((string id, string json) in cores)
+            {
+                string before = LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState);
+                int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+                CommandRunResult result = HostRuns.Run(editor, id, json, asAgent: true);
+
+                runs.Add(new CoreRun(result, editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore, before != LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState)));
+            }
+
+            inspect(editor.Level);
+        });
+        Exception? failure = CharacterizationRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+        Assert.AreEqual(cores.Length, runs.Count);
+        return runs;
     }
 
     // The lines of the level dump for the sectors of the hall between the two columns of the cells.
@@ -314,7 +428,7 @@ public class SectorGroupTests
 
     private sealed record ChooserRun(bool Offered, bool Changed, bool PortalToTwin, int Steps, int Toasts);
 
-    // The wrapper that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
+    // The legacy command that the menu runs, over two candidates, with the answer of the chooser given by the test (the dialog needs a window of the application, which no test has).
     private static ChooserRun RunTheWrapperWithTwoCandidates(Func<Room, Room?> answer)
     {
         bool offered = false;
@@ -330,7 +444,8 @@ public class SectorGroupTests
             {
                 Room twin = editor.Level.Rooms[TwinSlot];
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
-                var wrappers = new SectorCommandWrappers(
+                GeometryLegacyCommands.AddPortal(
+                    new CommandArgs { Editor = editor, Window = null },
                     new SectorServices(new EditorAccessor(() => editor)),
                     (candidates, window) =>
                     {
@@ -338,8 +453,6 @@ public class SectorGroupTests
 
                         return answer(twin);
                     });
-
-                wrappers.AddPortal(new CommandArgs { Editor = editor, Window = null });
 
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
                 portalToTwin = editor.Level.Rooms[FixtureLevel.HallSlot].Portals.Any(portal => portal.AdjoiningRoom == twin);
@@ -380,13 +493,13 @@ public class SectorGroupTests
 
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
-            editor.Configuration.Editor_StepHeight = 0;
+            editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
 
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
             try
             {
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
             }
             catch (Exception exception)
             {
@@ -415,10 +528,10 @@ public class SectorGroupTests
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
-                editor.Configuration.Editor_RaiseConnectedDiagonalHalves = option;
+                editor.Settings.SetAsync(ViewportSettings.RaiseConnectedDiagonalHalves, option).Wait();
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-                SectorCommandWrappers.For(editor).Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
+                GeometryLegacyCommands.Raise(new CommandArgs { Editor = editor, Window = null }, SectorVerticalPart.QA, 1, false, false);
 
                 apex = editor.Level.Rooms[FixtureLevel.HallSlot]!.Sectors[3, 2].Floor.XpZn;
                 steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count - stepsBefore;
@@ -434,30 +547,30 @@ public class SectorGroupTests
     [TestMethod]
     public void TheCommandsThatTakeTheStepHeightOfTheEditorDoNothingForAStepHeightOfZero_NoStepNoToastAndNoException()
     {
-        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the wrappers skip the change as the raise does.
-        (string Name, Action<SectorCommandWrappers, CommandArgs> Run)[] commands =
+        // A hand-edited option: these commands pass the step height of the editor to their cores, which refuse zero, so the legacy commands skip the change as the raise does.
+        (string Name, Action<CommandArgs> Run)[] commands =
         [
-            ("randomize", static (wrappers, args) => wrappers.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
-            ("realign", static (wrappers, args) => wrappers.Realign(args, SectorLayer.Floor)),
-            ("convert to quads", static (wrappers, args) => wrappers.ConvertToQuads(args, SectorLayer.Floor)),
-            ("smooth", static (wrappers, args) => wrappers.Smooth(args, SectorLayer.Floor)),
-            ("average", static (wrappers, args) => wrappers.Average(args, SectorLayer.Floor))
+            ("randomize", static args => GeometryLegacyCommands.Randomize(args, SectorLayer.Floor, VerticalDirection.Up, false)),
+            ("realign", static args => GeometryLegacyCommands.Realign(args, SectorLayer.Floor)),
+            ("convert to quads", static args => GeometryLegacyCommands.ConvertToQuads(args, SectorLayer.Floor)),
+            ("smooth", static args => GeometryLegacyCommands.Smooth(args, SectorLayer.Floor)),
+            ("average", static args => GeometryLegacyCommands.Average(args, SectorLayer.Floor))
         ];
 
-        foreach ((string name, Action<SectorCommandWrappers, CommandArgs> run) in commands)
+        foreach ((string name, Action<CommandArgs> run) in commands)
         {
             int steps = -1;
             Exception? thrown = null;
 
             var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
             {
-                editor.Configuration.Editor_StepHeight = 0;
+                editor.Settings.SetAsync(GeneralSettings.StepHeight, 0).Wait();
 
                 int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
                 try
                 {
-                    run(SectorCommandWrappers.For(editor), new CommandArgs { Editor = editor, Window = null });
+                    run(new CommandArgs { Editor = editor, Window = null });
                 }
                 catch (Exception exception)
                 {
@@ -521,7 +634,7 @@ public class SectorGroupTests
         }
     }
 
-    // The legacy command calls the same core, so this compares the core with the wrapper over the same core: it proves how the selection and the clicks become arguments. That the
+    // The legacy command calls the same core, so this compares the core with the legacy command over the same core: it proves how the selection and the clicks become arguments. That the
     // legacy body still does what it did before the move is the business of the characterization goldens, which run through both drivers.
     [TestMethod]
     [DynamicData(nameof(Pairs), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]

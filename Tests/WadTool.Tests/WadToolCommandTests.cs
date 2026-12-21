@@ -58,6 +58,11 @@ public class WadToolCommandTests
         (WadToolCommandIds.ObjectGet, CommandKind.Query, "ObjectGet", false),
         (WadToolCommandIds.TexturesList, CommandKind.Query, "TexturesList", false),
         (WadToolCommandIds.AnimationsList, CommandKind.Query, "AnimationsList", false),
+        (WadToolCommandIds.AnimationGet, CommandKind.Query, "AnimationGet", false),
+        (WadToolCommandIds.SpritesList, CommandKind.Query, "SpritesList", false),
+        (WadToolCommandIds.SpriteAdd, CommandKind.Action, "SpriteAdd", false),
+        (WadToolCommandIds.SpriteReplace, CommandKind.Action, "SpriteReplace", false),
+        (WadToolCommandIds.SpriteRemove, CommandKind.Action, "SpriteRemove", false),
         (WadToolCommandIds.WadNew, CommandKind.Action, "WadNew", false),
         (WadToolCommandIds.WadOpen, CommandKind.Action, "WadOpen", false),
         (WadToolCommandIds.WadSave, CommandKind.Action, "WadSave", false),
@@ -73,6 +78,8 @@ public class WadToolCommandTests
         (WadToolCommandIds.AnimationAdd, CommandKind.Action, "AnimationAdd", false),
         (WadToolCommandIds.AnimationDelete, CommandKind.Action, "AnimationDelete", false),
         (WadToolCommandIds.AnimationSetProperties, CommandKind.Action, "AnimationSetProperties", false),
+        (WadToolCommandIds.AnimationSetStateChanges, CommandKind.Action, "AnimationSetStateChanges", false),
+        (WadToolCommandIds.AnimationSetCommands, CommandKind.Action, "AnimationSetCommands", false),
         (WadToolCommandIds.AnimationFileList, CommandKind.Query, "AnimationFileList", false),
         (WadToolCommandIds.AnimationImport, CommandKind.Action, "AnimationImport", false),
         (WadToolCommandIds.ToolsAnimatedTextures, CommandKind.Interactive, "ToolsAnimatedTextures", true),
@@ -134,7 +141,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
-            // (the steps, the barriers and the refusals, which the history tests read through the history).
+            // (the steps, the barriers and the refusals, which the history tests read through the history), and the refusals of the agent bridge.
             string[] textsOfOtherParts =
             [
                 "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationSelection",
@@ -142,11 +149,10 @@ public class WadToolCommandTests
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "StepSetLuaProperties", "StepSetStaticProperties", "StepImportStatic", "StepImportMesh", "StepReplaceTexture",
                 "StepAddAnimation", "StepDeleteAnimation", "StepSetAnimationProperties", "StepImportAnimation",
+                "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
-                "AgentStartFailedCaption", "AgentNameInUse", "AgentNotReady", "AgentStartFailed", "AgentBusy", "AgentClosed", "AgentToggleNotSaved", "AgentToggleNotRead", "AgentToggleReadOnly", "AgentToggleOffNotSaved",
-                "AgentApprovalCaption", "AgentApprovalAllowOnce", "AgentApprovalAllowForSession", "AgentApprovalRefuse", "AgentApprovalIntro",
-                "AgentApprovalCommand", "AgentApprovalWhatItDoes", "AgentApprovalArguments", "AgentApprovalClaim"
+                "AgentBusy", "AgentClosed"
             ];
 
             foreach (string key in textsOfOtherParts)

@@ -19,7 +19,7 @@ public class OptionsLocalizationTests
         Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
         StaUiThread.Run(() =>
         {
-            using var tool = new WadToolClass(new Configuration());
+            var tool = new WadToolClass(new Configuration());
             using var themes = ThemingTestHost.Create();
             var localization = new LocalizationService();
             var viewModel = new OptionsWindowViewModel(tool, localizationService: localization, themes: themes);

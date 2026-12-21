@@ -37,8 +37,11 @@ public sealed class LevelSessionHost : ILevelSessionHost, IDisposable
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        var session = new LevelSession(level, _scopes.CreateScope());
+        IServiceScope scope = _scopes.CreateScope();
+        var session = new LevelSession(level, scope);
         LevelSession? previous = _current;
+
+        scope.ServiceProvider.GetRequiredService<LevelSessionSlot>().Session = session;
 
         Volatile.Write(ref _current, session);
 

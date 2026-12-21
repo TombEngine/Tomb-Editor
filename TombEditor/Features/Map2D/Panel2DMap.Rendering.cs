@@ -47,7 +47,7 @@ namespace TombEditor.Features.Map2D
                 Rect barArea = _depthBar.GetBarArea(ControlSize);
 
                 Rectangle2 visibleArea = FromVisualCoord(fullRect);
-                dc.DrawRectangle(_editor.Configuration.UI_ColorScheme.Color2DBackground.ToWPFBrush(), null, fullRect);
+                dc.DrawRectangle(_backgroundColor.ToWPFBrush(), null, fullRect);
 
                 // Draw hidden rooms
                 float currentRangeMin = Clicks.FromWorld(_editor.SelectedRoom.Position.Y) + Clicks.FromWorld(_editor.SelectedRoom.GetLowestCorner());
@@ -64,7 +64,7 @@ namespace TombEditor.Features.Map2D
                         DrawRoom(dc, room, currentRangeMin, currentRangeMax, true, false);
                     }
                 if (drewAny)
-                    dc.DrawRectangle(_editor.Configuration.UI_ColorScheme.Color2DBackground.ToWPFBrush(0.7f), null, fullRect); // Make the rooms in the background appear faded
+                    dc.DrawRectangle(_backgroundColor.ToWPFBrush(0.7f), null, fullRect); // Make the rooms in the background appear faded
 
                 // Draw grid lines
                 Vector2 GridLines0 = FromVisualCoord(new Point());

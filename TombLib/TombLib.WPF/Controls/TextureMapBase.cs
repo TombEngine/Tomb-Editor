@@ -1,6 +1,7 @@
 #nullable enable
 
 using DarkUI.WPF;
+using DarkUI.WPF.CustomControls;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -56,6 +57,9 @@ public abstract class TextureMapBase : Control
 
     private readonly Dictionary<Texture, BitmapSource> _bitmapCache = new();
 
+    // The hint over a texture that cannot be shown. It takes no hits, so a click on it reaches the map.
+    private readonly EmptyState _emptyState = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+
     private Texture? _visibleTexture;
     private TextureArea _selectedTexture;
 
@@ -82,6 +86,8 @@ public abstract class TextureMapBase : Control
         SnapsToDevicePixels = true;
         UseLayoutRounding = true;
         Background = Brushes.Transparent;
+
+        AddVisualChild(_emptyState);
 
         _keyboardTimer = new DispatcherTimer(DispatcherPriority.Input)
         {
@@ -580,19 +586,15 @@ public abstract class TextureMapBase : Control
         try
         {
             // Fill the whole surface so the entire control is hit-testable. A templateless Control
-            // does not render its Background, so without this only the drawn texture / message glyphs
-            // would receive mouse input - meaning the empty "click here to load" hint area, and the
-            // margins around a loaded texture, would silently swallow clicks.
+            // does not render its Background, so without this only the drawn texture would receive
+            // mouse input - meaning the empty state over a missing texture, and the margins around a
+            // loaded texture, would silently swallow clicks.
             drawingContext.DrawRectangle(Background ?? Brushes.Transparent, null, clip);
 
             if (VisibleTexture?.IsAvailable ?? false)
             {
                 RenderTexture(drawingContext);
                 OnPaintSelection(drawingContext);
-            }
-            else
-            {
-                RenderMissingTexture(drawingContext);
             }
         }
         finally
@@ -626,30 +628,45 @@ public abstract class TextureMapBase : Control
         drawingContext.DrawImage(bitmap, drawArea);
     }
 
-    private void RenderMissingTexture(DrawingContext drawingContext)
-    {
-        string message = GetMissingTextureMessage();
-
-        if (string.IsNullOrEmpty(message))
-            return;
-
-        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
-        var foreground = Foreground ?? Brushes.Gray;
-        var bounds = new Rect(0, 0, ActualWidth, ActualHeight);
-
-        drawingContext.DrawCenteredText(
-            message,
-            bounds,
-            typeface,
-            FontSize,
-            foreground,
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
-    }
-
     /// <summary>
-    /// Overridable text shown when the texture cannot be displayed.
+    /// The text of the empty state that the map shows while the texture cannot be displayed, or an empty string for none.
     /// </summary>
     protected virtual string GetMissingTextureMessage() => string.Empty;
+
+    /// <inheritdoc/>
+    protected override int VisualChildrenCount => 1;
+
+    /// <inheritdoc/>
+    protected override Visual GetVisualChild(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(index, 0);
+        return _emptyState;
+    }
+
+    // The map draws into the room it is given and asks for none.
+    protected override Size MeasureOverride(Size constraint)
+    {
+        _emptyState.Measure(constraint);
+        return default;
+    }
+
+    // InvalidateVisual arranges the map again, so the empty state follows the visible texture and the message here.
+    protected override Size ArrangeOverride(Size arrangeBounds)
+    {
+        UpdateEmptyState();
+
+        _emptyState.Measure(arrangeBounds);
+        _emptyState.Arrange(new Rect(arrangeBounds));
+        return arrangeBounds;
+    }
+
+    private void UpdateEmptyState()
+    {
+        string message = VisibleTexture is { IsAvailable: true } ? string.Empty : GetMissingTextureMessage();
+
+        _emptyState.Message = message;
+        _emptyState.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     protected virtual void OnPaintSelection(DrawingContext drawingContext)
     {

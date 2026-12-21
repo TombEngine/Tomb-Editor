@@ -102,6 +102,5 @@ public interface IEditorChanges
     /// <param name="updateKeyboardShortcuts">Whether the views read the keyboard shortcuts again.</param>
     /// <param name="updateLayout">Whether the layout of the windows is applied again.</param>
     /// <param name="updateToolbarLayout">Whether the buttons of the toolbar are laid out again.</param>
-    /// <param name="save">Whether the configuration is written to its file.</param>
-    void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false, bool save = false);
+    void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false);
 }

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -436,22 +437,24 @@ public partial class RoomOptionsViewModel : ObservableObject
     public void Cleanup()
         => _editor.EditorEventRaised -= EditorEventRaised;
 
+    // The order of the options is the order of the indexes of SelectedRoomType: normal, water, quicksand, then the strengths of rain and of snow.
     private IReadOnlyList<string> BuildRoomTypeOptions(TRVersion.Game version)
     {
-        if (_editor.Level.IsNG)
+        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+
+        if (types.Contains(RoomType.Rain))
         {
+            int strengths = RoomEnvironmentSupport.MaxWeatherStrength + 1;
+
             return
             [
                 .. LocalizeKeys(ExtendedRoomTypeKeys),
-                .. BuildIndexedLabels("RoomTypeRain", 4),
-                .. BuildIndexedLabels("RoomTypeSnow", 4)
+                .. BuildIndexedLabels("RoomTypeRain", strengths),
+                .. BuildIndexedLabels("RoomTypeSnow", strengths)
             ];
         }
 
-        if (version is TRVersion.Game.TR3 || _editor.Level.IsTRX || _editor.Level.IsTombEngine)
-            return LocalizeKeys(ExtendedRoomTypeKeys);
-
-        return LocalizeKeys(BaseRoomTypeKeys);
+        return LocalizeKeys(types.Contains(RoomType.Quicksand) ? ExtendedRoomTypeKeys : BaseRoomTypeKeys);
     }
 
     private IReadOnlyList<string> BuildIndexedLabels(string key, int count)
@@ -459,21 +462,11 @@ public partial class RoomOptionsViewModel : ObservableObject
 
     private int GetSelectedRoomTypeIndex()
     {
-        var level = _editor.Level;
         var room = _editor.SelectedRoom;
-        var version = level.Settings.GameVersion;
 
         // Map room types to UI indices while hiding engine-specific unsupported values.
         // TombEngine expects rain and snow to be configured through triggers or script.
-
-        if (room.Properties.Type is RoomType.Quicksand &&
-            version is not (TRVersion.Game.TR3 or TRVersion.Game.TRNG or TRVersion.Game.TRNGCE or TRVersion.Game.TombEngine) &&
-            !level.IsTRX)
-        {
-            return -1;
-        }
-
-        if (room.Properties.Type is RoomType.Rain or RoomType.Snow && !version.IsNG())
+        if (!RoomEnvironmentSupport.TypesOf(_editor.Level.Settings.GameVersion).Contains(room.Properties.Type))
             return -1;
 
         return room.Properties.Type switch
@@ -549,19 +542,19 @@ public partial class RoomOptionsViewModel : ObservableObject
         SupportsFlagDamage = isNgOrTEN || level.IsTRX;
         SupportsNoLensflare = version.SupportsLensflare();
         SupportsNoCaustics = isTEN;
-        SupportsReverb = version.SupportsReverberation();
-        SupportsLightEffect = !isTR1;
-        SupportsLightEffectStrength = !isTR1;
+        SupportsReverb = RoomEnvironmentSupport.HasReverb(version);
+        SupportsLightEffect = RoomEnvironmentSupport.HasLightEffect(version);
+        SupportsLightEffectStrength = RoomEnvironmentSupport.HasLightEffect(version);
 
         _roomTypes = BuildRoomTypeOptions(version);
-        _reverbValues = BuildReverbValues(version, level.Settings.GameEnableExtraReverbPresets);
+        _reverbValues = BuildReverbValues(level.Settings);
         _effects = LocalizeKeys(version is TRVersion.Game.TR2 ? TR2EffectKeys : DefaultEffectKeys);
         _portalShades = LocalizeKeys(PortalShadeKeys);
     }
 
-    private IReadOnlyList<string> BuildReverbValues(TRVersion.Game version, bool enableExtraPresets)
+    private IReadOnlyList<string> BuildReverbValues(LevelSettings settings)
     {
-        if (version.Native() is not TRVersion.Game.TR4 || !enableExtraPresets)
+        if (RoomEnvironmentSupport.ReverbCount(settings) == ReverbTypeKeys.Count)
             return LocalizeKeys(ReverbTypeKeys);
 
         IReadOnlyList<string> localizedExtraReverbs = LocalizeKeys(ExtraReverbTypeKeys);
@@ -615,9 +608,7 @@ public partial class RoomOptionsViewModel : ObservableObject
         var room = _editor.SelectedRoom;
         string input = value ?? string.Empty;
 
-        List<string> newTags = [.. input
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) // `null` = split on any whitespace
-            .Select(tag => tag.ToLowerInvariant())];
+        List<string> newTags = RoomTags.Parse(input);
 
         string normalizedTags = string.Join(' ', newTags);
 

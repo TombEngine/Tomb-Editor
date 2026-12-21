@@ -30,7 +30,7 @@ public sealed class SeamCommandContributor(
     public override string Contributor => "seams";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Sectors.Category";
+    protected override string CategoryKey => "Seams.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()

@@ -9,10 +9,10 @@ rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures
 (a storage buffer at binding 3 of the shared Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when
 `SelectionMasked` is set), the smooth edit of a shape (the ring of `SectorRegionRing`), the shape tools through
 `SectorRegionCorners`, and the status bar heights and count. A selection that splits into more than 256 rectangles is refused
-by the keys with a toast. The arrows on split sectors of section 5 are built with the mapping of 5.3a: `SectorArrowEdit`
+by the keys with a toast. The arrows on split sectors of section 5 are built with the placed, unstretched pictures of 5.3b: `SectorArrowEdit`
 (TombEditor.Core/SectorEditing, next to the other pure sector rules, because `ArrowType` lives in TombLib.Rendering) holds the
-per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture, and RoomGeometry.hlsl fits it into the half
-(`LevelRenderer.SplitArrowFit` switches to the corner square of 5.3 for comparison in tests only). Halves of section 7 item 3
+per-sector edit and `MovedCorners`, `SplitArrowPictures` picks each half's picture and its square, and RoomGeometry.hlsl fits it
+into that square (`LevelRenderer.SplitArrowFit` switches back to the whole-half mapping of 5.3a for comparison in tests only). Halves of section 7 item 3
 are built: `SectorPart` and `SectorCell` with the halves of `SectorRegion` (sparse, widened by every rectangle-shaped read),
 `SectorHalf.FromFace` and the per-tool rules (TombEditor.Core/SectorEditing), the click rule `SectorClick` and the setting
 `Rendering3D_SelectSplitSectorHalves`, the `WidenHalfSelection` command, Q/A/W/S of a half through `diagonalStep`, half
@@ -24,8 +24,10 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 ## 1. Where the selection is used today (non-test), and what a mask means for each group
 
 **A. Per-sector edits** (each sector handled on its own; a mask = "iterate the cells")
-- Keyboard/menu geometry: SectorCommandWrappers.cs:68-80 (Raise, passes Area+Arrow), 297-310 (`GetSelection`,
-  `GetRoomAndOptionalArea` -> `SectorRect.From(Area)`) -> SectorServices.cs:65-314 -> EditorActions:
+- Keyboard/menu geometry: GeometryLegacyCommands.cs (Raise, passes Area+Arrow; `GetRoomAndOptionalArea`),
+  SectorSelectionArguments.cs (`Read` -> `SectorRect.From(Area)`) -> SectorServices.cs -> the edits of
+  TombEditor.Core/SectorEditing (SectorRegionRaise, SectorShapeEdits, SectorFlagEdits, SurfaceHeightEdits, WallGrid),
+  which were these methods of EditorActions when this was written:
   EditSectorGeometry 124 (non-smooth loop 264-386), FlipFloor/CeilingSplit 691/704, SetDiagonal* 2788/2864/2940,
   RotateSectors 3018, SetWall/Floor/Ceiling 3042-3076, ToggleSectorFlag 3093, ToggleForceFloorSolid 3149,
   SharpRandom 3416, AverageSectors 3431, GridWalls 3452/3531, FlattenRoomArea 3858 (height = room min/max, not
@@ -35,11 +37,12 @@ area tools that shape over the bounds and apply only to selected cells. Rectangl
 - Brush-like tools constrained to the selection: ToolHandler.cs:358-366 (`Process` = Area.Contains).
 - Ghost blocks: Command.cs:1887 -> ObjectServices.cs:296-315 (one ghost block per sector).
 - With a mask: correct as soon as the loop walks cells instead of the rectangle. Undo pushes
-  (`GetAdjoiningRoomsFromArea(area)`, EditorActions 132-135) may keep using Bounds (a superset is harmless).
+  (`GetAdjoiningRoomsFromArea(area)` in `SectorRegionRaise.RoomsTouched`) may keep using Bounds (a superset is harmless).
 
 **B. Area shape tools** (one shape over the area): ShapeGroup 611 (ramp, quarter/half pipe, bowl, pyramid),
 ApplyHeightmap 665 (terrain), SmoothRandom 3393 (one noise field over the bounds' vertices), smooth drag
-(EditSectorGeometry 139-262: edge/corner arrow trims a row, then edits the ring around the rectangle),
+(the smooth branch of `SectorRegionRaise.Apply`, TombEditor.Core/SectorEditing/SectorRegionRaise.cs: edge/corner
+arrow trims a row, then edits the ring around the rectangle),
 SmoothArea 515, TexturizeGroup 2280 (UVs stretched over the area; also TexturingServices.cs:166).
 Dispatch: Panel3DMouseMove.cs:132-188. Key fact: ShapeGroup/ApplyHeightmap already compute per vertex over the
 rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., RectangleInt2 area)`
@@ -52,10 +55,10 @@ rectangle and filter writes through `Room.ModifyHeightThroughPortal(x, z, ..., R
 - Copy sectors: Command.cs:725 -> TryCopySectors 5341, SectorsClipboardData.cs:23-37 (Width/Height of Area).
   Paste (5366-5390) anchors at Area.X0/Y0 and already clips by `Area.Contains` (5385-5387).
 - Room: CropRoom Command.cs:978 / SelectedGeometryWpfContextMenu.cs:60 -> 2713; crop cleanup translates the
-  selection via the Area setter (2773-2777); Split RoomCommandWrappers.cs:117-134 -> SplitRoom 4216; create adjoining
-  room RoomCommandWrappers.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
+  selection via the Area setter (2773-2777); Split RoomLegacyCommands.cs:117-134 -> SplitRoom 4216; create adjoining
+  room RoomLegacyCommands.cs:140-163, RoomServices.cs:304-306, CreateAdjoiningRoomOrRefuse 3666-3760
   (`ClampToRoom` EditorState.cs:119, `Inflate`); Portal digger Panel3DMouseDown.cs:123-150.
-- Sector objects (rectangular in the data): AddPortal SectorCommandWrappers.cs:215-247 -> CreatePortal 3263;
+- Sector objects (rectangular in the data): AddPortal GeometryLegacyCommands.cs -> CreatePortal 3263;
   AddTrigger Command.cs:193-206, 745-748 -> 717-760; SplitSectorObjectOnSelection 5941-5950.
 - Box volume over the area 867-885; Select All Command.cs:865; MoveLara uses `Start` Command.cs:1161.
 - With a mask: see section 3 (refuse vs bounds, per operation).
@@ -113,7 +116,8 @@ shapes come from detail geometry (vertex pulling, `docs/detail-geometry.md`), no
 `SectorPart` = Whole, or Half(corner, surface): `corner` is the triangle's off-diagonal corner (SectorEdge XnZp/XpZp/
 XpZn/XnZn), `surface` is floor or ceiling (they split independently). Geometric naming is used on purpose: face names
 do not map to fixed triangles (RoomGeometry.cs:578-640: `face1` is the flat triangle for XpZn/XnZn but the sloped one
-for XnZp/XpZp), and a 180 deg transform (EditSectorGeometry 361, Room.cs:1982) keeps the same corner valid.
+for XnZp/XpZp), and a 180 deg transform (`Room.RaiseSectorStepWise`, Room.cs:1982, which `SectorRegionRaise.Apply` reaches
+through `SectorArrowEdit.Apply`) keeps the same corner valid.
 - **Valid only where that surface has `DiagonalSplit != None`** (incl. diagonal walls). Non-planar quads that render as two
   triangles stay Whole for now: raising one triangle would move shared corners; when the independent-half-heights
   design lands, widen this one validity rule, the model does not change.
@@ -140,9 +144,9 @@ No overload enumerates "sectors" without choosing: tools call `Cells` (half-awar
 widening) or `TryGetRectangle` (rectangle-only). Per group:
 - Raise Q/A, W/S, drag tool (EntireFace arrow): **half-aware**. A half maps onto the existing `diagonalStep` flag of
   `Room.RaiseSectorStepWise` (Room.cs:1962-1991), the same flag the opposite-diagonal keys set today
-  (SectorCommandWrappers.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
+  (GeometryLegacyCommands.Raise `oppositeDiagonal`). Q/A raises the picked half; the diagonal-step key raises the other
   half. Whole cells behave exactly as today, so Q/A stays predictable.
-- Edge/corner arrows: sector-corner concepts -> widened (today's diagonal rules, EditorActions 343-366).
+- Edge/corner arrows: a selected half keeps its half; the arrow names the corners of that half (its two cardinal edges, its diagonal edge and its three corners; diagonal-halves.md section 8).
 - Floor/ceiling texturing (TexturizeAll, fill, pencil): **half-aware** - only that triangle's face (today both, 2370-2385).
 - Flags, kind (wall/floor), diagonal, flip split, rotate, grid walls, force solid, ghost blocks, triggers/portals:
   per-sector data -> **widened** (later: "make wall" on a half could create the diagonal wall; not phase 1).
@@ -311,7 +315,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
    `inside`. Keep it branchless: the comment at RoomGeometry.hlsl:189-190 warns that a divergent branch breaks the grid
    pass' derivatives. Outside the square the sample is zero, so the half shows the plain selection colour.
 4. **Which picture per tile** (`UpdateArrowTable`, CPU, per ArrowType): one rule shared with the edit code so the drawing can
-   never disagree with what moves. Extract the corner/split switch of `EditSectorGeometry` (EditorActions.cs:306-366) into a
+   never disagree with what moves. Extract the corner/split switch of `SectorRegionRaise.Apply` into a
    pure TombLib function `MovedCorners(arrow, split, isWall)` (ignoring the height-dependent early-outs). A half "reads" its
    off-corner only when it is the flat half (RoomGeometry.cs:578-640: the flat triangle takes the height of one corner) and all
    three corners when it is the sloped half. A = reads intersected with moved:
@@ -320,7 +324,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
    - one corner: the existing corner arrow toward it (`arrow_nw` ... in sector orientation).
    - two corners on one sector side: the existing edge arrow toward that side.
    The square sits at the off-corner, so a corner arrow aimed at it points into the corner it moves.
-5. **Outcome for diagonal steps (floor; ceiling the same with W/S and the ceiling split)**, from EditorActions.cs:343-366:
+5. **Outcome for diagonal steps (floor; ceiling the same with W/S and the ceiling split)**, from `SectorRegionRaise.Apply`:
    - Edge arrows: the edit skips diagonal steps (343-345) -> `cross` on both halves (today an arrow suggests a change).
    - Corner arrow at the corner the split names (CornerNW with XnZp, CornerNE with XpZp, CornerSE with XpZn, CornerSW with
      XnZn): moves that corner, the sloped half's off-corner -> corner arrow in the sloped half, `cross` in the flat half.
@@ -345,8 +349,32 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
 - Decide between 5.3 and this one by rendering both: the Lavapipe offscreen test can write a contact sheet of every
   arrow type on each split direction, floor and ceiling, for both mappings, so the choice is made by eye, not guessed.
 
+### 5.3b Unstretched pictures placed where they act (built, the default)
+
+- 5.3 put every picture in the square at the half's right angle, so an arrow toward one of the diagonal corners pointed
+  past that corner. The pictures stay unstretched and unrotated (rotating them to the true direction was turned down);
+  instead each is placed where it marks what moves (`SplitArrowPictures.GetSquare`, TombEditor.Core/Rendering):
+  - all pictures are 0.4 of the sector wide (`SplitArrowPictures.SquareSize`, the largest size at which every place still fits inside its half), so a cross and an arrow next to each other have the same weight;
+  - the half's own corner: in that corner, starting where the geometry view draws the corner's marker
+    (`HalfMarkers.Inset`, an eighth of the sector in), so the arrow points at the marker without covering it;
+  - one diagonal corner: along the side from the half's own corner toward it, as near to it as the drawing fits in the
+    half. The 45 degree corner leaves room only a little past the middle of the side; the pictures leave 36/256 of
+    their side free along each side (`PictureMargin`, checked by a test), and that margin may cross the diagonal;
+  - the two corners of a side: in the middle of that side;
+  - the two diagonal corners (a diagonal arrow): its far corner at the middle of the diagonal, so the arrow points at
+    the middle of the edge it tilts. An edge arrow names two adjacent corners, so it moves at most one diagonal corner
+    of a half;
+  - the cross: in the middle of the half (its centroid).
+- The square is worked out on the CPU per tile (arrow, split, half) and packed into the tile's flags (sides and size
+  in 255ths of the sector); the pixel shader only maps the fragment into it, the same for floors, ceilings, steps and
+  the open halves of diagonal walls. No mesh data changed.
+- This is the editor's fit: the owner asked for the pictures unstretched and moved to the corner they affect. The
+  whole-half fit of 5.3a stays behind the test-only switch, so the contact sheet of the render test
+  (`SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR`) can compare the two; once the owner confirms the placed fit
+  there, 5.3a and the switch are removed.
+
 ### 5.4 Checks and effort
-- Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `EditSectorGeometry`'s core to a copy of a sector
+- Pure test (TombLib.Tests): for every arrow x split x step/wall x surface, apply `SectorRegionRaise.Apply` to a copy of a sector
   and diff the corner heights; assert it equals `MovedCorners`.
 - Render test: TombEditor.Core.Tests already has Vulkan offscreen tests (Tests/TombEditor.Core.Tests/Rendering/
   LevelRendererTests.cs, `OffscreenSurface`, category "Vulkan"; skipped without a device, runnable on Lavapipe). Render a room

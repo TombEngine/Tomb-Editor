@@ -57,8 +57,7 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin();
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner,
-            [new WadMoveableId(35), new WadMoveableId(37), new WadStaticId(5)]);
+        scope.Shell.ConsolidateTextures([new WadMoveableId(35), new WadMoveableId(37), new WadStaticId(5)]);
 
         AssertRoundTrip(scope.Destination);
     }

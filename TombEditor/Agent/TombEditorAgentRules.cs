@@ -49,7 +49,7 @@ namespace TombEditor.Agent;
 /// texture and editing an animated set are undo steps of the level settings, like the other edits), the movement limits of the level (<c>rules.set-movement</c> and
 /// <c>rules.reset-movement</c>, undo steps of the level settings too), the triggers, the volumes and the event sets, the flip rooms and their groups, the cameras,
 /// the flyby cameras and the sinks, the imported geometry models and objects, the level settings with the wads and the sound catalogs, the level files (<c>level.new</c>, <c>level.open</c> and <c>level.save</c>,
-/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, which Auto asks about too).
+/// which take full paths and open no dialog; Auto asks about them, see <see cref="OffByDefault"/>), and the compile of the level into the game files (<c>level.compile</c>, and <c>level.play</c>, which starts the game too; Auto asks about both).
 /// Every one of them takes its rooms, sectors and objects as arguments and never
 /// reads what the user has selected. A Query
 /// changes nothing and answers a fingerprint of what it read.
@@ -120,6 +120,7 @@ public static class TombEditorAgentRules
         LevelBuildCommandIds.Compile,
         LevelBuildCommandIds.CompileLog,
         LevelBuildCommandIds.Check,
+        LevelBuildCommandIds.Play,
         PlayabilityCommandIds.Check,
 
         // Space.
@@ -150,6 +151,7 @@ public static class TombEditorAgentRules
         RoomCommandIds.CreateAdjoining,
         RoomCommandIds.SetFlag,
         RoomCommandIds.Rename,
+        RoomCommandIds.Edit,
 
         // Sectors.
         SectorCommandIds.Get,
@@ -166,6 +168,8 @@ public static class TombEditorAgentRules
         SectorCommandIds.Smooth,
         SectorCommandIds.Average,
         SectorCommandIds.FlipSplit,
+        SectorCommandIds.DetachHalves,
+        SectorCommandIds.JoinHalves,
         SectorCommandIds.GridWalls,
         SectorCommandIds.Flatten,
         SectorCommandIds.Reset,
@@ -188,6 +192,9 @@ public static class TombEditorAgentRules
         ObjectsCommandIds.SplitSectorObject,
         ObjectsCommandIds.Delete,
         ObjectsCommandIds.ColorStaticMeshes,
+        ObjectsCommandIds.Edit,
+        ObjectsCommandIds.Duplicate,
+        ObjectsCommandIds.Replace,
 
         // History and view.
         TombEditorUndoContributor.AgentUndoId,
@@ -214,6 +221,7 @@ public static class TombEditorAgentRules
         TexturingCommandIds.CopyRoom,
         TexturingCommandIds.Load,
         TexturingCommandIds.Remove,
+        TexturingCommandIds.Replace,
         TexturingCommandIds.AddAnimatedSet,
         TexturingCommandIds.EditAnimatedSet,
         TexturingCommandIds.RemoveAnimatedSet,
@@ -294,7 +302,7 @@ public static class TombEditorAgentRules
     /// </summary>
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
-    /// writes the files of the user, and <c>level.compile</c> writes the game files. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
+    /// writes the files of the user, <c>level.compile</c> writes the game files, and <c>level.play</c> writes them and starts the game, which the agent cannot watch. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
     /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing. <c>levelSettings.edit</c> (the game version
     /// included), <c>textures.load</c> and <c>importedGeometry.load</c> stay recommended: they reload no objects or sounds, and one undo takes each back.
     /// </remarks>
@@ -307,7 +315,8 @@ public static class TombEditorAgentRules
         LevelSetupCommandIds.RemoveWad,
         LevelSetupCommandIds.AddSoundCatalog,
         LevelSetupCommandIds.RemoveSoundCatalog,
-        LevelBuildCommandIds.Compile
+        LevelBuildCommandIds.Compile,
+        LevelBuildCommandIds.Play
     ];
 
     /// <summary>

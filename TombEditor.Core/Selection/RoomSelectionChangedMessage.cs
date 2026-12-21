@@ -1,0 +1,15 @@
+using System.Collections.Generic;
+using TombLib.LevelData;
+
+namespace TombEditor.Selection;
+
+/// <summary>
+/// Sent on the messenger of the editor after the selected rooms of the current level session changed. It is sent once per change and never for a list equal to the one before.
+/// When the change cleared the sectors, <see cref="SectorSelectionChangedMessage"/> follows it, and the sectors already read as cleared while this one is delivered.
+/// </summary>
+/// <param name="Previous">The rooms before the change, the selected room first; empty only before the first room of a level without rooms.</param>
+/// <param name="Current">
+/// The rooms after the change, the selected room first. A recipient that needs the latest value reads <see cref="ISelectionService.Rooms"/>: another recipient may have changed it
+/// again.
+/// </param>
+public sealed record RoomSelectionChangedMessage(IReadOnlyList<Room> Previous, IReadOnlyList<Room> Current);

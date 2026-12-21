@@ -3,9 +3,9 @@ using TombLib.Tests.Infrastructure;
 namespace TombLib.Tests.Architecture;
 
 /// <summary>
-/// Keeps TombLib and TombLib.Data on course for the layered libraries of <see cref="TombLibLayerMap"/>: every file sits in the project of its library,
-/// no file may use a type of a higher library, and Windows-only or GPU-bound APIs stay in the files that already use them. The known exceptions are listed in
-/// <see cref="TombLibLayerExceptions"/>; that list only shrinks.
+/// Keeps TombLib.Data, TombLib.Compilers and TombLib on course for the layered libraries of <see cref="TombLibLayerMap"/>: every file sits in the project
+/// of its library, no file may use a type of a higher library, and Windows-only or GPU-bound APIs stay in the files that already use them. The known
+/// exceptions are listed in <see cref="TombLibLayerExceptions"/>; that list only shrinks.
 /// </summary>
 [TestClass]
 public class TombLibLayeringTests
@@ -61,8 +61,8 @@ public class TombLibLayeringTests
             .Select(file => $"{file.File.Project}/{file.File.Path} belongs to {file.Library?.Name}, which {file.Library?.Project} compiles")];
 
         Assert.AreEqual(0, misplaced.Length,
-            "TombLib.Data compiles the core, wad and level data libraries and TombLib the level compilers and the top layer, each in the same folders. "
-            + "Put these files into the same folder of the project of their library:" + FormatList(misplaced));
+            "TombLib.Data compiles the core, wad and level data libraries, TombLib.Compilers the level compilers and TombLib the top layer, each in the same "
+            + "folders. Put these files into the same folder of the project of their library:" + FormatList(misplaced));
     }
 
     [TestMethod]

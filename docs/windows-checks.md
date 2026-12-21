@@ -7,6 +7,9 @@ newest work last. The `NOTES-*.md` file named in each section has the full list 
 
 ## How to run the checks
 
+0. Install on a bare machine: Git for Windows and the .NET 10 SDK, x64 (`global.json`: 10.0.100 or a later 10.0
+   feature band). The Vulkan tests need a GPU driver with Vulkan 1.1 and, for `TOMBEDITOR_VK_VALIDATION=1`, the
+   Vulkan SDK (LunarG), whose `dxc` and `spirv-val` step 2 also uses. Visual Studio is not needed.
 1. Build: `dotnet build "Tomb Editor.slnx" -c Debug -p:Platform=x64`, then a Release build.
 2. Shaders: the `.spv` files of the shaders changed on Linux were compiled with glslang, not dxc. Rebuild them with
    `dotnet build -t:CompileShaders` in `TombLib/TombLib.Rendering.Graphics` and see whether the `.spv` files change.
@@ -137,3 +140,400 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Ratchet tests and the exit of the Tomb Editor container
+(NOTES-P35-R.md, "Check on Windows".)
+Tools on a fresh Windows machine: Git, and the .NET 10 SDK x64 (global.json asks for 10.0.100 with latestFeature roll
+forward; the Windows Desktop runtime comes with the SDK). The test projects need no GPU, but starting Tomb Editor
+(the start, palette and exit checks below) needs a GPU driver with Vulkan 1.1 or newer: the current driver of the
+laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing that the 3D view draws.
+
+- Run `Tests/TombEditor.Tests` `Composition/TombEditorCompositionTests` (two new tests: the program's services pass
+  `ValidateOnBuild` + `ValidateScopes`; the exit stops a running agent bridge and closes the level session), then the
+  whole project (the composition is reshaped: `Composition/*`, `KeyBindings/*`, `Surfaces/*`, `Agent/*`,
+  `Characterization/*` including the `CommandCatalog.txt` golden, which must not change).
+- Run `Tests/TombIDE.ScriptingStudio.Tests` `Workbench/RootExitTests` (now only the two named-layout tests) and
+  `Tests/TombLib.Workbench.Tests` `DependencyInjection/ServiceProviderExitTests`.
+- Start the Debug build of Tomb Editor: it must start (a registration whose constructor dependency is missing now throws
+  at start). Open the command palette (the box at the right end of the menu row) at least once, turn the agent bridge
+  on in Tools, then close the editor: it must exit promptly with no error box, and the log must end with "Tomb Editor has
+  exited cleanly." with no "did not end in time" or "failed to end at exit" warning before it. The agent instance list
+  beside the agent settings file must no longer list the closed window.
+- Start a second instance with a .prj2 file while one runs (hand-over), and a batch build (a batch list `.xml` as the
+  first argument): both exit as before (the batch run keeps its exit code).
+- TombIDE: close it with a project and a script open; the named layouts are written as before (the exit helper moved).
+
+## Room and object selection and the other picks
+- Selection and picks in the level session (NOTES-P35-BC.md, "Check on Windows"): run `EditorForwardingTests` (7 new
+  methods, written on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`: the event order of every golden must be unchanged
+  (`NewLevel`, `NewRoom*`, `DeleteRooms.*`, `Delete.object-*`, `SelectPreviousRoom`, `BookmarkObject`, `LocateItem`);
+  a difference is a bug to report, not a golden to regenerate. Run `Surfaces/*`, `RoomStructureUndo/*`, `Undo/*`,
+  `KeyBindings/TombEditorKeysStartTests`, `Composition/*` and `Controls/Panel3D/LevelViewportTests` (Vulkan).
+- By hand: select rooms with sectors selected (status bar, trigger list, sector panel show no stale area); delete the
+  selected object and an item of a Ctrl-click group; bookmark an object, delete it, "Select bookmarked object"; New
+  and Open level with an object, a texture, a chosen item and a bookmark set (panels show the new level, no
+  exception); undo/redo a room deletion; Alt-click an item; place a light after picking a palette color (it takes the color); pick a
+  palette cell, New/Open level, place a light (it takes the color of the cell the palette panel shows selected); New
+  level with a light placement armed (cursor resets, no exception).
+
+## Compiling detached diagonal halves
+- Compilers (NOTES-P3P-34.md, "Check on Windows"): a bare machine needs git and the .NET SDK of `global.json` (10.0.100
+  or a later 10.0 feature band). Run the `WindowsGolden` tests of `TombLib.Tests`: the new `DetachedHalves` compile
+  level gets its Windows goldens written for the first time (`TE_UPDATE_GOLDENS=1`), every other row must stay as it
+  is. `TombEngineCollisionGoldenTests` and `RoomVertexGoldenTests` for `DetachedHalves` were written on Linux; if they
+  differ, compare another level at the base commit first. Run `TransformedRoomsFloorDataTests` of `TombEditor.Tests`.
+- In a game (no UI makes a detached half yet; use a test level): TR4/TRNG, a detached step with the same step at both
+  ends and a twisted one (warning, average step), a diagonal wall with a tilted floor half; TR2, the warning and the
+  tilt; TombEngine, both halves collide where drawn, Lara's deflection off a twisted step, enemies near a detached half
+  (pathfinding reads it as the flat step at its apex); a floor portal through tilted open halves of stacked diagonal
+  walls keeps both rooms visible.
+
+## Editing the diagonal halves (UX)
+- Goldens (NOTES-P3P-5.md, "Check on Windows"): `CommandCatalog.txt`, the hotkey fixtures `default.*.expected.txt`,
+  the KeyBindings `defaults.*.txt` and `AgentCommands.txt` were edited on Linux for the four new commands
+  `DetachFloorHalves`, `DetachCeilingHalves`, `JoinFloorHalves`, `JoinCeilingHalves` and the new agent commands
+  `geometry.detach-halves` and `geometry.join-halves`. The characterization goldens `Commands/DetachFloorHalves.txt`,
+  `Commands/DetachCeilingHalves.txt`, `Commands/JoinFloorHalves.txt` and `Commands/JoinCeilingHalves.txt` do not exist
+  yet: write them with `TE_UPDATE_GOLDENS=1` on a QWERTY machine and review them (the detach goldens list the step
+  heights of every sector of the fixture area; the join goldens show the refusal toast, as the fixture has no detached
+  halves). Then run `Characterization/*`, `KeyBindings/*`, `HotkeyMigrationTests`, `TombEditorAgentRulesTests`,
+  `TombEditorAgentReferenceTests`, `SectorGroupTests`, `FirstLevelWalkthroughTests` and `UndoRoundTripTests`; no other
+  golden should change. No shader changed. `SectorGroupTests` now counts 70 Geometry commands, lists the two new cores
+  in its table, runs `geometry.detach-halves` with the other cores and against `DetachFloorHalves` and
+  `DetachCeilingHalves`, and has three new tests: a detach over an area that is partly under the ceiling portal of the
+  hall (only the plain sectors change, one undo step; under the portal alone it is refused), a detach then join (one
+  undo step each, every step half flat again, a second join refused) and a raise refused because its arrow names no
+  corner of the half that moves. The sentence on that refusal in the `geometry.raise` description was added by hand to
+  `TombEditor.json` and `docs/agents/tombeditor-commands.md`: regenerate the reference with Tools/AgentReference and
+  check that it matches.
+- By hand, on the four splits of a floor and of a ceiling and on a diagonal wall:
+  - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
+    a whole sector keeps the four edges and four corners; the arrow tiles match the contact sheet;
+  - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
+    step half detaches on its first per-corner edit; the halves never cross; cyan boxes (raise keys) and blue boxes
+    (keys for the other half) mark the points that move, and a blue outline shows each step half;
+  - a corner arrow at the corner of the other half shows the hint "nothing to move" and changes nothing (no undo step);
+  - Y/H/U/J with an edge, corner or diagonal arrow on a sector with no split show the same hint; with the whole face
+    they still do nothing but record an empty undo step, as before (`RaiseYH1Click`);
+  - Transform menu and the 3D context menu: Detach / Join diagonal floor (ceiling) halves; detach keeps the look exactly
+    (textures included) on a sloped plain sector and on a split sector; with a corner arrow the step half of a plain
+    sector is the triangle at that corner; join flattens the step half at its apex; each is one Ctrl+Z;
+  - the 2D map tints the detached floor step halves and outlines the detached ceiling step halves;
+  - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
+    detached step half behind;
+  - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
+
+## Floor and ceiling portal planes keep their height
+- CF-PP (NOTES-CF-PP.md, "Check on Windows"): compiler fix, no golden changed on Linux. Run the `WindowsGolden` tests
+  of `TombLib.Tests`; they must be unchanged (no corpus level has a portal the fix changes), do not regenerate them.
+  Run `FloorCeilingPortalPlaneTests`. By hand: a floor portal with a two-click step inside the opening (matching
+  ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
+  two heights: the room beyond is drawn whole, no flicker or cut-off. Then make that TombEngine floor portal a classic
+  mirror and stand Lara on it: she is reflected once, not once per height.
+
+## Textures commands in the Texturing group
+- The Textures commands in the Texturing command group (NOTES-CMD-TEX.md, "Check on Windows"): run
+  `Composition/TexturingCommandTests` (a new claim test), `Composition/CommandGroupSeamTests`,
+  `Composition/LegacyCommandContributorTests`, `Characterization/CommandCatalogTests` (`CommandCatalog.txt`
+  unchanged), `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (the Textures goldens unchanged; 17 new
+  host cases of the claimed ids), `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
+  `DialogSkippedCommandTests` (`DialogSkips.txt` unchanged), `Undo/ResourceUndoTests`, `Undo/ClearAllTexturesUndoTests`,
+  `Undo/SilentRoomPropertyWriterUndoTests`, `Undo/LevelSettingsUndoTests`, `Undo/PortalPropertyUndoTests`, `Surfaces/*`
+  and `KeyBindings/*`. A golden difference is a bug to report, not a golden to regenerate.
+- By hand, Face Edit mode: the keys of the selected texture (Shift+1 blend cycle, Shift+2 double-sided, Shift+3
+  invisible, rotate and mirror, the tile selection size key), Ctrl+Alt+T/V/W; the Textures menu (add with a broken
+  file, remove all and unload all with undo, reload, convert to PNG over an existing PNG, remap, search, animation
+  ranges, clear in room and in level with undo); the texture panel's tile size and delete button, a click on the empty
+  texture map, an image file dropped on the window; the Fill, Group, Brush, Pencil and Grid paint tools with the UV
+  fixer on and off, the double-sided toast, the automatic skybox on the invisible texture, the drag tool on a wall;
+  the toolbar's portal opacity buttons on a selected portal.
+
+## Tomb Editor settings on the workbench settings (slice H part 1)
+- NOTES-P35-H1.md, "Check on Windows". The settings live in `TombEditorSettings.json` and `TombEditorState.json`
+  beside the old `TombEditorConfiguration.xml`, which is imported once (`LegacyImport.txt` records it) and never written.
+- Import of a real user's `TombEditorConfiguration.xml`: copy one from an old install (changed layout, colours, window
+  places, a non-default theme) into `%AppData%\TombEditor\TombEditor\`, delete the two JSON files and
+  `LegacyImport.txt`, start: Options shows the old values, windows open where they were, layout, toolboxes and theme
+  are kept, the XML file's hash is unchanged, the start log lists any skipped value; a second start imports nothing.
+- Start-up with no old file and no settings: defaults, no error, `LegacyImport.txt` written.
+- Options dialog unchanged: change options on each page, OK, they apply at once; after closing, the JSON holds them
+  and a restart shows them.
+- Watcher reload: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the editor
+  runs; it applies within a second or two, and a save that changes several colours raises one configuration change
+  (one redraw), not one per colour. The theme picker saves `theme.colorTheme`; recent files reach
+  `state.recentLevelFiles` at exit.
+- Run `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests`, `ColorThemeMigrationTests` and `KeyBindings/*`.
+- Run `Characterization/CommandEffectsTests` with `TE_UPDATE_GOLDENS=1`: the goldens must not change (the ` save=False`
+  suffix of `ConfigurationChangedEvent` lines was removed by a mechanical replace on Linux).
+
+## Arrows on split halves, placed where they act
+- Shaders (NOTES-ARROW-FIT.md, "Check on Windows"): rebuild with dxc (`dotnet build -t:CompileShaders` in
+  `TombLib/TombLib.Rendering.Graphics`); only `RoomGeometry.ps.spv` should change against the glslang build committed
+  on Linux; commit the dxc output.
+- Run `TombEditor.Core.Tests`: `SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
+  `SplitArrowPicturesTests`.
+- By hand (the placed, unstretched fit is the default): geometry mode, diagonal steps and diagonal walls on floor and
+  ceiling, every arrow: each half shows its picture 0.4 of the sector wide where the table in the notes says,
+  nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box without
+  covering it. Arrows on plain (unsplit) sectors look exactly as before.
+
+## One empty state for the "click here to load" panels
+- Tests (NOTES-UI-EMPTY.md, "Check on Windows"): `TombLibWpfViewTests.ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap`
+  (new), `TombLibWpfViewTests.TheWadTreeViewWithoutAWad_ShowsAnEmptyState_AndAFailedSearchFlashesTheStatusError` (new
+  text), `EditorViewsThemeTests`, `TombLibWpfViewTests.EveryDialogViewAndControlOfTheLibraryLoadsItsXaml`,
+  `LocalizationKeyTests`, and the DarkUI.WPF scans (`SpacingRatchetTests`, the host allow-lists).
+- By hand, in the Dark and Light themes, on a new level: the texture panel, the item browser, the imported geometry
+  browser and the Content Browser show a muted, centered, wrapped hint with no button face and the hand cursor over the
+  whole panel; a click opens the same dialog as before.
+- A level with missing texture, wad and imported geometry files: the texture panel and both browsers show "File 'x'
+  was not found.", "Click here to choose a replacement." and the path; a click opens the replace dialog.
+- The texture dialogs (Footstep sounds, Bump maps, Texture remap, Texture preview, Animated textures) with no texture
+  show the same hint; with a texture the hint is gone and selection, panning and zooming work as before.
+- WadTool: the source and destination wad trees with no wad show "Click here to load a WAD file." with the hand cursor
+  and open the file dialog on a click; the mesh editor texture map is unchanged.
+
+## Fixes of the first Windows run: Tomb Editor and TombLib
+(NOTES-WIN-TE.md, "Check on Windows"; items 1 to 6 and 13 to 15 of `docs/windows-report.md`.)
+- TombEditor.Tests, failures of the report that must pass now: `TombEditorAgentRulesTests` (strict dialogs, the two
+  selection tests, and the golden `AgentCommands.txt`, whose `textures.apply`, `textures.clear`, `textures.copy-room`
+  and `animatedSets.add` lines were written on Linux from the reference catalog), `TexturingCommandTests.ApplyTextures...`,
+  the `TheCore...EnglishText(s)_AndTheGroupClaimsNoLegacyCommand` tests of the Seam, Pathfinding, TextView, Blueprint,
+  LightingAssistant and Playability groups, `TombEditorAgentEndToEndTests`, `FirstLevelWalkthroughTests`, the two
+  `LevelDataCommandTests` of the report, `TombEditorAgentReferenceTests.TheReferenceDescribesTheCommandsAsTheProgramDoes`.
+- New Windows-only test `Undo/TriggerAddUndoTests` (an added trigger can be redone); run `Undo/*`, `RoomStructureUndo/*`,
+  `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` (no golden changes).
+- #821: run `CommandEffectsTests` with `TE_UPDATE_GOLDENS=1` once to write `Commands/Delete.map-object.txt` (the light
+  of the hall is deleted, no room), review and commit it, then `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`
+  and `ThereAreNoGoldensOfCommandsThatAreNotRun` without the variable.
+- TombLib.Data.Tests: write `PngWriter.Windows.txt` with `TE_UPDATE_GOLDENS=1` (the bytes test is inconclusive until
+  then); the portable PngWriter test and `TombLibDataReferenceTests` pass without the variable.
+- TombLib.Tests: the 13 rows of `TombEngineCompiledOutputGoldenTests.TheCompiledSectionsAreWhatTheGoldenSays` pass (the
+  Lua property script ends its lines with LF on every platform now). After `claude/windows-checks` is merged, write the
+  `*.tombengine.windows.txt` goldens again with `TE_UPDATE_GOLDENS=1` (compiled file size and checksum change); the
+  `*.classic.windows.txt` goldens must not change.
+- TombLib.Scripting.Tests `WorkbenchArchitectureTests`; `Tools/AgentReference -- --check` reports all four current.
+- By hand: add a trigger with the dialog, Ctrl+Z, Ctrl+Y brings it back (two triggers on one sector keep their order);
+  in the 2D map, Delete on a light picked in Objects in room deletes the light, not the room; the palette categories of
+  the seams, pathfinding, text view, blueprint, lighting assistant, playability and level guide commands are as before;
+  a TombEngine level with Lua properties compiled on Windows runs with its properties.
+
+## The tool failures of the first Windows run and the display scale
+(NOTES-WIN-SUITE.md, "Check on Windows".) Run at a display scale of 125 percent, then once at 100 percent.
+- DPI: every WPF test project now makes its process DPI-unaware when the test assembly loads
+  (`Tests/Shared/UnscaledWpfTestProcess.cs`). Run DarkUI.WPF.Tests `TemplatePixelTests.TheHost_RendersAt96Dpi` first,
+  then the pixel and size tests that failed at 125 percent: DarkUI.WPF.Tests (the whole project), TombEditor.Tests
+  `EditorViewsThemeTests`, TombIDE.Tests `ShellViewsTests`, `StartPageViewTests`, `ButtonOutlineTests`, WadTool.Tests
+  `ToolBarSeparatorTests`, TombIDE.ScriptingStudio.Tests `ArgumentHintSlideTests`, `FindInFilesViewLayoutTests`,
+  `TextRenderingPageTests`, `ExplorerEditBoxTests`, and the dialog placement tests on two monitors.
+- DarkUI.WPF.Tests `TokenConsumersTests` (the `Color_Text_Warning` reader was added by hand; if it fails, regenerate
+  with `DARKUI_REGENERATE=1` and commit).
+- SoundTool.Tests `MainWindowStyleTests`; WadTool.Tests `WadToolWindowBindingTests`, `WadToolCommandTests`,
+  `WadToolUndoTests`, `WadToolAgentSwitchTests`.
+- TombIDE.Core.Tests `AgentRelayStartupTests` and `ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens`
+  (all rows, virus scanner on, twice); TombIDE.Tests `NewProjectViewTests`.
+- TombIDE.ScriptingStudio.Tests `MenuAccessKeyTests`, `StepOrderTests`, `FlushGuardTests`, `CoreCommandsTests`,
+  `StatusBarTests`, and `ScriptCatalogViewTests.CtrlPageDownInTheCatalog_...` and
+  `ExplorerOperationsTests.ANewFileOfTheExplorer_...` (each failed once at 125 percent and passed in the rerun).
+- By hand: create a TRNG project with FLEP in TombIDE with the virus scanner on; it is created, at most a few seconds
+  later than usual.
+
+## Portals checked against the engines
+- PORT (NOTES-PORT.md, "Check on Windows"): portal builder shared by both compilers, four compiler fixes (sloped
+  TombEngine portal normal, sloped ceiling portal normal, joined TombEngine portal normal, twisted portal sector). Run
+  the `WindowsGolden` tests of `TombLib.Tests`: the `Portals` level is new, write its goldens
+  (`Portals.classic.windows.txt`, `Portals.tombengine.windows.txt`) with `TE_UPDATE_GOLDENS=1`, review and commit them;
+  `DetachedHalves` Windows goldens written before this change differ in their sloped ceiling portal normals (classic
+  and TombEngine) and TombEngine portal normals and mirror, regenerate and review them; no other level may change.
+  Run `PortalOracleTests`. By hand: compile a level with a floor portal and a ceiling portal over sloped sectors (one
+  slope along X, one along both axes, a triangle, a twisted sector) and look through each opening from above, below
+  and the side at a shallow angle. In TRX the room beyond is drawn whole, no flicker or cut-off, and the log has no
+  "Fixed room ..., portal normal ..." warning; the same in the original TR4 (and TR3) engine, in particular the sloped
+  ceiling portal seen from below; the same in TombEngine, also for an opening that mixes flat and sloped sectors. In
+  TombEngine make a sloped floor portal and a sloped ceiling portal classic mirrors and stand Lara on and under them:
+  the reflection lies in the plane of the slope and is drawn once.
+
+## Geometry and Sectors commands out of Command.cs and EditorActions
+- CMD-GEO (NOTES-CMD-GEO.md, "Check on Windows"): the legacy commands moved to `GeometryLegacyCommands` and
+  `SectorLegacyCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
+  cores are unchanged.
+- Run these with no golden change, and do not regenerate the goldens:
+  - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests`;
+  - `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests`;
+  - `CommandCatalogTests`, `HotkeyLoaderTests` and `RandomCommandTests`.
+- Run `SectorGroupTests` and `RoomGroupTests`.
+- Keyboard layout dialog: the Geometry and Sectors commands are listed in the same order, with the same titles and
+  keys.
+- By hand, check that each of these is one Ctrl+Z:
+  - Q/A/W/S raise and lower, plain and smooth;
+  - the Drag tool and the height brushes;
+  - Alt+click flip of a floor split, and of a ceiling split;
+  - Cut of a sector area;
+  - Smooth, Average, Flatten, Reset, Realign, Convert to quads and Random (smooth and sharp);
+  - Grid walls in 3 and in 5 parts, and the squares variant;
+  - Set floor, ceiling and wall, and the diagonal floor step, ceiling step and wall;
+  - the sector flags, and force floor solid.
+- Also by hand:
+  - Add portal shows the room chooser when there are several candidates, and its messages at a corner and when there
+    are no candidates.
+  - New, adjoining and new-level rooms get their walls gridded as before.
+
+## WadTool and SoundTool start (fix of report item 16)
+
+- WadTool and SoundTool hung at start: the dialogs took the agent controller, whose bridge needs the command host, whose
+  contributors need the dialogs. The dialogs now get the controller when Options opens (`Func<AgentToolController>`).
+- Run `WadToolStartupGraphTests` and `SoundToolStartupGraphTests` (they build the real dialogs, which the other tests
+  replace), then start both tools in Debug and Release: the main window opens; open Options > AI agents in each.
+- Then the by-hand checks that item 16 blocked (report "Checks by hand", step 1 and the WadTool/SoundTool parts of 2).
+
+## TombLib.Compilers and the pinned project graph
+- TL-SPLIT (NOTES-TL-SPLIT.md, "Check on Windows"): the level compilers moved from `TombLib` to the new
+  `TombLib.Compilers` (97 files, every rename 100%, namespaces unchanged); only Tomb Editor and TombLib.Tests reference
+  it. `TombLib` keeps Graphics, Input and the application support and no longer links the compilers.
+- Build Debug and Release x64 and run every test project. The compiled output, collision, vertex, texture packing,
+  object table and pathfinding goldens must be unchanged, including the `WindowsGolden` ones: do not regenerate.
+- Release output: the same files as before plus `TombLib.Compilers.dll` and `.pdb`; `DirectXTexNet.dll` and its
+  native files still there. Run `Installer/Velopack/Pack-Suite.ps1 -SkipPack` for the required-files check.
+- Smoke Tomb Editor: compile a classic and a TombEngine level, open the enemy pathfinding preview, and load a level
+  with JPEG and GIF textures. Start WadTool, SoundTool and TombIDE once.
+- Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
+
+## Tomb Editor settings part 2: the configuration object is gone (slice H part 2)
+- Tests (NOTES-P35-H2.md, "Check on Windows"): `Characterization/CommandEffectsTests` without `TE_UPDATE_GOLDENS`
+  (the configuration changes of the goldens now come from the settings only; no golden may change), the
+  `Characterization/CommandCatalogTests` golden (`CommandCatalog.txt`: the toolbar flags are setting ids now), every
+  `Surfaces/*` test, `Theming/OptionsThemePickerTests`, `KeyBindings/*`, `Characterization/HotkeyLoaderTests` and
+  `HotkeyMigrationTests`, `Composition/*`, `EditorForwardingTests`, `LevelViewportTests`, `EraserBrushUndoTests`.
+  The part 1 tests `Settings/ConfigurationSettingsTests` and `ColorThemeMigrationTests` were deleted with the classes
+  they covered.
+- Old XML import: with no `TombEditorSettings.json`, `TombEditorState.json` and `LegacyImport.txt`, an old
+  `TombEditorConfiguration.xml` and an old recent files list in the application settings, the first start shows the
+  old options, layouts, window places, theme and recent files; the second start imports nothing.
+- Options dialog: same look and pages; change a value on every page (including a view color and a color preset),
+  Apply and OK apply at once; Page defaults resets the page; a restart keeps the values; the JSON holds only the
+  values that differ from the defaults.
+- Window places: move and resize the main window and several dialogs (Search, Level settings, Options, Material
+  editor, Event set editor); close and reopen them and restart: each opens where it was.
+- Layouts: switch, save as, delete and restore layouts; toolbox positions, Statistics and the flyby timeline follow
+  the layout; restart keeps the current layout.
+- 3D view: every toggle of the View menu and the toolbar redraws at once and survives a restart; the object brush
+  (radius, density, rotation by the wheel, shape, textures) is kept; field of view, mouse sensitivity and the
+  high-quality light preview apply at once from Options.
+- Autosave: enable it with a short interval in Options; it saves on the interval and stops when disabled.
+- Undo depth: lower it in Options; the undo list is cut to the new depth.
+- Last tool per mode: pick a tool in geometry, face edit and object placement mode, switch modes and restart: each
+  mode gets its tool back.
+- Recent files: open and save levels; File, Open recent lists them newest first (at most 10), "Clear recent file
+  list" empties it, a missing file is taken off the list when it fails to open, and "open last project on startup"
+  opens the newest one.
+- Settings file watcher: edit `editor.undoDepth` or a `viewColors.*` value in `TombEditorSettings.json` while the
+  editor runs; it applies within a second or two. The editor's own writes do not count as an edit: in object
+  placement mode with the object brush, drag the brush radius and density sliders and switch the brush shape; the
+  brush tool stays selected and the toolbar does not rebuild a second or two later. Closing a dialog (its window
+  place is written) leaves the current tool alone too.
+- Color picker: the custom colors are kept between picks and across a restart.
+
+## Agent command gaps
+- AG-GAPS (NOTES-AG-GAPS.md, "Check on Windows"): `rooms.edit`, `objects.edit`, `objects.duplicate`,
+  `objects.replace`, `level.play` and `textures.replace`.
+- Run `ObjectsCommandTests`, `RoomGroupTests`, `TexturingCommandTests`, `LevelBuildCommandTests` and
+  `TombEditorAgentRulesTests` (with the committed `AgentCommands.txt`, written on Linux from the reference catalog).
+- Room options panel: the room types per version (TR2 normal and water; TR3, TEN and TRX also quicksand; TRNG also
+  rain 1-4 and snow 1-4), the reverb list (the long one in TR4 with the extra reverb presets), the light effect greyed
+  in TR1, and typed tags stored in lower case. Nothing should look different.
+- Search and replace objects: replace a moveable id in the selected rooms and in all rooms, with and without the full
+  search and the full replace, and a light color; the result text and one Ctrl+Z as before.
+- Remap texture: a tile to another tile, with scaling 2 and 0.5, with "untexture completely", with and without the
+  animated textures; the faces and the status text as before.
+- Build and play with a missing executable: the same message as before, the Game Paths hint on its own line.
+- `level.play` from an agent with Lara and a game folder starts the game; with `preview: true` the Fast mode of the
+  level settings is as before afterwards.
+- `objects.edit` of a portal's opacity rebuilds the room and one Ctrl+Z restores it; the scale of a TEN static mesh
+  resizes it and one Ctrl+Z restores it. `objects.duplicate` of a light lights the rooms of the copies.
+
+## Agent command gaps of SoundTool, WadTool and TombIDE
+- AG-GAPS-SUITE (NOTES-AG-GAPS-SUITE.md, "Check on Windows"): new agent commands for SoundTool files and MAIN.SFX,
+  WadTool state changes, animation commands and sprites, TombIDE level rename, move and delete, and the TombIDE
+  launcher name, icon and splash picture.
+- Run the new tests: `SoundToolFileCommandTests`, `WadToolAnimationDetailTests`, `WadToolSpriteCommandTests`,
+  `LevelCommandsTests` and `BrandingCommandsTests`; and the changed `SoundToolCommandTests`,
+  `SoundToolAgentBridgeTests`, `WadToolCommandTests`, `WadToolAgentBridgeTests`, `ProjectAgentBridgeTests`,
+  `PlayTestWalkthroughTests`, and the launcher icon tests of TombIDE.Core.Tests (`LauncherIconServiceTests`,
+  `LauncherIconSectionTests`) and `GamePageViewTests`, whose icon file is now made by `TestImages.Icon`.
+- The WadTool `AgentCommands` golden was written on Linux; if it differs, report the difference before
+  regenerating it.
+- By hand: the state changes editor clamps and groups rows as before, the animation command editor offers the same
+  types and conditions per game version, the sprite editor adds and replaces sprites as before, and the SoundTool
+  menu commands for files, the reference project and MAIN.SFX still ask as before. In TombIDE, rename the launcher,
+  change its icon and set a splash picture through an agent while the Game page is open: the page and the list of
+  projects follow; and the Rename Level dialog still offers the script entries when the studio answers.
+
+## WadTool guards: ratchets, container checks, dead members (WT-GOD-0)
+- NOTES-WT-GOD-0.md, "Check on Windows". Start WadTool in Debug: the container is now built with `ValidateScopes` and
+  `ValidateOnBuild`, so a registration that cannot be built throws at start. The main window opens; open Options >
+  AI agents; close the window: the process ends (the container ends with `DisposeAtExit`, the agent bridge included).
+  Start it with the agent bridge on (AI agents switch) and close it: the instance leaves the list of running instances.
+- Run `WadToolCompositionTests.TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt` (Windows
+  only, in the Linux baseline) and the WadTool.Tests that load WPF: `WadToolStartupGraphTests`,
+  `WadToolCompositionTests`, `OptionsThemePickerTests` and `OptionsLocalizationTests` (the last two no longer dispose
+  the tool object). The ratchets, the characterization and the scan tests ran on Linux.
+- By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
+  an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
+
+## Mode, tool, action and highlighted split
+- The mode and tool service (NOTES-P35-D.md, "Check on Windows"): run `EditorForwardingTests` (4 new methods, written
+  on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and
+  `UndoRoundTripTests` without regenerating: no golden may change (`Switch*Mode`, `CancelAnyAction*`,
+  `HighlightSplit1` to `9`, `SwitchTool1` to `14`, `NewLevel`). Run `Surfaces/*`, `Composition/*`, `KeyBindings/*`,
+  `Undo/*`, `EditorLightingGatewayTests`, `WpfLightingRegressionTests` and `Controls/Panel3D/LevelViewportTests`.
+- By hand: switch between every mode with the toolbar and the keys; each mode gets back the tool it had, also after a
+  restart. With "Discard selection on editor mode switch" on, a switch clears the selected sectors; off, it keeps
+  them. A toast shown in the 3D view disappears on a switch to the 2D map and back. Hover sectors and switch the mode
+  or the tool with a key: no highlight stays behind. Change lights in another mode, then switch to Lighting: the rooms
+  are relit when the mode shows. Arm a light placement or a camera relocation (the cursor is a cross), press Escape
+  (the cursor resets), arm it again and open another level (the cursor resets, no exception, the mode and tool stay).
+  Hold a split key (1 to 9) with a sector selected and press Q or A: the split moves, and the highlight of the split
+  ends when the key is released. The tool palette and the object brush toolbox follow the tool and the mode.
+
+## Rooms commands out of Command.cs
+- GF-02 (NOTES-GF-02.md, "Check on Windows"): the 47 entries of the type Rooms moved from Command.cs to
+  `RoomLegacyCommands.AddTo`; the Rooms group claims them all but two, Lights claims `EditAmbientLight` and Sectors
+  claims `ToggleClassicPortalMirror`. Ids, titles, keys, menu entries and the table order are unchanged.
+- Run these with no golden change, and do not regenerate the goldens:
+  - `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (new host case: `ToggleClassicPortalMirror`);
+  - `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests`;
+  - `CommandCatalogTests`, `DialogSkippedCommandTests` and `HotkeyLoaderTests`.
+- Run `RoomGroupTests`, `SectorGroupTests`, `LightsCommandTests`, `CommandGroupSeamTests`,
+  `LegacyCommandContributorTests` and `TombEditorAgentRulesTests`.
+- Keyboard layout dialog: the Rooms commands are listed in the same order, with the same titles and keys.
+- By hand, the Rooms menu and its keys: New room (up Ctrl+Shift+U, down Ctrl+Shift+D, left, right, front, back),
+  Duplicate rooms (Ctrl+Shift+Alt+U), Crop room (Ctrl+Shift+Alt+O), Split room (Ctrl+Shift+Alt+S), Merge rooms
+  horizontally, Delete rooms (Ctrl+Shift+Alt+D, in the 3D view and in the 2D map), Move rooms (Alt+arrows,
+  Alt+PageUp, Alt+PageDown, and the 4-click moves), Transform rooms (Ctrl+F1 to Ctrl+F4), Select rooms (sky, water,
+  outside, quicksand, connected Ctrl+Shift+Alt+C, by tags), Export rooms, Import rooms, Apply room properties;
+  Ctrl+Tab selects the previous room.
+- The room options panel: add, delete, duplicate, crop, split, lock, hide, move up and down, rename, previous room and
+  the ambient light button (the color picker edits live, Cancel restores, one Ctrl+Z after OK).
+- The toolbar's classic mirror toggle on a selected portal of a TombEngine level (one Ctrl+Z), and its message with no
+  portal selected.
+
+## Objects commands out of Command.cs
+- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectLegacyCommands` (a
+  body that is one call of `EditorActions` is that call in its entry), and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
+  and cores are unchanged.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
+  `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
+- Run `ObjectsCommandTests`, `LevelDataCommandTests`, `CommandGroupSeamTests`, `LegacyCommandContributorTests` and
+  `TombEditorAgentRulesTests`.
+- Keyboard layout dialog: the Objects commands are listed in the same order, with the same titles and keys.
+- By hand, the keys: T and Shift+T (add trigger, with the bookmarked object), N (rename), O (properties), Ctrl+T
+  (transform), Shift+arrows (rotate), Ctrl+R and Ctrl+Shift+R (rotate 5 and 45 degrees), Ctrl+arrows, Ctrl+PageUp and
+  Ctrl+PageDown (move), Ctrl+B (stamp), Ctrl+M (move Lara), Alt+O (split a sector object), V (box volume in the
+  selected area, TombEngine only), and the placement keys Alt+C, Alt+M, Alt+K, Alt+X, Alt+I, Alt+V and Shift+V.
+- By hand, the menus: Edit > Stamp object, Bookmark object, Select bookmarked object, Edit object properties; Items >
+  Add wad, Remove all wads, Reload all wads, Reload all sound catalogs, Add item > each kind, Add trigger, Locate item,
+  Move Lara here, Select all objects in selected area, Select floor below current object, Split sector based object on
+  selection, both static mesh color commands, Make quick itemgroup (TRNG), Copy object statistics
+  into clipboard (paste it), Generate Lua names for unnamed objects; the object color of the palette panel and the
+  ghost blocks of the sector options panel.

@@ -12,6 +12,8 @@ using TombLib.LevelData.IO;
 using TombLib.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Agent;
 
@@ -120,7 +122,8 @@ public class TombEditorAgentEndToEndTests
     private static async Task<string?> ReadRoomNameAsync(AgentRelayClient agent, CancellationToken token)
         => (await agent.QueryAsync(RoomCommandIds.Get, """{"room":0}""", token)).Json().GetProperty("room").GetProperty("name").GetString();
 
-    // The container of the editor as the program builds it, with the agent settings of the test, a prompt that records its questions and no file of the user.
+    // The container of the editor as the program builds it, with the agent settings of the test, a prompt that records its questions and no file of the user. The language
+    // service is what WPFInitializer registers before the program adds the editor.
     private ServiceProvider Compose(Editor editor, RecordingAgentPrompt prompt, string agentSettingsFile)
     {
         var services = new ServiceCollection();
@@ -128,6 +131,7 @@ public class TombEditorAgentEndToEndTests
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
         services.AddSingleton<IAgentApprovalPrompt>(prompt);
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
+        services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddTombEditor(
             () => editor,
             keyBindingsFile: Path.Combine(_folder, "KeyBindings.json"),

@@ -120,16 +120,16 @@ public sealed record FaceAddress(
 
 /// <summary>The arguments of <c>textures.apply</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
-/// <param name="Area">The sectors to texture.</param>
 /// <param name="Faces">Which faces of the sectors to texture.</param>
 /// <param name="Texture">The texture.</param>
+/// <param name="Area">The sectors to texture, or <see langword="null"/> for the whole room.</param>
 /// <param name="Alignment">How the texture is laid over the faces.</param>
 /// <param name="UvMode">How the corners of the texture go to the corners of a face.</param>
 public sealed record ApplyTextureArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to texture, in the coordinates of the room; the whole room when left out.")] SectorRect? Area,
     [property: Description("Which faces of the sectors to texture.")] TextureFaceRule Faces,
     [property: Description("The texture to put on the faces.")] TextureChoice Texture,
+    [property: Description("The sectors to texture, in the coordinates of the room; the whole room when left out.")] SectorRect? Area = null,
     [property: Description("perFace (the default): every face shows the whole texture, so a tile repeats sector by sector. stretch: the texture is stretched once across the area, as the Group tool does: each floor or ceiling sector shows its part, and on the walls the texture runs along each side of the area and over the height of its walls (every face of the wall sectors and the middle faces; the floor and ceiling steps between floor sectors are left as they are, texture them with perFace). With stretch, wallParts and wallSides must be left out.")] TextureAlignment Alignment = TextureAlignment.PerFace,
     [property: Description("fit (the default): the texture is fitted to the shape of each face, cut to a triangle on a triangular face and to the height of a wall face with a sloped edge, so it is not squeezed. raw: the corners of the texture go to the corners of the face as they are.")] TextureUvMode UvMode = TextureUvMode.Fit);
 
@@ -146,23 +146,23 @@ public sealed record ApplyFaceTexturesArguments(
 
 /// <summary>The arguments of <c>textures.clear</c>.</summary>
 /// <param name="Room">The slot of the room.</param>
-/// <param name="Area">The sectors.</param>
 /// <param name="Faces">Which faces of the sectors to clear.</param>
+/// <param name="Area">The sectors, or <see langword="null"/> for the whole room.</param>
 public sealed record ClearTexturesArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to clear, in the coordinates of the room; the whole room when left out.")] SectorRect? Area,
-    [property: Description("Which faces of the sectors to clear.")] TextureFaceRule Faces);
+    [property: Description("Which faces of the sectors to clear.")] TextureFaceRule Faces,
+    [property: Description("The sectors to clear, in the coordinates of the room; the whole room when left out.")] SectorRect? Area = null);
 
 /// <summary>The arguments of <c>textures.copy-room</c>.</summary>
 /// <param name="SourceRoom">The slot of the room to copy from.</param>
-/// <param name="SourceArea">The sectors to copy.</param>
 /// <param name="TargetRoom">The slot of the room to copy to.</param>
+/// <param name="SourceArea">The sectors to copy, or <see langword="null"/> for the whole room.</param>
 /// <param name="TargetX">The X of the target sector that takes the lowest corner of the source area.</param>
 /// <param name="TargetZ">The Z of the target sector that takes the lowest corner of the source area.</param>
 public sealed record CopyRoomTexturingArguments(
     [property: Description("The slot of the room to copy the texturing from.")] int SourceRoom,
-    [property: Description("The sectors of the source room to copy, in its coordinates; the whole room when left out.")] SectorRect? SourceArea,
     [property: Description("The slot of the room to copy the texturing to; it may be the source room, to repeat the texturing of one part in another.")] int TargetRoom,
+    [property: Description("The sectors of the source room to copy, in its coordinates; the whole room when left out.")] SectorRect? SourceArea = null,
     [property: Description("The X of the sector of the target room that takes the texturing of the lowest corner (x0, z0) of the source area; the same X as the source when left out.")] int? TargetX = null,
     [property: Description("The Z of the sector of the target room that takes the texturing of the lowest corner (x0, z0) of the source area; the same Z as the source when left out.")] int? TargetZ = null);
 
@@ -192,16 +192,16 @@ public sealed record AnimatedFrameChoice(
     [property: Description("How many times the frame is shown in a row, from 1 (the default) to 255.")] int Repeat = 1);
 
 /// <summary>The arguments of <c>animatedSets.add</c>.</summary>
-/// <param name="Name">The name of the set.</param>
+/// <param name="Frames">The frames.</param>
+/// <param name="Name">The name of the set, or <see langword="null"/> for none.</param>
 /// <param name="Type">The kind of animation.</param>
 /// <param name="Fps">The speed of a frame animation.</param>
 /// <param name="UvRotate">The UV rotation speed of the legacy engines.</param>
 /// <param name="TenUvRotateDirection">The direction of the UV rotation in Tomb Engine.</param>
 /// <param name="TenUvRotateSpeed">The speed of the UV rotation in Tomb Engine.</param>
-/// <param name="Frames">The frames.</param>
 public sealed record AddAnimatedSetArguments(
-    [property: Description("The name of the set, or null.")] string? Name,
     [property: Description("The frames, in the order in which they are shown, at least 1 and at most 256. Faces that show the first frame (the same texture and rectangle) are animated in the game, so texture the faces with the first frame.")] IReadOnlyList<AnimatedFrameChoice> Frames,
+    [property: Description("The name of the set; the set has no name when left out.")] string? Name = null,
     [property: Description("The kind of animation: frames (the default, every engine), uvRotate (TR4, TRNG, TR5 and Tomb Engine: the texture scrolls), video (Tomb Engine) or pFrames (TRNG). A kind that the engine of the level does not play is refused, and so are riverRotate and halfRotate, which no engine plays now.")] AnimatedTextureAnimationType Type = AnimatedTextureAnimationType.Frames,
     [property: Description("The speed of a frame animation in frames per second, above 0 and at most 120; 16 when left out.")] float? Fps = null,
     [property: Description("The UV rotation speed of a uvRotate set in the legacy engines, from -64 to 64; 0 (the default) takes the speed from the script.")] int? UvRotate = null,
@@ -235,3 +235,26 @@ public sealed record EditAnimatedSetArguments(
 public sealed record RemoveAnimatedSetArguments(
     [property: Description("The index of the animated texture set to remove, as textures.list gives it. The faces keep their textures; they only stop being animated.")] int Set,
     [property: Description("The fingerprint of textures.list (or of the answer of the last textures or animatedSets command). The command refuses when the textures or the animated sets changed since.")] string Fingerprint);
+
+/// <summary>An area of a level texture: a tile or a rectangle.</summary>
+/// <param name="Texture">The index of the level texture.</param>
+/// <param name="Tile">The tile, or <see langword="null"/> for <paramref name="Area"/>.</param>
+/// <param name="TileSize">The edge of a tile, in pixels.</param>
+/// <param name="Area">A rectangle in pixels, or <see langword="null"/> for <paramref name="Tile"/>.</param>
+public sealed record TextureRegion(
+    [property: Description("The index of the level texture, as textures.list gives it.")] int Texture,
+    [property: Description("The tile of the texture: tiles are squares of tileSize pixels numbered row by row from the top left, as textures.sheet shows them. Give tile or area, not both.")] int? Tile = null,
+    [property: Description("The edge of a tile in pixels, for tile: 64 by default, from 8 to 1024.")] int TileSize = 64,
+    [property: Description("A rectangle of the texture in pixels instead of a tile: x0 and y0 are the left and top edges, x1 and y1 the right and bottom edges, inside the texture.")] TextureRect? Area = null);
+
+/// <summary>The arguments of <c>textures.replace</c>.</summary>
+/// <param name="From">The area whose faces are moved.</param>
+/// <param name="To">The area that the faces get, or <see langword="null"/> to take their texture away.</param>
+/// <param name="Rooms">The slots of the rooms, or <see langword="null"/> for every room.</param>
+/// <param name="AnimatedSets">Whether the frames of the animated texture sets are moved too.</param>
+public sealed record ReplaceTextureArguments(
+    [property: Description("The area of a texture to replace: every face whose texture lies wholly inside it (borders included) is moved, as Remap texture of the Tools menu does.")] TextureRegion From,
+    [property: Description("The area that takes its place, in the same or another texture. It may be larger or smaller than from, by the same factor across and down (the scaling of Remap texture). Leave it out to take the texture of the faces away (Untexture completely of Remap texture).")] TextureRegion? To = null,
+    [property: Description("The slots of the rooms to replace in; every room when left out.")] IReadOnlyList<int>? Rooms = null,
+    [property: Description("Whether the frames of the animated texture sets that use from are moved too (removed from their sets when to is left out); true by default, as Remap animated textures of Remap texture.")] bool AnimatedSets = true);
+

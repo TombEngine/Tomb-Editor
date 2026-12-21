@@ -24,7 +24,7 @@ public sealed class SoundToolDialogs(
     AppThemeService themes,
     ILocalizationService localization,
     ISoundToolSettingsStore settings,
-    AgentToolController agents,
+    Func<AgentToolController> agents,
     AgentBridgeUserRequest agentRequest,
     IMessageService messages) : ISoundToolDialogs
 {
@@ -67,7 +67,9 @@ public sealed class SoundToolDialogs(
     public void ShowOptions()
     {
         // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
-        var agentOptions = new AgentToolOptionsViewModel(agents.Settings, agents.Tool, agents.Permissions, new LocalizationService(), agentRequest);
+        // The bridge is read here, not in the constructor: it needs the command host, whose contributors need these dialogs.
+        AgentToolController controller = agents();
+        var agentOptions = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), agentRequest);
         var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), agents: agentOptions);
         viewModel.Applied += (_, _) => ApplyOptions(viewModel);
         DialogHost.Show(viewModel, Owner);

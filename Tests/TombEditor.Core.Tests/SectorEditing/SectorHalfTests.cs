@@ -103,7 +103,7 @@ public sealed class SectorHalfTests
                         SectorCorners moved = Raise(room, surface, diagonalStep);
                         SurfaceHalf movedHalf = otherDiagonalHalf ? (SurfaceHalf)(1 - (int)half) : half;
 
-                        Assert.AreEqual(SplitHalves.ReadCorners(split, movedHalf), moved, label);
+                        Assert.AreEqual(StoredCornersOf(split, movedHalf), moved, label);
                     }
                 }
             }
@@ -128,13 +128,13 @@ public sealed class SectorHalfTests
                         SectorPart part = SectorPart.Half(split.GetOwnCorner(half), surface);
                         bool diagonalStep = SectorHalf.DragRaisesDiagonalStep(room.Sectors[X, Z], part, surface, grabbedDiagonalStep);
 
-                        Assert.AreEqual(SplitHalves.ReadCorners(split, half), Raise(room, surface, diagonalStep), $"split {split}, {surface}, the {half} half, grabbed on the {grabbed} triangle");
+                        Assert.AreEqual(StoredCornersOf(split, half), Raise(room, surface, diagonalStep), $"split {split}, {surface}, the {half} half, grabbed on the {grabbed} triangle");
                     }
 
                     Room wholeRoom = CreateRoom(split, isWall: false);
                     bool wholeStep = SectorHalf.DragRaisesDiagonalStep(wholeRoom.Sectors[X, Z], SectorPart.Whole, surface, grabbedDiagonalStep);
 
-                    Assert.AreEqual(SplitHalves.ReadCorners(split, grabbed), Raise(wholeRoom, surface, wholeStep), $"split {split}, {surface}, the whole sector grabbed on the {grabbed} triangle");
+                    Assert.AreEqual(StoredCornersOf(split, grabbed), Raise(wholeRoom, surface, wholeStep), $"split {split}, {surface}, the whole sector grabbed on the {grabbed} triangle");
                 }
             }
         }
@@ -230,6 +230,10 @@ public sealed class SectorHalfTests
         Assert.AreEqual(new VectorInt2(X, Z), hit.Value.Pos);
         return hit.Value.Face;
     }
+
+    // The stored corners that a raise of the whole face of a half changes while the step half is not detached: the apex for the step half, the other three for the main half.
+    private static SectorCorners StoredCornersOf(DiagonalSplit split, SurfaceHalf half)
+        => half == SurfaceHalf.Step ? split.GetApex().ToCorners() : SectorCorners.All & ~split.GetApex().ToCorners();
 
     private static SectorCorners Raise(Room room, SectorVerticalPart surface, bool diagonalStep)
     {

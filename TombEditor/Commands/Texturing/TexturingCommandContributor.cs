@@ -10,13 +10,21 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Texturing;
 
 /// <summary>
-/// The Texturing command group: the cores <c>textures.*</c> and <c>animatedSets.*</c> for an agent (<see cref="ITexturingServices"/>). Two Queries answer pictures of texture tiles, cut
-/// from the texture images without the renderer, so an agent that can see tells the textures apart by what they show; the Actions texture faces by rule or by list, clear them,
-/// copy texturing between rooms, load and remove level textures and add, change and remove animated texture sets.
+/// The Texturing command group: every legacy command of the type Textures but the three of the portal opacity, each declared under its legacy id, and the cores <c>textures.*</c> and
+/// <c>animatedSets.*</c> for an agent (<see cref="ITexturingServices"/>). Two Queries answer pictures of texture tiles, cut from the texture images without the renderer, so an agent that
+/// can see tells the textures apart by what they show; the Actions texture faces by rule or by list, clear them, copy texturing between rooms, load and remove level textures and add,
+/// change and remove animated texture sets.
 /// </summary>
 /// <remarks>
-/// The group claims no legacy command: the texturing commands of the menu, the toolbar and the mouse act on the selected texture and the selected sectors, and the commands that
-/// manage the textures open windows, so they stay with <see cref="LegacyCommandContributor"/>.
+/// <para>
+/// The legacy ids are Interactive wrappers over the selected texture, the selected sectors and the texture files of the level (<see cref="TexturingLegacyCommands"/>); they keep their
+/// menus, keys and toasts. The commands that open a window (the load and the removal of textures, which ask first, the search, the remap and the animation ranges) are claimed too, and
+/// declared exactly as before. The search and the remap open windows of feature slices, which the command groups do not reference, so their bodies stay in the legacy table.
+/// </para>
+/// <para>
+/// The three commands of the portal opacity (<c>ToggleNoOpacity</c>, <c>ToggleOpacity</c>, <c>ToggleOpacity2</c>) are typed Textures but change a property of the selected portal, an
+/// object whose address belongs to the Objects group, as the toggle of the classic portal mirror does; they stay with <see cref="LegacyCommandContributor"/> beside that toggle.
+/// </para>
 /// </remarks>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>
@@ -29,9 +37,11 @@ public sealed class TexturingCommandContributor(
     ITexturingServices services,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
-    : CommandGroupContributor(CommandGroupClaim.None, editor, states, text, getWindowOwner)
+    : CommandGroupContributor(s_claim, editor, states, text, getWindowOwner)
 {
     private const string MediaType = "image/png";
+
+    private static readonly CommandGroupClaim s_claim = CommandGroupClaim.OfTypes(CommandType.Textures).Excluding("ToggleNoOpacity", "ToggleOpacity", "ToggleOpacity2");
 
     /// <inheritdoc />
     public override string Contributor => "texturing";
@@ -51,6 +61,7 @@ public sealed class TexturingCommandContributor(
         yield return Core<CopyRoomTexturingArguments, CopyTexturingResult>(TexturingCommandIds.CopyRoom, "Texturing.CopyRoom", services.CopyRoom);
         yield return Core<LoadTexturesArguments, LoadTexturesResult>(TexturingCommandIds.Load, "Texturing.Load", services.Load);
         yield return Core<RemoveTextureArguments, RemoveTextureResult>(TexturingCommandIds.Remove, "Texturing.Remove", services.Remove);
+        yield return Core<ReplaceTextureArguments, ReplaceTextureResult>(TexturingCommandIds.Replace, "Texturing.Replace", services.Replace);
         yield return Core<AddAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.AddAnimatedSet, "Texturing.AddAnimatedSet", services.AddAnimatedSet);
         yield return Core<EditAnimatedSetArguments, AnimatedSetResult>(TexturingCommandIds.EditAnimatedSet, "Texturing.EditAnimatedSet", services.EditAnimatedSet);
         yield return Core<RemoveAnimatedSetArguments, RemoveAnimatedSetResult>(TexturingCommandIds.RemoveAnimatedSet, "Texturing.RemoveAnimatedSet", services.RemoveAnimatedSet);

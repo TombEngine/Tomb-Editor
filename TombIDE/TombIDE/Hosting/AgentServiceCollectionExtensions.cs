@@ -16,7 +16,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.Hosting;
 
 /// <summary>
-/// The agent bridge of the shell: the commands of the projects, the levels, the plugins, the builds and the game in the command host of the shell, the bridge that serves them to an agent
+/// The agent bridge of the shell: the commands of the projects, the levels, the plugins, the builds, the game and its launcher in the command host of the shell, the bridge that serves them to an agent
 /// (<c>TombIDE.exe --mcp-relay projects</c>), and the controller that runs it as the agent settings of the suite say.
 /// </summary>
 public static class AgentServiceCollectionExtensions
@@ -39,6 +39,7 @@ public static class AgentServiceCollectionExtensions
 		services.AddCommandContributor<LevelCommands>();
 		services.AddCommandContributor<PluginCommands>();
 		services.AddCommandContributor<PlayCommands>();
+		services.AddCommandContributor<BrandingCommands>();
 
 		// The store of the agent settings is the one that every studio shares, so the Options window of a studio and this bridge never write each other's changes away.
 		// The permissions are read from the catalog of the shell when the controller starts, after the agent commands have registered.

@@ -5,25 +5,34 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Composition;
+using TombEditor.SectorEditing;
 using TombEditor.Services;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Portals;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Geometry and Sectors commands (<see cref="ISectorServices"/>). Each core finds its room by the slot, checks the rectangle, and calls the <see cref="EditorActions"/> method that
-/// the legacy command called, so both paths push the same undo instances and raise the same events.
+/// The cores of the Geometry and Sectors commands (<see cref="ISectorServices"/>). Each core finds its room by the slot, checks the rectangle, records the undo step, changes the sectors with the
+/// edits of <c>TombEditor.SectorEditing</c>, and rebuilds the geometry and announces the change. The legacy commands call the same cores, so both paths push the same undo instances and raise
+/// the same events; the tools of the 3D view raise, lower and flip splits through <see cref="EditGeometry"/> and <see cref="FlipSplitDirection"/>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs. The <see cref="EditorActions"/> methods still reach the editor through <see cref="Editor.Instance"/>
-/// (their honest limit: they are static), so the editor of the accessor must be that instance in production, as it is in every test of the editor.
+/// The editor comes from the <see cref="EditorAccessor"/> and is read when a core runs, through the narrow views of it (<see cref="IUndoService"/>, <see cref="IEditorChanges"/>,
+/// <see cref="ILevelContext"/>, <see cref="ISettings"/>). The geometry is rebuilt by <see cref="EditorActions.SmartBuildGeometry"/>, and a portal is made by
+/// <see cref="EditorActions.CreatePortal"/>; both still reach the editor through <see cref="Editor.Instance"/> (their honest limit: they are static), so the editor of the accessor must be that
+/// instance in production, as it is in every test of the editor.
 /// </para>
 /// <para>
 /// <b>Random source.</b> The random cores take an optional seed. A run with a seed is repeatable (a test or an agent can ask for the same result again); a run without one is as unseeded as the
@@ -37,6 +46,12 @@ public sealed class SectorServices : ISectorServices
 
     /// <summary>The step height of the cores that take an optional one, when it is left out: one click. The commands of the user pass the step height of the toolbar.</summary>
     public const int DefaultStepHeight = Level.FullClickHeight;
+
+    /// <summary>The refusal of a portal over a corner of the room.</summary>
+    public const string PortalCornerMessage = "You have selected one of the four room's corners.";
+
+    /// <summary>The refusal of a portal that has no room to lead to.</summary>
+    public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
 
     private readonly EditorAccessor _editor;
     private readonly bool _selectResults;
@@ -54,12 +69,29 @@ public sealed class SectorServices : ISectorServices
         _selectResults = selectResults;
     }
 
+    /// <summary>
+    /// Creates the cores over an editor for the legacy commands, which have no container: they reset the selection as the commands of the menu and the keys do.
+    /// </summary>
+    /// <param name="editor">The editor.</param>
+    /// <returns>The cores.</returns>
+    public static SectorServices For(Editor editor)
+        => new(new EditorAccessor(() => editor), selectResults: true);
+
     private Level Level
         => _editor.Current.Level;
 
+    private EditorUndoManager UndoManager
+        => ((IUndoService)_editor.Current).UndoManager;
+
+    private IEditorChanges Changes
+        => _editor.Current;
+
+    private ISettings Settings
+        => _editor.Current.Settings;
+
     // The option of the user that a raise of the whole face also moves the halves of split sectors that meet the sectors around them.
     private bool RaisesConnectedHalves
-        => ((IEditorConfiguration)_editor.Current).Configuration.Editor_RaiseConnectedDiagonalHalves;
+        => Settings.Get(ViewportSettings.RaiseConnectedDiagonalHalves);
 
     /// <inheritdoc />
     public int GetSlot(Room room)
@@ -103,7 +135,10 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Halves is { } halves)
             region = WithHalves(region, halves, arguments, room);
 
-        EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
+        if (!arguments.Smooth && !SectorArrowEdit.NamesAnyCorner(room, region, arguments.Arrow, arguments.Part, arguments.OppositeDiagonal))
+            throw new CommandRefusedException(NothingToMoveMessage(arguments.Part, arguments.OppositeDiagonal), PopupType.Info);
+
+        EditGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal, raiseConnectedHalves: RaisesConnectedHalves);
 
         return Result(arguments.Room, region, arguments.Cells) with { Halves = arguments.Halves };
     }
@@ -115,11 +150,12 @@ public sealed class SectorServices : ISectorServices
         var random = arguments.Seed is { } seed ? new Random(seed) : new Random();
         float strength = ToStrength(arguments.Direction);
         int stepHeight = GetStepHeight(arguments.StepHeight);
+        SectorVerticalPart part = ToPart(arguments.Surface);
 
         if (arguments.Sharp)
-            EditorActions.SharpRandom(room, region, strength, ToPart(arguments.Surface), random, stepHeight);
+            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SharpRandom(room, region, strength, part, random, stepHeight));
         else
-            EditorActions.SmoothRandom(room, region, strength, ToPart(arguments.Surface), random, stepHeight);
+            EditRoomGeometry(room, region, () => SurfaceHeightEdits.SmoothRandom(room, region, strength, part, random, stepHeight));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -129,7 +165,13 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.RealignToStepHeight(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        SectorVerticalPart part = ToPart(arguments.Surface);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
+
+        UndoManager.PushGeometryChanged(room);
+
+        if (SurfaceHeightEdits.RealignToStepHeight(room, region, part, stepHeight))
+            EditorActions.SmartBuildGeometry(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -139,7 +181,13 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.ConvertAreaToQuads(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        SectorVerticalPart part = ToPart(arguments.Surface);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
+
+        UndoManager.PushGeometryChanged(room);
+
+        if (SurfaceHeightEdits.ConvertToQuads(room, region, part, stepHeight))
+            EditorActions.SmartBuildGeometry(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -149,7 +197,12 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.SmoothArea(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        SectorVerticalPart part = ToPart(arguments.Surface);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
+
+        UndoManager.PushGeometryChanged(SurfaceHeightEdits.SmoothingRooms(room, region.Bounds));
+        SurfaceHeightEdits.SmoothArea(room, region, part, stepHeight);
+        EditorActions.SmartBuildGeometry(room, region.Bounds);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -159,7 +212,10 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.AverageSectors(room, region, ToPart(arguments.Surface), GetStepHeight(arguments.StepHeight));
+        SectorVerticalPart part = ToPart(arguments.Surface);
+        int stepHeight = GetStepHeight(arguments.StepHeight);
+
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.Average(room, region, part, stepHeight));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -169,10 +225,7 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        if (ToPart(arguments.Surface) == SectorVerticalPart.QA)
-            EditorActions.FlipFloorSplit(room, region);
-        else
-            EditorActions.FlipCeilingSplit(room, region);
+        FlipSplitDirection(room, region, ToPart(arguments.Surface) != SectorVerticalPart.QA);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -182,10 +235,12 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
+        int stepHeight = ((ILevelContext)_editor.Current).IncrementReference;
+
         if (arguments.Squares)
-            EditorActions.GridWallsSquares(room, region, arguments.FiveDivisions);
+            EditRoomGeometry(room, region, () => WallGrid.GridSquares(room, region, arguments.FiveDivisions, stepHeight));
         else
-            EditorActions.GridWalls(room, region, arguments.FiveDivisions);
+            EditRoomGeometry(room, region, () => WallGrid.Grid(room, region, arguments.FiveDivisions, stepHeight));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -195,7 +250,9 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.FlattenRoomArea(room, region, null, ToPart(arguments.Surface) == SectorVerticalPart.WS, false, true);
+        bool ceiling = ToPart(arguments.Surface) == SectorVerticalPart.WS;
+
+        EditRoomGeometry(room, region, () => SurfaceHeightEdits.Flatten(room, region, null, ceiling, false));
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -205,10 +262,42 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.FlattenRoomArea(room, region, null, false, true, false);
-        EditorActions.FlattenRoomArea(room, region, null, true, true, true, true);
+        EditRoomGeometry(room, region, () =>
+        {
+            SurfaceHeightEdits.Flatten(room, region, null, false, true);
+            SurfaceHeightEdits.Flatten(room, region, null, true, true);
+        });
 
         return Result(arguments.Room, region, arguments.Cells);
+    }
+
+    /// <inheritdoc />
+    public SectorEditResult DetachHalves(DetachHalvesArguments arguments)
+    {
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        SectorVerticalPart surface = ToPart(arguments.Surface);
+
+        if (arguments.StepCorner is { } corner && corner is < SectorEdge.XnZp or > SectorEdge.XnZn)
+            throw new CommandInvalidArgumentsException("The step corner must be xnZp, xpZp, xpZn or xnZn.");
+
+        IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
+            sector => DiagonalHalves.CanDetach(sector, surface), sector => DiagonalHalves.Detach(sector, surface, arguments.StepCorner),
+            $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} whose halves can be detached: they are detached already, or the sectors are walls, or a surface with no split has a portal.");
+
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
+    }
+
+    /// <inheritdoc />
+    public SectorEditResult JoinHalves(JoinHalvesArguments arguments)
+    {
+        (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
+        SectorVerticalPart surface = ToPart(arguments.Surface);
+
+        IReadOnlyList<SectorHalfArgument> changed = EditHalves(room, region, surface,
+            sector => DiagonalHalves.CanJoin(sector, surface), sector => DiagonalHalves.Join(sector, surface),
+            $"No sector of the area has a {(surface == SectorVerticalPart.QA ? "floor" : "ceiling")} with detached halves to join.");
+
+        return Result(arguments.Room, region, arguments.Cells) with { Halves = changed };
     }
 
     /// <inheritdoc />
@@ -218,7 +307,7 @@ public sealed class SectorServices : ISectorServices
         RectangleInt2 area = arguments.Area.ToArea(arguments.Room, room);
 
         if (room.CornerSelected(area))
-            throw new CommandRefusedException(EditorActions.PortalCornerMessage, PopupType.Error);
+            throw new CommandRefusedException(PortalCornerMessage, PopupType.Error);
 
         List<Tuple<PortalDirection, Room>> candidates = PortalCandidates.Find(Level, room, area);
 
@@ -239,7 +328,7 @@ public sealed class SectorServices : ISectorServices
         }
 
         if (candidates.Count != 1)
-            throw new CommandRefusedException(EditorActions.PortalNoCandidatesMessage, PopupType.Error);
+            throw new CommandRefusedException(PortalNoCandidatesMessage, PopupType.Error);
 
         EditorActions.CreatePortal(room, area, candidates[0].Item1, candidates[0].Item2, _selectResults);
 
@@ -254,20 +343,22 @@ public sealed class SectorServices : ISectorServices
         switch (arguments.Kind)
         {
             case SectorKind.Floor:
-                EditorActions.SetFloor(room, region);
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, false));
                 break;
 
             case SectorKind.Ceiling:
-                EditorActions.SetCeiling(room, region);
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetSurface(room, region, true));
                 break;
 
             case SectorKind.Wall:
-                EditorActions.SetWall(room, region);
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetWall(room, region));
                 break;
 
             default:
                 throw new CommandInvalidArgumentsException($"The kind {arguments.Kind} is not known.");
         }
+
+        Changes.RoomSectorPropertiesChange(room);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -286,7 +377,14 @@ public sealed class SectorServices : ISectorServices
         if (!supported)
             throw new CommandRefusedException(feature + " is not supported in current game version.", PopupType.Info);
 
-        EditorActions.ToggleSectorFlag(room, region, flag);
+        bool probeThroughPortals = Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+        List<Room> rooms = SectorFlagEdits.RoomsOf(room, region, probeThroughPortals);
+
+        UndoManager.PushGeometryChanged(rooms);
+        SectorFlagEdits.Toggle(room, region, flag, probeThroughPortals, Settings.Get(InterfaceSettings.SetAttributesAtOnce));
+
+        foreach (Room changed in rooms)
+            Changes.RoomSectorPropertiesChange(changed);
 
         return Result(arguments.Room, region, arguments.Cells);
     }
@@ -299,15 +397,13 @@ public sealed class SectorServices : ISectorServices
         switch (arguments.Target)
         {
             case DiagonalTarget.FloorStep:
-                EditorActions.SetDiagonalFloorSplit(room, region);
-                break;
-
             case DiagonalTarget.CeilingStep:
-                EditorActions.SetDiagonalCeilingSplit(room, region);
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalSplit(room, region, arguments.Target == DiagonalTarget.CeilingStep));
                 break;
 
             case DiagonalTarget.Wall:
-                EditorActions.SetDiagonalWall(room, region);
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalWall(room, region));
+                Changes.RoomSectorPropertiesChange(room);
                 break;
 
             default:
@@ -322,9 +418,55 @@ public sealed class SectorServices : ISectorServices
     {
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        EditorActions.ToggleForceFloorSolid(room, region);
+        EditRoomGeometry(room, region, () => SectorFlagEdits.ToggleForceFloorSolid(room, region));
+        Changes.RoomGeometryChange(room);
+        Changes.RoomSectorPropertiesChange(room);
 
         return Result(arguments.Room, region, arguments.Cells);
+    }
+
+    /// <summary>
+    /// Raises or lowers a surface of the sectors of a region (<see cref="SectorRegionRaise.Apply"/>) as one geometry undo step of the rooms that it can change, and rebuilds the geometry. The raise
+    /// core runs it, and so do the drag tool and the brushes of the 3D view, which record their own undo step when the drag starts.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="region">The sectors.</param>
+    /// <param name="arrow">The arrow of the selection.</param>
+    /// <param name="vertical">The surface.</param>
+    /// <param name="increment">The change, in world units; negative lowers.</param>
+    /// <param name="smooth">Whether to smooth the edges into the sectors around.</param>
+    /// <param name="oppositeDiagonalCorner">Whether to move the other diagonal half.</param>
+    /// <param name="autoSwitchDiagonals">Whether a step that turns round switches its diagonal, as the drag tool does.</param>
+    /// <param name="autoUpdateThroughPortal">Whether a sector seen through a floor or ceiling portal moves with the sector of the room.</param>
+    /// <param name="disableUndo">Whether to record no undo step.</param>
+    /// <param name="grabbedFace">Whether <paramref name="oppositeDiagonalCorner"/> names the triangle that a drag grabbed.</param>
+    /// <param name="raiseConnectedHalves">Whether a raise of the whole face also moves the connected halves of split sectors.</param>
+    public void EditGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false,
+        bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
+    {
+        if (!disableUndo)
+            UndoManager.PushGeometryChanged(SectorRegionRaise.RoomsTouched(room, region.Bounds, smooth));
+
+        SectorRegionRaise.Apply(room, region, arrow, vertical, increment, smooth, oppositeDiagonalCorner, autoSwitchDiagonals, autoUpdateThroughPortal, grabbedFace, raiseConnectedHalves,
+            EditorActions.SmartBuildGeometry);
+    }
+
+    /// <summary>
+    /// Turns the split diagonal of the floor or the ceiling of the sectors of a region (<see cref="SectorShapeEdits.FlipSplit"/>) as one geometry undo step, and rebuilds the geometry. The
+    /// core runs it, and so does a click of the 3D view on a split.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="region">The sectors.</param>
+    /// <param name="ceiling">Whether to turn the ceiling instead of the floor.</param>
+    public void FlipSplitDirection(Room room, SectorRegion region, bool ceiling)
+        => EditRoomGeometry(room, region, () => SectorShapeEdits.FlipSplit(room, region, ceiling));
+
+    // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region.
+    private void EditRoomGeometry(Room room, SectorRegion region, Action edit)
+    {
+        UndoManager.PushGeometryChanged(room);
+        edit();
+        EditorActions.SmartBuildGeometry(room, region.Bounds);
     }
 
     // The flag of the sector that a SectorFlag stands for, and whether the game version has it.
@@ -364,7 +506,7 @@ public sealed class SectorServices : ISectorServices
     {
         SurfaceDiagonal diagonal = surface.SplitDirectionIsXEqualsZWithDiagonalSplit ? SurfaceDiagonal.XnZnToXpZp : SurfaceDiagonal.XpZnToXnZp;
 
-        return new SurfaceHeights(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit, diagonal);
+        return new SurfaceHeights(surface.XnZn, surface.XpZn, surface.XpZp, surface.XnZp, surface.DiagonalSplit, diagonal, StepHalfHeights.Of(surface));
     }
 
     private static SplitHeights Heights(SectorSplit split)
@@ -408,6 +550,52 @@ public sealed class SectorServices : ISectorServices
         };
     }
 
+    // Detaches or joins the halves of the sectors of a region as one geometry undo step, and answers the step half of each sector that changed. A run that would change nothing is
+    // refused before anything is recorded: the sectors are read as they are, portals included, so the check and the edit agree.
+    private IReadOnlyList<SectorHalfArgument> EditHalves(Room room, SectorRegion region, SectorVerticalPart surface, Func<Sector, bool> canEdit, Func<Sector, bool> edit, string refusal)
+    {
+        List<VectorInt2> sectors = [.. region.SectorsWidened().Where(position => canEdit(room.Sectors[position.X, position.Y]))];
+
+        if (sectors.Count == 0)
+            throw new CommandRefusedException(refusal, PopupType.Info);
+
+        UndoManager.PushGeometryChanged(room);
+
+        var changed = new List<SectorHalfArgument>(sectors.Count);
+
+        foreach (VectorInt2 position in sectors)
+        {
+            Sector sector = room.Sectors[position.X, position.Y];
+
+            if (!edit(sector))
+                continue;
+
+            DiagonalSplit split = surface == SectorVerticalPart.QA ? sector.Floor.DiagonalSplit : sector.Ceiling.DiagonalSplit;
+            changed.Add(new SectorHalfArgument(position.X, position.Y, split.GetApex()));
+        }
+
+        EditorActions.SmartBuildGeometry(room, region.Bounds);
+        return changed;
+    }
+
+    // Why a raise by an edge, corner or diagonal arrow moves nothing: on every sector the arrow names only corners of the half that the raise does not move. The keys for the diagonal
+    // step are the oppositeDiagonal argument of the core.
+    private static string NothingToMoveMessage(SectorVerticalPart part, bool oppositeDiagonal)
+    {
+        bool floor = part == SectorVerticalPart.QA;
+
+        if (oppositeDiagonal)
+        {
+            return floor
+                ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
+                : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
+        }
+
+        return floor
+            ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."
+            : "The arrow names only corners of the step halves of the ceiling here. Move them with the keys of the ceiling diagonal step, or choose another arrow.";
+    }
+
     // Holds the sectors that the halves argument of a raise names as those halves, after checking that each is a half the sector has and that the raise can move a half alone.
     private static SectorRegion WithHalves(SectorRegion region, IReadOnlyList<SectorHalfArgument> halves, RaiseArguments arguments, Room room)
     {
@@ -420,11 +608,8 @@ public sealed class SectorServices : ISectorServices
         if (arguments.Part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
             throw new CommandInvalidArgumentsException($"Only the floor (qa) and the ceiling (ws) have diagonal halves; the part {EnumNames.Of(arguments.Part)} has none.");
 
-        if (arguments.Arrow != ArrowType.EntireFace || arguments.Smooth)
-        {
-            throw new CommandInvalidArgumentsException(
-                "A half moves only with the arrow entireFace and without smooth: the edge and corner arrows and smoothing move corners that both halves of a sector share.");
-        }
+        if (arguments.Smooth)
+            throw new CommandInvalidArgumentsException("A half moves only without smooth: smoothing moves corners that both halves of a sector share.");
 
         string surface = arguments.Part == SectorVerticalPart.QA ? "floor" : "ceiling";
         var seen = new HashSet<VectorInt2>();

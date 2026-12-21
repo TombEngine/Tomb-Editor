@@ -176,6 +176,10 @@ public static class SoundToolServiceCollectionExtensions
             provider.GetRequiredService<IMessageBoxService>(),
             provider.GetService<ILogger<AgentToolController>>()));
 
+        // The dialogs open the agent settings, but the bridge needs the command host, whose contributors need the dialogs: they get the bridge when Options opens,
+        // since a factory cycle is not detected by the container and hangs the start.
+        services.AddSingleton<Func<AgentToolController>>(static provider => () => provider.GetRequiredService<AgentToolController>());
+
         // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
         services.AddSingleton(static provider => new AgentSwitchViewModel(
             provider.GetRequiredService<AgentToolController>(),

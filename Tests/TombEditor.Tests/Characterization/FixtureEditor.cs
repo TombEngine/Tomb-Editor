@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Characterization;
@@ -18,14 +19,8 @@ public static class FixtureEditor
 
         // The statistics of the level are computed on a background task that reads the level and raises an event whenever it finishes, the watcher of the level
         // files reloads changed files, and the autosave saves on a timer; each acts in the background and is a race with
-        // the test, so all three are off (configuration options, no product change).
-        var configuration = new Configuration();
-
-        configuration.Window_Layout.ShowStats = false;
-        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-        configuration.AutoSave_Enable = false;
-
-        var editor = new Editor(new ImmediateSynchronizationContext(), configuration, level)
+        // the test, so all three are off (settings, no product change).
+        var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Quiet(), level)
         {
             HasUnsavedChanges = false
         };

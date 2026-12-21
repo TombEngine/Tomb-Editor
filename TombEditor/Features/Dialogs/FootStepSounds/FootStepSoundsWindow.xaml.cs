@@ -3,7 +3,7 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.FootStepSounds;
@@ -15,7 +15,7 @@ public partial class FootStepSoundsWindow : DialogView
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormFootStepSounds");
+            SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "FootStepSounds");
 
             // The map needs its final size to place the top of the texture at the top of the view.
             Dispatcher.BeginInvoke(new Action(ResetMap), DispatcherPriority.Loaded);

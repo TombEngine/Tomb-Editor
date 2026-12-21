@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Composition;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -22,7 +23,7 @@ namespace TombEditor.Commands.Texturing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The faces are textured through the texturing of the editor (<see cref="EditorActions"/>), so a face looks as it does when the user textures it: <c>perFace</c> is the Fill tool and
+/// The faces are textured through the texturing of the editor (<see cref="FaceTexturing"/>), so a face looks as it does when the user textures it: <c>perFace</c> is the Fill tool and
 /// the Texture floor, Texture ceiling and Texture walls commands, <c>stretch</c> the Group tool. The UV fixer comes from the arguments instead of the toolbar, and the toast about a
 /// double-sided texture on a face that is not a portal is left out.
 /// </para>
@@ -56,6 +57,9 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private Editor Current
         => editor.Current;
+
+    private FaceTexturing Faces
+        => new(Current);
 
     private Level Level
         => Current.Level;
@@ -166,7 +170,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             var selection = new SectorSelection { Region = area };
 
             foreach (Direction direction in s_wallDirections)
-                EditorActions.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
+                Faces.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
         });
     }
 
@@ -284,9 +288,79 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         int frames = Level.Settings.AnimatedTextureSets.Sum(set => set.Frames.Count(frame => frame.Texture == texture));
 
         CommandResources.EnsureNoChangePending(Current);
-        EditorActions.RemoveTexture(texture);
+        new LevelTextureFiles(Current).Remove(texture);
 
         return new RemoveTextureResult(name, faces, frames, levelInfo.ListTextures().Fingerprint);
+    }
+
+    /// <inheritdoc />
+    public ReplaceTextureResult Replace(ReplaceTextureArguments arguments)
+    {
+        Editor current = Current;
+        Level level = current.Level;
+        LevelSettings settings = level.Settings;
+        TextureRegion from = arguments.From ?? throw new CommandInvalidArgumentsException("Give from: the area of a texture to replace.");
+        LevelTexture source = TextureLookup.GetLoaded(settings, from.Texture);
+        Rectangle2 sourceArea = TextureLookup.GetPixels(source, from.Texture, from.Tile, from.TileSize, from.Area);
+        LevelTexture? destination = null;
+        Rectangle2 destinationArea = sourceArea;
+        float scale = 1.0f;
+
+        if (arguments.To is { } to)
+        {
+            destination = TextureLookup.GetLoaded(settings, to.Texture);
+            destinationArea = TextureLookup.GetPixels(destination, to.Texture, to.Tile, to.TileSize, to.Area);
+            scale = destinationArea.Width / sourceArea.Width;
+
+            if (MathF.Abs(destinationArea.Height / sourceArea.Height - scale) > 0.001f)
+            {
+                throw new CommandInvalidArgumentsException(
+                    $"to is {destinationArea.Width} by {destinationArea.Height} pixels and from {sourceArea.Width} by {sourceArea.Height}: it must be scaled by the same factor across and down.");
+            }
+
+            if (destination == source && destinationArea.Start == sourceArea.Start && scale == 1.0f)
+                throw new CommandInvalidArgumentsException("from and to are the same area of the same texture.");
+        }
+
+        (int Slot, Room Room)[] rooms = arguments.Rooms is { } slots
+            ? [.. slots.Distinct().Select(slot => (slot, RoomLookup.Get(level, slot)))]
+            : [.. level.Rooms.Select(static (room, slot) => (slot, room)).Where(static entry => entry.room is not null).Select(static entry => (entry.slot, entry.room!))];
+
+        var remap = new TextureAreaRemap(source, sourceArea, destination, destinationArea.Start, scale);
+        (int Slot, Room Room)[] changedRooms = [.. rooms.Where(entry => remap.CountIn(entry.Room) > 0)];
+        int frameCount = arguments.AnimatedSets ? settings.AnimatedTextureSets.Sum(set => set.Frames.Count(remap.Matches)) : 0;
+
+        if (changedRooms.Length > 0 || frameCount > 0)
+            CommandResources.EnsureNoChangePending(current);
+
+        // The rooms are captured before they change; the moved frames of the animated sets are part of the same undo step.
+        UndoRedoInstance[] geometry = [.. changedRooms.Select(entry => (UndoRedoInstance)new GeometryUndoInstance(current.UndoManager, entry.Room))];
+        var counts = new List<RoomFaceCount>(changedRooms.Length);
+
+        foreach ((int slot, Room room) in changedRooms)
+            counts.Add(new RoomFaceCount(slot, remap.ApplyTo(room)));
+
+        if (frameCount > 0)
+        {
+            LevelSettings replacement = settings.Clone();
+
+            remap.ApplyTo(replacement.AnimatedTextureSets);
+            current.UpdateLevelSettingsWithUndo(replacement, geometry);
+        }
+        else if (geometry.Length > 0)
+        {
+            current.UndoManager.Push([.. geometry]);
+        }
+
+        foreach ((_, Room room) in changedRooms)
+        {
+            room.Rebuild(current.ShouldRelight, current.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
+            current.RoomTextureChange(room);
+        }
+
+        TextureRect? answered = destination is null ? null : new TextureRect(destinationArea.X0, destinationArea.Y0, destinationArea.X1, destinationArea.Y1);
+
+        return new ReplaceTextureResult(counts.Sum(static count => count.Faces), counts, frameCount, answered, levelInfo.ListTextures().Fingerprint);
     }
 
     /// <inheritdoc />
@@ -382,7 +456,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
                 if (face.Face.IsCeiling())
                     faceTexture.Mirror();
 
-                EditorActions.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
+                Faces.ApplyTextureToFace(room, face.Position, face.Face, faceTexture, options: options);
             }
         });
     }
@@ -395,7 +469,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
         if (matched > 0)
         {
-            EditorActions.PushTextureUndo(room, texture);
+            Faces.PushTextureUndo(room, texture);
             apply();
             Current.RoomTextureChange(room);
         }
@@ -408,7 +482,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     }
 
     // Textures a floor or ceiling face with its part of the texture, as the Group tool does.
-    private static void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
+    private void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
     {
         bool ceiling = face.Face.IsCeiling();
         TextureArea spread = texture;
@@ -416,7 +490,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (ceiling)
             spread.Mirror();
 
-        EditorActions.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
+        Faces.ApplyTextureToFace(room, face.Position, face.Face, TextureSpan.ForSector(spread, area, face.Position), autocorrectCeiling: !ceiling, options);
     }
 
     // The wall faces that the Group tool stretches a texture over on one side of an area: every wall face of a wall sector, and the middle face of a floor sector.

@@ -4,6 +4,7 @@ using System;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Navigation;
+using TombEditor.Settings;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.WPF.Controls.Rendering;
@@ -29,9 +30,9 @@ namespace TombEditor.Controls.Panel3D
 
             bool flybyPreviewActive = _flybyPreview is not null && _flybyPreview.SavedCamera is not null;
 
-            if (flybyPreviewActive || Camera is null || forceNewCamera || !_editor.Configuration.Rendering3D_AnimateCameraOnReset)
+            if (flybyPreviewActive || Camera is null || forceNewCamera || !_editor.Settings.Get(ViewportSettings.AnimateCameraOnReset))
             {
-                var newCamera = new ArcBallCamera(target, rotX, rotY, -(float)Math.PI / 2, (float)Math.PI / 2, dist, 100, 1000000, _editor.Configuration.Rendering3D_FieldOfView * (float)(Math.PI / 180));
+                var newCamera = new ArcBallCamera(target, rotX, rotY, -(float)Math.PI / 2, (float)Math.PI / 2, dist, 100, 1000000, _editor.Settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180));
 
                 if (flybyPreviewActive)
                     _flybyPreview!.SavedCamera = newCamera;
@@ -58,7 +59,7 @@ namespace TombEditor.Controls.Panel3D
 
             ExitFlyMode(centerCursor: false);
 
-            if (_editor.Configuration.Rendering3D_AnimateCameraOnRelocation)
+            if (_editor.Settings.Get(ViewportSettings.AnimateCameraOnRelocation))
             {
                 AnimateCamera(focus.Target, new Vector2(Camera.RotationX, Camera.RotationY), focus.Distance);
             }

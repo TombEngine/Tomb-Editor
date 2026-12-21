@@ -1,10 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.IO;
 using TestSupport;
+using TombLib.Services;
+using TombLib.Services.Abstract;
 using TombLib.Wad;
 using TombLib.Workbench.Keys;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
+using WadTool.Composition;
 using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool.Tests;
 
@@ -28,6 +36,30 @@ public class WadToolCompositionTests
             Assert.AreSame(host.Session.Configuration, tool.Configuration, "The tool works on the live configuration of the session.");
             Assert.AreSame(host.Session, tool.Settings);
         });
+    }
+
+    [TestMethod]
+    public void TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "wadtool-composition-" + Guid.NewGuid().ToString("N"));
+        var services = new ServiceCollection();
+
+        // What WPFInitializer registers and a constructor of the tool's services takes, and the real dialogs. The services that it makes by factories are not checked, as no
+        // factory runs. The two services that Program registers itself are made by their constructors, so they are checked as well.
+        services.AddTransient<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
+        services.AddSingleton<IColorPickerService, ColorPickerService>();
+        services.AddWadTool(
+            WadToolSettingsSession.CreateDetached(new Configuration()),
+            Path.Combine(folder, "WadToolKeyBindings.json"),
+            "t" + Guid.NewGuid().ToString("N")[..20],
+            Path.Combine(folder, "AgentSettings.json"));
+
+        // A service that is made by its constructor and takes something that nobody registered, or a service of the root that takes a scoped service, throws here.
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.IsFalse(Directory.Exists(folder), "Building the container makes no service, so it writes no file.");
     }
 
     [TestMethod]

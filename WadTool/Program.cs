@@ -17,6 +17,7 @@ using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -29,6 +30,14 @@ namespace WadTool;
 
 internal static class Program
 {
+    // A debug build checks the container when it is built (every service that is made by its constructor finds what the constructor takes) and when a service is resolved (no
+    // scoped service comes from the root of the container, where it would outlive its scope).
+#if DEBUG
+    private const bool ValidateServices = true;
+#else
+    private const bool ValidateServices = false;
+#endif
+
     /// <summary>Starts the WPF application with the requested WAD and reference level.</summary>
     [STAThread]
     public static void Main(string[] args)
@@ -60,13 +69,16 @@ internal static class Program
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(session, WadToolUserData.KeyBindingsFile);
-        using var provider = services.BuildServiceProvider();
+        ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServices, ValidateOnBuild = ValidateServices });
         ServiceLocator.Configure(provider);
 
         using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
         settings.EndStartupLog();
         if (!DefaultPaths.CheckCatalog(DefaultPaths.EngineCatalogsDirectory, message => provider.GetRequiredService<IMessageService>().ShowError(message, "WadTool")))
+        {
+            _ = provider.DisposeAtExit();
             return;
+        }
 
         TrCatalog.LoadCatalog(DefaultPaths.EngineCatalogsDirectory);
         var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
@@ -74,9 +86,10 @@ internal static class Program
         Run(application, provider, args, log);
         application.Shutdown();
 
-        // The container and the log are disposed here, because the exit below skips the end of this scope. The settings are written at the close of the window already, and what
-        // the container disposes (the commands, the shell, the tool object) holds no thread or device of its own.
-        provider.Dispose();
+        // The container ends before the process does, and before the log, because the exit below skips the end of this scope: the agent bridge waits for its stop and withdraws
+        // this window from the list of the running instances. The message loop is over, so the disposal waits without the context of the UI thread. The settings are written
+        // at the close of the window already.
+        _ = provider.DisposeAtExit();
         log.Dispose();
 
         // The shared rendering device owns a foreground thread after the application shuts down.

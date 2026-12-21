@@ -6,6 +6,7 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -15,8 +16,8 @@ namespace TestSupport;
 
 /// <summary>
 /// Small levels built in code for the golden tests of the compiled level files: the floor and portal levels of <see cref="PathfindingLevels"/> (steps,
-/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and four levels of their own for ceilings,
-/// room shading, objects with triggers and imported geometry. Every face is textured and every level gets a wad with Lara, so the compilers write
+/// slopes, diagonal splits, walls, water, monkey swings, wall and floor portals, flip rooms, ghost blocks) and six levels of their own for ceilings,
+/// room shading, objects with triggers, imported geometry, diagonal steps with detached step halves, and portals of every shape. Every face is textured and every level gets a wad with Lara, so the compilers write
 /// rooms, meshes and animations as they do for a real level.
 /// </summary>
 /// <remarks>
@@ -46,7 +47,9 @@ public static class CompileLevels
         ["Ceilings"] = Ceilings,
         ["Shading"] = Shading,
         ["Objects"] = Objects,
-        ["ImportedGeometry"] = ImportedModels
+        ["ImportedGeometry"] = ImportedModels,
+        ["DetachedHalves"] = DetachedHalves,
+        ["Portals"] = Portals
     };
 
     /// <summary>Gets the names of the levels, in a fixed order.</summary>
@@ -417,6 +420,133 @@ public static class CompileLevels
 
     private static Vector3 Center(int x, int z)
         => new((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit);
+
+    // Diagonal steps and walls whose step halves have heights of their own, for each split, on the floor and the ceiling: a step half that keeps the same
+    // step over a main half that slopes along the diagonal, a twisted step, a diagonal wall with a tilted floor and ceiling half, a step half detached at
+    // the height of its apex, and a ghost block over a detached step half. Beside them, two rooms joined through a diagonal wall whose open halves are
+    // tilted alike, so the portal between them follows the step halves. Heights in clicks; floors at 0, ceilings at 12.
+    private static void DetachedHalves(LevelBuilder builder)
+    {
+        RoomBuilder room = builder.AddRoom("Halves", 11, 13);
+        DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+
+        for (int i = 0; i < splits.Length; i++)
+        {
+            DiagonalSplit split = splits[i];
+            int x = 2 + 2 * i;
+
+            DetachedStep(room, x, 2, split, floor: true, main: 2, mainAtHighXEnd: 3, apex: 0, riseAtLowXEnd: -1, riseAtHighXEnd: -1);
+            DetachedStep(room, x, 2, split, floor: false, main: 10, mainAtHighXEnd: 9, apex: 12, riseAtLowXEnd: 1, riseAtHighXEnd: 1);
+
+            DetachedStep(room, x, 4, split, floor: true, main: 3, mainAtHighXEnd: 3, apex: 1, riseAtLowXEnd: -1, riseAtHighXEnd: -2);
+            DetachedStep(room, x, 4, split, floor: false, main: 9, mainAtHighXEnd: 9, apex: 11, riseAtLowXEnd: 1, riseAtHighXEnd: 2);
+
+            DetachedStep(room, x, 6, split, floor: true, main: 2, mainAtHighXEnd: 2, apex: 0, riseAtLowXEnd: -2, riseAtHighXEnd: -1);
+            DetachedStep(room, x, 6, split, floor: false, main: 10, mainAtHighXEnd: 10, apex: 12, riseAtLowXEnd: 2, riseAtHighXEnd: 1);
+            room.DiagonalWall(x, 6, split);
+
+            DetachedStep(room, x, 8, split, floor: true, main: 2, mainAtHighXEnd: 3, apex: 0, riseAtLowXEnd: -2, riseAtHighXEnd: -3);
+
+            DetachedStep(room, x, 10, split, floor: true, main: 2, mainAtHighXEnd: 3, apex: 0, riseAtLowXEnd: -1, riseAtHighXEnd: -1);
+            room.GhostBlock(x, 10, new SectorSurface { XnZp = Click, XpZp = 0, XpZn = 2 * Click, XnZn = 0 }, default);
+        }
+
+        RoomBuilder upper = builder.AddRoom("Upper", 5, 5, new VectorInt3(12, 0, 0));
+        RoomBuilder lower = builder.AddRoom("Lower", 5, 5, new VectorInt3(12, -4 * Click, 0), ceiling: 4 * Click);
+
+        DetachedStep(upper, 2, 2, DiagonalSplit.XpZn, floor: true, main: 2, mainAtHighXEnd: 2, apex: 0, riseAtLowXEnd: -2, riseAtHighXEnd: -1);
+        DetachedStep(lower, 2, 2, DiagonalSplit.XpZn, floor: false, main: 2, mainAtHighXEnd: 2, apex: 4, riseAtLowXEnd: 2, riseAtHighXEnd: 3);
+        upper.DiagonalWall(2, 2, DiagonalSplit.XpZn);
+        lower.DiagonalWall(2, 2, DiagonalSplit.XpZn);
+        upper.Portal(new RectangleInt2(2, 2, 2, 2), PortalDirection.Floor, lower.Room);
+    }
+
+    // Floor and ceiling portals in every shape the compilers write a quad for, and a wall portal on each side of a room. A hall stands over three rooms:
+    // an opening whose sectors lie in many planes (tilted along X, along Z and along both, flat at two heights, steep, and split in two triangles along
+    // either diagonal), a ramp along X whose ceiling side is a mirror, and a ramp tilted on both axes whose floor side is a mirror. A hub has a room on
+    // each side, with other floor and ceiling heights, one of them lower and one of them a mirror.
+    private static void Portals(LevelBuilder builder)
+    {
+        const int Depth = 8;
+        RoomBuilder hall = builder.AddRoom("Hall", 15, 5);
+
+        // Each sector of the opening by its corners in clicks (negative X and positive Z first, then clockwise), and whether its split is toggled.
+        (int XnZp, int XpZp, int XpZn, int XnZn, bool Toggled)[,] opening =
+        {
+            { (1, 2, 2, 1, false), (2, 2, 2, 2, false), (3, 1, 1, 3, false), (2, 2, 1, 1, false) },
+            { (1, 1, 4, 4, false), (2, 3, 1, 0, false), (1, 1, 3, 1, false), (1, 1, 3, 1, true) },
+            { (2, 2, 2, 2, false), (3, 3, 3, 3, false), (0, 6, 6, 0, false), (2, 0, 2, 0, false) }
+        };
+
+        RoomBuilder pit = builder.AddRoom("Pit", 6, 5, new VectorInt3(1, -Depth * Click, 0), ceiling: Depth * Click);
+
+        for (int row = 0; row < opening.GetLength(0); row++)
+        {
+            for (int column = 0; column < opening.GetLength(1); column++)
+            {
+                var (xnZp, xpZp, xpZn, xnZn, toggled) = opening[row, column];
+
+                hall.FloorCorners(2 + column, 1 + row, xnZp * Click, xpZp * Click, xpZn * Click, xnZn * Click, splitToggled: toggled);
+                pit.CeilingCorners(1 + column, 1 + row, (Depth + xnZp) * Click, (Depth + xpZp) * Click, (Depth + xpZn) * Click, (Depth + xnZn) * Click,
+                    splitToggled: toggled);
+            }
+        }
+
+        hall.Portal(new RectangleInt2(2, 1, 5, 3), PortalDirection.Floor, pit.Room);
+
+        RoomBuilder rampX = builder.AddRoom("RampX", 4, 4, new VectorInt3(7, -Depth * Click, 0), ceiling: Depth * Click);
+        hall.FloorSlope(new RectangleInt2(8, 1, 9, 2), Direction.PositiveX, Click);
+        rampX.CeilingSlope(new RectangleInt2(1, 1, 2, 2), Direction.PositiveX, Click, Depth * Click);
+        hall.Portal(new RectangleInt2(8, 1, 9, 2), PortalDirection.Floor, rampX.Room);
+        rampX.Room.Portals.Single(portal => portal.AdjoiningRoom == hall.Room).Effect = PortalEffectType.ClassicMirror;
+
+        RoomBuilder rampXZ = builder.AddRoom("RampXZ", 4, 4, new VectorInt3(11, -Depth * Click, 0), ceiling: Depth * Click);
+
+        for (int x = 0; x < 2; x++)
+        {
+            for (int z = 0; z < 2; z++)
+            {
+                int Height(int cornerX, int cornerZ) => (4 + cornerX - 2 * cornerZ) * Click;
+
+                hall.FloorCorners(12 + x, 1 + z, Height(x, z + 1), Height(x + 1, z + 1), Height(x + 1, z), Height(x, z));
+                rampXZ.CeilingCorners(1 + x, 1 + z, Depth * Click + Height(x, z + 1), Depth * Click + Height(x + 1, z + 1), Depth * Click + Height(x + 1, z),
+                    Depth * Click + Height(x, z));
+            }
+        }
+
+        hall.Portal(new RectangleInt2(12, 1, 13, 2), PortalDirection.Floor, rampXZ.Room).Effect = PortalEffectType.ClassicMirror;
+
+        RoomBuilder hub = builder.AddRoom("Hub", 6, 6, new VectorInt3(6, 0, 12));
+        RoomBuilder west = builder.AddRoom("West", 5, 6, new VectorInt3(3, 0, 12), ceiling: 10 * Click);
+        RoomBuilder east = builder.AddRoom("East", 5, 6, new VectorInt3(10, 0, 12));
+        RoomBuilder south = builder.AddRoom("South", 6, 5, new VectorInt3(6, -2 * Click, 9));
+        RoomBuilder north = builder.AddRoom("North", 6, 5, new VectorInt3(6, 0, 16));
+
+        east.Floor(new RectangleInt2(1, 1, 3, 4), Click);
+        north.FloorSlope(new RectangleInt2(1, 1, 4, 3), Direction.PositiveZ, Click);
+        hub.Portal(new RectangleInt2(0, 1, 0, 4), PortalDirection.WallNegativeX, west.Room);
+        hub.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, east.Room).Effect = PortalEffectType.ClassicMirror;
+        hub.Portal(new RectangleInt2(1, 0, 4, 0), PortalDirection.WallNegativeZ, south.Room);
+        hub.Portal(new RectangleInt2(1, 5, 4, 5), PortalDirection.WallPositiveZ, north.Room);
+    }
+
+    // Sets the floor or ceiling of a sector to a diagonal step whose step half has heights of its own: the main half at one height with its corner at the
+    // diagonal end of the higher X at another, the apex, and the step half raised over the main half by a rise at each end of the diagonal. In clicks.
+    private static void DetachedStep(RoomBuilder room, int x, int z, DiagonalSplit split, bool floor, int main, int mainAtHighXEnd, int apex,
+        int riseAtLowXEnd, int riseAtHighXEnd)
+    {
+        var surface = new SectorSurface { XnZp = main * Click, XpZp = main * Click, XpZn = main * Click, XnZn = main * Click, DiagonalSplit = split };
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = split.GetDiagonalCorners();
+
+        surface.SetHeight(highXEnd, mainAtHighXEnd * Click);
+        surface.SetHeight(split.GetApex(), apex * Click);
+        surface.SetStepDiagonal((main + riseAtLowXEnd) * Click, (mainAtHighXEnd + riseAtHighXEnd) * Click);
+
+        if (floor)
+            room.Room.Sectors[x, z].Floor = surface;
+        else
+            room.Room.Sectors[x, z].Ceiling = surface;
+    }
 
     // Lara on the first sector inside the border of a room, on its floor.
     private static void AddLara(Room room)

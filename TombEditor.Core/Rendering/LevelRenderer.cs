@@ -90,13 +90,13 @@ public sealed class LevelRenderer : IDisposable
         private ArrowTile _first;
     }
 
-    // Flags: bit 0 draws the picture as an overlay; bits 1-2 fit it into a half of a split sector (1 the whole half, 2 the square in its corner); bits 3-4 are that half's corner at
-    // the right angle (bit 3 east, bit 4 south).
+    // Flags: bit 0 draws the picture as an overlay; bits 1-2 fit it into a half of a split sector (1 the whole half, 2 a square in the half). For the whole half, bits 3-4 are its
+    // corner at the right angle (bit 3 east, bit 4 south); for a square, bits 5-12 and 13-20 are its west and north sides and bits 21-28 its size, in 255ths of the sector.
     private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Flags);
 
     private ArrowTable _arrows;
     private ArrowType? _cachedArrow;
-    private SplitArrowFit _splitArrowFit;
+    private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
     private struct ViewParams
@@ -555,7 +555,7 @@ public sealed class LevelRenderer : IDisposable
             bytes);
     }
 
-    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half. Only tests change it, to compare the two.</summary>
+    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half: <see cref="SplitArrowFit.Unstretched"/> by default. Only tests change it, to compare the two.</summary>
     internal SplitArrowFit SplitArrowFit
     {
         get => _splitArrowFit;
@@ -609,19 +609,18 @@ public sealed class LevelRenderer : IDisposable
                 SetTile(ArrowIndex(Direction.Diagonal, type, split), SectorTextureDefault.GetSelectionTexture(arrow, Direction.Diagonal, type, split), 0u);
         }
 
-        uint fit = _splitArrowFit == SplitArrowFit.CornerSquare ? 2u : 1u;
-
         foreach (bool ceiling in (ReadOnlySpan<bool>)[false, true])
         {
             for (var split = DiagonalSplit.XnZp; split <= DiagonalSplit.XnZn; split++)
             {
                 for (var half = SurfaceHalf.Main; half <= SurfaceHalf.Step; half++)
                 {
-                    var corner = split.GetOwnCorner(half);
-                    uint cornerFlags = (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
+                    SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
+                    uint fitFlags = SplitHalfFitFlags(arrow, split, half);
 
+                    // A diagonal step and a diagonal wall show the same picture; the shader reads the tile of a face to find its half, so both keep their tiles.
                     foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])
-                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), SplitArrowPictures.Get(arrow, split, half, isWall), (fit << 1) | cornerFlags);
+                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), picture, fitFlags);
                 }
             }
         }
@@ -639,6 +638,21 @@ public sealed class LevelRenderer : IDisposable
         }
 
         static uint Pack(Vector2 uv) => PackUNorm16(uv.X) | ((uint)PackUNorm16(uv.Y) << 16);
+    }
+
+    // The fit flags of the tile of a half (see ArrowTile).
+    private uint SplitHalfFitFlags(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    {
+        if (_splitArrowFit == SplitArrowFit.Unstretched)
+        {
+            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
+            return (2u << 1) | (PackSquarePart(square.Start.X) << 5) | (PackSquarePart(square.Start.Y) << 13) | (PackSquarePart(square.End.X - square.Start.X) << 21);
+        }
+
+        var corner = split.GetOwnCorner(half);
+        return (1u << 1) | (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
+
+        static uint PackSquarePart(float part) => (uint)MathF.Round(Math.Clamp(part, 0.0f, 1.0f) * 255.0f);
     }
 
     private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)

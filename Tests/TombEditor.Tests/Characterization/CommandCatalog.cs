@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using TombEditor.Features.Toolbar;
 using TestSupport;
+using TombEditor.Settings;
 using TombLib.Input;
 using TombLib.Utils;
 
@@ -117,11 +118,10 @@ public static class CommandCatalog
         return entries;
     }
 
-    // Every button names a command and, for a toggle, a property of the configuration by its name; both must exist, or the button does nothing.
+    // Every button names a command, which must exist, or the button does nothing; a toggle names the switch of the view that it shows.
     private static List<string> ReadToolbar()
     {
         var entries = new List<string>();
-        HashSet<string> configurationProperties = typeof(Configuration).GetProperties().Select(property => property.Name).ToHashSet(StringComparer.Ordinal);
 
         foreach (string token in ToolbarButtonRegistry.AllTokens)
         {
@@ -131,13 +131,10 @@ public static class CommandCatalog
             if (spec.Kind != ToolbarButtonKind.DrawObjectsMenu && !CommandHandler.Commands.Any(command => command.Name == spec.Command))
                 throw new InvalidOperationException($"The toolbar button {token} names the command {spec.Command}, which does not exist.");
 
-            if (spec.ConfigFlag is { } flag && !configurationProperties.Contains(flag))
-                throw new InvalidOperationException($"The toolbar button {token} names the configuration flag {flag}, which does not exist.");
-
             var bindings = new List<string>();
 
-            if (spec.ConfigFlag is not null)
-                bindings.Add("flag " + spec.ConfigFlag);
+            if (spec.Flag is not null)
+                bindings.Add("flag " + spec.Flag.Id);
 
             if (spec.ActiveMode is { } mode)
                 bindings.Add("mode " + mode);
@@ -151,7 +148,7 @@ public static class CommandCatalog
             entries.Add($"{token} | {(spec.Command.Length == 0 ? "-" : spec.Command)} | {spec.Kind} | {(bindings.Count == 0 ? "-" : string.Join(", ", bindings))}");
         }
 
-        string[] defaults = new Configuration().UI_ToolbarButtons;
+        IReadOnlyList<string> defaults = UiStateSettings.ToolbarButtons.Default;
 
         foreach (string token in defaults.Where(item => item != ToolbarButtonRegistry.SeparatorToken && !ToolbarButtonRegistry.TryGet(item, out _)))
             throw new InvalidOperationException($"The default toolbar names the token {token}, which has no spec.");

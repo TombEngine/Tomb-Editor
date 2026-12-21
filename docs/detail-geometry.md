@@ -69,7 +69,7 @@ Anything marked **(guess)** has not been checked in code.
   Today a builder can already sculpt by exporting the room (`GeometryIO/RoomGeometryExporter.cs`), sculpting it in
   Blender, importing it as geometry and making the base faces invisible.
 
-### TEN level compiler (`TombLib/TombLib/LevelData/Compilers/TombEngine`)
+### TEN level compiler (`TombLib/TombLib.Compilers/LevelData/Compilers/TombEngine`)
 
 - Room polygons (`Rooms.cs:291-413`): for each sector face with a texture, the compiler takes the face's
   `VertexRangeLookup` range, branches on `FaceShape.Quad` or `FaceShape.Triangle`, and emits `TombEnginePolygon`

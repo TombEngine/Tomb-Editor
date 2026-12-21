@@ -63,4 +63,9 @@ public interface ITexturingServices
     /// <param name="arguments">The arguments.</param>
     /// <returns>The set that was removed.</returns>
     RemoveAnimatedSetResult RemoveAnimatedSet(RemoveAnimatedSetArguments arguments);
+
+    /// <summary>Moves every face (and, if asked, every frame of an animated texture set) that uses one area of a texture to another area, or takes its texture away, as Remap texture does.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>What changed.</returns>
+    ReplaceTextureResult Replace(ReplaceTextureArguments arguments);
 }

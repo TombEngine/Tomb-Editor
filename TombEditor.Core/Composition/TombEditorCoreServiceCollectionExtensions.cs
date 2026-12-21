@@ -1,9 +1,16 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using TombEditor.Modes;
 using TombEditor.Notifications;
+using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
 
@@ -43,15 +50,72 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the sector selection.
+    /// Registers the mode and tool service (one for the program): how the user works belongs to no level, so the mode and the tool stay when another level is opened. The code
+    /// that replaces the level ends the action under way first.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the notifications and the level session host of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddTombEditorNotifications"/> and <see cref="AddLevelSessionServices"/>, and the settings (<see cref="AddTombEditorSettings"/>, or settings of the caller).
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorModes(this IServiceCollection services)
+    {
+        services.TryAddSingleton<IModeService, ModeService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the session itself, which the services of the
+    /// session take for its level, the selection and the picks.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
-        services.TryAddScoped<ISectorSelectionService, SectorSelectionService>();
+        services.TryAddScoped<LevelSessionSlot>();
+        services.TryAddScoped(static provider => provider.GetRequiredService<LevelSessionSlot>().Session
+            ?? throw new InvalidOperationException("The scope belongs to no level session: the services of a level are resolved from LevelSession.Services."));
+        services.TryAddScoped<ISelectionService, SelectionService>();
+        services.TryAddScoped<IPickService, PickService>();
 
         return services;
     }
+
+    /// <summary>
+    /// Registers the settings of the editor (one for the program, <see cref="TombEditorSettingsHost"/>): the declarations, the typed access and the files behind them. The host
+    /// is started when it is first asked for, which reads the files and imports the old configuration once.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="files">The files of the settings, or <see langword="null"/> for the files of the user.</param>
+    /// <param name="resolveTheme">Turns the theme elements of the old configuration into the id of a theme, or <see langword="null"/> to take its theme id as it is.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// A program that needs the settings before it builds its container (Tomb Editor reads them before anything else) starts the host itself and registers it first. The change
+    /// notices run on the UI thread when the container has an <see cref="IUiDispatcher"/>.
+    /// </remarks>
+    public static IServiceCollection AddTombEditorSettings(this IServiceCollection services, TombEditorSettingsFiles? files = null, LegacyThemeResolver? resolveTheme = null)
+    {
+        services.TryAddSingleton(provider => TombEditorSettingsHost.Start(
+            files ?? TombEditorSettingsFiles.ForUser(),
+            resolveTheme,
+            provider.GetService<ILoggerFactory>(),
+            provider.GetService<IUiDispatcher>() is { } dispatcher ? CreatePost(dispatcher) : null));
+
+        services.TryAddSingleton(static provider => provider.GetRequiredService<TombEditorSettingsHost>().Settings);
+        services.TryAddSingleton(static provider => provider.GetRequiredService<TombEditorSettingsHost>().Registry);
+
+        return services;
+    }
+
+    // A write or a reload can end on a pool thread; the notices reach every handler on the UI thread, without a hop when they already are there.
+    private static Action<Action> CreatePost(IUiDispatcher dispatcher)
+        => action =>
+        {
+            if (dispatcher.CheckAccess())
+                action();
+            else
+                dispatcher.Post(action);
+        };
 }

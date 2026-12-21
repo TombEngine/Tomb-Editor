@@ -6,9 +6,9 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using NLog;
-using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool
 {
@@ -47,13 +47,8 @@ namespace WadTool
 
             comboCommandType.Items.Clear();
 
-            foreach (WadAnimCommandType type in Enum.GetValues(typeof(WadAnimCommandType)))
-            {
-                if (editor.Wad.GameVersion != TRVersion.Game.TombEngine && type >= WadAnimCommandType.DisableInterpolation)
-                    continue;
-
+            foreach (WadAnimCommandType type in WadAnimCommandRules.Types(editor.Wad.GameVersion))
                 comboCommandType.Items.Add(type.ToString().SplitCamelcase());
-            }
 
             tbPlaySoundFrame.IsEnabled = !disableFrameControls;
             tbFlipEffectFrame.IsEnabled = !disableFrameControls;
@@ -61,7 +56,7 @@ namespace WadTool
             butPlaySound.IsEnabled = (_editor.Tool.ReferenceLevel is not null &&
                 _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.Count > 0);
 
-            comboFlipeffectConditions.IsEnabled = _editor.Tool.DestinationWad.GameVersion != TRVersion.Game.TombEngine;
+            comboFlipeffectConditions.IsEnabled = WadAnimCommandRules.HasFootConditions(_editor.Tool.DestinationWad.GameVersion);
 
             ReloadSounds();
 
@@ -69,11 +64,7 @@ namespace WadTool
 
             comboPlaySoundConditions.Items.Clear();
 
-            var soundConditions = Enum.GetValues(typeof(WadSoundEnvironmentType)).Cast<object>().ToArray();
-            if (editor.Wad.GameVersion != TRVersion.Game.TombEngine)
-                Array.Resize(ref soundConditions, 3);
-
-            foreach (object condition in soundConditions)
+            foreach (WadSoundEnvironmentType condition in WadAnimCommandRules.SoundConditions(editor.Wad.GameVersion))
                 comboPlaySoundConditions.Items.Add(condition);
 
             // Populate flipeffect conditions.

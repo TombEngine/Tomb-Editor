@@ -198,7 +198,14 @@ public static class RoomTextMap
         {
             string surface = floor ? "floor" : "ceiling";
             var used = new HashSet<string>(StringComparer.Ordinal);
-            IReadOnlyList<string> rows = Draw(used, (_, x, z) => MapCells.Height(_room, _letters, x, z, floor), HeightPattern);
+            var notes = new List<string>();
+            IReadOnlyList<string> rows = Draw(used, (_, x, z) =>
+            {
+                if (MapCells.StepHalfNote(_room, x, z, floor) is { } note)
+                    notes.Add(note);
+
+                return MapCells.Height(_room, _letters, x, z, floor);
+            }, HeightPattern);
 
             List<LegendEntry> legend = Legend(used,
             [
@@ -211,7 +218,7 @@ public static class RoomTextMap
                 ("a~b", $"an uneven {surface} between a and b clicks: a diagonal step, a raised or lowered corner, or a slope on both axes")
             ]);
 
-            return new TextLayer(surface, rows, [.. legend, .. PortalLetters.Legend(_portals, used)]);
+            return new TextLayer(surface, rows, [.. legend, .. PortalLetters.Legend(_portals, used)], notes.Count == 0 ? null : notes);
         }
 
         public TextLayer Objects(IReadOnlyList<MapObjectMark> marks)

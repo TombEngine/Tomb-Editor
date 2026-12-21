@@ -14,10 +14,11 @@ using System.Windows.Threading;
 using TombEditor.Composition;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.FileWatching;
+using TombEditor.Modes;
 using TombEditor.Notifications;
-using TombEditor.Selection;
 using TombEditor.Services;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -26,6 +27,7 @@ using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 
 #nullable restore
 
@@ -66,7 +68,7 @@ namespace TombEditor
         ObjectChangeType ChangeType { get; }
     }
 
-    public partial class Editor : IDisposable, IEditorChanges, IEditorConfiguration, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
+    public partial class Editor : IDisposable, IEditorChanges, IEditorMode, ILevelContext, ISelection, IShellCommands, IUndoService
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -103,20 +105,22 @@ namespace TombEditor
                     value.Rooms[0] = new Room(value, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions,
                                               Level.Settings.DefaultAmbientLight, "Room 0");
 
-                // Reset state that was related to the old level
+                // Reset the state of the editor that was related to the old level, before the session changes, so the subscribers of the action still see the old level. The
+                // action under way belongs to the program's mode service, which outlives the level, so it is ended here.
                 _levelSettingsWatcher?.StopReloading();
-                SelectedObject = null;
-                ChosenItems = Array.Empty<IWadObject>();
-                Action = null;
-                SelectedTexture = TextureArea.None;
+                _modes.SetAction(null);
                 UndoManager?.ClearAll();
 
-                // The new level gets a session of its own, whose state (the sector selection among it) starts clean, and the session of the old level ends.
+                // The new level gets a session of its own, whose state (the selection and the picks) starts clean with the room that the level opens with, and the session
+                // of the old level ends. The bridge raises the legacy events of the picks and the object that changed with the session; the one of the rooms follows the
+                // event of the level, because views rebuild their room lists on that event first.
                 var previousLevel = Level;
+                var previousRooms = SelectedRooms;
                 _sessions.Open(value);
+
                 EditorEventRaised?.Invoke(new LevelChangedEvent { Previous = previousLevel, Current = value });
+                RaiseRoomSelectionEvent(previousRooms, SelectedRooms);
                 RoomListChange();
-                SelectLastOrDefaultRoom();
                 ResetCamera(true);
                 LoadedWadsChange(false);
                 LoadedSoundsCatalogsChange(false);
@@ -150,43 +154,11 @@ namespace TombEditor
             public IEditorAction Previous { get; internal set; }
             public IEditorAction Current { get; internal set; }
         }
-        private IEditorAction _action;
-        public IEditorAction Action
-        {
-            get { return _action; }
-            set
-            {
-                if (value == _action)
-                    return;
-                if (value != null && _action != null && value.Equals(_action))
-                    return;
-                var previous = _action;
-                _action = value;
-                RaiseEvent(new ActionChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public class ChosenItemsChangedEvent : IEditorPropertyChangedEvent
         {
             public IReadOnlyList<IWadObject> Previous { get; internal set; }
             public IReadOnlyList<IWadObject> Current { get; internal set; }
-        }
-
-        private IWadObject[] _chosenItems = Array.Empty<IWadObject>();
-        public IReadOnlyList<IWadObject> ChosenItems
-        {
-            get { return _chosenItems; }
-            set
-            {
-                var arr = value?.ToArray() ?? Array.Empty<IWadObject>();
-                if (_chosenItems.SequenceEqual(arr))
-                    return;
-
-                var previous = _chosenItems;
-                _chosenItems = arr;
-
-                RaiseEvent(new ChosenItemsChangedEvent { Previous = previous, Current = arr });
-            }
         }
 
         public IWadObject GetFirstWadObject()
@@ -208,41 +180,12 @@ namespace TombEditor
             public EditorMode Previous { get; internal set; }
             public EditorMode Current { get; internal set; }
         }
-        private EditorMode _mode = EditorMode.Geometry;
-        public EditorMode Mode
-        {
-            get { return _mode; }
-            set
-            {
-                if (value == _mode)
-                    return;
-                var previous = _mode;
-                _mode = value;
-                RaiseEvent(new ModeChangedEvent { Previous = previous, Current = value });
-            }
-        }
 
         public class ToolChangedEvent : IEditorPropertyChangedEvent
         {
             public EditorTool Previous { get; internal set; }
             public EditorTool Current { get; internal set; }
         }
-        private EditorTool _tool = new EditorTool();
-        public EditorTool Tool
-        {
-            get { return _tool; }
-            set
-            {
-                if (value.Tool == _tool.Tool && value.GridSize == _tool.GridSize && value.TextureUVFixer == _tool.TextureUVFixer)
-                    return;
-                var previous = _tool;
-                _tool = value;
-                RaiseEvent(new ToolChangedEvent { Previous = previous, Current = value });
-            }
-        }
-        private EditorTool _lastGeometryTool = new EditorTool();
-        private EditorTool _lastFaceEditTool = new EditorTool();
-        private EditorTool _lastObjectPlacementTool = new EditorTool();
 
         // Raised when brush settings (radius, density, rotation, etc.) change in the toolbox.
         // Only Panel3D needs to respond, so this avoids the heavier ConfigurationChangedEvent.
@@ -257,50 +200,6 @@ namespace TombEditor
             public IReadOnlyList<Room> Previous { get; internal set; }
             public IReadOnlyList<Room> Current { get; internal set; }
         }
-        private Room[] _selectedRooms;
-        public IReadOnlyList<Room> SelectedRooms
-        {
-            get { return _selectedRooms; }
-            set
-            {
-                if (_selectedRooms != null && _selectedRooms.SequenceEqual(value))
-                    return;
-                if (value.Count <= 0)
-                    throw new ArgumentException("The selected room list must contain at least 1 room.");
-                if (value.Any(room => room == null))
-                    throw new ArgumentNullException(nameof(value), "The selected room list may not contain null.");
-                var roomSet = new HashSet<Room>(new Room[] { null });
-                if (value.Any(room => !roomSet.Add(room)))
-                    throw new ArgumentNullException(nameof(value), "The selected room list may not contain duplicates.");
-
-                // Backup first selected room index into previous room variable.
-                // Using TRTomb's SelectedRoomChangedEvent is unreliable, because directly referencing Room
-                // object may break if a couple of rooms were deleted in a row in 2D map.
-
-                if (Level != null && Level.Rooms != null && _selectedRooms != null)
-                {
-                    _previousRoom = Array.FindIndex(Level.Rooms, item => item == _selectedRooms[0]);
-                    if (_previousRoom == -1) _previousRoom = 0; // Always jump to first room in case something went wrong
-                }
-                else
-                    _previousRoom = 0; // Always jump to first room in case something went wrong
-
-                var previous = _selectedRooms;
-                _selectedRooms = value.ToArray();
-                if (previous == null || previous[0] != _selectedRooms[0])
-                    RaiseEvent(new SelectedRoomChangedEvent(previous, value));
-                else
-                    RaiseEvent(new SelectedRoomsChangedEvent { Previous = previous, Current = value });
-
-                // Reset sector selection
-                Sectors.Clear();
-
-                // Keep last selected room index in level settings
-                Level.Settings.LastSelectedRoom = Array.FindIndex(Level.Rooms, item => item == _selectedRooms[0]);
-            }
-        }
-        public bool SelectedRoomsContains(Room room) => Array.IndexOf(_selectedRooms, room) != -1;
-
         public class SelectedRoomChangedEvent : SelectedRoomsChangedEvent
         {
             public new Room Previous => base.Previous[0];
@@ -311,26 +210,6 @@ namespace TombEditor
                 base.Previous = previous;
             }
         }
-
-        public Room SelectedRoom
-        {
-            get
-            {
-                if (_selectedRooms != null)
-                    return _selectedRooms[0];
-                else
-                    return null;
-            }
-            set
-            {
-                if (value == _selectedRooms[0])
-                    return;
-                SelectedRooms = new[] { value };
-            }
-        }
-
-        public Room PreviousRoom { get { return Level?.Rooms?[_previousRoom] ?? null; } }
-        private int _previousRoom;
 
         public bool IsSelectedRoomEvent(IEditorEvent eventObj)
         {
@@ -347,33 +226,6 @@ namespace TombEditor
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        private ObjectInstance _selectedObject;
-        public ObjectInstance SelectedObject
-        {
-            get { return _selectedObject; }
-            set
-            {
-                // Check that selected object is a valid choice
-                if (value != null)
-                {
-                    if (value.Room == null)
-                        throw new ArgumentException("The object to be selected is not inside a room.");
-                    if (Array.IndexOf(Level.Rooms, value.Room) == -1)
-                        throw new ArgumentException("The object to be selected is not part of the level.");
-                }
-
-                if (value != null && value is ISpatial)
-                    Sectors.NoteObjectSelected();
-
-                if (value == _selectedObject)
-                    return;
-
-                var previous = _selectedObject;
-                _selectedObject = value;
-                RaiseEvent(new SelectedObjectChangedEvent { Previous = previous, Current = value });
-            }
-        }
-
         public class SelectedSectorsChangedEvent : IEditorPropertyChangedEvent
         {
             public SectorSelection Previous { get; internal set; }
@@ -391,70 +243,22 @@ namespace TombEditor
             public TextureArea Previous { get; internal set; }
             public TextureArea Current { get; internal set; }
         }
-        private TextureArea _selectedTexture = TextureArea.None;
-        public TextureArea SelectedTexture
-        {
-            get { return _selectedTexture; }
-            set
-            {
-                if (value == _selectedTexture)
-                    return;
-                var previous = _selectedTexture;
-                _selectedTexture = value;
-                RaiseEvent(new SelectedTexturesChangedEvent { Previous = previous, Current = value });
-            }
-        }
-
         public class ConfigurationChangedEvent : IEditorPropertyChangedEvent
         {
             public bool UpdateLayout { get; internal set; } = false;
             public bool UpdateKeyboardShortcuts { get; internal set; } = false;
             public bool UpdateToolbarLayout { get; internal set; } = false;
-            public bool Save { get; internal set; } = false;
         }
-        private Configuration _configuration;
         private bool _lastHighQualityLightPreview;
-        public Configuration Configuration
-        {
-            get { return _configuration; }
-            set
-            {
-                if (value == _configuration)
-                    return;
 
-                _configuration = value;
-                RaiseEvent(new ConfigurationChangedEvent { UpdateLayout = true, UpdateKeyboardShortcuts = true, Save = true });
-                UpdateLightingForPreviewQualityChange();
-            }
-        }
+        /// <summary>Gets the settings of the program, for the callers that reach them through the editor; new code takes <see cref="ISettings"/> by injection.</summary>
+        public ISettings Settings { get; }
 
         public class BookmarkedObjectChanged : IEditorPropertyChangedEvent
         {
             public ObjectInstance Previous { get; internal set; }
             public ObjectInstance Current { get; internal set; }
         }
-        private ObjectInstance _bookmarkedObject = null;
-        public ObjectInstance BookmarkedObject
-        {
-            get
-            {
-                // Check that it's still part of the project
-                if (Level == null)
-                    return null;
-                if (!Level.ExistingRooms.SelectMany(room => room.AnyObjects).Contains(_bookmarkedObject))
-                    return null;
-                return _bookmarkedObject;
-            }
-            set
-            {
-                if (value == _bookmarkedObject)
-                    return;
-                var previous = _bookmarkedObject;
-                _bookmarkedObject = value;
-                RaiseEvent(new BookmarkedObjectChanged { Previous = previous, Current = value });
-            }
-        }
-
         public class HasUnsavedChangesChangedEvent : IEditorPropertyChangedEvent
         {
             public bool Previous { get; internal set; }
@@ -641,7 +445,7 @@ namespace TombEditor
         private void RelightRoomsCore(IReadOnlyCollection<Room> rooms)
         {
             Parallel.ForEach(rooms,
-                room => room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview));
+                room => room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (var room in rooms)
                 RoomLightingChange(room);
@@ -655,7 +459,7 @@ namespace TombEditor
                 return;
             }
 
-            room.RebuildLighting(Configuration.Rendering3D_HighQualityLightPreview);
+            room.RebuildLighting(Settings.Get(ViewportSettings.HighQualityLightPreview));
             RoomLightingChange(room);
         }
 
@@ -828,18 +632,6 @@ namespace TombEditor
         }
         public bool HiddenSelection { get; private set; } = false;
 
-        // Last used palette color
-        public class LastUsedPaletteColorChangedEvent : IEditorEvent
-        {
-            public ColorC Color { get; set; }
-        }
-        public void LastUsedPaletteColorChange(ColorC color)
-        {
-            LastUsedPaletteColor = color;
-            RaiseEvent(new LastUsedPaletteColorChangedEvent { Color = color });
-        }
-        public ColorC LastUsedPaletteColor { get; private set; } = new ColorC(128, 128, 128);
-
         // For resetting global palette to default
         public class ResetPaletteEvent : IEditorEvent { }
 
@@ -944,13 +736,12 @@ namespace TombEditor
         // Change sector highlights
         public SectorColoringManager SectorColoringManager { get; private set; }
 
-        public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false, bool save = false)
+        public void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false)
         {
             RaiseEvent(new ConfigurationChangedEvent
             {
                 UpdateKeyboardShortcuts = updateKeyboardShortcuts,
                 UpdateLayout = updateLayout,
-                Save = save,
                 UpdateToolbarLayout = updateToolbarLayout
             });
 
@@ -959,7 +750,7 @@ namespace TombEditor
 
         private void UpdateLightingForPreviewQualityChange()
         {
-            bool highQualityLightPreview = Configuration.Rendering3D_HighQualityLightPreview;
+            bool highQualityLightPreview = Settings.Get(ViewportSettings.HighQualityLightPreview);
 
             if (highQualityLightPreview == _lastHighQualityLightPreview)
                 return;
@@ -975,10 +766,10 @@ namespace TombEditor
         {
             if (SelectedRoom == newRoom)
                 return;
-            Sectors.Clear();
+            Selection.ClearSectors();
             SelectedRoom = newRoom;
 
-            if (Configuration.Rendering3D_ResetCameraOnRoomSwitch)
+            if (Settings.Get(ViewportSettings.ResetCameraOnRoomSwitch))
                 ResetCamera(true);
         }
 
@@ -1007,16 +798,6 @@ namespace TombEditor
             Room newRoom = SelectedRoom;
             if (oldRoom != newRoom)
                 ResetCamera(true);
-        }
-
-        // Select last used room or first available room if not available
-        private void SelectLastOrDefaultRoom()
-        {
-            if (Level.Settings.LastSelectedRoom >= 0 &&
-                Level.Rooms[Level.Settings.LastSelectedRoom] != null)
-                SelectedRooms = new[] { Level.Rooms[Level.Settings.LastSelectedRoom] };
-            else
-                SelectedRooms = new[] { Level.Rooms.First(room => room != null) };
         }
 
         public Room GetRoomAtPosition(Vector3 pos)
@@ -1102,7 +883,7 @@ namespace TombEditor
             if (gameVersionChanged)
                 GameVersionChange();
 
-            if (lightQualityChanged && Configuration.Rendering3D_HighQualityLightPreview)
+            if (lightQualityChanged && Settings.Get(ViewportSettings.HighQualityLightPreview))
                 UpdateRoomsLighting(Level.ExistingRooms);
 
             _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
@@ -1184,53 +965,20 @@ namespace TombEditor
 
 #nullable restore
 
-        // Configuration
+        // The watcher of the files of the level, which the settings switch on and off
         private LevelSettingsWatcher _levelSettingsWatcher;
-        private FileSystemWatcherManager _configurationWatcher;
-        private bool _configurationIsLoadedFromFile = false;
-
-        private class ConfigurationWatchedObj : FileSystemWatcherManager.WatchedObj
-        {
-            public Editor Parent;
-            public override IEnumerable<string> Directories => null;
-            public override IEnumerable<string> Files { get { return new[] { Parent.Configuration.GetDefaultPath() }; } }
-
-            public override string Name => "Configuration";
-            public override bool IsRepresentingSameObject(FileSystemWatcherManager.WatchedObj other) => other is ConfigurationWatchedObj;
-            public override void TryReload(FileSystemWatcherManager sender, FileSystemWatcherManager.ReloadArgs e)
-            {
-                Configuration configuration = Parent.Configuration.Load<Configuration>(Parent.Configuration.GetDefaultPath());
-
-                // Update configuration
-                Parent.SynchronizationContext.Send(o =>
-                {
-                    try
-                    {
-                        Parent._configurationIsLoadedFromFile = true; // Don't save the configuration in a loop.
-                        Parent.Configuration = configuration;
-                    }
-                    finally
-                    {
-                        Parent._configurationIsLoadedFromFile = false;
-                    }
-                }, null);
-            }
-        }
 
         private void Editor_EditorEventRaised(IEditorEvent obj)
         {
-            // Update configuration watcher
+            // Apply the settings to the timers and the watchers of the editor
             if (obj is ConfigurationChangedEvent)
             {
-                if (((ConfigurationChangedEvent)obj).Save && !_configurationIsLoadedFromFile)
-                    Configuration.SaveTry();
+                _autoSave.ApplySettings();
 
-                _autoSavingTimer.Interval = Configuration.AutoSave_TimeInSeconds > 0
-                    ? TimeSpan.FromSeconds(Configuration.AutoSave_TimeInSeconds) : TimeSpan.FromMilliseconds(int.MaxValue);
-                _autoSavingTimer.IsEnabled = Configuration.AutoSave_Enable && HasUnsavedChanges;
+                bool reloadFiles = Settings.Get(GeneralSettings.ReloadFilesAutomaticallyWhenChanged);
 
-                if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged != (_levelSettingsWatcher != null))
-                    if (Configuration.Editor_ReloadFilesAutomaticallyWhenChanged)
+                if (reloadFiles != (_levelSettingsWatcher != null))
+                    if (reloadFiles)
                     {
                         _levelSettingsWatcher = new LevelSettingsWatcher(
                             (sender, e) => LoadedTexturesChange(null, false),
@@ -1245,21 +993,8 @@ namespace TombEditor
                         _levelSettingsWatcher = null;
                     }
 
-                // Update coloring info
-                SectorColoringManager.ColoringInfo.SectorColorScheme = Configuration.UI_ColorScheme;
-
-                // Resize undo stack if needed
-                UndoManager.Resize(Configuration.Editor_UndoDepth);
-
-                // Update tools
-                _lastFaceEditTool = Configuration.UI_LastTexturingTool;
-                _lastGeometryTool = Configuration.UI_LastGeometryTool;
-                _lastObjectPlacementTool = Configuration.UI_LastObjectPlacementTool;
-
-                if (Mode == EditorMode.Geometry)
-                    Tool = Configuration.UI_LastGeometryTool;
-                else
-                    Tool = Configuration.UI_LastTexturingTool;
+                // The tool of the geometry mode, or of the texturing modes for every other mode.
+                _modes.RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
             }
 
             if (obj is IEditorObjectChangedEvent ||
@@ -1298,63 +1033,13 @@ namespace TombEditor
                 UpdateLevelStatistics(false, true);
             }
 
-            // Reset notifications, when changeing between 2D and 3D mode
-            // Also reset selected sectors if wanted and restore last tool for desired mode
-            if (obj is ModeChangedEvent)
-            {
-                var @event = (ModeChangedEvent)obj;
-                if ((@event.Previous == EditorMode.Map2D) != (@event.Current == EditorMode.Map2D))
-                    _notifications.Clear();
-                if (Configuration.UI_DiscardSelectionOnModeSwitch)
-                    Sectors.Clear();
-
-                if (@event.Current == EditorMode.Geometry)
-                    Tool = _lastGeometryTool;
-                else if (@event.Current == EditorMode.ObjectPlacement)
-                    Tool = _lastObjectPlacementTool;
-                else
-                    Tool = _lastFaceEditTool;
-
-                // If the mode switched to lighting mode, relight all rooms which have `PendingRelight` set to true
-                if (@event.Current == EditorMode.Lighting)
-                {
-                    RelightRoomsCore(Level.Rooms.Where(room => room?.PendingRelight == true).ToList());
-                }
-            }
-
-            // Backup last used tool for next mode
-            if (obj is ToolChangedEvent)
-            {
-                var @event = (ToolChangedEvent)obj;
-                if (Mode == EditorMode.Geometry)
-                {
-                    _lastGeometryTool = @event.Current;
-                    Configuration.UI_LastGeometryTool = _lastGeometryTool;
-                }
-                else if (Mode == EditorMode.ObjectPlacement)
-                {
-                    _lastObjectPlacementTool = @event.Current;
-                    Configuration.UI_LastObjectPlacementTool = _lastObjectPlacementTool;
-                }
-                else
-                {
-                    _lastFaceEditTool = @event.Current;
-                    Configuration.UI_LastTexturingTool = _lastFaceEditTool;
-                }
-            }
-
-            // Reset highlight, because otherwise it will stuck until _toolHandler.Disengage() is
-            // explicitly called. The constructor sets the tool before the first level has a session.
-            if (obj is ModeChangedEvent || obj is ToolChangedEvent)
-                _sectors?.Highlight(SectorSelection.None);
-
             // Update room selection so that no deleted rooms are selected
             if (obj is RoomListChangedEvent)
             {
-                if (SelectedRooms == null) return;
+                if (SelectedRooms.Count == 0) return;
                 List<Room> newSelection = SelectedRooms.Intersect(Level.ExistingRooms).ToList();
                 if (newSelection.FirstOrDefault() == null)
-                    SelectLastOrDefaultRoom();
+                    Selection.SelectStartRoom();
                 else if (newSelection.Contains(SelectedRoom))
                     SelectRooms(newSelection);
                 else
@@ -1370,51 +1055,26 @@ namespace TombEditor
             if (obj is IEditorEventCausesUnsavedChanges)
             {
                 HasUnsavedChanges = true;
-                _autoSavingTimer.IsEnabled = _configuration.AutoSave_Enable;
+                _autoSave.LevelChanged();
             }
 
-            // Make sure an object that was removed isn't selected
-            if ((obj as IEditorObjectChangedEvent)?.ChangeType == ObjectChangeType.Remove)
+            // Make sure an object that was removed is neither selected nor bookmarked
+            if (obj is IEditorObjectChangedEvent { ChangeType: ObjectChangeType.Remove } removal)
             {
-                var removedObject = ((IEditorObjectChangedEvent)obj).Object;
-
-                if (removedObject == SelectedObject)
-                {
-                    SelectedObject = null;
-                }
-                else
-                {
-                    var og = SelectedObject as ObjectGroup;
-                    var item = removedObject as ItemInstance;
-                    if (og != null && item != null)
-                    {
-                        og.Remove(item);
-
-                        if (!og.Any())
-                            SelectedObject = null;
-                    }
-                }
+                Selection.Forget(removal.Object);
+                Picks.Forget(removal.Object);
             }
 
             // Update level settings watcher
             if (obj is IUpdateLevelSettingsFileWatcher && ((IUpdateLevelSettingsFileWatcher)obj).UpdateLevelSettingsFileWatcher)
                 _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
-
-            // Update bookmarks
-            if (obj is LevelChangedEvent ||
-                (obj is ObjectChangedEvent &&
-                    ((ObjectChangedEvent)obj).ChangeType == ObjectChangeType.Remove) &&
-                    ((ObjectChangedEvent)obj).Object == _bookmarkedObject)
-            {
-                BookmarkedObject = null;
-            }
         }
 
         private void UpdateLevelStatistics(bool onlyRoom, bool resetCompilationStats = false, bool force = false)
         {
             // Don't update stats if option is unset or there is no level
 
-            if (!Configuration.Window_Layout.ShowStats || Level == null)
+            if (!Settings.Get(UiStateSettings.CurrentLayout).ShowStats || Level == null)
                 return;
 
             // Don't update stats if already updating
@@ -1581,184 +1241,81 @@ namespace TombEditor
         public class ResumeRenderingEvent : IEditorEvent { }
 
         // Auto saving
-#nullable enable
-        private readonly DispatcherTimer _autoSavingTimer = new(DispatcherPriority.Background);
-        private volatile bool _currentlyAutoSaving;
-        private void OnAutoSaveTick(object? sender, EventArgs e) => AutoSave();
-#nullable restore
-
-        private void AutoSave()
-        {
-            Level level = Level; // Copy the member variables to local variables so that the we will have slightly higher chance to succeed in the parallel thread.
-            Configuration configuration = Configuration;
-            if (!configuration.AutoSave_Enable)
-                return;
-            if (!HasUnsavedChanges || level == null)
-                return;
-
-            // Start a new thread
-            // This may be a little bit unsafe and produce a corrupt file but let's hope for the best :/
-            var threadAutosave = new Thread(() =>
-            {
-                if (_currentlyAutoSaving)
-                    return;
-                try
-                {
-                    _currentlyAutoSaving = true;
-
-                    // Figure out data folder
-                    string path;
-                    string fileNameBase;
-                    if (string.IsNullOrEmpty(level.Settings.LevelFilePath))
-                    {
-                        // An untitled level has no folder of its own: its backups go to the user data of Tomb Editor, never to the install folder.
-                        path = Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.TombEditor), "Autosave");
-                        Directory.CreateDirectory(path);
-                        fileNameBase = "Untitled";
-                    }
-                    else
-                    {
-                        path = Path.GetDirectoryName(level.Settings.LevelFilePath);
-                        fileNameBase = Path.GetFileNameWithoutExtension(level.Settings.LevelFilePath);
-                    }
-
-                    // Create the new filename
-                    DateTime Now = DateTime.Now;
-                    string fileName;
-                    if (configuration.AutoSave_NamePutDateFirst)
-                        fileName = Now.ToString(configuration.AutoSave_DateTimeFormat, System.Globalization.CultureInfo.CurrentCulture) + configuration.AutoSave_NameSeparator + fileNameBase;
-                    else
-                        fileName = fileNameBase + configuration.AutoSave_NameSeparator + Now.ToString(configuration.AutoSave_DateTimeFormat, System.Globalization.CultureInfo.CurrentCulture);
-                    fileName = Path.Combine(path, fileName + ".backup.prj2");
-
-                    // Save project
-                    Prj2Writer.SaveToPrj2(fileName, level);
-
-                    // Consider cleaning up directory
-                    if (configuration.AutoSave_CleanupEnable)
-                    {
-                        // Get all compatible projects
-                        var directory = new DirectoryInfo(path);
-                        var filesOrdered = directory.EnumerateFiles(configuration.AutoSave_NamePutDateFirst ? "*" + configuration.AutoSave_NameSeparator + fileNameBase + ".backup.prj2" : fileNameBase + configuration.AutoSave_NameSeparator + "*.backup.prj2")
-                                                    .OrderBy(d => d.Name)
-                                                    .Select(d => d.Name)
-                                                    .ToList();
-
-                        // Clean a bit the directory
-                        int numFilesToDelete = filesOrdered.Count - configuration.AutoSave_CleanupMaxAutoSaves;
-                        for (int i = 0; i < numFilesToDelete; i++)
-                            File.Delete(Path.Combine(path, filesOrdered[i]));
-                    }
-
-                    AutoSaveCompleted(null, fileName, Now);
-                }
-                catch (Exception exc)
-                {
-                    logger.Error(exc, "Auto save failed!");
-                    AutoSaveCompleted(exc, "", DateTime.Now);
-                }
-                finally
-                {
-                    _currentlyAutoSaving = false;
-                }
-            });
-            threadAutosave.Start();
-        }
+        private readonly LevelAutoSave _autoSave;
 
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
 
-        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, and the notifications post the messages for the user
-        // on it. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small container of its own.
+        // The level session host holds the level and the state of the level; the messenger carries the changes of that state, the notifications post the messages for the user
+        // on it, and the mode service holds how the user works. The program passes the ones of its container, and an editor made without them (tests, tools) makes a small
+        // container of its own.
         private readonly ILevelSessionHost _sessions;
         private readonly IMessenger _messenger;
         private readonly INotificationService _notifications;
+        private readonly IModeService _modes;
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level)
-            : this(synchronizationContext, configuration, level, CreateOwnServices())
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level)
+            : this(synchronizationContext, settings, level, EditorServices.From(CreateOwnServices(settings)))
         { }
 
-        private Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, IServiceProvider ownServices)
-            : this(synchronizationContext, configuration, level, ownServices.GetRequiredService<ILevelSessionHost>(), ownServices.GetRequiredService<IMessenger>(),
-                ownServices.GetRequiredService<INotificationService>())
-        { }
-
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, Level level, ILevelSessionHost sessions, IMessenger messenger,
-            INotificationService notifications)
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, Level level, EditorServices services)
         {
-
             if (synchronizationContext == null)
                 throw new ArgumentNullException(nameof(synchronizationContext));
             Editor.Instance = this;
             SynchronizationContext = synchronizationContext;
-            _sessions = sessions;
-            _messenger = messenger;
-            _notifications = notifications;
+            _sessions = services.Sessions;
+            _messenger = services.Messenger;
+            _notifications = services.Notifications;
+            _modes = services.Modes;
             RegisterServiceMessages();
-            Configuration = configuration;
+            Settings = settings;
+            UpdateLightingForPreviewQualityChange();
             SectorColoringManager = new SectorColoringManager(this);
-            UndoManager = new EditorUndoManager(this, configuration.Editor_UndoDepth);
+            UndoManager = new EditorUndoManager(this, settings.Get(GeneralSettings.UndoDepth));
             EditorEventRaised += Editor_EditorEventRaised;
 
-            _configurationWatcher = new FileSystemWatcherManager();
-            _configurationWatcher.UpdateAllFiles(new[] { new ConfigurationWatchedObj { Parent = this } });
-            _autoSavingTimer.Tick += OnAutoSaveTick;
+            _autoSave = new LevelAutoSave(this);
 
-            _configurationIsLoadedFromFile = true;
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
-            _configurationIsLoadedFromFile = false;
             Level = level;
 
             // Make border wall grids, as in dxtre3d
-            if (configuration.Editor_GridNewRoom)
-                EditorActions.GridWallsSquares(level.Rooms[0], level.Rooms[0].LocalArea, false, false);
+            if (settings.Get(GeneralSettings.GridNewRoom))
+                EditorActions.GridWallsOfNewRoom(level.Rooms[0], level.Rooms[0].LocalArea);
         }
 
         public void Dispose()
         {
             SectorColoringManager?.Dispose();
-            _autoSavingTimer.Stop();
-            _autoSavingTimer.Tick -= OnAutoSaveTick;
+            _autoSave.Dispose();
+            UndoManager.Dispose();
             _levelSettingsWatcher?.Dispose();
-            _configurationWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
 
-        public Editor(SynchronizationContext synchronizationContext, Configuration configuration, ILevelSessionHost sessions, IMessenger messenger, INotificationService notifications)
-            : this(synchronizationContext, configuration, Level.CreateSimpleLevel(configuration.Editor_DefaultProjectGameVersion), sessions, messenger, notifications)
+        public Editor(SynchronizationContext synchronizationContext, ISettings settings, EditorServices services)
+            : this(synchronizationContext, settings, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)), services)
         { }
 
         // The small container is not disposed with the editor: that would end the level session, and views that outlive a disposed editor still read its level. It holds no
-        // resource besides the session.
-        private static ServiceProvider CreateOwnServices()
-            => new ServiceCollection().AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        // resource besides the session. The settings are the editor's, which the mode service reads the tool of each mode from.
+        private static ServiceProvider CreateOwnServices(ISettings settings)
+        {
+            var services = new ServiceCollection();
+
+            services.AddSingleton(settings);
+
+            return services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        }
 
         public static Editor Instance;
 
-        private int _highlightedSplit;
-
-        /// <summary>
-        /// 0 means that QA WS ED RF will behave as usual, while 1 - 9 will make them behave as if the corresponding number key was pressed.
-        /// </summary>
-        public int HighlightedSplit
-        {
-            get { return _highlightedSplit; }
-            set
-            {
-                if (_highlightedSplit == value)
-                    return;
-
-                int previous = _highlightedSplit;
-                _highlightedSplit = value;
-
-                RaiseEvent(new HighlightedSplitChangedEvent { Previous = previous, Current = value });
-            }
-        }
-
         public bool IsPreciseGeometryAllowed
-            => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines;
+            => Level.Settings.GameVersion is TRVersion.Game.TombEngine || Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
-        public int IncrementReference => IsPreciseGeometryAllowed ? Configuration.Editor_StepHeight : Level.FullClickHeight;
+        public int IncrementReference => IsPreciseGeometryAllowed ? Settings.Get(GeneralSettings.StepHeight) : Level.FullClickHeight;
 
         public bool ShouldRelight => Mode is EditorMode.Lighting;
     }

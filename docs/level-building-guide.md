@@ -199,7 +199,7 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
 - **Other lights**: a point light for a lamp or torch, a spot light for a shaft of light, a shadow light to darken a
   corner, an effect light for a small baked glow (`lights.add`, `lights.edit`, `lights.move`); fog bulbs from TR4 on.
 - **Engines.** In TR1 and TR2 a sun light is baked into the rooms but lights no moveable: the compiler drops it
-  from the lights it writes for them (`ConvertLights` in `TombLib/TombLib/LevelData/Compilers/Rooms.cs`), and those games
+  from the lights it writes for them (`ConvertLights` in `TombLib/TombLib.Compilers/LevelData/Compilers/Rooms.cs`), and those games
   light rooms in gray. No engine limits sun lights per room, but use one: TR3 lights a moveable with only one sun of
   its room, the last in the room's list (`M_CalculateLightSmoothed`, TRX `game/output/lights/tr3.c`); TR4 takes the
   first 21 lights of the room for a moveable, suns included (`M_CreateLightList`, `M_MAX_ITEM_LIGHTS` in TRX

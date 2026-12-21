@@ -27,17 +27,20 @@ public sealed class WadToolDialogs : IWadToolDialogs
 {
     private readonly WadToolClass _tool;
     private readonly WadToolWindowSlot _slot;
-    private readonly AgentToolController _agents;
+    private readonly Func<AgentToolController> _agents;
     private readonly AgentBridgeUserRequest _agentRequest;
     private readonly IMessageService _messages;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="tool">The tool object that the dialogs read and write.</param>
     /// <param name="slot">The holder of the main window.</param>
-    /// <param name="agents">The agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows.</param>
+    /// <param name="agents">
+    /// Gets the agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows. It is read when Options opens, not here: the bridge needs the
+    /// command host, whose contributors need these dialogs.
+    /// </param>
     /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
-    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentToolController agents, AgentBridgeUserRequest agentRequest, IMessageService messages)
+    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, Func<AgentToolController> agents, AgentBridgeUserRequest agentRequest, IMessageService messages)
     {
         _messages = messages;
         _agents = agents;
@@ -110,7 +113,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
     public void ShowOptions()
     {
         // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
-        var agents = new AgentToolOptionsViewModel(_agents.Settings, _agents.Tool, _agents.Permissions, new LocalizationService(), _agentRequest);
+        AgentToolController controller = _agents();
+        var agents = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), _agentRequest);
 
         DialogHost.Show(new OptionsWindowViewModel(_tool, agents: agents, messages: _messages), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();

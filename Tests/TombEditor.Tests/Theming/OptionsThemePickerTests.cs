@@ -8,8 +8,11 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Features.Dialogs.Options;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Theming;
@@ -18,22 +21,12 @@ namespace TombEditor.Tests.Theming;
 
 /// <summary>
 /// The theme picker in the options window: the "User interface" tab opens with it, selecting a theme previews it and stores
-/// nothing, Apply and OK store the id in the configuration, Cancel and closing show the stored theme again. The view color scheme has a tab of its own, and the
-/// brightness and button highlight rows are gone.
+/// nothing, Apply and OK store the id in the settings, Cancel and closing show the stored theme again. The view color scheme has a tab of its own.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class OptionsThemePickerTests
 {
-    // The view colors in the order of the tab: the 27 colors of the scheme after the preset.
-    private static readonly string[] s_viewColors =
-    [
-        "ColorSelection", "Color3DBackground", "Color2DBackground", "ColorFlipRoom", "ColorPortal", "ColorPortalEffect", "ColorPortalFace", "ColorFloor",
-        "ColorBorderWall", "ColorWall", "ColorWallLower", "ColorWallUpper", "ColorTrigger", "ColorMonkey", "ColorClimb", "ColorBox", "ColorDeath",
-        "ColorNotWalkable", "ColorBeetle", "ColorTriggerTriggerer", "ColorForceSolidFloor", "ColorIllegalSlope", "ColorSeamCrack", "ColorSlideDirection", "Color2DRoomsAbove",
-        "Color2DRoomsBelow", "Color2DRoomsMoved"
-    ];
-
     [TestCleanup]
     public void RestoreDark()
         => StaUiThread.Run(() => ThemeManager.Apply(Theme.Dark));
@@ -66,20 +59,9 @@ public class OptionsThemePickerTests
             Assert.AreEqual("View colors", tab.Header);
             Assert.AreEqual("Color scheme", group.Header);
             Assert.AreEqual(OptionKind.ColorSchemePreset, group.Items[0].Kind);
-            CollectionAssert.AreEqual(s_viewColors, group.Items.Skip(1).Select(static item => item.ConfigName).ToArray());
+            // The colors of the view in the order of the scheme, after the preset.
+            CollectionAssert.AreEqual(ThemeSettings.ViewColors.Select(static color => (SettingDescriptor)color.Descriptor).ToArray(), group.Items.Skip(1).Select(static item => item.Setting).ToArray());
             Assert.IsTrue(group.Items.Skip(1).All(static item => item.Kind == OptionKind.Color));
-        });
-    }
-
-    [TestMethod]
-    public void NoTabHasTheBrightnessOrTheButtonHighlight()
-    {
-        Run((_, _, window) =>
-        {
-            var names = window.Tabs.SelectMany(static tab => tab.AllItems).Select(static item => item.ConfigName).ToList();
-
-            CollectionAssert.DoesNotContain(names, "UI_FormColor_Brightness");
-            CollectionAssert.DoesNotContain(names, "UI_FormColor_ButtonHighlight");
         });
     }
 
@@ -113,7 +95,7 @@ public class OptionsThemePickerTests
     [TestMethod]
     public void SelectingAThemePreviewsItAndStoresNothing()
     {
-        Run((configuration, themes, window) =>
+        Run((settings, themes, window) =>
         {
             Assert.AreEqual("Dark", ThemeManager.Current.Name);
 
@@ -121,15 +103,15 @@ public class OptionsThemePickerTests
             Pump();
 
             Assert.AreEqual("Light", ThemeManager.Current.Name, "the selection is shown");
-            Assert.IsNull(configuration.UI_ColorTheme, "nothing is stored");
+            Assert.AreEqual(string.Empty, settings.Get(ThemeSettings.ColorTheme), "nothing is stored");
             Assert.IsTrue(string.IsNullOrEmpty(themes.StoredId), "the service stores nothing");
         });
     }
 
     [TestMethod]
-    public void ApplyStoresTheIdInTheConfigurationAndKeepsTheWindowOpen()
+    public void ApplyStoresTheIdInTheSettingsAndKeepsTheWindowOpen()
     {
-        Run((configuration, themes, window) =>
+        Run((settings, themes, window) =>
         {
             bool closed = false;
 
@@ -139,7 +121,7 @@ public class OptionsThemePickerTests
 
             Execute(window.ApplyCommand);
 
-            Assert.AreEqual("darkui.black", configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.black", settings.Get(ThemeSettings.ColorTheme));
             Assert.AreEqual("darkui.black", themes.StoredId);
             Assert.AreEqual("Black", ThemeManager.Current.Name);
             Assert.IsFalse(closed);
@@ -149,7 +131,7 @@ public class OptionsThemePickerTests
     [TestMethod]
     public void OkStoresTheIdAndClosesAndTheClosingWindowKeepsTheStoredTheme()
     {
-        Run((configuration, _, window) =>
+        Run((settings, _, window) =>
         {
             bool? accepted = null;
 
@@ -159,7 +141,7 @@ public class OptionsThemePickerTests
 
             Execute(window.OkCommand);
 
-            Assert.AreEqual("darkui.classic", configuration.UI_ColorTheme);
+            Assert.AreEqual("darkui.classic", settings.Get(ThemeSettings.ColorTheme));
             Assert.AreEqual(true, accepted);
 
             window.Dispose();
@@ -172,7 +154,7 @@ public class OptionsThemePickerTests
     public void CancelShowsTheStoredThemeAgainAndStoresNothing()
     {
         Run(
-            (configuration, _, window) =>
+            (settings, _, window) =>
             {
                 bool? accepted = null;
 
@@ -185,7 +167,7 @@ public class OptionsThemePickerTests
                 window.CancelCommand.Execute(null);
 
                 Assert.AreEqual("Light", ThemeManager.Current.Name, "the stored theme is back");
-                Assert.AreEqual("darkui.light", configuration.UI_ColorTheme);
+                Assert.AreEqual("darkui.light", settings.Get(ThemeSettings.ColorTheme));
                 Assert.AreEqual(false, accepted);
                 Assert.AreEqual("darkui.light", window.ThemePicker.SelectedItem?.Id);
             },
@@ -217,7 +199,7 @@ public class OptionsThemePickerTests
             (_, _, window) =>
             {
                 int userInterface = window.Tabs.IndexOf(window.Tabs.Single(candidate => candidate.AllItems.Any(item => item.Kind == OptionKind.ThemePicker)));
-                OptionItem selection = window.Tabs[userInterface + 1].AllItems.Single(item => item.ConfigName == "ColorSelection");
+                OptionItem selection = window.Tabs[userInterface + 1].AllItems.Single(item => item.Setting == ThemeSettings.Selection);
 
                 window.ThemePicker.SelectedItem = window.ThemePicker.Items.Single(item => item.Id == "darkui.black");
                 selection.Value = Color.FromRgb(1, 2, 3);
@@ -261,22 +243,20 @@ public class OptionsThemePickerTests
             storedId: "darkui.light");
     }
 
-    private static void Run(Action<Configuration, AppThemeService, OptionsWindowViewModel> test, string? storedId = null)
+    private static void Run(Action<ISettings, AppThemeService, OptionsWindowViewModel> test, string? storedId = null)
         => StaUiThread.Run(() =>
         {
             DarkUiTestApplication.Install(Application.Current);
 
-            var configuration = new Configuration { UI_ColorTheme = storedId };
+            ISettings settings = TestSettings.Create();
 
-            // The store is the configuration property, as in Program.cs.
+            if (storedId is not null)
+                settings.SetAsync(ThemeSettings.ColorTheme, storedId).Wait();
+
+            // The store is the setting of the theme, as in Program.cs.
             var store = ThemeSelectionStore.FromDelegates(
-                () => configuration.UI_ColorTheme,
-                (id, _) =>
-                {
-                    configuration.UI_ColorTheme = id;
-
-                    return ValueTask.CompletedTask;
-                });
+                () => settings.Get(ThemeSettings.ColorTheme) is { Length: > 0 } id ? id : null,
+                (id, _) => new ValueTask(settings.SetAsync(ThemeSettings.ColorTheme, id ?? string.Empty)));
 
             using var themes = new AppThemeService(new AppThemeOptions(store, Path.Combine(Path.GetTempPath(), "tomb-options-theme-" + Guid.NewGuid().ToString("N")))
             {
@@ -285,7 +265,7 @@ public class OptionsThemePickerTests
 
             themes.ApplyStored();
 
-            using var editor = new Editor(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel());
 
             var previous = Editor.Instance;
             Editor.Instance = editor;
@@ -294,7 +274,7 @@ public class OptionsThemePickerTests
             {
                 using var window = new OptionsWindowViewModel(editor, new Mock<IColorPickerService>().Object, new LocalizationService(), themes);
 
-                test(configuration, themes, window);
+                test(settings, themes, window);
             }
             finally
             {

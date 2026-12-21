@@ -1,9 +1,13 @@
 using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.IO;
+using System.Numerics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -22,7 +26,8 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class ObjectsCommandTests
 {
-    private static readonly string[] s_unclaimedObjectsCommands = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+    // Opens the transform window of a feature slice, which the command groups do not reference, so its body stays in the table.
+    private const string TransformCommand = "EditObjectTransform";
 
     private static readonly GroupCommandRow[] s_rows =
     [
@@ -39,7 +44,10 @@ public class ObjectsCommandTests
         new(ObjectsCommandIds.GenerateLuaNames, CommandKind.Action, "Objects.GenerateLuaNames"),
         new(ObjectsCommandIds.SplitSectorObject, CommandKind.Action, "Objects.SplitSectorObject"),
         new(ObjectsCommandIds.Delete, CommandKind.Action, "Objects.Delete"),
-        new(ObjectsCommandIds.ColorStaticMeshes, CommandKind.Action, "Objects.ColorStaticMeshes")
+        new(ObjectsCommandIds.ColorStaticMeshes, CommandKind.Action, "Objects.ColorStaticMeshes"),
+        new(ObjectsCommandIds.Edit, CommandKind.Action, "Objects.Edit"),
+        new(ObjectsCommandIds.Duplicate, CommandKind.Action, "Objects.Duplicate"),
+        new(ObjectsCommandIds.Replace, CommandKind.Action, "Objects.Replace")
     ];
 
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
@@ -57,7 +65,7 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLegacyContributor()
+    public void TheGroupClaimsTheObjectsCommandsAndDeleteAndSelectAll_AndLeavesTheAssetCommandsToTheLevelSetupGroup()
     {
         StaUiThread.Run(() =>
         {
@@ -69,7 +77,7 @@ public class ObjectsCommandTests
                 .. CommandHandler.Commands
                     .Where(static command => command.Type == CommandType.Objects || command.Name is "Delete" or "SelectAll")
                     .Select(static command => command.Name)
-                    .Except(s_unclaimedObjectsCommands)
+                    .Except(LevelSetupCommandContributor.LegacyCommandIds)
             ];
 
             var group = rig.Services.GetRequiredService<ObjectsCommandContributor>();
@@ -88,13 +96,31 @@ public class ObjectsCommandTests
                 Assert.IsNull(descriptor.GetUnavailableReason(), id + ": no availability on the descriptor.");
                 CollectionAssert.DoesNotContain(declaredByLegacy, id);
             }
-
-            foreach (string id in s_unclaimedObjectsCommands)
-            {
-                CollectionAssert.Contains(declaredByLegacy, id);
-                Assert.AreEqual(1, rig.Host.Catalog.Descriptors.Count(descriptor => descriptor.Id == id), id);
-            }
         });
+    }
+
+    [TestMethod]
+    public void TheEntryOfEveryObjectsCommandIsOneCallOfItsLegacyCommands_OrTheOneCallOfEditorActionsThatIsItsWholeBody()
+    {
+        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        CommandObj[] commands = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Objects && command.Name != TransformCommand)];
+
+        Assert.IsTrue(commands.Length > 50, "The table holds the whole Objects section of the menu.");
+
+        foreach (CommandObj command in commands)
+        {
+            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Objects, args => (?<body>[^\n]*)\\);\n");
+
+            Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
+
+            string body = match.Groups["body"].Value;
+
+            // A body that is more than one call of EditorActions has a method of the legacy commands; a single call with no call in its arguments is the entry itself.
+            if (body.StartsWith(nameof(EditorActions) + ".", StringComparison.Ordinal))
+                Assert.AreEqual(1, body.Count(static c => c == '('), command.Name + ": one call of EditorActions, with no call in its arguments.");
+            else
+                StringAssert.StartsWith(body, nameof(ObjectLegacyCommands) + ".", command.Name);
+        }
     }
 
     [TestMethod]
@@ -615,6 +641,127 @@ public class ObjectsCommandTests
         });
     }
 
+    [TestMethod]
+    public void TheEditOfAnObjectIsReadBackByGet_AndAKindOrVersionThatLacksAValueIsRefusedWithTheValuesItHas()
+    {
+        WithRig(rig =>
+        {
+            ObjectEditResult door = rig.Run(ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, ocb = 7, codeBits = 3, invisible = true, clearBody = true, color = new { r = 1.5f, g = 1.0f, b = 0.5f } }))
+                .ReadValue<ObjectEditResult>()!;
+
+            CollectionAssert.AreEquivalent(new[] { "ocb", "codeBits", "invisible", "clearBody", "color" }, door.Changed.ToArray());
+
+            ObjectDetailsResult read = rig.Run(ObjectsCommandIds.Get, Json(new { target = new { luaName = "door_main" } })).ReadValue<ObjectDetailsResult>()!;
+
+            Assert.AreEqual((short)7, read.Item!.Ocb);
+            Assert.AreEqual(3, read.Item.CodeBits);
+            Assert.AreEqual(true, read.Item.Invisible);
+            Assert.AreEqual(true, read.Item.ClearBody);
+            Assert.AreEqual(1.5f, read.Color!.R);
+            Assert.AreEqual(read, door.Object, "The answer of the edit is the object as objects.get reads it.");
+
+            int steps = rig.UndoSteps;
+
+            Assert.AreEqual(0, rig.Run(ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, ocb = 7 })).ReadValue<ObjectEditResult>()!.Changed.Count);
+            Assert.AreEqual(steps, rig.UndoSteps, "An edit to the values that the object has makes no step.");
+
+            ObjectDetailsResult statue = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), scale = 2.5f })).ReadValue<ObjectEditResult>()!.Object;
+
+            Assert.AreEqual(2.5f, statue.Scale);
+
+            ObjectDetailsResult memo = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })).ReadValue<ObjectEditResult>()!.Object;
+
+            Assert.AreEqual("A new note", memo.Memo!.Text);
+            Assert.IsFalse(memo.Memo.AlwaysDisplay);
+
+            ObjectDetailsResult sound = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.SoundSource), playMode = "onlyInBaseRoom" })).ReadValue<ObjectEditResult>()!.Object;
+
+            Assert.AreEqual(SoundSourcePlayMode.OnlyInBaseRoom, sound.SoundSource!.PlayMode);
+
+            ObjectDetailsResult portal = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), opacity = "solidFaces", mirror = true })).ReadValue<ObjectEditResult>()!.Object;
+
+            Assert.AreEqual(PortalOpacity.SolidFaces, portal.Portal!.Opacity);
+            Assert.IsTrue(portal.Portal.Mirror);
+
+            string before = rig.Dump();
+            CommandRunResult staticOcb = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), ocb = 1 }));
+            CommandRunResult light = rig.Run(ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Light), ocb = 1 }));
+            CommandRunResult foreign = rig.Run(ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, text = "x", scale = 2 }));
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, staticOcb.Outcome);
+            StringAssert.Contains(staticOcb.Message, "TRNG");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, light.Outcome);
+            StringAssert.Contains(light.Message, "lights.edit");
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, foreign.Outcome);
+            StringAssert.Contains(foreign.Message, "ocb, codeBits, invisible, clearBody, color");
+            Assert.AreEqual(before, rig.Dump(), "The refused edits changed nothing.");
+        });
+    }
+
+    [TestMethod]
+    public void ADuplicateCopiesEveryPropertyButTheTriggersAndTheNames_AndAnswersTheCopies()
+    {
+        WithRig(rig =>
+        {
+            DuplicateObjectResult result = rig.Run(
+                ObjectsCommandIds.Duplicate,
+                Json(new { target = new { luaName = "door_main" }, placements = new object[] { new { room = 0, x = 1, z = 1 }, new { room = 1, x = 2, z = 2, height = 256 } } }))
+                .ReadValue<DuplicateObjectResult>()!;
+
+            Assert.AreEqual(2, result.Copies.Count);
+            Assert.AreEqual(0, result.Copies[0].Object.Room);
+            Assert.AreEqual(1, result.Copies[1].Object.Room);
+
+            var original = (MoveableInstance)rig.Handles.Get("Door");
+
+            foreach (ObjectResult copy in result.Copies)
+            {
+                ObjectDetailsResult read = rig.Run(ObjectsCommandIds.Get, Json(new { target = new { room = copy.Object.Room, index = copy.Object.Index, fingerprint = copy.Fingerprint } })).ReadValue<ObjectDetailsResult>()!;
+
+                Assert.AreEqual(original.Ocb, read.Item!.Ocb);
+                Assert.AreEqual(original.LuaProperties.Count, read.Item.LuaProperties.Count);
+                Assert.AreNotEqual("door_main", read.Object.LuaName, "A copy gets a Lua name of its own.");
+                Assert.AreEqual(0, read.TriggeredBy.Count, "The triggers are not copied.");
+                Assert.AreEqual(original.RotationY, read.Rotation!.Y);
+            }
+
+            Room annex = rig.Editor.Level.Rooms[1]!;
+            var raised = (MoveableInstance)annex.Objects.Last(instance => instance is MoveableInstance);
+
+            Assert.AreEqual(annex.GetFloorMidpointPosition(2, 2).Y + 256.0f, raised.Position.Y, "The height raises the copy above the floor.");
+            Assert.AreNotSame(original.LuaProperties, raised.LuaProperties, "A copy has Lua properties of its own.");
+        });
+    }
+
+    [TestMethod]
+    public void AReplaceKeepsThePlaceAndTheTriggersOfEachObject_AndCanBeLimitedToRoomsAndAnOcb()
+    {
+        WithRig(rig =>
+        {
+            var door = (MoveableInstance)rig.Handles.Get("Door");
+            Vector3 position = door.Position;
+
+            ReplaceObjectsResult none = rig.Run(ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20, ocb = 6 })).ReadValue<ReplaceObjectsResult>()!;
+
+            Assert.AreEqual(0, none.Replaced, "No moveable of id 10 has the OCB 6.");
+
+            ReplaceObjectsResult outside = rig.Run(ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20, rooms = new[] { 1 } })).ReadValue<ReplaceObjectsResult>()!;
+
+            Assert.AreEqual(0, outside.Replaced, "The door is not in room 1.");
+
+            int triggers = rig.Run(ObjectsCommandIds.Get, Json(new { target = new { luaName = "door_main" } })).ReadValue<ObjectDetailsResult>()!.TriggeredBy.Count;
+            ReplaceObjectsResult replaced = rig.Run(ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20, ocb = 5 })).ReadValue<ReplaceObjectsResult>()!;
+
+            Assert.AreEqual(1, replaced.Replaced);
+            Assert.AreEqual(1, replaced.Rooms);
+            Assert.AreEqual((1, 0), (replaced.Objects.Count, replaced.More), "The one replaced object is listed.");
+            Assert.AreEqual(20u, door.WadObjectId.TypeId);
+            Assert.AreEqual(position, door.Position);
+            Assert.AreEqual((short)5, door.Ocb, "The OCB is kept.");
+            Assert.AreEqual(triggers, rig.Run(ObjectsCommandIds.Get, Json(new { target = new { luaName = "door_main" } })).ReadValue<ObjectDetailsResult>()!.TriggeredBy.Count, "The triggers stay.");
+        });
+    }
+
     private static IEnumerable<(string Name, Func<ObjectsRig, (string Id, string? Arguments)> Build)> UndoCases()
     {
         yield return ("rotate", rig => (ObjectsCommandIds.Rotate, Json(new { target = new { luaName = "door_main" }, axis = "y", degrees = 15 })));
@@ -632,6 +779,13 @@ public class ObjectsCommandTests
         yield return ("delete object", rig => (ObjectsCommandIds.Delete, Json(new { target = new { luaName = "door_main" } })));
         yield return ("delete trigger", rig => (ObjectsCommandIds.Delete, Json(new { target = Target(rig.Editor, rig.Handles.SwitchTrigger) })));
         yield return ("color static meshes", rig => (ObjectsCommandIds.ColorStaticMeshes, Json(new { rooms = new[] { 0 }, color = new { r = 1.0f, g = 0.0f, b = 0.0f } })));
+        yield return ("edit moveable", rig => (ObjectsCommandIds.Edit, Json(new { target = new { luaName = "door_main" }, ocb = 7, codeBits = 31, invisible = true, clearBody = true, color = new { r = 1.5f, g = 1.0f, b = 0.5f } })));
+        yield return ("edit static", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Statue), color = new { r = 0.2f, g = 0.4f, b = 0.6f }, scale = 2.5f })));
+        yield return ("edit sound source", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.SoundSource), playMode = "onlyInAlternateRoom" })));
+        yield return ("edit memo", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.Memo), text = "A new note", alwaysDisplay = false })));
+        yield return ("edit portal", rig => (ObjectsCommandIds.Edit, Json(new { target = Target(rig.Editor, rig.Handles.WallPortal), opacity = "traversableFaces", mirror = true })));
+        yield return ("duplicate", rig => (ObjectsCommandIds.Duplicate, Json(new { target = new { luaName = "door_main" }, placements = new object[] { new { room = 0, x = 1, z = 1 }, new { room = 1, x = 2, z = 2, height = 256 } } })));
+        yield return ("replace", rig => (ObjectsCommandIds.Replace, Json(new { kind = "moveable", from = 10, to = 20 })));
     }
 
     internal static IEnumerable<(string Id, CommandRunOutcome Outcome, Func<Editor, FixtureHandles, string?> Arguments)> StrictCases()
@@ -651,6 +805,9 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.SplitSectorObject, Done, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), area = new { x0 = 6, z0 = 2, x1 = 6, z1 = 2 } }));
         yield return (ObjectsCommandIds.Delete, Done, (_, _) => Json(new { target = new { luaName = "door_main" } }));
         yield return (ObjectsCommandIds.ColorStaticMeshes, Done, (_, _) => Json(new { rooms = new[] { 0 } }));
+        yield return (ObjectsCommandIds.Edit, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, ocb = 9, invisible = true }));
+        yield return (ObjectsCommandIds.Duplicate, Done, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 } } }));
+        yield return (ObjectsCommandIds.Replace, Done, (_, _) => Json(new { kind = "static", from = 3, to = 5, rooms = new[] { 0 } }));
 
         // A refusal of the state, bad input and a stale address: nothing is shown and nothing changes.
         yield return (ObjectsCommandIds.Add, CommandRunOutcome.Unavailable, (_, _) => Json(new { room = 0, x = 1, z = 1, kind = "sprite" }));
@@ -658,6 +815,14 @@ public class ObjectsCommandTests
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.Unavailable, (_, _) => Json(new { target = new { room = 0, index = 0, fingerprint = "0000000000000000" }, axis = "y", degrees = 5 }));
         yield return (ObjectsCommandIds.Rotate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "nobody" }, axis = "y", degrees = 5 }));
         yield return (ObjectsCommandIds.List, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { room = 99 }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.Statue), ocb = 1 }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, text = "a moveable has no text" }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" } }));
+        yield return (ObjectsCommandIds.Edit, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, codeBits = 32 }));
+        yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.Unavailable, (editor, handles) => Json(new { target = Target(editor, handles.SwitchTrigger), placements = new[] { new { room = 0, x = 1, z = 1 } } }));
+        yield return (ObjectsCommandIds.Duplicate, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { target = new { luaName = "door_main" }, placements = new[] { new { room = 0, x = 1, z = 1 }, new { room = 0, x = 500, z = 1 } } }));
+        yield return (ObjectsCommandIds.Replace, CommandRunOutcome.InvalidArguments, (_, _) => Json(new { kind = "moveable", from = 10, to = 10 }));
+        yield return (ObjectsCommandIds.Replace, CommandRunOutcome.Unavailable, (_, _) => Json(new { kind = "static", from = 3, to = 5, ocb = 2 }));
     }
 
     private static string Json(object value)

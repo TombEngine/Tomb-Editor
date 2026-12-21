@@ -232,6 +232,10 @@
                 <MenuItem editor:EditorMenu.Command="SmoothCeiling" />
                 <MenuItem editor:EditorMenu.Command="AverageFloor" />
                 <MenuItem editor:EditorMenu.Command="AverageCeiling" />
+                <MenuItem editor:EditorMenu.Command="DetachFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="DetachCeilingHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinCeilingHalves" />
                 <MenuItem editor:EditorMenu.Command="FlattenFloor" />
                 <MenuItem editor:EditorMenu.Command="FlattenCeiling" />
                 <MenuItem editor:EditorMenu.Command="ResetGeometry" />
@@ -254,8 +258,7 @@
                     x:Name="agentSwitchMenu"
                     Header="{Binding SwitchText}"
                     IsCheckable="True"
-                    IsChecked="{Binding IsOn, Mode=TwoWay}"
-                    IsEnabled="{Binding IsAvailable}" />
+                    IsChecked="{Binding IsOn, Mode=TwoWay}" />
                 <MenuItem
                     x:Name="agentSetupMenu"
                     Command="{Binding CopySetupCommand}"
@@ -314,7 +317,7 @@
             </avalonDock:DockingManager.Theme>
 
             <avalonDock:LayoutRoot>
-                <!--  The default layout (Configuration.Window_LayoutDefault):  -->
+                <!--  The default layout (the default of the CurrentLayout setting):  -->
                 <!--  Left column: Sector options / Room options / Items+Imported geometry / Triggers+Objects.  -->
                 <!--  Heights are proportions of the content each panel needs (Sector options 281, Room options 258, Items 255, Triggers 186),  -->
                 <!--  so no panel of the left column is clipped in a maximized window.  -->

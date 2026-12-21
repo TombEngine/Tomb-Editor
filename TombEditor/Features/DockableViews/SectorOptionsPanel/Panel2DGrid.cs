@@ -9,7 +9,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TombEditor.Selection;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -36,9 +39,13 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private static readonly Pen BorderPen = BrushHelpers.CreateFrozenPen(Colors.Black, BorderThickness);
     private static readonly Pen SelectedPortalPen = BrushHelpers.CreateFrozenPen(Colors.YellowGreen, 2.0);
     private static readonly Pen SelectedTriggerPen = BrushHelpers.CreateFrozenPen(Colors.White, 2.0);
+    private static readonly Brush DetachedFloorHalfBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(90, 0, 96, 255));
+    private static readonly Pen DetachedCeilingHalfPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(0, 96, 255), 1.5);
     private static readonly Brush DesignPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
 
     private readonly Editor? _editor;
+    // The colors that the grid draws with.
+    private readonly SettingsSnapshot<ColorScheme>? _colors;
     private readonly DispatcherTimer _dragPanTimer;
     private Room? _room;
     private bool _doSectorSelection;
@@ -91,6 +98,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
             return;
 
         _editor = Editor.Instance;
+        _colors = new SettingsSnapshot<ColorScheme>(_editor.Settings, ViewColorScheme.Read);
         _editor.EditorEventRaised += EditorEventRaised;
     }
 
@@ -102,6 +110,8 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
 
         if (_editor is not null)
             _editor.EditorEventRaised -= EditorEventRaised;
+
+        _colors?.Dispose();
 
         _dragPanTimer.Stop();
         _dragPanTimer.Tick -= DragPanTimerTick;

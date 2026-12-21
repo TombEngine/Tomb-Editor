@@ -36,6 +36,8 @@ public static class WadToolAgentRules
         WadToolCommandIds.ObjectGet,
         WadToolCommandIds.TexturesList,
         WadToolCommandIds.AnimationsList,
+        WadToolCommandIds.AnimationGet,
+        WadToolCommandIds.SpritesList,
         WadToolCommandIds.AnimationFileList,
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
@@ -56,9 +58,14 @@ public static class WadToolAgentRules
         WadToolCommandIds.TexturesConsolidate,
         WadToolCommandIds.TextureReplace,
         WadToolCommandIds.TextureExport,
+        WadToolCommandIds.SpriteAdd,
+        WadToolCommandIds.SpriteReplace,
+        WadToolCommandIds.SpriteRemove,
         WadToolCommandIds.AnimationAdd,
         WadToolCommandIds.AnimationDelete,
         WadToolCommandIds.AnimationSetProperties,
+        WadToolCommandIds.AnimationSetStateChanges,
+        WadToolCommandIds.AnimationSetCommands,
         WadToolCommandIds.AnimationImport
     ];
 }

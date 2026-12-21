@@ -52,6 +52,8 @@ DeleteAllObjects | Global | -
 DeleteAllTriggers | Global | -
 DeleteMissingObjects | Global | -
 DeleteRooms | Global | Control+Shift+Alt+D
+DetachCeilingHalves | Global | -
+DetachFloorHalves | Global | -
 DisableGeometryPicking | Global | -
 DisableHiddenRoomPicking | Global | -
 DrawAllRooms | Global | -
@@ -113,6 +115,8 @@ InPlaceSearchItems | Global | Shift+F2
 InPlaceSearchRooms | Global | Shift+F1
 InPlaceSearchTextures | Global | Shift+F4
 IncreaseStepHeight | Global | RightBracket
+JoinCeilingHalves | Global | -
+JoinFloorHalves | Global | -
 LocateItem | Global | -
 LockRoom | Global | -
 LowerED1Click | Global | D

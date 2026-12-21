@@ -5,9 +5,12 @@ using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using TombEditor.SectorEditing;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -46,7 +49,9 @@ public partial class Panel2DGrid
                 return;
 
             var resources = new SectorTileRenderer.Resources();
-            dc.DrawRectangle(resources.GetBrush(editor.Configuration.UI_ColorScheme.Color2DBackground), null, totalArea);
+            ColorScheme colors = _colors!.Value;
+            bool probeThroughPortals = editor.Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+            dc.DrawRectangle(resources.GetBrush(colors.Color2DBackground), null, totalArea);
 
             for (int x = 0; x < roomSize.X; x++)
             {
@@ -58,10 +63,11 @@ public partial class Panel2DGrid
                         gridStep,
                         gridStep);
 
-                    SectorTileRenderer.PaintSectorTile(dc, editor, room, resources, tileRect, x, z);
+                    SectorTileRenderer.PaintSectorTile(dc, editor, colors, probeThroughPortals, room, resources, tileRect, x, z);
                 }
             }
 
+            DrawDetachedHalves(dc, room);
             DrawGridLines(dc, totalArea, gridDimensions);
             DrawSelection(dc, editor, room, resources);
         }
@@ -69,6 +75,42 @@ public partial class Panel2DGrid
         {
             logger.Error(exc, "An exception occurred while drawing the 2D grid.");
         }
+    }
+
+    // The step halves that are detached, which the sector colours do not tell apart from a flat step: a light tint over the triangle of a floor's step half and an outline of a
+    // ceiling's, in the colour of the step half outline of the 3D view.
+    private void DrawDetachedHalves(DrawingContext dc, Room room)
+    {
+        var floors = new StreamGeometry();
+        var ceilings = new StreamGeometry();
+
+        using (StreamGeometryContext floorContext = floors.Open())
+        using (StreamGeometryContext ceilingContext = ceilings.Open())
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    (SectorEdge? floor, SectorEdge? ceiling) = HalfMarkers.DetachedStepCorners(room.Sectors[x, z]);
+
+                    if (floor is null && ceiling is null)
+                        continue;
+
+                    Rect tile = ToVisualCoord(new RectangleInt2(x, z, x, z));
+
+                    if (floor is { } floorCorner)
+                        AddPolygon(floorContext, HalfTriangle(tile, floorCorner), isStroked: false);
+
+                    if (ceiling is { } ceilingCorner)
+                        AddPolygon(ceilingContext, HalfTriangle(tile, ceilingCorner), isStroked: true);
+                }
+            }
+        }
+
+        floors.Freeze();
+        ceilings.Freeze();
+        dc.DrawGeometry(DetachedFloorHalfBrush, null, floors);
+        dc.DrawGeometry(null, DetachedCeilingHalfPen, ceilings);
     }
 
     private static void DrawGridLines(DrawingContext dc, Rect totalArea, VectorInt2 gridDimensions)
@@ -82,7 +124,7 @@ public partial class Panel2DGrid
     {
         if (editor.SelectedSectors.Valid)
         {
-            Vector4 color = editor.Configuration.UI_ColorScheme.ColorSelection;
+            Vector4 color = _colors!.Value.ColorSelection;
             SectorRegion region = editor.SelectedSectors.Region;
 
             if (region.IsWholeRectangle && !region.HasHalves)

@@ -94,9 +94,10 @@ split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts ar
 TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
 the agent waves put new TombLib code.
 
-The lean split is done: `TombLib.Data` holds the level and wad data and `TombLib` the compilers and the support code
-above it. [tomblib.md](tomblib.md) describes the two projects, their layers and where new code goes; the full split
-(TL-30 to TL-34) stays optional.
+The lean split is done: `TombLib.Data` holds the level and wad data, `TombLib.Compilers` the level compilers and
+`TombLib` the support code, each on the data and not on each other. [tomblib.md](tomblib.md) describes the three
+projects, their layers, the project graph and where new code goes; the rest of the full split (TL-30 to TL-33) stays
+optional.
 
 Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first (P1), then the quick wins (P1.5). The
 TombLib lanes are P2: they run only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item

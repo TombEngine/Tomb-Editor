@@ -1,5 +1,7 @@
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Undo;
 
@@ -16,13 +18,13 @@ internal static class UndoTestSupport
     /// runs them.
     /// </summary>
     public static Editor CreateEditor(SynchronizationContext context, TRVersion.Game version = TRVersion.Game.TombEngine)
-        => new(context, new Configuration(), Level.CreateSimpleLevel(version));
+        => new(context, TestSettings.Create(), Level.CreateSimpleLevel(version));
 
     /// <summary>
-    /// Builds an editor with a configuration of the test, for example one that keeps more undo steps than the default.
+    /// Builds an editor with settings of the test, for example ones that keep more undo steps than the default.
     /// </summary>
-    public static Editor CreateEditor(Configuration configuration, TRVersion.Game version = TRVersion.Game.TombEngine)
-        => new(new ImmediateSynchronizationContext(), configuration, Level.CreateSimpleLevel(version));
+    public static Editor CreateEditor(ISettings settings, TRVersion.Game version = TRVersion.Game.TombEngine)
+        => new(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(version));
 
     /// <summary>
     /// An owner for actions that take one but never show a window.

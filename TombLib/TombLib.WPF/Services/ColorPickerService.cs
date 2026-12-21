@@ -18,9 +18,16 @@ public class ColorPickerService : IColorPickerService
     private const int SlotCount = 16;
 
     private readonly Func<ColorScheme?>? _colorSchemeProvider;
+    private readonly Action<ColorScheme>? _customColorsChosen;
 
     /// <param name="colorSchemeProvider">Provides the color scheme whose custom slots are read and persisted on confirmation.</param>
-    public ColorPickerService(Func<ColorScheme?>? colorSchemeProvider = null) => _colorSchemeProvider = colorSchemeProvider;
+    /// <param name="customColorsChosen">Keeps the custom slots of the scheme after a confirmation copied them into it, or <see langword="null"/> when the scheme
+    /// itself is where they are kept.</param>
+    public ColorPickerService(Func<ColorScheme?>? colorSchemeProvider = null, Action<ColorScheme>? customColorsChosen = null)
+    {
+        _colorSchemeProvider = colorSchemeProvider;
+        _customColorsChosen = customColorsChosen;
+    }
 
     public Vector3? PickColor(Vector3 initialColor, Action<Vector3>? onColorChanged = null)
     {
@@ -43,6 +50,8 @@ public class ColorPickerService : IColorPickerService
         {
             for (int i = 0; i < scheme.CustomColors.Length && i < viewModel.CustomColors.Slots.Count; i++)
                 scheme.CustomColors[i] = ToVector4(viewModel.CustomColors.Slots[i]);
+
+            _customColorsChosen?.Invoke(scheme);
         }
 
         return ToVector(viewModel.SelectedColor);

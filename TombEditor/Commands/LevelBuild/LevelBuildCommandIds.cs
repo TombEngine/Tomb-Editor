@@ -17,4 +17,7 @@ public static class LevelBuildCommandIds
 
     /// <summary>Runs the checks of the level and lists their findings with room and sector (<see cref="LevelCheckArguments"/>, answering <see cref="LevelCheckResult"/>).</summary>
     public const string Check = "level.check";
+
+    /// <summary>Compiles the level and starts the game with it, as Build and play does (<see cref="PlayLevelArguments"/>, answering <see cref="PlayLevelResult"/>).</summary>
+    public const string Play = "level.play";
 }

@@ -18,6 +18,13 @@ public sealed record CompileLevelArguments(
     public const int MaxWarningLimit = 200;
 }
 
+/// <summary>The arguments of <c>level.play</c>.</summary>
+/// <param name="Preview">Whether the compile is the fast one of Build and play preview.</param>
+/// <param name="WarningLimit">The most warnings of the compile that the answer lists.</param>
+public sealed record PlayLevelArguments(
+    [property: Description("Whether to compile fast, as Build and play preview does: the compile skips its slow steps, such as the high quality lighting of the rooms and some optimizations. False by default, as Build and play.")] bool Preview = false,
+    [property: Description("The most warnings of the compile that the answer lists, from 0 to 200; 20 by default.")] int WarningLimit = CompileLevelArguments.DefaultWarningLimit);
+
 /// <summary>The arguments of <c>level.compile-log</c>: the filters and the page.</summary>
 /// <param name="Kinds">Only lines of these kinds, or <see langword="null"/> for every kind.</param>
 /// <param name="Contains">Only lines that contain this text, or <see langword="null"/> for every line.</param>

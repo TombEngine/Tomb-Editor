@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -178,7 +179,7 @@ namespace TombEditor.Controls.Panel3D
             if (HandleBrushWheelScroll(delta, location))
                 return;
 
-            Camera.Zoom(-delta * _editor.Configuration.Rendering3D_NavigationSpeedMouseWheelZoom);
+            Camera.Zoom(-delta * _editor.Settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
             Invalidate();
         }
 
@@ -202,7 +203,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
-            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Configuration.Rendering3D_AutoswitchCurrentRoom);
+            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
             {

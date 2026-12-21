@@ -84,7 +84,28 @@ public static class RoomTextSection
 
         int top = (bottom / Level.FullClickHeight) + (rows * step);
 
-        return new RoomSectionView(first, last, cut, Reading(axis, at, step), bottom / Level.FullClickHeight, top, step, new TextLayer("section", grid, legend), portals);
+        List<string> notes = [.. Enumerable.Range(first, last - first + 1).SelectMany(index => StepHalfNotes(room, axis, at, index))];
+        var section = new TextLayer("section", grid, legend, notes.Count == 0 ? null : notes);
+
+        return new RoomSectionView(first, last, cut, Reading(axis, at, step), bottom / Level.FullClickHeight, top, step, section, portals);
+    }
+
+    // The notes of a sector of the cut whose floor or ceiling has a detached step half, whose own heights the profile shows only where the cut crosses it.
+    // A wall portal shows the room behind it, which the notes leave out.
+    private static IEnumerable<string> StepHalfNotes(Room room, SectionAxis axis, int at, int index)
+    {
+        int x = axis == SectionAxis.X ? index : at;
+        int z = axis == SectionAxis.X ? at : index;
+        Sector sector = room.Sectors[x, z];
+
+        if (sector.WallPortal is not null || sector.IsFullWall)
+            yield break;
+
+        if (StepHalfHeights.Of(sector.Floor) is { } floor)
+            yield return $"x {x}, z {z}: floor {ClickText.StepHalf(floor)}";
+
+        if (StepHalfHeights.Of(sector.Ceiling) is { } ceiling)
+            yield return $"x {x}, z {z}: ceiling {ClickText.StepHalf(ceiling)}";
     }
 
     private static string Reading(SectionAxis axis, int at, int step)
@@ -174,7 +195,7 @@ public static class RoomTextSection
             return new Column(true, Surface.Flat(sector.Floor.Min), Surface.Flat(sector.Ceiling.Max), null, null, null);
 
         if (sector.Type == SectorType.Wall)
-            return new Column(false, Surface.Flat(SurfaceShape.Of(sector.Floor).FlatPartHeight), Surface.Flat(SurfaceShape.Of(sector.Ceiling).FlatPartHeight), HalfWall, null, null);
+            return new Column(false, Surface.StepHalf(sector.Floor), Surface.StepHalf(sector.Ceiling), HalfWall, null, null);
 
         var position = new VectorInt2(x, z);
         char? below = sector.FloorPortal is { } floorPortal && room.GetFloorRoomConnectionInfo(position).AnyType != Room.RoomConnectionType.NoPortal ? letters.Of(floorPortal) : null;
@@ -205,11 +226,18 @@ public static class RoomTextSection
         public static Surface Flat(int height)
             => new(height, height, 0.0f);
 
-        // The cut through the middle of a diagonal step crosses its diagonal, where the step is read.
+        // The floor or the ceiling beside a diagonal wall: its step half, flat at the apex unless it is detached, when it spans its own corners.
+        public static Surface StepHalf(SectorSurface surface)
+        {
+            (int lowest, int highest) = SurfaceShape.Of(surface).StepHalfRange;
+            return new(lowest, highest, 0.0f);
+        }
+
+        // The cut through the middle of a diagonal step crosses its diagonal, where the main half is read.
         public static Surface Read(SectorSurface surface, SectionAxis axis, int offset = 0)
         {
             SurfaceShape shape = SurfaceShape.Of(surface);
-            float[] heights = [.. s_samples.Select(sample => offset + (axis == SectionAxis.X ? shape.HeightAt(sample, 0.5f, diagonalOnStep: true) : shape.HeightAt(0.5f, sample, diagonalOnStep: true)))];
+            float[] heights = [.. s_samples.Select(sample => offset + (axis == SectionAxis.X ? shape.HeightAt(sample, 0.5f, diagonalOnMainHalf: true) : shape.HeightAt(0.5f, sample, diagonalOnMainHalf: true)))];
 
             return new Surface(heights.Min(), heights.Max(), heights[^1] - heights[0]);
         }

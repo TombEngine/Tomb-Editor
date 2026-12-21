@@ -11,10 +11,12 @@ using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Navigation;
 using TombEditor.Rendering;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Navigation;
 
@@ -41,7 +43,7 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
     {
         Editor current = editor.Current;
         Level level = current.Level;
-        Configuration configuration = current.Configuration;
+        ISettings settings = current.Settings;
 
         CheckEdge("width", arguments.Width);
         CheckEdge("height", arguments.Height);
@@ -66,12 +68,12 @@ public sealed class LookServices(EditorAccessor editor, IObjectServices objects,
             MarkedArea = arguments.MarkTarget ? framing.Area : null,
             MarkedObject = arguments.MarkTarget ? framing.Object : null,
             Coloring = current.SectorColoringManager.ColoringInfo,
-            PortalDepth = configuration.Rendering3D_DrawRoomsMaxDepth,
-            GridLineWidth = configuration.Rendering3D_LineWidth,
-            ObjectQuality = (ObjectTextureQuality)configuration.Rendering3D_ObjectQuality,
-            SafeMode = configuration.Rendering3D_SafeMode,
-            UseServiceSprites = configuration.Rendering3D_UseSpritesForServiceObjects,
-            Antialias = configuration.Rendering3D_Antialias
+            PortalDepth = settings.Get(ViewportSettings.DrawRoomsMaxDepth),
+            GridLineWidth = settings.Get(ViewportSettings.LineWidth),
+            ObjectQuality = (ObjectTextureQuality)settings.Get(ViewportSettings.ObjectQuality),
+            SafeMode = settings.Get(ViewportSettings.SafeMode),
+            UseServiceSprites = settings.Get(ViewportSettings.UseSpritesForServiceObjects),
+            Antialias = settings.Get(ViewportSettings.Antialias)
         };
 
         LookPicture picture = new LevelLookRenderer(GetDevice()).Render(request);

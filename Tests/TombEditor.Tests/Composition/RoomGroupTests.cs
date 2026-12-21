@@ -8,6 +8,7 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.TextViews;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
@@ -24,7 +25,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core.
+    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",
@@ -64,6 +65,7 @@ public class RoomGroupTests
             [RoomCommandIds.CreateAdjoining, "{\"room\": 0, \"side\": \"up\", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}}", "room", true],
             [RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"outside\"}", "room", true],
             [RoomCommandIds.Rename, "{\"room\": 0, \"name\": \"Great hall\"}", "room", true],
+            [RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"effect\": \"glow\", \"effectStrength\": 2, \"lightInterpolation\": \"noInterpolate\", \"reverberation\": 3, \"tags\": [\"wet\", \"Deep\"]}", "room", true],
             [RoomCommandIds.SelectConnected, "{\"rooms\": [0]}", "room", false],
             [RoomCommandIds.SelectWhere, "{\"kind\": \"water\"}", "room", false],
             [RoomCommandIds.SelectByTags, "{\"tags\": [\"main\"]}", "room", false],
@@ -115,7 +117,8 @@ public class RoomGroupTests
             [RoomCommandIds.Crop, "{\"room\": 4, \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 4, \"z1\": 5}}"],
             [RoomCommandIds.CreateAdjoining, "{\"room\": 1, \"side\": \"down\"}"],
             [RoomCommandIds.SetFlag, "{\"room\": 1, \"flag\": \"locked\"}"],
-            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"]
+            [RoomCommandIds.Rename, "{\"room\": 1, \"name\": \"Wing\"}"],
+            [RoomCommandIds.Edit, "{\"room\": 1, \"type\": \"quicksand\", \"reverberation\": 1, \"tags\": []}"]
         ];
 
     /// <summary>Gets the display name of a case: the first argument.</summary>
@@ -140,19 +143,26 @@ public class RoomGroupTests
     }
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTheOthersWithTheLegacyContributor()
+    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTwoToOtherGroups()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null);
 
-            string[] claimed = [.. rig.Services.GetServices<ICommandGroup>().OfType<RoomsCommandContributor>().Single().ClaimedIds];
+            CommandGroupContributor[] groups = [.. rig.Services.GetServices<ICommandGroup>().OfType<CommandGroupContributor>()];
+            string[] claimed = [.. groups.OfType<RoomsCommandContributor>().Single().ClaimedIds];
             CommandObj[] rooms = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms)];
-            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.LeftLegacy.ContainsKey(command.Name))];
+            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.OfOtherGroups.ContainsKey(command.Name))];
 
-            Assert.AreEqual(rooms.Length - RoomGroupTable.LeftLegacy.Count, claimed.Length);
+            Assert.AreEqual(rooms.Length - RoomGroupTable.OfOtherGroups.Count, claimed.Length);
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
             CollectionAssert.DoesNotContain(claimed, "AddPortal", "AddPortal belongs to the Geometry group.");
+
+            foreach ((string name, (string contributor, string reason)) in RoomGroupTable.OfOtherGroups)
+            {
+                Assert.IsTrue(rooms.Any(command => command.Name == name), name + " is a command of the type Rooms.");
+                Assert.AreEqual(contributor, groups.Single(group => ((ICommandGroup)group).ClaimedIds.Contains(name)).Contributor, name + " belongs to that group: " + reason + ".");
+            }
 
             foreach (CommandObj command in rooms)
             {
@@ -164,23 +174,25 @@ public class RoomGroupTests
                 Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
-
-            Assert.AreEqual(RoomGroupTable.LeftLegacy.Count, RoomGroupTable.LeftLegacy.Keys.Count(name => rooms.Any(command => command.Name == name)), "Each command that stays legacy is a command of the type Rooms.");
         });
     }
 
     [TestMethod]
-    public void TheBodyOfEveryWrappedLegacyCommandIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
-        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string commandTable = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs"));
+        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomLegacyCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        foreach (string name in s_wrapped)
+        StringAssert.DoesNotMatch(commandTable, new Regex("CommandType\\.Rooms"), "The entries of the type Rooms are declared in RoomLegacyCommands.AddTo, not in Command.cs.");
+
+        foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms))
         {
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
+            Match match = Regex.Match(block, "table\\.Add\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Rooms, (?<body>[^\n]*)\\);\n");
 
-            Assert.IsTrue(match.Success, name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "RoomCommandWrappers.For(args.Editor).", name);
-            Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, name + ": a few lines, and here one.");
+            Assert.IsTrue(match.Success, command.Name + ": one line in the block of the type.");
+
+            if (s_wrapped.Contains(command.Name))
+                StringAssert.StartsWith(match.Groups["body"].Value, "args => For(args.Editor).", command.Name);
         }
     }
 
@@ -295,7 +307,14 @@ public class RoomGroupTests
             (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"noCaustics\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "No caustics is not supported in current game version."),
             (RoomCommandIds.SetFlag, "{\"room\": 0, \"flag\": \"shiny\"}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "flag"),
             (RoomCommandIds.SelectByTags, "{\"tags\": []}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "at least one tag"),
-            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist")
+            (RoomCommandIds.SelectConnected, "{\"rooms\": [7]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "Room 7 does not exist"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"rain\"}", Characterization.Selection.InRoom, CommandRunOutcome.Unavailable, "rain and snow rooms are TRNG only"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"quicksand\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "The room types of TR2: normal, water"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 1}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "from TR3 on"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"reverberation\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"type\": \"water\", \"typeStrength\": 2}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "has no strength"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"effectStrength\": 5}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "from 0 to 4"),
+            (RoomCommandIds.Edit, "{\"room\": 0, \"tags\": [\"two words\"]}", Characterization.Selection.InRoom, CommandRunOutcome.InvalidArguments, "two words")
         ];
 
         foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)
@@ -572,7 +591,7 @@ public class RoomGroupTests
         {
             RoomSlots.Fill(editor);
 
-            var wrappers = RoomCommandWrappers.For(editor);
+            var wrappers = RoomLegacyCommands.For(editor);
 
             // The context menu of the sectors and the 3D view reach the same code as the key.
             EditorActions.SplitRoom(null);
@@ -629,7 +648,7 @@ public class RoomGroupTests
             // The step height of the editor can be zero.
             int stepsBefore = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
 
-            RoomCommandWrappers.For(editor).MoveSelected(VectorInt3.Zero);
+            RoomLegacyCommands.For(editor).MoveSelected(VectorInt3.Zero);
 
             Assert.AreEqual(stepsBefore, editor.UndoManager.Bridge.History.UndoDescriptions.Count, "A move of no distance makes no step.");
         });
@@ -649,7 +668,7 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InSectors, Action: (editor, _) =>
         {
             RoomSlots.Fill(editor);
-            RoomCommandWrappers.For(editor).CreateAdjoining(RoomSide.Left);
+            RoomLegacyCommands.For(editor).CreateAdjoining(RoomSide.Left);
         });
 
         (toasts, failure) = CommandRunner.Run(commandCase, static execution => (execution.Messages.ToArray(), execution.Exception));
@@ -758,7 +777,7 @@ public class RoomGroupTests
         return result?.ReadValue<DeleteRoomsResult>()?.TriggersRemoved;
     }
 
-    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomCommandWrappers> command)
+    private static (string[] Toasts, int NewRooms, Exception? Failure) RunWithStaleSelection(Action<RoomLegacyCommands> command)
     {
         int roomsBefore = 0;
         int roomsAfter = 0;
@@ -768,7 +787,7 @@ public class RoomGroupTests
             roomsBefore = editor.Level.ExistingRooms.Count;
             editor.SelectedSectors = new SectorSelection { Start = new VectorInt2(40, 40), End = new VectorInt2(42, 42) };
 
-            command(RoomCommandWrappers.For(editor));
+            command(RoomLegacyCommands.For(editor));
 
             roomsAfter = editor.Level.ExistingRooms.Count;
         });
@@ -787,9 +806,9 @@ public class RoomGroupTests
         var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.OnIsland, Action: (editor, handles) =>
         {
             handles.Island.Properties.Locked = true;
-            editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked = small;
+            _ = editor.Settings.SetAsync(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked, small).Result;
 
-            var wrappers = new RoomCommandWrappers(
+            var wrappers = new RoomLegacyCommands(
                 editor,
                 new RoomServices(new TombEditor.Composition.EditorAccessor(() => editor)),
                 question =>

@@ -21,10 +21,12 @@ using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
 
@@ -161,6 +163,9 @@ namespace TombEditor.Controls.Panel3D
         private SectorClick? _sectorClick;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
+        // The settings that the view reads for each frame.
+        private readonly SettingsSnapshot<Panel3DSettings>? _view;
+        private Panel3DSettings View => _view!.Value;
         private bool _gizmoEnabled = false;
         // Hold a strong reference to the currently open WPF ContextMenu so
         // the popup isn't GC'd before the user picks an item. All three
@@ -197,7 +202,8 @@ namespace TombEditor.Controls.Panel3D
                 _getViewportCamera = () => Camera;
 
                 _editor = Editor.Instance;
-                RenderingFailed += (_, _) => _editor.Configuration.Rendering3D_SafeMode = true;
+                _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
+                RenderingFailed += (_, _) => _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
                 _editor.EditorEventRaised += EditorEventRaised;
                 _editor.GetViewportCamera = _getViewportCamera;
 
@@ -223,6 +229,7 @@ namespace TombEditor.Controls.Panel3D
                 if (_editor is not null)
                 {
                     _editor.EditorEventRaised -= EditorEventRaised;
+                    _view?.Dispose();
 
                     if (_editor.GetViewportCamera == _getViewportCamera)
                         _editor.GetViewportCamera = null;
@@ -264,7 +271,7 @@ namespace TombEditor.Controls.Panel3D
             // Update FOV
             if (obj is Editor.ConfigurationChangedEvent)
             {
-                Camera.FieldOfView = _editor.Configuration.Rendering3D_FieldOfView * (float)(Math.PI / 180);
+                Camera.FieldOfView = _editor.Settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180);
             }
 
             // Move camera position with room movements
@@ -398,7 +405,7 @@ namespace TombEditor.Controls.Panel3D
                 Vector3 center = _editor.SelectedRoom.GetLocalCenter();
                 var nextPos = new Vector3(e.Sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, e.Sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + _editor.SelectedRoom.WorldPos;
 
-                if (_editor.Configuration.Rendering3D_AnimateCameraOnRelocation)
+                if (_editor.Settings.Get(ViewportSettings.AnimateCameraOnRelocation))
                     AnimateCamera(nextPos);
                 else
                 {

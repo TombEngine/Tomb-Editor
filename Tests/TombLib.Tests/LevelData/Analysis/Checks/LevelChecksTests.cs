@@ -45,7 +45,7 @@ public class LevelChecksTests
     public void EveryLaraOfSeveralIsAWarningAtHerSector_AndOneLaraInTheWadsPasses()
     {
         LevelBuilder builder = Connected(out RoomBuilder first, out RoomBuilder second);
-        LoadLara(builder.Level);
+        InMemoryWad.AddLara(builder.Level.Settings);
         PlaceLara(first, 2, 3);
 
         Assert.AreEqual(0, LevelChecks.Run(builder.Build()).Count, "One Lara, in the wads, in rooms joined by a portal that the editor made.");
@@ -139,7 +139,7 @@ public class LevelChecksTests
         RoomBuilder third = builder.AddRoom("Third", 6, 5, new VectorInt3(8, 0, 0));
         RoomBuilder island = builder.AddRoom("Island", 4, 4, new VectorInt3(30, 0, 30));
         builder.AddFlipRoom(island.Room, 1);
-        LoadLara(builder.Level);
+        InMemoryWad.AddLara(builder.Level.Settings);
 
         first.Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, second.Room);
         second.Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, third.Room, PortalOpacity.SolidFaces);
@@ -202,11 +202,4 @@ public class LevelChecksTests
 
     private static void PlaceLara(RoomBuilder room, int x, int z)
         => room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) });
-
-    private static void LoadLara(Level level)
-    {
-        var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
-        wad.Moveables.Add(WadMoveableId.Lara, new WadMoveable(WadMoveableId.Lara));
-        level.Settings.Wads.Add(InMemoryWad.Create(wad));
-    }
 }

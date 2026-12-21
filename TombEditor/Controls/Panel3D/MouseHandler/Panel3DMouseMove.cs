@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -24,18 +26,18 @@ namespace TombEditor.Controls.Panel3D
                 return false;
 
             // Warp cursor
-            var delta = _editor.Configuration.Rendering3D_CursorWarping ?
+            var delta = View.CursorWarping ?
                 WarpMouseCursor(location, _lastMousePosition) : Delta(location, _lastMousePosition);
 
             if (shift)
                 Camera.MoveCameraPlane(new Vector3(delta.X, delta.Y, 0) *
-                    _editor.Configuration.Rendering3D_NavigationSpeedMouseTranslate);
+                    View.NavigationSpeedMouseTranslate);
             else if (ModifierKeys.HasFlag(Keys.Control))
-                Camera.Zoom((_editor.Configuration.Rendering3D_InvertMouseZoom ? delta.Y : -delta.Y) * _editor.Configuration.Rendering3D_NavigationSpeedMouseZoom);
+                Camera.Zoom((View.InvertMouseZoom ? delta.Y : -delta.Y) * View.NavigationSpeedMouseZoom);
             else
                 Camera.Rotate(
-                    delta.X * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate,
-                   -delta.Y * _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate);
+                    delta.X * View.NavigationSpeedMouseRotate,
+                   -delta.Y * View.NavigationSpeedMouseRotate);
 
             if (CanUseGizmo())
                 _gizmo?.MouseMoved(_viewProjection, GetRay(location.X, location.Y)); // Update gizmo
@@ -158,14 +160,14 @@ namespace TombEditor.Controls.Panel3D
                         {
                             case EditorToolType.Drag:
                             {
-                                EditorActions.EditSectorGeometry(_editor.SelectedRoom,
+                                SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
                                     Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
                                     ModifierKeys.HasFlag(Keys.Alt),
                                     _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true, grabbedFace: true,
-                                    raiseConnectedHalves: _editor.Configuration.Editor_RaiseConnectedDiagonalHalves);
+                                    raiseConnectedHalves: View.RaiseConnectedDiagonalHalves);
                                 break;
                             }
                             case EditorToolType.Terrain:
@@ -300,7 +302,7 @@ namespace TombEditor.Controls.Panel3D
                                             (_editor.Tool.Tool == EditorToolType.Shovel || (_editor.Tool.Tool == EditorToolType.Pencil && ModifierKeys.HasFlag(Keys.Control))) ^ belongsToFloor
                                             ? _editor.IncrementReference : -_editor.IncrementReference;
 
-                                        EditorActions.EditSectorGeometry(_editor.SelectedRoom,
+                                        SectorServices.For(_editor).EditGeometry(_editor.SelectedRoom,
                                             new RectangleInt2(pos, pos),
                                             ArrowType.EntireFace,
                                             belongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS,
@@ -317,7 +319,7 @@ namespace TombEditor.Controls.Panel3D
                     {
                         // Disable texturing in lighting mode, if option is set
                         if (_editor.Mode == EditorMode.Lighting &&
-                            !_editor.Configuration.Rendering3D_AllowTexturingInLightingMode)
+                            !View.AllowTexturingInLightingMode)
                         {
                             return false;
                         }
@@ -327,7 +329,7 @@ namespace TombEditor.Controls.Panel3D
                             {
                                 if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) ||
                                     _editor.SelectedSectors.Empty)
-                                    return EditorActions.ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture, true);
+                                    return new FaceTexturing(_editor).ApplyTexture(_editor.SelectedRoom, pos, newSectorPicking.Face, _editor.SelectedTexture, true);
                             }
                             else if (_editor.Tool.Tool == EditorToolType.GridPaint && _toolHandler.Engaged)
                             {
@@ -345,7 +347,7 @@ namespace TombEditor.Controls.Panel3D
                                 if (_editor.HighlightedSectors != newSelection)
                                 {
                                     _editor.HighlightedSectors = newSelection;
-                                    EditorActions.TexturizeGroup(_editor.SelectedRoom,
+                                    new FaceTexturing(_editor).TexturizeGroup(_editor.SelectedRoom,
                                         _editor.HighlightedSectors,
                                         _editor.SelectedSectors,
                                         _editor.SelectedTexture,
@@ -381,7 +383,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Disable highlight in lighting mode, if option is set
             if (_editor.Mode == EditorMode.Lighting &&
-                !_editor.Configuration.Rendering3D_AllowTexturingInLightingMode)
+                !View.AllowTexturingInLightingMode)
                 return false;
 
             int addToSelection = 1;

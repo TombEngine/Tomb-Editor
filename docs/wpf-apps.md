@@ -66,6 +66,17 @@ The 3D viewports share a Vulkan device per WPF dispatcher through the rendering 
 It rejects Windows Forms and SharpDX, including indirect references from third-party libraries.
 Run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>` to check a build.
 
+## Empty panels
+
+A panel that has nothing to show until a file is loaded shows the DarkUI `EmptyState`: a centered message in the muted
+text color, not a button. The wad trees of WadTool and of the wad preview, the Content Browser, the item and imported
+geometry previews (`ResourcePreviewView`) and the texture maps all use it. The panel owns the click: a click anywhere on
+the empty panel opens the load dialog, or the replace dialog for a resource that failed to load, and the empty panel
+shows the hand cursor. The texts are in the `LoadHint` section of `TombLib.json`, and
+`TombLib.WPF.ResourceLoadHint` composes the text of a panel from the kind of resource and the resource that failed:
+why it failed, that a click chooses a replacement, and the path. `TextureMapBase` draws itself, so it hosts the
+`EmptyState` as its one visual child, which takes no hits; the click reaches the map under it.
+
 ## Docking
 
 The docked panels use AvalonDock with the `DarkUIDockTheme`, which merges `Styles/AvalonDock/Theme.xaml` into every docking manager

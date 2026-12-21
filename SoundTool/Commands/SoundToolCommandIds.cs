@@ -12,9 +12,18 @@ public static class SoundToolCommandIds
     public const string FileSaveAs = "file.saveAs";
     public const string FileClearRecent = "file.clearRecent";
 
+    // The catalog files without a dialog, for agents.
+    public const string CatalogNew = "catalog.new";
+    public const string CatalogOpen = "catalog.open";
+    public const string CatalogSave = "catalog.save";
+    public const string CatalogSaveAs = "catalog.saveAs";
+
     // The reference project.
     public const string ReferenceLoad = "reference.load";
     public const string ReferenceUnload = "reference.unload";
+
+    // The reference project without a dialog, for agents.
+    public const string ReferenceOpen = "reference.open";
 
     // The application.
     public const string AppExit = "app.exit";
@@ -52,6 +61,10 @@ public static class SoundToolCommandIds
     public const string SfxBuildTr2 = "sfx.buildTr2";
     public const string SfxBuildTr3 = "sfx.buildTr3";
     public const string SfxUnpack = "sfx.unpack";
+
+    // MAIN.SFX without a dialog, for agents.
+    public const string SfxBuild = "sfx.build";
+    public const string SfxExtract = "sfx.extract";
 
     // Tools and help.
     public const string ToolsOptions = "tools.options";

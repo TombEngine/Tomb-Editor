@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list). Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -30,12 +30,18 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`levels.create`](#levelscreate) | Action | asks | Create Level |
 | [`levels.import`](#levelsimport) | Action | asks | Import Level |
 | [`levels.addScript`](#levelsaddscript) | Action | asks | Add Level Script |
+| [`levels.rename`](#levelsrename) | Action | asks | Rename Level |
+| [`levels.move`](#levelsmove) | Action | asks | Move Level |
+| [`levels.delete`](#levelsdelete) | Action | asks | Delete Level |
 | [`plugins.install`](#pluginsinstall) | Action | asks | Install Plugin |
 | [`plugins.uninstall`](#pluginsuninstall) | Action | asks | Uninstall Plugin |
 | [`levels.build`](#levelsbuild) | Action | asks | Build Levels |
 | [`project.buildScript`](#projectbuildscript) | Action | asks | Build Script |
 | [`game.start`](#gamestart) | Action | asks | Start Game |
 | [`game.stop`](#gamestop) | Action | asks | Stop Game |
+| [`game.renameLauncher`](#gamerenamelauncher) | Action | asks | Rename Launcher |
+| [`game.changeIcon`](#gamechangeicon) | Action | asks | Change Game Icon |
+| [`game.changeSplash`](#gamechangesplash) | Action | asks | Change Splash Picture |
 
 ## Projects
 
@@ -456,6 +462,104 @@ Adds the script entry and the string of a level of the project, as Generate scri
 | `stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
 | `canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 
+### `levels.rename`
+
+**Rename Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Renames a level as the Rename Level dialog does: its name in the project and in its level file, its folder when asked (only inside the levels folder), and its script entry and string through the Scripting Studio when asked and the scripts have them. The .prj2 files and the compiled level keep their names. Without the two options, what the dialog switches on is done.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `newName` | string | yes |  | The new name of the level. The characters that a path or a script cannot have are removed; no other level of the project may have the name (the case does not count). |
+| `renameFolder` | boolean or null | no |  | True to rename the folder of the level after the name, false to keep it. Empty for what the Rename Level dialog switches on: the folder is renamed when the level is inside the levels folder. True for an external level is refused. |
+| `renameScriptEntries` | boolean or null | no |  | True to rename the script entry and the string of the level with it (the Scripting Studio changes them as one change), false to keep them. Empty for what the dialog switches on: they are renamed when the scripts have every entry that the engine keeps for a level (levels.getScript tells). True when an entry is missing is refused. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | object | The level after the rename, as levels.list lists it. |
+| `level.index` | integer | The position of the level in the list of the project, from 0; the game plays them in this order where the scripts say so. |
+| `level.name` | string | The name of the level, which names it in the other commands. |
+| `level.folder` | string | The full path of the folder of the level. |
+| `level.mainFile` | string or null | The full path of the .prj2 file that the level opens and builds (the chosen one, or else the one written last), or nothing when there is none. |
+| `level.startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
+| `level.files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
+| `level.health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
+| `level.isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
+| `level.isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
+| `level.lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
+| `oldName` | string | The name of the level before the rename. |
+| `folderRenamed` | boolean | Whether the folder of the level was renamed. |
+| `scriptEntriesRenamed` | boolean | Whether the Scripting Studio renamed the script entry and the string of the level. |
+| `scriptProblem` | string or null | Why the script entries were not renamed when that was asked for, or nothing; the level keeps its new name. |
+| `script` | object | What the scripts hold about the level under its new name after the command. |
+| `script.level` | string | The name of the level. |
+| `script.target` | string | How the engine registers a level in its scripts: ClassicScript (a section of Script.txt and a string of the language file), LuaFile (a Lua file of the level) or GameflowFile (an entry of gameflow.json5). |
+| `script.scriptEntryDefined` | boolean | Whether the scripts have the entry of the level. |
+| `script.stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
+| `script.canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
+| `fingerprint` | string | The fingerprint of the project file after the change. |
+
+### `levels.move`
+
+**Move Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Moves a level to another position of the list of the project, as a drag in the Level Manager does, and writes the project file. Answers the list in its new order.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `index` | integer | yes |  | The position that the level gets in the list of the project, from 0 (the first) to the number of levels less one (the last); the levels between move by one. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `projectFile` | string | The full path of the .trproj file of the project. |
+| `levelsFolder` | string | The full path of the levels folder. |
+| `fingerprint` | string | The fingerprint of the project file; it changes when a level is added, removed, renamed or moved. |
+| `levels` | array of object | The levels, in the order of the list of the project. |
+| `levels[].index` | integer | The position of the level in the list of the project, from 0; the game plays them in this order where the scripts say so. |
+| `levels[].name` | string | The name of the level, which names it in the other commands. |
+| `levels[].folder` | string | The full path of the folder of the level. |
+| `levels[].mainFile` | string or null | The full path of the .prj2 file that the level opens and builds (the chosen one, or else the one written last), or nothing when there is none. |
+| `levels[].startupFile` | string or null | The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last. |
+| `levels[].files` | array of string | The names of the .prj2 files of the folder, without the backups of the level editor. |
+| `levels[].health` | string | Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing. |
+| `levels[].isListed` | boolean | Whether the project file lists the level; a level that is not listed was found in the levels folder. |
+| `levels[].isExternal` | boolean | Whether the folder of the level is outside of the levels folder of the project. |
+| `levels[].lastWriteUtc` | string or null | When the main .prj2 file was written last, in UTC, or nothing. |
+
+### `levels.delete`
+
+**Delete Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay; remove them in the script.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | string | The name of the level that left the list. |
+| `folder` | string | The full path of the folder of the level. |
+| `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched. |
+| `fingerprint` | string | The fingerprint of the project file after the change. |
+
 ## Plugins
 
 ### `plugins.list`
@@ -628,6 +732,79 @@ Stops the game of a project: every program that runs from the engine folder of t
 |---|---|---|
 | `stopped` | array of string | The file names of the programs that were stopped (the engine, the launcher, a tool of the engine folder); empty when none ran. |
 | `failed` | array of string | The file names of the programs that could not be stopped, or did not end within 10 seconds. |
+
+### `game.renameLauncher`
+
+**Rename Launcher**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Renames the launcher of a project (PLAY.exe of a new project), the program that the player starts, as Rename Launcher of the Game page does. A name that the dialog refuses is refused with the reason, and a launcher that is running cannot be renamed. A project of the legacy structure has no launcher.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | string | yes |  | The new name of the launcher, without .exe (an .exe at its end is dropped). The characters that a file name cannot have are left out. It cannot be the name of another file or folder of the project folder, or the name of the program of the engine that the launcher starts. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `renamed` | boolean | Whether the launcher was renamed; false when it had the name already, and nothing was changed. |
+| `oldFile` | string | The full path of the launcher before the command. |
+| `newFile` | string | The full path of the launcher after the command. Launch Game, the splash preview and Publish find it under any name. |
+
+### `game.changeIcon`
+
+**Change Game Icon**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Writes an icon into the launcher of a project, from an .ico file or the default icon of the engine, as the Launcher icon section of the Game page does. The icon needs images of 256, 48, 32 and 16 pixels. A signed launcher cannot take another icon, and a running one cannot be written. Answers the icon as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `file` | string or null | no |  | The full path of the icon file (.ico) to write into the launcher. It needs images of 256, 48, 32 and 16 pixels. Give either file or reset. |
+| `reset` | boolean | no | `false` | True to write the default icon of the engine into the launcher, as Reset to Default does, instead of a file. False by default. |
+| `addMissingSizes` | boolean | no | `false` | True to make the sizes that the icon file lacks from a larger image of it, as Add missing sizes on the Game page does. Without it an icon that lacks a size is refused, and the refusal names the sizes. The 256 pixel image cannot be made from a smaller one. False by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the icon of the launcher was written; false for a reset when the icon was the default already. |
+| `launcherFile` | string | The full path of the launcher. |
+| `status` | string | What can be told of the icon of the launcher after the command: Ready (it has an icon), NoIcon or Unreadable. |
+| `sizes` | array of integer | The edges, in pixels, of the square images of the icon of the launcher after the command, the largest first. |
+| `missingSizes` | array of integer | The edges, in pixels, of the images that Windows needs (256, 48, 32 and 16) and that the icon lacks; empty when it has them all. |
+| `isDefault` | boolean | Whether the icon is the default icon of the engine. |
+
+### `game.changeSplash`
+
+**Change Splash Picture**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Sets or removes the picture that the launcher shows on its splash screen (splash.bmp in the engine folder), as the Splash screen section of the Game page does. The launcher takes a 2 to 1 picture of 512 x 256, 768 x 384 or 1024 x 512 pixels; another size needs a fix. The bars and colors of the splash screen are not changed. Answers the picture as it is after the command.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `file` | string or null | no |  | The full path of the picture (.bmp, .png, .jpg or .tga) to show on the splash screen of the launcher. A 24-bit bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels is copied as it is; another type is converted to a bitmap. Give either file or remove. |
+| `remove` | boolean | no | `false` | True to remove the picture of the splash screen (the file goes to the recycle bin), so the launcher shows no splash screen, instead of a file. False by default. |
+| `fix` | one of: resize, fit, fill, null | no |  | For a picture whose size the launcher does not take: resize scales a 2 to 1 picture down, fit scales it down inside the size with black bars, fill crops its middle to 2 to 1 and scales it down. Without it such a picture is refused, and the refusal names the fixes that it can take. Empty by default. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether the picture was written or removed; false for a remove when the project had no picture. |
+| `status` | string | What the splash screen holds after the command: Custom (a picture), NotSet (no picture, so no splash screen), or Unreadable. |
+| `pictureFile` | string or null | The full path of the picture (splash.bmp in the engine folder), or nothing when there is none. |
+| `width` | integer or null | The width of the picture in pixels, or nothing. |
+| `height` | integer or null | The height of the picture in pixels, or nothing. |
+| `problems` | array of string | What is wrong with the picture that the project has, such as a size that the launcher does not take; empty when nothing is. |
 
 ## Build
 

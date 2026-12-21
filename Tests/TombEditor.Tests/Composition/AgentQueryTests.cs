@@ -4,9 +4,12 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelInfo;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Spatial;
 using TombEditor.Tests.Characterization;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
@@ -395,6 +398,80 @@ public class AgentQueryTests
 
     private static SectorInfo At(SectorsResult result, int x, int z)
         => result.Sectors.Single(sector => sector.X == x && sector.Z == z);
+
+    [TestMethod]
+    public void TheSectorQueriesAnswerTheStepHalfThatTheAgentDetachedAndMoved_OfEverySplit_AndLeaveItOutOnceJoined()
+    {
+        const string Row = "\"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 2}, \"surface\": \"floor\"";
+        DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+
+        (SectorsResult split, SectorsResult detached, SectorsResult moved, SectorAnswer space, int roomY, SectorsResult joined, string joinedJson) = WithFixture(editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+
+            for (int index = 0; index < splits.Length; index++)
+                hall.Sectors[2 + index, 2].Floor.DiagonalSplit = splits[index];
+
+            CommandRunResult Read()
+                => HostRuns.Run(editor, SectorCommandIds.Get, "{" + Hall + ", \"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 2}}", asAgent: true);
+
+            SectorsResult first = Read().ReadValue<SectorsResult>()!;
+
+            HostRuns.RunToCompletion(editor, SectorCommandIds.DetachHalves, "{" + Hall + ", " + Row + "}");
+            SectorsResult second = Read().ReadValue<SectorsResult>()!;
+
+            // Lowers the step half of each sector at its diagonal corner of the lower X, as the keys of the floor diagonal step do with that corner arrow.
+            for (int index = 0; index < splits.Length; index++)
+            {
+                string arrow = CornerArrow(splits[index].GetDiagonalCorners().AtLowXEnd);
+                string area = "\"area\": {\"x0\": " + (2 + index) + ", \"z0\": 2, \"x1\": " + (2 + index) + ", \"z1\": 2}";
+
+                HostRuns.RunToCompletion(editor, SectorCommandIds.Raise, "{" + Hall + ", " + area + ", \"amount\": -256, \"arrow\": \"" + arrow + "\", \"oppositeDiagonal\": true}");
+            }
+
+            SectorsResult third = Read().ReadValue<SectorsResult>()!;
+            SectorAnswer report = HostRuns.Run(editor, SpatialCommandIds.Sector, "{\"room\": 0, \"x\": 2, \"z\": 2}", asAgent: true).ReadValue<SectorAnswer>()!;
+
+            HostRuns.RunToCompletion(editor, SectorCommandIds.JoinHalves, "{" + Hall + ", " + Row + "}");
+            CommandRunResult last = Read();
+
+            return (first, second, third, report, hall.Position.Y, last.ReadValue<SectorsResult>()!, last.Value!.Value.GetRawText());
+        });
+
+        for (int index = 0; index < splits.Length; index++)
+        {
+            SurfaceHeights before = split.Sectors[index].Floor;
+            SurfaceHeights after = moved.Sectors[index].Floor;
+            int apex = CornerOf(before, splits[index].GetApex());
+            string name = splits[index].ToString();
+
+            Assert.AreEqual(splits[index], before.Split, name);
+            Assert.IsNull(before.StepHalf, name + ": a step half that is not detached is flat at its apex and left out.");
+            Assert.AreEqual(new StepHalfHeights(apex, apex), detached.Sectors[index].Floor.StepHalf, name + ": detaching keeps the shape.");
+            Assert.AreEqual(new StepHalfHeights(apex - 256, apex), after.StepHalf, name + ": the arrow moved the step half at its corner of the lower X only.");
+            Assert.AreEqual((before.XnZn, before.XpZn, before.XpZp, before.XnZp), (after.XnZn, after.XpZn, after.XpZp, after.XnZp), name + ": the main half and the apex stayed.");
+            Assert.IsNull(joined.Sectors[index].Floor.StepHalf, name + ": joined again.");
+        }
+
+        Assert.AreEqual(moved.Sectors[0].Floor.StepHalf?.Offset(roomY), space.Floor.StepHalf, "space.sector gives the step half in world heights.");
+        Assert.IsFalse(joinedJson.Contains("stepHalf", StringComparison.Ordinal), "A surface whose step half is not detached answers no stepHalf at all, as before.");
+    }
+
+    private static string CornerArrow(SectorEdge corner) => corner switch
+    {
+        SectorEdge.XnZp => "cornerNW",
+        SectorEdge.XpZp => "cornerNE",
+        SectorEdge.XpZn => "cornerSE",
+        _ => "cornerSW"
+    };
+
+    private static int CornerOf(SurfaceHeights heights, SectorEdge corner) => corner switch
+    {
+        SectorEdge.XnZp => heights.XnZp,
+        SectorEdge.XpZp => heights.XpZp,
+        SectorEdge.XpZn => heights.XpZn,
+        _ => heights.XnZn
+    };
 
     private static T WithFixture<T>(Func<Editor, T> body)
     {
