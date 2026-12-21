@@ -68,7 +68,7 @@ public class WadSaveReloadCharacterizationTests
     public void AfterAnimationEditorSave_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, new WadMoveableId(35));
+        var editor = scope.EditAnimations(new WadMoveableId(35));
         editor.SaveChanges(null);
 
         AssertRoundTrip(scope.Destination);

@@ -10,8 +10,8 @@ namespace WadTool.Services;
 /// The windows that the interactive commands of WadTool open, and the main window that they act on. A command of the kind Action or Query never uses it.
 /// </summary>
 /// <remarks>
-/// The questions of the commands (the files, the slots, the copy) are asked by the prompts of the main window; the editors take the <see cref="Owner"/>. A test registers a fake, which
-/// counts the requests and answers them.
+/// The questions of the commands (the files, the slots, the copy) are asked by the prompts of the main window; the item editors (through
+/// <see cref="IEditorLauncher"/>) and the Lua properties open over the <see cref="Owner"/>. A test registers a fake, which counts the requests and answers them.
 /// </remarks>
 public interface IWadToolDialogs
 {
@@ -33,8 +33,4 @@ public interface IWadToolDialogs
 
     /// <summary>Shows the editor of the animated textures of the destination wad.</summary>
     void ShowAnimatedTextures();
-
-    /// <summary>Shows the mesh editor for the destination wad.</summary>
-    /// <param name="focusObjectId">The object that the editor starts on, or <see langword="null"/> for the first.</param>
-    void ShowMeshEditor(IWadObjectId? focusObjectId);
 }

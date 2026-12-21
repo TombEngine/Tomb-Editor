@@ -7,10 +7,12 @@ using TombLib.Services;
 using TombLib.Services.Abstract;
 using TombLib.Wad;
 using TombLib.Workbench.Keys;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
 using WadTool.Composition;
+using WadTool.Features.Dialogs;
 using WadTool.Notifications;
 using WadTool.Services;
 using WadTool.Settings;
@@ -44,10 +46,12 @@ public class WadToolCompositionTests
         string folder = Path.Combine(Path.GetTempPath(), "wadtool-composition-" + Guid.NewGuid().ToString("N"));
         var services = new ServiceCollection();
 
-        // What WPFInitializer registers and a constructor of the tool's services takes, and the real dialogs. The services that it makes by factories are not checked, as no
-        // factory runs. The two services that Program registers itself are made by their constructors, so they are checked as well.
+        // What WPFInitializer registers and a constructor of the tool's services takes (the dialog host, which the launcher of the editors and the tool windows of an editor
+        // session take), and the real dialogs. The services that it makes by factories are not checked, as no factory runs. The two services that Program registers itself are
+        // made by their constructors, so they are checked as well.
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddDialogHost(WadToolDialogCatalog.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         services.AddWadTool(

@@ -53,10 +53,10 @@ namespace WadTool
             tbPlaySoundFrame.IsEnabled = !disableFrameControls;
             tbFlipEffectFrame.IsEnabled = !disableFrameControls;
 
-            butPlaySound.IsEnabled = (_editor.Tool.ReferenceLevel is not null &&
-                _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.Count > 0);
+            butPlaySound.IsEnabled = (_editor.ReferenceLevel.Level is not null &&
+                _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.Count > 0);
 
-            comboFlipeffectConditions.IsEnabled = WadAnimCommandRules.HasFootConditions(_editor.Tool.DestinationWad.GameVersion);
+            comboFlipeffectConditions.IsEnabled = WadAnimCommandRules.HasFootConditions(_editor.Wad.GameVersion);
 
             ReloadSounds();
 
@@ -159,7 +159,7 @@ namespace WadTool
 
         private void ReloadSounds()
         {
-            _soundItems = WadSounds.GetFormattedList(_editor.Tool.ReferenceLevel, _editor.Wad.GameVersion).ToList();
+            _soundItems = WadSounds.GetFormattedList(_editor.ReferenceLevel.Level, _editor.Wad.GameVersion).ToList();
             _soundItems.Add("Custom sound ID");
 
             comboSound.ItemsSource = _soundItems;
@@ -288,17 +288,17 @@ namespace WadTool
 
         private void butPlaySound_Click(object sender, RoutedEventArgs e)
         {
-            if (_editor.Tool.ReferenceLevel is null ||
-                _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.Count == 0)
+            if (_editor.ReferenceLevel.Level is null ||
+                _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.Count == 0)
                 return;
 
-            var soundInfo = _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.FirstOrDefault(soundInfo_ => soundInfo_.Id == (int)nudSoundId.Value);
+            var soundInfo = _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.FirstOrDefault(soundInfo_ => soundInfo_.Id == (int)nudSoundId.Value);
             if (soundInfo is null)
                 return;
 
             try
             {
-                WadSoundPlayer.PlaySoundInfo(_editor.Tool.ReferenceLevel, soundInfo);
+                WadSoundPlayer.PlaySoundInfo(_editor.ReferenceLevel.Level, soundInfo);
             }
             catch (Exception exception)
             {

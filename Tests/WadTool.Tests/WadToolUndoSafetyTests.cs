@@ -17,12 +17,14 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
+using WadTool.Editors;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Tests;
 
@@ -506,12 +508,12 @@ public class WadToolUndoSafetyTests
             host.Tool.DestinationWad = WadFixture.Create();
             WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
 
-            host.Dialogs.OnShowMeshEditor = static () => { };
+            host.Editors.OnShowMeshEditor = static () => { };
             shell.ShowDebugMeshEditor();
 
             Assert.IsTrue(host.History.CanUndo, "An editor that changed nothing leaves the history.");
 
-            host.Dialogs.OnShowMeshEditor = () => host.Tool.WadChanged(WadArea.Destination);
+            host.Editors.OnShowMeshEditor = () => host.Tool.WadChanged(WadArea.Destination);
             shell.ShowDebugMeshEditor();
 
             Assert.IsFalse(host.History.CanUndo);
@@ -684,13 +686,15 @@ public class WadToolUndoSafetyTests
 
             void Edit(params UndoStackEvent[] events)
             {
-                host.Dialogs.OnShowMeshEditor = () =>
+                host.Editors.OnShowMeshEditor = () =>
                 {
-                    var editor = new MeshEditorWindowViewModel(host.Tool, host.Session.Configuration, wad);
+                    var destination = host.Workspace.Destination!;
+                    using var session = WadEditorSessions.Of(destination).Open(new WadTarget(destination));
+                    var editor = new MeshEditorWindowViewModel(session, host.Tool, host.Session.Configuration);
 
                     foreach (var undoEvent in events)
                     {
-                        editor.OnEditorEventRaised(new WadToolClass.UndoStackChangedEvent { UndoPossible = undoEvent.Undo, RedoPossible = undoEvent.Redo });
+                        editor.OnUndoStackChanged(new UndoStackChangedMessage(undoEvent.Undo, undoEvent.Redo));
                     }
 
                     editor.OkCommand.Execute(null);

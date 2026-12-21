@@ -832,7 +832,8 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
 ## WadTool interactive operations on cores and prompts (WT-GOD-4)
 - NOTES-WT-GOD-4.md, "Check on Windows". `WadActions.cs` is gone: the main window asks through `IWadFilePrompts` and
   `IWadObjectPrompts` and calls `WadFileService` and `WadContentService`; the editors ask through `MeshFilePrompts`,
-  `AnimationFilePrompts` and `ReferenceLevelPrompt`; the editor launchers moved verbatim to `EditorLaunch`.
+  `AnimationFilePrompts` and `ReferenceLevelPrompt`; the item editors open through the `EditorLauncher` of WT-GOD-5
+  and the Lua properties through `LuaPropertiesLaunch`.
 - Run `WadTool.Tests` in full, especially `WadToolUndoSafetyTests` (the copy questions, the reference wad of a test
   through `WadToolTestHost(referenceWad:)`), `WadToolAgentSwitchTests`, `WadToolShellStateTests`,
   `WadToolCommandTests`, `WadToolActionTests`, `WadToolCompositionTests`, `WadToolStartupGraphTests`,
@@ -849,3 +850,21 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
 - By hand in the editors: mesh import and export in the mesh, skeleton and static editors (file dialog, the settings
   window with the last preset, a non-ANSI path asks again); animation import from .anim, .trw and a 3D model (the
   picker when the file has several animations), export to .anim, and the batch import of the animation editor's menu.
+
+## WadTool editor sessions (WT-GOD-5)
+- NOTES-WT-GOD-5.md, "Check on Windows". A launcher opens every item editor in an editor session of its own, with its
+  own undo stack and messenger; the editor signals left the hub of the tool object for messages of the session and
+  events of the panels; the anim commands and state changes windows belong to the session of the animation editor.
+- Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (the launcher and `EditorToolWindows` under
+  `ValidateOnBuild`, over the dialog host that `AddDialogHost` registers), `WadToolStartupGraphTests` (the real
+  launcher resolves through the command host), `AnimationEditorToolsTests` (closing the animation editor closes its
+  tool windows; ending an editor session closes its own and leaves another editor's open),
+  `WadToolStaticEditorTests`, `WadToolUndoSafetyTests`, `WadToolAgentBridgeTests` and `WadToolCommandTests`; with
+  `TOMBEDITOR_VK_VALIDATION=1` also `MeshEditorWindowViewModelTests`,
+  `PanelRenderingAnimationEditorTests`, `PanelRenderingSkeletonTests` and `PanelRenderingStaticEditorTests`.
+- By hand in WadTool (Debug), each editor from the main window: a static (move a light, select another light, Edit
+  mesh: undo in the mesh editor, accept), a moveable (transform a bone, undo and redo, pick the gizmo, open Anim
+  commands and State changes, play a state change with chained playback, load the reference level from the sound
+  toggle, accept), a sprite sequence, the skeleton editor (pick a bone, move its offset, Choose mesh, Edit mesh), the
+  mesh editor of the Tools menu and the debug one. Accept: the history ends with the barrier and the title shows the
+  unsaved mark; cancel: neither. Reopen the animation editor: its undo is empty and its tool windows are closed.

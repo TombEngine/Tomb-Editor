@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -11,6 +12,7 @@ using TombLib.Wad;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.ReplaceAnimCommands;
 
@@ -161,7 +163,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
                 animsToUndo.Add(_editor.Animations[row.AnimIndex]);
 
         // Undo
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, animsToUndo);
+        _editor.UndoManager.PushAnimationChanged(_editor, animsToUndo);
 
         int count = 0;
         int animCount = 0;
@@ -217,7 +219,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 
         UpdateCommandStates();
         EditingWasDone = true;
-        animsToUndo.ForEach(anim => _editor.Tool.AnimationEditorAnimationChanged(anim, false));
+        animsToUndo.ForEach(anim => _editor.Messenger.Send(new AnimationChangedMessage(anim, false)));
 
         StatusText = delete
             ? _localizationService.Format("StatusDeleteFinished",

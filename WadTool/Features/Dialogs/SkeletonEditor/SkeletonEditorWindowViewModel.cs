@@ -19,9 +19,9 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
 using WadTool.Controls;
-using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
@@ -32,8 +32,9 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 /// </summary>
 public partial class SkeletonEditorWindowViewModel : DialogViewModel
 {
-    private readonly WadToolClass _tool;
+    private readonly EditorSession _session;
     private readonly Configuration _configuration;
+    private readonly IEditorLauncher _editors;
     private readonly Wad2 _wad;
     private readonly WadMoveable _moveable;
 
@@ -62,12 +63,17 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
     public NotificationService Notifications { get; } = new();
 
-    public SkeletonEditorWindowViewModel(WadToolClass tool, Configuration configuration, Wad2 wad, WadMoveableId moveableId)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SkeletonEditorWindowViewModel"/> class over an editor session whose target is a moveable of a wad. The mesh file prompts read the
+    /// wad of the target, and the launcher opens the mesh editor on a mesh of the skeleton or to choose one of the wad.
+    /// </summary>
+    public SkeletonEditorWindowViewModel(EditorSession session, Configuration configuration, IEditorLauncher editors)
     {
-        _tool = tool;
+        _session = session;
         _configuration = configuration;
-        _wad = wad;
-        _moveable = _wad.Moveables[moveableId].Clone();
+        _editors = editors;
+        _wad = session.Target.Wad;
+        _moveable = _wad.Moveables[(WadMoveableId)((WadObjectTarget)session.Target).Id].Clone();
 
         Title = "Skeleton editor";
     }
@@ -76,17 +82,17 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     public void AttachPanel(PanelRenderingSkeleton panel)
     {
         _panel = panel;
-        panel.InitializeRendering(_tool, _configuration);
-
-        _tool.EditorEventRaised += OnEditorEventRaised;
+        panel.InitializeRendering(_configuration, _wad.GameVersion);
+        panel.BonePicked += OnBonePicked;
+        panel.BoneOffsetMoved += OnBoneOffsetMoved;
 
         // Resolve the skin meshes (TEN dummy-mesh replacement), then clone the skeleton.
         WadMoveable skin;
-        var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_tool.DestinationWad.GameVersion, _moveable.Id.TypeId));
-        if (_tool.DestinationWad.Moveables.ContainsKey(skinId))
-            skin = _moveable.ReplaceDummyMeshes(_tool.DestinationWad.Moveables[skinId]);
+        var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_wad.GameVersion, _moveable.Id.TypeId));
+        if (_wad.Moveables.ContainsKey(skinId))
+            skin = _moveable.ReplaceDummyMeshes(_wad.Moveables[skinId]);
         else
-            skin = _tool.DestinationWad.Moveables[_moveable.Id];
+            skin = _wad.Moveables[_moveable.Id];
 
         _bones = new List<WadMeshBoneNode>();
         for (int i = 0; i < _moveable.Bones.Count; i++)
@@ -110,23 +116,29 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         UpdateUI();
     }
 
-    public void Detach() => _tool.EditorEventRaised -= OnEditorEventRaised;
-
-    private void OnEditorEventRaised(IEditorEvent obj)
+    public void Detach()
     {
-        switch (obj)
-        {
-            case WadToolClass.BoneOffsetMovedEvent:
-                UpdateUI();
-                if (RootNodes.Count > 0)
-                    UpdateSkeletonMatrices(RootNodes[0], Matrix4x4.Identity);
-                break;
+        if (_panel is null)
+            return;
 
-            case WadToolClass.BonePickedEvent:
-                UpdateUI();
-                SyncTreeSelectionFromPanel();
-                break;
-        }
+        _panel.BonePicked -= OnBonePicked;
+        _panel.BoneOffsetMoved -= OnBoneOffsetMoved;
+    }
+
+    private void OnBoneOffsetMoved(object? sender, EventArgs e)
+        => OnBoneOffsetMoved();
+
+    private void OnBoneOffsetMoved()
+    {
+        UpdateUI();
+        if (RootNodes.Count > 0)
+            UpdateSkeletonMatrices(RootNodes[0], Matrix4x4.Identity);
+    }
+
+    private void OnBonePicked(object? sender, EventArgs e)
+    {
+        UpdateUI();
+        SyncTreeSelectionFromPanel();
     }
 
     // ---- Selection ----
@@ -316,7 +328,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             1 => new Vector3(t.X, (float)value, t.Z),
             _ => new Vector3(t.X, t.Y, (float)value)
         };
-        _tool.BoneOffsetMoved();
+        OnBoneOffsetMoved();
     }
 
     partial void OnLightTypeIndexChanged(int value)
@@ -506,7 +518,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_wad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -519,12 +531,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad) { ShowEditingTools = false };
-        DialogHost.Show(meshViewModel, Owner);
-        if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
+        WadMesh? chosen = _editors.ChooseMesh(_session, Owner);
+        if (chosen is null)
             return;
 
-        InsertNewBone(meshViewModel.SelectedMesh.Clone(), SelectedBone);
+        InsertNewBone(chosen.Clone(), SelectedBone);
     }
 
     [RelayCommand]
@@ -533,7 +544,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_wad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -546,12 +557,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad) { ShowEditingTools = false };
-        DialogHost.Show(meshViewModel, Owner);
-        if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
+        WadMesh? chosen = _editors.ChooseMesh(_session, Owner);
+        if (chosen is null)
             return;
 
-        ReplaceExistingBone(meshViewModel.SelectedMesh.Clone(), SelectedBone);
+        ReplaceExistingBone(chosen.Clone(), SelectedBone);
     }
 
     [RelayCommand]
@@ -561,12 +571,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad, theNode.Mesh.Clone());
-        DialogHost.Show(meshViewModel, Owner);
-        if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
+        WadMesh? edited = _editors.EditMesh(_session, theNode.Mesh.Clone(), Owner);
+        if (edited is null)
             return;
 
-        ReplaceExistingBone(meshViewModel.SelectedMesh.Clone(), theNode);
+        ReplaceExistingBone(edited.Clone(), theNode);
     }
 
     [RelayCommand]
@@ -574,8 +583,8 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     {
         FileDialog dialog = new OpenFileDialog
         {
-            InitialDirectory = PathC.GetDirectoryNameTry(_tool.DestinationWad.FileName),
-            FileName = PathC.GetFileNameTry(_tool.DestinationWad.FileName),
+            InitialDirectory = PathC.GetDirectoryNameTry(_wad.FileName),
+            FileName = PathC.GetFileNameTry(_wad.FileName),
             Filter = BaseGeometryImporter.FileExtensions.GetFilter(),
             Title = "Select a 3D file that you want to see imported."
         };
@@ -593,7 +602,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
 
         var settings = viewModel.GetCurrentSettings();
-        var meshes = WadMesh.ImportFromExternalModel(dialog.FileName, settings, false, _tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
+        var meshes = WadMesh.ImportFromExternalModel(dialog.FileName, settings, false, _wad.MeshTexInfosUnique.FirstOrDefault());
         if (meshes is null || meshes.Count == 0)
         {
             Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
@@ -622,7 +631,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private void ExportMesh()
     {
         if (SelectedBone is not null)
-            MeshFilePrompts.Export(SelectedBone.Bone.Mesh, _tool.DestinationWad, _configuration, Notifications, Owner);
+            MeshFilePrompts.Export(SelectedBone.Bone.Mesh, _wad, _configuration, Notifications, Owner);
     }
 
     [RelayCommand]
@@ -637,7 +646,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void SetSkin()
     {
-        var mesh = MeshFilePrompts.Import(_tool.DestinationWad, _configuration, Notifications, Owner);
+        var mesh = MeshFilePrompts.Import(_wad, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -693,7 +702,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         _wad.Moveables[_moveable.Id] = _moveable;
         _moveable.Version = DataVersion.GetNext();
 
-        _tool.ToggleUnsavedChanges();
+        _session.Target.Document.MarkUnsaved();
         return true;
     }
 

@@ -39,7 +39,7 @@ public partial class AnimationEditorWindowViewModel
         if (input is null) return;
         if (!int.TryParse(input, out numFrames)) numFrames = 3;
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         int start = _timeline.Selection.X;
         int end = (_timeline.SelectionSize == 1 && _timeline.Selection.Y == _timeline.Maximum) ? _timeline.Minimum : _timeline.Selection.Y;
         InterpolateFrames(start, end, numFrames);
@@ -99,7 +99,7 @@ public partial class AnimationEditorWindowViewModel
     private void Reverse()
     {
         if (_timeline is null || _panel is null || !_editor.ValidAnimationAndFrames) return;
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
@@ -132,7 +132,7 @@ public partial class AnimationEditorWindowViewModel
         if (bonePairs is null || bonePairs.Count == 0) { ShowPopup(L("MsgNoBonesMirror"), PopupType.Error); return; }
         if (flipZ) ShowPopup(L("MsgBrokenIdentityRotation"), PopupType.Warning);
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         for (int i = start; i <= end; i++)
         {
@@ -166,8 +166,8 @@ public partial class AnimationEditorWindowViewModel
         }
 
         // HACK: bounce undo so bounding box and translation update correctly.
-        _editor.Tool.UndoManager.Undo();
-        _editor.Tool.UndoManager.Redo();
+        _editor.UndoManager.Undo();
+        _editor.UndoManager.Redo();
 
         if (!flipZ && _editor.Moveable.Id.TypeId != 0 && _editor.Moveable.Meshes.Count > 3)
             ShowPopup("Animation mirroring may fail on certain non-Lara models.\nPlease check animation integrity.", PopupType.Info);
@@ -207,7 +207,7 @@ public partial class AnimationEditorWindowViewModel
         { ShowPopup(L("MsgBoneCountMismatch"), PopupType.Error); return; }
 
         _editor.CheckAnimationIntegrity(animation);
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         if (containsMetadata)
             _editor.CurrentAnim.WadAnimation = animation;

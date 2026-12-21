@@ -9,7 +9,7 @@ using WadTool.Sessions;
 namespace WadTool.Composition;
 
 /// <summary>
-/// Registers the parts of WadTool that need no user interface: the messenger, and the workspace with the session of each open wad.
+/// Registers the parts of WadTool that need no user interface: the messenger, the workspace with the session of each open wad, and the session of each open editor.
 /// </summary>
 /// <remarks>
 /// Every registration uses TryAdd, so a caller (a test) can register its own first. The state of a wad is scoped: it is resolved from <see cref="WadSession.Services"/>, never from the
@@ -42,6 +42,27 @@ public static class WadToolCoreServiceCollectionExtensions
         services.AddSessionSlot<WadSession>();
         services.TryAddScoped<WadDocumentState>();
         services.TryAddScoped<WadTreeSelection>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the editor sessions: the editors open on each wad (a service of the wad session), the session of an open editor (one per editor), which the services of the editor
+    /// take, and the messenger of each editor, a keyed service of its session (<see cref="EditorSession.MessengerKey"/>) that no other editor and nothing of the program hears.
+    /// </summary>
+    /// <param name="services">The service collection, with the wad sessions of <see cref="AddWadSessionServices"/>.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>The editor messenger resolves the editor session first, so it throws in a scope of a wad session, in a scope of no session and in the root.</remarks>
+    public static IServiceCollection AddEditorSessionServices(this IServiceCollection services)
+    {
+        services.AddSessionSlot<EditorSession>();
+        services.TryAddScoped<WadEditorSessions>();
+        services.TryAddKeyedScoped<IMessenger>(EditorSession.MessengerKey, static (provider, _) =>
+        {
+            _ = provider.GetRequiredService<EditorSession>();
+
+            return new StrongReferenceMessenger();
+        });
 
         return services;
     }

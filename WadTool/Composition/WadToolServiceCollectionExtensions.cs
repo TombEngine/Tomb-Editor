@@ -27,6 +27,7 @@ using TombLib.WPF.Services.Abstract;
 using WadTool.Agent;
 using WadTool.Commands;
 using WadTool.Documents;
+using WadTool.Editors;
 using WadTool.Features.Main;
 using WadTool.History;
 using WadTool.Notifications;
@@ -57,8 +58,8 @@ public static class WadToolServiceCollectionExtensions
     /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// The dialogs and the prompts are registered only when the caller did not register its own, so a test supplies fakes first. The tool object is one instance for the program; it needs a
-    /// synchronization context on the thread that raises the events of the editors, so the program resolves it after it has set one.
+    /// The dialogs, the prompts and the launcher of the editors are registered only when the caller did not register its own, so a test supplies fakes first. The tool windows of
+    /// an editor belong to its editor session.
     /// </remarks>
     public static IServiceCollection AddWadTool(
         this IServiceCollection services,
@@ -76,6 +77,8 @@ public static class WadToolServiceCollectionExtensions
         services.TryAddSingleton<IWadToolDialogs, WadToolDialogs>();
         services.TryAddSingleton<IWadFilePrompts, WadFilePrompts>();
         services.TryAddSingleton<IWadObjectPrompts, WadObjectPrompts>();
+        services.TryAddSingleton<IEditorLauncher, EditorLauncher>();
+        services.TryAddScoped<EditorToolWindows>();
         services.TryAddSingleton<IPreviewPanelFactory, PreviewPanelFactory>();
         AddUndo(services);
         AddAgent(services, agentBridgeName ?? AgentInstance.CreateBridgeName(AgentTools.WadToolId), agentSettingsFile ?? SuiteUserData.AgentSettingsFile);
@@ -115,11 +118,11 @@ public static class WadToolServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the configuration, the notifications of the main window, the reference
-    /// level, the views of the open wads that the commands read, the tool object, the history of a wad, the operations that the commands run and the two contributors of the wad
-    /// commands.
+    /// Registers the messenger, the workspace with the session of each open wad and the state of each wad, the editor sessions with the undo stack of each editor, the
+    /// configuration, the notifications of the main window, the reference level, the views of the open wads that the commands read, the tool object, the history of a wad, the
+    /// operations that the commands run and the two contributors of the wad commands.
     /// </summary>
-    /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the run activity of the user and the language service.</param>
+    /// <param name="services">The service collection, which holds the settings session, the dialogs and prompts, the launcher of the editors, the run activity of the user and the language service.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <see cref="AddWadTool"/> registers them with the rest of the program, and the command reference for agents (<see cref="WadToolAgentReference"/>) registers them
@@ -132,6 +135,7 @@ public static class WadToolServiceCollectionExtensions
     {
         services.AddWadToolMessenger();
         services.AddWadSessionServices();
+        services.AddEditorSessionServices();
         services.AddSingleton(static provider => provider.GetRequiredService<WadToolSettingsSession>().Configuration);
         services.AddSingleton<NotificationService>();
         services.AddSingleton<INotificationService>(static provider => provider.GetRequiredService<NotificationService>());
@@ -141,6 +145,11 @@ public static class WadToolServiceCollectionExtensions
         services.AddSingleton<IWadDocument, WadWorkspaceDocument>();
         services.AddSingleton<IWadSelection, WadWorkspaceSelection>();
         services.AddSingleton<WadToolClass>();
+
+        // Every editor has its own undo stack, which announces its changes on the messenger of the editor.
+        services.TryAddScoped(static provider => new WadToolUndoManager(
+            provider.GetRequiredKeyedService<IMessenger>(EditorSession.MessengerKey),
+            provider.GetRequiredService<Configuration>()));
 
         services.TryAddSingleton(new WadHistoryOptions());
         services.AddSingleton(static _ => new UndoTracker(reportFault: static exception => s_logger.Error(exception, "An undo step failed.")));

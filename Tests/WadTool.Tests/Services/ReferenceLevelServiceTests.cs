@@ -11,7 +11,7 @@ using WadTool.Tests.Characterization;
 namespace WadTool.Tests.Services;
 
 /// <summary>
-/// The reference level of the program: a change is announced once, the editors that still follow the hub of the tool object hear it, the commands of the main window load and unload
+/// The reference level of the program: a change is announced once on the messenger of the program, which the editors follow, the commands of the main window load and unload
 /// through the service, unloading forgets the project of the next start, and a remembered project whose file is gone is not loaded.
 /// </summary>
 [TestClass]
@@ -24,14 +24,6 @@ public sealed class ReferenceLevelServiceTests
         var service = scope.Services.GetRequiredService<ReferenceLevelService>();
         var changes = Record(scope);
         var level = Level.CreateSimpleLevel();
-        int editorEvents = 0;
-
-        scope.Tool.EditorEventRaised += editorEvent =>
-        {
-            if (editorEvent is WadToolClass.ReferenceLevelChangedEvent)
-                editorEvents++;
-        };
-
         scope.Configuration.Tool_ReferenceProject = "remembered.prj2";
         service.Replace(level);
         service.Replace(level);
@@ -44,8 +36,8 @@ public sealed class ReferenceLevelServiceTests
 
         Assert.IsNull(service.Level);
         Assert.AreEqual(string.Empty, scope.Configuration.Tool_ReferenceProject);
-        CollectionAssert.AreEqual(new[] { new ReferenceLevelChangedMessage(null, level), new ReferenceLevelChangedMessage(level, null) }, changes);
-        Assert.AreEqual(2, editorEvents, "The animation editor follows the reference level on the hub.");
+        CollectionAssert.AreEqual(new[] { new ReferenceLevelChangedMessage(null, level), new ReferenceLevelChangedMessage(level, null) }, changes,
+            "The animation editor follows the reference level on these messages.");
     }
 
     [TestMethod]

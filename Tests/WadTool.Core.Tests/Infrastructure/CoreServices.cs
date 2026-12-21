@@ -8,14 +8,15 @@ namespace WadTool.Tests.Infrastructure;
 /// <summary>The registrations of WadTool.Core in a container that checks scopes, and a recorder of the messages that they send.</summary>
 internal static class CoreServices
 {
-    /// <summary>Builds the messenger and the wad sessions, with the registrations of a test on top.</summary>
+    /// <summary>Builds the messenger, the wad sessions and the editor sessions, with the registrations of a test on top.</summary>
     /// <param name="register">Registers what the test adds, or <see langword="null"/> for nothing.</param>
     /// <returns>The container, which validates scopes and every registration when it is built.</returns>
     public static ServiceProvider Create(Action<IServiceCollection>? register = null)
     {
         var services = new ServiceCollection()
             .AddWadToolMessenger()
-            .AddWadSessionServices();
+            .AddWadSessionServices()
+            .AddEditorSessionServices();
 
         register?.Invoke(services);
 

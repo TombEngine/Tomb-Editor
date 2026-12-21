@@ -3,8 +3,6 @@ using DarkUI.WPF;
 using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Nickelony.Toolkit.Dialogs;
-using Nickelony.Toolkit.Dialogs.Wpf;
 using NLog.Extensions.Logging;
 using System;
 using System.Windows;
@@ -81,17 +79,7 @@ public static class WPFInitializer
         var services = new ServiceCollection();
 
         services.AddSingleton(themes);
-        services.AddSingleton(_ =>
-        {
-            var catalog = new DialogCatalog();
-
-            registerDialogs?.Invoke(catalog);
-
-            return catalog;
-        });
-        services.AddSingleton(provider => new DialogService(provider.GetRequiredService<DialogCatalog>().Locator, DialogHost.OwnerResolver, DialogHost.ServiceOptions));
-        services.AddSingleton<IDialogService>(provider => provider.GetRequiredService<DialogService>());
-        services.AddSingleton<DialogHost>();
+        services.AddDialogHost(registerDialogs);
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTransient<ILocalizationService, LocalizationService>();
 

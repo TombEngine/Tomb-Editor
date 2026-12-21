@@ -32,7 +32,7 @@ public sealed class MeshEditorWindowViewModelTests
             wad.Statics.Add(new WadStaticId(2), last);
             using var panel = new PanelRenderingMesh();
             var map = new PanelTextureMap();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, scope.Configuration, wad);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration);
             editor.AttachPanels(panel, map);
 
             try
@@ -81,7 +81,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, scope.Configuration, wad, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -150,7 +150,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, scope.Configuration, wad, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -202,7 +202,7 @@ public sealed class MeshEditorWindowViewModelTests
                 using var scope = new ToolScope();
                 var wad = new Wad2();
                 scope.Destination = wad;
-                var editor = new MeshEditorWindowViewModel(scope.Tool, scope.Configuration, wad);
+                var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Tool, scope.Configuration);
                 var messages = new List<(string Text, PopupType Type)>();
                 editor.Notifications.Posted += notification => messages.Add((notification.Text, notification.Type));
 

@@ -13,7 +13,6 @@ using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
-using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Settings;
 
@@ -101,8 +100,4 @@ public sealed class WadToolDialogs : IWadToolDialogs
 
         AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_settings.Configuration, "FormAnimatedTextures")));
     }
-
-    /// <inheritdoc />
-    public void ShowMeshEditor(IWadObjectId? focusObjectId)
-        => EditorLaunch.ShowMeshEditor(_tool, _settings.Configuration, _slot.Window?.Window, focusObjectId);
 }

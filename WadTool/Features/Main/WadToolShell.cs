@@ -11,7 +11,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using WadTool.Documents;
-using WadTool.Features.Dialogs;
+using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
 using WadTool.Notifications;
 using WadTool.Operations;
@@ -41,7 +41,7 @@ public enum WadObjectKind
 /// <remarks>
 /// <para>
 /// The methods of the first group ask first (through the prompts of the main window, <see cref="IWadFilePrompts"/> and <see cref="IWadObjectPrompts"/>), then run the core of the
-/// operation (<see cref="WadFileService"/>, <see cref="WadContentService"/>) with the answers, open windows (<see cref="IWadToolDialogs"/>, the editors), and report to the user through the
+/// operation (<see cref="WadFileService"/>, <see cref="WadContentService"/>) with the answers, open windows (<see cref="IWadToolDialogs"/>, the editors through <see cref="IEditorLauncher"/>), and report to the user through the
 /// notifications of the main window. The methods of the second group (the operations on object ids, <see cref="ConvertLighting"/> and the ones after it) show nothing: they change
 /// the destination wad, tell its document state about it, return what they did and throw <see cref="InvalidOperationException"/> when they cannot.
 /// </para>
@@ -64,6 +64,7 @@ public sealed class WadToolShell : IDisposable
     private readonly WadFileService _files;
     private readonly WadContentService _content;
     private readonly TombEngineReferenceWad _referenceWad;
+    private readonly IEditorLauncher _editors;
     private readonly IWadWorkspace _workspace;
     private readonly IWadDocument _document;
     private readonly IWadSelection _selection;
@@ -82,6 +83,7 @@ public sealed class WadToolShell : IDisposable
     /// <param name="files">The core of New, Open and Save, which fills the roles of the open wads and saves the destination.</param>
     /// <param name="content">The core of the changes of objects, which records each change as one step of the history of the destination.</param>
     /// <param name="referenceWad">The reference wad of the newer engine, which the conversion of the destination reads.</param>
+    /// <param name="editors">Opens the item editors, each in an editor session of its own.</param>
     /// <param name="workspace">
     /// The open wads and the main selection; every operation that changes the destination records its step in the undo history of its session and reports the change to its document state.
     /// </param>
@@ -100,6 +102,7 @@ public sealed class WadToolShell : IDisposable
         WadFileService files,
         WadContentService content,
         TombEngineReferenceWad referenceWad,
+        IEditorLauncher editors,
         IWadWorkspace workspace,
         IWadDocument document,
         IWadSelection selection,
@@ -116,6 +119,7 @@ public sealed class WadToolShell : IDisposable
         _files = files;
         _content = content;
         _referenceWad = referenceWad;
+        _editors = editors;
         _workspace = workspace;
         _document = document;
         _selection = selection;
@@ -290,18 +294,18 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
     /// <remarks>
-    /// The history ends when the editor reports a change. The signal of each editor: the mesh editor tells the tool object only when it edited something (its own
+    /// The history ends when the editor reports a change. The signal of each editor: the mesh editor marks its wad only when it edited something (its own
     /// flag of unsaved changes, which every edit sets, including the hidden state, generated vertex data and the replacement of a texture, or a replaced mesh), and the properties dialog only
     /// when a value changed. The animation, static, sprite sequence and skeleton editors write their data
     /// into the object whenever the user accepts the window and have no flag of an edit that is reliable enough to skip that write, so an accepted window without an edit ends the history
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => RunUnrecorded("BarrierEditObject", () => EditorLaunch.EditObject(_tool, _settings.Configuration, _referenceLevel, _notifications, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditObject", _editors.EditObject);
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
-        => RunUnrecorded("BarrierEditSkeleton", () => EditorLaunch.EditSkeleton(_tool, _settings.Configuration, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditSkeleton", _editors.EditSkeleton);
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
@@ -309,19 +313,19 @@ public sealed class WadToolShell : IDisposable
     {
         var focus = focusSelected ? _workspace.Destination?.Wad.TryGet(_workspace.MainSelection?.Id)?.Id : null;
 
-        RunUnrecorded("BarrierEditProperties", () => EditorLaunch.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
+        RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_tool, _notifications, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
     public void ShowMeshEditor()
-        => RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(_workspace.MainSelection?.Id));
+        => RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(_workspace.MainSelection?.Id));
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
     {
         using var userRun = _activity.BeginUserRun();
 
-        RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(null));
+        RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(null));
     }
 
     /// <summary>Opens the editor of the animated textures.</summary>
@@ -332,12 +336,9 @@ public sealed class WadToolShell : IDisposable
     public void ShowAnimatedTextures()
         => _dialogs.ShowAnimatedTextures();
 
-    /// <summary>Opens the dialog of the options, then applies the options that the tool object reads (the depth of the undo).</summary>
+    /// <summary>Opens the dialog of the options; an editor opened later reads the depth of its undo stack from them.</summary>
     public void ShowOptions()
-    {
-        _dialogs.ShowOptions();
-        _tool.UndoManager.Resize(_settings.Configuration.AnimationEditor_UndoDepth);
-    }
+        => _dialogs.ShowOptions();
 
     /// <summary>Opens the About window.</summary>
     public void ShowAbout()

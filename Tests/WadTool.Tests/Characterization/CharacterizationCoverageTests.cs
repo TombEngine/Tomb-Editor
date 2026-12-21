@@ -42,11 +42,15 @@ public class CharacterizationCoverageTests
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionSmooth),
             nameof(WadOperationCharacterizationTests.AnimationEditor_TransformSelectionWithAQuaternion)
         ],
-        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)]
+        [nameof(AnimationEditor.ReplaceAnimCommands)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)],
+        [nameof(AnimationEditor.AnimationChanged)] = [nameof(WadOperationCharacterizationTests.AnimationEditor_ReplaceAnimCommands)]
     };
 
-    /// <summary>The public methods of the animation editor model without a case, with the reason. None at the moment.</summary>
-    private static readonly Dictionary<string, string> s_animationEditorSkipped = [];
+    /// <summary>The public methods of the animation editor model without a case, with the reason.</summary>
+    private static readonly Dictionary<string, string> s_animationEditorSkipped = new()
+    {
+        [nameof(AnimationEditor.PlaybackToggled)] = "Tells the parts of the editor that the playback started or stopped; it does not change wad data"
+    };
 
     [TestMethod]
     public void EveryPublicAnimationEditorMethodIsInExactlyOneList()
