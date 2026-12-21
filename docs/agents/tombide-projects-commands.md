@@ -766,7 +766,7 @@ Lists the in-game pictures of a project that the In-game pictures section of the
 | `slots[].height` | integer or null | The height of the picture in pixels, or nothing. |
 | `slots[].allowedSizes` | array of string | The sizes that the game takes, as width x height; empty when it takes any size. |
 | `slots[].acceptedExtensions` | array of string | The extensions of the files that the slot takes. |
-| `slots[].canChoose` | boolean | Whether a picture can be set; false when the script has no place for its name. |
+| `slots[].canChoose` | boolean | Whether the slot can be changed at all; false when the project has no script or the script has no place for the name, and then game.setImage refuses every change of the slot. |
 | `slots[].canUseBlank` | boolean | Whether blank true is offered: the slot has a blank and does not hold it. |
 | `slots[].canReset` | boolean | Whether reset true is offered: the engine has a picture for the slot that it does not hold. |
 | `slots[].versions` | array of string | The shapes of screen (such as 4:3) that the picture has versions for, which the game picks among; game.setImage with shape sets or removes one. |
@@ -982,7 +982,7 @@ Sets an in-game picture of a project from a file, writes its blank (Use Blank), 
 | `slot.height` | integer or null | The height of the picture in pixels, or nothing. |
 | `slot.allowedSizes` | array of string | The sizes that the game takes, as width x height; empty when it takes any size. |
 | `slot.acceptedExtensions` | array of string | The extensions of the files that the slot takes. |
-| `slot.canChoose` | boolean | Whether a picture can be set; false when the script has no place for its name. |
+| `slot.canChoose` | boolean | Whether the slot can be changed at all; false when the project has no script or the script has no place for the name, and then game.setImage refuses every change of the slot. |
 | `slot.canUseBlank` | boolean | Whether blank true is offered: the slot has a blank and does not hold it. |
 | `slot.canReset` | boolean | Whether reset true is offered: the engine has a picture for the slot that it does not hold. |
 | `slot.versions` | array of string | The shapes of screen (such as 4:3) that the picture has versions for, which the game picks among; game.setImage with shape sets or removes one. |

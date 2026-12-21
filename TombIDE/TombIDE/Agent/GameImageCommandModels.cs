@@ -53,7 +53,7 @@ internal sealed record GameImageEntry(
 	[property: Description("The height of the picture in pixels, or nothing.")] int? Height,
 	[property: Description("The sizes that the game takes, as width x height; empty when it takes any size.")] IReadOnlyList<string> AllowedSizes,
 	[property: Description("The extensions of the files that the slot takes.")] IReadOnlyList<string> AcceptedExtensions,
-	[property: Description("Whether a picture can be set; false when the script has no place for its name.")] bool CanChoose,
+	[property: Description("Whether the slot can be changed at all; false when the project has no script or the script has no place for the name, and then game.setImage refuses every change of the slot.")] bool CanChoose,
 	[property: Description("Whether blank true is offered: the slot has a blank and does not hold it.")] bool CanUseBlank,
 	[property: Description("Whether reset true is offered: the engine has a picture for the slot that it does not hold.")] bool CanReset,
 	[property: Description("The shapes of screen (such as 4:3) that the picture has versions for, which the game picks among; game.setImage with shape sets or removes one.")] IReadOnlyList<string> Versions,

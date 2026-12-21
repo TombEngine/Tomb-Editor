@@ -203,9 +203,9 @@ internal sealed class GameImageCommands(ShellViewModel shell, IImageSlotStore im
 			[.. state.Slot.Rules.AllowedSizes.Select(static size => string.Create(CultureInfo.InvariantCulture, $"{size.Width} x {size.Height}"))],
 			state.Slot.Rules.AcceptedExtensions,
 			state.CanChoose,
-			state.CanUseBlank,
-			state.CanReset,
+			state.CanChoose && state.CanUseBlank,
+			state.CanChoose && state.CanReset,
 			[.. state.Versions.Select(static version => version.Shape.Name)],
-			[.. state.Slot.ShapeVersions?.Offered.Select(static shape => shape.Name) ?? []],
+			state.CanChoose ? [.. state.Slot.ShapeVersions?.Offered.Select(static shape => shape.Name) ?? []] : [],
 			[.. state.CountedProblems.Select(GamePageAccess.DescribeProblem)]);
 }
