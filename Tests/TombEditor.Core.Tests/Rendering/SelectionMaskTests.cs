@@ -81,21 +81,18 @@ public sealed class SelectionMaskTests
     }
 
     [TestMethod]
-    public void AnEdgeOrACornerArrowOfTheGeometryViewDrawsAHalfAsTheWholeSectorThatItMoves()
+    public void AnEdgeCornerOrDiagonalArrowOfTheGeometryViewKeepsAHalfSelectedAsTheHalf()
     {
         var level = Level.CreateSimpleLevel();
         Room room = level.Rooms[0];
         room.Sectors[2, 2].Floor.DiagonalSplit = DiagonalSplit.XpZn;
 
         SectorRegion region = new SectorRegion(new RectangleInt2(1, 2, 2, 2)).WithPart(new VectorInt2(2, 2), SectorPart.Half(SectorEdge.XnZp, SectorVerticalPart.QA));
-        uint wholeSectors = SelectionMask.Selected | (SelectionMask.Selected << 8);
+        uint half = SelectionMask.Selected | SelectionMask.Half | ((uint)SectorEdge.XnZp << SelectionMask.CornerShift);
 
-        // The edge and corner arrows move corners that both halves share, so the edit and the picture take the whole sector.
-        foreach (ArrowType arrow in new[] { ArrowType.EdgeN, ArrowType.EdgeW, ArrowType.CornerNE, ArrowType.CornerSW })
-            CollectionAssert.AreEqual(new[] { wholeSectors }, SelectionMask.Pack(region, room, arrow), arrow.ToString());
-
-        // Texturing takes the half whatever the arrow is, so the texture views keep drawing it.
-        Assert.AreNotEqual(SelectionMask.Selected, (SelectionMask.Pack(region, room, null)[0] >> 8) & 255u);
+        // The edit moves the corners of the arrow that the half has, so the half keeps its own picture.
+        foreach (ArrowType arrow in new[] { ArrowType.EdgeN, ArrowType.EdgeW, ArrowType.CornerNE, ArrowType.CornerSW, ArrowType.DiagonalNWSE, ArrowType.DiagonalNESW })
+            CollectionAssert.AreEqual(new[] { SelectionMask.Selected | (half << 8) }, SelectionMask.Pack(region, room, arrow), arrow.ToString());
     }
 
     [TestMethod]

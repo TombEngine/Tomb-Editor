@@ -166,6 +166,8 @@ public static class TombEditorAgentRules
         SectorCommandIds.Smooth,
         SectorCommandIds.Average,
         SectorCommandIds.FlipSplit,
+        SectorCommandIds.DetachHalves,
+        SectorCommandIds.JoinHalves,
         SectorCommandIds.GridWalls,
         SectorCommandIds.Flatten,
         SectorCommandIds.Reset,

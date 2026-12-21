@@ -108,12 +108,15 @@ public enum SectorFlag
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The rectangle that was addressed, or the bounds of the cells. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
 /// <param name="Cells">The cells as they were given, when they are not every sector of the area; <see langword="null"/> for every sector of the area.</param>
-/// <param name="Halves">The sectors of which <c>geometry.raise</c> moved one diagonal half, as they were given; <see langword="null"/> when every sector moved whole.</param>
+/// <param name="Halves">
+/// The sectors of which <c>geometry.raise</c> moved one diagonal half, as they were given, or whose step half <c>geometry.detach-halves</c> detached or <c>geometry.join-halves</c> joined;
+/// <see langword="null"/> when every sector moved whole.
+/// </param>
 public sealed record SectorEditResult(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The rectangle that was addressed, or the bounds of the cells, in the coordinates of the room. A run can change more than it, for example the corners that it shares with the sectors around it.")] SectorRect Area,
     [property: Description("The cells as they were given, when they are not every sector of the area; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
-    [property: Description("The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; null when every sector moved whole, and for every command that takes no halves.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
+    [property: Description("The sectors of which only one diagonal half moved, as the halves of geometry.raise gave them; for geometry.detach-halves and geometry.join-halves the step half of each sector that changed, by its corner (the corners of the other sectors of the area stay as they were). Null when every sector moved whole, and for every other command.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
 
 /// <summary>The arguments of <c>geometry.raise</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -121,20 +124,20 @@ public sealed record SectorEditResult(
 /// <param name="Amount">The height to add, in units; negative lowers; zero is refused. A click of the editor is the step height of the level (256 for a full click).</param>
 /// <param name="Part">The surface to change: <c>qa</c> is the floor, <c>ws</c> the ceiling, and <c>floor2</c>, <c>ceiling2</c> and so on the splits.</param>
 /// <param name="Smooth">Whether to smooth the edges of the area into the sectors around it. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with them.</param>
-/// <param name="OppositeDiagonal">Whether to raise the opposite corner of a diagonal step.</param>
-/// <param name="Arrow">The edge or the corner of the area to change, or <c>entireFace</c> for all of it. Not used by a smooth edit of cells that do not fill the area: every cell moves whole.</param>
+/// <param name="OppositeDiagonal">Whether to move the other diagonal half: the step half of a split sector held whole, or the half across the diagonal from a half named in the halves.</param>
+/// <param name="Arrow">The edge, the corner or the diagonal of the area to change, or <c>entireFace</c> for all of it. On a split surface it moves only the corners of the moving half that it names. Not used by a smooth edit of cells that do not fill the area: every cell moves whole.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
-/// <param name="Halves">The sectors of which only one diagonal half moves, or <see langword="null"/> when every sector moves whole. Only with the floor or the ceiling, the whole face and no smoothing.</param>
+/// <param name="Halves">The sectors of which only one diagonal half moves, or <see langword="null"/> when every sector moves whole. Only with the floor or the ceiling and no smoothing.</param>
 public sealed record RaiseArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The height to add, in units; negative lowers; zero is refused.")] int Amount,
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
     [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells.")] bool Smooth = false,
-    [property: Description("Whether to raise the opposite corner of a diagonal step.")] bool OppositeDiagonal = false,
-    [property: Description("The edge or the corner of the area to change, or entireFace for all of it. With smooth and cells that do not fill the area, the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
+    [property: Description("Whether to move the other diagonal half: the step half of a split floor or ceiling held whole (the keys for the diagonal step), or the half across the diagonal from a half named in halves. A surface with no diagonal split has no step half and does not move.")] bool OppositeDiagonal = false,
+    [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, and a half never moves past the other half at a diagonal corner. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
     [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
-    [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws, arrow entireFace and smooth false: the edge and corner arrows and smoothing move corners that both halves share. A half moves by the rules of a diagonal step (the level half of a floor step stays at or below its sloped half, of a ceiling step at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
+    [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step (the step half of a floor stays at or below its main half, of a ceiling at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
 
 /// <summary>One diagonal half of a split floor or ceiling, in the halves of <c>geometry.raise</c>.</summary>
 /// <param name="X">The X of the sector in the room.</param>
@@ -143,7 +146,31 @@ public sealed record RaiseArguments(
 public sealed record SectorHalfArgument(
     [property: Description("The X of the sector in the room, in sectors.")] int X,
     [property: Description("The Z of the sector in the room, in sectors.")] int Z,
-    [property: Description("The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The sloped half of a diagonal step has the corner that its split names, the level half the opposite corner; the diagonal ends are no half.")] SectorEdge Corner);
+    [property: Description("The corner of the half at its right angle, away from the diagonal: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The main half of a split surface has the corner that its split names, the step half the opposite corner; the diagonal ends are no half.")] SectorEdge Corner);
+
+/// <summary>The arguments of <c>geometry.detach-halves</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The sectors to change, in the coordinates of the room.</param>
+/// <param name="Surface">The surface whose halves are detached.</param>
+/// <param name="StepCorner">For the sectors whose surface has no diagonal split: the corner of the triangle that becomes the step half, or <see langword="null"/> for the default.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+public sealed record DetachHalvesArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The surface whose halves are detached: floor or ceiling.")] SectorLayer Surface,
+    [property: Description("For a sector whose surface has no diagonal split: the corner of the triangle that becomes the step half, at its right angle (xnZp, xpZp, xpZn or xnZn). The surface is cut along the diagonal it is drawn with, so only the two corners off that diagonal name a triangle; any other corner, or none, takes the triangle whose corner is the lower on a floor and the higher on a ceiling. Not used for a surface that has a split.")] SectorEdge? StepCorner = null,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+
+/// <summary>The arguments of <c>geometry.join-halves</c>.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Area">The sectors to change, in the coordinates of the room.</param>
+/// <param name="Surface">The surface whose halves are joined.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+public sealed record JoinHalvesArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The surface whose halves are joined: floor or ceiling.")] SectorLayer Surface,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.randomize</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

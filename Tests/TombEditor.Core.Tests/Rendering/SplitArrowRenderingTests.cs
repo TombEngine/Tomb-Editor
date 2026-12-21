@@ -141,7 +141,7 @@ public sealed class SplitArrowRenderingTests
             if (isWall && half == SurfaceHalf.Main)
                 continue;
 
-            SectorTexture picture = SplitArrowPictures.Get(arrow, split, half, isWall);
+            SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
             SectorEdge corner = split.GetOwnCorner(half);
             Vector2 cornerUv = CornerUv(corner);
             Vector2 otherCornerUv = Vector2.One - cornerUv;

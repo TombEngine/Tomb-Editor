@@ -10,7 +10,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The Geometry command group: the 66 legacy commands of the type <see cref="CommandType.Geometry"/> under their legacy ids (Interactive wrappers), and the Action cores
+/// The Geometry command group: the legacy commands of the type <see cref="CommandType.Geometry"/> under their legacy ids (Interactive wrappers), and the Action cores
 /// <c>geometry.*</c> that change the heights, the splits and the portals of the sectors of a room by explicit arguments (<see cref="ISectorServices"/>).
 /// </summary>
 public sealed class GeometryCommandContributor : CommandGroupContributor
@@ -48,6 +48,8 @@ public sealed class GeometryCommandContributor : CommandGroupContributor
         yield return Core<GridWallsArguments, SectorEditResult>(SectorCommandIds.GridWalls, "Geometry.GridWalls", _services.GridWalls);
         yield return Core<FlattenArguments, SectorEditResult>(SectorCommandIds.Flatten, "Geometry.Flatten", _services.Flatten);
         yield return Core<ResetGeometryArguments, SectorEditResult>(SectorCommandIds.Reset, "Geometry.Reset", _services.Reset);
+        yield return Core<DetachHalvesArguments, SectorEditResult>(SectorCommandIds.DetachHalves, "Geometry.DetachHalves", _services.DetachHalves);
+        yield return Core<JoinHalvesArguments, SectorEditResult>(SectorCommandIds.JoinHalves, "Geometry.JoinHalves", _services.JoinHalves);
         yield return Core<AddPortalArguments, SectorEditResult>(SectorCommandIds.AddPortal, "Geometry.AddPortal", _services.AddPortal);
     }
 }

@@ -232,6 +232,10 @@
                 <MenuItem editor:EditorMenu.Command="SmoothCeiling" />
                 <MenuItem editor:EditorMenu.Command="AverageFloor" />
                 <MenuItem editor:EditorMenu.Command="AverageCeiling" />
+                <MenuItem editor:EditorMenu.Command="DetachFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="DetachCeilingHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinCeilingHalves" />
                 <MenuItem editor:EditorMenu.Command="FlattenFloor" />
                 <MenuItem editor:EditorMenu.Command="FlattenCeiling" />
                 <MenuItem editor:EditorMenu.Command="ResetGeometry" />

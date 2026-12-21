@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -45,33 +46,10 @@ namespace TombEditor.Controls.Panel3D
                     {
                         if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
-                            // Rotate the arrows
-                            if (ModifierKeys.HasFlag(Keys.Control))
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.CornerSW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerSE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSE);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNW);
-                            }
-                            else
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.EdgeW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeS)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeS);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeN)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeN);
-                            }
+                            // Step through the arrows of the clicked part: a selected diagonal half has arrows of its own.
+                            SectorPart clicked = _editor.SelectedSectors.Region.Resolve(_editor.SelectedRoom).PartAt(pos);
+                            ArrowType arrow = SelectionArrowCycle.Next(_editor.SelectedSectors.Arrow, clicked, ModifierKeys.HasFlag(Keys.Control));
+                            _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(arrow);
                         }
                     }
                 }

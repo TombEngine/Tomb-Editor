@@ -36,6 +36,8 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private static readonly Pen BorderPen = BrushHelpers.CreateFrozenPen(Colors.Black, BorderThickness);
     private static readonly Pen SelectedPortalPen = BrushHelpers.CreateFrozenPen(Colors.YellowGreen, 2.0);
     private static readonly Pen SelectedTriggerPen = BrushHelpers.CreateFrozenPen(Colors.White, 2.0);
+    private static readonly Brush DetachedFloorHalfBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(90, 0, 96, 255));
+    private static readonly Pen DetachedCeilingHalfPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(0, 96, 255), 1.5);
     private static readonly Brush DesignPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
 
     private readonly Editor? _editor;

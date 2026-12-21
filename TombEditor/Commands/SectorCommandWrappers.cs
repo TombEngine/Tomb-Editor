@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Composition;
+using TombEditor.SectorEditing;
 using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
@@ -78,6 +79,12 @@ internal sealed class SectorCommandWrappers
 
             if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells) || !TryGetHalves(editor, selection, part, smooth, out IReadOnlyList<SectorHalfArgument>? halves))
                 return;
+
+            if (!smooth && !SectorArrowEdit.NamesAnyCorner(editor.SelectedRoom, selection.Region, selection.Arrow, part, oppositeDiagonal))
+            {
+                editor.SendMessage(NothingToMoveHint(part, oppositeDiagonal), PopupType.Info);
+                return;
+            }
 
             int slot = _services.GetSlot(editor.SelectedRoom);
             var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, cells, halves);
@@ -179,6 +186,39 @@ internal sealed class SectorCommandWrappers
             return;
 
         CommandRefusedException.ReportOn(args.Editor, () => _services.FlipSplit(new FlipSplitArguments(selected.Room, selected.Area, layer, selected.Cells)));
+    }
+
+    /// <summary>
+    /// Detaches the diagonal halves of a surface of the selected sectors. With a corner arrow selected, a surface with no split takes the triangle at that corner as its step half.
+    /// </summary>
+    /// <param name="args">The arguments of the command.</param>
+    /// <param name="layer">The surface.</param>
+    public void DetachHalves(CommandArgs args, SectorLayer layer)
+    {
+        if (GetSelection(args) is not { } selected)
+            return;
+
+        SectorEdge? stepCorner = args.Editor.SelectedSectors.Arrow switch
+        {
+            ArrowType.CornerNW => SectorEdge.XnZp,
+            ArrowType.CornerNE => SectorEdge.XpZp,
+            ArrowType.CornerSE => SectorEdge.XpZn,
+            ArrowType.CornerSW => SectorEdge.XnZn,
+            _ => null
+        };
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.DetachHalves(new DetachHalvesArguments(selected.Room, selected.Area, layer, stepCorner, selected.Cells)));
+    }
+
+    /// <summary>Joins the detached diagonal halves of a surface of the selected sectors again.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    /// <param name="layer">The surface.</param>
+    public void JoinHalves(CommandArgs args, SectorLayer layer)
+    {
+        if (GetSelection(args) is not { } selected)
+            return;
+
+        CommandRefusedException.ReportOn(args.Editor, () => _services.JoinHalves(new JoinHalvesArguments(selected.Room, selected.Area, layer, selected.Cells)));
     }
 
     /// <summary>Grids the walls of the selected sectors.</summary>
@@ -343,13 +383,13 @@ internal sealed class SectorCommandWrappers
         return false;
     }
 
-    // The halves argument of a raise of the selection: the selected halves of the raised surface that its split still has, or null for none. A raise by an edge or a corner arrow, a smooth
-    // raise and a raise of an extra split move corners that both halves share, so they take the whole sectors, as the selection of other surfaces does.
+    // The halves argument of a raise of the selection: the selected halves of the raised surface that its split still has, or null for none. A smooth raise and a raise of an extra split
+    // move corners that both halves share, so they take the whole sectors, as the selection of other surfaces does.
     private static bool TryGetHalves(Editor editor, SectorSelection selection, SectorVerticalPart part, bool smooth, out IReadOnlyList<SectorHalfArgument>? halves)
     {
         halves = null;
 
-        if (!selection.Region.HasHalves || smooth || selection.Arrow != ArrowType.EntireFace || part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
+        if (!selection.Region.HasHalves || smooth || part is not (SectorVerticalPart.QA or SectorVerticalPart.WS))
             return true;
 
         List<SectorHalfArgument> found = [];
@@ -368,6 +408,23 @@ internal sealed class SectorCommandWrappers
 
         halves = found.Count == 0 ? null : found;
         return true;
+    }
+
+    // The hint for an arrow that names only corners of the other half of every selected split sector, so the keys have nothing to move.
+    private static string NothingToMoveHint(SectorVerticalPart part, bool oppositeDiagonal)
+    {
+        bool floor = part.IsOnFloor();
+
+        if (oppositeDiagonal)
+        {
+            return floor
+                ? "The arrow names no corner of a step half of the floor here. Move the main halves with the keys that raise and lower the floor, or choose another arrow."
+                : "The arrow names no corner of a step half of the ceiling here. Move the main halves with the keys that raise and lower the ceiling, or choose another arrow.";
+        }
+
+        return floor
+            ? "The arrow names only corners of the step halves of the floor here. Move them with the keys of the floor diagonal step, or choose another arrow."
+            : "The arrow names only corners of the step halves of the ceiling here. Move them with the keys of the ceiling diagonal step, or choose another arrow.";
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

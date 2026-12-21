@@ -74,6 +74,17 @@ public interface ISectorServices
     /// <param name="arguments">The arguments.</param>
     SectorEditResult Reset(ResetGeometryArguments arguments);
 
+    /// <summary>
+    /// Gives the step half of a floor or ceiling of the sectors of an area heights of its own at the diagonal corners, keeping the shape that the surface is drawn with, so later raises by
+    /// an arrow can move the two halves apart. A sector with no diagonal split on that surface is split along the diagonal it is drawn with. Refused when no sector of the area changes.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    SectorEditResult DetachHalves(DetachHalvesArguments arguments);
+
+    /// <summary>Makes the detached step halves of a floor or ceiling of the sectors of an area flat at their apex again. Refused when no sector of the area has detached halves.</summary>
+    /// <param name="arguments">The arguments.</param>
+    SectorEditResult JoinHalves(JoinHalvesArguments arguments);
+
     /// <summary>Adds a portal over an area of a room.</summary>
     /// <param name="arguments">The arguments.</param>
     SectorEditResult AddPortal(AddPortalArguments arguments);

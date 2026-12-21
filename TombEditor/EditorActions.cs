@@ -135,10 +135,10 @@ namespace TombEditor
         /// edge or corner arrow of a smooth edit leaves the side where the arrow starts in place; a region of another shape always moves whole.
         /// </summary>
         /// <remarks>
-        /// A sector that the region holds as one diagonal half of the edited surface moves only that half when the edit moves the whole face without smoothing, by the rules of the diagonal
-        /// step (<see cref="SectorHalf.RaisesDiagonalStep"/>); <paramref name="oppositeDiagonalCorner"/> then moves the other half. Edge and corner arrows and smoothing move corners that both
-        /// halves share, so they take the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed instead: it moves that triangle of the sectors held
-        /// whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
+        /// The key picks the half of a split floor or ceiling and the arrow the corners of that half (<see cref="SectorArrowEdit"/>): <paramref name="oppositeDiagonalCorner"/> moves the step
+        /// half of a sector held whole, and a sector that the region holds as one diagonal half of the edited surface moves that half, or with <paramref name="oppositeDiagonalCorner"/> the
+        /// other one (<see cref="SectorHalf.RaisesDiagonalStep"/>). Smoothing takes the whole sector. With <paramref name="grabbedFace"/> the flag names the triangle that a drag grabbed
+        /// instead: it moves that triangle of the sectors held whole, and a half moves itself (<see cref="SectorHalf.DragRaisesDiagonalStep"/>).
         /// <para>
         /// With <paramref name="raiseConnectedHalves"/>, a raise of the whole floor or ceiling of more than one sector without smoothing and without the other diagonal half (or the step
         /// triangle grabbed by a drag) also moves the halves of the split sectors held whole that meet the sectors around them (<see cref="ConnectedHalvesPlan"/>), so the area does not tear
@@ -148,10 +148,10 @@ namespace TombEditor
         public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false, bool grabbedFace = false, bool raiseConnectedHalves = false)
         {
             RectangleInt2 area = region.Bounds;
-            bool movesHalves = !smooth && arrow == ArrowType.EntireFace;
+            bool raisesWholeFace = !smooth && arrow == ArrowType.EntireFace;
 
             // Planned before any sector moves, so the plan reads the room as it was.
-            ConnectedHalvesPlan connectedHalves = raiseConnectedHalves && movesHalves && !oppositeDiagonalCorner
+            ConnectedHalvesPlan connectedHalves = raiseConnectedHalves && raisesWholeFace && !oppositeDiagonalCorner
                 ? ConnectedHalvesPlan.Create(room, region, vertical, increment)
                 : ConnectedHalvesPlan.None;
 
@@ -170,6 +170,8 @@ namespace TombEditor
 
             if (smooth)
             {
+                arrow = SectorArrowEdit.ForWholeSectors(arrow);
+
                 // Scan selection and decide if the selected zone is wall-only, floor-only, or both.
                 // It's needed to force smoothing function to edit either only wall sections or floor sections,
                 // in case user wants to smoothly edit only wall splits or actual floor height.
@@ -338,13 +340,13 @@ namespace TombEditor
                     var targetPos = new VectorInt2(x, z);
 
                     var lookupSector = room.GetSectorTryThroughPortal(x, z);
-                    bool diagonalStep = DiagonalStepOf(targetSector, movesHalves ? region.PartAt(x, z) : SectorPart.Whole, vertical, oppositeDiagonalCorner, grabbedFace);
+                    SurfaceHalf half = DiagonalStepOf(targetSector, smooth ? SectorPart.Whole : region.PartAt(x, z), vertical, oppositeDiagonalCorner, grabbedFace) ? SurfaceHalf.Step : SurfaceHalf.Main;
                     ConnectedHalfMove connectedMove = connectedHalves.MoveOf(x, z);
 
                     EditSector:
                     {
                         if (!ConnectedHalvesPlan.Apply(targetSector, vertical, connectedMove, increment)
-                            && !SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, diagonalStep, autoSwitchDiagonals))
+                            && !SectorArrowEdit.Apply(targetRoom, targetPos.X, targetPos.Y, arrow, vertical, increment, half, autoSwitchDiagonals))
                         {
                             continue;
                         }
@@ -601,6 +603,7 @@ namespace TombEditor
         public static void ShapeGroup(Room room, SectorRegion region, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
         {
             RectangleInt2 area = region.Bounds;
+            arrow = SectorArrowEdit.ForWholeSectors(arrow);
 
             if (precise)
                 heightScale /= 4;
@@ -663,6 +666,7 @@ namespace TombEditor
         public static void ApplyHeightmap(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
         {
             RectangleInt2 area = region.Bounds;
+            arrow = SectorArrowEdit.ForWholeSectors(arrow);
 
             if (precise)
                 heightScale /= 4;
@@ -2878,6 +2882,7 @@ namespace TombEditor
                                 room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
                                 break;
                         }
+                        room.Sectors[x, z].Floor.JoinStepHalf();
                         room.Sectors[x, z].Floor.SplitDirectionToggled = false;
                         room.Sectors[x, z].FixHeights();
                     }
@@ -2959,6 +2964,7 @@ namespace TombEditor
                                 room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
                                 break;
                         }
+                        room.Sectors[x, z].Ceiling.JoinStepHalf();
                         room.Sectors[x, z].Ceiling.SplitDirectionToggled = false;
                         room.Sectors[x, z].FixHeights();
                     }
@@ -2987,7 +2993,12 @@ namespace TombEditor
                         if (room.Sectors[x, z].Type == SectorType.Wall)
                             room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, null);
                         else
+                        {
+                            if (room.Sectors[x, z].Ceiling.DiagonalSplit != room.Sectors[x, z].Floor.DiagonalSplit)
+                                room.Sectors[x, z].Ceiling.JoinStepHalf();
+
                             room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
+                        }
                     }
                     else
                     {
@@ -3042,6 +3053,8 @@ namespace TombEditor
                                 room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
                                 break;
                         }
+                        room.Sectors[x, z].Floor.JoinStepHalf();
+                        room.Sectors[x, z].Ceiling.JoinStepHalf();
                         room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
                     }
                     room.Sectors[x, z].Type = SectorType.Wall;
@@ -3096,6 +3109,8 @@ namespace TombEditor
                     room.Sectors[x, z].Type = SectorType.Wall;
                     room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
                     room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
+                    room.Sectors[x, z].Floor.JoinStepHalf();
+                    room.Sectors[x, z].Ceiling.JoinStepHalf();
                 }
 
             SmartBuildGeometry(room, area);
@@ -3134,9 +3149,15 @@ namespace TombEditor
                     room.Sectors[x, z].Type = SectorType.Floor;
 
                     if (ceiling)
+                    {
                         room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
+                        room.Sectors[x, z].Ceiling.JoinStepHalf();
+                    }
                     else
+                    {
                         room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
+                        room.Sectors[x, z].Floor.JoinStepHalf();
+                    }
                 }
         }
 
