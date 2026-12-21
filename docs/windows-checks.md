@@ -469,8 +469,8 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   projects follow; and the Rename Level dialog still offers the script entries when the studio answers.
 
 ## Objects commands out of Command.cs
-- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectLegacyCommands`, and
-  the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
+- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectLegacyCommands` (a
+  body that is one call of `EditorActions` is that call in its entry), and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
   and cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,

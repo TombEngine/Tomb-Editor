@@ -92,7 +92,7 @@ public class LevelDataCommandTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            string[] expected = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
+            string[] expected = [.. LevelSetupCommandContributor.LegacyCommandIds];
             var group = rig.Services.GetServices<ICommandGroup>().OfType<LevelSetupCommandContributor>().Single();
             var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
             string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];

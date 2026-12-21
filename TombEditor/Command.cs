@@ -191,7 +191,7 @@ namespace TombEditor
 
             AddCommand("AddPortal", "Add portal", CommandType.Geometry, args => GeometryLegacyCommands.AddPortal(args));
 
-            AddCommand("RenameObject", "Rename object...", CommandType.Objects, args => ObjectLegacyCommands.Rename(args));
+            AddCommand("RenameObject", "Rename object...", CommandType.Objects, args => EditorActions.RenameObject(args.Editor.SelectedObject, args.Window));
             AddCommand("EditObject", "Edit object properties...", CommandType.Objects, args => ObjectLegacyCommands.Edit(args));
             AddCommand("EditObjectColor", "Edit object color", CommandType.Objects, args => ObjectLegacyCommands.EditColor(args));
 
@@ -498,7 +498,7 @@ namespace TombEditor
                 }
             });
 
-            AddCommand("StampObject", "Stamp object", CommandType.Objects, args => ObjectLegacyCommands.Stamp(args));
+            AddCommand("StampObject", "Stamp object", CommandType.Objects, args => EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window));
 
             AddCommand("Delete", "Delete", CommandType.Edit, delegate (CommandArgs args)
             {
@@ -591,7 +591,7 @@ namespace TombEditor
                     args.Editor.SelectedSectors = new SectorSelection { Region = selection.Region.Widened(), Arrow = selection.Arrow };
             });
 
-            AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, args => ObjectLegacyCommands.Bookmark(args));
+            AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, args => EditorActions.BookmarkObject(args.Editor.SelectedObject));
             AddCommand("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, args => ObjectLegacyCommands.SelectBookmarked(args));
 
             AddCommand("Search", "Search...", CommandType.Edit, delegate (CommandArgs args)
@@ -803,11 +803,11 @@ namespace TombEditor
             AddCommand("AddBoxVolume", "Add box volume", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.BoxVolume));
             AddCommand("AddSphereVolume", "Add sphere volume", CommandType.Objects, args => ObjectLegacyCommands.BeginPlacement(args.Editor, AddableObjectKind.SphereVolume));
             AddCommand("AddItem", "Add item", CommandType.Objects, args => ObjectLegacyCommands.BeginItemPlacement(args.Editor));
-            AddCommand("LocateItem", "Locate item", CommandType.Objects, args => ObjectLegacyCommands.LocateItem());
+            AddCommand("LocateItem", "Locate item", CommandType.Objects, args => EditorActions.FindItem());
             AddCommand("MoveLara", "Move Lara here", CommandType.Objects, args => ObjectLegacyCommands.MoveLara(args));
             AddCommand("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, args => ObjectLegacyCommands.AssignScriptIdAndCopy(args.Editor));
             AddCommand("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, args => ObjectLegacyCommands.GenerateLuaNames(args.Editor));
-            AddCommand("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => ObjectLegacyCommands.SplitSectorObject(args));
+            AddCommand("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, args => EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance));
 
             AddCommand("AddTexture", "Add texture...", CommandType.Textures, delegate (CommandArgs args)
             {
@@ -1385,10 +1385,10 @@ namespace TombEditor
                 EditorActions.SelectRoomsByTags(args.Window);
             });
 
-            AddCommand("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => ObjectLegacyCommands.SetStaticMeshesColorToRoomLight());
-            AddCommand("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => ObjectLegacyCommands.SetStaticMeshesColor(args));
+            AddCommand("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
+            AddCommand("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
             AddCommand("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, args => ObjectLegacyCommands.MakeQuickItemGroup(args));
-            AddCommand("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => ObjectLegacyCommands.SelectAllInArea(args));
+            AddCommand("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
 
             AddCommand("InPlaceSearchRooms", "Room in-place search", CommandType.General, delegate (CommandArgs args)
             {

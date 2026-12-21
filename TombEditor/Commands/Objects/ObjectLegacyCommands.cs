@@ -19,7 +19,7 @@ namespace TombEditor.Commands.Objects;
 /// The bodies of the legacy commands of the Objects group (<see cref="ObjectsCommandContributor"/>). The entries of these commands in <see cref="CommandHandler"/> call these methods, and so does every
 /// other caller of a legacy id (the menu, the keys, the host), so every path runs the same code. A body that reads the current selection and calls a core of <see cref="IObjectServices"/> shows a
 /// refusal of the core as the toast that the old command showed (<see cref="CommandRefusedException.ReportOn"/>). The bodies of the commands that have no core (the dialogs, the selection, the
-/// clipboard) call the static methods of <see cref="EditorActions"/>.
+/// clipboard) call the static methods of <see cref="EditorActions"/>; a command whose whole body is one call of <see cref="EditorActions"/> has no method here, its entry makes that call.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -55,13 +55,6 @@ internal static class ObjectLegacyCommands
         {
             EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
         }
-    }
-
-    /// <summary>Asks for a new name of the selected object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Rename(CommandArgs args)
-    {
-        EditorActions.RenameObject(args.Editor.SelectedObject, args.Window);
     }
 
     /// <summary>Opens the properties of the selected object.</summary>
@@ -129,20 +122,6 @@ internal static class ObjectLegacyCommands
             EditorActions.MoveObjectToOtherRoom((PositionBasedObjectInstance)args.Editor.SelectedObject, args.Editor.SelectedRoom);
     }
 
-    /// <summary>Starts to stamp copies of the selected object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Stamp(CommandArgs args)
-    {
-        EditorActions.TryStampObject(args.Editor.SelectedObject, args.Window);
-    }
-
-    /// <summary>Bookmarks the selected object.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Bookmark(CommandArgs args)
-    {
-        EditorActions.BookmarkObject(args.Editor.SelectedObject);
-    }
-
     /// <summary>Selects the bookmarked object.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void SelectBookmarked(CommandArgs args)
@@ -183,12 +162,6 @@ internal static class ObjectLegacyCommands
         ObjectServices objects = ObjectServices.For(editor);
 
         CommandRefusedException.ReportOn(editor, objects.BeginItemPlacement);
-    }
-
-    /// <summary>Selects the next placed instance of the item that is chosen in the item browser.</summary>
-    public static void LocateItem()
-    {
-        EditorActions.FindItem();
     }
 
     /// <summary>Moves Lara to the selected sectors.</summary>
@@ -237,13 +210,6 @@ internal static class ObjectLegacyCommands
         });
     }
 
-    /// <summary>Splits the selected sector based object along the selected area.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void SplitSectorObject(CommandArgs args)
-    {
-        EditorActions.SplitSectorObjectOnSelection(args.Editor.SelectedObject as SectorBasedObjectInstance);
-    }
-
     /// <summary>Adds ghost blocks to the selected sectors.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void AddGhostBlocksToSelection(CommandArgs args)
@@ -253,19 +219,6 @@ internal static class ObjectLegacyCommands
         EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
     }
 
-    /// <summary>Gives the static meshes of the selected room the ambient light of the room as their color.</summary>
-    public static void SetStaticMeshesColorToRoomLight()
-    {
-        EditorActions.SetStaticMeshesColorToRoomAmbientLight();
-    }
-
-    /// <summary>Asks for a color and gives it to the static meshes of the selected room.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void SetStaticMeshesColor(CommandArgs args)
-    {
-        EditorActions.SetStaticMeshesColor(args.Window);
-    }
-
     /// <summary>Makes an item group of the selected objects, for TRNG levels only.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void MakeQuickItemGroup(CommandArgs args)
@@ -273,13 +226,6 @@ internal static class ObjectLegacyCommands
         if (!EditorActions.VersionCheck(args.Editor.Level.IsNG, "Item grouping"))
             return;
         EditorActions.MakeQuickItemGroup(args.Window);
-    }
-
-    /// <summary>Selects every object in the selected area.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void SelectAllInArea(CommandArgs args)
-    {
-        EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors);
     }
 
     /// <summary>Copies the count of each moveable and static of the level to the clipboard.</summary>

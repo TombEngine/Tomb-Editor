@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
@@ -25,8 +26,6 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class ObjectsCommandTests
 {
-    private static readonly string[] s_levelSetupCommands = ["AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"];
-
     // Opens the transform window of a feature slice, which the command groups do not reference, so its body stays in the table.
     private const string TransformCommand = "EditObjectTransform";
 
@@ -78,7 +77,7 @@ public class ObjectsCommandTests
                 .. CommandHandler.Commands
                     .Where(static command => command.Type == CommandType.Objects || command.Name is "Delete" or "SelectAll")
                     .Select(static command => command.Name)
-                    .Except(s_levelSetupCommands)
+                    .Except(LevelSetupCommandContributor.LegacyCommandIds)
             ];
 
             var group = rig.Services.GetRequiredService<ObjectsCommandContributor>();
@@ -101,10 +100,10 @@ public class ObjectsCommandTests
     }
 
     [TestMethod]
-    public void TheEntryOfEveryObjectsCommandOfTheGroupIsOneCallOfItsLegacyCommands()
+    public void TheEntryOfEveryObjectsCommandIsOneCallOfItsLegacyCommands_OrTheOneCallOfEditorActionsThatIsItsWholeBody()
     {
         string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
-        CommandObj[] commands = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Objects && command.Name != TransformCommand && !s_levelSetupCommands.Contains(command.Name))];
+        CommandObj[] commands = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Objects && command.Name != TransformCommand)];
 
         Assert.IsTrue(commands.Length > 50, "The table holds the whole Objects section of the menu.");
 
@@ -113,7 +112,14 @@ public class ObjectsCommandTests
             Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Objects, args => (?<body>[^\n]*)\\);\n");
 
             Assert.IsTrue(match.Success, command.Name + ": one line in the table.");
-            StringAssert.StartsWith(match.Groups["body"].Value, nameof(ObjectLegacyCommands) + ".", command.Name);
+
+            string body = match.Groups["body"].Value;
+
+            // A body that is more than one call of EditorActions has a method of the legacy commands; a single call with no call in its arguments is the entry itself.
+            if (body.StartsWith(nameof(EditorActions) + ".", StringComparison.Ordinal))
+                Assert.AreEqual(1, body.Count(static c => c == '('), command.Name + ": one call of EditorActions, with no call in its arguments.");
+            else
+                StringAssert.StartsWith(body, nameof(ObjectLegacyCommands) + ".", command.Name);
         }
     }
 

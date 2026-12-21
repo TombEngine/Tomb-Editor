@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -42,7 +43,7 @@ public sealed class ObjectsCommandContributor(
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
     : CommandGroupContributor(
-        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding("AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"),
+        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding([.. LevelSetupCommandContributor.LegacyCommandIds]),
         editor,
         states,
         text,
