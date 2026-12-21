@@ -185,6 +185,15 @@ public sealed class LevelRendererTests
             Assert.AreEqual(0u, CenterPixel(false, true));
             Assert.AreEqual(0xFF0000u, CenterPixel(true, true));
             Assert.AreEqual(0xFF0000u, CenterPixel(true, false));
+
+            // The origin and unscaled mesh are outside the view, but the scaled edge is visible.
+            instance.Position = center + Vector3.UnitX * 1300.0f;
+            instance.Scale = 5.0f;
+            Assert.AreEqual(0u, CenterPixel(true, true));
+            Assert.AreEqual(0xFF0000u, Pixel(60));
+
+            instance.Position = center;
+            instance.Scale = 1.0f;
             AssertRedIntensity(128, CenterPixel(true, true, EditorMode.Lighting));
             AssertRedIntensity(64, CenterPixel(true, true, EditorMode.Lighting, true));
             Assert.AreEqual(0xFF0000u, CenterPixel(true, true, EditorMode.FaceEdit, true));

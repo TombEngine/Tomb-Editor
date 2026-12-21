@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
@@ -37,10 +38,7 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly Dictionary<WadMoveable,      GpuMesh> _moveables  = new();
     private readonly Dictionary<ImportedGeometry, GpuMesh> _imported   = new();
 
-    // Per-frame instance gathering. Cleared at the top of Render().
-    private readonly Dictionary<WadStatic,        List<InstanceData>> _staticBatch    = new();
-    private readonly Dictionary<WadMoveable,      List<InstanceData>> _moveableBatch  = new();
-    private readonly Dictionary<ImportedGeometry, List<InstanceData>> _importedBatch  = new();
+    private readonly Frustum _frustum = new();
 
     private BufferHandle _instanceVb;
     private int          _instanceCapacity = 4096;
@@ -72,6 +70,9 @@ internal sealed class ObjectRenderer : IDisposable
 
     private sealed class GpuMesh
     {
+        public readonly List<InstanceData> Instances = [];
+        public Vector3 Center;
+        public float Radius;
         public BufferHandle Vb;
         public int          VertexCount;
         public DrawRange[] Ranges = [];
@@ -204,9 +205,6 @@ internal sealed class ObjectRenderer : IDisposable
         foreach (var m in _moveables.Values) _device.Destroy(m.Vb);
         foreach (var m in _imported.Values)  _device.Destroy(m.Vb);
         _geometry.Clear();
-        _staticBatch.Clear();
-        _moveableBatch.Clear();
-        _importedBatch.Clear();
         _statics.Clear();
         _moveables.Clear();
         _imported.Clear();
@@ -299,6 +297,8 @@ internal sealed class ObjectRenderer : IDisposable
         if (scene.DisablePickingForImportedGeometry && opaque is ImportedGeometryInstance)
             opaque = null;
 
+        _frustum.Update(scene.ViewProjection);
+        int totalInstances = 0;
         List<InstanceData>? selectedBatch = null;
         int selectedIndex = -1;
 
@@ -313,12 +313,17 @@ internal sealed class ObjectRenderer : IDisposable
             }
 
             batch.Add(data);
+            totalInstances++;
         }
 
-        foreach (var v in _staticBatch.Values)   v.Clear();
-        foreach (var v in _moveableBatch.Values) v.Clear();
-        foreach (var v in _importedBatch.Values) v.Clear();
+        foreach (var mesh in _statics.Values)
+            mesh.Instances.Clear();
 
+        foreach (var mesh in _moveables.Values)
+            mesh.Instances.Clear();
+
+        foreach (var mesh in _imported.Values)
+            mesh.Instances.Clear();
         foreach (var room in visibleRooms)
         {
             if (room?.Objects == null) continue;
@@ -331,9 +336,11 @@ internal sealed class ObjectRenderer : IDisposable
                         {
                             var s = level.Settings.WadTryGetStatic(si.WadObjectId);
                             if (s?.Mesh == null) continue;
-                            if (!_staticBatch.TryGetValue(s, out var list))
-                                _staticBatch[s] = list = new List<InstanceData>();
-                            AddInstance(list, obj, new InstanceData
+
+                            var mesh = GetOrBuildStatic(s);
+                            if (!IsVisible(mesh, si.ObjectMatrix, si.Scale))
+                                continue;
+                            AddInstance(mesh.Instances, obj, new InstanceData
                             {
                                 Model = Matrix4x4.Transpose(si.ObjectMatrix),
                                 Tint = isSelected ? selTint : StaticTint(scene, si, s.Mesh),
@@ -344,21 +351,24 @@ internal sealed class ObjectRenderer : IDisposable
                         {
                             var mv = level.Settings.WadTryGetMoveable(mi.WadObjectId);
                             if (mv == null) continue;
-                            if (!_moveableBatch.TryGetValue(mv, out var list))
-                                _moveableBatch[mv] = list = new List<InstanceData>();
-                            AddInstance(list, obj, MoveableData(scene, mi, isSelected ? selTint : null));
+
+                            var mesh = GetOrBuildMoveable(mv, level.Settings);
+                            if (!IsVisible(mesh, mi.ObjectMatrix))
+                                continue;
+                            AddInstance(mesh.Instances, obj, MoveableData(scene, mi, isSelected ? selTint : null));
                             break;
                         }
                     case ImportedGeometryInstance ig when scene.ShowImportedGeometry:
                         {
                             if (ig.Hidden || ig.Model?.DirectXModel is null)
                                 continue;
-                            if (!_importedBatch.TryGetValue(ig.Model, out var list))
-                                _importedBatch[ig.Model] = list = new List<InstanceData>();
-                            var m = ig.ObjectMatrix;
-                            AddInstance(list, obj, new InstanceData
+
+                            var mesh = GetOrBuildImported(ig.Model);
+                            if (!IsVisible(mesh, ig.ObjectMatrix, ig.Scale))
+                                continue;
+                            AddInstance(mesh.Instances, obj, new InstanceData
                             {
-                                Model = Matrix4x4.Transpose(m),
+                                Model = Matrix4x4.Transpose(ig.ObjectMatrix),
                                 Tint = isSelected ? selTint : ImportedTint(scene, ig),
                             });
                             break;
@@ -367,13 +377,8 @@ internal sealed class ObjectRenderer : IDisposable
             }
         }
 
-        // ----- 2. Pack everything into the dynamic instance VB.
-        int totalInstances = 0;
-        foreach (var v in _staticBatch.Values)   totalInstances += v.Count;
-        foreach (var v in _moveableBatch.Values) totalInstances += v.Count;
-        foreach (var v in _importedBatch.Values) totalInstances += v.Count;
-        if (totalInstances == 0) return;
-
+        if (totalInstances == 0)
+            return;
         if (totalInstances > _instanceCapacity)
             AllocInstanceBuffer(Math.Max(totalInstances, _instanceCapacity * 2));
 
@@ -381,26 +386,22 @@ internal sealed class ObjectRenderer : IDisposable
         _opaqueSelection = null;
         int offset = 0;
 
-        foreach (var (asset, instances) in _staticBatch)
-        {
-            if (instances.Count > 0)
-                AddGroup(GetOrBuildStatic(asset), instances, SelectedIndex(instances), ref offset);
-        }
+        foreach (var mesh in _statics.Values)
+            Pack(mesh);
 
-        foreach (var (asset, instances) in _moveableBatch)
-        {
-            if (instances.Count > 0)
-                AddGroup(GetOrBuildMoveable(asset, level.Settings), instances, SelectedIndex(instances), ref offset);
-        }
+        foreach (var mesh in _moveables.Values)
+            Pack(mesh);
 
         int firstImported = _groups.Count;
 
-        foreach (var (asset, instances) in _importedBatch)
-        {
-            if (instances.Count > 0)
-                AddGroup(GetOrBuildImported(asset), instances, SelectedIndex(instances), ref offset);
-        }
+        foreach (var mesh in _imported.Values)
+            Pack(mesh);
 
+        void Pack(GpuMesh mesh)
+        {
+            if (mesh.Instances.Count > 0)
+                AddGroup(mesh, mesh.Instances, SelectedIndex(mesh.Instances), ref offset);
+        }
         if (offset == 0)
             return;
 
@@ -647,6 +648,11 @@ internal sealed class ObjectRenderer : IDisposable
             vertices.Clear();
     }
 
+    private bool IsVisible(GpuMesh mesh, in Matrix4x4 model, float scale = 1.0f)
+    {
+        var center = Vector3.Transform(mesh.Center, model);
+        return _frustum.Contains(new BoundingSphere(center, mesh.Radius * MathF.Abs(scale)));
+    }
     private GpuMesh UploadMesh(string debugName)
     {
         _combined.Clear();
@@ -670,7 +676,24 @@ internal sealed class ObjectRenderer : IDisposable
                 bindFlags: BufferBindFlags.Vertex,
                 debugName: debugName),
             span);
-        return new GpuMesh { Vb = vb, VertexCount = _combined.Count, Ranges = ranges };
+        // Use the rendered pose, including bone transforms, instead of stored collision bounds.
+        var min = _combined[0].Position;
+        var max = min;
+
+        foreach (ref readonly var vertex in CollectionsMarshal.AsSpan(_combined))
+        {
+            min = Vector3.Min(min, vertex.Position);
+            max = Vector3.Max(max, vertex.Position);
+        }
+
+        return new GpuMesh
+        {
+            Vb = vb,
+            VertexCount = _combined.Count,
+            Ranges = ranges,
+            Center = (min + max) * 0.5f,
+            Radius = Vector3.Distance(max, min) * 0.5f
+        };
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
