@@ -80,7 +80,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <see cref="AddTombEditorState"/> registers the state that moved out of the editor and the requests to the views. The messenger, the notifications and the level session host (<c>AddTombEditorMessenger</c>, <c>AddTombEditorNotifications</c> and <c>AddLevelSessionServices</c> of
     /// <c>TombEditor.Core</c>) are what the program gives the editor when it creates it; the opener of levels (<c>AddTombEditorDocuments</c>) opens a session for each level, and
     /// the state of a level (the selection, the picks, the level document, the watcher of its files of <see cref="AddTombEditorLevelFileWatcher"/>, the undo history of
-    /// <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/> and the statistics) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
+    /// <see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>, the statistics and the lighting of the rooms) is made in the scope of that session, never in the root. The notifications serve the whole program, so the parts of it that tell the user something take them by constructor.
     /// The mode service, the state of the 3D view, the coloring of the sectors and the requests to the 3D view and to the main window (<c>AddTombEditorModes</c>,
     /// <c>AddTombEditorViewport</c>, <see cref="AddTombEditorSectorColoring"/> and <c>AddTombEditorShell</c>) serve the whole program too; the 3D view and the main window
     /// attach themselves to the requests when they are made.
@@ -116,9 +116,9 @@ public static class TombEditorServiceCollectionExtensions
     /// <summary>
     /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
     /// <see cref="EditorServices.From"/> reads, and the level document, the watcher of the level files (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
-    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>) and the statistics (<c>AddTombEditorStatistics</c>) of each level session, which the editor
-    /// resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
-    /// its own with them.
+    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
+    /// (<c>AddTombEditorLighting</c>) of each level session, which the editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for
+    /// the program, and an editor made without them makes a small container of its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
     /// <returns>The service collection.</returns>
@@ -135,12 +135,13 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorDocuments()
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()
-            .AddTombEditorStatistics();
+            .AddTombEditorStatistics()
+            .AddTombEditorLighting();
     }
 
     /// <summary>
     /// Registers the autosave (one for the program, <see cref="LevelAutoSave"/>): its timer outlives a level and saves the level of the current session. Its timer runs on the
-    /// UI thread that first resolves it, and it saves nothing until the program attaches the editor to it.
+    /// UI thread that first resolves it, and it waits for the program to start it or for the level to get unsaved changes.
     /// </summary>
     /// <param name="services">The service collection, with the messenger, the level session host and the settings.</param>
     /// <returns>The service collection.</returns>

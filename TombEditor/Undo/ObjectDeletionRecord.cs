@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Lighting;
 using TombEditor.Services;
 using TombLib.LevelData;
 
@@ -314,7 +315,8 @@ internal sealed class ObjectDeletionRecord
     /// </summary>
     /// <param name="level">The level of the record.</param>
     /// <param name="changes">The change notices of the editor, which announce what was deleted.</param>
-    public void Delete(Level level, IEditorChanges changes)
+    /// <param name="lighting">The lighting of the rooms of the level, which updates the rooms that lost a light.</param>
+    public void Delete(Level level, IEditorChanges changes, ILevelLighting lighting)
     {
         var removedInstances = new List<(ObjectInstance Instance, Room Room)>();
         var triggerRooms = new HashSet<Room>();
@@ -349,7 +351,7 @@ internal sealed class ObjectDeletionRecord
             changes.RoomSectorPropertiesChange(room);
 
         foreach (var room in lightRooms)
-            changes.UpdateRoomLighting(room);
+            lighting.UpdateRoom(room);
     }
 
     // The number of objects of the level per non-empty Lua name.

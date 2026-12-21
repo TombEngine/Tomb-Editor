@@ -8,8 +8,9 @@ namespace TombEditor.Statistics;
 /// </summary>
 /// <remarks>
 /// Nothing is counted while the statistics bar is hidden (<c>LayoutState.ShowStats</c>); the next request after it is shown counts again. A request made while a
-/// count runs is merged with the other requests made meanwhile and runs once that count ended. The statistics count again by themselves when the session starts and
-/// when the selected rooms change.
+/// count runs is merged with the other requests made meanwhile and runs once that count ended. The statistics count again by themselves when the session starts, when the
+/// selected rooms change and when the level document announces a change of what they count (its objects, its rooms, its resources, its game version, and the geometry, the
+/// textures or the properties of the selected room).
 /// </remarks>
 public interface ILevelStatistics
 {

@@ -6,6 +6,7 @@ using TestSupport;
 using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Picks;
@@ -28,9 +29,10 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The selection, the picks and the statistics, which the level session holds, and the notifications, the mode and tool, the state of the 3D view and the autosave, which the
-/// program holds, as the editor still shows them to its callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor
-/// held them itself. The requests to the 3D view and the main window made through the editor reach the attached view or window and the subscribers of their legacy events in
+/// The selection, the picks, the statistics, the level document and its change notices and the lighting of the rooms, which the level session holds, and the notifications,
+/// the mode and tool, the state of the 3D view and the autosave, which the program holds, as the editor still shows them to its callers: the members of the editor forward to
+/// the services, and the changes reach the subscribers of the legacy events as they did when the editor held them itself. The requests to the 3D view and the main window made
+/// through the editor reach the attached view or window and the subscribers of their legacy events in
 /// the order in which those heard them.
 /// </summary>
 [TestClass]
@@ -407,6 +409,77 @@ public sealed class EditorForwardingTests
     }
 
     [TestMethod]
+    public void TheLightingOfTheEditorIsTheOneOfTheSession_AndEachRoomThatItLightsRaisesTheLegacyEventOnce_InItsOrder()
+    {
+        using var rig = new Rig();
+        Room room = rig.Editor.SelectedRoom;
+        Room other = rig.AddRoom();
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        rig.Editor.Mode = EditorMode.Lighting;
+        room.InvalidateLighting();
+        other.InvalidateLighting();
+        rig.Events.Clear();
+        announced.Clear();
+        rig.Lighting.UpdateRooms([other, room, other]);
+
+        CollectionAssert.AreEqual(new[] { other, room }, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Select(static change => change.Room).ToArray());
+
+        rig.Events.Clear();
+        rig.Editor.UpdateRoomsLighting([room, null, room]);
+
+        Assert.AreEqual(2, announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, announced[1].Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { room }, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Select(static change => change.Room).ToArray());
+        Assert.IsFalse(rig.Editor.HasUnsavedChanges, "A relight changes no level data.");
+    }
+
+    [TestMethod]
+    public void ANewLevelHasALightingOfItsOwn_AndTheOldOneLightsNothing()
+    {
+        using var rig = new Rig();
+        Room oldRoom = rig.Editor.SelectedRoom;
+        ILevelLighting previous = rig.Lighting;
+
+        rig.Editor.Level = Level.CreateSimpleLevel();
+        oldRoom.InvalidateLighting();
+        rig.Events.Clear();
+
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        previous.Relight([oldRoom]);
+
+        Assert.AreNotSame(previous, rig.Lighting);
+        Assert.IsTrue(oldRoom.PendingRelight);
+        Assert.AreEqual(0, announced.Count);
+        Assert.AreEqual(0, rig.Events.OfType<Editor.RoomLightingChangedEvent>().Count());
+    }
+
+    [TestMethod]
+    public void AnUndoLightsTheRoomsThatItRestoredThroughTheLightingOfTheSession()
+    {
+        using var rig = new Rig();
+        Room room = rig.Editor.SelectedRoom;
+        List<RoomsRelitMessage> announced = rig.Record<RoomsRelitMessage>();
+
+        rig.Editor.Mode = EditorMode.Lighting;
+        rig.Undo.PushRoomPropertiesChanged(room);
+        room.Properties.AmbientLight = new Vector3(0.25f, 0.5f, 0.75f);
+        room.InvalidateLighting();
+        announced.Clear();
+        rig.Events.Clear();
+        rig.Undo.Undo();
+
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, announced.Count);
+        CollectionAssert.AreEqual(new[] { room }, announced[0].Rooms.ToArray());
+
+        Type[] types = rig.EventTypes();
+
+        Assert.IsTrue(Array.IndexOf(types, typeof(Editor.RoomLightingChangedEvent)) < Array.IndexOf(types, typeof(Editor.RoomPropertiesChangedEvent)), "The room is lit before the views hear of its properties.");
+    }
+
+    [TestMethod]
     public void TheToolActionAndSplitSetOnTheEditorAreTheOnesOfTheService_AndEachRaisesItsLegacyEventOnce()
     {
         using var rig = new Rig();
@@ -725,8 +798,68 @@ public sealed class EditorForwardingTests
         CollectionAssert.AreEqual(new[] { true, false }, rig.Events.OfType<Editor.HasUnsavedChangesChangedEvent>().Select(static change => change.Current).ToArray());
         Assert.IsTrue(
             Array.IndexOf(rig.EventTypes(), typeof(Editor.HasUnsavedChangesChangedEvent)) < Array.IndexOf(rig.EventTypes(), typeof(Editor.RoomPropertiesChangedEvent)),
-            "The internal handler marks the level before the views hear the change.");
+            "The document marks the level before the views hear the change.");
         Assert.IsFalse(rig.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AChangeNoticeThroughTheEditorReachesTheServicesOfTheSessionBeforeTheLegacySubscribers_AndRaisesItsLegacyEventOnce()
+    {
+        using var rig = new Rig();
+        var messenger = rig.Services.GetRequiredService<IMessenger>();
+        var service = new object();
+        Room room = rig.Editor.SelectedRoom;
+        var heard = new List<string>();
+
+        messenger.RegisterInSession<object, RoomSectorPropertiesChangedMessage>(service, rig.Host.Current!, (_, message) => heard.Add("session " + (message.Room == room)));
+        rig.Editor.EditorEventRaised += change =>
+        {
+            if (change is Editor.RoomSectorPropertiesChangedEvent sectors)
+                heard.Add("legacy " + (sectors.Room == room));
+        };
+        rig.Events.Clear();
+        rig.Editor.RoomSectorPropertiesChange(room);
+
+        CollectionAssert.AreEqual(new[] { "session True", "legacy True" }, heard);
+        CollectionAssert.AreEqual(new[] { typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.RoomSectorPropertiesChangedEvent) }, rig.EventTypes());
+    }
+
+    [TestMethod]
+    public void AChangeAnnouncedOnTheDocumentReachesTheLegacySubscribers_WithWhatItCarries()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        var texture = new LevelTexture();
+
+        rig.Events.Clear();
+        rig.Document.Announce(new ObjectChangedMessage(sink.Room, sink, ObjectChangeType.Change));
+        rig.Document.Announce(new LoadedTexturesChangedMessage(texture, WatchFiles: false));
+        rig.Document.Announce(new RoomListChangedMessage());
+
+        Editor.ObjectChangedEvent changed = rig.Events.OfType<Editor.ObjectChangedEvent>().Single();
+
+        CollectionAssert.AreEqual(
+            new[] { typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.ObjectChangedEvent), typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.RoomListChangedEvent) },
+            rig.EventTypes());
+        Assert.AreSame(sink, changed.Object);
+        Assert.AreSame(sink.Room, changed.Room);
+        Assert.AreEqual(ObjectChangeType.Change, changed.ChangeType);
+        Assert.AreSame(texture, rig.Events.OfType<Editor.LoadedTexturesChangedEvent>().Single().NewToSelect);
+    }
+
+    [TestMethod]
+    public void AChangeOfAGroupThroughTheEditorAnnouncesEachOfItsObjects()
+    {
+        using var rig = new Rig();
+        SinkInstance first = rig.AddSink();
+        SinkInstance second = rig.AddSink();
+        ObjectInstance group = new ObjectGroup([first, second]);
+        List<ObjectChangedMessage> announced = rig.Record<ObjectChangedMessage>();
+
+        rig.Editor.ObjectChange(group, ObjectChangeType.Change);
+
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { first, second }, announced.Select(static change => change.Object).ToArray());
+        Assert.AreEqual(2, rig.Events.OfType<Editor.ObjectChangedEvent>().Count());
     }
 
     [TestMethod]
@@ -742,6 +875,7 @@ public sealed class EditorForwardingTests
 
         LevelSettings previous = level.Settings;
         LevelSettings next = previous.Clone();
+        List<LoadedImportedGeometriesChangedMessage> geometries = rig.Record<LoadedImportedGeometriesChangedMessage>();
 
         next.ImportedGeometries.Clear();
         next.GameVersion = TRVersion.Game.TombEngine;
@@ -756,7 +890,7 @@ public sealed class EditorForwardingTests
             },
             rig.EventTypes());
         Assert.AreSame(instance, rig.Events.OfType<Editor.ObjectChangedEvent>().Single().Object);
-        Assert.IsFalse(rig.Events.OfType<Editor.LoadedImportedGeometriesChangedEvent>().Single().UpdateLevelSettingsFileWatcher);
+        Assert.IsFalse(geometries.Single().WatchFiles, "The watcher follows the applied settings by itself.");
         Assert.AreSame(previous, rig.Events.OfType<Editor.LevelSettingsReplacedEvent>().Single().Previous);
         Assert.AreSame(next, level.Settings);
         Assert.IsTrue(rig.Editor.HasUnsavedChanges);
@@ -767,19 +901,26 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
         var messenger = rig.Services.GetRequiredService<IMessenger>();
+        var watchFiles = new List<bool>();
 
+        messenger.Register<List<bool>, LoadedTexturesChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
+        messenger.Register<List<bool>, LoadedWadsChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
+        messenger.Register<List<bool>, LoadedSoundCatalogsChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
+        messenger.Register<List<bool>, LoadedImportedGeometriesChangedMessage>(watchFiles, static (log, change) => log.Add(change.WatchFiles));
         rig.Events.Clear();
         messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Texture));
         messenger.Send(new LevelFileReloadedMessage(LevelFileKind.Wad));
         messenger.Send(new LevelFileReloadedMessage(LevelFileKind.SoundCatalog));
         messenger.Send(new LevelFileReloadedMessage(LevelFileKind.ImportedGeometry));
 
-        Editor.IUpdateLevelSettingsFileWatcher[] raised = [.. rig.Events.OfType<Editor.IUpdateLevelSettingsFileWatcher>()];
-
         CollectionAssert.AreEqual(
-            new[] { typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LoadedWadsChangedEvent), typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent) },
-            raised.Select(static change => change.GetType()).ToArray());
-        CollectionAssert.AreEqual(new[] { false, false, false, true }, raised.Select(static change => change.UpdateLevelSettingsFileWatcher).ToArray());
+            new[]
+            {
+                typeof(Editor.HasUnsavedChangesChangedEvent), typeof(Editor.LoadedTexturesChangedEvent), typeof(Editor.LoadedWadsChangedEvent),
+                typeof(Editor.LoadedSoundsCatalogsChangedEvent), typeof(Editor.LoadedImportedGeometriesChangedEvent)
+            },
+            rig.EventTypes());
+        CollectionAssert.AreEqual(new[] { false, false, false, true }, watchFiles);
         Assert.IsTrue(rig.Editor.HasUnsavedChanges, "A reloaded file is a change of the level.");
     }
 
@@ -975,6 +1116,9 @@ public sealed class EditorForwardingTests
 
         public ILevelStatistics Statistics
             => Host.Current!.Services.GetRequiredService<ILevelStatistics>();
+
+        public ILevelLighting Lighting
+            => Host.Current!.Services.GetRequiredService<ILevelLighting>();
 
         // Shows the statistics bar, as its toggle does: the layout changes, then the configuration.
         public void ShowStatistics()

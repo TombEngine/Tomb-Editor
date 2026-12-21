@@ -9,7 +9,8 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Documents;
 
 /// <summary>
-/// The level document of one level session (<see cref="ILevelDocument"/>). It holds the unsaved flag of the level; the level is the one of its session.
+/// The level document of one level session (<see cref="ILevelDocument"/>). It holds the unsaved flag of the level, which every change that it announces sets; the level is the one
+/// of its session.
 /// </summary>
 public sealed class LevelDocument : ILevelDocument, IDisposable
 {
@@ -54,6 +55,16 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     /// <inheritdoc/>
     public void MarkSaved()
         => SetUnsavedChanges(false);
+
+    /// <inheritdoc/>
+    public void Announce<TChange>(TChange change) where TChange : class, ILevelChange
+    {
+        if (_isDisposed)
+            return;
+
+        MarkChanged();
+        _messenger.SendThroughSession(change, _session);
+    }
 
     /// <inheritdoc/>
     public void UpdateLevelSettings(LevelSettings newSettings)

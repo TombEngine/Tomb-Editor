@@ -335,7 +335,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Update drawing
             if (_editor.Mode != EditorMode.Map2D)
-                if (obj is IEditorObjectChangedEvent ||
+                if (obj is Editor.ObjectChangedEvent ||
                     obj is Editor.SelectedObjectChangedEvent ||
                     obj is IEditorRoomEvent ||
                     obj is SectorColoringManager.ChangeSectorColoringInfoEvent ||

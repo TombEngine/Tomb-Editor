@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Selection;
@@ -488,7 +489,7 @@ namespace TombEditor
                 bool rebuildLighting = Room.Properties.AmbientLight != Properties.AmbientLight;
                 Room.Properties = Properties;
                 if (rebuildLighting)
-                    parent.Changes.UpdateRoomLighting(Room);
+                    parent.Lighting.UpdateRoom(Room);
                 Parent.Changes.RoomPropertiesChange(Room);
             };
             RedoInstance = () => new RoomPropertyUndoInstance(Parent, Room);
@@ -545,8 +546,8 @@ namespace TombEditor
     /// </summary>
     /// <remarks>
     /// The steps restore through the services of the session and the program: the level document (<see cref="Document"/>), the selection (<see cref="Selection"/>), the mode
-    /// (<see cref="ShouldRelight"/>), the settings, the notifications and the requests to the main window, and the change notices of the editor (<see cref="Changes"/>), which
-    /// announce what changed. Every change of the history is announced with
+    /// (<see cref="ShouldRelight"/>), the lighting of the rooms (<see cref="Lighting"/>), the settings, the notifications and the requests to the main window, and the change
+    /// notices of the editor (<see cref="Changes"/>), which announce what changed. Every change of the history is announced with
     /// <see cref="UndoStackChangedMessage"/>; once the session ended, the manager records and announces nothing.
     /// </remarks>
     public class EditorUndoManager : UndoManager, IDisposable
@@ -571,6 +572,7 @@ namespace TombEditor
         /// <param name="session">The level session, whose level the steps belong to.</param>
         /// <param name="document">The level document of the session, which applies the level settings that a step restores.</param>
         /// <param name="changes">Holds the change notices of the editor for the session, which announce what a step restored.</param>
+        /// <param name="lighting">The lighting of the rooms of the session, which lights the rooms whose lights a step restored.</param>
         /// <param name="selection">The selection of the session, which some steps restore.</param>
         /// <param name="modes">The mode of the editor, which tells whether a restored room is lit at once.</param>
         /// <param name="shell">The requests to the main window, which stops drawing the 3D view while a step rebuilds rooms.</param>
@@ -582,6 +584,7 @@ namespace TombEditor
             LevelSession session,
             ILevelDocument document,
             EditorChangesSlot changes,
+            ILevelLighting lighting,
             ISelectionService selection,
             IModeService modes,
             IShellCommands shell,
@@ -597,6 +600,7 @@ namespace TombEditor
             _messenger = messenger;
             Document = document;
             Changes = changes.Changes;
+            Lighting = lighting;
             Selection = selection;
             Settings = settings;
             Notifications = notifications;
@@ -616,8 +620,11 @@ namespace TombEditor
         /// <summary>Gets the level document, which applies the level settings that the steps restore.</summary>
         public ILevelDocument Document { get; }
 
-        /// <summary>Gets the change notices of the editor, which the steps announce what they restored through, and which light the rooms that they restored.</summary>
+        /// <summary>Gets the change notices of the editor, which the steps announce what they restored through.</summary>
         public IEditorChanges Changes { get; }
+
+        /// <summary>Gets the lighting of the rooms of the level, which lights the rooms whose lights the steps restored.</summary>
+        public ILevelLighting Lighting { get; }
 
         /// <summary>Gets the selection of the level, which the steps restore through.</summary>
         public ISelectionService Selection { get; }
@@ -712,7 +719,7 @@ namespace TombEditor
             var rooms = _lightingBatchRooms ?? [];
             _lightingBatchRooms = null;
 
-            Changes.UpdateRoomsLighting(rooms);
+            Lighting.UpdateRooms(rooms);
         }
 
         internal void UpdateRoomLighting(Room room)
@@ -723,10 +730,10 @@ namespace TombEditor
                 return;
             }
 
-            Changes.UpdateRoomLighting(room);
+            Lighting.UpdateRoom(room);
         }
 
-        internal void UpdateRoomsLighting(IEnumerable<Room> rooms)
+        internal void UpdateRoomsLighting(IEnumerable<Room?> rooms)
         {
             if (_lightingBatchRooms is not null)
             {
@@ -739,7 +746,7 @@ namespace TombEditor
                 return;
             }
 
-            Changes.UpdateRoomsLighting(rooms);
+            Lighting.UpdateRooms(rooms.OfType<Room>());
         }
 
 #nullable restore

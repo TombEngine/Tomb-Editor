@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -8,8 +9,9 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.Documents;
 
 /// <summary>
-/// The level document of a level session: the unsaved flag is announced once per change, the apply of level settings announces what changed before it marks the level and
-/// announces a replaced settings object last, the step height follows the engine and the settings, and a document whose session ended announces and applies nothing.
+/// The level document of a level session: the unsaved flag is announced once per change, a change of the level marks the level and reaches the services of the session before
+/// the other recipients, the apply of level settings announces what changed before it marks the level and announces a replaced settings object last, the step height follows
+/// the engine and the settings, and a document whose session ended announces and applies nothing.
 /// </summary>
 [TestClass]
 public sealed class LevelDocumentTests
@@ -27,6 +29,71 @@ public sealed class LevelDocumentTests
 
         CollectionAssert.AreEqual(new[] { new UnsavedChangesChangedMessage(false, true), new UnsavedChangesChangedMessage(true, false) }, changes);
         Assert.IsFalse(rig.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AChangeMarksTheLevelFirst_ThenReachesTheServicesOfTheSession_ThenTheOtherRecipients()
+    {
+        using var rig = new DocumentsRig();
+        Room room = rig.Document.Level.Rooms[0];
+        var heard = new List<string>();
+        var session = new object();
+        var view = new object();
+
+        rig.Messenger.Register<object, UnsavedChangesChangedMessage>(view, (_, message) => heard.Add("unsaved " + message.Current));
+        rig.Messenger.Register<object, RoomGeometryChangedMessage>(view, (_, _) => heard.Add("view"));
+        rig.Messenger.RegisterInSession<object, RoomGeometryChangedMessage>(session, rig.Host.Current!, (_, _) => heard.Add("session"));
+
+        rig.Document.Announce(new RoomGeometryChangedMessage(room));
+        rig.Document.Announce(new RoomGeometryChangedMessage(room));
+
+        CollectionAssert.AreEqual(new[] { "unsaved True", "session", "view", "session", "view" }, heard, "The level is marked once, and each change reaches the session first.");
+        Assert.IsTrue(rig.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AChangeReachesOnlyTheServicesOfItsOwnSession()
+    {
+        using var rig = new DocumentsRig();
+        LevelSession first = rig.Host.Current!;
+        int heardByFirst = 0;
+        int heardBySecond = 0;
+        var firstService = new object();
+        var secondService = new object();
+
+        rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(firstService, first, (_, _) => heardByFirst++);
+
+        LevelSession second = rig.Opener.Open(Level.CreateSimpleLevel());
+
+        rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(secondService, second, (_, _) => heardBySecond++);
+        rig.Document.Announce(new RoomListChangedMessage());
+
+        Assert.AreEqual(0, heardByFirst, "A service of another session hears nothing of this level.");
+        Assert.AreEqual(1, heardBySecond);
+    }
+
+    [TestMethod]
+    public void OnlyTheChangeNoticesOfTheLevelCanBeAnnounced_SoAMessageAboutTheDocumentOrTheStatisticsMarksNothing()
+    {
+        string[] changes = typeof(ILevelChange).Assembly.GetTypes()
+            .Where(type => type.IsClass && typeof(ILevelChange).IsAssignableFrom(type))
+            .Select(type => type.Name)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "AnimatedTexturesChangedMessage", "BumpmapsChangedMessage", "EventSetsChangedMessage", "GameVersionChangedMessage",
+            "LoadedImportedGeometriesChangedMessage", "LoadedScriptsChangedMessage", "LoadedSoundCatalogsChangedMessage", "LoadedTexturesChangedMessage",
+            "LoadedWadsChangedMessage", "MergedStaticsChangedMessage", "ObjectChangedMessage", "RoomGeometryChangedMessage", "RoomListChangedMessage",
+            "RoomPositionChangedMessage", "RoomPropertiesChangedMessage", "RoomSectorPropertiesChangedMessage", "RoomTextureChangedMessage", "TextureSoundsChangedMessage",
+        }, changes);
+
+        Type change = typeof(ILevelDocument).GetMethod(nameof(ILevelDocument.Announce))!.GetGenericArguments()[0];
+
+        CollectionAssert.Contains(change.GetGenericParameterConstraints(), typeof(ILevelChange), "Announce takes only a change of the level.");
+        Assert.IsFalse(typeof(ILevelChange).IsAssignableFrom(typeof(UnsavedChangesChangedMessage)));
+        Assert.IsFalse(typeof(ILevelChange).IsAssignableFrom(typeof(TombEditor.Statistics.LevelStatisticsChangedMessage)));
     }
 
     [TestMethod]
@@ -112,11 +179,14 @@ public sealed class LevelDocumentTests
         _ = rig.Opener.Open(Level.CreateSimpleLevel());
 
         List<object> messages = rig.RecordAll();
+        List<RoomListChangedMessage> changes = rig.Record<RoomListChangedMessage>();
 
         ended.MarkChanged();
+        ended.Announce(new RoomListChangedMessage());
         ended.UpdateLevelSettings(endedSettings.Clone());
 
         Assert.AreEqual(0, messages.Count);
+        Assert.AreEqual(0, changes.Count);
         Assert.IsFalse(ended.HasUnsavedChanges);
         Assert.AreSame(endedSettings, ended.Level.Settings);
         Assert.AreNotSame(ended, rig.Host.Current!.Services.GetRequiredService<ILevelDocument>());

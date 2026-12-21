@@ -1,10 +1,11 @@
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Documents;
 
 /// <summary>
-/// The level document of one level session: the level, whether it has changes that were not saved, the apply of new level settings and the step height of a move in it. Each change
-/// is announced on the messenger of the editor; a document whose session ended announces nothing and changes nothing.
+/// The level document of one level session: the level, whether it has changes that were not saved, the changes of the level, the apply of new level settings and the step height
+/// of a move in it. Each change is announced on the messenger of the editor; a document whose session ended announces nothing and changes nothing.
 /// </summary>
 /// <remarks>
 /// It is a service of the level session: the scope of a session makes one, and it ends with the session. A new level gets a new document, which starts with no unsaved changes;
@@ -29,6 +30,18 @@ public interface ILevelDocument
 
     /// <summary>Marks the level as saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was marked as changed.</summary>
     void MarkSaved();
+
+    /// <summary>
+    /// Announces a change of the level, which leaves the level with changes that were not saved. The level is marked as changed first (<see cref="MarkChanged"/>), then the message
+    /// of the change is sent on the channel of the level session, where the services of the session that follow the level hear it, and then to every other recipient, the views
+    /// among them (<see cref="LevelSessionChannel"/>).
+    /// </summary>
+    /// <typeparam name="TChange">
+    /// The type of the message, a change of the level (<see cref="ILevelChange"/>) such as <see cref="RoomGeometryChangedMessage"/> or <see cref="ObjectChangedMessage"/>; the
+    /// messenger delivers it to the recipients of that exact type.
+    /// </typeparam>
+    /// <param name="change">The message of the change.</param>
+    void Announce<TChange>(TChange change) where TChange : class, ILevelChange;
 
     /// <summary>
     /// Applies new settings to the level. It sends <see cref="LevelSettingsAppliedMessage"/> with what the new settings changed, then marks the level as changed, then sends
