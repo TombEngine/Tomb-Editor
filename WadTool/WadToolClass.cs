@@ -18,12 +18,6 @@ namespace WadTool
     public interface IEditorEvent { }
     public interface IWadChangedEvent : IEditorEvent { }
 
-    public enum WadArea
-    {
-        Source,
-        Destination
-    }
-
     public enum SoundPreviewType
     {
         Land,
@@ -42,12 +36,6 @@ namespace WadTool
         VertexEffects,
         VertexWeights,
         Sphere
-    }
-
-    public struct MainSelection
-    {
-        public WadArea WadArea;
-        public IWadObjectId Id;
     }
 
     public class WadToolClass : IWadDocument, IWadSelection
