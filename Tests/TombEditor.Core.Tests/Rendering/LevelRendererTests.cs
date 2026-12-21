@@ -1125,6 +1125,18 @@ public sealed class LevelRendererTests
             var pixels = surface.Draw(new Vector4(0, 1, 0, 1), commands => renderer.RenderFrame(commands, scene, [room]));
             Assert.AreEqual(testLeft ? expected : blended, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
             Assert.AreEqual(testLeft ? blended : expected, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
+
+            Assert.IsNotNull(geometry.DirectXModel);
+
+            foreach (var instance in new[] { left, right })
+            {
+                var ray = new Ray(instance.WorldPosition - Vector3.UnitZ, Vector3.UnitZ);
+                float nearest = float.PositiveInfinity;
+                bool picked = geometry.DirectXModel.TryPick(instance.ObjectMatrix, ray, ref nearest, instance.UseAlphaTestInsteadOfAlphaBlend);
+                int x = instance == left ? 16 : 48;
+                uint pixel = BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
+                Assert.AreEqual(pixel != 0x00FF00u, picked);
+            }
         }
 
         AssertNoValidationErrors(device);

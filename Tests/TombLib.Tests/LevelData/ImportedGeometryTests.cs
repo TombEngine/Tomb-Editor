@@ -7,6 +7,7 @@ using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombLib.Tests.LevelData;
 
@@ -64,6 +65,46 @@ public class ImportedGeometryTests
         }
 
         Check(100.0f);
+    }
+
+    [TestMethod]
+    public void AlphaTestSkipsCutoutsAndKeepsSearchingTheSameMesh()
+    {
+        var image = ImageC.CreateNew(2, 1);
+        image.SetPixel(0, 0, 255, 0, 0, 0);
+        image.SetPixel(1, 0, 255, 0, 0, 255);
+        var front = new Material("front") { Texture = new WadTexture(image) };
+        var model = new ImportedGeometry.Model(1.0f);
+        var mesh = new ImportedGeometryMesh("layers");
+        model.Meshes.Add(mesh);
+
+        foreach (var material in new[] { front, new Material("back") })
+        {
+            int start = mesh.Vertices.Count;
+            float z = material == front ? 1.0f : 2.0f;
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(-1, 0, z), UV = new(-1, 0) });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(3, 0, z), UV = new(3, 0) });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = new(-1, 4, z), UV = new(-1, 4) });
+            mesh.Submeshes.Add(material, new Submesh(material) { Indices = [start, start + 1, start + 2] });
+        }
+
+        model.UpdateBuffers();
+
+        float Pick(float x, bool alphaTest = true, bool bilinear = false)
+        {
+            var ray = new Ray(new Vector3(x, 0.25f, 0), Vector3.UnitZ);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest, alphaTest, bilinear));
+            return nearest;
+        }
+
+        Assert.AreEqual(2.0f, Pick(0.5f));
+        Assert.AreEqual(1.0f, Pick(0.5f, alphaTest: false));
+        Assert.AreEqual(1.0f, Pick(-0.5f));
+        Assert.AreEqual(1.0f, Pick(0.0f, bilinear: true));
+        Assert.AreEqual(2.0f, Pick(0.25f, bilinear: true));
+        front.AdditiveBlending = true;
+        Assert.AreEqual(1.0f, Pick(0.5f));
     }
 
     [TestMethod]

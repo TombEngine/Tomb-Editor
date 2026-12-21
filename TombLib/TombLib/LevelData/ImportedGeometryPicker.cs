@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Numerics;
 using TombLib.Utils;
 
@@ -21,7 +22,56 @@ internal readonly struct ImportedGeometryPicker(ImportedGeometryMesh mesh) : IPi
     public void PickFace(int face, Ray ray, ref MeshPickHit hit)
     {
         int start = face * 3;
-        if (Collision.RayIntersectsTriangle(ray, Position(start), Position(start + 1), Position(start + 2), hit.IncludeBackfaces, out float distance))
+
+        if (!Collision.RayIntersectsTriangle(ray, Position(start), Position(start + 1), Position(start + 2),
+            hit.IncludeBackfaces, out float distance, out var weights) || distance > hit.Distance)
+        {
+            return;
+        }
+
+        if (!hit.AlphaTest || PassesAlphaTest(start, weights, hit.BilinearFilter))
             hit.Consider(face, distance);
+    }
+
+    private bool PassesAlphaTest(int start, Vector3 weights, bool bilinear)
+    {
+        foreach (var part in mesh.Submeshes.Values)
+        {
+            if (start < part.BaseIndex || start >= part.BaseIndex + part.NumIndices)
+                continue;
+
+            if (part.Material is not { AdditiveBlending: false, Texture: { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture })
+                return true;
+
+            var uv = mesh.Vertices[mesh.Indices[start]].UV * weights.X +
+                mesh.Vertices[mesh.Indices[start + 1]].UV * weights.Y +
+                mesh.Vertices[mesh.Indices[start + 2]].UV * weights.Z;
+
+            return SampleAlpha(texture.Image, uv, bilinear) >= 127.5f;
+        }
+
+        return true;
+    }
+
+    private static float SampleAlpha(ImageC image, Vector2 uv, bool bilinear)
+    {
+        // Imported UVs are in texels. Linear filtering spans opposite edges of the repeating image.
+        if (bilinear)
+            uv -= new Vector2(0.5f);
+
+        float x = MathF.Floor(uv.X);
+        float y = MathF.Floor(uv.Y);
+        int left = ((int)x % image.Width + image.Width) % image.Width;
+        int top = ((int)y % image.Height + image.Height) % image.Height;
+        float alpha = image.GetPixel(left, top).A;
+
+        if (!bilinear)
+            return alpha;
+
+        int right = (left + 1) % image.Width;
+        int bottom = (top + 1) % image.Height;
+        float upper = float.Lerp(alpha, image.GetPixel(right, top).A, uv.X - x);
+        float lower = float.Lerp(image.GetPixel(left, bottom).A, image.GetPixel(right, bottom).A, uv.X - x);
+        return float.Lerp(upper, lower, uv.Y - y);
     }
 }
