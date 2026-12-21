@@ -294,7 +294,7 @@ public static class TombEditorAgentRules
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
     /// writes the files of the user, and <c>level.compile</c> writes the game files. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
-    /// steps, but they reload the objects or the sounds of the level, and a wad can switch the game version.
+    /// steps, but they reload the objects or the sounds of the level.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [

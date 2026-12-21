@@ -15,7 +15,9 @@ the remaining cleanup lanes. Repository rules are in `AGENTS.md`.
   workflow. Never push to `master`, `develop`, `Nickelony/Cleanup` or an integration branch you do not own, and never
   merge your own work.
 - Each branch carries `NOTES-<item>.md` at its root: what was built, what was checked, what is not verified, and what to
-  check by hand on Windows. The notes file is removed when the branch is merged.
+  check by hand on Windows. The notes file is removed when the branch is merged, except a notes file that holds a
+  library proposal that [agents.md](agents.md) points to (`NOTES-AG-24.md`, `NOTES-AG-32.md`, `NOTES-AG-62.md`): it
+  stays until the proposal is done or moved into a lasting document.
 
 ## Priorities
 

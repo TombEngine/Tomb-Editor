@@ -5,15 +5,16 @@ MCP, so a user can describe a level, by text or by voice, and an agent can build
 play-tested level without the user touching the UI. This file is the plan of record for that work. Work items have ids
 (`AG-nn`) so a session can be given one item and its dependencies.
 
-Scope for now is **one agent at a time** per tool. Several agents editing one level at once comes later; the items marked
-"foundation" prepare for it without building it.
+Scope for now is **one agent at a time** per tool. Several agents editing one level at once comes later; what keeps that
+door open is in [Several agents (later)](#several-agents-later).
 
 ## Where it stands
 
 | Tool | Bridge | What an agent can do today |
 |---|---|---|
 | TombIDE (Scripting Studio) | starts from the options | read the active document and its context, list problems, find in files, go to a place, open files, build; edits are proposed and reviewed in a window, or written at once (each one undo step); create, rename and list files; check the script; read the TombEngine Lua API reference |
-| SoundTool | starts from the options | open and save files, add, create, select and delete sounds, add and delete samples, play, build TR2 and TR3 sound files, unpack; by id: sound.get, sound.edit, sound.setSamples, sound.assignId, sound.remove and sound.setIncluded, with a fingerprint in their answers; saving, opening and building still ask the user for files (Interactive) |
+| TombIDE (projects, levels, builds and the game) | starts from the options | list, create, open, close and rename projects and read their settings; list, create and import levels and read and add their script entries; list, install and uninstall plugins; build the levels and the script; start and stop the game and read its log. Opening and closing a project run in Auto; the commands that write files, build or start and stop the game ask |
+| SoundTool | starts from the options | list the catalog (`catalog.list`); create and select sounds (`sound.create`, `sound.select`); by id: `sound.get`, `sound.edit`, `sound.setSamples`, `sound.assignId`, `sound.remove`, `sound.setIncluded` and `sound.reset`, with a fingerprint in their answers; play and stop a sound, include or exclude all sounds, delete the samples of the selected sound (`sample.delete`), clear the recent files and unload the reference project. Opening, saving, adding samples, building TR2 and TR3 sound files and unpacking ask the user for files (Interactive), so agents cannot reach them |
 | WadTool | starts from the options | new, open and save wads; list, read, create, copy and remove objects; import statics and meshes, replace and export textures, the settings of an object; list, add, delete and edit animations, and import them from FBX, DAE, XML or TRW files (a file's animations listed first); two lighting and two UV conversions, consolidate textures |
 | Tomb Editor | starts from the options (same modes) | level files (new, open, save, with a backup of the level when a session starts); level, room, sector and object queries; rooms, sectors, geometry and objects; spatial queries (what is at a point, headroom, room connections, routes, jumps, line of sight); text maps and sections of a room; what the wads offer to place; texturing (faces by rule, copy, level textures, animated sets) with tile pictures; lights, ambient, sun and relight; `view.focus`; `edit.undo-own` of its own newest steps (a `run_batch` is one step); `edit.session-summary`, the steps that agents made in this session, what each changed and whether it is still applied; `edit.undo` and `edit.redo` only in Full control. Level data: triggers (`triggers.options`, `triggers.add`, `triggers.edit`), volumes and event sets (`volumes.add`, `volumes.edit`, `eventSets.add`, `eventSets.edit`, `eventSets.remove`), flip maps (`flipMaps.list`, `flipMaps.add-room`, `flipMaps.remove-room`, `flipMaps.set-group`), cameras, flybys and sinks (`cameras.edit`, `flybys.list`, `flybys.add`, `flybys.edit`, `sinks.edit`), imported geometry (`importedGeometry.list`, `importedGeometry.load`, `importedGeometry.remove`, `importedGeometry.add`, `importedGeometry.edit`), level settings, wads and sound catalogs (`levelSettings.get`, `levelSettings.edit`, `wads.add`, `wads.remove`, `soundCatalogs.add`, `soundCatalogs.remove`). Compile and check: `level.compile`, `level.compile-log`, `level.check` (checks lara, portals, reachability, seams and playability). The play-through from Lara's start through doors, switches, keys and puzzles, with secrets, the finish and what stays shut: `level.playability`. Movement and engine limits, the movement limits a level setting with a Gameplay page: `rules.get`, `rules.set-movement`, `rules.reset-movement`. Assistants: light estimates and dark or flat rooms (`lights.levels`, `lights.check`), texture tiles and texturing that breaks at edges (`textures.tiles`, `textures.check`), T-junctions (`seams.list`, and the Draw seam cracks toggle of the 3D view). Building: `build.corridor`, `build.connect-rooms`, `build.door`, `build.stairs`, `build.slope`, `build.pit`, `build.ledge`, and rooms from a text blueprint (`rooms.build`). Enemy pathfinding without a compile, from the generator of the compiler: where each kind of enemy can walk, its zones as a layer of the text map, and whether it reaches Lara or another place (`pathfinding.summary`, `pathfinding.map`, `pathfinding.sector`, `pathfinding.reach`). A look at the level as an image, from its own offscreen camera: `view.look`. The [level-building guide](level-building-guide.md) with the movement limits of the level filled in: `rules.guide` |
 
@@ -58,7 +59,11 @@ play-tests a small level only through agent commands, with tests that check ever
 - **Described for the model.** Every command, argument and answer field has a description, because the agent reads
   them to decide what to call.
 - **Bounded answers.** A list that can grow with the level (sectors, faces, objects) is paged or capped, says how
-  much is left, and has a filter, so one answer never floods the agent's context.
+  much is left, and has a filter, so one answer never floods the agent's context. In Tomb Editor a paged query takes
+  `offset` and `limit` and answers `total`, `offset` and `remaining`. The lists of the level queries (`rooms.list`,
+  `objects.list` of a room, `eventSets.list`, and `triggers.list`, `lights.list`, `portals.list` and `volumes.list`
+  with or without a room) are not paged: they answer everything they list, and an answer too large for the bridge
+  fails with `TooLarge`, so on a large level an agent passes a room to the queries that take one.
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
   TombEngine, fog bulbs before TR4) refuses with an answer that says so, not a vague failure.
 
@@ -71,8 +76,8 @@ play-tests a small level only through agent commands, with tests that check ever
   - When on, one mode, and no other choice is needed:
     - **Auto** (recommended, the default once the switch is on): queries and the recommended edits run without a
       prompt: every edit that is one undo step, including file writes that are one undo step (TombIDE's scripts),
-      and the agent undoing its own steps. Saving the user's work, opening or replacing a document, building,
-      deleting files and exporting still ask. Undo and redo of the user's steps are out of reach.
+      and the agent undoing its own steps, except the edits that reload the wads or the sound catalogs of a level.
+      Saving the user's work, opening or replacing a document, building, deleting files and exporting still ask. Undo and redo of the user's steps are out of reach.
     - **Ask before every edit**: queries run; every edit asks, with "Allow once", "Allow for this session" and
       "Allow all listed commands for this session". Undo and redo of the user's steps are out of reach.
     - **Full control**: nothing asks, saving and building included, and only here can an agent undo and redo the
@@ -239,7 +244,9 @@ Single-agent coverage first. Each item names its main folders, what "done" means
 - **AG-31. Build and play.** Build the project, start and stop the game, read the game log.
 - **AG-32. Scripting coverage.** Write files directly in auto mode (each as one undo step), create and rename files,
   run the script checks. For TombEngine levels the server also offers the TombEngine Lua API
-  reference that `LuaApiBuilder` generates (an MCP resource), so an agent writes level scripts against the real API.
+  reference that `LuaApiBuilder` generates, as the queries `api.list`, `api.read` and `api.search`, so an agent writes
+  level scripts against the real API. Serving it as an MCP resource as well waits for the library proposal in
+  `NOTES-AG-32.md`.
 
 ### WadTool and SoundTool
 
@@ -289,7 +296,8 @@ their command. No conflict checks, claims or per-agent undo are built now.
 
 ## Not now
 
-- **Several agents editing at once** (AG-05's independent looks are the only groundwork built now): conflict checks (refusing an edit based on a stale fingerprint), claims on
+- **Several agents editing at once** (the groundwork built now is in [Several agents (later)](#several-agents-later)
+  and AG-05's independent looks): conflict checks (refusing an edit based on a stale fingerprint), claims on
   rooms, a change feed of other agents' edits, and per-agent undo. Undo with several timelines is a general problem
   and belongs in the Toolkit undo library (IDEKit), not in the suite.
 - **Detail geometry** (subdivision, sculpting, texture painting): a design sketch for after the agent work, in
