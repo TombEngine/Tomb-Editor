@@ -84,3 +84,16 @@ engines it affects and what changes in an existing level when it is compiled aga
     sectors: the plane of the first sector with that tilt, as before.
   - No level of the golden corpus has such a portal: every compile, room vertex, collision and pathfinding golden is
     byte-identical.
+
+## The Lua property script ends its lines with a line feed on every platform
+
+- Issue: none (found by the TombEngine compile goldens, which differed on Windows only).
+- Engines: TombEngine.
+- Cause: `LuaPropertyScriptBuilder.BuildFullPropertyScript` wrote each line of the property script with
+  `StringBuilder.AppendLine`, which ends a line with the line ending of the platform: CR LF on Windows, LF elsewhere.
+  The same level compiled on Windows and on Linux gave two different files.
+- Fix: the builder ends every line with LF.
+- What changes in existing levels: a level compiled on Windows has the script with LF line endings, one byte shorter
+  per line. The engine runs the script as Lua, for which both line endings are the same. A level compiled on Linux does
+  not change, and neither do the portable compile goldens; the Windows compile goldens of TombEngine levels change with
+  the script.

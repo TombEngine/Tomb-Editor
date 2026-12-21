@@ -60,6 +60,10 @@ namespace TombEditor
             SectorObject = obj;
             Valid = () => SectorObject != null && SectorObject.Room != null && Room != null && SectorObject.Room == Room && Room.ExistsInLevel;
             UndoAction = () => EditorActions.DeleteObjectWithoutUpdate(SectorObject);
+
+            // The redo puts a trigger back at its place in the trigger lists of its sectors, which are recorded before the undo deletes it.
+            if (obj is TriggerInstance trigger)
+                RedoInstance = () => ObjectsDeletionUndoInstance.Capture(Parent, trigger);
         }
     }
 

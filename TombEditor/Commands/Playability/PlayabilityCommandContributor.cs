@@ -30,7 +30,7 @@ public sealed class PlayabilityCommandContributor(
     public override string Contributor => "playability";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "LevelBuild.Category";
+    protected override string CategoryKey => "Playability.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()

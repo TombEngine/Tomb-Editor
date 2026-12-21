@@ -288,8 +288,9 @@ public class LevelDataCommandTests
             RemoveImportedGeometryResult removed = rig.Run(ImportedGeometryCommandIds.Remove, Json(new { index = 0, fingerprint = secondPage.Fingerprint })).ReadValue<RemoveImportedGeometryResult>()!;
 
             Assert.AreEqual("Crate", removed.Removed.Name);
-            Assert.AreEqual(1, removed.ObjectsWithoutModel, "The fixture places the crate once.");
+            Assert.AreEqual(2, removed.ObjectsWithoutModel, "The fixture places the crate in the hall, and the flip room of the hall holds its copy.");
             Assert.IsNull(rig.Handles.Imported!.Model, "The object stays without a model.");
+            Assert.IsNull(rig.Handles.Flipped.Objects.OfType<ImportedGeometryInstance>().Single().Model, "The copy in the flip room stays without a model too.");
             Assert.IsNotNull(rig.Handles.Imported.Room, "The object stays in its room.");
             CollectionAssert.AreEqual(new[] { "Floor quad" }, removed.List.Models.Select(static model => model.Name).ToArray(), "The later model moved down to index 0.");
         });

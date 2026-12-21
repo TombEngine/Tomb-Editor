@@ -171,7 +171,7 @@ the light jumps along such an edge, and it can show a crack. The level has none.
 ```
 
 ```json answer
-{"checks": [{"id": "seams", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
+{"checks": [{"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
 ```
 
 `level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has

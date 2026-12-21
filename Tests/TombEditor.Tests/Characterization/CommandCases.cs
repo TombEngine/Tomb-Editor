@@ -134,6 +134,9 @@ public static class CommandCases
 
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
+
+        // In the 2D map, an object of the selected room that the object list shows as selected is deleted, not the room.
+        Add("Delete", "map-object", new Selection("map-object-Light", EditorMode.Map2D, [FixtureLevel.HallSlot], null, "Light"));
         Add("SelectAll", "rooms", Selection.InMap);
         Add("DeleteRooms", "room", Selection.InRoom);
         Add("CancelAnyAction", "object", Selection.Object("Door"));

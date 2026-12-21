@@ -41,7 +41,7 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombEditor.Composition;
 
 /// <summary>
-/// The composition root of Tomb Editor: what the program needs besides what <c>WPFInitializer</c> registers (WPF, the theme and the dialog services), one slice at a time.
+/// The composition root of Tomb Editor: what the program needs besides what <c>WPFInitializer</c> registers (WPF, the language service, the theme and the dialog services), one slice at a time.
 /// </summary>
 public static class TombEditorServiceCollectionExtensions
 {

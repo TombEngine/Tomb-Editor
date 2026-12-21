@@ -30,7 +30,7 @@ public sealed class PathfindingCommandContributor(
     public override string Contributor => "pathfinding";
 
     /// <inheritdoc />
-    protected override string CategoryKey => "Rooms.Category";
+    protected override string CategoryKey => "Pathfinding.Category";
 
     /// <inheritdoc />
     protected override IEnumerable<CommandDescriptor> CreateCores()
