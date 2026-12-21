@@ -24,7 +24,6 @@ using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
-using System.Xml.Linq;
 using TombLib.Imaging;
 using TombLib.LevelData;
 
