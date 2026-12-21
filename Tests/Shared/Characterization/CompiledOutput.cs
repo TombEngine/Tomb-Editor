@@ -23,7 +23,7 @@ public sealed class CompiledOutput
 {
     // Fields of a compiled room that the compilers use while they build the level and do not write.
     private static readonly string[] s_roomHelperFields =
-        ["AuxSectors", "AlternateKind", "ReachableRooms", "Visited", "Flipped", "FlippedRoom", "BaseRoom", "OriginalRoom", "Polygons"];
+        ["AuxSectors", "AlternateKind", "Visited", "Flipped", "FlippedRoom", "BaseRoom", "OriginalRoom", "Polygons"];
 
     // The lists of the classic compiler, in the order the level file stores them, by the title in the golden.
     private static readonly (string Title, string Field)[] s_classicLists =

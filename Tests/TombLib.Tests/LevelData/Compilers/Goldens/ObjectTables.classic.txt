@@ -1,0 +1,559 @@
+== TR1 ==
+warnings: 10
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 46
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004
+  3E02 0402 8002 8004 3E00 8804 8001 0001 8001 0001 8001 0001 8001 0001 8001 0001
+  8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
+
+== TR2 ==
+warnings: 10
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 46
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004
+  3E02 0402 8002 8004 3E00 8804 8001 0001 8001 0001 8001 0001 8001 0001 8001 0001
+  8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
+
+== TR3 ==
+warnings: 11
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+  Trigger 'Trigger [Object] for AI Guard (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(74) AI Guard (Hall), Ocb = 2'.
+moveables table: 3
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Hall at (7680,0,6656) -> 1
+  MoveableInstance in Gallery at (3584,0,3584) -> 2
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 49
+  0000 8004 3E00 8002 8004 3E00 8000 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05
+  0401 8F05 8004 3E02 0402 8002 8004 3E00 8804 8001 0001 8001 0001 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001
+  0000
+
+== TR4 ==
+warnings: 10
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 1
+  MoveableInstance in Hall at (7680,0,6656) -> 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 53
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05
+  0401 8F05 8004 3E02 0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001
+  0000 8001 0000 8001 0000
+
+== TR5 ==
+warnings: 18
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<2560, 256, 5632>' is missing.
+  Sound (Empty) for sound source in room 'Hall' at '<3584, 256, 5632>' is missing.
+  Sound (Empty) for sound source in room 'Hall' at '<4608, 256, 5632>' is missing.
+  Sound (Empty) for sound source in room 'Hall' at '<5632, 256, 5632>' is missing.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Sound (Empty) for sound source in room 'Vault' at '<1536, 256, 1536>' is missing.
+  Sound (Empty) for sound source in room 'Vault (Flipped)' at '<2560, 256, 1536>' is missing.
+  Sound (Empty) for sound source in room 'Vault (Flipped)' at '<3584, 256, 1536>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 1
+  MoveableInstance in Hall at (7680,0,6656) -> 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 0
+floor data: 53
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05
+  0401 8F05 8004 3E02 0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001
+  0000 8001 0000 8001 0000
+
+== TR1X ==
+warnings: 10
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 50
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004
+  3E02 0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001 0001 8001 0001
+  8001 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
+  8001 0000
+
+== TR2X ==
+warnings: 10
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 50
+  0000 8004 3E00 8001 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004
+  3E02 0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001 0001 8001 0001
+  8001 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
+  8001 0000
+
+== TR3X ==
+warnings: 11
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+  Trigger 'Trigger [Object] for AI Guard (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(74) AI Guard (Hall), Ocb = 2'.
+moveables table: 3
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Hall at (7680,0,6656) -> 1
+  MoveableInstance in Gallery at (3584,0,3584) -> 2
+ai objects table: 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 53
+  0000 8004 3E00 8002 8004 3E00 8000 8004 3E00 8000 8004 3E01 0400 8401 8004 3F05
+  0401 8F05 8004 3E02 0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001
+  0000 8001 0000 8001 0000
+
+== TRNG ==
+warnings: 11
+  Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 1
+  MoveableInstance in Hall at (7680,0,6656) -> 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 65
+  0000 8004 3E00 8001 8004 3E00 24A0 8001 8004 3E00 8000 8004 3E00 24A0 8000 8004
+  3E00 8000 8004 3E00 24B0 8002 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004 3E02
+  0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001 0001 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001
+  0000
+
+== TRNGCE ==
+warnings: 10
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
+  Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
+  Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
+moveables table: 2
+  MoveableInstance in Hall at (1536,0,1536) -> 0
+  MoveableInstance in Gallery at (3584,0,3584) -> 1
+ai objects table: 1
+  MoveableInstance in Hall at (7680,0,6656) -> 0
+cameras table: 3
+  CameraInstance in Hall at (4608,768,1536) -> 0
+  CameraInstance in Gallery at (2560,512,6656) -> 1
+  CameraInstance in Vault at (2560,512,2560) -> 2
+flyby cameras table: 5
+  FlybyCameraInstance in Hall at (2560,512,3584) -> 0
+  FlybyCameraInstance in Hall at (3584,512,3584) -> 1
+  FlybyCameraInstance in Hall at (4608,256,3584) -> 2
+  FlybyCameraInstance in Gallery at (2560,512,2560) -> 3
+  FlybyCameraInstance in Gallery at (4608,768,2560) -> 4
+sinks table: 2
+  SinkInstance in Hall at (6656,256,3584) -> 3
+  SinkInstance in Vault at (3584,256,4608) -> 4
+cameras: 5
+  {X=4608 Y=-768 Z=1536 Room=0 Flags=4}
+  {X=10752 Y=-512 Z=6656 Room=1 Flags=5}
+  {X=23040 Y=-512 Z=2560 Room=2 Flags=3}
+  {X=6656 Y=-256 Z=3584 Room=2 Flags=0}
+  {X=24064 Y=-256 Z=4608 Room=5 Flags=1}
+flyByCameras: 5
+  {X=4608 Y=-256 Z=3584 DirectionX=3584 DirectionY=-256 DirectionZ=3584 Sequence=0 Index=0 FOV=14564 Roll=0 Timer=0 Speed=328 Flags=0 Room=0}
+  {X=3584 Y=-512 Z=3584 DirectionX=4264 DirectionY=-162 DirectionZ=2904 Sequence=1 Index=0 FOV=14564 Roll=0 Timer=0 Speed=655 Flags=0 Room=0}
+  {X=2560 Y=-512 Z=3584 DirectionX=2560 DirectionY=-512 DirectionZ=4608 Sequence=1 Index=1 FOV=10923 Roll=-5461 Timer=4 Speed=1965 Flags=1024 Room=0}
+  {X=10752 Y=-512 Z=2560 DirectionX=10752 DirectionY=-512 DirectionZ=3584 Sequence=1 Index=1 FOV=14564 Roll=8192 Timer=0 Speed=655 Flags=0 Room=1}
+  {X=12800 Y=-768 Z=2560 DirectionX=12800 DirectionY=-946 DirectionZ=3568 Sequence=2 Index=0 FOV=8192 Roll=0 Timer=0 Speed=655 Flags=0 Room=1}
+soundSources: 7
+  {X=2560 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=3584 Y=-256 Z=5632 SoundID=5 Flags=192}
+  {X=4608 Y=-256 Z=5632 SoundID=5 Flags=128}
+  {X=5632 Y=-256 Z=5632 SoundID=5 Flags=64}
+  {X=22016 Y=-256 Z=1536 SoundID=5 Flags=128}
+  {X=23040 Y=-256 Z=1536 SoundID=5 Flags=64}
+  {X=24064 Y=-256 Z=1536 SoundID=5 Flags=64}
+floor data: 65
+  0000 8004 3E00 8001 8004 3E00 24A0 8001 8004 3E00 8000 8004 3E00 24A0 8000 8004
+  3E00 8000 8004 3E00 24B0 8002 8004 3E01 0400 8401 8004 3F05 0401 8F05 8004 3E02
+  0402 8002 8004 3E00 8804 8004 3E00 3002 8000 8001 0001 8001 0001 8001 0001 8001
+  0001 8001 0001 8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001
+  0000

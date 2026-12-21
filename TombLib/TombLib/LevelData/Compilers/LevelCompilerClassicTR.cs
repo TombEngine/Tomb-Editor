@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.LevelData.Compilers.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -49,11 +50,8 @@ namespace TombLib.LevelData.Compilers
 
         // Temporary dictionaries for mapping editor IDs to level IDs
         private Dictionary<MoveableInstance, int> _moveablesTable;
-        private Dictionary<CameraInstance, int> _cameraTable;
-        private Dictionary<SinkInstance, int> _sinkTable;
         private Dictionary<MoveableInstance, int> _aiObjectsTable;
-        private Dictionary<SoundSourceInstance, int> _soundSourcesTable;
-        private Dictionary<FlybyCameraInstance, int> _flybyTable;
+        private CameraTables _cameraTables;
         private Dictionary<StaticInstance, int> _staticsTable;
 
         // Collected game limits
@@ -112,7 +110,6 @@ namespace TombLib.LevelData.Compilers
 
             cancelToken.ThrowIfCancellationRequested();
 
-            GetAllReachableRooms();
             BuildPathFindingData();
             PrepareSoundSources();
             PrepareItems();
@@ -188,178 +185,121 @@ namespace TombLib.LevelData.Compilers
         {
             ReportProgress(40, "Building sound sources");
 
-            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(ReferenceEqualityComparer.Instance);
-
-            foreach (var room in _sortedRooms.Where(room => room != null))
-                foreach (var obj in room.Objects.OfType<SoundSourceInstance>())
-                    _soundSourcesTable.Add(obj, _soundSourcesTable.Count);
-
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            foreach (var instance in _soundSourcesTable.Keys)
+            foreach (SoundSourceInstance instance in SoundSources.Collect(_sortedRooms.Where(room => room != null), _level.Settings, _progressReporter))
             {
-                if (instance.IsEmpty)
-                    continue;
+                EnginePosition position = EnginePosition.Of(instance);
 
-                WadSoundInfo soundInfo = _level.Settings.WadTryGetSoundInfo(instance.SoundId);
-                if (soundInfo == null)
-                {
-                    _progressReporter.ReportWarn("Sound (" + instance.SoundNameToDisplay + ") for sound source in room '" + instance.Room + "' at '" + instance.Position + "' is missing.");
-                    continue;
-                }
-
-                ushort flags = 0;
-
-                switch (instance.PlayMode)
-                {
-                    case SoundSourcePlayMode.Automatic:
-                        flags = instance.Room.Alternated ? (instance.Room.IsAlternate ? (ushort)0x40 : (ushort)0x80) : (ushort)0xC0;
-                        break;
-                    case SoundSourcePlayMode.Always:
-                        flags = 0xC0;
-                        break;
-                    case SoundSourcePlayMode.OnlyInBaseRoom:
-                        flags = 0x80;
-                        break;
-                    case SoundSourcePlayMode.OnlyInAlternateRoom:
-                        flags = 0x40;
-                        break;
-                }
-
-                Vector3 position = instance.Room.WorldPos + instance.Position;
                 _soundSources.Add(new tr_sound_source
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     SoundID = (ushort)instance.SoundId,
-                    Flags = flags
+                    Flags = SoundSourceFlags(SoundSources.PlaysIn(instance))
                 });
             }
 
             ReportProgress(41, "    Number of sound sources: " + _soundSources.Count);
         }
 
+        private static ushort SoundSourceFlags(SoundSourceRooms rooms)
+            => rooms switch
+            {
+                SoundSourceRooms.Base => 0x80,
+                SoundSourceRooms.Alternate => 0x40,
+                SoundSourceRooms.Both => 0xC0,
+                _ => 0
+            };
+
         private void BuildCamerasAndSinks()
         {
             ReportProgress(46, "Building cameras and sinks");
 
-            {
-                int cameraSinkID = 0;
-                int flybyID = 0;
-                _cameraTable = new Dictionary<CameraInstance, int>(ReferenceEqualityComparer.Instance);
-                _sinkTable = new Dictionary<SinkInstance, int>(ReferenceEqualityComparer.Instance);
-                _flybyTable = new Dictionary<FlybyCameraInstance, int>(ReferenceEqualityComparer.Instance);
-                foreach (var room in _sortedRooms.Where(room => room != null))
-                {
-                    foreach (var obj in room.Objects.OfType<CameraInstance>())
-                        _cameraTable.Add(obj, cameraSinkID++);
-                    foreach (var obj in room.Objects.OfType<FlybyCameraInstance>())
-                        _flybyTable.Add(obj, flybyID++);
-                }
-                foreach (var room in _sortedRooms.Where(room => room != null))
-                {
-                    foreach (var obj in room.Objects.OfType<SinkInstance>())
-                        _sinkTable.Add(obj, cameraSinkID++);
-                }
-            }
+            _cameraTables = CameraTables.Collect(_sortedRooms.Where(room => room != null), ObjectTableRules.Classic);
 
-            foreach (var instance in _cameraTable.Keys)
+            foreach (CameraInstance instance in _cameraTables.Cameras.Keys)
             {
-                Vector3 position = instance.Room.WorldPos + instance.Position;
-                ushort flags = 0x0;
-
-                if (instance.CameraMode == CameraInstanceMode.Sniper)
-                {
-                    flags = 0x3;
-                }
-                else
-                {
-                    if (instance.CameraMode == CameraInstanceMode.Locked)
-                        flags = 0x1;
-                    if (instance.GlideOut)
-                        flags |= 0x4;
-                }
+                EnginePosition position = EnginePosition.Of(instance);
 
                 _cameras.Add(new tr_camera
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     Room = (short)_roomRemapping[instance.Room],
-                    Flags = flags
+                    Flags = CameraFlags(instance)
                 });
             }
 
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            foreach (var instance in _sinkTable.Keys)
+            // The sinks follow the cameras in the same list: the room field holds the strength and the flags the box of the sink.
+            foreach (SinkInstance instance in _cameraTables.Sinks.Keys)
             {
-                int xSector = (int)Math.Floor(instance.Position.X / Level.SectorSizeUnit);
-                int zSector = (int)Math.Floor(instance.Position.Z / Level.SectorSizeUnit);
-
-                var tempRoom = _tempRooms[instance.Room];
-                Vector3 position = instance.Room.WorldPos + instance.Position;
+                VectorInt2 sector = CameraTables.SectorOf(instance);
+                tr_room tempRoom = _tempRooms[instance.Room];
+                EnginePosition position = EnginePosition.Of(instance);
 
                 ushort boxIndex;
                 if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3)
-                    boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * xSector + zSector].BoxIndex & 0x7FF0) >> 4);
+                    boxIndex = (ushort)((tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex & 0x7FF0) >> 4);
                 else
-                    boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * xSector + zSector].BoxIndex;
+                    boxIndex = tempRoom.Sectors[tempRoom.NumZSectors * sector.X + sector.Y].BoxIndex;
 
                 _cameras.Add(new tr_camera
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)-Math.Round(position.Y),
-                    Z = (int)Math.Round(position.Z),
+                    X = position.X,
+                    Y = position.Y,
+                    Z = position.Z,
                     Room = instance.Strength,
                     Flags = boxIndex
                 });
             }
 
-            foreach (var instance in _flybyTable.Keys)
+            foreach (FlybyCameraInstance instance in _cameraTables.FlybyCameras.Keys)
             {
-                Vector3 direction = instance.GetDirection();
-                Vector3 position = instance.Room.WorldPos + instance.Position;
-                ushort rollTo65536 = (ushort)(65536 - Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Roll * (65536.0 / 360.0)))));
+                FlybyCameraEntry entry = FlybyCameraEntry.Of(instance, _roomRemapping[instance.Room]);
+
                 _flyByCameras.Add(new tr4_flyby_camera
                 {
-                    X = (int)Math.Round(position.X),
-                    Y = (int)Math.Round(-position.Y),
-                    Z = (int)Math.Round(position.Z),
-                    Room = _roomRemapping[instance.Room],
-                    FOV = (ushort)Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Fov * (65536.0 / 360.0)))),
-                    Roll = unchecked((short)rollTo65536),
-                    Timer = (ushort)instance.Timer,
-                    Speed = (ushort)Math.Round(Math.Max(0, Math.Min(ushort.MaxValue, instance.Speed * 655.0f))),
-                    Sequence = (byte)instance.Sequence,
-                    Index = (byte)instance.Number,
-                    Flags = instance.Flags,
-                    DirectionX = (int) Math.Round(position.X + Level.SectorSizeUnit * direction.X),
-                    DirectionY = (int)-Math.Round(position.Y + Level.SectorSizeUnit * direction.Y),
-                    DirectionZ = (int) Math.Round(position.Z + Level.SectorSizeUnit * direction.Z),
+                    X = entry.Position.X,
+                    Y = entry.Position.Y,
+                    Z = entry.Position.Z,
+                    Room = entry.Room,
+                    FOV = entry.Fov,
+                    Roll = entry.Roll,
+                    Timer = entry.Timer,
+                    Speed = entry.Speed,
+                    Sequence = (byte)entry.Sequence,
+                    Index = (byte)entry.Number,
+                    Flags = entry.Flags,
+                    DirectionX = entry.Target.X,
+                    DirectionY = entry.Target.Y,
+                    DirectionZ = entry.Target.Z
                 });
             }
+
             _flyByCameras.Sort(new tr4_flyby_camera.ComparerFlyBy());
+            FlybyCameraEntry.ReportDuplicates(_flyByCameras.Select(camera => ((int)camera.Sequence, (int)camera.Index)), _progressReporter);
 
-            // Check camera duplicates
-            int lastSeq   = -1;
-            int lastIndex = -1;
-
-            for (int i = 0; i < _flyByCameras.Count; i++)
-            {
-                if(_flyByCameras[i].Sequence != lastSeq)
-                {
-                    lastSeq = _flyByCameras[i].Sequence;
-                    lastIndex = -1;
-                }
-
-                if (_flyByCameras[i].Index == lastIndex && _flyByCameras[i].Sequence == lastSeq)
-                    _progressReporter.ReportWarn("Warning: flyby sequence " + _flyByCameras[i].Sequence + " has duplicated camera with ID " + lastIndex);
-                lastIndex = _flyByCameras[i].Index;
-            }
-
-            ReportProgress(47, "    Number of cameras: " + _cameraTable.Count);
+            ReportProgress(47, "    Number of cameras: " + _cameraTables.Cameras.Count);
             ReportProgress(47, "    Number of flyby cameras: " + _flyByCameras.Count);
-            ReportProgress(47, "    Number of sinks: " + _sinkTable.Count);
+            ReportProgress(47, "    Number of sinks: " + _cameraTables.Sinks.Count);
+        }
+
+        // A sniper camera is locked and has no glide out; the others are locked or not and may glide out.
+        private static ushort CameraFlags(CameraInstance instance)
+        {
+            if (instance.CameraMode == CameraInstanceMode.Sniper)
+                return 0x3;
+
+            ushort flags = 0x0;
+
+            if (instance.CameraMode == CameraInstanceMode.Locked)
+                flags = 0x1;
+
+            if (instance.GlideOut)
+                flags |= 0x4;
+
+            return flags;
         }
 
         private static tr_room_sector GetSector(tr_room room, int x, int z)
@@ -370,73 +310,6 @@ namespace TombLib.LevelData.Compilers
         private static void SaveSector(tr_room room, int x, int z, tr_room_sector sector)
         {
             room.Sectors[room.NumZSectors * x + z] = sector;
-        }
-
-        private void GetAllReachableRooms()
-        {
-            foreach (var room in _sortedRooms.Where(r => r != null))
-                _tempRooms[room].ReachableRooms = new List<Room>();
-
-            foreach (var room in _sortedRooms.Where(r => r != null))
-            {
-                GetAllReachableRoomsUp(room, room);
-                GetAllReachableRoomsDown(room, room);
-            }
-        }
-
-        private void GetAllReachableRoomsUp(Room baseRoom, Room currentRoom)
-        {
-            // Wall portals
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            // Ceiling portals
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction != PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsUp(baseRoom, p.AdjoiningRoom);
-            }
-        }
-
-        private void GetAllReachableRoomsDown(Room baseRoom, Room currentRoom)
-        {
-            // portali laterali
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (!tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-            }
-
-            foreach (var p in currentRoom.Portals)
-            {
-                if (p.Direction != PortalDirection.Floor)
-                    continue;
-
-                var tempRoom = _tempRooms[baseRoom];
-                if (tempRoom.ReachableRooms.Contains(p.AdjoiningRoom))
-                    continue;
-
-                tempRoom.ReachableRooms.Add(p.AdjoiningRoom);
-                GetAllReachableRoomsDown(baseRoom, p.AdjoiningRoom);
-            }
         }
 
         private void PrepareItems()

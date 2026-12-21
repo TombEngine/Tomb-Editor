@@ -12,8 +12,8 @@ namespace TombLib.LevelData.Triggers;
 /// </summary>
 /// <remarks>
 /// A parameter that takes any number keeps only the bits that the level compilers write: the target keeps 10 bits (0 to 1023) and the timer and the extra 8 bits (0 to 255). Both the classic
-/// compiler (<c>LevelData/Compilers/FloorData.cs</c>, <c>GetTriggerParameter</c> with the masks <c>0x3ff</c> and <c>0xff</c>) and the Tomb Engine compiler
-/// (<c>LevelData/Compilers/TombEngine/FloorData.cs</c>, <c>_fdFunctionMask</c> and <c>_fdTimerMask</c>) mask them so. The numbers of the TRNG lists use the full 16 bits.
+/// compiler (<c>LevelData/Compilers/FloorData.cs</c>, which calls <c>TriggerParameterEncoder.Encode</c> of <c>LevelData/Compilers/Objects/TriggerParameterEncoder.cs</c> with the masks <c>0x3ff</c>
+/// and <c>0xff</c>) and the Tomb Engine compiler (<c>LevelData/Compilers/TombEngine/FloorData.cs</c>, <c>_fdFunctionMask</c> and <c>_fdTimerMask</c>) mask them so. The numbers of the TRNG lists use the full 16 bits.
 /// </remarks>
 /// <param name="Target">What the target takes.</param>
 /// <param name="Timer">What the timer takes.</param>
