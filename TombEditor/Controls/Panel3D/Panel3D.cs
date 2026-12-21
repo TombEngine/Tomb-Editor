@@ -186,7 +186,7 @@ namespace TombEditor.Controls.Panel3D
                 IsVisibleChanged += (_, _) =>
                 {
                     if (!IsVisible)
-                        ExitFlyMode(centerCursor: false);
+                        StopNavigationInput();
                 };
             }
         }
@@ -473,6 +473,11 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnLostFocus(EventArgs e)
         {
             base.OnLostFocus(e);
+            StopNavigationInput();
+        }
+
+        private void StopNavigationInput()
+        {
             ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
             _editor.HighlightedSplit = 0;

@@ -67,6 +67,11 @@ public partial class RenderingPanel : HwndHost
     {
         Focusable = true;
         Loaded += (_, _) => Invalidate();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible)
+                CancelPointer();
+        };
     }
 
     protected IRhiDevice SharedGraphicsDevice => ViewportDevice.Get(Dispatcher);

@@ -346,6 +346,37 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void HidingTheViewportStopsHeldKeysAndReleasesMouseCapture()
+    {
+        WithViewport((_, panel, _) =>
+        {
+            SampleCamera(panel);
+            var initial = panel.Camera.GetPosition();
+            SendMessage(panel.Handle, 0x0100, (nint)EditorKey.Left, 0);
+            PumpViewport(panel);
+            var moved = panel.Camera.GetPosition();
+            Assert.AreNotEqual(initial, moved);
+
+            panel.Visibility = Visibility.Collapsed;
+            PumpViewport(panel);
+            panel.Visibility = Visibility.Visible;
+            PumpViewport(panel);
+            Assert.AreEqual(moved, panel.Camera.GetPosition());
+
+            nint point = (100 << 16) | 100;
+            SendMessage(panel.Handle, 0x0204, 2, point);
+            Assert.IsTrue(panel.Capture);
+            panel.Visibility = Visibility.Collapsed;
+            Assert.IsFalse(panel.Capture);
+            panel.Visibility = Visibility.Visible;
+            SendMessage(panel.Handle, 0x0200, 2, point + 24);
+            SendMessage(panel.Handle, 0x0205, 0, point + 24);
+            Assert.AreEqual(moved, panel.Camera.GetPosition());
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void FlyModeRestoresTheOrbitCameraWhenFocusOrVisibilityIsLost()
     {
         WithViewport((rig, panel, window) =>
