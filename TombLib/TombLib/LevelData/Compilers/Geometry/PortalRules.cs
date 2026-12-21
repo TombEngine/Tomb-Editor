@@ -5,18 +5,18 @@ using TombLib.LevelData.SectorStructs;
 namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
-/// The points where the compilers build floor and ceiling portals differently: the unit their portal planes are built in. <see cref="PortalBuilder"/>
-/// holds what they share.
+/// The points where the compilers build floor and ceiling portals differently: the unit their portal planes are built in, clicks or world units.
+/// <see cref="PortalBuilder"/> holds what they share.
 /// </summary>
 internal abstract class PortalRules
 {
     private protected PortalRules() { }
 
     /// <summary>
-    /// Gets the Y part of the normal of a floor or ceiling portal before it is shortened; the X and Z parts are the negated slopes of its plane. The
-    /// normal is perpendicular to a sloped plane only when this is the length of one sector in the unit of the plane heights.
+    /// Gets the length of one sector in the unit of the plane heights. The normal of a floor or ceiling portal is its negated slopes on X and Z (the rise
+    /// over one sector) with this as the Y part, so that it is perpendicular to the plane.
     /// </summary>
-    public abstract int NormalRise { get; }
+    public abstract int SectorLength { get; }
 
     /// <summary>Gets a floor or ceiling surface with its heights in the unit the portal planes are built in.</summary>
     /// <param name="surface">The surface, in world units.</param>

@@ -1055,32 +1055,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             AddPortal(portal, quad, outPortals);
 
             if (portal.Effect == PortalEffectType.ClassicMirror)
-            {
-                var room2DPosition = new Vector3(
-                    room.Position.X * Level.SectorSizeUnit, 0, room.Position.Z * Level.SectorSizeUnit);
-                VectorInt3 normal = quad.Normal;
-                VectorInt3 corner = quad.Vertices[0];
-
-                var mirror = new TombEngineMirror();
-                mirror.Room = (short)_roomRemapping[room];
-
-                mirror.Plane.X = normal.X;
-                mirror.Plane.Y = normal.Y;
-                mirror.Plane.Z = normal.Z;
-                mirror.Plane.W = -(
-                    normal.X * (corner.X + room2DPosition.X) +
-                    normal.Y * (corner.Y) +
-                    normal.Z * (corner.Z + room2DPosition.Z));
-
-                mirror.ReflectLara = portal.Properties.ReflectLara;
-                mirror.ReflectMoveables = portal.Properties.ReflectMoveables;
-                mirror.ReflectStatics = portal.Properties.ReflectStatics;
-                mirror.ReflectSprites = portal.Properties.ReflectSprites;
-                mirror.ReflectLights = portal.Properties.ReflectLights;
-
-                if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
-                    _mirrors.Add(mirror);
-            }
+                AddMirror(room, portal, quad);
         }
 
         private void AddPortal(PortalInstance portal, PortalQuad quad, List<TombEnginePortal> outPortals)
@@ -1208,23 +1183,31 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         tiltArea = tiltArea.Union(planes[j].Area);
                 }
 
-                PortalQuad quad = s_portalBuilder.FloorCeilingQuad(room, new PortalPlaneArea(portalPlane, tiltArea), isCeiling);
-                VectorInt3 normal = quad.Normal;
-
-                var mirror = new TombEngineMirror
-                {
-                    Room = (short)_roomRemapping[room],
-                    Plane = new Vector4(normal.X, normal.Y, normal.Z, -normal.Y * quad.Vertices[0].Y),
-                    ReflectLara = portal.Properties.ReflectLara,
-                    ReflectMoveables = portal.Properties.ReflectMoveables,
-                    ReflectStatics = portal.Properties.ReflectStatics,
-                    ReflectSprites = portal.Properties.ReflectSprites,
-                    ReflectLights = portal.Properties.ReflectLights
-                };
-
-                if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
-                    _mirrors.Add(mirror);
+                AddMirror(room, portal, s_portalBuilder.FloorCeilingQuad(room, new PortalPlaneArea(portalPlane, tiltArea), isCeiling));
             }
+        }
+
+        // Adds the mirror of a mirror portal, unless the room has a mirror in that plane already: the plane of the quad in world coordinates (Y down),
+        // with the normal of the quad and the distance that puts its corners in the plane.
+        private void AddMirror(Room room, PortalInstance portal, PortalQuad quad)
+        {
+            VectorInt3 normal = quad.Normal;
+            VectorInt3 corner = quad.Vertices[0];
+            long distance = -((long)normal.X * (room.WorldPos.X + corner.X) + (long)normal.Y * corner.Y + (long)normal.Z * (room.WorldPos.Z + corner.Z));
+
+            var mirror = new TombEngineMirror
+            {
+                Room = (short)_roomRemapping[room],
+                Plane = new Vector4(normal.X, normal.Y, normal.Z, distance),
+                ReflectLara = portal.Properties.ReflectLara,
+                ReflectMoveables = portal.Properties.ReflectMoveables,
+                ReflectStatics = portal.Properties.ReflectStatics,
+                ReflectSprites = portal.Properties.ReflectSprites,
+                ReflectLights = portal.Properties.ReflectLights
+            };
+
+            if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
+                _mirrors.Add(mirror);
         }
 
         private void MatchDoorShades(List<TombEngineRoom> roomList, TombEngineRoom room, bool grayscale, bool flipped)

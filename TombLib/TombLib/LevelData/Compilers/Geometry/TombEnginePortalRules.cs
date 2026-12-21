@@ -12,8 +12,7 @@ internal sealed class TombEnginePortalRules : PortalRules
     /// <summary>Gets the rules instance.</summary>
     public static TombEnginePortalRules Instance { get; } = new();
 
-    // The classic value, four: a sector in clicks, while these plane heights are world units, so the normal of a sloped portal leans far toward the level.
-    public override int NormalRise => 4;
+    public override int SectorLength => (int)Level.SectorSizeUnit;
 
     public override SectorSurface ToPlaneUnits(SectorSurface surface)
         => surface;

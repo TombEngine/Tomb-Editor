@@ -15,7 +15,7 @@ internal sealed class ClassicPortalRules : PortalRules
     /// <summary>Gets the rules instance.</summary>
     public static ClassicPortalRules Instance { get; } = new();
 
-    public override int NormalRise => (int)Level.SectorSizeUnit / Level.FullClickHeight;
+    public override int SectorLength => (int)Level.SectorSizeUnit / Level.FullClickHeight;
 
     public override SectorSurface ToPlaneUnits(SectorSurface surface)
         => surface.WorldToClicks();

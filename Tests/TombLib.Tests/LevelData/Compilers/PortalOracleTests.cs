@@ -42,6 +42,8 @@ public class PortalOracleTests
     [DataRow(TRVersion.Game.TombEngine, "Hub", "South")]
     [DataRow(TRVersion.Game.TombEngine, "Hub", "North")]
     [DataRow(TRVersion.Game.TombEngine, "South", "Hub")]
+    [DataRow(TRVersion.Game.TombEngine, "Hall", "RampX")]
+    [DataRow(TRVersion.Game.TombEngine, "Hall", "RampXZ")]
     public void APortalFacesExactlyTheCamerasInFrontOfItsCorners(TRVersion.Game version, string roomName, string adjoiningRoomName)
     {
         foreach (CompiledPortal portal in Compiled(version).Between(roomName, adjoiningRoomName))
@@ -90,6 +92,26 @@ public class PortalOracleTests
 
                 Assert.IsTrue(covered, $"{version}: the open part {string.Join(" ", part)} of sector {sector} of {roomName} lies on none of its portals: "
                     + string.Join("; ", portals) + ".");
+            }
+        }
+    }
+
+    // TombEngine reflects in the plane of a mirror (Matrix::CreateReflection of the plane it reads, LoadMirrors in level.cpp), so the plane must hold
+    // the corners of the portal it is made from.
+    [TestMethod]
+    [DataRow("Hall", "RampXZ")]
+    [DataRow("Hub", "East")]
+    public void ATombEngineMirrorLiesInThePlaneOfItsPortal(string roomName, string adjoiningRoomName)
+    {
+        CompiledPortals compiled = Compiled(TRVersion.Game.TombEngine);
+        TombEngineMirror mirror = compiled.MirrorsOf(roomName).Single();
+
+        foreach (CompiledPortal portal in compiled.Between(roomName, adjoiningRoomName))
+        {
+            foreach (VectorInt3 corner in portal.Corners)
+            {
+                float distance = mirror.Plane.X * corner.X + mirror.Plane.Y * corner.Y + mirror.Plane.Z * corner.Z + mirror.Plane.W;
+                Assert.AreEqual(0.0f, distance, $"The mirror plane {mirror.Plane} of {roomName} misses the corner {corner} of its portal {portal}.");
             }
         }
     }
@@ -320,17 +342,20 @@ public class PortalOracleTests
     {
         private readonly Level _level;
         private readonly Dictionary<string, List<CompiledPortal>> _portals;
+        private readonly Dictionary<string, List<TombEngineMirror>> _mirrors;
 
-        private CompiledPortals(Level level, Dictionary<string, List<CompiledPortal>> portals)
+        private CompiledPortals(Level level, Dictionary<string, List<CompiledPortal>> portals, Dictionary<string, List<TombEngineMirror>> mirrors)
         {
             _level = level;
             _portals = portals;
+            _mirrors = mirrors;
         }
 
         public static CompiledPortals Of(TRVersion.Game version)
         {
             Level level = CompileLevels.Build("Portals", version);
             var portals = new Dictionary<string, List<CompiledPortal>>();
+            var mirrors = new Dictionary<string, List<TombEngineMirror>>();
 
             CompiledLevel.Compile(level, compiler =>
             {
@@ -340,11 +365,23 @@ public class PortalOracleTests
                 foreach (Room room in level.ExistingRooms)
                     portals[room.Name] = Read(compiler, room, names);
 
+                // The mirrors are in world coordinates already.
+                if (compiler is LevelCompilerTombEngine)
+                {
+                    var compiledMirrors = (List<TombEngineMirror>)CompilerStateText.RequiredField(compiler, "_mirrors");
+
+                    foreach (Room room in level.ExistingRooms)
+                        mirrors[room.Name] = compiledMirrors.Where(mirror => mirror.Room == indices[room]).ToList();
+                }
+
                 return string.Empty;
             });
 
-            return new CompiledPortals(level, portals);
+            return new CompiledPortals(level, portals, mirrors);
         }
+
+        public List<TombEngineMirror> MirrorsOf(string roomName)
+            => _mirrors[roomName];
 
         public Room Room(string name)
             => _level.ExistingRooms.Single(room => room.Name == name);

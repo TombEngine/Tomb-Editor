@@ -84,3 +84,26 @@ engines it affects and what changes in an existing level when it is compiled aga
     sectors: the plane of the first sector with that tilt, as before.
   - No level of the golden corpus has such a portal: every compile, room vertex, collision and pathfinding golden is
     byte-identical.
+
+## The normal of a sloped TombEngine floor or ceiling portal stands on the portal
+
+- Issue: none (found by reading the code).
+- Engines: TombEngine.
+- Cause: the normal of a floor or ceiling portal is built from the slopes of its plane, `(-SlopeX, 4, -SlopeZ)` (a floor
+  `-4`). In the classic compiler the slopes are clicks per sector and a sector is four clicks long, so this stands on
+  the plane. The TombEngine compiler copied it, but its slopes are world units per sector, so the Y part has to be one
+  sector, 1024. A floor rising one click per sector got the normal `(-64, -1, 0)`, nearly level, instead of
+  `(-1, -4, 0)`. TombEngine draws the room beyond a portal only when the dot product of the normal and the vector from
+  the first corner to the camera is not negative (`Renderer::GetVisibleRooms`, `RendererFrame.cpp`), so the room
+  below a sloped floor portal vanished when the camera stood beyond the high side of the portal, even looking down
+  into it. A classic mirror on a sloped floor or ceiling took the same normal for its plane, and a distance that left
+  out the X and Z parts, so it reflected in a plane far from the mirror.
+- Fix: the TombEngine portal rules give one sector in world units as the Y part. The plane of every mirror, on a wall,
+  floor or ceiling, now passes through the corners of its quad (`AddMirror`).
+- What changes in existing levels: TombEngine levels with a sloped floor or ceiling portal (the normal) or a mirror on
+  a sloped floor or ceiling (the plane). Level portals, wall portals and mirrors on walls and level floors compile to
+  the same bytes. TombEngine still reads such a portal as a floor or ceiling portal: `LoadRooms` (`level.cpp`) orders
+  the corners of a portal's collision mesh by whether the Y part of its normal is zero, which it still is not, and the
+  line of sight (`Los.cpp`) uses only the corners. In the golden corpus the sloped portals of `DetachedHalves` and
+  `Portals` and the two sloped mirrors of `Portals` change. The normal of a sloped ceiling portal still leans the
+  wrong way on X and Z; the next entry fixes that.

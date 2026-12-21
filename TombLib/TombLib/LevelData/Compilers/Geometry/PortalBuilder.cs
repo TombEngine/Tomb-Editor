@@ -152,7 +152,7 @@ internal sealed class PortalBuilder
             ? [new(xMax, yAtXMaxZMin, zMin), new(xMin, yAtXMinZMin, zMin), new(xMin, yAtXMinZMax, zMax), new(xMax, yAtXMaxZMax, zMax)]
             : [new(xMax, yAtXMaxZMax, zMax), new(xMin, yAtXMinZMax, zMax), new(xMin, yAtXMinZMin, zMin), new(xMax, yAtXMaxZMin, zMin)];
 
-        var normal = new VectorInt3(-plane.SlopeX, isCeiling ? _rules.NormalRise : -_rules.NormalRise, -plane.SlopeZ);
+        var normal = new VectorInt3(-plane.SlopeX, isCeiling ? _rules.SectorLength : -_rules.SectorLength, -plane.SlopeZ);
         return new PortalQuad(vertices, Shortest(normal));
     }
 
