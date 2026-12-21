@@ -1,14 +1,15 @@
 namespace TombLib.Tests.Architecture;
 
 /// <summary>
-/// The library each part of <c>TombLib/TombLib</c> belongs to once TombLib is split into layered libraries. The folders keep their place on disk until the
-/// split moves them; this map says where they are headed, so that new code lands in a layer that does not have to move again.
+/// The layered library each part of TombLib belongs to, and so the project that holds it: TombLib.Data holds the core, wad and level data libraries, and
+/// TombLib the level compilers and the top layer. Both projects keep the same folders under the root namespace <c>TombLib</c>, so an entry names a folder
+/// or file relative to the folder of its project, and new code lands in a layer, and a project, that it does not have to leave again.
 /// </summary>
 internal static class TombLibLayerMap
 {
     /// <summary>
-    /// The folders (ending in <c>/</c>) and single files, relative to <c>TombLib/TombLib</c>, with their library. The longest matching entry wins, so a
-    /// file entry overrides its folder. Every source file must match an entry.
+    /// The folders (ending in <c>/</c>) and single files, relative to the folder of their project, with their library. The longest matching entry wins,
+    /// so a file entry overrides its folder. Every source file must match an entry, and sit in the project of its library.
     /// </summary>
     public static readonly IReadOnlyList<(string Path, TargetLibrary Library)> Entries =
     [
@@ -66,7 +67,7 @@ internal static class TombLibLayerMap
     ];
 
     /// <summary>Finds the library of a source file.</summary>
-    /// <param name="path">The path relative to <c>TombLib/TombLib</c>, with forward slashes.</param>
+    /// <param name="path">The path relative to the folder of its project, with forward slashes.</param>
     /// <returns>The library of the longest matching entry, or <see langword="null"/> when no entry matches.</returns>
     public static TargetLibrary? Find(string path)
     {
@@ -78,28 +79,30 @@ internal static class TombLibLayerMap
     }
 }
 
-/// <summary>A library of the split TombLib, with its rank: a library may use only itself and the libraries of a lower rank.</summary>
+/// <summary>A library of the layered TombLib, with its rank: a library may use only itself and the libraries of a lower rank.</summary>
 /// <param name="Rank">The position from the bottom, starting at 0.</param>
-/// <param name="Name">The assembly name.</param>
+/// <param name="Name">The name of the library as an assembly of its own.</param>
+/// <param name="Project">The project that compiles the library now: a folder under <c>TombLib/</c> named like its assembly.</param>
 /// <param name="Folders">Where new code of the library goes, as advice in failure messages.</param>
-internal sealed record TargetLibrary(int Rank, string Name, string Folders)
+internal sealed record TargetLibrary(int Rank, string Name, string Project, string Folders)
 {
     /// <summary>Platform-neutral primitives, IO, math, image buffers, textures, hashing, compression, engine catalogs and cameras.</summary>
-    public static readonly TargetLibrary Core = new(0, "TombLib.Core", "Types/, IO/ or a pure file in Utils/");
+    public static readonly TargetLibrary Core = new(0, "TombLib.Core", "TombLib.Data", "Types/, IO/ or a pure file in Utils/");
 
     /// <summary>The wad model, WAD2 IO, wad and level imports, geometry import and export, and Lua properties.</summary>
-    public static readonly TargetLibrary Wad = new(1, "TombLib.Wad", "Wad/, GeometryIO/ or LuaProperties/");
+    public static readonly TargetLibrary Wad = new(1, "TombLib.Wad", "TombLib.Data", "Wad/, GeometryIO/ or LuaProperties/");
 
     /// <summary>The level model, sector geometry, PRJ2 and PRJ IO, NG triggers, visual scripting and analysis over the level model.</summary>
-    public static readonly TargetLibrary LevelData = new(2, "TombLib.LevelData", "LevelData/ (analysis over the level model in LevelData/Analysis/)");
+    public static readonly TargetLibrary LevelData
+        = new(2, "TombLib.LevelData", "TombLib.Data", "LevelData/ (analysis over the level model in LevelData/Analysis/)");
 
     /// <summary>The classic and TombEngine level compilers, with the pathfinding generators.</summary>
     public static readonly TargetLibrary Compilers
-        = new(3, "TombLib.LevelData.Compilers", "LevelData/Compilers/ (pathfinding in LevelData/Compilers/Pathfinding/)");
+        = new(3, "TombLib.LevelData.Compilers", "TombLib", "LevelData/Compilers/ (pathfinding in LevelData/Compilers/Pathfinding/)");
 
-    /// <summary>The Windows library on top: the SharpDX renderer and the support code of the applications.</summary>
+    /// <summary>The library on top: the renderer support, input, and the support code of the applications.</summary>
     public static readonly TargetLibrary TombLib
-        = new(4, "TombLib", "Graphics/ for the renderer; settings, process and UI code goes to TombLib.Workbench or the applications");
+        = new(4, "TombLib", "TombLib", "Graphics/ for the renderer; settings, process and UI code goes to TombLib.Workbench or the applications");
 
     /// <summary>Gets the libraries, lowest first.</summary>
     public static IReadOnlyList<TargetLibrary> All { get; } = [Core, Wad, LevelData, Compilers, TombLib];

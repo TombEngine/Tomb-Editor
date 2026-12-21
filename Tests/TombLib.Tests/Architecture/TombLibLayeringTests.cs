@@ -3,8 +3,8 @@ using TombLib.Tests.Infrastructure;
 namespace TombLib.Tests.Architecture;
 
 /// <summary>
-/// Keeps <c>TombLib/TombLib</c> on course for its split into layered libraries (<see cref="TombLibLayerMap"/>): no file may use a type of a higher
-/// library, and Windows-only or GPU-bound APIs stay in the files that already use them. The known exceptions are listed in
+/// Keeps TombLib and TombLib.Data on course for the layered libraries of <see cref="TombLibLayerMap"/>: every file sits in the project of its library,
+/// no file may use a type of a higher library, and Windows-only or GPU-bound APIs stay in the files that already use them. The known exceptions are listed in
 /// <see cref="TombLibLayerExceptions"/>; that list only shrinks.
 /// </summary>
 [TestClass]
@@ -41,16 +41,30 @@ public class TombLibLayeringTests
     }
 
     [TestMethod]
-    public void EveryMapEntry_NamesAnExistingFolderOrFile()
+    public void EverySourceFile_SitsInTheProjectOfItsLibrary()
     {
-        string sourceRoot = TombLibSourceScan.GetSourceRoot();
+        string[] misplaced = [.. Scan.Files
+            .Select(file => (File: file, Library: TombLibLayerMap.Find(file.Path)))
+            .Where(file => file.Library is not null && file.Library.Project != file.File.Project)
+            .Select(file => $"{file.File.Project}/{file.File.Path} belongs to {file.Library?.Name}, which {file.Library?.Project} compiles")];
 
+        Assert.AreEqual(0, misplaced.Length,
+            "TombLib.Data compiles the core, wad and level data libraries and TombLib the level compilers and the top layer, each in the same folders. "
+            + "Put these files into the same folder of the project of their library:" + FormatList(misplaced));
+    }
+
+    [TestMethod]
+    public void EveryMapEntry_NamesAnExistingFolderOrFileOfItsProject()
+    {
         string[] stale = [.. TombLibLayerMap.Entries
-            .Select(entry => entry.Path)
-            .Where(path => path.EndsWith('/') ? !Directory.Exists(Path.Combine(sourceRoot, path)) : !File.Exists(Path.Combine(sourceRoot, path)))];
+            .Where(entry => !Exists(Path.Combine(TombLibSourceScan.GetProjectRoot(entry.Library.Project), entry.Path)))
+            .Select(entry => $"{entry.Path} in {entry.Library.Project}")];
 
         Assert.AreEqual(0, stale.Length,
-            "These TombLibLayerMap entries name folders or files that no longer exist; update or remove them:" + FormatList(stale));
+            "These TombLibLayerMap entries name folders or files that do not exist in the project of their library; update or remove them:" + FormatList(stale));
+
+        static bool Exists(string path)
+            => path.EndsWith('/') ? Directory.Exists(path) : File.Exists(path);
     }
 
     [TestMethod]
@@ -259,7 +273,7 @@ public class TombLibLayeringTests
     private static string FormatViolation(LayerViolation violation)
     {
         return $"{violation.File} ({violation.Library.Name}) uses {violation.Type} ({violation.TypeLibrary.Name}, {violation.Origin}). "
-            + $"Code that needs it goes in {violation.TypeLibrary.Name}: {violation.TypeLibrary.Folders}.";
+            + $"Code that needs it goes in {violation.TypeLibrary.Name}, in {violation.TypeLibrary.Project}: {violation.TypeLibrary.Folders}.";
     }
 
     private static IEnumerable<(PlatformApi Api, string File, string Evidence)> FindPlatformUses()
