@@ -37,7 +37,10 @@ public sealed class LinuxSurfaceTests
     }
 
     [TestMethod]
-    public void PresentsAndResizesAWaylandSurface()
+    [DataRow(true)]
+    [DataRow(false)]
+    [Timeout(15000)]
+    public void PresentsAndResizesAWaylandSurface(bool mapped)
     {
         RequireDisplay("WAYLAND_DISPLAY");
 
@@ -50,7 +53,7 @@ public sealed class LinuxSurfaceTests
 
         try
         {
-            surface = CreateSurface(display);
+            surface = CreateSurface(display, mapped ? 1 : 0);
             // The Wayland swapchain specifies its own extent.
             NativeSurfaceCheck.Verify(WindowSystem.Wayland, surface, display, (_, _) => { });
         }
@@ -103,7 +106,7 @@ public sealed class LinuxSurfaceTests
     private static extern void Disconnect(IntPtr display);
 
     [DllImport("te_wayland", EntryPoint = "create_surface")]
-    private static extern IntPtr CreateSurface(IntPtr display);
+    private static extern IntPtr CreateSurface(IntPtr display, int mapped);
 
     [DllImport("te_wayland", EntryPoint = "destroy_surface")]
     private static extern void DestroySurface(IntPtr surface);

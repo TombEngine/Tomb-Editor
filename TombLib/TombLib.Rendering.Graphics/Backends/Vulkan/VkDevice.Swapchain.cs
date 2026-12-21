@@ -104,11 +104,11 @@ public unsafe sealed partial class VkDevice
         swapchain.Width  = (int)extent.Width;
         swapchain.Height = (int)extent.Height;
 
-        // ---- Present mode: FIFO is always supported; MAILBOX / IMMEDIATE
-        // (vsync off) only sometimes -- fall back to FIFO if missing so the
-        // editor still runs on a tearing-conservative driver. ----
+        // Wayland may withhold frame callbacks from hidden surfaces. Mailbox keeps presentation
+        // synchronized with the compositor without waiting for the previous callback on the UI thread.
         var presentMode = PresentModeKHR.FifoKhr;
-        if (!swapchain.VSync)
+
+        if (!swapchain.VSync || _windowSystem == WindowSystem.Wayland)
         {
             uint presentModeCount = 0;
             CheckResult(KhrSurface.GetPhysicalDeviceSurfacePresentModes(PhysicalDevice, swapchain.Surface, ref presentModeCount, null), "vkGetPhysicalDeviceSurfacePresentModesKHR");
@@ -116,11 +116,17 @@ public unsafe sealed partial class VkDevice
             fixed (PresentModeKHR* pPresentModes = presentModes)
                 CheckResult(KhrSurface.GetPhysicalDeviceSurfacePresentModes(PhysicalDevice, swapchain.Surface, ref presentModeCount, pPresentModes), "vkGetPhysicalDeviceSurfacePresentModesKHR");
 
-            for (int i = 0; i < presentModes.Length; i++)
-                if (presentModes[i] == PresentModeKHR.MailboxKhr) { presentMode = PresentModeKHR.MailboxKhr; break; }
-            if (presentMode == PresentModeKHR.FifoKhr)
-                for (int i = 0; i < presentModes.Length; i++)
-                    if (presentModes[i] == PresentModeKHR.ImmediateKhr) { presentMode = PresentModeKHR.ImmediateKhr; break; }
+            foreach (var mode in presentModes.AsSpan(0, (int)presentModeCount))
+            {
+                if (mode == PresentModeKHR.MailboxKhr)
+                {
+                    presentMode = mode;
+                    break;
+                }
+
+                if (!swapchain.VSync && mode == PresentModeKHR.ImmediateKhr)
+                    presentMode = mode;
+            }
         }
 
         // Image usage: ColorAttachmentBit is always allowed; TransferDstBit is
@@ -392,9 +398,14 @@ public unsafe sealed partial class VkDevice
             if (swapchain.ImageAcquired)
                 return swapchain;
 
+            // A hidden surface may stop releasing images. Let the host retry without blocking other viewports.
+            const ulong acquireTimeoutNanoseconds = 50_000_000;
             uint index = 0;
-            var result = KhrSwapchain.AcquireNextImage(Device, swapchain.SwapchainHandle, ulong.MaxValue,
+            var result = KhrSwapchain.AcquireNextImage(Device, swapchain.SwapchainHandle, acquireTimeoutNanoseconds,
                 swapchain.ImageAvailable, default, &index);
+
+            if (result is Result.Timeout or Result.NotReady)
+                return null;
 
             if (result == Result.ErrorOutOfDateKhr)
             {

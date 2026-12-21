@@ -59,7 +59,7 @@ static void release_window(struct window *window)
     free(window);
 }
 
-struct wl_surface *create_surface(struct wl_display *display)
+struct wl_surface *create_surface(struct wl_display *display, int mapped)
 {
     static const struct wl_registry_listener globals = { bind_global, remove_global };
     static const struct xdg_surface_listener events = { .configure = configure };
@@ -84,6 +84,10 @@ struct wl_surface *create_surface(struct wl_display *display)
         goto failed;
 
     wl_surface_set_user_data(window->surface, window);
+
+    if (!mapped)
+        return window->surface;
+
     window->role = xdg_wm_base_get_xdg_surface(window->shell, window->surface);
     if (!window->role)
         goto failed;
