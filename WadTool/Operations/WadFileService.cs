@@ -15,7 +15,7 @@ namespace WadTool.Operations;
 /// file) is an argument, and a run that would need another answer fails with an exception and changes nothing.
 /// </summary>
 /// <remarks>
-/// A new or opened destination replaces the wad of the user, which ends its undo history (<see cref="History.WadHistory"/>), as New and Open of the window do. The first save of a wad that has
+/// A new or opened destination replaces the wad of the user, which ends its session and with it its undo history (<see cref="History.WadHistory"/>), as New and Open of the window do. The first save of a wad that has
 /// no file reloads it from the file that was written, as Save of the window does, which ends the history too.
 /// </remarks>
 public sealed class WadFileService

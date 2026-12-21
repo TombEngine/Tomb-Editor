@@ -302,7 +302,7 @@ public class OptionsThemePickerTests
             Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
 
             Configuration = new Configuration { UI_ColorTheme = stored };
-            _tool = new WadToolClass(Configuration);
+            _tool = new WadToolClass(Configuration, TestWorkspace.Create());
 
             var store = ThemeSelectionStore.FromDelegates(
                 () => Configuration.UI_ColorTheme,

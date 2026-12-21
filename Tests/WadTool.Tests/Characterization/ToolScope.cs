@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.Undo;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -6,9 +6,12 @@ using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using WadTool.Composition;
 using WadTool.Features.Main;
-using WadTool.History;
 using WadTool.Operations;
+using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool.Tests.Characterization;
 
@@ -16,48 +19,40 @@ namespace WadTool.Tests.Characterization;
 /// A <see cref="WadToolClass"/> without a window: the synchronization context that <c>WadToolClass.RaiseEvent</c> needs, a default
 /// configuration (never loaded from or saved to the user settings) and the events that the operations raise, collected for assertions.
 /// The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it as the commands
-/// run them, with dialogs that fail when asked.
+/// run them, from the registrations of the program, with dialogs that fail when asked; each change of the destination is recorded in the history of its session.
 /// </summary>
 internal sealed class ToolScope : IDisposable
 {
     private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
-    private WadHistory? _history;
-    private WadToolShell? _shell;
-    private WadContentService? _content;
+    private readonly ServiceProvider _services;
 
     public ToolScope()
     {
         SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
-        Tool = new WadToolClass(new Configuration());
+
+        var services = new ServiceCollection();
+
+        services.AddSingleton<ILocalizationService>(new LocalizationService());
+        services.AddSingleton(WadToolSettingsSession.CreateDetached(new Configuration()));
+        services.AddSingleton<IWadToolDialogs>(new TestWadToolDialogs { Strict = true });
+        services.AddSingleton<UserRunActivity>();
+        services.AddWadToolCommandContributors();
+        _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        Tool = _services.GetRequiredService<WadToolClass>();
         Tool.EditorEventRaised += OnEditorEvent;
     }
 
     public WadToolClass Tool { get; }
 
-    /// <summary>
-    /// Gets the operations of the main window over the tool object, made at the first use: each change of the wad is recorded in a history of the scope, and a dialog that an
-    /// operation opens fails the case.
-    /// </summary>
-    public WadToolShell Shell
-    {
-        get
-        {
-            _shell ??= new WadToolShell(Tool, new TestWadToolDialogs { Strict = true }, History, new UserRunActivity());
+    /// <summary>Gets the services of the scope: the registrations of the program without its window.</summary>
+    public IServiceProvider Services => _services;
 
-            return _shell;
-        }
-    }
+    /// <summary>Gets the operations of the main window over the tool object, made at the first use; a dialog that an operation opens fails the case.</summary>
+    public WadToolShell Shell => _services.GetRequiredService<WadToolShell>();
 
-    /// <summary>Gets the content operations of the commands over the tool object, made at the first use; they record each change of the wad in the history of the scope.</summary>
-    public WadContentService Content
-    {
-        get
-        {
-            _content ??= new WadContentService(Tool, History);
-
-            return _content;
-        }
-    }
+    /// <summary>Gets the content operations of the commands over the tool object, made at the first use.</summary>
+    public WadContentService Content => _services.GetRequiredService<WadContentService>();
 
     /// <summary>Gets the owner to pass to the operations that take one: a window that does not exist (handle zero). No dialog opens for it.</summary>
     public IWindowOwner Owner { get; } = new NoWindowOwner();
@@ -80,21 +75,9 @@ internal sealed class ToolScope : IDisposable
         set => Tool.SourceWad = value;
     }
 
-    /// <summary>Gets the undo history of the scope, made at the first use, which records the changes of <see cref="Shell"/> and <see cref="Content"/>.</summary>
-    private WadHistory History
-    {
-        get
-        {
-            _history ??= new WadHistory(Tool, new UndoTracker(), new WadHistoryOptions(), new LocalizationService());
-
-            return _history;
-        }
-    }
-
     public void Dispose()
     {
-        _shell?.Dispose();
-        _history?.Dispose();
+        _services.Dispose();
         Tool.EditorEventRaised -= OnEditorEvent;
         SynchronizationContext.SetSynchronizationContext(_previousContext);
     }

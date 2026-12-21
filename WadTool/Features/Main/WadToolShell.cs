@@ -10,6 +10,7 @@ using TombLib.Workbench.AgentBridge;
 using WadTool.History;
 using WadTool.Operations;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Main;
 
@@ -45,20 +46,20 @@ public sealed class WadToolShell : IDisposable
 {
     private readonly WadToolClass _tool;
     private readonly IWadToolDialogs _dialogs;
-    private readonly WadHistory _history;
+    private readonly IWadWorkspace _workspace;
     private readonly UserRunActivity _activity;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations change.</param>
     /// <param name="dialogs">The dialogs and windows that the interactive operations open.</param>
-    /// <param name="history">The undo history of the destination wad, which every operation that changes the wad records its step in.</param>
+    /// <param name="workspace">The open wads; every operation that changes the destination records its step in the undo history of its session.</param>
     /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
-    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, WadHistory history, UserRunActivity activity)
+    public WadToolShell(WadToolClass tool, IWadToolDialogs dialogs, IWadWorkspace workspace, UserRunActivity activity)
     {
         _tool = tool;
         _dialogs = dialogs;
-        _history = history;
+        _workspace = workspace;
         _activity = activity;
         _tool.EditorEventRaised += OnEditorEvent;
         UpdateSaveAsLatch();
@@ -159,7 +160,7 @@ public sealed class WadToolShell : IDisposable
             _ => new WadSpriteSequence(new WadSpriteSequenceId())
         };
 
-        var result = _history.RunRecordedAfterAsking(
+        var result = RunRecordedAfterAsking(
             "StepCreateObject",
             begin => WadActions.CreateObject(_tool, initial, _dialogs, begin));
 
@@ -176,11 +177,11 @@ public sealed class WadToolShell : IDisposable
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
     public void EditObject()
-        => _history.RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditObject", () => WadActions.EditObject(_tool, _dialogs.Owner));
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
     public void EditSkeleton()
-        => _history.RunUnrecorded("BarrierEditSkeleton", () => WadActions.EditSkeleton(_tool, _dialogs.Owner));
+        => RunUnrecorded("BarrierEditSkeleton", () => WadActions.EditSkeleton(_tool, _dialogs.Owner));
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
@@ -188,19 +189,19 @@ public sealed class WadToolShell : IDisposable
     {
         var focus = focusSelected ? _tool.DestinationWad?.TryGet(_tool.MainSelection?.Id)?.Id : null;
 
-        _history.RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focus));
+        RunUnrecorded("BarrierEditProperties", () => WadActions.EditLuaProperties(_tool, _dialogs.Owner, focus));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
     public void ShowMeshEditor()
-        => _history.RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id));
+        => RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(_tool.MainSelection?.Id));
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
     {
         using var userRun = _activity.BeginUserRun();
 
-        _history.RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(null));
+        RunUnrecorded("BarrierEditMeshes", () => _dialogs.ShowMeshEditor(null));
     }
 
     /// <summary>Opens the editor of the animated textures.</summary>
@@ -225,7 +226,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Asks for a new slot for the selected object and moves it there.</summary>
     public void ChangeSlot()
     {
-        var result = _history.RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _dialogs, begin));
+        var result = RunRecordedAfterAsking("StepChangeSlot", begin => WadActions.ChangeSlot(_tool, _dialogs, begin));
 
         if (result is not null)
             _dialogs.SelectInDestinationTree([result]);
@@ -251,7 +252,7 @@ public sealed class WadToolShell : IDisposable
     public void CopyFromSource(bool otherSlot)
     {
         var ids = _tool.GetSelectedObjects(WadArea.Source);
-        var result = _history.RunRecordedAfterAsking(
+        var result = RunRecordedAfterAsking(
             "StepCopyObjects",
             begin => WadActions.CopyObject(_tool, [.. ids], otherSlot, _dialogs, begin));
 
@@ -292,12 +293,12 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertLighting(IReadOnlyList<IWadObjectId> ids, WadMeshLightingType type)
     {
-        var wad = RequireDestination();
+        var (wad, history) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
-        return _history.RunRecorded(
+        return history.RunRecorded(
             "StepConvertLighting",
             () => Changed(WadObjectOperations.ConvertLighting(wad, objects, type)),
             meshes,
@@ -312,12 +313,12 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConvertUvMapping(IReadOnlyList<IWadObjectId> ids, bool uvMapped)
     {
-        var wad = RequireDestination();
+        var (wad, history) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
-        return _history.RunRecorded(
+        return history.RunRecorded(
             "StepConvertTextureMapping",
             () => Changed(WadObjectOperations.ConvertUvMapping(wad, objects, uvMapped)),
             meshes,
@@ -331,12 +332,12 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has changed.</exception>
     public int ConsolidateTextures(IReadOnlyList<IWadObjectId> ids)
     {
-        var wad = RequireDestination();
+        var (wad, history) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         var meshes = WadObjectOperations.GatherObjectMeshes(wad, objects, out _);
 
-        return _history.RunRecorded(
+        return history.RunRecorded(
             "StepConsolidateTextures",
             () => WadObjectOperations.ConsolidateTextures(wad, objects, out int packed) ? Changed(packed) : 0,
             meshes,
@@ -350,13 +351,13 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">An id names no object of the wad; nothing has been removed.</exception>
     public int RemoveObjects(IReadOnlyList<IWadObjectId> ids)
     {
-        var wad = RequireDestination();
+        var (wad, history) = RequireDestination();
         var objects = WadObjectOperations.RequireObjects(wad, ids);
 
         if (objects.Count == 0)
             return 0;
 
-        return _history.RunRecorded("StepRemoveObjects", () =>
+        return history.RunRecorded("StepRemoveObjects", () =>
         {
             WadObjectOperations.RemoveObjects(wad, objects);
 
@@ -377,9 +378,9 @@ public sealed class WadToolShell : IDisposable
     /// <exception cref="ArgumentException">The object is not there, the new slot is of another kind or is occupied; nothing has changed.</exception>
     public void AssignId(IWadObjectId oldId, IWadObjectId newId)
     {
-        var wad = RequireDestination();
+        var (wad, history) = RequireDestination();
 
-        _history.RunRecorded("StepChangeSlot", () =>
+        history.RunRecorded("StepChangeSlot", () =>
         {
             WadObjectOperations.AssignId(wad, oldId, newId);
 
@@ -393,8 +394,25 @@ public sealed class WadToolShell : IDisposable
         });
     }
 
-    private Wad2 RequireDestination()
-        => _tool.DestinationWad ?? throw new InvalidOperationException("No destination wad is open.");
+    private (Wad2 Wad, WadHistory History) RequireDestination()
+    {
+        var destination = _workspace.Destination ?? throw new InvalidOperationException("No destination wad is open.");
+
+        return (destination.Wad, WadHistory.Of(destination));
+    }
+
+    // An operation that asks first changes nothing while no destination is open (it tells the user and stops before the action that begins the change), so there is no history to record in.
+    private T RunRecordedAfterAsking<T>(string step, Func<Action, T> operation)
+        => _workspace.Destination is { } destination ? WadHistory.Of(destination).RunRecordedAfterAsking(step, operation) : operation(static () => { });
+
+    // An editor or a dialog of the wad that runs while no destination is open has no history to end.
+    private void RunUnrecorded(string barrier, Action operation)
+    {
+        if (_workspace.Destination is { } destination)
+            WadHistory.Of(destination).RunUnrecorded(barrier, operation);
+        else
+            operation();
+    }
 
     private int Changed(int count)
     {

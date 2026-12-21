@@ -315,7 +315,8 @@ public class WadToolUndoTests
 
             host.Tool.DestinationWad = null;
 
-            Assert.IsFalse(host.History.CanUndo);
+            Assert.IsNull(host.Workspace.Destination, "No wad, no history.");
+            Assert.IsFalse(host.Host.CanRun("edit.undo"));
         });
     }
 
@@ -357,10 +358,11 @@ public class WadToolUndoTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var history = host.Provider.GetRequiredService<WadHistory>();
 
             host.Tool.DestinationWad = WadFixture.Create();
             Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+
+            var history = host.WadHistory;
 
             history.RunUnrecorded("Edit object", static () => { });
 

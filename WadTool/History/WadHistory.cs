@@ -1,5 +1,6 @@
 #nullable enable
 
+using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
@@ -8,14 +9,20 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Sessions;
 
 namespace WadTool.History;
 
 /// <summary>
-/// The undo history of the destination wad: the steps of the commands that change the wad, the saved point that the unsaved mark follows, and the end of the history when the
-/// wad is replaced.
+/// The undo history of an open wad: the steps of the commands that change the wad and the saved point that the unsaved mark follows. It belongs to the session of the wad, so it
+/// ends with the session when another wad replaces this one.
 /// </summary>
 /// <remarks>
+/// <para>
+/// The history is a service of the wad session (<see cref="Of"/>): it is made when a command of the wad first needs it, becomes the active history of the tracker, which the undo
+/// commands follow, and leaves the tracker when its session ends. Every change targets the destination, and the unsaved mark that it follows is the destination's, so only the
+/// session of the destination has one.
+/// </para>
 /// <para>
 /// A command that changes the wad takes the state of what it will touch with <see cref="Begin"/> and records one step with <see cref="WadChange.Commit"/> when something changed. The
 /// command host opens a group for every run, so all the steps of one run are one step of the history with the title of the command.
@@ -31,29 +38,49 @@ namespace WadTool.History;
 /// </remarks>
 public sealed class WadHistory : IDisposable
 {
+    private readonly WadSession _session;
     private readonly WadToolClass _tool;
+    private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
     private int _recording;
     private int _suppressed;
 
-    /// <summary>Initializes a new instance of the <see cref="WadHistory"/> class and starts following the tool object.</summary>
-    /// <param name="tool">The tool object whose destination wad the history belongs to.</param>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WadHistory"/> class, makes it the active history of the tracker and starts following the tool object. The history starts at the
+    /// unsaved state that the tool object has for the wad.
+    /// </summary>
+    /// <param name="session">The session of the wad that the history belongs to.</param>
+    /// <param name="tool">The tool object, whose unsaved mark the history keeps in step and whose hub tells it of the changes that no step records.</param>
     /// <param name="tracker">The tracker that holds the history and the groups of the runs.</param>
     /// <param name="options">The limits of the history.</param>
     /// <param name="text">The texts of the steps, the barriers and the refusals.</param>
-    public WadHistory(WadToolClass tool, UndoTracker tracker, WadHistoryOptions options, ILocalizationService text)
+    public WadHistory(WadSession session, WadToolClass tool, UndoTracker tracker, WadHistoryOptions options, ILocalizationService text)
     {
+        _session = session;
         _tool = tool;
+        _tracker = tracker;
         _text = text;
 
         var limits = UndoHistoryOptions.Default with { MaxDepth = options.MaxDepth, MaxEstimatedBytes = options.MaxEstimatedBytes };
 
-        History = tracker.CreateHistory("destination wad", limits);
+        History = tracker.CreateHistory(session, limits);
+
+        if (_tool.HasUnsavedChanges)
+            History.MarkUnsaved();
+        else
+            History.MarkSaved();
+
         tracker.ActiveHistory = History;
-        History.MarkSaved();
         History.Changed += HandleHistoryChanged;
         _tool.EditorEventRaised += HandleEditorEvent;
     }
+
+    /// <summary>Gets the history of a wad session, which is made at the first call for the session.</summary>
+    /// <param name="session">The session of the destination wad.</param>
+    /// <returns>The history of the session.</returns>
+    /// <exception cref="ObjectDisposedException">The session ended.</exception>
+    public static WadHistory Of(WadSession session)
+        => session.Services.GetRequiredService<WadHistory>();
 
     /// <summary>Gets the history, which the undo and redo commands act on.</summary>
     public UndoHistory History { get; }
@@ -62,15 +89,15 @@ public sealed class WadHistory : IDisposable
     /// <param name="history">The history that the command acts on, which is the one of the wad.</param>
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
-    public async ValueTask<UndoResult> UndoAsync(UndoHistory history, CancellationToken cancellationToken)
-        => MarkWhenRefused(await history.UndoAsync(cancellationToken));
+    public static async ValueTask<UndoResult> UndoAsync(UndoHistory history, CancellationToken cancellationToken)
+        => MarkWhenRefused(history, await history.UndoAsync(cancellationToken));
 
     /// <summary>Does the newest undone step again. A refusal marks the wad unsaved, as <see cref="UndoAsync"/> does.</summary>
     /// <param name="history">The history that the command acts on, which is the one of the wad.</param>
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
-    public async ValueTask<UndoResult> RedoAsync(UndoHistory history, CancellationToken cancellationToken)
-        => MarkWhenRefused(await history.RedoAsync(cancellationToken));
+    public static async ValueTask<UndoResult> RedoAsync(UndoHistory history, CancellationToken cancellationToken)
+        => MarkWhenRefused(history, await history.RedoAsync(cancellationToken));
 
     /// <summary>Takes the state of what a change is about to touch.</summary>
     /// <param name="step">The key of the text of the step in the localization file of the commands, when the change is not part of a run that names it.</param>
@@ -78,7 +105,7 @@ public sealed class WadHistory : IDisposable
     /// <param name="parts">What the change touches of those meshes; the polygons are copied only when it includes them.</param>
     /// <returns>The change; <see cref="WadChange.Commit"/> records it when something differs, and disposing it without that records nothing.</returns>
     public WadChange Begin(string step, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.Lighting | WadMeshParts.Polygons)
-        => new(this, _tool.DestinationWad, Text(step), meshes, parts);
+        => new(this, _session.Wad, Text(step), meshes, parts);
 
     /// <summary>Runs a change and records its step, also when the change fails halfway: what it did stays in the wad, so the user can take it back.</summary>
     /// <typeparam name="T">The result of the change.</typeparam>
@@ -148,15 +175,15 @@ public sealed class WadHistory : IDisposable
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>Stops following the tool object and takes the history out of the tracker, with its steps; the session of the wad ended.</summary>
     public void Dispose()
     {
         History.Changed -= HandleHistoryChanged;
         _tool.EditorEventRaised -= HandleEditorEvent;
+        _tracker.RemoveHistory(_session);
     }
 
-    // The history keeps its saved point when it drops a refused step, and the change of that step is still in the wad: an undo of an older step could go back to the saved point and clear
-    // the mark over it. The same holds for a commit that failed, so both end here.
+    // A commit that failed leaves its change in the wad, as a refused step does (MarkWhenRefused), so the saved point ends here too.
     internal void MarkUnsaved()
         => History.MarkUnsaved();
 
@@ -189,7 +216,7 @@ public sealed class WadHistory : IDisposable
 
         try
         {
-            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && _tool.DestinationWad?.TryGet(selection.Id) is null)
+            if (_tool.MainSelection is { WadArea: WadArea.Destination } selection && _session.Wad.TryGet(selection.Id) is null)
                 _tool.MainSelection = null;
 
             _tool.WadChanged(WadArea.Destination);
@@ -221,10 +248,12 @@ public sealed class WadHistory : IDisposable
         return result;
     }
 
-    private UndoResult MarkWhenRefused(UndoResult result)
+    // The history keeps its saved point when it drops a refused step, and the change of that step is still in the wad: an undo of an older step could go back to the saved point and clear
+    // the mark over it, so the saved point ends.
+    private static UndoResult MarkWhenRefused(UndoHistory history, UndoResult result)
     {
         if (result.Outcome is UndoOutcome.Refused)
-            MarkUnsaved();
+            history.MarkUnsaved();
 
         return result;
     }
@@ -233,12 +262,6 @@ public sealed class WadHistory : IDisposable
     {
         switch (editorEvent)
         {
-            case WadToolClass.DestinationWadReplacedEvent:
-                // Another wad has no use for the steps of this one. A new or loaded wad is at its saved point; the load marks it after this.
-                History.Clear();
-                History.MarkSaved();
-                break;
-
             case WadToolClass.UnsavedChangesEvent { UnsavedChanges: false } when _suppressed == 0:
                 History.MarkSaved();
                 break;
@@ -253,7 +276,7 @@ public sealed class WadHistory : IDisposable
 
     private void HandleHistoryChanged(object? sender, EventArgs e)
     {
-        if (_tool.HasUnsavedChanges == History.IsDirty || _tool.DestinationWad is null)
+        if (_tool.HasUnsavedChanges == History.IsDirty)
             return;
 
         _suppressed++;

@@ -11,6 +11,7 @@ using TombLib.Types;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Services;
+using WadTool.Sessions;
 using WadTool.Settings;
 
 namespace WadTool
@@ -52,49 +53,41 @@ namespace WadTool
         public Configuration Configuration { get; }
         public WadToolSettingsSession Settings { get; }
 
-        // Open wads
-        private Wad2 _destinationWad;
+        // Open wads: the workspace holds the session of each wad, and these members raise the events of the hub that the views follow. A role without a wad reads null.
+        private readonly IWadWorkspace _workspace;
+
         public Wad2 DestinationWad
         {
-            get { return _destinationWad; }
-            set
-            {
-                if (_destinationWad == value)
-                    return;
-                _destinationWad = value;
-                RaiseEvent(new DestinationWadReplacedEvent());
-                WadChanged(WadArea.Destination);
-
-                // Update selection
-                if (_mainSelection.HasValue)
-                    if (_mainSelection.Value.WadArea == WadArea.Destination)
-                        if (value.Contains(_mainSelection.Value.Id))
-                            RaiseEvent(new MainSelectionChangedEvent());
-                        else
-                            MainSelection = null;
-            }
+            get => _workspace.Destination?.Wad;
+            set => ReplaceWad(WadArea.Destination, value);
         }
 
-        private Wad2 _sourceWad;
         public Wad2 SourceWad
         {
-            get { return _sourceWad; }
-            set
-            {
-                if (_sourceWad == value)
-                    return;
-                _sourceWad = value;
+            get => _workspace.Source?.Wad;
+            set => ReplaceWad(WadArea.Source, value);
+        }
 
-                WadChanged(WadArea.Source);
+        // The workspace keeps a main selection in the role or clears it; either way it is announced again after the change of the wad.
+        private void ReplaceWad(WadArea area, Wad2? wad)
+        {
+            if (_workspace.Get(area)?.Wad == wad)
+                return;
 
-                // Update selection
-                if (_mainSelection.HasValue)
-                    if (_mainSelection.Value.WadArea == WadArea.Source)
-                        if (value.Contains(_mainSelection.Value.Id))
-                            RaiseEvent(new MainSelectionChangedEvent());
-                        else
-                            MainSelection = null;
-            }
+            bool selected = MainSelection?.WadArea == area;
+
+            if (wad is null)
+                _workspace.Close(area);
+            else
+                _workspace.Open(area, wad);
+
+            if (area == WadArea.Destination)
+                RaiseEvent(new DestinationWadReplacedEvent());
+
+            WadChanged(area);
+
+            if (selected)
+                RaiseEvent(new MainSelectionChangedEvent());
         }
 
         private Level _referenceLevel;
@@ -125,7 +118,7 @@ namespace WadTool
 
         public class DestinationWadChangedEvent : IWadChangedEvent { }
 
-        // Raised when another wad (or none) becomes the destination, before the change event: what belongs to the old wad, such as its undo history, ends here.
+        // Raised when another wad (or none) becomes the destination, after the session of the old wad ended and before the change event.
         public class DestinationWadReplacedEvent : IEditorEvent { }
         public class SourceWadChangedEvent : IWadChangedEvent { }
         public void WadChanged(WadArea wadArea)
@@ -147,17 +140,15 @@ namespace WadTool
         // Selection
         public class MainSelectionChangedEvent : IWadChangedEvent
         { }
-        private MainSelection? _mainSelection;
         public MainSelection? MainSelection
         {
-            get { return _mainSelection; }
+            get => _workspace.MainSelection;
             set
             {
-                if (_mainSelection is null && value is null)
+                if (Nullable.Equals(_workspace.MainSelection, value))
                     return;
-                if (_mainSelection is not null && value is not null && _mainSelection.Equals(value))
-                    return;
-                _mainSelection = value;
+
+                _workspace.MainSelection = value;
                 RaiseEvent(new MainSelectionChangedEvent());
             }
         }
@@ -369,16 +360,17 @@ namespace WadTool
         }
 
         // Construction
-        public WadToolClass(WadToolSettingsSession settings)
+        public WadToolClass(WadToolSettingsSession settings, IWadWorkspace workspace)
         {
             Settings = settings;
             Configuration = settings.Configuration;
+            _workspace = workspace;
             UndoManager = new WadToolUndoManager(this, Configuration.AnimationEditor_UndoDepth);
         }
 
         // A tool whose settings are kept in memory only: the configuration is what the caller gives.
-        public WadToolClass(Configuration configuration)
-            : this(WadToolSettingsSession.CreateDetached(configuration))
+        public WadToolClass(Configuration configuration, IWadWorkspace workspace)
+            : this(WadToolSettingsSession.CreateDetached(configuration), workspace)
         { }
     }
 }
