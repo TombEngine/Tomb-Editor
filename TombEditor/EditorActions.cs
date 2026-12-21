@@ -100,14 +100,19 @@ namespace TombEditor
         {
             _editor.RaiseEvent(new Editor.SuspendRenderingEvent());
 
-            var watch = new Stopwatch();
-            watch.Start();
-            room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
-            watch.Stop();
-            logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
-            _editor.RoomGeometryChange(room);
-
-            _editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            try
+            {
+                var watch = new Stopwatch();
+                watch.Start();
+                room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                watch.Stop();
+                logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
+                _editor.RoomGeometryChange(room);
+            }
+            finally
+            {
+                _editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            }
         }
 
         private enum SmoothGeometryEditingType

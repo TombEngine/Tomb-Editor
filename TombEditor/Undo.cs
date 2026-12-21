@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -115,7 +117,6 @@ namespace TombEditor
         }
     }
 
-#nullable enable
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
     {
         private PositionBasedObjectInstance UndoObject;
@@ -174,7 +175,6 @@ namespace TombEditor
         }
     }
 
-#nullable restore
 
     public class TransformObjectUndoInstance : EditorUndoRedoInstance
     {
@@ -483,21 +483,28 @@ namespace TombEditor
             {
                 Parent.Editor.RaiseEvent(new Editor.SuspendRenderingEvent());
 
-                for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
-                    for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
-                        Room.Sectors[x, z].ReplaceGeometry(Parent.Editor.Level, Sectors[i, j]);
+                try
+                {
+                    for (int x = Area.X0, i = 0; x < Area.X1; x++, i++)
+                    {
+                        for (int z = Area.Y0, j = 0; z < Area.Y1; z++, j++)
+                            Room.Sectors[x, z].ReplaceGeometry(Parent.Editor.Level, Sectors[i, j]);
+                    }
 
-                Room.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
-                Parent.Editor.RoomGeometryChange(Room);
-                Parent.Editor.RoomSectorPropertiesChange(Room);
-                var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
-                Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview));
+                    Room.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    Parent.Editor.RoomGeometryChange(Room);
+                    Parent.Editor.RoomSectorPropertiesChange(Room);
 
+                    var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
+                    Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.Editor.ShouldRelight, parent.Editor.Configuration.Rendering3D_HighQualityLightPreview));
 
-                foreach (Room relevantRoom in relevantRooms)
-                    Parent.Editor.RoomGeometryChange(relevantRoom);
-
-                Parent.Editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+                    foreach (Room relevantRoom in relevantRooms)
+                        Parent.Editor.RoomGeometryChange(relevantRoom);
+                }
+                finally
+                {
+                    Parent.Editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+                }
             };
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
@@ -518,7 +525,6 @@ namespace TombEditor
             MessageSent += (s, e) => Editor.SendMessage(e.Message, TombLib.Utils.PopupType.Warning);
         }
 
-#nullable enable
 
         /// <summary>
         /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
@@ -541,7 +547,6 @@ namespace TombEditor
         internal void RaiseStackChanged() => RaiseUndoStackChanged();
         internal void RaiseWarning(string message) => RaiseMessageSent(message);
 
-#nullable restore
 
         internal void BeginLightingBatch()
         {
@@ -633,7 +638,6 @@ namespace TombEditor
         /// </summary>
         public void PushAlternateGroupChanged(Room room, Room alternateOpposite) => Push(new AlternateGroupUndoInstance(this, room, alternateOpposite));
 
-#nullable enable
 
         /// <summary>
         /// Pushes one undo step that restores the event sets to a snapshot taken before they changed.
@@ -722,7 +726,6 @@ namespace TombEditor
             }
         }
 
-#nullable restore
 
         public void PushObjectCreated(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, true));
         public void PushObjectDeleted(PositionBasedObjectInstance obj) => Push(new AddRemoveObjectUndoInstance(this, obj, false));

@@ -691,6 +691,52 @@ public sealed class LevelViewportTests
         });
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FailedGeometryNotificationResumesRendering(bool undo)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var editor = rig.Editor;
+            var room = editor.SelectedRoom;
+            var failure = new InvalidOperationException();
+            bool suspended = false;
+            bool resumed = false;
+
+            void OnEditorEvent(IEditorEvent change)
+            {
+                if (change is Editor.SuspendRenderingEvent)
+                    suspended = true;
+                else if (change is Editor.RoomGeometryChangedEvent)
+                    throw failure;
+                else if (change is Editor.ResumeRenderingEvent)
+                    resumed = suspended;
+            }
+
+            editor.EditorEventRaised += OnEditorEvent;
+
+            try
+            {
+                var error = Assert.ThrowsException<InvalidOperationException>(() =>
+                {
+                    if (undo)
+                        new GeometryUndoInstance(editor.UndoManager, room).UndoAction();
+                    else
+                        EditorActions.SmartBuildGeometry(room, room.LocalArea);
+                });
+
+                Assert.AreSame(failure, error);
+                Assert.IsTrue(resumed);
+            }
+            finally
+            {
+                editor.EditorEventRaised -= OnEditorEvent;
+            }
+        });
+    }
+
     private static void WithViewport(Action<SurfaceRig, LevelPanel, Window> verify)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
