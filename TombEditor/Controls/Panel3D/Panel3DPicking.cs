@@ -222,7 +222,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 // Equal-depth sprites blend in draw order, so the last visible texel wins.
                 if (_levelRenderer is not null &&
-                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, ClientSize, BilinearFilter, out distance) &&
+                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, out distance) &&
                     (result is null || distance < result.Distance ||
                      (distance == result.Distance && result is PickingResultObject { ObjectInstance: SpriteInstance })))
                 {

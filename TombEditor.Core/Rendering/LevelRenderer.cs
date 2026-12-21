@@ -18,7 +18,6 @@ using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
-using Size = System.Drawing.Size;
 
 namespace TombEditor.Rendering;
 
@@ -223,6 +222,7 @@ public sealed class LevelRenderer : IDisposable
 
     public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
     {
+        _sprites?.ClearDisplayedSprites();
         var labels = scene.Labels;
 
         if (_text is not null && labels is { Count: > 0 })
@@ -452,20 +452,10 @@ public sealed class LevelRenderer : IDisposable
 
     }
 
-    internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera,
-        Size viewport, bool bilinear, out float distance)
+    internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
     {
         distance = 0.0f;
-
-        if (_atlas is null || !_atlas.TryGetSpriteFrame(sprite, out var frame, out _, out _, out _) ||
-            !projection.TryPickSprite(ray, camera, sprite.WorldPosition, frame.Alignment, viewport, out distance, out var uv))
-        {
-            return false;
-        }
-
-        var image = _atlas.GetSpriteImage(frame.Texture);
-        var texel = new Vector2(0.5f) + uv * new Vector2(image.Width - 1, image.Height - 1);
-        return image.SampleAlpha(texel, bilinear) > 0.0f;
+        return _atlas is not null && _sprites is not null && _sprites.TryPick(sprite, _atlas, projection, ray, camera, out distance);
     }
 
     private void EnsureAtlas(Level level, ObjectTextureQuality quality, ReadOnlySpan<Room> visibleRooms)
@@ -650,6 +640,7 @@ public sealed class LevelRenderer : IDisposable
     /// <summary>Drop all cached room meshes and the atlas (call on LevelChanged).</summary>
     public void InvalidateAllRooms()
     {
+        _sprites?.ClearDisplayedSprites();
         DropRoomMeshes();
         _atlas?.Dispose();
         _atlas = null;

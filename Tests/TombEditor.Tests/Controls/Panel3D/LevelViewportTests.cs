@@ -265,6 +265,11 @@ public sealed class LevelViewportTests
             Check(0.0f, false, bottom);
             Check(100.0f, false, top);
             Check(24.0f, false, bottom);
+            editor.SelectedObject = null;
+            SampleCamera(panel);
+            panel.BilinearFilter = true;
+            ClickCenter(panel);
+            Assert.AreSame(bottom, editor.SelectedObject);
             Check(24.0f, true, top);
 
             // The later room in the level array is farther away and painted first.
@@ -320,11 +325,17 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
 
             sprite.Frame = 1;
+            panel.Invalidate();
+            ClickCenter(panel);
+            Assert.AreSame(sprite, editor.SelectedObject);
+
+            editor.SelectedObject = null;
             SampleCamera(panel);
+            sprite.Frame = 0;
+            panel.Invalidate();
             ClickCenter(panel);
             Assert.AreNotSame(sprite, editor.SelectedObject);
 
-            sprite.Frame = 0;
             SampleCamera(panel);
 
             // The displayed sprite must remain pickable while a room visibility change awaits redraw.
