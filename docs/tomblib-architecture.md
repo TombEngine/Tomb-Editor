@@ -178,6 +178,9 @@ would serve.
 
 ### 3.1 Dead code (no caller outside tests; AGENTS.md: a type whose only callers are tests is dead)
 
+**Done (TL-01):** every candidate below is deleted, except `RoomStructureSnapshot.DescribeFields` (now internal: the
+snapshot guard tests use it) and `System.IO.Hashing` (the pathfinding preview hashes with it).
+
 Certain (whole type unused):
 
 - `Utils/Vector3SimdMath.cs` (internal static class, no reference anywhere).
@@ -220,6 +223,13 @@ may want exactly those helpers. Delete what is still unused after wave 3.
 | `Utils/RecentFileList`, `NaturalComparer`, `Logging` | none in IDEKit | | | keep |
 | `PathC.GetRelativePath` | `System.IO.Path.GetRelativePath` | 11 TombLib + 10 app files | PRJ2 stores these relative paths; separator and case handling not compared **(unsure)** | only with the PRJ2 golden |
 
+Done:
+
+- `ReferenceEqualityComparer<T>` and `TaskbarProgress` are replaced (TL-02); `ShellLauncher` stays, because the Toolkit
+  runner waits for the process it starts.
+- `PngWriter` and the `ImageC` decoding are replaced by format as the Decisions say (TL-04).
+- The dialog enums are replaced by the Toolkit MessageBox enums (no code cast their numbers; done with TL-02).
+
 Outside TombLib core, noticed in passing: `TombLib.WPF/Services/MessageBoxService.cs` uses the `CustomMessageBox.WPF`
 box, not `Nickelony.Toolkit.MessageBox`; `TombLib.WPF/Services/BrowseFolderDialog.cs` is a hand-written COM
 `IFileDialog` wrapper next to `Nickelony.Toolkit.Dialogs` folder pickers. Both are UI-layer duplicates for the TombLib.WPF
@@ -235,6 +245,10 @@ exists there or is too small; what is left is suite-specific.
 - `Room.GetGeometryStatistics` -> an extension method next to the classic compiler (seam S14 below; one caller).
 - `Utils/SuiteUserData`, `SuiteDataMigration`, `OldInstallScanner`, `LegacyInstallLocator` -> `TombLib/TombLib/UserData/`
   with namespace kept (L39). They stay in the Windows `TombLib`.
+
+**Done (TL-03):** the watchers are in `TombEditor/FileWatching/` (namespace `TombEditor.FileWatching`), `DirectoryUtils`
+is in TombIDE.Core (namespace `TombIDE.Core`), the user data helpers are in `UserData/` (namespace `TombLib.Utils`), and
+`GetGeometryStatistics` is the extension method of S14.
 
 After phase 0, what is left to split is about 255 files.
 
@@ -488,6 +502,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 - Risk: low. Check: B, TOOLS, T(TombLib.Tests, TombEditor.Tests, WadTool.Tests, TombIDE.Core.Tests), OUT (a removed
   package changes the output: list it).
 - Depends on: AG-12, AG-27 merged.
+- Status: done.
 
 #### TL-02. Drop-in replacements (after wave 4)
 
@@ -496,6 +511,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
   change (otherwise leave it).
 - Risk: low. Check: B, T-CI, SMOKE (taskbar progress during a TombEditor compile).
 - Depends on: TL-01.
+- Status: done; `ShellLauncher` is left as it is (section 3.2).
 
 #### TL-03. Single-user relocations (after wave 4; overlaps L39)
 
@@ -503,6 +519,8 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
   file move, install helpers into `UserData/`).
 - Risk: medium [PATH]. Check: B, TOOLS, T(TombLib.Tests, TombEditor.Tests, TombIDE.Core.Tests), OUT.
 - Depends on: TL-02. Replaces the TombLib part of L39.
+- Status: done (section 3.3); `BatchCompileList` is in `LevelData/`, `TombEngineTexInfoManager` in the TombEngine
+  compiler namespace.
 
 #### TL-04. Behavior-changing replacements (owner decision, not on the critical path)
 
@@ -513,6 +531,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
 - Each is taken when the functional end result is the same (Decisions); WMF/EMF has no replacement yet and is listed
   for the owner if a caller needs it.
 - One lane per accepted item; each states its behavior change in its notes.
+- Status: the dialog enums, `PngWriter` and the `ImageC` codecs are done; the other candidates are open.
 
 ### Goldens
 
