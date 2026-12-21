@@ -493,8 +493,9 @@ Before the split: `Tests/TombLib.Tests/` in folders that mirror the source (`Lev
 `Tests/Shared/Characterization/` (TE level builder part of `FixtureLevel`, `WadFixture`, `WadTextDump`, the catalog
 setup) so TombLib.Tests, TombEditor.Tests and WadTool.Tests share one copy. After the split: one `net10.0` test project
 `Tests/TombLib.Data.Tests` (or one per library in the full split) that runs on Linux with a plain `dotnet test`, and the
-goldens move with their tests in a move commit. A `net10.0` test project cannot reference the `net10.0-windows`
-`TombLib`, which is why the goldens start in TombLib.Tests.
+goldens move with their tests in a move commit. The goldens started in TombLib.Tests because `TombLib` targeted
+`net10.0-windows` then; `TombLib.Data.Tests` references `TombLib.Data` alone, so the goldens of compiler code stay in
+TombLib.Tests.
 
 ## 6. Lanes
 
@@ -611,6 +612,11 @@ G6 needs no lane (AG-29). G8 is part of TL-21.
 - Risk: medium [PATH] (catalog copy, embedded resources, shared output). Check: B, TOOLS, T-all, OUT (identical file set
   and sizes except the new `TombLib.Data.dll`), GREP (`TombLib/TombLib/` paths in Tests, Tools, .github, Installer).
 - Depends on: TL-21.
+- Status: done. TombLib itself had become `net10.0` with the Vulkan renderer, so both projects target plain .NET.
+  The compile found two internals that cross the boundary (`TextGrid` and `QuantizationHelper.ConvertAlpha`, used by the
+  compilers), so `TombLib.Data` also lets `TombLib` see its internals. `TombLib` no longer links `GlobalPaths`, which
+  only the moved code uses. OUT: the same files with the same catalogs, plus `TombLib.Data.dll`, `.pdb` and
+  `.deps.json`; the assemblies that reference `TombLib.Data` and every `.deps.json` change in size.
 
 #### TL-23. Neutral test project and Linux run
 
@@ -618,12 +624,18 @@ G6 needs no lane (AG-29). G8 is part of TL-21.
   architecture test; a Linux CI job for it (optional).
 - Risk: low [PATH]. Check: `dotnet test` on Linux without the script; T-CI on Windows.
 - Depends on: TL-22.
+- Status: done for G1, G2 and the managed part of G7, byte for byte the same goldens; a Linux workflow
+  (`tomblib-data-tests.yml`) and a step of the Windows build run the project. G3 stays in TombLib.Tests: every room
+  geometry dump holds the counts of `GetGeometryStatistics`, which is compiler code in `TombLib`, so it moves with the
+  compiler tests of the full split. The SkiaSharp and platform decoder goldens of G7 stay too, as they need the image
+  layer of `TombLib`.
 
 #### TL-24. Documentation
 
 - Scope: `docs/tomblib.md` (layers, what goes where, the seams), AGENTS.md pointer, work-plan update (C7 for TombLib,
   L39 superseded parts), the layering test's map updated to the new projects.
 - Depends on: TL-22.
+- Status: done. The layering map names the project of each library, and a test keeps every file in it.
 
 #### Optional full split: TL-30 to TL-34
 
@@ -637,7 +649,7 @@ G6 needs no lane (AG-29). G8 is part of TL-21.
 So that nothing the agents add has to move later:
 
 - **Pure analysis over the level model** (AG-12 spatial queries, AG-26 playability, AG-27 seam check, AG-20 light
-  estimates): new folder `TombLib/TombLib/LevelData/Analysis/` (namespace `TombLib.LevelData.Analysis`), one
+  estimates): new folder `TombLib/TombLib.Data/LevelData/Analysis/` (namespace `TombLib.LevelData.Analysis`), one
   sub-folder per capability if large (`Spatial/`, `Seams/`). Allowed dependencies: the level model, Wad model, Types,
   `MathC`/`Collision`. Not allowed: `Graphics`, `Compilers`, `System.Drawing` (beyond `Color`/`Point`), NLog singletons
   (imported geometry is read through `ImportedGeometry.LoadedModel`, plain mesh data of the level model). Results are
@@ -654,7 +666,7 @@ So that nothing the agents add has to move later:
   use Analysis), so it is tested on Linux against the generator, and TombEditor only wraps it in queries. Golden tests in
   `Tests/TombLib.Tests/LevelData/Compilers/`, synthetic level builder in `Tests/Shared/Characterization/` so TL-14
   reuses it.
-- **Anything UI, settings or process related** (AG-01 suite settings, AG-02 instances): not in `TombLib/TombLib`; it
+- **Anything UI, settings or process related** (AG-01 suite settings, AG-02 instances): not in TombLib or TombLib.Data; it
   belongs in `TombLib.Workbench` (already `net10.0`) or the apps.
 - **No new code in `Utils/`** unless it is pure and has no TombLib dependency; no new members on `Room`, `Level` or
   `LevelSettings` that reference compiler or graphics types.

@@ -31,8 +31,8 @@ precedence for the files they cover.
     `TombLib/TombLib.Icons/Tools/IconPipeline` are listed in its Tools folder
     but are not built with it; they build on their own.
 - Durable design documentation is in `docs/` (`darkui-wpf.md`,
-    `scripting-studio.md`, `tombide.md`, and `wpf-apps.md`). Read the file for an
-    area before changing it.
+    `scripting-studio.md`, `tombide.md`, `tomblib.md`, and `wpf-apps.md`). Read
+    the file for an area before changing it.
 
 ## Repository Workflow
 
@@ -113,6 +113,11 @@ mention the fallback when it materially limits repository context.
     forwarding to it until its last caller has moved. Do not move unrelated
     slices in the same change. The slices, their order, the level session and
     the checklist for moving one are in `docs/editor-state.md`.
+- TombLib is two projects: `TombLib.Data` (the level and wad data, plain .NET,
+    usable alone) and `TombLib` (the level compilers, the native image
+    decoders, and the renderer and application support) on top of it. Put new
+    TombLib code in the layer and project that `docs/tomblib.md` names for it;
+    the layering tests in `Tests/TombLib.Tests/Architecture` enforce the map.
 - Organize new features as vertical slices when that keeps their models,
     services, views, and tests easy to locate without breaking dependency layers.
 - When the intent of a change shifts while it is being built, or an earlier
