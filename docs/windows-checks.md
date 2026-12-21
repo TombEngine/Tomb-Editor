@@ -868,3 +868,24 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   mode. Change the light quality of the level (level settings) with the high quality preview on: the rooms follow.
 - By hand, a new level and an opened level: the lighting mode lights their rooms; the agent command `lights.relight`
   lights rooms in every mode.
+
+## Event hub off the editor (P35-M)
+- NOTES-P35-M.md, "Check on Windows": run `EditorForwardingTests` (all; 3 new methods, written on Linux and never run:
+  `TheEventsOfTheEditorAreTheEventsOfTheHub_InBothDirections`,
+  `ARoomThatLeftTheLevelLeavesTheSelection_AndTheSubscribersHearTheNewRoomAndTheCameraBeforeTheRoomList`,
+  `AChangeOfTheConfigurationSelectsTheToolThatTheSettingsKeep_BeforeTheSubscribersHearOfTheConfiguration`; the
+  existing removal, room, camera, compile and statistics methods now run through the moved reactions). Run
+  `Characterization/*` (the room goldens record the `ResetCameraEvent` of the selection repair and the order of the
+  selection and the bookmark), `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and
+  `UndoRoundTripThroughTheHostTests` without regenerating: no golden may change. Run `Composition/*` (the Debug
+  container builds the new hub and the scoped `SelectionRepair` with `ValidateOnBuild`), `Surfaces/*`, `Undo/*`,
+  `RoomStructureUndo/*`, `Agent/*` and `EditorLightingGatewayTests`.
+- By hand, rooms: select several rooms on the 2D map with the selected room among them, delete the selected room: the
+  next kept room is selected and the camera frames it; delete a room that is selected but not first: the selected room
+  and the camera stay; delete every selected room: the room the level opens with is selected. Undo each.
+- By hand, objects: select and bookmark an object, delete it: the selection and the bookmark are cleared; undo.
+- By hand, settings: change the tool, then the options (any setting) and apply: the tool stays; with the statistics bar
+  hidden, show it from the options: it counts at once; build the level: the box, overlap and texture counts appear.
+- By hand, "Select previous room" (Ctrl+Tab) after switching between two rooms, and after deleting the previous room
+  (the command says that the previous room was deleted); save and reopen a level: it opens with the room that was
+  selected.
