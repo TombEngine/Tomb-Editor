@@ -297,9 +297,12 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 - **`TombLib.csproj` stays and references the new projects.** SDK project references are transitive, so TombEditor,
   WadTool, SoundTool, TombIDE.*, TombLib.WPF, TombLib.Rendering, NgXmlBuilder and the tests compile without edits.
   Consumers that want less (SoundTool, TombIDE.Core, NgXmlBuilder) can switch their reference later, one at a time.
-- **Seams keep call sites unchanged where possible**: a method that must leave a type becomes an extension method in the
-  *same namespace* in the higher library (`room.GetGeometryStatistics(...)`, `material.SetStates(...)`,
-  `soundInfo.SampleCount(settings)`, `transformation.TransformValueQuad(...)` keep compiling as written).
+- **Seam extension methods take the namespace of their folder**: a method that must leave a type becomes an extension
+  method in the higher library, in the namespace of the folder it lands in, and the callers add the `using` of that
+  namespace. Where the folder's namespace is the type's own, call sites keep compiling as written
+  (`material.SetStates(...)`, `soundInfo.SampleCount(settings)`, `transformation.TransformValueQuad(...)`); S14
+  `room.GetGeometryStatistics(...)` lives in `LevelData/Compilers/`, so it is in `TombLib.LevelData.Compilers` and its
+  callers import that namespace.
 - **Catalog files do not move** (AGENTS.md: externally curated). The new library that loads them gets `None` items with
   `Link` pointing at `..\TombLib\Catalogs\...`, so a standalone consumer of the library gets them too; the output paths
   stay identical (check with OUT).
@@ -330,7 +333,7 @@ seams S1 to S9, S12, S13; the folder layout below makes that a pure `git mv` plu
 | S10 | Split `Graphics/Material.cs`: data and the four name constants -> Core; `SetStates(GraphicsDevice, bool)` -> extension in `TombLib` (7 callers unchanged) | 1 file | lean | low |
 | S11 | `Graphics/IRenderableObject.cs` (empty marker interface) -> Core | 0 content | lean | low |
 | S12 | (optional) GeometryIO alone: texture factory callback instead of `new WadTexture` in the Assimp importer | 1 file | only if GeometryIO is split from Wad | medium |
-| S14 | `Room.GetGeometryStatistics` -> extension method in the compiler code, namespace `TombLib.LevelData` | `Room.cs`, 1 caller | lean | low |
+| S14 | `Room.GetGeometryStatistics` -> extension method in the compiler code (`LevelData/Compilers/RoomGeometryStatistics.cs`), namespace `TombLib.LevelData.Compilers` (its folder's); callers add the `using` | `Room.cs`, 1 caller | lean | low |
 | S15 | **Imported geometry without SharpDX in the model.** Today `ImportedGeometry.DirectXModel` is both the GPU model and the CPU mesh data the compilers read (`Rooms.cs`, `TombEngine/Rooms.cs`), and `Update` returns early when `ImportedGeometry.Device` is null, so a headless compile skips imported geometry. Proposal: an interface in LevelData (`IImportedGeometryModel`: meshes with vertices, indices and materials, bounding box, triangle count) plus a factory delegate that `DeviceManager` sets where it sets `Device` today; the SharpDX `Model`/`ImportedGeometryMesh` and the `DirectXTexture` part move to `TombLib` and implement it. With the factory unset the behavior equals `Device == null` today. `DirectXModel` has 32 references (TombLib 17, TombEditor 12, Rendering 3), `DirectXTexture` 10. | `ImportedGeometry.cs` + consumers | lean | **high**: rendering, picking and compile of imported geometry; needs a Windows smoke test |
 | S16 | `ResourcesC` returns `ImageC` decoded through `ImageC.FromStream` instead of a GDI+ `Bitmap` (LevelSettings converts the bitmap to `ImageC` today; `DeviceManager` uses the font bytes only) | 2 files | Linux use of LevelSettings defaults | low on Windows (same decoder); needs the codec golden |
 
