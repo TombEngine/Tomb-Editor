@@ -108,13 +108,19 @@ public partial class StatisticsBarViewModel : ObservableObject
         if (value < 0)
             return;
 
-        _ = _editor.Settings.SetAsync(GeneralSettings.StepHeight, value switch
+        int height = value switch
         {
             0 => 32,
             1 => 64,
             2 => 128,
             _ => 256
-        });
+        };
+
+        // Showing the setting (SyncStepHeight) moves the index too; only a choice of another height is written, so the settings file holds no value that the user did not choose.
+        if (height == _editor.Settings.Get(GeneralSettings.StepHeight))
+            return;
+
+        _ = _editor.Settings.SetAsync(GeneralSettings.StepHeight, height);
     }
 
     private void Rebuild()
