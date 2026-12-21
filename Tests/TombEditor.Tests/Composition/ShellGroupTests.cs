@@ -6,8 +6,8 @@ using TombEditor.Settings;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Shell command group: it declares the legacy ids of the types Windows and Settings, and the commands of the type General that ask the main window and its panels, as the legacy contributor
-/// did, and the entries of the types Windows and Settings are one line each in the block of their family.
+/// The Shell command group: it declares the legacy ids of the types Windows and Settings, and the commands of the type General that ask the main window and its panels, with the descriptor of
+/// an entry of the table, and the entries of the types Windows and Settings are one line each in the block of their family.
 /// </summary>
 [TestClass]
 [DoNotParallelize]

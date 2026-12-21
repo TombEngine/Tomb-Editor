@@ -189,7 +189,7 @@ public static class TombEditorServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// A group declares the legacy ids of its commands itself, and the legacy contributor leaves those ids out. <see cref="AddTombEditor"/> registers the groups with
+    /// A group declares the commands of the table that it claims, so every entry of the table is in the catalog once, through its group. <see cref="AddTombEditor"/> registers the groups with
     /// the rest of the program, and the command reference for agents (<see cref="TombEditorAgentReference"/>) registers them alone to describe their commands. The
     /// services that reach past the level, the graphics device of the view (<see cref="IGraphicsDeviceSource"/>) and the recent files of the user
     /// (<see cref="IRecentLevelFiles"/>), are registered only when the caller has not registered its own.

@@ -5,12 +5,12 @@ using System.Collections.Generic;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// A command contributor that declares the ids of legacy commands itself, so that <see cref="LegacyCommandContributor"/> leaves them out and each id is declared once.
+/// A command contributor that declares commands of the legacy table (<see cref="CommandHandler"/>): the ids that it claims.
 /// </summary>
 /// <remarks>
-/// A group is a contributor of the host (<see cref="Nickelony.Toolkit.Commands.CommandDescriptor"/> source) that moved the commands of one part of the legacy table to the suite architecture:
-/// it declares the legacy id of each of its commands (the id that the menu, the toolbar, the keys and the characterization goldens keep) and the new <c>area.action</c> ids of their cores. The
-/// legacy contributor asks every registered group which ids it holds, so a group never has to be removed from the legacy table and the catalog never holds an id twice. Register a group with
+/// A group is a contributor of the host (<see cref="Nickelony.Toolkit.Commands.CommandDescriptor"/> source) that declares the commands of one part of the legacy table: the legacy id of each of
+/// its commands (the id that the menu, the toolbar, the keys and the characterization goldens keep) and the new <c>area.action</c> ids of their cores. Every entry of the table is claimed by
+/// exactly one registered group, so the catalog holds every entry once; an entry that no group claims is in no catalog. Register a group with
 /// <see cref="CommandGroupServiceCollectionExtensions.AddCommandGroup{TGroup}"/>, which makes one instance serve both interfaces.
 /// </remarks>
 public interface ICommandGroup

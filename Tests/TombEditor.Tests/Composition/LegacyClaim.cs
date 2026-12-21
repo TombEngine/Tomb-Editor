@@ -4,14 +4,13 @@ using System.IO;
 using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
-using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The checks that the tests of a command group which claims legacy commands share: the group claims exactly the expected ids, each is declared once, as the legacy contributor declares a command
-/// (Interactive, the friendly name as the title, the type as the category, no availability of its own, supported), and the legacy contributor leaves it out (<see cref="Verify"/>); and the entries of
-/// a family are one line each in the block of the family (<see cref="ReadOneLineEntries"/>, <see cref="AssertNoStatementBodies"/>).
+/// The checks that the tests of a command group which claims legacy commands share: the group claims exactly the expected ids, and each is declared once, with the descriptor of an entry of the
+/// table (Interactive, the friendly name as the title, the type as the category, no availability of its own, supported) (<see cref="Verify"/>); and the entries of a family are one line each in the
+/// block of the family (<see cref="ReadOneLineEntries"/>, <see cref="AssertNoStatementBodies"/>).
 /// </summary>
 internal static class LegacyClaim
 {
@@ -25,8 +24,6 @@ internal static class LegacyClaim
         where TGroup : ICommandGroup
     {
         var group = rig.Services.GetServices<ICommandGroup>().OfType<TGroup>().Single();
-        var legacy = rig.Services.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
-        string[] declaredByLegacy = [.. legacy.CreateCommands(rig.Host).Select(static descriptor => descriptor.Id)];
 
         CollectionAssert.AreEquivalent(expected.ToArray(), group.ClaimedIds.ToArray(), typeof(TGroup).Name);
 
@@ -41,7 +38,6 @@ internal static class LegacyClaim
             Assert.AreEqual(command.Type.ToString(), descriptor.Category, id);
             Assert.IsNull(descriptor.GetUnavailableReason(), id + ": the legacy availability rules gate the surfaces only.");
             Assert.IsTrue(descriptor.IsSupported(), id);
-            CollectionAssert.DoesNotContain(declaredByLegacy, id, id + " is left out by the legacy contributor.");
         }
     }
 

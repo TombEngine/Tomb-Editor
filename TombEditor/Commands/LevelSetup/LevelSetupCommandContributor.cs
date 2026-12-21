@@ -12,7 +12,7 @@ namespace TombEditor.Commands.LevelSetup;
 /// <summary>
 /// The LevelSetup command group: the Query <c>levelSettings.get</c> and the Actions <c>levelSettings.edit</c>, <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and
 /// <c>soundCatalogs.remove</c> (<see cref="ILevelSetupServices"/>), and the four legacy commands of the type Objects that manage the wads and the sound catalogs of the level (<c>AddWad</c>,
-/// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), each declared as the legacy contributor declares a command (Interactive, the friendly name as the title).
+/// <c>RemoveWads</c>, <c>ReloadWads</c> and <c>ReloadSounds</c>), each declared with the descriptor of an entry of the table (<see cref="LegacyCommandDescriptors"/>: Interactive, the friendly name as the title).
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>

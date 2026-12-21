@@ -5,7 +5,7 @@ using TombEditor.Commands.View;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The View command group: it declares the legacy ids of the type View and the toggle of the fly mode as the legacy contributor did, and the entries of the type View are one line each in the block
+/// The View command group: it declares the legacy ids of the type View and the toggle of the fly mode with the descriptor of an entry of the table, and the entries of the type View are one line each in the block
 /// of the family.
 /// </summary>
 [TestClass]

@@ -11,7 +11,7 @@ namespace TombEditor.Commands.Triggers;
 
 /// <summary>
 /// The Triggers command group: the Query <c>triggers.options</c> and the Actions <c>triggers.add</c> and <c>triggers.edit</c> (<see cref="ITriggerServices"/>). The group claims no legacy command:
-/// the Add trigger command of the menu opens the trigger window for the selected sectors, so it stays with <see cref="LegacyCommandContributor"/>.
+/// the Add trigger command of the menu opens the trigger window for the selected sectors, so it stays an Interactive command of the Objects group (<see cref="Objects.ObjectsCommandContributor"/>).
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>

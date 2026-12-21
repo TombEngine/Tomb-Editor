@@ -17,8 +17,8 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The legacy commands as commands of the host: one descriptor for each command of the legacy table, under its name, and a run through the host that has the
-/// effect of a run of the legacy command.
+/// The legacy commands as commands of the host: every command of the legacy table is claimed by one command group, which declares one descriptor for it under its name, and a run through
+/// the host has the effect of a run of the legacy command.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -85,18 +85,16 @@ public partial class LegacyCommandContributorTests
     }
 
     [TestMethod]
-    public void EveryLegacyCommandIsClaimedByAGroup_SoTheLegacyContributorDeclaresNone()
+    public void EveryLegacyCommandIsClaimedByExactlyOneGroup()
     {
+        // A command that no group claims is in no catalog: its menu item, its button and its key would run nothing.
         StaUiThread.Run(() =>
         {
             using var provider = CreateProvider();
 
-            var host = provider.GetRequiredService<CommandHost>();
-            var legacy = provider.GetServices<ICommandContributor>().OfType<LegacyCommandContributor>().Single();
             string[] claimed = [.. provider.GetServices<ICommandGroup>().SelectMany(static group => group.ClaimedIds)];
 
             CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Each command of the legacy table is claimed by one group.");
-            Assert.AreEqual(0, legacy.CreateCommands(host).Count(), "The legacy contributor is left with no command.");
         });
     }
 
@@ -116,20 +114,6 @@ public partial class LegacyCommandContributorTests
                 Assert.AreEqual(type, descriptor.Category, name);
                 Assert.AreEqual(CommandKind.Interactive, descriptor.Kind, name + ": no legacy command is open to an agent until its group says so.");
             }
-        });
-    }
-
-    [TestMethod]
-    public void TheContributorResolvesOnceBeforeTheEditorExists()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var provider = CreateProvider();
-
-            var contributors = provider.GetServices<ICommandContributor>().ToArray();
-
-            Assert.AreEqual(1, contributors.OfType<LegacyCommandContributor>().Count());
-            Assert.IsFalse(provider.GetRequiredService<EditorAccessor>().IsAvailable);
         });
     }
 

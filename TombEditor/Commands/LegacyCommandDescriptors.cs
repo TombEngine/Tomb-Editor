@@ -10,8 +10,8 @@ using TombLib.WPF;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Makes the descriptor of a legacy command, which both <see cref="LegacyCommandContributor"/> and the command groups declare, so that the id, the title, the category, the kind and the
-/// checked state of a legacy command are the same wherever it is declared.
+/// Makes the descriptor of a legacy command, which the command groups (<see cref="CommandGroupContributor"/>) and the undo contributor (<see cref="TombEditorUndoContributor"/>) declare, so that
+/// the id, the title, the category, the kind and the checked state of a legacy command are the same whichever group declares it.
 /// </summary>
 internal static class LegacyCommandDescriptors
 {

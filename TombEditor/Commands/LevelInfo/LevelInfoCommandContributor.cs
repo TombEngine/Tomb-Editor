@@ -11,7 +11,7 @@ namespace TombEditor.Commands.LevelInfo;
 
 /// <summary>
 /// The Level info command group: the Queries that read the level as a whole (<c>level.summary</c>) and the lists of its portals, triggers, lights, volumes, event sets and textures
-/// (<see cref="ILevelInfoServices"/>). The group claims no legacy command: the menu commands of these areas open windows and stay with <see cref="LegacyCommandContributor"/>.
+/// (<see cref="ILevelInfoServices"/>). The group claims no legacy command: the menu commands of these areas open windows and stay with the groups that claim them.
 /// </summary>
 /// <param name="editor">Gives the editor that the legacy commands run on.</param>
 /// <param name="states">Tells which commands are toggles and whether they are on.</param>

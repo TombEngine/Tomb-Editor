@@ -9,7 +9,7 @@ using TombEditor.Commands.View;
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The Modes command group: it declares the legacy ids of the type General that set how the user works, as the legacy contributor did, leaves the others of the type to the groups that own them,
+/// The Modes command group: it declares the legacy ids of the type General that set how the user works, with the descriptor of an entry of the table, leaves the others of the type to the groups that own them,
 /// and the entries of the type are one line each in the block of the family.
 /// </summary>
 [TestClass]

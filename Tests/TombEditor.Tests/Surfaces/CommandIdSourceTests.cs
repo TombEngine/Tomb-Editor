@@ -9,7 +9,7 @@ namespace TombEditor.Tests.Surfaces;
 
 /// <summary>
 /// Every command id that the sources name exists in the catalog: a typo in the XAML or the code gives an item that never runs and says nothing, so the ids are read from the sources and checked against the legacy
-/// table that the host registers (<see cref="LegacyCommandContributor"/>).
+/// table, whose entries the command groups register in the host (<see cref="CommandHandler"/>).
 /// </summary>
 [TestClass]
 public partial class CommandIdSourceTests

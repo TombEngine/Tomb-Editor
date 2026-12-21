@@ -35,7 +35,7 @@ namespace TombEditor.Commands;
 /// <para>
 /// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The legacy commands <c>Undo</c> and <c>Redo</c> keep their ids, because the keys, the keyboard dialog, the
 /// menu, the toolbar and the characterization tests all use those names; the contributor claims them as a command group does (<see cref="ICommandGroup"/>) and declares them with the descriptor of
-/// the legacy contributor (<see cref="LegacyCommandDescriptors"/>), so <see cref="LegacyCommandContributor"/> leaves them out. They play the same history (the legacy manager is a front of
+/// every entry of the table (<see cref="LegacyCommandDescriptors"/>). They play the same history (the legacy manager is a front of
 /// <see cref="LegacyUndoBridge"/>), so a key bound to <c>Undo</c> and a menu item bound to <c>edit.undo</c> do the same. The legacy ids open no run, and the Toolkit ids cannot be a former id of them (the
 /// catalog refuses a former id that is the id of another command). Moving the key bindings to the new ids is a change of the key files and of the menus.
 /// </para>
@@ -93,7 +93,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// The words of the histories of the program, which take the language of the user here, so a history speaks it from its first step; or <see langword="null"/> for words of
     /// the commands alone.
     /// </param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandContributor"/>).</param>
+    /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment (see <see cref="LegacyCommandDescriptors.GetWindowOwnerSource"/>).</param>
     public TombEditorUndoContributor(
         EditorAccessor editor,
         LegacyCommandStates states,

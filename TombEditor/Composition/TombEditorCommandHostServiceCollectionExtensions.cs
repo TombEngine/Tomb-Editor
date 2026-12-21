@@ -15,15 +15,14 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Composition;
 
 /// <summary>
-/// The command host slice of the composition root: the command host of the workbench with the legacy commands and the undo commands of the editor.
+/// The command host slice of the composition root: the command host of the workbench with the undo commands of the editor.
 /// </summary>
 public static class TombEditorCommandHostServiceCollectionExtensions
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the focus probe of the key bindings, the WPF services of the workbench, the command host, the legacy commands, the undo commands and the reporter of the commands
-    /// that fail.
+    /// Registers the focus probe of the key bindings, the WPF services of the workbench, the command host, the undo commands and the reporter of the commands that fail.
     /// </summary>
     /// <param name="services">The service collection, with the editor accessor.</param>
     /// <returns>The service collection.</returns>
@@ -33,7 +32,8 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// <see cref="TombEditorKeyContributor"/>), so the probe serves the text rule of the key gate and the commands that are migrated later.
     /// </para>
     /// <para>
-    /// The commands of the host (<see cref="LegacyCommandContributor"/>) are what the menu, the toolbar, the view models and the context menus run. <see cref="TombEditorUndoContributor"/> gives the host
+    /// The commands of the host are what the menu, the toolbar, the view models and the context menus run; the command groups declare the entries of the table (<see cref="CommandHandler"/>), each
+    /// through the group that claims it (<see cref="TombEditorServiceCollectionExtensions.AddTombEditorCommandGroups"/>). <see cref="TombEditorUndoContributor"/> gives the host
     /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor, declares the legacy <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
     /// reporter (<see cref="CommandFailureReporter"/>) tells the user about a command that failed.
     /// </para>
@@ -43,7 +43,6 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
-        services.AddCommandContributor<LegacyCommandContributor>();
         services.AddCommandGroup<TombEditorUndoContributor>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
