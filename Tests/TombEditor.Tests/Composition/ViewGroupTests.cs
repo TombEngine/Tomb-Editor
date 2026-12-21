@@ -21,17 +21,17 @@ public class ViewGroupTests
             string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
 
             Assert.IsTrue(view.Length > 20, "The group holds the camera commands and the draw toggles of the View menu.");
-            LegacyClaimChecks.AssertDeclaredByGroup<ViewCommandContributor>(rig, view);
+            LegacyClaim.Verify<ViewCommandContributor>(rig, view);
         });
     }
 
     [TestMethod]
     public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheViewBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = LegacyClaimChecks.ReadOneLineEntries(CommandType.View, "Commands", "View", "ViewLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.View, "Commands", "View", "ViewLegacyCommands.cs");
         string[] view = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.View).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(view, entries.Keys.ToArray(), "Every command of the type is one line of the block.");
-        LegacyClaimChecks.AssertNoStatementBodies(entries);
+        LegacyClaim.AssertNoStatementBodies(entries);
     }
 }

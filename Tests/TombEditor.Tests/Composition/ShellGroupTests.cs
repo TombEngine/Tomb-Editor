@@ -25,30 +25,30 @@ public class ShellGroupTests
             string[] shell = [.. CommandHandler.Commands.Where(static command => command.Type is CommandType.Windows or CommandType.Settings).Select(static command => command.Name)];
 
             Assert.IsTrue(shell.Length > 25, "The group holds the Window menu, the layouts, the settings windows and the start of the other programs.");
-            LegacyClaimChecks.AssertDeclaredByGroup<ShellCommandContributor>(rig, shell);
+            LegacyClaim.Verify<ShellCommandContributor>(rig, shell);
         });
     }
 
     [TestMethod]
     public void TheEntryOfEveryLegacyCommandOfTheTypeWindowsIsOneLineOfItsBlock_AndTheLayoutSwitchesAreOneLineInALoop()
     {
-        IReadOnlyDictionary<string, string> entries = LegacyClaimChecks.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.Windows, "Commands", "Shell", "WindowLegacyCommands.cs");
         string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "Shell", "WindowLegacyCommands.cs"));
         string[] windows = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Windows).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(windows.Where(static name => !name.StartsWith(LayoutSwitch, StringComparison.Ordinal)).ToArray(), entries.Keys.ToArray());
         Assert.IsTrue(windows.Any(static name => name.StartsWith(LayoutSwitch, StringComparison.Ordinal)), "The table holds the layout switches.");
         StringAssert.Contains(block, "table.Add(\"" + LayoutSwitch + "\" + visibleLayoutIndex, \"Switch to layout \" + visibleLayoutIndex, CommandType.Windows, args => args.Editor.SwitchLayout(currentLayoutIndex));");
-        LegacyClaimChecks.AssertNoStatementBodies(entries);
+        LegacyClaim.AssertNoStatementBodies(entries);
     }
 
     [TestMethod]
     public void TheEntryOfEveryLegacyCommandOfTheTypeSettingsIsOneLineOfItsBlock_AndCallsItsBody()
     {
-        IReadOnlyDictionary<string, string> entries = LegacyClaimChecks.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsLegacyCommands.cs");
+        IReadOnlyDictionary<string, string> entries = LegacyClaim.ReadOneLineEntries(CommandType.Settings, "Commands", "Shell", "SettingsLegacyCommands.cs");
         string[] settings = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Settings).Select(static command => command.Name)];
 
         CollectionAssert.AreEquivalent(settings, entries.Keys.ToArray(), "Every command of the type is one line of the block.");
-        LegacyClaimChecks.AssertNoStatementBodies(entries);
+        LegacyClaim.AssertNoStatementBodies(entries);
     }
 }
