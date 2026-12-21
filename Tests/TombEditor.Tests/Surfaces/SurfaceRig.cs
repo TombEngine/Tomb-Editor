@@ -13,6 +13,7 @@ using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -83,7 +84,7 @@ internal sealed class SurfaceRig : IDisposable
         EditorToolbarView toolbar = Window.editorAreaHost.Children.OfType<EditorToolbarView>().Single();
 
         // Every button of the registry, so the walk covers all of them.
-        Editor.Configuration.UI_ToolbarButtons = [.. ToolbarButtonRegistry.AllTokens];
+        _ = Editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, [.. ToolbarButtonRegistry.AllTokens]).Result;
         toolbar.BuildToolbar();
         Toolbar = toolbar;
 

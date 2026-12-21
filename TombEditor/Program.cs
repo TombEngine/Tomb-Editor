@@ -98,23 +98,18 @@ public static class Program
         // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
-        // The choice lives in the configuration: a switch of the picker sets the id and saves the settings.
+        // The choice lives in the settings (empty for the built-in Dark theme): a switch of the picker sets the id.
+        ISettings settings = settingsHost.Settings;
         var themeStore = ThemeSelectionStore.FromDelegates(
-            () => configuration.UI_ColorTheme,
-            (id, _) =>
-            {
-                configuration.UI_ColorTheme = id;
-                settingsBridge.Save();
-
-                return ValueTask.CompletedTask;
-            });
+            () => settings.Get(ThemeSettings.ColorTheme) is { Length: > 0 } id ? id : null,
+            (id, _) => new ValueTask(settings.SetAsync(ThemeSettings.ColorTheme, id)));
 
         // The bridge of the Toolkit controls (the command palette) is registered before the stored theme is applied, so the startup is one swap of the palette and the first open of the palette changes no theme.
         var services = WPFInitializer.InitializeWPF(
             new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
             EditorDialogCatalog.Register,
             NickelonyThemeBridge.EnsureRegistered);
-        services.AddTombEditorDialogServices(() => configuration.UI_ColorScheme);
+        services.AddTombEditorDialogServices(() => ViewColorScheme.Read(settings), scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors));
         services.AddSingleton(settingsHost);
         services.AddTombEditor();
 
@@ -122,9 +117,9 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        if (configuration.Editor_AllowMultipleInstances || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
+        if (settings.Get(GeneralSettings.AllowMultipleInstances) || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
-            using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
+            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
             ConfigureExceptionHandling(application, log, messages, batchReport);
@@ -318,7 +313,7 @@ public static class Program
 
         var recentProjects = Properties.Settings.Default.RecentProjects;
 
-        if (editor.Configuration.Editor_OpenLastProjectOnStartup && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
+        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
             EditorActions.OpenLevel(mainWindow.GetWin32Window(), recentProjects[0]);
     }
 }

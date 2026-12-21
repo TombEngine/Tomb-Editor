@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombEditor.Settings;
 using TombLib.Icons;
 using TombLib.WPF.Dialogs;
 
@@ -53,7 +54,7 @@ public partial class EditorToolbarView : UserControl
         var toolBar = new ToolBar();
         ToolBarTray.ToolBars.Add(toolBar);
 
-        foreach (var token in Editor.Instance.Configuration.UI_ToolbarButtons)
+        foreach (var token in Editor.Instance.Settings.Get(UiStateSettings.ToolbarButtons))
         {
             if (token == ToolbarButtonRegistry.SeparatorToken)
             {

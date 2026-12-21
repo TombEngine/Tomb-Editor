@@ -131,7 +131,8 @@ public class SurfaceParityTests
         ("the tool palette hidden", static rig => rig.Editor.ToggleToolWindow("ToolPalette")),
         ("the statistics switched off", static rig =>
         {
-            rig.Editor.Configuration.Window_Layout.ShowStats = !rig.Editor.Configuration.Window_Layout.ShowStats;
+            LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
+            _ = rig.Editor.Settings.SetAsync(UiStateSettings.CurrentLayout, layout with { ShowStats = !layout.ShowStats }).Result;
             rig.Editor.ConfigurationChange();
         }),
         ("the panel shown again", static rig => rig.Editor.ToggleToolWindow("RoomOptions"))
@@ -351,7 +352,7 @@ public class SurfaceParityTests
     // How the old window answered whether a panel is shown, on the same window.
     private static bool? OldPanelShown(SurfaceRig rig, string command)
     {
-        Configuration configuration = rig.Editor.Configuration;
+        LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
 
         if (command == "ShowToolPalette")
         {
@@ -363,10 +364,10 @@ public class SurfaceParityTests
         }
 
         if (command == "ShowFlybyTimeline")
-            return configuration.Window_Layout.ShowFlybyTimeline;
+            return layout.ShowFlybyTimeline;
 
         if (command == "ShowStatistics")
-            return configuration.Window_Layout.ShowStats;
+            return layout.ShowStats;
 
         string name = command.StartsWith("Show", StringComparison.Ordinal) ? command[4..] : command;
         string contentId = char.ToLowerInvariant(name[0]) + name[1..];

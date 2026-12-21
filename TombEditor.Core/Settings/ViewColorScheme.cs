@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using TombLib.Rendering;
 using TombLib.Workbench.Settings;
 
@@ -40,6 +41,15 @@ public static class ViewColorScheme
     /// <returns>The color, or the default of the setting when the setting holds no color.</returns>
     public static Vector4 Get(ISettings settings, SettingDescriptor<string> descriptor)
         => ColorText.TryParse(settings.Get(descriptor), out Vector4 color) || ColorText.TryParse(descriptor.Default, out color) ? color : Vector4.Zero;
+
+    /// <summary>
+    /// Keeps the custom colors of the color picker.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="slots">The slots; a slot with no color has an alpha of zero.</param>
+    /// <returns>The outcome of the write.</returns>
+    public static Task<SettingsWriteResult> SaveCustomColors(ISettings settings, IReadOnlyList<Vector4> slots)
+        => settings.SetAsync(UiStateSettings.ColorPickerCustomColors, LegacyConfigurationReader.CustomColors([.. slots.Select(LegacyConfigurationReader.CustomColorText)]));
 
     // Sixteen empty slots stand for the empty list.
     private static Vector4[] CustomColors(IReadOnlyList<string> slots)

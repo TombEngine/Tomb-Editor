@@ -19,12 +19,13 @@ public static class TombEditorDialogServicesServiceCollectionExtensions
     /// Registers the color picker, which offers the colors of the scheme that the user chose, and the presets of the custom geometry settings.
     /// </summary>
     /// <param name="services">The service collection.</param>
-    /// <param name="getColorScheme">Returns the color scheme of the configuration, read each time the picker opens.</param>
+    /// <param name="getColorScheme">Returns the color scheme of the settings, read each time the picker opens.</param>
+    /// <param name="customColorsChosen">Keeps the custom colors of the scheme after the user confirmed the picker.</param>
     /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTombEditorDialogServices(this IServiceCollection services, Func<ColorScheme?> getColorScheme)
+    public static IServiceCollection AddTombEditorDialogServices(this IServiceCollection services, Func<ColorScheme?> getColorScheme, Action<ColorScheme>? customColorsChosen = null)
     {
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(getColorScheme));
+        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(getColorScheme, customColorsChosen));
 
         return services;
     }
