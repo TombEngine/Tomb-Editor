@@ -222,7 +222,11 @@ public sealed class WadObjectPreviewRendererTests
 
             var incomplete = new WadMoveable(new WadMoveableId(2))
             {
-                Skin = new WadMesh { VertexPositions = [Vector3.Zero] }
+                Skin = new WadMesh
+                {
+                    VertexPositions = [Vector3.Zero],
+                    Polys = [new WadPolygon { Shape = WadPolygonShape.Triangle }]
+                }
             };
             var rigid = mesh.Clone();
             rigid.Hidden = true;

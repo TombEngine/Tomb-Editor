@@ -182,6 +182,39 @@ public sealed class WadSceneGeometryTests
     }
 
     [TestMethod]
+    public void SkinQuadReplacesRigidPickingOnlyWhenAtLeastOneTriangleHasDistinctCorners()
+    {
+        var geometry = new WadSceneGeometry();
+        var settings = new LevelSettings { GameVersion = TRVersion.Game.TombEngine };
+        var skin = CreateQuad();
+        var rigid = CreateQuad();
+        rigid.Hidden = true;
+        var moveable = new WadMoveable(new WadMoveableId(1)) { Skin = skin };
+        moveable.Bones.Add(new WadBone { Mesh = rigid });
+
+        // Both triangles share the diagonal between corners 1 and 3.
+        var face = skin.Polys[0];
+        face.Index3 = face.Index1;
+        skin.Polys[0] = face;
+        var pose = geometry.GetPose(moveable, settings);
+        Assert.AreEqual(1, pose.Length);
+        Assert.AreSame(rigid, pose[0].Mesh);
+
+        face.Index3 = 3;
+        face.Index0 = face.Index1;
+        skin.Polys[0] = face;
+        geometry.Clear();
+        pose = geometry.GetPose(moveable, settings);
+        Assert.AreEqual(1, pose.Length);
+        var part = pose[0];
+        Assert.AreSame(skin, part.Mesh);
+
+        float nearest = float.PositiveInfinity;
+        var ray = new Ray(new Vector3(0.75f, 0.75f, -1.0f), Vector3.UnitZ);
+        Assert.IsTrue(geometry.Picker.TryPick(part.Mesh, part.Transform, ray, ref nearest));
+    }
+
+    [TestMethod]
     public void SeparateSkinModelSuppliesGeometryWhileLaraSuppliesThePose()
     {
         var skeleton = new WadMoveable(WadMoveableId.Lara);

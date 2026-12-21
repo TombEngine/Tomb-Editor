@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
@@ -163,7 +164,9 @@ public sealed class PanelRenderingAnimationEditorTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
-    public void RigidBonePickingFollowsTheDisplayedFrameUntilTheNextDraw()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RigidBonePickingFollowsTheDisplayedFrameUntilTheNextDraw(bool collapsedSkin)
     {
         if (Environment.GetEnvironmentVariable("TOMBEDITOR_VK_VALIDATION") != "1")
             Assert.Inconclusive("Run with TOMBEDITOR_VK_VALIDATION=1 on a Vulkan host.");
@@ -174,6 +177,19 @@ public sealed class PanelRenderingAnimationEditorTests
             scope.Tool.Configuration.AnimationEditor_ShowGizmo = false;
             var moveable = CreateMoveable();
             var wad = new Wad2();
+
+            if (collapsedSkin)
+            {
+                wad.GameVersion = TRVersion.Game.TombEngine;
+                scope.Tool.Configuration.AnimationEditor_ShowSkin = true;
+                moveable.Bones[0].Mesh.Hidden = true;
+                moveable.Skin = new WadMesh
+                {
+                    VertexPositions = [Vector3.Zero],
+                    Polys = [new WadPolygon { Shape = WadPolygonShape.Triangle }]
+                };
+            }
+
             wad.Moveables.Add(moveable.Id, moveable);
             scope.Destination = wad;
             var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);

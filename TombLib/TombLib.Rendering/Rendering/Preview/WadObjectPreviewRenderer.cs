@@ -46,7 +46,19 @@ public static class WadMoveablePose
 
         foreach (ref readonly var face in CollectionsMarshal.AsSpan(skin.Polys))
         {
-            if (face.HasValidIndices(vertexCount))
+            if (!face.HasValidIndices(vertexCount))
+                continue;
+
+            // Both halves of a quad share the diagonal from corner 1 to corner 3.
+            int end = face.IsTriangle ? face.Index2 : face.Index3;
+
+            if (face.Index1 == end)
+                continue;
+
+            if (face.Index0 != face.Index1 && face.Index0 != end)
+                return skin;
+
+            if (!face.IsTriangle && face.Index2 != face.Index1 && face.Index2 != end)
                 return skin;
         }
 
