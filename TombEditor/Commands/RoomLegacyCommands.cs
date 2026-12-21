@@ -14,14 +14,15 @@ using TombLib.WPF;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The legacy wrappers of the Rooms commands: each reads the selection of the editor, calls the core (<see cref="IRoomServices"/>), and shows a refusal of the core as the toast that the old
-/// command showed. The bodies of these commands in <see cref="CommandHandler"/> call these methods, and so does every other caller of a legacy id (the menu, the keys, the host), so every path
-/// runs the same code.
+/// The legacy commands of the type <see cref="CommandType.Rooms"/>: their entries in the legacy table (<see cref="AddTo"/>), and the wrappers that their bodies call. A wrapper reads the selection of
+/// the editor, calls the core (<see cref="IRoomServices"/>), and shows a refusal of the core as the toast that the old command showed. Every caller of a legacy id (the menu, the keys, the host) runs
+/// the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
-/// A wrapper is Interactive, as every legacy id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge, the
-/// crop, the search by tags) have no method here: their bodies in <see cref="CommandHandler"/> call the <see cref="EditorActions"/> method that holds the
-/// dialog, and that method runs the same body as the core (the dialog decides what the core takes as an argument).
+/// A wrapper is Interactive, as every legacy id is: it shows a toast, or a prompt. The commands that ask the user in the middle of their work (the delete of rooms, the rotate and the mirror, the merge,
+/// the crop, the search by tags, the export and the import) have no wrapper: their bodies call the <see cref="EditorActions"/> method that holds the dialog, and that method runs the same body as the
+/// core where there is one (the dialog decides what the core takes as an argument). The Rooms group claims the entries but two: the ambient light (the Lights group) and the classic portal mirror,
+/// which works on the selected portal (the Sectors group).
 /// </remarks>
 internal sealed class RoomLegacyCommands
 {
@@ -40,6 +41,75 @@ internal sealed class RoomLegacyCommands
         _editor = editor;
         _services = services;
         _askToUnlock = askToUnlock;
+    }
+
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Rooms"/> to the legacy table, in the order that the keyboard layout dialog and the default hotkeys show.
+    /// </summary>
+    /// <param name="table">The legacy table.</param>
+    /// <param name="editAmbientLight">The body of the ambient light command, which opens the color picker of a feature slice.</param>
+    /// <param name="applyRoomProperties">The body of the room properties command, which opens the tool window of a feature slice.</param>
+    public static void AddTo(LegacyCommandTable table, Action<CommandArgs> editAmbientLight, Action<CommandArgs> applyRoomProperties)
+    {
+        table.Add("SelectPreviousRoom", "Select previous room", CommandType.Rooms, args => For(args.Editor).SelectPrevious());
+        table.Add("MoveRoomLeft", "Move room left", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0)));
+        table.Add("MoveRoomRight", "Move room right", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(1, 0, 0)));
+        table.Add("MoveRoomForward", "Move room forward", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, 0, 1)));
+        table.Add("MoveRoomBack", "Move room back", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, 0, -1)));
+        table.Add("MoveRoomUp", "Move room up", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference, 0)));
+        table.Add("MoveRoomDown", "Move room down", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference, 0)));
+        table.Add("MoveRoomUp4Clicks", "Move room up (4 clicks)", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference * 4, 0)));
+        table.Add("MoveRoomDown4Clicks", "Move room down (4 clicks)", CommandType.Rooms, args => For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0)));
+        table.Add("AddNewRoom", "Add new room", CommandType.Rooms, args => For(args.Editor).Add());
+        table.Add("DeleteRooms", "Delete rooms", CommandType.Rooms, DeleteSelected);
+        table.Add("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, args => For(args.Editor).Duplicate());
+        table.Add("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, args => For(args.Editor).SelectConnected());
+        table.Add("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = -1 }, args.Window));
+        table.Add("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = 1 }, args.Window));
+        table.Add("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { MirrorX = true }, args.Window));
+        table.Add("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, args => EditorActions.TransformRooms(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window));
+        table.Add("LockRoom", "Lock room position", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Locked));
+        table.Add("HideRoom", "Hide room", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Hidden));
+        table.Add("SplitRoom", "Split room", CommandType.Rooms, args => For(args.Editor).Split(args.Window));
+        table.Add("CropRoom", "Crop room...", CommandType.Rooms, args => EditorActions.CropRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window));
+        table.Add("NewRoomUp", "New room up", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Up));
+        table.Add("NewRoomDown", "New room down", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Down));
+        table.Add("NewRoomLeft", "New room left", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Left));
+        table.Add("NewRoomRight", "New room right", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Right));
+        table.Add("NewRoomFront", "New room front", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Front));
+        table.Add("NewRoomBack", "New room back", CommandType.Rooms, args => For(args.Editor).CreateAdjoining(RoomSide.Back));
+        table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, args => EditorActions.MergeRoomsHorizontally(args.Editor.SelectedRooms, args.Window));
+        table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, args => EditorActions.ExportRooms(args.Editor.SelectedRooms, args.Window));
+        table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, args => EditorActions.ImportRooms(args.Window));
+        table.Add("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, editAmbientLight);
+        table.Add("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, applyRoomProperties);
+        table.Add("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, args => For(args.Editor).SwitchFlip());
+        table.Add("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, args => EditorActions.ToggleClassicPortalMirror(args.Window));
+        table.Add("EditRoomName", "Edit room name", CommandType.Rooms, args => For(args.Editor).Rename(args));
+        table.Add("SetRoomOutside", "Set to outside", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Outside));
+        table.Add("SetRoomSkybox", "Set skybox", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Skybox));
+        table.Add("SetRoomNoLensflare", "Disable global lensflare", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.NoLensflare));
+        table.Add("SetRoomNoPathfinding", "Exclude from pathfinding", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.NoPathfinding));
+        table.Add("SetRoomCold", "Set room to cold (TRNG only)", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Cold));
+        table.Add("SetRoomNoCaustics", "Disable caustics in water rooms", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.NoCaustics));
+        table.Add("SetRoomDamage", "Set room to damage (TRNG only)", CommandType.Rooms, args => For(args.Editor).SetFlag(RoomFlag.Damage));
+        table.Add("SelectSkyRooms", "Select sky rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Sky));
+        table.Add("SelectWaterRooms", "Select water rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Water));
+        table.Add("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Outside));
+        table.Add("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand));
+        table.Add("SelectRoomsByTags", "Select rooms by tags", CommandType.Rooms, args => EditorActions.SelectRoomsByTags(args.Window));
+    }
+
+    /// <summary>
+    /// Deletes the selected rooms in the 2D map, or the selected room in the other modes, after the confirmation of <see cref="EditorActions.DeleteRooms"/>.
+    /// </summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void DeleteSelected(CommandArgs args)
+    {
+        if (args.Editor.Mode == EditorMode.Map2D)
+            EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
+        else
+            EditorActions.DeleteRooms(new[] { args.Editor.SelectedRoom }, args.Window);
     }
 
     /// <summary>

@@ -32,13 +32,10 @@ internal static class RoomGroupTable
         new(RoomCommandIds.SwitchFlip, CommandKind.Action, "Rooms.SwitchFlip")
     ];
 
-    /// <summary>Gets the legacy commands of the type Rooms that the group leaves with the legacy contributor, each with the reason.</summary>
-    public static IReadOnlyDictionary<string, string> LeftLegacy { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    /// <summary>Gets the legacy commands of the type Rooms that another group claims, each with the contributor of that group and the reason.</summary>
+    public static IReadOnlyDictionary<string, (string Contributor, string Reason)> OfOtherGroups { get; } = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
     {
-        ["ExportRooms"] = "a file dialog, a settings dialog and a thread that writes the file",
-        ["ImportRooms"] = "a file dialog and a long import that reads the file",
-        ["EditAmbientLight"] = "a color picker that edits live",
-        ["ApplyRoomProperties"] = "a tool window",
-        ["ToggleClassicPortalMirror"] = "works on the selected portal, an object that the Objects group addresses"
+        ["EditAmbientLight"] = ("lights", "the ambient light is lighting"),
+        ["ToggleClassicPortalMirror"] = ("sectors", "it works on the selected portal")
     };
 }

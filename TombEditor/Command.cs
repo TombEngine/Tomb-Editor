@@ -339,50 +339,12 @@ namespace TombEditor
                     args.Editor.SendMessage("Please select an object.", PopupType.Error);
             });
 
-            AddCommand("SelectPreviousRoom", "Select previous room", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectPrevious();
-            });
-
-            AddCommand("MoveRoomLeft", "Move room left", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(-1, 0, 0));
-            });
-
-            AddCommand("MoveRoomRight", "Move room right", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(1, 0, 0));
-            });
-
-            AddCommand("MoveRoomForward", "Move room forward", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, 0, 1));
-            });
-
-            AddCommand("MoveRoomBack", "Move room back", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, 0, -1));
-            });
-
-            AddCommand("MoveRoomUp", "Move room up", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference, 0));
-            });
-
-            AddCommand("MoveRoomDown", "Move room down", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference, 0));
-            });
-
-            AddCommand("MoveRoomUp4Clicks", "Move room up (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, args.Editor.IncrementReference * 4, 0));
-            });
-
-            AddCommand("MoveRoomDown4Clicks", "Move room down (4 clicks)", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).MoveSelected(new VectorInt3(0, -args.Editor.IncrementReference * 4, 0));
-            });
+            // The Rooms family declares its entries itself; the two that open a window of a feature slice get their bodies from here.
+            RoomLegacyCommands.AddTo(
+                new LegacyCommandTable(AddCommand),
+                editAmbientLight: args => AmbientLightEditor.Edit(args.Editor),
+                // Surface the existing window if one is already open instead of stacking duplicates.
+                applyRoomProperties: args => DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow));
 
             AddCommand("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, args => GeometryLegacyCommands.Raise(args, SectorVerticalPart.QA, 1, false, false));
             AddCommand("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, args => GeometryLegacyCommands.Raise(args, SectorVerticalPart.QA, 4, false, false));
@@ -728,24 +690,6 @@ namespace TombEditor
 
             AddCommand("PopOut3DView", "Pop out 3D view", CommandType.Windows, delegate (CommandArgs args) { PopOutEditorDocument("view3D"); });
 
-            AddCommand("AddNewRoom", "Add new room", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).Add();
-            });
-
-            AddCommand("DeleteRooms", "Delete rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                if (args.Editor.Mode == EditorMode.Map2D)
-                    EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);
-                else
-                    EditorActions.DeleteRooms(new[] { args.Editor.SelectedRoom }, args.Window);
-            });
-
-            AddCommand("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).Duplicate();
-            });
-
             AddCommand("Redo", "Redo", CommandType.General, delegate (CommandArgs args)
             {
                 args.Editor.UndoManager.Redo();
@@ -754,110 +698,6 @@ namespace TombEditor
             AddCommand("Undo", "Undo", CommandType.General, delegate (CommandArgs args)
             {
                 args.Editor.UndoManager.Undo();
-            });
-
-            AddCommand("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectConnected();
-            });
-
-            AddCommand("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = -1 }, args.Window);
-            });
-
-            AddCommand("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.TransformRooms(new RectTransformation { QuadrantRotation = 1 }, args.Window);
-            });
-
-            AddCommand("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.TransformRooms(new RectTransformation { MirrorX = true }, args.Window);
-            });
-
-            AddCommand("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.TransformRooms(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window);
-            });
-
-            AddCommand("LockRoom", "Lock room position", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Locked);
-            });
-
-            AddCommand("HideRoom", "Hide room", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Hidden);
-            });
-
-            AddCommand("SplitRoom", "Split room", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).Split(args.Window);
-            });
-
-            AddCommand("CropRoom", "Crop room...", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.CropRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window);
-            });
-
-            AddCommand("NewRoomUp", "New room up", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Up);
-            });
-
-            AddCommand("NewRoomDown", "New room down", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Down);
-            });
-
-            AddCommand("NewRoomLeft", "New room left", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Left);
-            });
-
-            AddCommand("NewRoomRight", "New room right", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Right);
-            });
-
-            AddCommand("NewRoomFront", "New room front", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Front);
-            });
-
-            AddCommand("NewRoomBack", "New room back", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).CreateAdjoining(RoomSide.Back);
-            });
-
-            AddCommand("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.MergeRoomsHorizontally(args.Editor.SelectedRooms, args.Window);
-            });
-
-            AddCommand("ExportRooms", "Export rooms...", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.ExportRooms(args.Editor.SelectedRooms, args.Window);
-            });
-
-            AddCommand("ImportRooms", "Import rooms...", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.ImportRooms(args.Window);
-            });
-
-
-#nullable enable
-            AddCommand("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                AmbientLightEditor.Edit(args.Editor);
-            });
-#nullable restore
-
-            AddCommand("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                // Surface the existing window if one is already open instead of stacking duplicates.
-                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel(), System.Windows.Application.Current.MainWindow);
             });
 
             AddCommand("AddWad", "Add wad...", CommandType.Objects, delegate (CommandArgs args)
@@ -1407,11 +1247,6 @@ namespace TombEditor
                 args.Editor.RaiseEvent(new Editor.ResetPaletteEvent());
             });
 
-            AddCommand("ToggleFlipMap", "Toggle flip map", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SwitchFlip();
-            });
-
             AddCommand("ToggleNoOpacity", "Toggle no opacity", CommandType.Textures, delegate (CommandArgs args)
             {
                 EditorActions.SetPortalOpacity(PortalOpacity.None, args.Window);
@@ -1425,11 +1260,6 @@ namespace TombEditor
             AddCommand("ToggleOpacity2", "Textured and traversable ('Toggle Opacity 2')", CommandType.Textures, delegate (CommandArgs args)
             {
                 EditorActions.SetPortalOpacity(PortalOpacity.TraversableFaces, args.Window);
-            });
-
-            AddCommand("ToggleClassicPortalMirror", "Toggle classic portal mirror effect", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.ToggleClassicPortalMirror(args.Window);
             });
 
             AddCommand("AddPointLight", "Add point light", CommandType.Lighting, delegate (CommandArgs args)
@@ -1484,11 +1314,6 @@ namespace TombEditor
                 }
             });
 
-            AddCommand("EditRoomName", "Edit room name", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).Rename(args);
-            });
-
             AddCommand("SetFloor", "Set floor", CommandType.Sectors, args => SectorLegacyCommands.SetKind(args, SectorKind.Floor));
             AddCommand("SetCeiling", "Set ceiling", CommandType.Sectors, args => SectorLegacyCommands.SetKind(args, SectorKind.Ceiling));
             AddCommand("SetWall", "Set wall", CommandType.Sectors, args => SectorLegacyCommands.SetKind(args, SectorKind.Wall));
@@ -1514,41 +1339,6 @@ namespace TombEditor
                 EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
             });
 
-            AddCommand("SetRoomOutside", "Set to outside", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Outside);
-            });
-
-            AddCommand("SetRoomSkybox", "Set skybox", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Skybox);
-            });
-
-            AddCommand("SetRoomNoLensflare", "Disable global lensflare", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.NoLensflare);
-            });
-
-            AddCommand("SetRoomNoPathfinding", "Exclude from pathfinding", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.NoPathfinding);
-            });
-
-            AddCommand("SetRoomCold", "Set room to cold (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Cold);
-            });
-
-            AddCommand("SetRoomNoCaustics", "Disable caustics in water rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.NoCaustics);
-            });
-
-            AddCommand("SetRoomDamage", "Set room to damage (TRNG only)", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SetFlag(RoomFlag.Damage);
-            });
-
             AddCommand("FlattenFloor", "Flatten floor", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Floor));
             AddCommand("FlattenCeiling", "Flatten ceiling", CommandType.Geometry, args => GeometryLegacyCommands.Flatten(args, SectorLayer.Ceiling));
             AddCommand("ResetGeometry", "Reset all geometry", CommandType.Geometry, args => GeometryLegacyCommands.Reset(args));
@@ -1557,31 +1347,6 @@ namespace TombEditor
             {
                 args.Editor.SendMessage("Push WASD keys to move around.\nPush ESC to exit fly mode.", PopupType.Info);
                 args.Editor.ToggleFlyMode(!args.Editor.FlyMode);
-            });
-
-            AddCommand("SelectSkyRooms", "Select sky rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectWhere(RoomSelectionKind.Sky);
-            });
-
-            AddCommand("SelectWaterRooms", "Select water rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectWhere(RoomSelectionKind.Water);
-            });
-
-            AddCommand("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectWhere(RoomSelectionKind.Outside);
-            });
-
-            AddCommand("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                RoomLegacyCommands.For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand);
-            });
-
-            AddCommand("SelectRoomsByTags", "Select rooms by tags", CommandType.Rooms, delegate (CommandArgs args)
-            {
-                EditorActions.SelectRoomsByTags(args.Window);
             });
 
             AddCommand("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, delegate (CommandArgs args)

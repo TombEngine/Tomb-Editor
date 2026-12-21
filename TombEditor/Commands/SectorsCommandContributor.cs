@@ -10,8 +10,9 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The Sectors command group: the 17 legacy commands of the type <see cref="CommandType.Sectors"/> under their legacy ids (Interactive wrappers), and the Action cores <c>sectors.*</c> that set the
-/// type, the flags and the diagonal steps of the sectors of a room by explicit arguments (<see cref="ISectorServices"/>).
+/// The Sectors command group: the 17 legacy commands of the type <see cref="CommandType.Sectors"/> and the toggle of the classic portal mirror of the selected portal (typed
+/// <see cref="CommandType.Rooms"/>) under their legacy ids (Interactive wrappers), and the Action cores <c>sectors.*</c> that set the type, the flags and the diagonal steps of the sectors of a room by
+/// explicit arguments (<see cref="ISectorServices"/>).
 /// </summary>
 public sealed class SectorsCommandContributor : CommandGroupContributor
 {
@@ -26,7 +27,7 @@ public sealed class SectorsCommandContributor : CommandGroupContributor
     /// <param name="text">The language of the user, or <see langword="null"/> for the keys of the texts.</param>
     /// <param name="getWindowOwner">Returns the window that owns the dialogs of a legacy command, or <see langword="null"/> for the window of the moment.</param>
     public SectorsCommandContributor(EditorAccessor editor, LegacyCommandStates states, ISectorServices services, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : base(CommandGroupClaim.OfTypes(CommandType.Sectors), editor, states, text, getWindowOwner)
+        : base(CommandGroupClaim.OfTypes(CommandType.Sectors).Including("ToggleClassicPortalMirror"), editor, states, text, getWindowOwner)
         => _services = services;
 
     /// <inheritdoc />

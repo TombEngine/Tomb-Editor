@@ -25,7 +25,7 @@ namespace TombEditor.Tests.Composition;
 [DoNotParallelize]
 public class RoomGroupTests
 {
-    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core.
+    // The commands whose bodies in the legacy table are one call of the wrappers; the others call a method of EditorActions that holds a dialog and runs the same body as the core, or open a window.
     private static readonly string[] s_wrapped =
     [
         "SelectPreviousRoom", "MoveRoomLeft", "MoveRoomRight", "MoveRoomForward", "MoveRoomBack", "MoveRoomUp", "MoveRoomDown", "MoveRoomUp4Clicks", "MoveRoomDown4Clicks", "AddNewRoom", "DuplicateRoom",
@@ -143,19 +143,26 @@ public class RoomGroupTests
     }
 
     [TestMethod]
-    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTheOthersWithTheLegacyContributor()
+    public void TheGroupDeclaresTheLegacyIdsOfTheTypeRooms_AsInteractiveWrappersWithTheTitlesOfBefore_AndLeavesTwoToOtherGroups()
     {
         StaUiThread.Run(() =>
         {
             using var rig = GroupHostRig.Create(null);
 
-            string[] claimed = [.. rig.Services.GetServices<ICommandGroup>().OfType<RoomsCommandContributor>().Single().ClaimedIds];
+            CommandGroupContributor[] groups = [.. rig.Services.GetServices<ICommandGroup>().OfType<CommandGroupContributor>()];
+            string[] claimed = [.. groups.OfType<RoomsCommandContributor>().Single().ClaimedIds];
             CommandObj[] rooms = [.. CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms)];
-            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.LeftLegacy.ContainsKey(command.Name))];
+            CommandObj[] expected = [.. rooms.Where(static command => !RoomGroupTable.OfOtherGroups.ContainsKey(command.Name))];
 
-            Assert.AreEqual(rooms.Length - RoomGroupTable.LeftLegacy.Count, claimed.Length);
+            Assert.AreEqual(rooms.Length - RoomGroupTable.OfOtherGroups.Count, claimed.Length);
             CollectionAssert.AreEquivalent(expected.Select(static command => command.Name).ToArray(), claimed);
             CollectionAssert.DoesNotContain(claimed, "AddPortal", "AddPortal belongs to the Geometry group.");
+
+            foreach ((string name, (string contributor, string reason)) in RoomGroupTable.OfOtherGroups)
+            {
+                Assert.IsTrue(rooms.Any(command => command.Name == name), name + " is a command of the type Rooms.");
+                Assert.AreEqual(contributor, groups.Single(group => ((ICommandGroup)group).ClaimedIds.Contains(name)).Contributor, name + " belongs to that group: " + reason + ".");
+            }
 
             foreach (CommandObj command in rooms)
             {
@@ -167,23 +174,25 @@ public class RoomGroupTests
                 Assert.IsNull(descriptor.GetUnavailableReason(), command.Name + ": the legacy availability rules gate the surfaces only.");
                 Assert.IsTrue(descriptor.IsSupported(), command.Name);
             }
-
-            Assert.AreEqual(RoomGroupTable.LeftLegacy.Count, RoomGroupTable.LeftLegacy.Keys.Count(name => rooms.Any(command => command.Name == name)), "Each command that stays legacy is a command of the type Rooms.");
         });
     }
 
     [TestMethod]
-    public void TheBodyOfEveryWrappedLegacyCommandIsOneCallOfTheWrappers()
+    public void TheEntryOfEveryLegacyCommandOfTheTypeIsOneLineOfTheRoomsBlock_AndAWrappedOneIsOneCallOfTheWrappers()
     {
-        string text = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string commandTable = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Command.cs"));
+        string block = File.ReadAllText(Path.Combine(Golden.RepositoryRoot, "TombEditor", "Commands", "RoomLegacyCommands.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        foreach (string name in s_wrapped)
+        StringAssert.DoesNotMatch(commandTable, new Regex("CommandType\\.Rooms"), "The entries of the type Rooms are declared in RoomLegacyCommands.AddTo, not in Command.cs.");
+
+        foreach (CommandObj command in CommandHandler.Commands.Where(static command => command.Type == CommandType.Rooms))
         {
-            Match match = Regex.Match(text, "AddCommand\\(\"" + Regex.Escape(name) + "\",[^\n]*\n\\s*\\{\n(?<body>.*?)\n\\s*\\}\\);", RegexOptions.Singleline);
+            Match match = Regex.Match(block, "table\\.Add\\(\"" + Regex.Escape(command.Name) + "\", \"[^\"\n]*\", CommandType\\.Rooms, (?<body>[^\n]*)\\);\n");
 
-            Assert.IsTrue(match.Success, name);
-            StringAssert.StartsWith(match.Groups["body"].Value.Trim(), "RoomLegacyCommands.For(args.Editor).", name);
-            Assert.AreEqual(1, match.Groups["body"].Value.Trim().Split('\n').Length, name + ": a few lines, and here one.");
+            Assert.IsTrue(match.Success, command.Name + ": one line in the block of the type.");
+
+            if (s_wrapped.Contains(command.Name))
+                StringAssert.StartsWith(match.Groups["body"].Value, "args => For(args.Editor).", command.Name);
         }
     }
 
