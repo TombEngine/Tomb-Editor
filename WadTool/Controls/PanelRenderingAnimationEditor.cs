@@ -117,7 +117,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private AnimationPose? _model;
     private AnimationPose? _skinModel;
 
-    public void InitializeRendering(AnimationEditor editor, WadMoveable? skin)
+    public void InitializeRendering(AnimationEditor editor, Configuration configuration, WadMoveable? skin)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
@@ -125,7 +125,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         ResetCamera();
 
         _editor = editor;
-        Configuration = editor.Tool.Configuration;
+        Configuration = configuration;
         var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
         _display = display;
         _displayedTransforms = new Matrix4x4[display.Bones.Count];

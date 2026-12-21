@@ -21,7 +21,7 @@ public class WadToolStaticEditorTests
         {
             using var host = new WadToolTestHost();
             var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var editor = new StaticEditorWindowViewModel(host.Tool, host.Session.Configuration, wad, original);
 
             Assert.AreNotSame(original.Lights, editor.WorkingStatic.Lights, "The working copy has a list of its own.");
             Assert.AreNotSame(original.Lights[0], editor.WorkingStatic.Lights[0], "And lights of its own.");
@@ -42,7 +42,7 @@ public class WadToolStaticEditorTests
         {
             using var host = new WadToolTestHost();
             var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var editor = new StaticEditorWindowViewModel(host.Tool, host.Session.Configuration, wad, original);
 
             Edit(editor.WorkingStatic);
             editor.CommitToWad();
@@ -79,7 +79,7 @@ public class WadToolStaticEditorTests
             };
             original.AmbientLight = 0;
             original.Lights = [new WadLight(new Vector3(100, 512, 0), 1.0f, 1.0f)];
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var editor = new StaticEditorWindowViewModel(host.Tool, host.Session.Configuration, wad, original);
             using var panel = new PanelRenderingStaticEditor();
             editor.AttachPanel(panel);
 

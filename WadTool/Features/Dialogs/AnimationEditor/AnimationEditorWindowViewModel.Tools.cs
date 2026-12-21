@@ -17,13 +17,13 @@ public partial class AnimationEditorWindowViewModel
 {
     // ---- View / config toggles ----
 
-    partial void OnScrollGridChanged(bool value) => _editor.Tool.Configuration.AnimationEditor_ScrollGrid = value;
-    partial void OnRestoreGridHeightChanged(bool value) => _editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange = value;
-    partial void OnSmoothAnimationChanged(bool value) => _editor.Tool.Configuration.AnimationEditor_SmoothAnimation = value;
-    partial void OnShowGizmoChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowGizmo = value; _panel?.Invalidate(); }
-    partial void OnShowGridChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowGrid = value; _panel?.Invalidate(); }
-    partial void OnShowCollisionBoxChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowCollisionBox = value; _panel?.Invalidate(); }
-    partial void OnShowSkinChanged(bool value) { _editor.Tool.Configuration.AnimationEditor_ShowSkin = value; _panel?.Invalidate(); }
+    partial void OnScrollGridChanged(bool value) => Configuration.AnimationEditor_ScrollGrid = value;
+    partial void OnRestoreGridHeightChanged(bool value) => Configuration.AnimationEditor_RecoverGridAfterPositionChange = value;
+    partial void OnSmoothAnimationChanged(bool value) => Configuration.AnimationEditor_SmoothAnimation = value;
+    partial void OnShowGizmoChanged(bool value) { Configuration.AnimationEditor_ShowGizmo = value; _panel?.Invalidate(); }
+    partial void OnShowGridChanged(bool value) { Configuration.AnimationEditor_ShowGrid = value; _panel?.Invalidate(); }
+    partial void OnShowCollisionBoxChanged(bool value) { Configuration.AnimationEditor_ShowCollisionBox = value; _panel?.Invalidate(); }
+    partial void OnShowSkinChanged(bool value) { Configuration.AnimationEditor_ShowSkin = value; _panel?.Invalidate(); }
 
     // ---- Interpolate / reverse / mirror ----
 
@@ -189,9 +189,9 @@ public partial class AnimationEditorWindowViewModel
         bool containsMetadata = false;
         try
         {
-            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = WadActions.ImportAnimationFromXml(_editor.Tool, path); }
+            if (Path.GetExtension(path) == ".anim") { containsMetadata = true; animation = WadActions.ImportAnimationFromXml(Notifications, path); }
             else if (Path.GetExtension(path) == ".trw") { containsMetadata = true; animation = WadActions.ImportAnimationFromTrw(path, _editor.CurrentAnim.Index); }
-            else animation = WadActions.ImportAnimationFromModel(_editor.Tool, Owner, _editor.Moveable.Bones.Count, path);
+            else animation = WadActions.ImportAnimationFromModel(Configuration, Notifications, Owner, _editor.Moveable.Bones.Count, path);
         }
         catch (Exception ex)
         {

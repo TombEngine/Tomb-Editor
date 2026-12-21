@@ -100,13 +100,13 @@ public class PanelRenderingSkeleton : RenderingPanel
     private WadMeshBoneNode? _selectedNode;
     private GizmoSkeletonEditor? _gizmo;
 
-    public void InitializeRendering(WadToolClass tool)
+    public void InitializeRendering(WadToolClass tool, Configuration configuration)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
         _tool = tool;
-        Configuration = tool.Configuration;
+        Configuration = configuration;
 
         try
         {

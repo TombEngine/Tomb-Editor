@@ -57,7 +57,7 @@ namespace WadTool.Features.Dialogs.Options
         [ObservableProperty] private string _searchText = string.Empty;
 
         public OptionsWindowViewModel(
-            WadToolClass tool,
+            WadToolSettingsSession settings,
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
@@ -66,8 +66,8 @@ namespace WadTool.Features.Dialogs.Options
             IFileTypesService? fileTypes = null)
         {
             _messages = messages;
-            _config = tool.Configuration;
-            _settings = tool.Settings;
+            _config = settings.Configuration;
+            _settings = settings;
             Agents = agents;
             _colorPickerService = colorPickerService ?? new ColorPickerService();
 

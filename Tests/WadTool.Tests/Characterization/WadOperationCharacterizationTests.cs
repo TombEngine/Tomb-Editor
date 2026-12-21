@@ -9,6 +9,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Notifications;
 using WadTool.Operations;
 
 namespace WadTool.Tests.Characterization;
@@ -213,7 +214,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId), Spr(WadFixture.SourceSpriteSequenceId));
 
-        var result = WadActions.CopyObject(scope.Tool, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        var result = WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Assert.IsNotNull(result);
         CollectionAssert.AreEqual(ids, result);
@@ -225,10 +226,10 @@ public class WadOperationCharacterizationTests
     public void CopyObject_BetweenWads_WithAutoConsolidate()
     {
         using var scope = Begin(withSource: true);
-        scope.Tool.Configuration.Tool_AutoConsolidateTexturesOnCopy = true;
+        scope.Configuration.Tool_AutoConsolidateTexturesOnCopy = true;
         var ids = Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId));
 
-        WadActions.CopyObject(scope.Tool, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, ids, alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Verify(nameof(CopyObject_BetweenWads_WithAutoConsolidate), scope);
     }
@@ -239,7 +240,7 @@ public class WadOperationCharacterizationTests
         using var scope = Begin(withSource: true);
         string before = WadTextDump.Dump(scope.Source);
 
-        WadActions.CopyObject(scope.Tool, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+        WadActions.CopyObject(scope.Tool, scope.Configuration, scope.Notifications, Ids(Mov(WadFixture.SourceMoveableId), Sta(WadFixture.SourceStaticId)), alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Source));
     }
@@ -302,7 +303,7 @@ public class WadOperationCharacterizationTests
     {
         // The animation editor keeps the key frames as radians in its own animation and writes them back as degrees on save.
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
 
         Assert.IsTrue(editor.SaveChanges(null));
 
@@ -313,7 +314,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformOneFrame()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 2;
         editor.Selection = new VectorInt2(-1, -1);
@@ -329,7 +330,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformSelectionSmooth()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 3;
         editor.Selection = new VectorInt2(1, 4);
@@ -353,7 +354,7 @@ public class WadOperationCharacterizationTests
             Assert.IsTrue(WadActions.ExportAnimationToXml(moveable, moveable.Animations[1], path));
 
             string xml = File.ReadAllText(path);
-            var imported = WadActions.ImportAnimationFromXml(scope.Tool, path);
+            var imported = WadActions.ImportAnimationFromXml(scope.Notifications, path);
 
             Assert.IsNotNull(imported);
             WadGoldens.Verify(nameof(AnimationXml_ExportAndImport),
@@ -473,7 +474,7 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_TransformSelectionWithAQuaternion()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
         editor.CurrentAnim = editor.Animations[1];
         editor.CurrentFrameIndex = 1;
         editor.Selection = new VectorInt2(0, 2);
@@ -489,7 +490,10 @@ public class WadOperationCharacterizationTests
     public void AnimationEditor_FrameCountsAndIntegrityCheck()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editorNotifications = new NotificationService();
+        var editorMessages = new List<string>();
+        editorNotifications.Posted += notification => editorMessages.Add(notification.Type + ": " + notification.Text);
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, editorNotifications, scope.Destination, Mov(35));
 
         // Frame rate times (key frames - 1) plus one: Stand has 4 key frames at rate 2, Walk 6 at rate 1, Jump 3 at rate 3.
         Assert.AreEqual(7, editor.GetRealNumberOfFrames(0));
@@ -509,7 +513,8 @@ public class WadOperationCharacterizationTests
         var broken = editor.Animations[1].WadAnimation.Clone();
         broken.NextAnimation = 9;
         Assert.IsFalse(editor.CheckAnimationIntegrity(broken));
-        CollectionAssert.AreEqual(new[] { "Warning: Next animation field refers to non-existent animation." }, scope.Messages);
+        CollectionAssert.AreEqual(new[] { "Warning: Next animation field refers to non-existent animation." }, editorMessages, "The window of the editor shows what its checks find.");
+        Assert.AreEqual(0, scope.Messages.Count, "The main window shows nothing of an editor.");
     }
 
     [TestMethod]
@@ -527,7 +532,7 @@ public class WadOperationCharacterizationTests
                 changeEvents.Add(changed);
         };
 
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, Mov(35));
+        var editor = new AnimationEditor(scope.Tool, scope.Configuration, scope.Notifications, scope.Destination, Mov(35));
         var commands = editor.Animations[1].WadAnimation.AnimCommands;
         var oldCommand = commands[1];
         var newCommand = new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter1 = 9, Parameter2 = 8, Parameter3 = 2 };

@@ -38,8 +38,8 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     /// <summary>Exposed so the window can initialize the WPF <c>AnimCommandEditor</c>.</summary>
     public AnimationEditor Editor => _editor;
 
-    /// <summary>Exposed so the window can persist its placement into the configuration.</summary>
-    public WadToolClass Tool => _editor.Tool;
+    /// <summary>Gets the configuration, which the window keeps its placement in.</summary>
+    public Configuration Configuration => _editor.Configuration;
 
     /// <summary>Raised when the selected row changes; the window pushes the command into the hosted editor.</summary>
     public event Action<WadAnimCommand?>? SelectedCommandChanged;

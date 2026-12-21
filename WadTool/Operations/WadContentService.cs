@@ -34,14 +34,17 @@ public sealed class WadContentService
 {
     private readonly WadToolClass _tool;
     private readonly IWadWorkspace _workspace;
+    private readonly Configuration _configuration;
 
     /// <summary>Initializes a new instance of the <see cref="WadContentService"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations read and change.</param>
     /// <param name="workspace">The open wads; the undo history of the session of the destination records every change.</param>
-    public WadContentService(WadToolClass tool, IWadWorkspace workspace)
+    /// <param name="configuration">The configuration, which gives the presets that were used last and the rules of a copy and of the state changes.</param>
+    public WadContentService(WadToolClass tool, IWadWorkspace workspace, Configuration configuration)
     {
         _tool = tool;
         _workspace = workspace;
+        _configuration = configuration;
     }
 
     /// <summary>Gets an open wad.</summary>
@@ -122,7 +125,7 @@ public sealed class WadContentService
         var source = RequireWad(from);
         var destination = RequireWad(WadArea.Destination);
         var plan = WadObjectCopy.Plan(source, destination, requests, replace, useReferenceLara, WadActions.ReferenceWadPath);
-        bool consolidate = _tool.Configuration.Tool_AutoConsolidateTexturesOnCopy && plan.Items.Count > 0;
+        bool consolidate = _configuration.Tool_AutoConsolidateTexturesOnCopy && plan.Items.Count > 0;
 
         texturesConsolidated = false;
 
@@ -189,7 +192,7 @@ public sealed class WadContentService
     {
         var wad = RequireWad(WadArea.Destination);
         string fullPath = WadMeshFiles.RequireImportable(path);
-        var settings = WadMeshFiles.GetImportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName);
         var id = slot is { } typeId ? new WadStaticId(typeId) : wad.GetFirstFreeStaticMesh();
 
         if (wad.Contains(id))
@@ -220,7 +223,7 @@ public sealed class WadContentService
         _ = WadObjectEdits.GetMesh(wadObject, bone);
 
         string fullPath = WadMeshFiles.RequireImportable(path);
-        var settings = WadMeshFiles.GetImportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        var settings = WadMeshFiles.GetImportSettings(preset, _configuration.GeometryIO_LastUsedGeometryImportPresetName);
         var mesh = WadMeshFiles.Import(wad, fullPath, settings);
 
         Commit("StepImportMesh", wad, WadObjectEdits.WithMesh(wadObject, bone, mesh, fitBoxes));
@@ -240,7 +243,7 @@ public sealed class WadContentService
     {
         var mesh = WadObjectEdits.GetMesh(RequireObject(area, id), bone);
         string fullPath = WadMeshFiles.RequireExportable(path, overwrite);
-        var settings = WadMeshFiles.GetExportSettings(preset, _tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
+        var settings = WadMeshFiles.GetExportSettings(preset, _configuration.GeometryIO_LastUsedGeometryExportPresetName);
 
         WadMeshFiles.Export(mesh, fullPath, settings);
 
@@ -448,7 +451,7 @@ public sealed class WadContentService
         WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
 
         bool isTombEngine = wad.GameVersion == TRVersion.Game.TombEngine;
-        var replacement = WadStateChangeEdits.WithStateChanges(moveable, index, rows, isTombEngine, _tool.Configuration.AnimationEditor_ClampStateChangeValues);
+        var replacement = WadStateChangeEdits.WithStateChanges(moveable, index, rows, isTombEngine, _configuration.AnimationEditor_ClampStateChangeValues);
 
         return replacement is not null && Commit("StepSetStateChanges", wad, replacement);
     }
@@ -540,7 +543,7 @@ public sealed class WadContentService
     /// <exception cref="ArgumentException">The path, its format or the preset is not valid.</exception>
     /// <exception cref="InvalidOperationException">The file could not be read, or it has no animation.</exception>
     public AnimationFileContents ReadAnimationFile(string? path, string? preset)
-        => WadAnimationFiles.Read(path, preset, _tool.Configuration.GeometryIO_LastUsedAnimationPresetName, 0);
+        => WadAnimationFiles.Read(path, preset, _configuration.GeometryIO_LastUsedAnimationPresetName, 0);
 
     /// <summary>Imports an animation of a file into a moveable of the destination wad, as a new animation at the end of its list or in place of one.</summary>
     /// <param name="id">The moveable.</param>
@@ -562,7 +565,7 @@ public sealed class WadContentService
 
         // The next animations of a TRW file are relative to the index that the animation gets.
         int index = request.Replace ?? moveable.Animations.Count;
-        var contents = WadAnimationFiles.Read(request.Path, request.Preset, _tool.Configuration.GeometryIO_LastUsedAnimationPresetName, index);
+        var contents = WadAnimationFiles.Read(request.Path, request.Preset, _configuration.GeometryIO_LastUsedAnimationPresetName, index);
         var source = AnimationFile.Choose(contents, request.FileAnimationIndex, request.FileAnimationName);
         var replacement = WadAnimationImport.With(moveable, source, request.Replace, request.Name, Path.GetFileNameWithoutExtension(request.Path) ?? string.Empty);
 

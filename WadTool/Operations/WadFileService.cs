@@ -7,6 +7,7 @@ using System.IO;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using WadTool.Settings;
 
 namespace WadTool.Operations;
 
@@ -21,11 +22,16 @@ namespace WadTool.Operations;
 public sealed class WadFileService
 {
     private readonly WadToolClass _tool;
+    private readonly WadToolSettingsSession _settings;
 
     /// <summary>Initializes a new instance of the <see cref="WadFileService"/> class.</summary>
     /// <param name="tool">The tool object whose wads the operations replace and save.</param>
-    public WadFileService(WadToolClass tool)
-        => _tool = tool;
+    /// <param name="settings">The settings session: its configuration says how a file is read, and its list of the recent wads gets every destination opened or saved.</param>
+    public WadFileService(WadToolClass tool, WadToolSettingsSession settings)
+    {
+        _tool = tool;
+        _settings = settings;
+    }
 
     /// <summary>Makes a new empty destination wad.</summary>
     /// <param name="gameVersion">The game version: one of the native versions that the New window offers.</param>
@@ -57,7 +63,7 @@ public sealed class WadFileService
         if (area == WadArea.Destination)
             RequireCanReplaceDestination(discardUnsavedChanges);
 
-        var wad = WadFiles.Load(fullPath, _tool.Configuration.Tool_AllowTRNGDecryption);
+        var wad = WadFiles.Load(fullPath, _settings.Configuration.Tool_AllowTRNGDecryption);
         IReadOnlyList<string> warnings = wad.HasUnknownData
             ? ["The wad2 is of a newer version of WadTool, and data that this version does not know was lost on load: do not save it over its file."]
             : [];
@@ -66,7 +72,7 @@ public sealed class WadFileService
         {
             _tool.DestinationWad = wad;
             _tool.ToggleUnsavedChanges(false);
-            _tool.Settings.AddRecentFile(fullPath);
+            _settings.AddRecentFile(fullPath);
         }
         else
         {
@@ -111,14 +117,14 @@ public sealed class WadFileService
 
         // A wad that had no file is read back from the file, as the save of the window does, so it is what a later open would give.
         if (!hadFile)
-            _tool.DestinationWad = WadFiles.Load(target, _tool.Configuration.Tool_AllowTRNGDecryption);
+            _tool.DestinationWad = WadFiles.Load(target, _settings.Configuration.Tool_AllowTRNGDecryption);
         else
             wad.FileName = target;
 
         _tool.ToggleUnsavedChanges(false);
 
         if (!AgentFilePaths.AreSameFile(target, ownFile))
-            _tool.Settings.AddRecentFile(target);
+            _settings.AddRecentFile(target);
 
         return target;
     }

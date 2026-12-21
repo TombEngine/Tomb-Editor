@@ -20,6 +20,7 @@ using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.SkeletonEditor;
 
@@ -31,6 +32,7 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 public partial class SkeletonEditorWindowViewModel : DialogViewModel
 {
     private readonly WadToolClass _tool;
+    private readonly Configuration _configuration;
     private readonly Wad2 _wad;
     private readonly WadMoveable _moveable;
 
@@ -56,12 +58,13 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
     public ObservableCollection<BoneTreeNode> RootNodes { get; } = new();
 
-    /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
-    public event System.Action<string, PopupType>? MessageRaised;
+    /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
 
-    public SkeletonEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadMoveableId moveableId)
+    public SkeletonEditorWindowViewModel(WadToolClass tool, Configuration configuration, Wad2 wad, WadMoveableId moveableId)
     {
         _tool = tool;
+        _configuration = configuration;
         _wad = wad;
         _moveable = _wad.Moveables[moveableId].Clone();
 
@@ -72,8 +75,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     public void AttachPanel(PanelRenderingSkeleton panel)
     {
         _panel = panel;
-        panel.Configuration = _tool.Configuration;
-        panel.InitializeRendering(_tool);
+        panel.InitializeRendering(_tool, _configuration);
 
         _tool.EditorEventRaised += OnEditorEventRaised;
 
@@ -122,10 +124,6 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             case WadToolClass.BonePickedEvent:
                 UpdateUI();
                 SyncTreeSelectionFromPanel();
-                break;
-
-            case WadToolClass.MessageEvent message:
-                MessageRaised?.Invoke(message.Message, message.Type);
                 break;
         }
     }
@@ -507,7 +505,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, Owner);
+        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -520,7 +518,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -534,7 +532,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var mesh = WadActions.ImportMesh(_tool, Owner);
+        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 
@@ -547,7 +545,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (SelectedBone is null)
             return;
 
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad) { ShowEditingTools = false };
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad) { ShowEditingTools = false };
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -562,7 +560,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var theNode = SelectedBone;
-        var meshViewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, theNode.Mesh.Clone());
+        var meshViewModel = new MeshEditorWindowViewModel(_tool, _configuration, _tool.DestinationWad, theNode.Mesh.Clone());
         DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
@@ -584,20 +582,20 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
             return;
 
         var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-        viewModel.SelectPreset(_tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
+        viewModel.SelectPreset(_configuration.GeometryIO_LastUsedGeometryImportPresetName);
 
         DialogHost.Show(viewModel, Owner);
 
         if (viewModel.DialogResult != true)
             return;
 
-        _tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+        _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
 
         var settings = viewModel.GetCurrentSettings();
         var meshes = WadMesh.ImportFromExternalModel(dialog.FileName, settings, false, _tool.DestinationWad.MeshTexInfosUnique.FirstOrDefault());
         if (meshes is null || meshes.Count == 0)
         {
-            MessageRaised?.Invoke("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
+            Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
             return;
         }
 
@@ -605,12 +603,12 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (meshes.Count > _bones.Count)
         {
             meshCount = _bones.Count;
-            MessageRaised?.Invoke("Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.", PopupType.Error);
+            Notifications.Notify("Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.", PopupType.Error);
         }
         else if (meshes.Count < _bones.Count)
         {
             meshCount = meshes.Count;
-            MessageRaised?.Invoke("Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.", PopupType.Error);
+            Notifications.Notify("Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.", PopupType.Error);
         }
         else
             meshCount = _bones.Count;
@@ -623,7 +621,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private void ExportMesh()
     {
         if (SelectedBone is not null)
-            WadActions.ExportMesh(SelectedBone.Bone.Mesh, _tool, Owner);
+            WadActions.ExportMesh(SelectedBone.Bone.Mesh, _tool, _configuration, Notifications, Owner);
     }
 
     [RelayCommand]
@@ -638,7 +636,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void SetSkin()
     {
-        var mesh = WadActions.ImportMesh(_tool, Owner);
+        var mesh = WadActions.ImportMesh(_tool, _configuration, Notifications, Owner);
         if (mesh is null)
             return;
 

@@ -157,11 +157,7 @@ public class WadToolShellStateTests
             var messages = new System.Collections.Generic.List<string>();
 
             _ = host.Provider.GetRequiredService<ConversionResultReporter>();
-            host.Tool.EditorEventRaised += editorEvent =>
-            {
-                if (editorEvent is WadToolClass.MessageEvent message)
-                    messages.Add(message.Type + ": " + message.Message);
-            };
+            host.Notifications.Posted += notification => messages.Add(notification.Type + ": " + notification.Text);
             host.Tool.DestinationWad = WadFixture.Create();
             host.Tool.SetSelectedObjects(WadArea.Destination, [new WadStaticId(5), new WadStaticId(6)]);
 

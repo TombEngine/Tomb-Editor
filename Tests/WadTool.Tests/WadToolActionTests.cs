@@ -49,7 +49,7 @@ public class WadToolActionTests
                         host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
                     }
 
-                    host.Tool.EditorEventRaised += editorEvent => toasts += editorEvent is WadToolClass.MessageEvent ? 1 : 0;
+                    host.Notifications.Posted += _ => toasts++;
                     host.Dialogs.Strict = true;
                     host.Messages.Strict = true;
 
@@ -291,14 +291,14 @@ public class WadToolActionTests
             var tool = host.Tool;
 
             tool.ReferenceLevel = Level.CreateSimpleLevel();
-            tool.Configuration.Tool_ReferenceProject = @"C:\Levels\reference.prj2";
+            host.Session.Configuration.Tool_ReferenceProject = @"C:\Levels\reference.prj2";
             host.Session.AddRecentFile(@"C:\Wads\a.wad2");
             host.Dialogs.Strict = true;
             host.Messages.Strict = true;
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ReferenceUnload).Outcome);
             Assert.IsNull(tool.ReferenceLevel);
-            Assert.AreEqual(string.Empty, tool.Configuration.Tool_ReferenceProject);
+            Assert.AreEqual(string.Empty, host.Session.Configuration.Tool_ReferenceProject);
 
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileClearRecent).Outcome);
             Assert.AreEqual(0, host.Session.RecentFiles.Count);

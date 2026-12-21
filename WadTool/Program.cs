@@ -24,6 +24,7 @@ using TombLib.WPF.Services.Abstract;
 using Velopack;
 using WadTool.Composition;
 using WadTool.Features.Dialogs;
+using WadTool.Notifications;
 using WadTool.Settings;
 
 namespace WadTool;
@@ -112,6 +113,8 @@ internal static class Program
         try
         {
             var tool = provider.GetRequiredService<WadToolClass>();
+            var settings = provider.GetRequiredService<WadToolSettingsSession>();
+            var notifications = provider.GetRequiredService<INotificationService>();
             var startup = ParseArguments(args);
             var mainWindow = provider.GetRequiredService<MainWindow>();
 
@@ -129,9 +132,9 @@ internal static class Program
                 using (provider.GetRequiredService<UserRunActivity>().BeginUserRun())
                 {
                     if (startup.ReferenceLevel is not null)
-                        WadActions.LoadReferenceLevel(tool, mainWindow.GetWin32Window(), startup.ReferenceLevel);
+                        WadActions.LoadReferenceLevel(tool, settings.Configuration, mainWindow.GetWin32Window(), startup.ReferenceLevel);
                     if (startup.Wad is not null)
-                        WadActions.LoadWad(tool, mainWindow.GetWin32Window(), true, startup.Wad);
+                        WadActions.LoadWad(tool, settings, notifications, mainWindow.GetWin32Window(), true, startup.Wad);
                 }
             };
             application.Run(mainWindow);

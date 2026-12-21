@@ -15,7 +15,6 @@ using TombLib.Graphics;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Services;
-using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.AgentBridge;
@@ -25,7 +24,9 @@ using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Features.Main;
+using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool;
 
@@ -36,6 +37,9 @@ public partial class MainWindow : Window, IWadToolWindow
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WadToolClass _tool;
+    private readonly WadToolSettingsSession _settings;
+    private readonly Configuration _configuration;
+    private readonly NotificationService _notifications;
     private readonly WadToolShell _shell;
     private bool _closeConfirmed;
 
@@ -51,6 +55,8 @@ public partial class MainWindow : Window, IWadToolWindow
 
     public MainWindow(
         WadToolClass tool,
+        WadToolSettingsSession settings,
+        NotificationService notifications,
         WadToolShell shell,
         WadToolWindowSlot slot,
         WadToolCommandBindings commands,
@@ -61,6 +67,9 @@ public partial class MainWindow : Window, IWadToolWindow
         AgentStatusViewModel agentStatus)
     {
         _tool = tool;
+        _settings = settings;
+        _configuration = settings.Configuration;
+        _notifications = notifications;
         _shell = shell;
         Commands = commands;
         Titles = titles;
@@ -76,7 +85,7 @@ public partial class MainWindow : Window, IWadToolWindow
         // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
 
-        _panel3D = previewFactory.Create(tool.Configuration);
+        _panel3D = previewFactory.Create(_configuration);
         panel3DHost.Child = _panel3D;
 
         _treeDestWad = treeDestWad;
@@ -96,20 +105,21 @@ public partial class MainWindow : Window, IWadToolWindow
         _contextMenuStatics = BuildStaticsContextMenu();
 
         _tool.EditorEventRaised += Tool_EditorEventRaised;
+        _notifications.Posted += OnNotificationPosted;
 
         Tool_EditorEventRaised(new InitEvent());
 
         // The key FormMain is kept so the window placement stored in existing user configs still applies.
-        WindowConfiguration.ConfigureWindow(this, _tool.Configuration, key: "FormMain");
+        WindowConfiguration.ConfigureWindow(this, _configuration, key: "FormMain");
 
         // Try to load reference project on start-up, if specified in config
-        if (!string.IsNullOrEmpty(tool.Configuration.Tool_ReferenceProject) &&
-            File.Exists(tool.Configuration.Tool_ReferenceProject))
-            WadActions.LoadReferenceLevel(tool, this.GetWin32Window(), tool.Configuration.Tool_ReferenceProject);
+        if (!string.IsNullOrEmpty(_configuration.Tool_ReferenceProject) &&
+            File.Exists(_configuration.Tool_ReferenceProject))
+            WadActions.LoadReferenceLevel(tool, _configuration, this.GetWin32Window(), _configuration.Tool_ReferenceProject);
 
         // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
-        _tool.Settings.Store.Changed += OnRecentFilesChanged;
+        _settings.Store.Changed += OnRecentFilesChanged;
 
         // Like WinForms, the destination tree starts with the focus (its header shows the active color).
         ContentRendered += (_, _) => Dispatcher.InvokeAsync(() => treeDestWad.FocusTree(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -128,7 +138,7 @@ public partial class MainWindow : Window, IWadToolWindow
     /// <inheritdoc />
     void IWadToolWindow.ApplyOptions()
     {
-        _panel3D.AnimatePreview = _tool.Configuration.RenderingItem_Animate;
+        _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
         _panel3D.Invalidate();
     }
 
@@ -182,19 +192,13 @@ public partial class MainWindow : Window, IWadToolWindow
         if (obj is InitEvent)
         {
             // At startup initialize a new Wad2
-            if (_tool.Configuration.Tool_MakeEmptyWadAtStartup)
+            if (_configuration.Tool_MakeEmptyWadAtStartup)
             {
                 _tool.DestinationWad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
                 _tool.RaiseEvent(new WadToolClass.DestinationWadChangedEvent());
             }
 
-            _panel3D.AnimatePreview = _tool.Configuration.RenderingItem_Animate;
-        }
-
-        if (obj is WadToolClass.MessageEvent)
-        {
-            var msg = (WadToolClass.MessageEvent)obj;
-            PopUpInfo.Show(_popup, null, _panel3D, msg.Message, msg.Type);
+            _panel3D.AnimatePreview = _configuration.RenderingItem_Animate;
         }
 
         // The wad that is open is not offered in the list of the recent wads.
@@ -306,6 +310,9 @@ public partial class MainWindow : Window, IWadToolWindow
             _panel3D.GarbageCollect();
     }
 
+    private void OnNotificationPosted(Notification notification)
+        => PopUpInfo.Show(_popup, null, _panel3D, notification.Text, notification.Type);
+
     private void UpdateSaveUI(bool hasUnsavedChanges)
     {
         var title = "WadTool";
@@ -331,7 +338,7 @@ public partial class MainWindow : Window, IWadToolWindow
         openRecentMenu.Items.Clear();
 
         // The loop works on a copy: a click loads a wad, which changes the list.
-        foreach (var fileName in _tool.Settings.RecentFiles.ToList())
+        foreach (var fileName in _settings.RecentFiles.ToList())
         {
             if (fileName == _tool.DestinationWad?.FileName)   // Skip currently loaded wad
                 continue;
@@ -380,13 +387,14 @@ public partial class MainWindow : Window, IWadToolWindow
         base.OnClosing(e);
 
         if (!e.Cancel)
-            _tool.Settings.Save();
+            _settings.Save();
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _tool.EditorEventRaised -= Tool_EditorEventRaised;
-        _tool.Settings.Store.Changed -= OnRecentFilesChanged;
+        _notifications.Posted -= OnNotificationPosted;
+        _settings.Store.Changed -= OnRecentFilesChanged;
 
         _popup?.Dispose();
         _panel3D?.Dispose();

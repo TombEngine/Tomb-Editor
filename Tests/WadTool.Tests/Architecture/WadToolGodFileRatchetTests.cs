@@ -32,12 +32,12 @@ public sealed class WadToolGodFileRatchetTests
     // The ceilings, keyed "file: measure". Lower one when its measure drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["WadTool/WadToolClass.cs: lines"] = 376,
-        ["WadTool/WadToolClass.cs: nested event types"] = 21,
-        ["WadTool/WadActions.cs: lines"] = 1011,
+        ["WadTool/WadToolClass.cs: lines"] = 352,
+        ["WadTool/WadToolClass.cs: nested event types"] = 20,
+        ["WadTool/WadActions.cs: lines"] = 1015,
         ["WadTool/WadActions.cs: methods"] = 20,
-        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 1552,
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2621,
+        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs: lines"] = 1560,
+        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindowViewModel*.cs: lines"] = 2633,
     };
 
     /// <summary>Gets the measures, each with the file it reads and the count it takes. The types nested in the tool object are the events of its hub.</summary>

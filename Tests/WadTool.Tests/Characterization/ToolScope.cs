@@ -9,6 +9,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
 using WadTool.Features.Main;
+using WadTool.Notifications;
 using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Settings;
@@ -17,9 +18,10 @@ namespace WadTool.Tests.Characterization;
 
 /// <summary>
 /// A <see cref="WadToolClass"/> without a window: the synchronization context that <c>WadToolClass.RaiseEvent</c> needs, a default
-/// configuration (never loaded from or saved to the user settings) and the events that the operations raise, collected for assertions.
-/// The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it as the commands
-/// run them, from the registrations of the program, with dialogs that fail when asked; each change of the destination is recorded in the history of its session.
+/// configuration (never loaded from or saved to the user settings), and the events that the operations raise and the messages posted to the notifications of the main
+/// window, collected for assertions. The operations of the main window (<see cref="Shell"/>) and the content operations of the commands (<see cref="Content"/>) run over it
+/// as the commands run them, from the registrations of the program, with dialogs that fail when asked; each change of the destination is recorded in the history of its
+/// session.
 /// </summary>
 internal sealed class ToolScope : IDisposable
 {
@@ -29,11 +31,12 @@ internal sealed class ToolScope : IDisposable
     public ToolScope()
     {
         SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
+        Settings = WadToolSettingsSession.CreateDetached(new Configuration());
 
         var services = new ServiceCollection();
 
         services.AddSingleton<ILocalizationService>(new LocalizationService());
-        services.AddSingleton(WadToolSettingsSession.CreateDetached(new Configuration()));
+        services.AddSingleton(Settings);
         services.AddSingleton<IWadToolDialogs>(new TestWadToolDialogs { Strict = true });
         services.AddSingleton<UserRunActivity>();
         services.AddWadToolCommandContributors();
@@ -41,7 +44,9 @@ internal sealed class ToolScope : IDisposable
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         Tool = _services.GetRequiredService<WadToolClass>();
+        Notifications = _services.GetRequiredService<NotificationService>();
         Tool.EditorEventRaised += OnEditorEvent;
+        Notifications.Posted += OnNotificationPosted;
     }
 
     public WadToolClass Tool { get; }
@@ -52,6 +57,15 @@ internal sealed class ToolScope : IDisposable
     /// <summary>Gets the services of the scope: the registrations of the program without its window.</summary>
     public IServiceProvider Services => _services;
 
+    /// <summary>Gets the settings session of the scope, which keeps its configuration in memory only.</summary>
+    public WadToolSettingsSession Settings { get; }
+
+    /// <summary>Gets the configuration that the operations of the scope read.</summary>
+    public Configuration Configuration => Settings.Configuration;
+
+    /// <summary>Gets the notifications of the main window, whose messages <see cref="Messages"/> collects.</summary>
+    public NotificationService Notifications { get; }
+
     /// <summary>Gets the operations of the main window over the tool object, made at the first use; a dialog that an operation opens fails the case.</summary>
     public WadToolShell Shell => _services.GetRequiredService<WadToolShell>();
 
@@ -61,7 +75,7 @@ internal sealed class ToolScope : IDisposable
     /// <summary>Gets the owner to pass to the operations that take one: a window that does not exist (handle zero). No dialog opens for it.</summary>
     public IWindowOwner Owner { get; } = new NoWindowOwner();
 
-    /// <summary>Gets the messages that the operations sent to the user, as "Type: text".</summary>
+    /// <summary>Gets the messages that the operations posted to the notifications of the main window, as "Type: text".</summary>
     public List<string> Messages { get; } = [];
 
     /// <summary>Gets the number of times that an operation reported a change of the destination wad.</summary>
@@ -83,22 +97,18 @@ internal sealed class ToolScope : IDisposable
     {
         _services.Dispose();
         Tool.EditorEventRaised -= OnEditorEvent;
+        Notifications.Posted -= OnNotificationPosted;
         SynchronizationContext.SetSynchronizationContext(_previousContext);
     }
 
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
-        switch (editorEvent)
-        {
-            case WadToolClass.MessageEvent message:
-                Messages.Add(message.Type + ": " + message.Message);
-                break;
-
-            case WadToolClass.DestinationWadChangedEvent:
-                DestinationChanges++;
-                break;
-        }
+        if (editorEvent is WadToolClass.DestinationWadChangedEvent)
+            DestinationChanges++;
     }
+
+    private void OnNotificationPosted(Notification notification)
+        => Messages.Add(notification.Type + ": " + notification.Text);
 
     private sealed class NoWindowOwner : IWindowOwner
     {

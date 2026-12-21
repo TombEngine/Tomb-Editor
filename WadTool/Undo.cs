@@ -71,7 +71,6 @@ namespace WadTool
             Tool = tool;
 
             UndoStackChanged += (s, e) => Tool.UndoStackChanged();
-            MessageSent += (s, e) => Tool.SendMessage(e.Message, PopupType.Warning);
         }
 
         public void PushAnimationChanged(AnimationEditor editor, AnimationNode anim) => Push(new AnimationUndoInstance(editor, anim));

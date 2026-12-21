@@ -15,10 +15,10 @@ public class WpfAnimatedTextureMapView : PanelTextureMap, IAnimatedTextureMap
 {
     private readonly WadToolClass _tool;
 
-    public WpfAnimatedTextureMapView(WadToolClass tool)
+    public WpfAnimatedTextureMapView(WadToolClass tool, Configuration configuration)
     {
         _tool = tool;
-        Initialize(tool);
+        Initialize(configuration);
     }
 
     protected override float MaxTextureSize => float.PositiveInfinity;

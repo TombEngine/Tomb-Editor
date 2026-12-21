@@ -4,10 +4,10 @@ using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
 using System.Windows.Input;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
@@ -48,7 +48,7 @@ public partial class MeshEditorWindow : DialogView
     {
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
             _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
         }
 
@@ -56,7 +56,7 @@ public partial class MeshEditorWindow : DialogView
         if (_vm is null)
             return;
 
-        _vm.MessageRaised += OnMessageRaised;
+        _vm.Notifications.Posted += OnNotificationPosted;
         _vm.EnsureSelectionVisible += OnEnsureSelectionVisible;
         _vm.AttachPanels(_panelMesh, _panelTextureMap);
 
@@ -87,7 +87,7 @@ public partial class MeshEditorWindow : DialogView
 
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
             _vm.EnsureSelectionVisible -= OnEnsureSelectionVisible;
             _vm.Detach();
         }
@@ -104,7 +104,7 @@ public partial class MeshEditorWindow : DialogView
 
     private void OnTextureSelectionChanged(object? sender, EventArgs e) => _vm?.NotifyTextureSelectionChanged();
 
-    private void OnMessageRaised(string message, PopupType type) => PopUpInfo.Show(_popup, null, _panelMesh, message, type);
+    private void OnNotificationPosted(Notification notification) => PopUpInfo.Show(_popup, null, _panelMesh, notification.Text, notification.Type);
 
     private void OnEnsureSelectionVisible()
     {

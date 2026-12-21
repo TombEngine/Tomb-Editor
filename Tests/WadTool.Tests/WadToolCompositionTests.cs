@@ -11,6 +11,7 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
 using WadTool.Composition;
+using WadTool.Notifications;
 using WadTool.Services;
 using WadTool.Settings;
 
@@ -22,7 +23,7 @@ namespace WadTool.Tests;
 public class WadToolCompositionTests
 {
     [TestMethod]
-    public void TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare()
+    public void TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
     {
         StaUiThread.Run(() =>
         {
@@ -33,8 +34,8 @@ public class WadToolCompositionTests
             Assert.AreSame(tool, host.Provider.GetRequiredService<WadToolClass>());
             Assert.AreSame(tool, host.Provider.GetRequiredService<IWadDocument>());
             Assert.AreSame(tool, host.Provider.GetRequiredService<IWadSelection>());
-            Assert.AreSame(host.Session.Configuration, tool.Configuration, "The tool works on the live configuration of the session.");
-            Assert.AreSame(host.Session, tool.Settings);
+            Assert.AreSame(host.Session.Configuration, host.Provider.GetRequiredService<Configuration>(), "The readers work on the live configuration of the session.");
+            Assert.AreSame(host.Notifications, host.Provider.GetRequiredService<INotificationService>(), "What the operations of the main window post is what the main window shows.");
         });
     }
 

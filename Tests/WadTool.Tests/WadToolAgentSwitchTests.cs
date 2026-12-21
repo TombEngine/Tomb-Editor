@@ -745,7 +745,7 @@ public class WadToolAgentSwitchTests
         var controller = host.AgentController;
         var agents = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), host.Provider.GetRequiredService<AgentBridgeUserRequest>());
 
-        return new(host.Tool, localizationService: host.Provider.GetRequiredService<ILocalizationService>(), themes: themes, agents: agents, messages: host.Messages);
+        return new(host.Session, localizationService: host.Provider.GetRequiredService<ILocalizationService>(), themes: themes, agents: agents, messages: host.Messages);
     }
 
     private static OptionItem Item(OptionsWindowViewModel viewModel, string configName)

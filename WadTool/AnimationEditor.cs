@@ -11,6 +11,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Notifications;
 
 namespace WadTool
 {
@@ -33,6 +34,7 @@ namespace WadTool
         public VectorInt2 Selection;
 
         public WadToolClass Tool { get; private set; }
+        public Configuration Configuration { get; }
         public Wad2 Wad { get; private set; }
         public WadMoveable Moveable { get; private set; }
 
@@ -46,6 +48,9 @@ namespace WadTool
 
         // Editing state
         public AnimTransformMode TransformMode;
+
+        // The notifications of the window of the editor, which shows what the checks find
+        private readonly INotificationService _notifications;
 
         // Internal state, used for transform functions
         private List<Vector3> _backupRot = new List<Vector3>();
@@ -110,9 +115,11 @@ namespace WadTool
             }
         }
 
-        public AnimationEditor(WadToolClass tool, Wad2 wad, WadMoveableId idToEdit)
+        public AnimationEditor(WadToolClass tool, Configuration configuration, INotificationService notifications, Wad2 wad, WadMoveableId idToEdit)
         {
             Tool = tool;
+            Configuration = configuration;
+            _notifications = notifications;
             Wad = wad;
             Moveable = Wad.Moveables.ContainsKey(idToEdit) ? Wad.Moveables[idToEdit] : null;
 
@@ -172,17 +179,17 @@ namespace WadTool
 
             if (anim.StateChanges.Any(sc => sc.Dispatches.Any(d => d.NextAnimation >= Animations.Count)))
             {
-                Tool.SendMessage("Some state changes refer to non-existent animations.", PopupType.Warning);
+                _notifications.Notify("Some state changes refer to non-existent animations.", PopupType.Warning);
                 return false;
             }
             else if (anim.NextAnimation >= Animations.Count)
             {
-                Tool.SendMessage("Next animation field refers to non-existent animation.", PopupType.Warning);
+                _notifications.Notify("Next animation field refers to non-existent animation.", PopupType.Warning);
                 return false;
             }
             else if (anim.NextFrame > Animations[anim.NextAnimation].WadAnimation.GetRealNumberOfFrames())
             {
-                Tool.SendMessage("Next frame field refers to non-existent frame.", PopupType.Warning);
+                _notifications.Notify("Next frame field refers to non-existent frame.", PopupType.Warning);
                 return false;
             }
 

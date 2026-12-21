@@ -10,28 +10,27 @@ using WadTool.Tests.Characterization;
 namespace WadTool.Tests;
 
 /// <summary>
-/// How the settings reach the tool: the session that the tool carries, and the recent files that the load of a wad records. No file of the real user data is read or written.
+/// How the settings reach their readers: a session in memory for a configuration that is given, and the recent files that the load of a wad records. No file of the real user
+/// data is read or written.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class WadToolSettingsWiringTests
 {
     [TestMethod]
-    public void AToolWithoutAStoreHasASessionInMemory()
+    public void ADetachedSessionKeepsTheGivenConfigurationInMemory()
     {
         var configuration = new Configuration { UI_ColorTheme = "darkui.light", MeshEditor_Wireframe = true };
-        using var workspace = new TestWorkspace();
-        var tool = new WadToolClass(configuration, workspace.Workspace);
+        var settings = WadToolSettingsSession.CreateDetached(configuration);
 
-        Assert.AreSame(configuration, tool.Configuration);
-        Assert.AreSame(configuration, tool.Settings.Configuration);
+        Assert.AreSame(configuration, settings.Configuration);
 
         configuration.MeshEditor_DrawGrid = true;
-        tool.Settings.Save();
+        settings.Save();
 
-        Assert.IsTrue(tool.Settings.Store.Current.MeshEditorDrawGrid);
-        Assert.AreEqual("darkui.light", tool.Settings.Store.Current.ColorThemeId, "The session started from the configuration that was given.");
-        Assert.AreEqual(0, tool.Settings.RecentFiles.Count);
+        Assert.IsTrue(settings.Store.Current.MeshEditorDrawGrid);
+        Assert.AreEqual("darkui.light", settings.Store.Current.ColorThemeId, "The session started from the configuration that was given.");
+        Assert.AreEqual(0, settings.RecentFiles.Count);
     }
 
     [TestMethod]
@@ -51,34 +50,19 @@ public class WadToolSettingsWiringTests
 
             using var scope = new ToolScope();
 
-            WadActions.LoadWad(scope.Tool, scope.Owner, true, first);
-            WadActions.LoadWad(scope.Tool, scope.Owner, true, second);
-            WadActions.LoadWad(scope.Tool, scope.Owner, false, first);
+            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, first);
+            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, second);
+            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, false, first);
 
-            CollectionAssert.AreEqual(new[] { second, first }, scope.Tool.Settings.RecentFiles.ToArray(), "The destination wads are recorded, the newest first; a source wad is not.");
+            CollectionAssert.AreEqual(new[] { second, first }, scope.Settings.RecentFiles.ToArray(), "The destination wads are recorded, the newest first; a source wad is not.");
 
-            WadActions.LoadWad(scope.Tool, scope.Owner, true, first);
+            WadActions.LoadWad(scope.Tool, scope.Settings, scope.Notifications, scope.Owner, true, first);
 
-            CollectionAssert.AreEqual(new[] { first, second }, scope.Tool.Settings.RecentFiles.ToArray(), "A wad that is in the list moves to the top.");
+            CollectionAssert.AreEqual(new[] { first, second }, scope.Settings.RecentFiles.ToArray(), "A wad that is in the list moves to the top.");
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
         }
-    }
-
-    [TestMethod]
-    public void TheToolSavesItsSettingsThroughTheSessionOfTheStore()
-    {
-        var store = new InMemoryWadToolSettingsStore(new WadToolSettings { ReferenceProject = "ref.prj2" });
-        using var workspace = new TestWorkspace();
-        var tool = new WadToolClass(new WadToolSettingsSession(store), workspace.Workspace);
-
-        Assert.AreEqual("ref.prj2", tool.Configuration.Tool_ReferenceProject);
-
-        tool.Configuration.Tool_ReferenceProject = "other.prj2";
-        tool.Settings.Save();
-
-        Assert.AreEqual("other.prj2", store.Current.ReferenceProject);
     }
 }

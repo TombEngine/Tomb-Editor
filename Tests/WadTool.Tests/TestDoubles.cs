@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.MessageBox;
 using TombLib.Services;
@@ -10,9 +9,7 @@ using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Composition;
 using WadTool.Services;
-using WadTool.Sessions;
 
 namespace WadTool.Tests;
 
@@ -245,21 +242,4 @@ internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
 
         return Task.FromResult(Decision);
     }
-}
-
-/// <summary>
-/// The workspace of open wads over the registrations of WadTool.Core, for a tool object that a test makes by hand; disposing it disposes the container and the sessions that are open.
-/// </summary>
-internal sealed class TestWorkspace : IDisposable
-{
-    private readonly ServiceProvider _services = new ServiceCollection()
-        .AddWadToolMessenger()
-        .AddWadSessionServices()
-        .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-
-    /// <summary>Gets the workspace, with no wad open at the start.</summary>
-    public IWadWorkspace Workspace => _services.GetRequiredService<IWadWorkspace>();
-
-    public void Dispose()
-        => _services.Dispose();
 }
