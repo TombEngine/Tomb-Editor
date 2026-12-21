@@ -256,6 +256,9 @@ namespace TombEditor.Controls.Panel3D
             else if (obj is Editor.SelectedRoomChangedEvent || obj is Editor.ModeChangedEvent)
                 _currentRoomLastPos = _editor.SelectedRoom.WorldPos;
 
+            if (obj is Editor.ModeChangedEvent or Editor.ToggleFlyModeEvent)
+                _brushWheelRemainder = 0;
+
             // Reset tool handler state
             if (obj is Editor.ModeChangedEvent ||
                 obj is Editor.ToolChangedEvent ||
@@ -425,6 +428,12 @@ namespace TombEditor.Controls.Panel3D
 
             _movementTimer.Release(e.KeyCode);
 
+            if (e.KeyCode is Keys.ShiftKey or Keys.ControlKey or Keys.Menu
+                or Keys.LShiftKey or Keys.RShiftKey or Keys.LControlKey or Keys.RControlKey or Keys.LMenu or Keys.RMenu)
+            {
+                _brushWheelRemainder = 0;
+            }
+
             if (_editor.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
@@ -495,6 +504,7 @@ namespace TombEditor.Controls.Panel3D
 
             ExitFlyMode(centerCursor: false);
             _movementTimer.Stop();
+            _brushWheelRemainder = 0;
             _editor.HighlightedSplit = 0;
         }
     }

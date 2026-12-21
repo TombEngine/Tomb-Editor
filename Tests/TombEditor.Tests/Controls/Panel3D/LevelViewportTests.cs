@@ -839,6 +839,37 @@ public sealed class LevelViewportTests
 
     [TestMethod]
     [TestCategory("Vulkan")]
+    public void BrushWheelDiscardsPartialStepsAcrossInputInterruptions()
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            rig.Editor.Mode = EditorMode.ObjectPlacement;
+            var config = rig.Editor.Configuration;
+            config.ObjectBrush_Radius = 1024.0f;
+
+            void Scroll(int delta) => Assert.IsTrue(panel.HandleBrushWheelScroll(delta, default, EditorKey.Shift));
+
+            Scroll(90);
+            SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
+            Scroll(90);
+            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+
+            panel.IsEnabled = false;
+            panel.IsEnabled = true;
+            Scroll(90);
+            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+
+            rig.Editor.Mode = EditorMode.FaceEdit;
+            rig.Editor.Mode = EditorMode.ObjectPlacement;
+            Scroll(90);
+            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Scroll(30);
+            Assert.AreEqual(1088.0f, config.ObjectBrush_Radius);
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
     public void BrushWheelAccumulatesOnlyWithinTheSameAdjustment()
     {
         WithViewport((rig, panel, _) =>
