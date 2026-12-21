@@ -479,3 +479,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the tool object). The ratchets, the characterization and the scan tests ran on Linux.
 - By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
   an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
+
+## WadTool wad sessions (WT-GOD-1)
+- NOTES-WT-GOD-1.md, "Check on Windows". The open wads are sessions of a workspace, and the undo history belongs to
+  the session of the destination.
+- Run `WadTool.Tests` in full (the host tests of the history and the wads: `WadToolUndoTests`,
+  `WadToolUndoSafetyTests`, `WadToolShellStateTests`, `WadToolCommandTests`, `WadToolActionTests`, the agent bridge
+  and switch tests, `WadToolCompositionTests`, `WadToolStartupGraphTests`, `OptionsThemePickerTests`,
+  `OptionsLocalizationTests`, `WadToolSettingsWiringTests`), `TombEditor.Tests` (the level session now uses the shared
+  slot) and `TombLib.Workbench.Tests`. `WadTool.Core.Tests` and the WadTool ratchets ran on Linux.
+- By hand in a Debug WadTool: with "make empty wad at startup", remove an object, undo, redo; open another destination:
+  Undo is unavailable; change it and undo back: the unsaved mark follows the saved point. Opening a source keeps the
+  undo of the destination. A selected object stays selected when the new destination has its slot and clears (with the
+  preview) when it does not; a selection in the source survives a new destination. Open one file as both destination
+  and source and copy between them. Accept the animation editor: the history ends with its barrier as before. Save a
+  new wad (it is read back): its old steps are gone. Close WadTool: the process ends.
