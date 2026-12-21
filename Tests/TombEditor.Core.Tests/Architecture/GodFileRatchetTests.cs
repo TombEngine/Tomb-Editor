@@ -1,10 +1,11 @@
-using TombEditor.Tests.Infrastructure;
+using TestSupport;
 
 namespace TombEditor.Tests.Architecture;
 
 /// <summary>
-/// Ratchets over the size of <c>Command.cs</c> and <c>EditorActions.cs</c> (<see cref="GodFileScan"/>): their lines, the entries of the legacy command table and the methods of
-/// <c>EditorActions</c>. Each measure has a ceiling, and the measure must equal it: one that grows fails with what to do instead, and one that drops fails until its ceiling is
+/// Ratchets over the size of the two files of Tomb Editor that hold the work of many areas at once (<see cref="GodFileScan"/>): <c>Command.cs</c>, the legacy table of the
+/// commands (<c>CommandHandler</c>), with its lines and its entries, and <c>EditorActions.cs</c>, the static helpers that the commands, the views and the services call, with its
+/// lines and its methods. Each measure has a ceiling, and the measure must equal it: one that grows fails with what to do instead, and one that drops fails until its ceiling is
 /// lowered to it, so a later change cannot take the room back.
 /// </summary>
 /// <remarks>
@@ -14,6 +15,15 @@ namespace TombEditor.Tests.Architecture;
 [TestClass]
 public sealed class GodFileRatchetTests
 {
+    private const string CommandTable = "TombEditor/Command.cs";
+    private const string EditorActions = "TombEditor/EditorActions.cs";
+
+    private const string CommandTableFix =
+        "Declare a new command in a command group (a CommandGroupContributor, with its core in the service of its area), and move a legacy command there instead of editing its entry in place (docs/god-files.md).";
+
+    private const string EditorActionsFix =
+        "Put new editor logic in the service of its area, and move a method that a change reworks into that service instead of growing it here (docs/god-files.md).";
+
     // The ceilings, keyed "file: measure". Lower one when its measure drops; raise one only on purpose.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
@@ -23,36 +33,24 @@ public sealed class GodFileRatchetTests
         ["TombEditor/EditorActions.cs: methods"] = 157,
     };
 
+    /// <summary>Gets the measures, each with the file it reads and the count it takes. An entry of the legacy table is a call of <c>AddCommand</c>.</summary>
+    internal static IReadOnlyList<GodFileMeasure> Measures { get; } =
+    [
+        new(CommandTable, "lines", "lines", CommandTableFix, GodFileScan.CountLines),
+        new(CommandTable, "AddCommand entries", "entries of the legacy table (calls of AddCommand)", CommandTableFix, static source => GodFileScan.CountCalls(source, "AddCommand")),
+        new(EditorActions, "lines", "lines", EditorActionsFix, GodFileScan.CountLines),
+        new(EditorActions, "methods", "methods of the class EditorActions", EditorActionsFix, static source => GodFileScan.CountMethods(source, "EditorActions")),
+    ];
+
     public static IEnumerable<object[]> Ratchets
-        => GodFileScan.Measures.Select(static measure => new object[] { measure.Key });
+        => Measures.Select(static measure => new object[] { measure.Key });
 
     [TestMethod]
     [DynamicData(nameof(Ratchets))]
     public void TheMeasureOfAFileStaysAtItsCeiling(string key)
-    {
-        GodFileMeasure measure = GodFileScan.Measures.Single(measure => measure.Key == key);
-
-        Assert.IsTrue(s_ceilings.TryGetValue(key, out int ceiling), $"\"{key}\" has no ceiling in {nameof(GodFileRatchetTests)}.cs.");
-
-        string path = Path.Combine(EditorProjects.RepositoryRoot, measure.File);
-
-        if (!File.Exists(path))
-            Assert.Fail($"{measure.File} is gone. If it moved, point {nameof(GodFileScan)} at its new place; if nothing is left of it, delete its measures in {nameof(GodFileScan)}.cs and their ceilings in {nameof(GodFileRatchetTests)}.cs.");
-
-        int count = measure.Count(File.ReadAllText(path));
-
-        if (count > ceiling)
-            Assert.Fail($"{measure.File} has {count} {measure.What}, more than its ceiling of {ceiling}. {measure.Fix} A measure that grows on purpose raises its ceiling \"{key}\" in {nameof(GodFileRatchetTests)}.cs by hand.");
-
-        if (count < ceiling)
-            Assert.Fail($"{measure.File} has {count} {measure.What}, fewer than its ceiling of {ceiling}: lower the ceiling \"{key}\" in {nameof(GodFileRatchetTests)}.cs to {count}, so that the file cannot grow back.");
-    }
+        => GodFileScan.AssertAtCeiling(Measures.Single(measure => measure.Key == key), s_ceilings, nameof(GodFileRatchetTests));
 
     [TestMethod]
     public void EveryCeilingNamesAMeasure()
-    {
-        string[] known = [.. GodFileScan.Measures.Select(static measure => measure.Key)];
-
-        CollectionAssert.AreEquivalent(known, s_ceilings.Keys.ToArray(), "A ceiling of a measure that is gone is stale, and every measure has a ceiling.");
-    }
+        => GodFileScan.AssertEveryCeilingNamesAMeasure(Measures, s_ceilings);
 }

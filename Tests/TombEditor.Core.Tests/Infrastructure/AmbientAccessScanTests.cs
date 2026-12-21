@@ -1,8 +1,10 @@
+using TestSupport;
+
 namespace TombEditor.Tests.Infrastructure;
 
 /// <summary>
-/// The rules of <see cref="AmbientAccessScan"/> on sample sources: they find what they are written to find, whatever the sources of the editor hold at the time, so a
-/// ratchet that reads a count of 0 reads it because there is nothing to find.
+/// The scans of <see cref="AmbientAccessScan"/> on sample sources, as the rules of Tomb Editor and WadTool use them: they find what they are written to find, whatever the
+/// sources of the applications hold at the time, so a ratchet that reads a count of 0 reads it because there is nothing to find.
 /// </summary>
 [TestClass]
 public sealed class AmbientAccessScanTests
@@ -17,7 +19,7 @@ public sealed class AmbientAccessScanTests
     [DataRow("#if DEBUG\nclass C { Editor E => Editor.Instance; }\n#endif")]
     public void AUseOfTheEditorSingletonIsFound(string source)
     {
-        Assert.AreEqual(1, AmbientAccessScan.FindEditorInstanceUses(source).Count, source);
+        Assert.AreEqual(1, AmbientAccessScan.FindMemberUses(source, "Editor", "Instance").Count, source);
     }
 
     [TestMethod]
@@ -30,7 +32,7 @@ public sealed class AmbientAccessScanTests
     [DataRow("#if !DEBUG\nclass C { Editor E => Editor.Instance; }\n#endif")]
     public void AnythingElseIsNotAUseOfTheEditorSingleton(string source)
     {
-        Assert.AreEqual(0, AmbientAccessScan.FindEditorInstanceUses(source).Count, source);
+        Assert.AreEqual(0, AmbientAccessScan.FindMemberUses(source, "Editor", "Instance").Count, source);
     }
 
     [TestMethod]
@@ -42,7 +44,7 @@ public sealed class AmbientAccessScanTests
     [DataRow("/// <see cref=\"EditorAccessor\"/>\nclass C { string S = \"EditorAccessor\"; }", 0)]
     public void TheMentionsOfTheAccessorAreCounted(string source, int expected)
     {
-        Assert.AreEqual(expected, AmbientAccessScan.FindEditorAccessorUses(source).Count, source);
+        Assert.AreEqual(expected, AmbientAccessScan.FindNames(source, "EditorAccessor").Count, source);
     }
 
     [TestMethod]
@@ -51,7 +53,7 @@ public sealed class AmbientAccessScanTests
     [DataRow("class C { object M() => TombLib.WPF.ServiceLocator.Current; }", "ServiceLocator")]
     public void AUseOfTheServiceLocatorIsFoundAndNamed(string source, string expected)
     {
-        IReadOnlyList<string> findings = AmbientAccessScan.FindServiceLocatorUses(source);
+        IReadOnlyList<string> findings = AmbientAccessScan.FindNames(source, "ServiceLocator");
 
         Assert.AreEqual(1, findings.Count, source);
         Assert.AreEqual("line 1: " + expected, findings[0]);
@@ -65,7 +67,7 @@ public sealed class AmbientAccessScanTests
     [DataRow("class C { static readonly ConcurrentDictionary<string, int> s_cache = new(); }", "the static field s_cache holds mutable state (ConcurrentDictionary)")]
     public void MutableStaticStateIsFound(string source, string expected)
     {
-        IReadOnlyList<string> findings = AmbientAccessScan.Rules.Single(static rule => rule.Name == "Mutable static state").Find(source);
+        IReadOnlyList<string> findings = AmbientAccessScan.FindMutableStaticState(source);
 
         CollectionAssert.AreEqual(new[] { "line 1: " + expected }, findings.ToArray());
     }
@@ -76,6 +78,34 @@ public sealed class AmbientAccessScanTests
     [DataRow("class C { public static Editor Current => s_editor; event Action Changed; int _count; }")]
     public void ConstantsTablesAndInstanceStateAreNotMutableStaticState(string source)
     {
-        Assert.AreEqual(0, AmbientAccessScan.Rules.Single(static rule => rule.Name == "Mutable static state").Find(source).Count, source);
+        Assert.AreEqual(0, AmbientAccessScan.FindMutableStaticState(source).Count, source);
+    }
+
+    [TestMethod]
+    [DataRow("class C { C(WadToolClass tool) { tool.EditorEventRaised += OnEvent; } }", "line 1: tool.EditorEventRaised +=")]
+    [DataRow("class C { void M() { _tool.EditorEventRaised += e => { }; } }", "line 1: _tool.EditorEventRaised +=")]
+    [DataRow("class WadToolClass { void M() { EditorEventRaised += OnEvent; } }", "line 1: EditorEventRaised +=")]
+    [DataRow("#if DEBUG\nclass C { void M() { _tool.EditorEventRaised += OnEvent; } }\n#endif", "line 2: _tool.EditorEventRaised +=")]
+    public void ASubscriptionToTheEventIsFoundAndNamed(string source, string expected)
+    {
+        CollectionAssert.AreEqual(new[] { expected }, AmbientAccessScan.FindSubscriptions(source, "EditorEventRaised").ToArray(), source);
+    }
+
+    [TestMethod]
+    [DataRow("class C { void M() { _tool.EditorEventRaised -= OnEvent; } }")]
+    [DataRow("class C { void M() { _tool.OtherEvent += OnEvent; _count += 1; } }")]
+    [DataRow("// _tool.EditorEventRaised += OnEvent;\nclass C { string S = \"_tool.EditorEventRaised += OnEvent;\"; }")]
+    [DataRow("class C { void M() { _tool.EditorEventRaised?.Invoke(null); } }")]
+    public void AnUnsubscriptionOrAnythingElseIsNotASubscription(string source)
+    {
+        Assert.AreEqual(0, AmbientAccessScan.FindSubscriptions(source, "EditorEventRaised").Count, source);
+    }
+
+    [TestMethod]
+    public void TheStaticMemberIsTheOneThatIsNamed()
+    {
+        const string Source = "class C { void M() { var a = DialogHost.Current; var b = DialogHost.Show(null); var c = Editor.Current; } }";
+
+        CollectionAssert.AreEqual(new[] { "line 1: DialogHost.Current" }, AmbientAccessScan.FindMemberUses(Source, "DialogHost", "Current").ToArray());
     }
 }

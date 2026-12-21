@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using TestSupport;
 using TombLib;
-using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -249,7 +248,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToVertexColors()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
+        scope.Shell.ConvertLighting(Ids(Mov(35), Sta(6)), WadMeshLightingType.VertexColors);
         Verify(nameof(ConvertLighting_ToVertexColors), scope);
     }
 
@@ -257,7 +256,7 @@ public class WadOperationCharacterizationTests
     public void ConvertLighting_ToNormals()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectLighting(scope.Tool, scope.Owner, Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
+        scope.Shell.ConvertLighting(Ids(Sta(5), Mov(39), Mov(37)), WadMeshLightingType.Normals);
         Verify(nameof(ConvertLighting_ToNormals), scope);
     }
 
@@ -265,7 +264,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToUvMapped()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Sta(5)), uvMapped: true);
+        scope.Shell.ConvertUvMapping(Ids(Mov(35), Sta(5)), uvMapped: true);
         Verify(nameof(ConvertUvMapping_ToUvMapped), scope);
     }
 
@@ -273,7 +272,7 @@ public class WadOperationCharacterizationTests
     public void ConvertUvMapping_ToTiled()
     {
         using var scope = Begin();
-        WadActions.ConvertSelectedObjectUVMapping(scope.Tool, scope.Owner, Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
+        scope.Shell.ConvertUvMapping(Ids(Mov(35), Mov(39), Sta(5)), uvMapped: false);
         Verify(nameof(ConvertUvMapping_ToTiled), scope);
     }
 
@@ -281,7 +280,7 @@ public class WadOperationCharacterizationTests
     public void ConsolidateTextures_SelectedObjects()
     {
         using var scope = Begin();
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids(Mov(35), Mov(37), Sta(5)));
+        scope.Shell.ConsolidateTextures(Ids(Mov(35), Mov(37), Sta(5)));
         Verify(nameof(ConsolidateTextures_SelectedObjects), scope);
     }
 
@@ -290,13 +289,12 @@ public class WadOperationCharacterizationTests
     {
         using var scope = Begin();
         string before = WadTextDump.Dump(scope.Destination);
+        int changes = scope.DestinationChanges;
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner, Ids());
+        Assert.AreEqual(0, scope.Shell.ConsolidateTextures(Ids()), "Nothing was packed.");
 
         Assert.AreEqual(before, WadTextDump.Dump(scope.Destination));
-        CollectionAssert.AreEqual(
-            new[] { "Info: You must have at least one object selected and it must be in the destination wad.\nNothing was done." },
-            scope.Messages);
+        Assert.AreEqual(changes, scope.DestinationChanges, "The wad is not reported as changed.");
     }
 
     [TestMethod]
@@ -426,7 +424,10 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
-        // The import step of WadActions.ImportModelAsStaticMesh and ImportMesh, without the file picker and the settings dialog.
+        // The static that a 3D file becomes through WadContentService.ImportStatic, the core of the static.import command: the import step of
+        // WadActions.ImportMesh (WadMesh.ImportFromExternalModel with the untextured faces kept), the first free slot and boxes at the bounds of the mesh.
+        // The preset keeps the scale of the file (1), so the case reads the same file as the import step at the default settings of the dialog: the
+        // faces are untextured, so the V flip of the preset changes nothing.
         using var scope = Begin();
         string path = Path.Combine(Path.GetTempPath(), "WadToolCharacterization-" + Guid.NewGuid().ToString("N") + ".obj");
 
@@ -436,18 +437,10 @@ public class WadOperationCharacterizationTests
 
         try
         {
-            var settings = new IOGeometrySettings { ProcessUntexturedGeometry = true };
-            // The real operations pass MeshTexInfosUnique.FirstOrDefault() as the texture of untextured faces. That list keeps the
-            // order of the meshes and polygons, so the case can use the real default.
-            var placeholder = scope.Destination.MeshTexInfosUnique.FirstOrDefault();
-            var mesh = WadMesh.ImportFromExternalModel(path, settings, placeholder);
-            Assert.IsNotNull(mesh);
+            var expectedId = scope.Destination.GetFirstFreeStaticMesh();
+            var id = scope.Content.ImportStatic(path, slot: null, preset: "Metasequoia MQO unscaled");
 
-            var @static = new WadStatic(scope.Destination.GetFirstFreeStaticMesh()) { Mesh = mesh };
-            @static.VisibilityBox = @static.Mesh.BoundingBox;
-            @static.CollisionBox = @static.Mesh.BoundingBox;
-            scope.Destination.Statics.Add(@static.Id, @static);
-
+            Assert.AreEqual(expectedId, id, "The static takes the first free slot.");
             Verify(nameof(ImportMesh_ObjFileAsStatic), scope);
         }
         finally

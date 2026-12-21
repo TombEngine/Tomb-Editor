@@ -467,3 +467,15 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   menu commands for files, the reference project and MAIN.SFX still ask as before. In TombIDE, rename the launcher,
   change its icon and set a splash picture through an agent while the Game page is open: the page and the list of
   projects follow; and the Rename Level dialog still offers the script entries when the studio answers.
+
+## WadTool guards: ratchets, container checks, dead members (WT-GOD-0)
+- NOTES-WT-GOD-0.md, "Check on Windows". Start WadTool in Debug: the container is now built with `ValidateScopes` and
+  `ValidateOnBuild`, so a registration that cannot be built throws at start. The main window opens; open Options >
+  AI agents; close the window: the process ends (the container ends with `DisposeAtExit`, the agent bridge included).
+  Start it with the agent bridge on (AI agents switch) and close it: the instance leaves the list of running instances.
+- Run `WadToolCompositionTests.TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt` (Windows
+  only, in the Linux baseline) and the WadTool.Tests that load WPF: `WadToolStartupGraphTests`,
+  `WadToolCompositionTests`, `OptionsThemePickerTests` and `OptionsLocalizationTests` (the last two no longer dispose
+  the tool object). The ratchets, the characterization and the scan tests ran on Linux.
+- By hand: Tools > Animated textures still follows a change of the destination wad (the context lost only a branch for
+  an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.

@@ -23,6 +23,15 @@
     <Compile Include="..\Shared\XamlLocalizationKeys.cs" Link="Shared\XamlLocalizationKeys.cs" />
   </ItemGroup>
 
+  <!-- The architecture tests read the sources of WadTool from the working tree as syntax and start no WPF, so they run where the WPF application cannot. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
+    <Compile Include="..\Shared\AmbientAccessScan.cs" Link="Shared\AmbientAccessScan.cs" />
+    <Compile Include="..\Shared\GodFileScan.cs" Link="Shared\GodFileScan.cs" />
+    <Compile Include="..\Shared\ProjectSources.cs" Link="Shared\ProjectSources.cs" />
+    <Compile Include="..\Shared\StaticStateScan.cs" Link="Shared\StaticStateScan.cs" />
+  </ItemGroup>
+
   <!-- The check that the committed command reference of the tool is current. -->
   <ItemGroup>
     <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />

@@ -20,7 +20,7 @@ public class WadToolSettingsWiringTests
     public void AToolWithoutAStoreHasASessionInMemory()
     {
         var configuration = new Configuration { UI_ColorTheme = "darkui.light", MeshEditor_Wireframe = true };
-        using var tool = new WadToolClass(configuration);
+        var tool = new WadToolClass(configuration);
 
         Assert.AreSame(configuration, tool.Configuration);
         Assert.AreSame(configuration, tool.Settings.Configuration);
@@ -70,7 +70,7 @@ public class WadToolSettingsWiringTests
     public void TheToolSavesItsSettingsThroughTheSessionOfTheStore()
     {
         var store = new InMemoryWadToolSettingsStore(new WadToolSettings { ReferenceProject = "ref.prj2" });
-        using var tool = new WadToolClass(new WadToolSettingsSession(store));
+        var tool = new WadToolClass(new WadToolSettingsSession(store));
 
         Assert.AreEqual("ref.prj2", tool.Configuration.Tool_ReferenceProject);
 

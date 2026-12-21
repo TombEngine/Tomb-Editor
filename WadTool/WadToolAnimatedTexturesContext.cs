@@ -27,10 +27,6 @@ public class WadToolAnimatedTexturesContext : TombLib.WPF.Features.AnimatedTextu
         // caused serious problems in the WinForms texture grid when a level was reloaded or textures were unloaded.
         if (obj is WadToolClass.DestinationWadChangedEvent)
             OnContextInvalidated?.Invoke();
-
-        // Update animated texture set combo box
-        if (obj is WadToolClass.AnimatedTexturesChangedEvent)
-            OnAnimatedTexturesChanged?.Invoke();
     }
 
     public TextureArea SelectedTexture { get; set; }
