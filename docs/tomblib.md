@@ -62,8 +62,9 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
 - **The classic and the TombEngine compiler** share only what is truly the same, one piece at a time, with the compiled
   output goldens byte for byte unchanged; each real difference is a named point of a small rules object (as
   `PathfindingRules` is for the pathfinding). How both read the floor and ceiling of a sector (`RoomSectorShape`, with
-  `SectorShapeRules`) is in `LevelData/Compilers/Collision/`, with no renderer, drawing or logging code; the floor data
-  words and the collision planes each engine writes from it stay in its compiler. Which faces of a room's own geometry
+  `SectorShapeRules`, and the step half of a diagonal step in `StepHalfShape`) is in `LevelData/Compilers/Collision/`,
+  with no renderer, drawing or logging code; the floor data words and the collision planes each engine writes from it
+  stay in its compiler. Which faces of a room's own geometry
   they write and how their corners become merged vertices (`RoomGeometryFaces`, `RoomVertexMerger`, with
   `RoomGeometryRules`) is in `LevelData/Compilers/Geometry/`, under the same rules; the polygons stay in each compiler.
   How both place pictures on texture

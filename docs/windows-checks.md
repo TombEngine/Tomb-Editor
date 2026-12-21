@@ -137,3 +137,15 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Compiling detached diagonal halves
+- Compilers (NOTES-P3P-34.md, "Check on Windows"): a bare machine needs git and the .NET SDK of `global.json` (10.0.100
+  or a later 10.0 feature band). Run the `WindowsGolden` tests of `TombLib.Tests`: the new `DetachedHalves` compile
+  level gets its Windows goldens written for the first time (`TE_UPDATE_GOLDENS=1`), every other row must stay as it
+  is. `TombEngineCollisionGoldenTests` and `RoomVertexGoldenTests` for `DetachedHalves` were written on Linux; if they
+  differ, compare another level at the base commit first. Run `TransformedRoomsFloorDataTests` of `TombEditor.Tests`.
+- In a game (no UI makes a detached half yet; use a test level): TR4/TRNG, a detached step with the same step at both
+  ends and a twisted one (warning, average step), a diagonal wall with a tilted floor half; TR2, the warning and the
+  tilt; TombEngine, both halves collide where drawn, Lara's deflection off a twisted step, enemies near a detached half
+  (pathfinding reads it as the flat step at its apex); a floor portal through tilted open halves of stacked diagonal
+  walls keeps both rooms visible.
