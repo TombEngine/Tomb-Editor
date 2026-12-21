@@ -1234,6 +1234,8 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    [DataRow(12, 0x00FF00u)]
+    [DataRow(13, 0x00FF00u)]
     [DataRow(127, 0x00FF00u)]
     [DataRow(128, 0xFF0000u)]
     public void ImportedAlphaTestIsPerInstanceWithinOneMeshBatch(int alpha, uint expected)
@@ -1261,7 +1263,7 @@ public sealed class LevelRendererTests
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);
-        uint blended = (uint)((alpha << 16) | ((255 - alpha) << 8));
+        uint blended = alpha <= 12 ? 0x00FF00u : (uint)((alpha << 16) | ((255 - alpha) << 8));
 
         foreach (bool testLeft in new[] { true, false })
         {
@@ -1277,7 +1279,8 @@ public sealed class LevelRendererTests
             {
                 var ray = new Ray(instance.WorldPosition - Vector3.UnitZ, Vector3.UnitZ);
                 float nearest = float.PositiveInfinity;
-                bool picked = geometry.DirectXModel.TryPick(instance.ObjectMatrix, ray, ref nearest, instance.UseAlphaTestInsteadOfAlphaBlend);
+                bool picked = geometry.DirectXModel.TryPick(instance.ObjectMatrix, ray, ref nearest, instance.UseAlphaTestInsteadOfAlphaBlend,
+                    hideTransparentFaces: scene.HideTransparentFaces);
                 int x = instance == left ? 16 : 48;
                 uint pixel = BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
                 Assert.AreEqual(pixel != 0x00FF00u, picked);

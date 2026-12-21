@@ -29,25 +29,32 @@ internal readonly struct ImportedGeometryPicker(ImportedGeometryMesh mesh) : IPi
             return;
         }
 
-        if (!hit.AlphaTest || PassesAlphaTest(start, weights, hit.BilinearFilter))
+        if ((!hit.AlphaTest && !hit.HideTransparentFaces) || PassesAlphaTest(start, weights, hit))
             hit.Consider(face, distance);
     }
 
-    private bool PassesAlphaTest(int start, Vector3 weights, bool bilinear)
+    private bool PassesAlphaTest(int start, Vector3 weights, in MeshPickHit hit)
     {
         foreach (var part in mesh.Submeshes.Values)
         {
             if (start < part.BaseIndex || start >= part.BaseIndex + part.NumIndices)
                 continue;
 
-            if (part.Material is not { AdditiveBlending: false, Texture: { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture })
+            if (part.Material is not { Texture: { IsAvailable: true, Image.Width: > 0, Image.Height: > 0 } texture })
+                return true;
+
+            bool cutout = hit.AlphaTest && !part.Material.AdditiveBlending;
+
+            if (!cutout && !hit.HideTransparentFaces)
                 return true;
 
             var uv = mesh.Vertices[mesh.Indices[start]].UV * weights.X +
                 mesh.Vertices[mesh.Indices[start + 1]].UV * weights.Y +
                 mesh.Vertices[mesh.Indices[start + 2]].UV * weights.Z;
 
-            return SampleAlpha(texture.Image, uv, bilinear) >= 127.5f;
+            // Object.hlsl binarizes cutouts before discarding low-alpha imported fragments.
+            float alpha = SampleAlpha(texture.Image, uv, hit.BilinearFilter);
+            return cutout ? alpha >= 127.5f : alpha > 0.05f * 255.0f;
         }
 
         return true;

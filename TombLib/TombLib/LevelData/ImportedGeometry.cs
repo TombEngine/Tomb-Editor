@@ -161,7 +161,8 @@ namespace TombLib.LevelData
             public int TotalTriangles => Meshes.Sum(mesh => mesh.Indices.Count / 3);
 
             /// <summary>Tests the rendered triangles and updates the nearest hit in world units.</summary>
-            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest, bool alphaTest = false, bool bilinearFilter = false)
+            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest, bool alphaTest = false,
+                bool bilinearFilter = false, bool hideTransparentFaces = false)
             {
                 if (!ray.TryToLocal(transform, out var local, out float scale))
                     return false;
@@ -169,7 +170,8 @@ namespace TombLib.LevelData
                 var hit = new MeshPickHit(nearest * scale, includeBackfaces: true)
                 {
                     AlphaTest = alphaTest,
-                    BilinearFilter = bilinearFilter
+                    BilinearFilter = bilinearFilter,
+                    HideTransparentFaces = hideTransparentFaces
                 };
 
                 if (_meshIndex is not null)

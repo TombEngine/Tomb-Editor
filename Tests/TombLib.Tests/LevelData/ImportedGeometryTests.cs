@@ -139,11 +139,11 @@ public class ImportedGeometryTests
 
         model.UpdateBuffers();
 
-        float Pick(float x, bool alphaTest = true, bool bilinear = false)
+        float Pick(float x, bool alphaTest = true, bool bilinear = false, bool hideTransparentFaces = false)
         {
             var ray = new Ray(new Vector3(x, 0.25f, 0), Vector3.UnitZ);
             float nearest = float.PositiveInfinity;
-            Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest, alphaTest, bilinear));
+            Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest, alphaTest, bilinear, hideTransparentFaces));
             return nearest;
         }
 
@@ -152,8 +152,13 @@ public class ImportedGeometryTests
         Assert.AreEqual(1.0f, Pick(-0.5f));
         Assert.AreEqual(1.0f, Pick(0.0f, bilinear: true));
         Assert.AreEqual(2.0f, Pick(0.25f, bilinear: true));
+        Assert.AreEqual(2.0f, Pick(0.5f, alphaTest: false, hideTransparentFaces: true));
+        Assert.AreEqual(1.0f, Pick(0.25f, alphaTest: false, bilinear: true, hideTransparentFaces: true));
+
         front.AdditiveBlending = true;
         Assert.AreEqual(1.0f, Pick(0.5f));
+        Assert.AreEqual(2.0f, Pick(0.5f, hideTransparentFaces: true));
+        Assert.AreEqual(1.0f, Pick(0.25f, bilinear: true, hideTransparentFaces: true));
     }
 
     [TestMethod]
@@ -276,6 +281,7 @@ public class ImportedGeometryTests
             Assert.IsNotNull(geometry.DirectXModel);
             var mesh = geometry.DirectXModel.Meshes.Single();
             var material = mesh.Submeshes.Values.Single().Material;
+            Assert.IsNotNull(material.Texture);
             CollectionAssert.AreEqual(ImageC.Red.ToByteArray(), material.Texture.Image.ToByteArray());
 
             material.DoubleSided = true;

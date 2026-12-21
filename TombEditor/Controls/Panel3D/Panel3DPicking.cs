@@ -116,7 +116,7 @@ namespace TombEditor.Controls.Panel3D
                         bool alphaTest = HideTransparentFaces && _editor.Level.IsTombEngine &&
                             geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
 
-                        if (model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter))
+                        if (model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else
