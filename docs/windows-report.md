@@ -54,6 +54,76 @@ alike (same results before and after): TombLib.Rendering.Graphics.Tests 30 passe
 and Metal surface tests, which run only on Linux or macOS); the `Vulkan` category of TombLib.Tests (8), TombEditor.Tests
 (17) and WadTool.Tests (16) all passed. Committed in "Rebuild the RoomGeometry shaders with dxc on Windows".
 
+## Goldens
+
+### Written on Windows for the first time (committed, kind b)
+
+`TE_UPDATE_GOLDENS=1` with the filter `TestCategory=WindowsGolden` (TombLib.Tests) and the two platform image tests,
+so that no portable golden was touched. Committed in "Write the Windows-only goldens for the first time":
+
+- 14 `Tests/TombLib.Tests/LevelData/Compilers/Goldens/*.classic.windows.txt` and 14
+  `Tests/TombLib.Tests/LevelData/Compilers/TombEngine/Goldens/*.tombengine.windows.txt` (the checklist says 27; there
+  are 28 since the ImportedGeometry level of TL-20/21), and `Objects.tombengine.compressed.windows.txt`;
+- `Tests/TombLib.Tests/LevelData/Compilers/Goldens/Tr4UvRotate.packing.pages.Windows.txt` (CS-5);
+- `Tests/TombLib.Tests/Utils/Goldens/ImageCodecs/Platform.Windows.txt` and
+  `Tests/TombLib.Data.Tests/Utils/Goldens/ImageCodecs/Embedded.Windows.txt`.
+
+Two more runs without the variable: 31 of 31 pass both times, so the Windows goldens are stable (TL-14-15 step 2).
+`Embedded.Windows.txt` is byte-equal to `Embedded.Linux.txt`, and its three "(level settings)" pictures equal the
+"(stream)" pictures (TL-20/21).
+
+### Compiled files at 275b9e3de and at the tip
+
+The Windows goldens were also written in a separate worktree at `275b9e3de` (before the image decoding, CS-3 to CS-6
+and P3P-2 merges) and compared with the tip:
+
+- All 13 `*.classic.windows.txt` of that commit are byte-equal at the tip: the compiler sharing steps and the
+  detached halves changed no byte of a classic compiled file on Windows (CS-3, CS-4, CS-6, P3P-2).
+- `Objects.tombengine.compressed.windows.txt` is equal (the DDS path is unchanged, as TL-04-IMG says).
+- The 13 `*.tombengine.windows.txt` differ in two lines each, `file without version and machine` and `media`
+  (for example Walls: file 261991 -> 233253 bytes, media 2945751 -> 2744011 bytes); `geometry`, `dynamic data` and the
+  rest are equal. That is the intended change of TL-04-IMG: with Compress textures off, opaque atlases are now RGB PNG
+  files instead of RGBA, so the media section is smaller.
+
+### Image decoding: GDI+ (275b9e3de) against the tip
+
+`Platform.Windows.txt` written at both commits (old: `ImageC.FromStream` -> `System.Drawing.Image.FromStream`, GDI+;
+tip: the new decoders) and `Embedded.Windows.txt` (equal at both). Per file of the corpus:
+
+| File | 275b9e3de (GDI+) | Tip |
+| --- | --- | --- |
+| PNG rgba8, rgb8, gAMA 45455 / 100000, gray8, gray-alpha8, rgb16, palette-trns | pixels | same pixels |
+| `bmp-bgra32.bmp` | opaque (alpha ignored) | same: opaque, so the opaque rule of the suite agrees with GDI+ |
+| BMP rgb24, top-down, palette8 | pixels | same pixels |
+| `pcx-palette8.pcx`, `pcx-rgb24.pcx` | not decoded: `System.ArgumentException` | decoded |
+| `psd-rgb8-flat.psd` | not decoded: `AggregateException (NullReferenceException)` | decoded |
+| PSD rgb8, rgba8-rle | pixels | same pixels |
+| JPEG 420-q90, 444-q95, progressive, gray | pixels | same pixels, also equal to `SkiaSharp.txt` and `Platform.Linux.txt` |
+| GIF palette-transparent, animated | pixels | same pixels, also equal to `SkiaSharp.txt` |
+
+So on this corpus the new decoding gives the pixels of GDI+ for every format GDI+ read, and it reads three files GDI+
+could not. Not checked: a V5 bitmap with an alpha mask (no such file in the corpus); the "by hand" texture loads.
+
+### Hand-edited goldens (kind c)
+
+Regenerated with `TE_UPDATE_GOLDENS=1` on this machine (English UK layout, which the hotkey test takes as QWERTY:
+the fixtures were written, not refused) for `TombEditor.Tests.Characterization.*`, `TombEditor.Tests.KeyBindings.*`
+and `TombEditorAgentRulesTests`: 382 goldens were written, among them `Composition/Goldens/AgentCommands.txt`,
+`Characterization/Goldens/CommandCatalog.txt`, `Characterization/Goldens/Commands/WidenHalfSelection.txt`, the smart
+raise goldens (`RaiseQA1Click`, `RaiseQA4Click`, `LowerQA1Click`, `LowerQA4Click`, `Redo.after-undo`,
+`Undo.after-edit`), the hotkey fixtures and `KeyBindings/Goldens/defaults.{qwerty,qwertz,azerty}.txt`. `git diff` is
+empty after the run: every hand-edited golden is exactly what Windows writes, so there is nothing to commit and no
+difference to record. Their tests pass without the variable too. `RoomVertexGoldenTests`,
+`CompiledObjectTablesGoldenTests`, `Prj2GoldenTests`, `Wad2GoldenTests` and `TexturePackingGoldenTests` pass on
+Windows as written on Linux, so they were not regenerated.
+
+Not done: the `Delete.map-object` characterization case of #821 (NOTES-QW-TE1). It needs a new row in the test code
+(`CommandCases`), and this run changes no test code; the cloud session can add the row, then a Windows run writes its
+golden.
+
+Portable goldens that fail on Windows (reported, not regenerated): the 13 TombEngine section goldens (item 13 below,
+CRLF in the Lua property script) and `PngWriter.txt` (item 14, zlib).
+
 ## Tests
 
 Display scale: the laptop's display is at 125 percent. `DarkUI.WPF.Tests.TemplatePixelTests.TheHost_RendersAt96Dpi`
