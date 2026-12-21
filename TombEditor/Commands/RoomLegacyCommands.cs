@@ -104,7 +104,7 @@ internal sealed class RoomLegacyCommands
     /// Deletes the selected rooms in the 2D map, or the selected room in the other modes, after the confirmation of <see cref="EditorActions.DeleteRooms"/>.
     /// </summary>
     /// <param name="args">The arguments of the command.</param>
-    public static void DeleteSelected(CommandArgs args)
+    private static void DeleteSelected(CommandArgs args)
     {
         if (args.Editor.Mode == EditorMode.Map2D)
             EditorActions.DeleteRooms(args.Editor.SelectedRooms, args.Window);

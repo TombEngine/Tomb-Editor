@@ -38,6 +38,7 @@ Commits, in order:
      - Sectors (`SectorsCommandContributor`): `ToggleClassicPortalMirror` (the portals, section 4).
      - `ExportRooms` and `ImportRooms` are claimed by the Rooms group, the group of the room exchange area; their bodies
        still call `EditorActions.ExportRooms` and `ImportRooms`, and no room exchange service was made (GF-25).
+       `docs/god-files.md` section 4 records this: the room exchange service of GF-25 serves the Rooms group.
    - Tests (`Tests/TombEditor.Tests/Composition`):
      - `RoomGroupTable.OfOtherGroups` replaces `LeftLegacy`: the two Rooms commands that another group claims, with
        its contributor and the reason.
@@ -111,6 +112,17 @@ Commits, in order:
   and the ambient light button (the color picker edits live, Cancel restores, one Ctrl+Z after OK).
 - The toolbar's classic mirror toggle on a selected portal of a TombEngine level (one Ctrl+Z), and its message with no
   portal selected.
+
+## Review fixes
+
+- `docs/god-files.md` section 1 now says five groups claim legacy entries (Lights claims `EditAmbientLight` through
+  `CommandGroupClaim.None.Including`), 184 of the 342 entries (Rooms +3, Lights +1, Sectors +1 over the 179 before),
+  and 24 groups with cores only. The total row of section 2 says 184, and the Lighting row no longer says that Lights
+  has cores only. The Rooms row of section 4 records that the Rooms group claims `ExportRooms`, `ImportRooms` and
+  `ApplyRoomProperties`.
+- `RoomLegacyCommands.DeleteSelected` is private; `AddTo` is its only caller.
+- Not changed: the rename commit renames the type in the moved file and at its callers together with the `git mv`.
+  The branch history was kept as it is rather than rewritten; the rename touches nothing but the name.
 
 ## Left out
 

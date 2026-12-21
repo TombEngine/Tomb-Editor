@@ -48,12 +48,12 @@ argument throws `CommandInvalidArgumentsException`, a state that cannot take the
 allows it. `AddTombEditor` registers each group with `AddCommandGroup<T>()` and its service as a singleton
 `I<Area>Services`.
 
-Four groups claim legacy entries: Geometry and Sectors (every entry of their type; Sectors also
-`ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight`, which Lights claims, and
-`ToggleClassicPortalMirror`) and Objects
-(every entry of its type but `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete` and `SelectAll` of
-the type Edit): 179 of the 342 entries. The other 25 groups (Texturing, Lights, LevelFiles, LevelBuild, Volumes,
-Triggers, ...) pass `CommandGroupClaim.None` and declare cores only.
+Five groups claim legacy entries: Geometry and Sectors (every entry of their type; Sectors also
+`ToggleClassicPortalMirror`), Rooms (every entry of its type but `EditAmbientLight` and `ToggleClassicPortalMirror`),
+Lights (`EditAmbientLight` alone, through `CommandGroupClaim.None.Including`) and Objects (every entry of its type but
+`AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete` and `SelectAll` of the type Edit): 184 of the 342
+entries. The other 24 groups (Texturing, LevelFiles, LevelBuild, Volumes, Triggers, ...) pass `CommandGroupClaim.None`
+and declare cores only.
 
 **Services.** The cores call a service of their area: `ISectorServices` (`SectorServices`, Geometry and Sectors),
 `IRoomServices`, `IObjectServices` (`Commands/Objects`), `ILightServices` (`Commands/Lights`), `ITexturingServices`
@@ -95,11 +95,11 @@ at run time; "Lines" is the lines of those calls in Command.cs, a blank line eac
 | Sectors | 17 | 85 | Sectors, all | one-line calls of `SectorCommandWrappers` | - | `SetFloor`, `SetCeiling`, `SetWall`, `SetDiagonalFloorSplit`, `SetDiagonalCeilingSplit`, `SetDiagonalWall`, `ToggleSectorFlag`, `ToggleForceFloorSolid` |
 | Objects | 56 | 349 | Objects, all but 4 (see 1) | 30 call `ObjectLegacyCommands`; 23 call EditorActions (dialogs, selection, clipboard, the wads); `SelectBookmarkedObject`, `AddImportedGeometry` and `EditObjectTransform` are inline | `AddTrigger` (2), `RenameObject`, `EditObject`, `EditColor`, `SelectFloorBelowObject`, `MoveObjectToOtherRoom`, `TryStampObject`, `BookmarkObject`, `FindItem`, `MoveLara`, `AddBoxVolumeInSelectedArea`, `AddGhostBlocks`, `SplitSectorObjectOnSelection`, `SetStaticMeshesColor`, `SetStaticMeshesColorToRoomAmbientLight`, `MakeQuickItemGroup`, `SelectObjectsInArea`, `GetObjectStatistics`, `CheckForRoomAndSectorSelection` (4), `VersionCheck` (2), `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` | `RotateObject`, `MoveObjectRelative`, `PlaceObjectWithoutUpdate`, `PlaceGhostBlockWithoutUpdate`, `PlaceObjectGroupContents`, `DeleteObjects` |
 | Textures | 28 | 231 | no (Texturing has cores only) | inline: the blend modes, double-sided and invisible, rotate and mirror of the selected texture, `ConvertTexturesToPNG` (43 lines), the remap, search and animation range dialogs | `SetSelectionTileSize`, `AddTexture`, `RemoveTextures`, `UnloadTextures`, `TexturizeAll` (4), `ClearAllTexturesInLevel`, `SetPortalOpacity` (3) | - |
-| Lighting | 6 | 30 | no (Lights has cores only) | one call each | `PlaceLight` (6) | - |
+| Lighting | 6 | 30 | no (Lights claims only `EditAmbientLight`, of the type Rooms) | one call each | `PlaceLight` (6) | - |
 | View | 26 | 177 | no | inline: 23 toggle a `Rendering3D_*` option and call `ConfigurationChange`; `ResetCamera`, `RelocateCamera` (an editor action), `PreviewCamera` (29 lines) | - | - |
 | Windows | 17 / 26 | 36 | no | inline: `ToggleToolWindow`, the pop-outs (`PopOutEditorDocument`), the layout loop, the flyby timeline and statistics toggles (`Window_Layout`) | - | - |
 | Settings | 5 | 59 | no | inline: the level settings, options and keyboard layout dialogs (the last through the service locator), starting WadTool or SoundTool | - | - |
-| **All** | **333 / 342** | **2,038** | **179 entries** | | | |
+| **All** | **333 / 342** | **2,038** | **184 entries** | | | |
 
 ## 3. EditorActions.cs by area
 
@@ -164,7 +164,7 @@ Command.cs:
 | Family | Group that claims it |
 |---|---|
 | Geometry, Sectors | Geometry, Sectors (as now) |
-| Rooms | Rooms; `ExportRooms` and `ImportRooms` with the room exchange service, `EditAmbientLight` with Lights, `ApplyRoomProperties` with Rooms, `ToggleClassicPortalMirror` with Sectors (portals) |
+| Rooms | Rooms (done, GF-02), `ExportRooms`, `ImportRooms` and `ApplyRoomProperties` included; the room exchange service that GF-25 builds for `ExportRooms` and `ImportRooms` serves the Rooms group. `EditAmbientLight` with Lights, `ToggleClassicPortalMirror` with Sectors (portals), both claimed |
 | Objects | Objects; `AddWad`, `RemoveWads`, `ReloadWads`, `ReloadSounds` with LevelSetup |
 | Edit | Cut, Copy, Paste: a new Clipboard group (the clipboard is app-wide, editor-state.md section 4); the delete-all commands, `DeleteMissingObjects` and `SearchAndReplaceObjects`: Objects; the event set editors: Volumes; `Search` and `WidenHalfSelection`: Navigation |
 | Textures | Texturing (lane CMD-TEX) |
