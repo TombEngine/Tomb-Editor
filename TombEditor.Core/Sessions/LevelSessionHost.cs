@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Threading;
 using TombLib.LevelData;
+using TombLib.Workbench.DependencyInjection;
 
 namespace TombEditor.Sessions;
 
@@ -37,11 +38,8 @@ public sealed class LevelSessionHost : ILevelSessionHost, IDisposable
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        IServiceScope scope = _scopes.CreateScope();
-        var session = new LevelSession(level, scope);
+        LevelSession session = _scopes.CreateSession(scope => new LevelSession(level, scope));
         LevelSession? previous = _current;
-
-        scope.ServiceProvider.GetRequiredService<LevelSessionSlot>().Session = session;
 
         Volatile.Write(ref _current, session);
 
