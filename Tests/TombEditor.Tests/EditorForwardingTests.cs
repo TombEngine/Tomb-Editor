@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -10,6 +12,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
+using TombEditor.Statistics;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
@@ -24,8 +27,8 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests;
 
 /// <summary>
-/// The selection and the picks, which the level session holds, and the notifications, the mode and tool and the state of the 3D view, which the program holds, as the editor
-/// still shows them to its callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor
+/// The selection, the picks and the statistics, which the level session holds, and the notifications, the mode and tool, the state of the 3D view and the autosave, which the
+/// program holds, as the editor still shows them to its callers: the members of the editor forward to the services, and the changes reach the subscribers of the legacy events as they did when the editor
 /// held them itself. The requests to the 3D view and the main window made through the editor reach the attached view or window and the subscribers of their legacy events in
 /// the order in which those heard them.
 /// </summary>
@@ -667,6 +670,117 @@ public sealed class EditorForwardingTests
         Assert.AreSame(sink, rig.Events.OfType<Editor.SelectedObjectChangedEvent>().Single().Current);
     }
 
+    [TestMethod]
+    public void ShowingTheStatisticsBarCountsTheLevel_AndTheCountReachesTheEditorAndItsLegacySubscribersOnce()
+    {
+        using var rig = new Rig();
+        using var ui = new QueuedUiThread();
+
+        rig.Editor.SelectedRoom.AddObject(rig.Editor.Level, new CameraInstance { Position = new Vector3(1536.0f, 0.0f, 1536.0f) });
+        rig.Events.Clear();
+        rig.ShowStatistics();
+        ui.PumpUntil(() => rig.Events.OfType<Editor.StatisticsChangedEvent>().Any());
+        ui.PumpIdle();
+
+        Assert.AreEqual(1, rig.Events.OfType<Editor.StatisticsChangedEvent>().Count());
+        Assert.AreEqual(rig.Statistics.Current, rig.Editor.Stats);
+        Assert.AreEqual(1, rig.Editor.Stats.LevelObjects.Cameras);
+        Assert.AreEqual(1, rig.Editor.Stats.RoomObjects.Cameras);
+    }
+
+    [TestMethod]
+    public void AChangeOfAnObjectThroughTheEditorCountsTheLevelAgain_AndAChangeOfARoomThatIsNotSelectedDoesNot()
+    {
+        using var rig = new Rig();
+        using var ui = new QueuedUiThread();
+        Room other = rig.AddRoom();
+
+        rig.ShowStatistics();
+        ui.PumpIdle();
+        rig.Events.Clear();
+
+        var mesh = new StaticInstance { Position = new Vector3(1536.0f, 0.0f, 1536.0f) };
+
+        rig.Editor.SelectedRoom.AddObject(rig.Editor.Level, mesh);
+        rig.Editor.ObjectChange(mesh, ObjectChangeType.Add);
+        rig.Editor.RoomGeometryChange(other);
+        ui.PumpIdle();
+
+        Assert.AreEqual(1, rig.Events.OfType<Editor.StatisticsChangedEvent>().Count());
+        Assert.AreEqual(1, rig.Editor.Stats.LevelObjects.Statics);
+        Assert.AreEqual(2, rig.Editor.Stats.RoomCount);
+    }
+
+    [TestMethod]
+    public void ACompileIsKeptWithTheStatistics_AndANewLevelHasStatisticsOfItsOwn()
+    {
+        using var rig = new Rig();
+        using var ui = new QueuedUiThread();
+
+        rig.ShowStatistics();
+        ui.PumpIdle();
+        rig.Editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent { BoxCount = 10, OverlapCount = 20, TextureCount = 30 });
+        ui.PumpUntil(() => rig.Editor.Stats.Compiled is not null);
+
+        Assert.AreEqual(new CompiledLevelCounts(10, 20, 30), rig.Editor.Stats.Compiled);
+
+        rig.Editor.Level = Level.CreateSimpleLevel();
+        ui.PumpIdle();
+
+        Assert.IsNull(rig.Editor.Stats.Compiled, "What a compile made belongs to the level that was compiled.");
+        Assert.AreEqual(rig.Statistics.Current, rig.Editor.Stats);
+        Assert.AreEqual(1, rig.Editor.Stats.RoomCount);
+    }
+
+    [TestMethod]
+    public void AnAutosaveReachesTheLegacySubscribers()
+    {
+        using var rig = new Rig();
+        var time = new DateTime(2026, 12, 21, 10, 15, 30);
+        var failure = new IOException("The disk is full.");
+
+        rig.Events.Clear();
+        rig.Services.GetRequiredService<IMessenger>().Send(new AutoSaveCompletedMessage("C:/Levels/MyLevel_20261221.backup.prj2", time, null));
+        rig.Services.GetRequiredService<IMessenger>().Send(new AutoSaveCompletedMessage(string.Empty, time, failure));
+
+        Editor.AutosaveEvent[] raised = [.. rig.Events.OfType<Editor.AutosaveEvent>()];
+
+        Assert.AreEqual(2, raised.Length);
+        Assert.AreEqual("C:/Levels/MyLevel_20261221.backup.prj2", raised[0].FileName);
+        Assert.AreEqual(time, raised[0].Time);
+        Assert.IsNull(raised[0].Exception);
+        Assert.AreSame(failure, raised[1].Exception);
+    }
+
+    // The test thread as the UI thread of the editor: the callbacks that a count posts back to it run when the test pumps them.
+    private sealed class QueuedUiThread : IDisposable
+    {
+        private readonly QueuedSynchronizationContext _context = new();
+        private readonly SynchronizationContext? _previous = SynchronizationContext.Current;
+
+        public QueuedUiThread()
+            => SynchronizationContext.SetSynchronizationContext(_context);
+
+        public void PumpUntil(Func<bool> done)
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(10);
+
+            while (!done() && DateTime.UtcNow < end)
+                _ = _context.RunPending(TimeSpan.FromMilliseconds(50));
+
+            Assert.IsTrue(done(), "The count did not end in time.");
+        }
+
+        public void PumpIdle()
+        {
+            while (_context.RunPending(TimeSpan.FromMilliseconds(500)))
+            { }
+        }
+
+        public void Dispose()
+            => SynchronizationContext.SetSynchronizationContext(_previous);
+    }
+
     // An editor over the session host, the messenger, the notifications, the mode service, the state of the 3D view, the requests and the undo history of a container, as the
     // program makes it, with the background work of the editor turned off.
     private sealed class Rig : IDisposable
@@ -722,6 +836,16 @@ public sealed class EditorForwardingTests
 
         public EditorUndoManager Undo
             => Host.Current!.Services.GetRequiredService<EditorUndoManager>();
+
+        public ILevelStatistics Statistics
+            => Host.Current!.Services.GetRequiredService<ILevelStatistics>();
+
+        // Shows the statistics bar, as its toggle does: the layout changes, then the configuration.
+        public void ShowStatistics()
+        {
+            _ = Editor.Settings.SetAsync(UiStateSettings.CurrentLayout, Editor.Settings.Get(UiStateSettings.CurrentLayout) with { ShowStats = true }).Result;
+            Editor.ConfigurationChange();
+        }
 
         public Type[] EventTypes()
             => [.. Events.Select(static change => change.GetType())];

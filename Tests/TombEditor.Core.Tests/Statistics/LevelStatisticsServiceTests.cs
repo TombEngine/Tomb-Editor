@@ -1,0 +1,252 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using TestSupport;
+using TombEditor.Composition;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Statistics;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Statistics;
+using TombLib.Workbench.Settings;
+
+namespace TombEditor.Tests.Statistics;
+
+/// <summary>
+/// The statistics of a level session: counted when the session starts and when the selected rooms change, on the pool from what the level held when the count was asked
+/// for, announced on the thread that asked, merged while a count runs, kept with what the last compile made, and silent while the bar is hidden or once the session ended.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class LevelStatisticsServiceTests
+{
+    private static readonly CompiledLevelCounts s_compiled = new(Boxes: 120, Overlaps: 340, TextureInfos: 56);
+
+    [TestMethod]
+    public void ASessionCountsItsLevelWhenItStarts_AndAnnouncesTheCountOnTheThreadThatAskedForIt()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room other = AddRoom(level);
+
+        level.Rooms[0].AddObject(level, new CameraInstance { Position = Center(1, 1) });
+        other.AddObject(level, new StaticInstance { Position = Center(1, 1) });
+
+        ILevelStatistics statistics = rig.Open(level);
+
+        rig.PumpUntil(() => rig.Announced.Count == 1);
+
+        LevelStatisticsChangedMessage announced = rig.Announced.Single();
+
+        Assert.AreEqual(LevelStatistics.Empty, announced.Previous);
+        Assert.AreEqual(2, announced.Current.RoomCount);
+        Assert.AreEqual(ObjectCounts.None with { Cameras = 1, Statics = 1 }, announced.Current.LevelObjects);
+        Assert.AreEqual(ObjectCounts.None with { Cameras = 1 }, announced.Current.RoomObjects, "The selected room is the first room of the level.");
+        Assert.IsNull(announced.Current.Compiled);
+        Assert.AreEqual(announced.Current, statistics.Current);
+        CollectionAssert.AreEqual(new[] { Environment.CurrentManagedThreadId }, rig.AnnouncedOnThreads);
+    }
+
+    [TestMethod]
+    public void NothingIsCountedWhileTheStatisticsBarIsHidden_AndTheNextRequestAfterItIsShownCounts()
+    {
+        using var rig = new Rig(showStatistics: false);
+        ILevelStatistics statistics = rig.Open(Level.CreateSimpleLevel());
+
+        statistics.Recount();
+        rig.PumpIdle();
+
+        Assert.AreEqual(0, rig.Announced.Count);
+        Assert.AreEqual(LevelStatistics.Empty, statistics.Current);
+
+        rig.ShowStatistics(true);
+        statistics.Recount();
+        rig.PumpUntil(() => rig.Announced.Count == 1);
+
+        Assert.AreEqual(1, statistics.Current.RoomCount);
+    }
+
+    [TestMethod]
+    public void ACountThatFindsNothingNewAnnouncesNothing_ButACountOfTheSelectedRoomIsAnnouncedEvenWhenItIsTheSame()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room other = AddRoom(level);
+        ILevelStatistics statistics = rig.OpenAndCount(level);
+
+        statistics.Recount();
+        statistics.RecountRoom(other);
+        rig.PumpIdle();
+
+        Assert.AreEqual(1, rig.Announced.Count, "Neither a count that finds the same nor a change of a room that is not selected is announced.");
+
+        statistics.RecountRoom(level.Rooms[0]);
+        rig.PumpUntil(() => rig.Announced.Count == 2);
+
+        Assert.AreEqual(rig.Announced[1].Previous, rig.Announced[1].Current);
+    }
+
+    [TestMethod]
+    public void RequestsMadeWhileACountRuns_AreCountedOnceAfterIt_WithTheLevelAsItIsThen()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        ILevelStatistics statistics = rig.Open(level);
+
+        AddRoom(level);
+        statistics.Recount();
+        statistics.Recount();
+        statistics.Recount();
+        rig.PumpIdle();
+
+        CollectionAssert.AreEqual(new[] { 1, 2 }, rig.Announced.Select(static message => message.Current.RoomCount).ToArray());
+        Assert.AreEqual(2, statistics.Current.RoomCount);
+    }
+
+    [TestMethod]
+    public void ACompileIsKeptWithTheStatistics_AndAnnouncedEvenWhenItIsTheSame_AndANewLevelStartsWithoutIt()
+    {
+        using var rig = new Rig();
+        ILevelStatistics statistics = rig.OpenAndCount(Level.CreateSimpleLevel());
+
+        statistics.CompilationCompleted(s_compiled);
+        rig.PumpUntil(() => rig.Announced.Count == 2);
+        statistics.CompilationCompleted(s_compiled);
+        rig.PumpUntil(() => rig.Announced.Count == 3);
+
+        Assert.AreEqual(s_compiled, rig.Announced[1].Current.Compiled);
+        Assert.AreEqual(rig.Announced[2].Previous, rig.Announced[2].Current);
+
+        ILevelStatistics next = rig.OpenAndCount(Level.CreateSimpleLevel());
+
+        Assert.IsNull(next.Current.Compiled, "What a compile made belongs to the level that was compiled.");
+        Assert.AreEqual(s_compiled, statistics.Current.Compiled, "The statistics of a session that ended keep their last values.");
+    }
+
+    [TestMethod]
+    public void AChangeOfTheSelectedRoomsCountsTheNewSelectedRoom()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room other = AddRoom(level);
+
+        other.AddObject(level, new StaticInstance { Position = Center(1, 1) });
+        other.AddObject(level, new StaticInstance { Position = Center(2, 1) });
+
+        ILevelStatistics statistics = rig.OpenAndCount(level);
+
+        rig.Selection.SelectRooms([other]);
+        rig.PumpUntil(() => rig.Announced.Count == 2);
+
+        Assert.AreEqual(2, statistics.Current.RoomObjects.Statics);
+        Assert.AreEqual(2, statistics.Current.LevelObjects.Statics);
+    }
+
+    [TestMethod]
+    public void TheStatisticsOfASessionThatEnded_AnnounceNothing_EvenForACountThatWasRunning()
+    {
+        using var rig = new Rig();
+        ILevelStatistics ended = rig.Open(Level.CreateSimpleLevel());
+        Level next = Level.CreateSimpleLevel();
+
+        AddRoom(next);
+        _ = rig.Open(next);
+        ended.Recount();
+        ended.CompilationCompleted(s_compiled);
+        rig.PumpIdle();
+
+        CollectionAssert.AreEqual(new[] { 2 }, rig.Announced.Select(static message => message.Current.RoomCount).ToArray(), "Only the level that is open is announced.");
+        Assert.AreEqual(LevelStatistics.Empty, ended.Current);
+    }
+
+    private static Room AddRoom(Level level)
+    {
+        var room = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.One, "Other");
+
+        level.Rooms[1] = room;
+
+        return room;
+    }
+
+    private static Vector3 Center(int x, int z)
+        => new((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit);
+
+    // The services as the program registers them, over settings in memory (scope validation on), with the test thread as the UI thread: callbacks posted to it run when
+    // the test pumps them.
+    private sealed class Rig : IDisposable
+    {
+        private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
+        private readonly ServiceProvider _services;
+        private readonly QueuedSynchronizationContext _context = new();
+        private readonly SynchronizationContext? _previousContext = SynchronizationContext.Current;
+
+        public Rig(bool showStatistics = true)
+        {
+            ShowStatistics(showStatistics);
+
+            var services = new ServiceCollection();
+
+            services.AddSingleton(_settingsHost.Settings);
+            _services = services.AddTombEditorMessenger().AddLevelSessionServices().AddTombEditorStatistics()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+            Host = _services.GetRequiredService<ILevelSessionHost>();
+            _services.GetRequiredService<IMessenger>().Register<Rig, LevelStatisticsChangedMessage>(this, static (rig, message) =>
+            {
+                rig.Announced.Add(message);
+                rig.AnnouncedOnThreads.Add(Environment.CurrentManagedThreadId);
+            });
+
+            SynchronizationContext.SetSynchronizationContext(_context);
+        }
+
+        public ILevelSessionHost Host { get; }
+
+        public List<LevelStatisticsChangedMessage> Announced { get; } = [];
+
+        public List<int> AnnouncedOnThreads { get; } = [];
+
+        public ISelectionService Selection
+            => Host.Current!.Services.GetRequiredService<ISelectionService>();
+
+        public void ShowStatistics(bool show)
+            => _ = _settingsHost.Settings.SetAsync(UiStateSettings.CurrentLayout, LayoutState.Default with { ShowStats = show }).Result;
+
+        public ILevelStatistics Open(Level level)
+            => Host.Open(level).Services.GetRequiredService<ILevelStatistics>();
+
+        // Opens a level and waits for its first count.
+        public ILevelStatistics OpenAndCount(Level level)
+        {
+            int before = Announced.Count;
+            ILevelStatistics statistics = Open(level);
+
+            PumpUntil(() => Announced.Count == before + 1);
+
+            return statistics;
+        }
+
+        public void PumpUntil(Func<bool> done)
+        {
+            DateTime end = DateTime.UtcNow.AddSeconds(10);
+
+            while (!done() && DateTime.UtcNow < end)
+                _ = _context.RunPending(TimeSpan.FromMilliseconds(50));
+
+            Assert.IsTrue(done(), "The count did not end in time.");
+        }
+
+        // Runs the callbacks posted to the UI thread until none comes for a while: every count that was asked for has ended.
+        public void PumpIdle()
+        {
+            while (_context.RunPending(TimeSpan.FromMilliseconds(500)))
+            { }
+        }
+
+        public void Dispose()
+        {
+            SynchronizationContext.SetSynchronizationContext(_previousContext);
+            _services.Dispose();
+        }
+    }
+}

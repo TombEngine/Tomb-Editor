@@ -49,7 +49,7 @@ public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the editor accessor and, per slice, one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
-    /// undo history of each level, the command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
+    /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette, the key bindings and the agent bridge.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="getEditor">Returns the editor, or <see langword="null"/> to use <see cref="Editor.Instance"/>; a test gives the editor it owns.</param>
@@ -98,6 +98,7 @@ public static class TombEditorServiceCollectionExtensions
 
         return services
             .AddTombEditorState()
+            .AddTombEditorAutoSave()
             .AddTombEditorSettings(resolveTheme: LegacyThemeChoice.Resolve)
             .AddTombEditorCommandHost()
             .AddTombEditorCommandGroups()
@@ -109,8 +110,8 @@ public static class TombEditorServiceCollectionExtensions
 
     /// <summary>
     /// Registers the services that hold the state which moved out of <see cref="Editor"/> and the ones that carry its requests to the views: everything that
-    /// <see cref="EditorServices.From"/> reads, and the undo history of each level session (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), which the
-    /// editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
+    /// <see cref="EditorServices.From"/> reads, and the undo history and the statistics of each level session
+    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/> and <c>AddTombEditorStatistics</c>), which the editor resolves in the scope of each session it takes. <see cref="AddTombEditor"/> registers them for the program, and an editor made without them makes a small container of
     /// its own with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
@@ -125,7 +126,21 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorViewport()
             .AddTombEditorSectorColoring()
             .AddTombEditorShell()
-            .AddTombEditorUndo();
+            .AddTombEditorUndo()
+            .AddTombEditorStatistics();
+    }
+
+    /// <summary>
+    /// Registers the autosave (one for the program, <see cref="LevelAutoSave"/>): its timer outlives a level and saves the level of the current session. Its timer runs on the
+    /// UI thread that first resolves it, and it saves nothing until the program attaches the editor to it.
+    /// </summary>
+    /// <param name="services">The service collection, with the messenger, the level session host and the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorAutoSave(this IServiceCollection services)
+    {
+        services.TryAddSingleton<LevelAutoSave>();
+
+        return services;
     }
 
     /// <summary>

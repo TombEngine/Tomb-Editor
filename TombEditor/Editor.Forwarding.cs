@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.AutoSave;
 using TombEditor.Composition;
 using TombEditor.Modes;
 using TombEditor.Notifications;
@@ -12,6 +13,7 @@ using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Shell;
+using TombEditor.Statistics;
 using TombEditor.Undo;
 using TombEditor.Viewport;
 using TombLib;
@@ -23,17 +25,18 @@ using TombLib.Wad;
 
 namespace TombEditor;
 
-// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks and the undo history), and the notifications, the
-// mode and tool and the state of the 3D view of the program; and the requests to the 3D view and the main window, which the views carry out through request services. The members
-// here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor, and the messages of the services are
-// raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the messenger to the events here, never the
-// other way, so no change comes back as an echo. A request made through the editor is also raised as its legacy event, for the subscribers that still hear it there; a request
-// made on its service is not.
+// The state and the notices that moved out of the editor into services: the ones of the level session (the selection, the picks, the undo history and the statistics), and the
+// notifications, the mode and tool, the state of the 3D view and the autosave of the program; and the requests to the 3D view and the main window, which the views carry out
+// through request services. The members here forward to the service (of the current session, for the state of a level) for the callers that still reach it through the editor,
+// and the messages of the services are raised again as the events of EditorEventRaised for the subscribers that listen there. A message type is only ever raised from the
+// messenger to the events here, never the other way, so no change comes back as an echo. A request made through the editor is also raised as its legacy event, for the
+// subscribers that still hear it there; a request made on its service is not.
 public partial class Editor
 {
     private ISelectionService? _selection;
     private IPickService? _picks;
     private EditorUndoManager? _undo;
+    private ILevelStatistics? _statistics;
 
     // The index, not the room: the room object of a deleted room would linger after a few deletions in a row on the 2D map.
     private int _previousRoom;
@@ -318,6 +321,10 @@ public partial class Editor
     public ResourceChangeScope BeginResourceChange(Action<LevelSettings>? announceChange = null, string? blockUndoReason = null)
         => UndoHistory.BeginResourceChange(announceChange, blockUndoReason);
 
+    /// <summary>Gets the statistics of the level of the current session (<see cref="ILevelStatistics.Current"/>), or <see cref="LevelStatistics.Empty"/> before the first level.</summary>
+    public LevelStatistics Stats
+        => _statistics?.Current ?? LevelStatistics.Empty;
+
     /// <summary>Gets the color that the user last used from the palette (<see cref="IPickService.PaletteColor"/> of the current level session).</summary>
     public ColorC LastUsedPaletteColor
         => _picks?.PaletteColor ?? PickService.DefaultPaletteColor;
@@ -399,6 +406,11 @@ public partial class Editor
 
         _messenger.Register<Editor, UndoStackChangedMessage>(this, static (editor, message) => editor.RaiseUndoStackEvent(message));
 
+        _messenger.Register<Editor, LevelStatisticsChangedMessage>(this, static (editor, _) => editor.RaiseBridgedEvent(new StatisticsChangedEvent()));
+
+        _messenger.Register<Editor, AutoSaveCompletedMessage>(this, static (editor, message)
+            => editor.RaiseBridgedEvent(new AutosaveEvent { Exception = message.Error, FileName = message.FileName, Time = message.Time }));
+
         // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the services of that
         // session now.
         if (_sessions.Current is { } session)
@@ -420,6 +432,7 @@ public partial class Editor
         _selection = selection;
         _picks = picks;
         _undo = session.Services.GetRequiredService<EditorUndoManager>();
+        _statistics = session.Services.GetRequiredService<ILevelStatistics>();
 
         if (previousSelection is not null && !ReferenceEquals(previousSelection.Object, selection.Object))
             RaiseBridgedEvent(new SelectedObjectChangedEvent { Previous = previousSelection.Object, Current = selection.Object });
@@ -438,6 +451,31 @@ public partial class Editor
 
         // The history of the new level is empty, as the clear of the history of the old level left it.
         RaiseUndoStackEvent(_undo.CreateStackMessage());
+    }
+
+    // Asks the statistics of the session to count again after a legacy event that changed what they count: the content of the level, its rooms, its resources, its game
+    // version or the configuration (which shows the statistics bar) count the whole level, a change of the geometry, the textures or the properties of a room counts the
+    // selected room, and a compile brings what it made. The statistics follow the selected rooms themselves.
+    private void RecountStatistics(IEditorEvent change)
+    {
+        if (_statistics is not { } statistics)
+            return;
+
+        switch (change)
+        {
+            case LevelCompilationCompletedEvent compiled:
+                statistics.CompilationCompleted(new CompiledLevelCounts(compiled.BoxCount, compiled.OverlapCount, compiled.TextureCount));
+                break;
+
+            case RoomGeometryChangedEvent or RoomTextureChangedEvent or RoomPropertiesChangedEvent:
+                statistics.RecountRoom(((IEditorRoomEvent)change).Room);
+                break;
+
+            case IEditorObjectChangedEvent or MergedStaticsChangedEvent or LoadedImportedGeometriesChangedEvent or LoadedWadsChangedEvent or LoadedTexturesChangedEvent
+                or GameVersionChangedEvent or ConfigurationChangedEvent or RoomListChangedEvent:
+                statistics.Recount();
+                break;
+        }
     }
 
     private void RaiseUndoStackEvent(UndoStackChangedMessage stack)

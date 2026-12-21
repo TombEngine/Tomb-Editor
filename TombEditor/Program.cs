@@ -128,6 +128,7 @@ public static class Program
             using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
             {
                 settingsWatcher.Attach(editor);
+                using var autoSave = provider.GetRequiredService<LevelAutoSave>().Attach(editor);
 
                 if (batchFile is not null && batchReport is not null)
                 {
@@ -142,7 +143,7 @@ public static class Program
                 }
             }
 
-            // The editor has stopped its watchers and its autosave; the services end before the log says that the program exited.
+            // The editor has stopped its watchers and the autosave is detached; the services end before the log says that the program exited.
             EndServices(provider);
         }
         else if (startFile is not null)

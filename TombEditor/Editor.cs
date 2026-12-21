@@ -23,11 +23,9 @@ using TombEditor.Shell;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.Compilers;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
 using TombLib.Workbench.Settings;
 
 #nullable restore
@@ -69,7 +67,6 @@ namespace TombEditor
 
         public event Action<IEditorEvent> EditorEventRaised;
 
-        public StatisticSummary Stats = new StatisticSummary();
         public void RaiseEvent(IEditorEvent eventObj)
         {
             SynchronizationContext.Send(eventObj_ => EditorEventRaised?.Invoke((IEditorEvent)eventObj_), eventObj);
@@ -366,10 +363,6 @@ namespace TombEditor
             public Exception Exception { get; set; }
             public DateTime Time { get; set; }
         }
-        public void AutoSaveCompleted(Exception exception, string fileName, DateTime time)
-        {
-            RaiseEvent(new AutosaveEvent { Exception = exception, FileName = fileName, Time = time });
-        }
 
         // This is invoked when ever the applied textures in a room change.
         // "null" can be passed, if it is not determinable what room changed.
@@ -544,10 +537,6 @@ namespace TombEditor
 
         // This is invoked when level statistics change.
         public class StatisticsChangedEvent : IEditorEvent { }
-        private Task _statsTask;
-        private readonly object _statsPendingLock = new object();
-        private bool _statsPending;
-        private bool _statsPendingOnlyRoom = true;
 
         // A camera request that the 3D view carried out (see Editor.Forwarding.cs): the camera framed a room.
         public class ResetCameraEvent : IEditorCameraEvent
@@ -811,11 +800,9 @@ namespace TombEditor
 
         private void Editor_EditorEventRaised(IEditorEvent obj)
         {
-            // Apply the settings to the timers and the watchers of the editor
+            // Apply the settings to the watchers of the editor
             if (obj is ConfigurationChangedEvent)
             {
-                _autoSave.ApplySettings();
-
                 bool reloadFiles = Settings.Get(GeneralSettings.ReloadFilesAutomaticallyWhenChanged);
 
                 if (reloadFiles != (_levelSettingsWatcher != null))
@@ -838,42 +825,6 @@ namespace TombEditor
                 _modes.RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
             }
 
-            if (obj is IEditorObjectChangedEvent ||
-                obj is SelectedRoomsChangedEvent ||
-                obj is MergedStaticsChangedEvent ||
-                obj is LoadedImportedGeometriesChangedEvent ||
-                obj is LoadedWadsChangedEvent ||
-                obj is LoadedTexturesChangedEvent ||
-                obj is GameVersionChangedEvent ||
-                obj is ConfigurationChangedEvent)
-            {
-                UpdateLevelStatistics(false);
-            }
-
-            if (obj is RoomGeometryChangedEvent ||
-                obj is RoomTextureChangedEvent ||
-                obj is RoomPropertiesChangedEvent)
-            {
-                if ((obj as IEditorRoomChangedEvent).Room == SelectedRoom)
-                    UpdateLevelStatistics(true);
-            }
-
-            if (obj is LevelCompilationCompletedEvent)
-            {
-                var evt = obj as LevelCompilationCompletedEvent;
-                Stats.BoxCount = evt.BoxCount;
-                Stats.OverlapCount = evt.OverlapCount;
-                Stats.TextureCount = evt.TextureCount;
-                UpdateLevelStatistics(false, false, true);
-            }
-
-            if (obj is LevelChangedEvent)
-            {
-                var evnt = obj as LevelChangedEvent;
-                var settings = evnt.Current.Settings;
-                UpdateLevelStatistics(false, true);
-            }
-
             // Update room selection so that no deleted rooms are selected
             if (obj is RoomListChangedEvent)
             {
@@ -888,15 +839,15 @@ namespace TombEditor
 
                 if (SelectedObject != null && !newSelection.Contains(SelectedObject.Room))
                     SelectedObject = null;
-
-                UpdateLevelStatistics(false);
             }
+
+            // Count the statistics of the level again (see Editor.Forwarding.cs); after the repair of the selection, which they count.
+            RecountStatistics(obj);
 
             // Update unsaved changes state
             if (obj is IEditorEventCausesUnsavedChanges)
             {
                 HasUnsavedChanges = true;
-                _autoSave.LevelChanged();
             }
 
             // Make sure an object that was removed is neither selected nor bookmarked
@@ -911,165 +862,6 @@ namespace TombEditor
                 _levelSettingsWatcher?.WatchLevelSettings(Level.Settings);
         }
 
-        private void UpdateLevelStatistics(bool onlyRoom, bool resetCompilationStats = false, bool force = false)
-        {
-            // Don't update stats if option is unset or there is no level
-
-            if (!Settings.Get(UiStateSettings.CurrentLayout).ShowStats || Level == null)
-                return;
-
-            // Don't update stats if already updating
-
-            if (_statsTask != null &&
-               (_statsTask.IsCompleted == false ||
-                _statsTask.Status == TaskStatus.Running ||
-                _statsTask.Status == TaskStatus.WaitingToRun ||
-                _statsTask.Status == TaskStatus.WaitingForActivation))
-            {
-                // Remember the request: the running pass may have started before the last change (for example before
-                // the selected room was set while a level is loading) and would leave stale numbers.
-                lock (_statsPendingLock)
-                {
-                    _statsPending = true;
-                    _statsPendingOnlyRoom &= onlyRoom;
-                }
-
-                return;
-            }
-
-            // Parallelize stats collection to speed up things
-
-            _statsTask = Task.Factory.StartNew(() =>
-            {
-                bool again;
-
-                do
-                {
-                again = false;
-
-                // Wrap updating into try-catch block to ignore stats updating
-                // in case there's race condition which is unlikely from tests
-
-                try
-                {
-                    StatisticSummary stats;
-
-                    if (onlyRoom)
-                    {
-                        stats = Stats;
-                        if (resetCompilationStats)
-                            stats.BoxCount = stats.OverlapCount = stats.TextureCount = 0;
-                    }
-                    else
-                    {
-                        if (resetCompilationStats)
-                            stats = new StatisticSummary();
-                        else
-                            stats = new StatisticSummary() { BoxCount = Stats.BoxCount, OverlapCount = Stats.OverlapCount, TextureCount = Stats.TextureCount };
-                    }
-
-                    if (SelectedRoom != null)
-                        SelectedRoom.GetGeometryStatistics(out stats.RoomStats.VertexCount, out stats.RoomStats.FaceCount);
-
-                    // Ignore object stats if only room geometry is updated
-                    if (!onlyRoom) foreach (var r in Level.ExistingRooms)
-                    {
-                        stats.RoomCount++;
-
-                        foreach (var obj in r.Objects)
-                        {
-                            if (obj is MoveableInstance)
-                            {
-                                // Ignore AI objects since they don't count as moveables
-                                if (TrCatalog.IsMoveableAI(Level.Settings.GameVersion, (obj as MoveableInstance).WadObjectId.TypeId))
-                                    continue;
-
-                                stats.LevelStats.MoveableCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.MoveableCount++;
-                            }
-
-                            if (obj is StaticInstance)
-                            {
-                                stats.LevelStats.StaticCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.StaticCount++;
-                            }
-
-                            if (obj is LightInstance)
-                            {
-                                // Ignore disabled and effect lights since they never added
-
-                                var light = obj as LightInstance;
-                                if (!light.Enabled)
-                                    continue;
-
-                                stats.LevelStats.LightCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.LightCount++;
-
-                                // Additionally count dynamic lights separately
-
-                                if (light.Type != LightType.Effect && light.IsDynamicallyUsed)
-                                {
-                                    stats.LevelStats.DynLightCount++;
-                                    if (r == SelectedRoom)
-                                        stats.RoomStats.DynLightCount++;
-                                }
-                            }
-
-                            if (obj is CameraInstance)
-                            {
-                                stats.LevelStats.CameraCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.CameraCount++;
-                            }
-
-                            if (obj is FlybyCameraInstance)
-                            {
-                                stats.LevelStats.FlybyCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.FlybyCount++;
-                            }
-                        }
-
-                        foreach (var obj in r.SectorObjects)
-                        {
-                            if (obj is TriggerInstance)
-                            {
-                                stats.LevelStats.TriggerCount++;
-                                if (r == SelectedRoom)
-                                    stats.RoomStats.TriggerCount++;
-                            }
-                        }
-                    }
-
-                    if (onlyRoom || force || stats != Stats)
-                    {
-                        Stats = stats;
-                        RaiseEvent(new StatisticsChangedEvent());
-                    }
-                }
-                catch
-                {
-                    logger.Warn("Statistics update collision, data was updated faster than stats collection.");
-                }
-
-                lock (_statsPendingLock)
-                {
-                    if (_statsPending)
-                    {
-                        onlyRoom = _statsPendingOnlyRoom;
-                        _statsPending = false;
-                        _statsPendingOnlyRoom = true;
-                        again = true;
-                    }
-                }
-                }
-                while (again);
-            });
-        }
-
         public class LevelCompilationCompletedEvent : IEditorEvent
         {
             public int BoxCount { get; internal set; }
@@ -1081,9 +873,6 @@ namespace TombEditor
         // The requests to the main window that stop and start the drawing of the 3D view (see Editor.Forwarding.cs).
         public class SuspendRenderingEvent : IEditorEvent { }
         public class ResumeRenderingEvent : IEditorEvent { }
-
-        // Auto saving
-        private readonly LevelAutoSave _autoSave;
 
         // Construction
         public SynchronizationContext SynchronizationContext { get; }
@@ -1124,8 +913,6 @@ namespace TombEditor
             UpdateLightingForPreviewQualityChange();
             EditorEventRaised += Editor_EditorEventRaised;
 
-            _autoSave = new LevelAutoSave(this);
-
             Editor_EditorEventRaised(new ConfigurationChangedEvent { UpdateKeyboardShortcuts = true });
             Level = level;
 
@@ -1136,7 +923,6 @@ namespace TombEditor
 
         public void Dispose()
         {
-            _autoSave.Dispose();
             _levelSettingsWatcher?.Dispose();
             _messenger.UnregisterAll(this);
         }
