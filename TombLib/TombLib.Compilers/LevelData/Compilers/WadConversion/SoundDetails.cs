@@ -21,6 +21,7 @@ internal static class SoundDetails
     public static short[] MapOf(List<WadSoundInfo> soundInfos, int mapSize, IProgressReporter progressReporter)
     {
         var map = Enumerable.Repeat((short)-1, mapSize).ToArray<short>();
+
         foreach (var sound in soundInfos)
         {
             if (sound.Id >= mapSize)
@@ -28,6 +29,7 @@ internal static class SoundDetails
                 progressReporter.ReportWarn("Sound info #" + sound.Id + " wasn't included because max. ID for this game version is " + mapSize + ".");
                 continue;
             }
+
             map[sound.Id] = (short)soundInfos.IndexOf(sound);
         }
 
@@ -59,7 +61,9 @@ internal static class SoundDetails
             }
         }
         else
+        {
             characteristics = (ushort)(3 & (int)soundInfo.LoopBehaviour);
+        }
 
         characteristics |= (ushort)(soundInfo.Samples.Count << 2);
         if (soundInfo.DisablePanning)

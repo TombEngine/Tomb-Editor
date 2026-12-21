@@ -48,7 +48,14 @@ lives in one place (`Lighting/PortalShadeMatcher`), so any fix to it is made onc
     characteristics word with the TR1 loop codes as an option, TR3 record). The classic compiler keeps its TR1/TR2
     record. `SoundDetailsTests` pin the encoding, since no compile golden holds a sound info.
 
-Then one commit for the docs and these notes.
+Then one commit for the docs and these notes, and one review fix-up commit: it removes the `using` directives the
+moves left unused (`System.Numerics` in both `Textures.cs`, `TombLib.NG` in `TombEngine/FloorData.cs`), and tidies the
+formatting of `SoundDetails` and `SpriteSequences` (braces on the `else`, blank lines, an object initializer for
+`tr_sprite_sequence`; the struct sets every field, so the output does not change).
+
+Review note not taken: moving `ShadeMatchSignature` from `Structs.cs` to `Lighting/` as an internal type. It is
+optional, `PortalShadeMatcher` is its only user, and it would also move `ShadeMatchSignatureTests`; it is left for a
+move-only change.
 
 ## Line counts (the twelve compiler files the item names)
 

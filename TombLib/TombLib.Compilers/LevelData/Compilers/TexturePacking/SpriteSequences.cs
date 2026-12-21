@@ -27,6 +27,7 @@ internal sealed record SpriteSequences<TTexture>(List<tr_sprite_sequence> Sequen
         Func<WadSprite, SpriteAllocator.Result, List<ImageC>, TTexture> createTexture)
     {
         var textureIds = new Dictionary<Hash, int>();
+
         foreach (var sprite in sequences.SelectMany(sequence => sequence.Sprites))
         {
             if (!textureIds.ContainsKey(sprite.Texture.Hash))
@@ -41,10 +42,12 @@ internal sealed record SpriteSequences<TTexture>(List<tr_sprite_sequence> Sequen
 
         foreach (var sequence in sequences)
         {
-            var newSequence = new tr_sprite_sequence();
-            newSequence.NegativeLength = (short)-sequence.Sprites.Count;
-            newSequence.ObjectID = (int)sequence.Id.TypeId;
-            newSequence.Offset = (short)lastOffset;
+            var newSequence = new tr_sprite_sequence
+            {
+                NegativeLength = (short)-sequence.Sprites.Count,
+                ObjectID = (int)sequence.Id.TypeId,
+                Offset = (short)lastOffset
+            };
 
             foreach (var sprite in sequence.Sprites)
             {
