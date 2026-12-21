@@ -4184,6 +4184,8 @@ Finds the tiles of a level texture and how their edges join, for choosing tiles 
 | `rows` | integer | The number of whole tiles in a column of the texture. |
 | `tileCount` | integer | The number of tiles of the texture. |
 | `blankTiles` | integer | The number of blank tiles of the texture. |
+| `total` | integer | The number of tiles of the texture, on every page: the same as tileCount. |
+| `offset` | integer | The number of tiles skipped before this page: the offset that was asked for. 0 with a list of tiles. |
 | `tiles` | array of object | The tiles that were asked for, in the order asked. |
 | `tiles[].index` | integer | The index of the tile, as textures.sheet writes it and textures.apply takes it with the same tileSize. |
 | `tiles[].column` | integer | The column of the tile in the texture, from 0 at the left. |

@@ -89,6 +89,8 @@ public sealed class TexturingAssistantServices(EditorAccessor editor, ILevelInfo
             analysis.Grid.Rows,
             analysis.Grid.Count,
             analysis.Tiles.Count(static tile => tile.Blank),
+            analysis.Grid.Count,
+            arguments.Tiles is null ? arguments.Offset : 0,
             tiles,
             remaining,
             levelInfo.ListTextures().Fingerprint);
