@@ -26,8 +26,9 @@ tool of the suite.
   connects through a named pipe of the Windows account of the user, never through the network.
 - With the switch on, one mode decides what an agent may do without asking:
   - **Auto (recommended)**, the mode of a switch that was just turned on. Queries run without asking, and so do the edits
-    that are one undo step and, in Tomb Editor, the agent undoing its own steps. Saving the work of the user, opening or replacing a
-    document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out of reach.
+    that are one undo step and, in Tomb Editor, the agent undoing its own steps. Saving the work of the user, opening or
+    replacing a document, building, deleting files and exporting ask first. Undo and redo of the user's own steps are out
+    of reach.
   - **Ask before every edit**. Queries run without asking; every edit asks first. Undo and redo of the user's steps are
     out of reach.
   - **Full control**. Nothing asks, saving and building included. In Tomb Editor only here can an agent undo and redo
@@ -149,8 +150,8 @@ An agent can:
   selection and the camera of the user on purpose, so the user can follow, and `view.look` draws the level from a camera
   of the agent's own without moving the view of the user;
 - undo its own work: an edit of the document of a tool (a level, a wad, a sound catalog, a script) is one undo step of
-  the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes back the
-  agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
+  the user, named after its command ("Agent: ..." in Tomb Editor and WadTool), and in Tomb Editor `edit.undo-own` takes
+  back the agent's own newest steps and stops at the first step of the user. The commands that write files at once (saving,
   exporting, building, the projects, levels and plugins of TombIDE) are not undone, and Auto asks about them;
 - open, save and build, with full paths and no dialog, where the tool lists such commands; Auto asks first about the
   ones that write files or replace the open document.
