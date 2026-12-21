@@ -366,6 +366,7 @@ public sealed class TextureAtlas : IDisposable
             return false;
 
         int layers = LayerCount;
+        bool checkUnusedLayers = layers > _initialLayers;
         List<PackJob>? pending = null;
 
         foreach (var room in rooms)
@@ -383,8 +384,20 @@ public sealed class TextureAtlas : IDisposable
                 int width = Math.Min(region.W, _regionLimit);
                 int height = Math.Min(region.H, _regionLimit);
 
-                if (!TryPackPool(_packers, width, height, ref layers, out int layer, out var origin))
-                    return false;
+                var pool = _packers.AsSpan(0, checkUnusedLayers ? layers : _packers.Length);
+
+                if (!TryPackPool(pool, width, height, ref layers, out int layer, out var origin))
+                {
+                    if (!checkUnusedLayers)
+                        return false;
+
+                    // Only scan the level when the next allocation would grow the array.
+                    checkUnusedLayers = false;
+                    ReclaimUnusedPaintLayers();
+
+                    if (!TryPackPool(_packers, width, height, ref layers, out layer, out origin))
+                        return false;
+                }
 
                 var image = region.Texture.Image;
                 var job = new PackJob(layer, origin, image.ToByteArray(), image.Width * 4,
@@ -402,12 +415,7 @@ public sealed class TextureAtlas : IDisposable
         }
 
         if (pending is not null)
-        {
-            if (HasUnusedPaintLayer())
-                return false;
-
             GrowArray(layers, pending);
-        }
 
         _requiresRepack = false;
         return true;
@@ -421,13 +429,9 @@ public sealed class TextureAtlas : IDisposable
 
     // Only appended layers contain room paint exclusively. Check all rooms, including those
     // outside the frustum, before paying for another GPU allocation.
-    private bool HasUnusedPaintLayer()
+    private void ReclaimUnusedPaintLayers()
     {
         int remaining = LayerCount - _initialLayers;
-
-        if (remaining == 0)
-            return false;
-
         Span<bool> referenced = stackalloc bool[MaxLayers];
         referenced.Clear();
 
@@ -445,11 +449,23 @@ public sealed class TextureAtlas : IDisposable
                 referenced[entry.Layer] = true;
 
                 if (--remaining == 0)
-                    return false;
+                    return;
             }
         }
 
-        return true;
+        // These layers contain only room paint. Their old UVs must not be used if the
+        // user later restores a previous texture through undo.
+        foreach (var (region, entry) in _regions)
+        {
+            if (entry.Layer >= _initialLayers && !referenced[entry.Layer])
+                _regions.Remove(region);
+        }
+
+        for (int layer = _initialLayers; layer < LayerCount; layer++)
+        {
+            if (!referenced[layer])
+                _packers[layer] = new RectPackerSimpleStack(Size);
+        }
     }
 
     // One replacement per frame keeps old mesh UVs and layer indices valid, even for bulk edits.
@@ -569,7 +585,7 @@ public sealed class TextureAtlas : IDisposable
     // ============================================================== Packing
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static bool TryPackPool(RectPackerSimpleStack[] packers, int w, int h,
+    private static bool TryPackPool(ReadOnlySpan<RectPackerSimpleStack> packers, int w, int h,
                                     ref int usedLayers, out int layer, out VectorInt2 innerOrigin)
     {
         for (int i = 0; i < packers.Length; i++)
