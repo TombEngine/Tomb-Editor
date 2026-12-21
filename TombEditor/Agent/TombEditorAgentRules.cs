@@ -28,7 +28,6 @@ using TombEditor.Commands.Texturing;
 using TombEditor.Commands.TexturingAssistant;
 using TombEditor.Commands.Triggers;
 using TombEditor.Commands.Volumes;
-using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor.Agent;
 
@@ -317,9 +316,4 @@ public static class TombEditorAgentRules
         TombEditorUndoContributor.UndoId,
         TombEditorUndoContributor.RedoId
     ];
-
-    /// <summary>Creates the rule: every command of the two lists. Whether a command that only Full control reaches is open is decided at every call.</summary>
-    /// <returns>The rule.</returns>
-    public static AgentAllowRule Create()
-        => new([.. CommandIds, .. FullControlOnly]);
 }

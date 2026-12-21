@@ -79,11 +79,6 @@ public class WadToolAgentBridgeTests
     {
         foreach (string id in s_withheld)
             Assert.IsFalse(WadToolAgentRules.CommandIds.Contains(id), id + " is out of reach.");
-
-        var rule = WadToolAgentRules.Create();
-
-        Assert.AreEqual(WadToolAgentRules.CommandIds.Count, rule.CommandIds.Count);
-        Assert.IsTrue(WadToolAgentRules.CommandIds.All(id => rule.CommandIds.Contains(id)));
     }
 
     [TestMethod]
@@ -92,7 +87,9 @@ public class WadToolAgentBridgeTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var rule = WadToolAgentRules.Create();
+            var rule = WadToolAgentDefinition.CreatePermissions(host.Host).Rule;
+
+            Assert.AreEqual(WadToolAgentRules.CommandIds.Count, rule.CommandIds.Count, "Every command of the list is registered.");
 
             foreach (var descriptor in host.Host.Catalog.Descriptors)
                 Assert.AreEqual(WadToolAgentRules.CommandIds.Contains(descriptor.Id), rule.Allows(descriptor), descriptor.Id);
