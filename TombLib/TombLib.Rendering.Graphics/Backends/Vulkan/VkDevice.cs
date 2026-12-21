@@ -128,7 +128,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             anisotropy:     Features.SamplerAnisotropy,
             debugMarkers:   true,
             maxTexSize:     (int)Limits.MaxImageDimension2D,
-            maxArrayLayers: (int)Limits.MaxImageArrayLayers);
+            maxArrayLayers: (int)Limits.MaxImageArrayLayers,
+            mappedVertexWrites: true);
     }
 
     // =============================================================== Instance

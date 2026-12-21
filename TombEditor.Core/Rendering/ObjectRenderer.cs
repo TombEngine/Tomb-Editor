@@ -42,7 +42,7 @@ internal sealed class ObjectRenderer : IDisposable
 
     private BufferHandle _instanceVb;
     private int          _instanceCapacity = 4096;
-    private byte[] _instanceCpu = [];
+    private byte[]? _instanceCpu;
 
     private readonly VertexBufferBinding[] _scratchVbs = new VertexBufferBinding[2];
 
@@ -187,9 +187,14 @@ internal sealed class ObjectRenderer : IDisposable
 
     private void AllocInstanceBuffer(int capacity)
     {
-        if (_instanceVb.IsValid) _device.Destroy(_instanceVb);
+        if (_instanceVb.IsValid)
+            _device.Destroy(_instanceVb);
+
         _instanceCapacity = capacity;
-        _instanceCpu = new byte[capacity * InstanceStride];
+
+        if (!_device.Capabilities.SupportsMappedVertexWrites)
+            _instanceCpu = new byte[capacity * InstanceStride];
+
         _instanceVb = _device.CreateBuffer(
             new BufferDesc(
                 sizeBytes: capacity * InstanceStride,
@@ -414,12 +419,14 @@ internal sealed class ObjectRenderer : IDisposable
         void Pack(GpuMesh mesh)
         {
             if (mesh.Instances.Count > 0)
-                AddGroup(mesh, mesh.Instances, SelectedIndex(mesh.Instances), ref offset);
+                AddGroup(cl, mesh, mesh.Instances, SelectedIndex(mesh.Instances), ref offset);
         }
+
         if (offset == 0)
             return;
 
-        cl.UpdateBuffer(_instanceVb, 0, _instanceCpu.AsSpan(0, offset));
+        if (_instanceCpu is not null)
+            cl.UpdateBuffer(_instanceVb, 0, _instanceCpu.AsSpan(0, offset));
 
         // Selection overrides all materials, so it must establish depth before additive faces.
         if (_opaqueSelection is { } selection)
@@ -475,13 +482,17 @@ internal sealed class ObjectRenderer : IDisposable
         cl.Draw(range.Count, instanceCount, range.First);
     }
 
-    private void AddGroup(GpuMesh mesh, List<InstanceData> instances, int selected, ref int offset)
+    private void AddGroup(ICommandList cl, GpuMesh mesh, List<InstanceData> instances, int selected, ref int offset)
     {
         if (mesh.VertexCount == 0)
             return;
 
         var bytes = MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(instances));
-        bytes.CopyTo(_instanceCpu.AsSpan(offset));
+
+        if (_instanceCpu is null)
+            cl.UpdateBuffer(_instanceVb, offset, bytes);
+        else
+            bytes.CopyTo(_instanceCpu.AsSpan(offset));
 
         // Split the draw around the selection without repacking the instance buffer.
         if (selected < 0)

@@ -29,9 +29,12 @@ public readonly struct RhiCapabilities
     public readonly int  MaxTextureSize;
     public readonly int  MaxTextureArrayLayers;
 
+    /// <summary>Dynamic vertex writes preserve other ranges and go directly to mapped memory.</summary>
+    public readonly bool SupportsMappedVertexWrites;
+
     public RhiCapabilities(RhiBackendKind backend, bool instanced, bool structured,
                            bool nativePush, bool anisotropy, bool debugMarkers,
-                           int maxTexSize, int maxArrayLayers)
+                           int maxTexSize, int maxArrayLayers, bool mappedVertexWrites = false)
     {
         Backend                     = backend;
         SupportsInstancedDraw       = instanced;
@@ -41,6 +44,7 @@ public readonly struct RhiCapabilities
         SupportsDebugMarkers        = debugMarkers;
         MaxTextureSize              = maxTexSize;
         MaxTextureArrayLayers       = maxArrayLayers;
+        SupportsMappedVertexWrites  = mappedVertexWrites;
     }
 }
 

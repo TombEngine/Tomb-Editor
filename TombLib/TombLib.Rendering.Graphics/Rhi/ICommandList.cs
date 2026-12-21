@@ -61,9 +61,9 @@ public interface ICommandList
                      int firstIndex = 0, int baseVertex = 0, int firstInstance = 0);
 
     /// <summary>
-    /// Update a dynamic buffer (vertex, index, or constant) with new contents.
-    /// Backends discard-and-rewrite via D3D11 MAP_DISCARD / VK staging /
-    /// glBufferSubData. Cannot be called inside a render pass.
+    /// Updates a dynamic buffer before its draw. Writes may discard the rest of the buffer
+    /// unless it is a dynamic vertex buffer and <see cref="RhiCapabilities.SupportsMappedVertexWrites"/> is set.
+    /// Static buffer uploads must occur outside render passes.
     /// </summary>
     void UpdateBuffer(BufferHandle buffer, int offsetBytes, ReadOnlySpan<byte> data);
 
