@@ -280,7 +280,9 @@ namespace TombEditor.Controls.Panel3D
             {
                 var room = roomEvent.Room;
 
-                if (obj is Editor.RoomLightingChangedEvent)
+                if (obj is Editor.RoomTextureChangedEvent)
+                    _levelRenderer?.InvalidateRoomTextures(room);
+                else if (obj is Editor.RoomLightingChangedEvent)
                     _levelRenderer?.InvalidateRoomLighting(room);
                 else
                     InvalidateRoom(room);

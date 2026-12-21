@@ -587,6 +587,23 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room);
     }
 
+    internal void InvalidateRoomTextures(Room room)
+    {
+        _atlas?.InvalidateRoom(room);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+
+        // Geometry emits extra vertices for back faces. A repaint can move them
+        // between faces even when the total number of double-sided triangles stays constant.
+        var kind = RenderScene.RoomDrawKind.Geometry;
+
+        if (_roomMeshes.TryGetValue(new RoomMeshKey(room, kind), out var mesh) &&
+            (room.RoomGeometry.DoubleSidedTriangleCount != 0 || mesh.VertexCount != room.RoomGeometry.VertexPositions.Count))
+        {
+            InvalidateRoomMesh(room, kind);
+        }
+    }
+
     // Only the geometry view bakes the color scheme and sector overlays into vertices.
     internal void InvalidateSectorColors()
     {

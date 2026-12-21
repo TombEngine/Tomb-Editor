@@ -522,7 +522,7 @@ public sealed class LevelRendererTests
 
         tile.ParentArea = new Rectangle2(400, 0, 512, 16);
         room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
-        renderer.InvalidateRoom(room);
+        renderer.InvalidateRoomTextures(room);
         CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TombEngine));
         AssertNoValidationErrors(device);
     }
@@ -558,9 +558,10 @@ public sealed class LevelRendererTests
             tile.DoubleSided = doubleSided;
             tile.BlendMode = blend;
             room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, previous);
-            renderer.InvalidateRoomMesh(room);
+            renderer.InvalidateRoomTextures(room);
         }
 
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
         Paint(true, BlendMode.Normal);
         Assert.AreEqual(0xFF0000u, Sample(EditorMode.FaceEdit));
