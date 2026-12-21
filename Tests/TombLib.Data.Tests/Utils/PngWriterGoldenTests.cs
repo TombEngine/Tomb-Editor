@@ -13,8 +13,8 @@ namespace TombLib.Data.Tests.Utils;
 /// decoded pixels; another encoder may write other bytes, but it has to give the same decoded pixels.
 /// </summary>
 /// <remarks>
-/// The compressed bytes come from the zlib of the .NET runtime, which compresses differently on Windows and on Linux, so the size and the checksum of
-/// each file and the length and CRC of its IDAT chunks are in a golden of each platform.
+/// The compressed bytes come from the zlib of the .NET runtime, which compresses differently from machine to machine, on one platform too, so no golden
+/// holds them: they are compared with what the runtime makes of the same scanlines on the machine of the test.
 /// </remarks>
 [TestClass]
 public class PngWriterGoldenTests
@@ -41,19 +41,19 @@ public class PngWriterGoldenTests
     }
 
     [TestMethod]
-    public void TheCompressedBytesOfTheFilesAreWhatTheGoldenOfThePlatformSays()
+    public void TheCompressedDataIsTheScanlinesAtTheFastestLevel_AsTheRuntimeCompressesThemHere()
     {
-        var text = new StringBuilder();
-
         foreach ((string name, _, byte[] file) in Files())
         {
-            text.Append(name).Append(": bytes=").Append(file.Length).Append(" fnv=").AppendLine(TextChecksum.Of(file));
+            byte[] written = CompressedData(file);
 
-            foreach (var (_, _, length, crc) in Chunks(file).Where(static chunk => chunk.Type == "IDAT"))
-                text.Append("  IDAT length=").Append(length).Append(" crc=").AppendLine(crc.ToString("x8"));
+            using var expected = new MemoryStream();
+
+            using (var deflater = new ZLibStream(expected, CompressionLevel.Fastest, leaveOpen: true))
+                deflater.Write(Inflate(written));
+
+            CollectionAssert.AreEqual(expected.ToArray(), written, name);
         }
-
-        Golden.VerifyForPlatform(s_goldenFolder, "PngWriter", text.ToString());
     }
 
     private static IEnumerable<(string Name, ImageC Picture, byte[] File)> Files()
@@ -102,8 +102,6 @@ public class PngWriterGoldenTests
     // The chunks, without the length and the CRC of the IDAT chunks, which hold the compressed data, and the filtered scanlines before compression.
     private static void AppendChunks(StringBuilder text, byte[] file)
     {
-        using var idat = new MemoryStream();
-
         text.Append("  signature: ").AppendLine(Convert.ToHexString(file, 0, 8));
 
         foreach ((string type, int offset, int length, uint crc) in Chunks(file))
@@ -111,7 +109,6 @@ public class PngWriterGoldenTests
             if (type == "IDAT")
             {
                 text.Append("  ").AppendLine(type);
-                idat.Write(file, offset, length);
                 continue;
             }
 
@@ -126,13 +123,23 @@ public class PngWriterGoldenTests
         if (end != file.Length)
             text.Append("  trailing bytes: ").Append(file.Length - end).AppendLine();
 
-        idat.Position = 0;
+        byte[] scanlines = Inflate(CompressedData(file));
 
-        using var inflater = new ZLibStream(idat, CompressionMode.Decompress);
-        using var scanlines = new MemoryStream();
+        text.Append("  scanlines: bytes=").Append(scanlines.Length).Append(" fnv=").AppendLine(TextChecksum.Of(scanlines));
+    }
 
-        inflater.CopyTo(scanlines);
-        text.Append("  scanlines: bytes=").Append(scanlines.Length).Append(" fnv=").AppendLine(TextChecksum.Of(scanlines.ToArray()));
+    // The data of the IDAT chunks, joined: one zlib stream.
+    private static byte[] CompressedData(byte[] file)
+        => [.. Chunks(file).Where(static chunk => chunk.Type == "IDAT").SelectMany(chunk => file.Skip(chunk.Offset).Take(chunk.Length))];
+
+    private static byte[] Inflate(byte[] compressed)
+    {
+        using var inflater = new ZLibStream(new MemoryStream(compressed, writable: false), CompressionMode.Decompress);
+        using var data = new MemoryStream();
+
+        inflater.CopyTo(data);
+
+        return data.ToArray();
     }
 
     // The chunks after the signature: the type, where the data starts, its length and the CRC.

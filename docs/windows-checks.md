@@ -327,8 +327,8 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - #821: run `CommandEffectsTests` with `TE_UPDATE_GOLDENS=1` once to write `Commands/Delete.map-object.txt` (the light
   of the hall is deleted, no room), review and commit it, then `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`
   and `ThereAreNoGoldensOfCommandsThatAreNotRun` without the variable.
-- TombLib.Data.Tests: write `PngWriter.Windows.txt` with `TE_UPDATE_GOLDENS=1` (the bytes test is inconclusive until
-  then); the portable PngWriter test and `TombLibDataReferenceTests` pass without the variable.
+- TombLib.Data.Tests: the PngWriter tests (the compressed bytes have no golden any more: they are compared with what the
+  runtime compresses on the machine of the test) and `TombLibDataReferenceTests` pass without the variable.
 - TombLib.Tests: the 13 rows of `TombEngineCompiledOutputGoldenTests.TheCompiledSectionsAreWhatTheGoldenSays` pass (the
   Lua property script ends its lines with LF on every platform now). After `claude/windows-checks` is merged, write the
   `*.tombengine.windows.txt` goldens again with `TE_UPDATE_GOLDENS=1` (compiled file size and checksum change); the

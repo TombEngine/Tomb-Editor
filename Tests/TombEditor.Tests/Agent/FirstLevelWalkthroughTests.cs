@@ -4,7 +4,6 @@ using System.IO;
 using System.Text.Json;
 using TestSupport;
 using TombEditor.Agent;
-using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Lights;
 using TombEditor.Settings;
@@ -34,13 +33,12 @@ public class FirstLevelWalkthroughTests
     // The server of TombIDE that the play test talks to; the document names it on those calls.
     private const string ProjectsServer = "projects";
 
-    // The actions of the document that make no undo step, as the document says: the bake of the lighting is not in the history, and a save or a compile writes files and
-    // leaves the level as it was. A new level starts a new history.
+    // The actions of the document that make no undo step, as the document says: the bake of the lighting is not in the history, and a save writes a file and leaves the
+    // level as it was. The compile makes one, because it fills in the sounds that the level lacks. A new level starts a new history.
     private static readonly HashSet<string> s_noUndoStep = new(StringComparer.Ordinal)
     {
         LightsCommandIds.Relight,
-        LevelFileCommandIds.Save,
-        LevelBuildCommandIds.Compile
+        LevelFileCommandIds.Save
     };
 
     private static string Document

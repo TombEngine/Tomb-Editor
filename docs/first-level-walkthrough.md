@@ -392,6 +392,17 @@ a warning that the executable was not found, which does not stop the compile.
 {"lines": []}
 ```
 
+The level had no sounds of its own, so the compile filled in the default sound catalog and the sounds, as one undo step.
+The agent saves the level again to keep them.
+
+```json run_command asks
+{"id": "level.save"}
+```
+
+```json answer
+{"level": {"unsavedChanges": false, "rooms": 3, "laraRoom": 0}}
+```
+
 ## Report
 
 `level.summary` is the cheap overview an agent reads first in any session, and the report at the end of this one:

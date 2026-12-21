@@ -57,12 +57,18 @@ public class WpfTextureMapViewTests
             rig.Editor.Level.Settings.Textures.Add(texture);
             rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
 
-            foreach (int width in new[] { 284, 160, 480 })
+            // The window of the test is never shown, so nothing lays out the map but these calls.
+            void LayOut(Size size)
             {
-                var size = new Size(width, 180);
                 map.Measure(size);
                 map.Arrange(new Rect(size));
                 map.UpdateLayout();
+            }
+
+            foreach (int width in new[] { 284, 160, 480 })
+            {
+                var size = new Size(width, 180);
+                LayOut(size);
                 Assert.AreEqual(Visibility.Visible, overlay.Visibility);
                 Assert.IsFalse(overlay.IsHitTestVisible);
                 StringAssert.Contains(overlay.Message, "default");
@@ -73,7 +79,7 @@ public class WpfTextureMapViewTests
             }
 
             model.SelectedTexture = available;
-            map.UpdateLayout();
+            LayOut(new Size(480, 180));
             Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
             Assert.IsNull(map.ToolTip);
             Assert.AreSame(available, map.VisibleTexture);
