@@ -50,6 +50,9 @@ namespace TombEditor.Features.Dialogs.Options
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
+        /// <summary>Gets the settings that the window shows and writes, which keep the place of the window too.</summary>
+        internal ISettings Settings => _settings;
+
         /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
 

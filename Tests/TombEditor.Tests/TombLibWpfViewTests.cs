@@ -378,6 +378,11 @@ public class TombLibWpfViewTests
 
             try
             {
+                // A hit test passes over an element that is not on the screen (UIElement.IsVisible), so the window is shown, without taking the focus.
+                window.ShowActivated = false;
+                window.Show();
+                Flush();
+
                 EmptyState emptyState = Descendants<EmptyState>(map).Single();
                 Point hintCenter = emptyState.TranslatePoint(new Point(emptyState.ActualWidth / 2, emptyState.ActualHeight / 2), map);
 

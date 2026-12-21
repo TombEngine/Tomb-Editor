@@ -17,10 +17,16 @@ namespace TombEditor;
 public partial class MainWindow
 {
     private const int WmClipboardUpdate = 0x031D;
+    private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr hwnd);
 
     private void InitializeShell()
     {
@@ -58,6 +64,15 @@ public partial class MainWindow
         if (messageId == WmClipboardUpdate)
         {
             _stateRelay.NotifyClipboardChanged();
+            return IntPtr.Zero;
+        }
+
+        // Alt+F4, Close window of the taskbar and the Close of UI Automation send the Close of the window menu. The window closes itself, as its Close button does, rather than
+        // leave it to the default procedure of the window, which ignored it once the command palette had been open. A window that a modal dialog has disabled is left to that procedure.
+        if (messageId == WmSysCommand && ((long)wParam & 0xFFF0) == ScClose && IsWindowEnabled(handle))
+        {
+            handled = true;
+            Close();
             return IntPtr.Zero;
         }
 

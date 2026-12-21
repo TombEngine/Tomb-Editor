@@ -52,6 +52,8 @@ internal sealed class SoundToolTestHost : IDisposable
         services.AddSingleton<ISoundPlayer>(Player);
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddSingleton<IAgentApprovalPrompt>(Prompt);
+        // The theme service that the program registers before the tool (WPFInitializer.InitializeWPF), which the real dialogs take: made when they are, with a theme store in memory.
+        services.AddSingleton(static _ => ThemingTestHost.Create());
         AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
         services.AddSoundTool(Settings, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
 

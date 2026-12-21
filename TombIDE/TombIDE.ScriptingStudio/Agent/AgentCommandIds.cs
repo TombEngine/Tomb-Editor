@@ -11,7 +11,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// Two bridges serve them. The bridge of the studio serves the commands of the scripts of a project; the bridge of the shell of TombIDE serves the commands of the projects (the projects,
 /// levels, plugins, the build of the levels and the game), which work with no project open as well. Each bridge has a switch, a mode and a list of commands of its own in the agent
 /// settings of the suite (<see cref="SuiteAgentSettingsStore"/>); the list of the studio is <see cref="StudioAgentDefinition"/>. The ids of both are kept here together, so no two
-/// commands of TombIDE share one.
+/// commands of TombIDE share one. The commands of the projects are in the command host of the shell, beside the commands of its menus and keys (<c>ShellCommandIds</c> and
+/// <c>GameCommandIds</c>), whose ids differ from these: the host refuses two commands of one id.
 /// </para>
 /// <para>
 /// The commands that control the bridge itself start with <c>agent.</c> (<see cref="AgentAllowRule.ReservedPrefix"/>) and no rule can allow them.

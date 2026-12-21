@@ -50,7 +50,7 @@ public sealed class LegacyConfigurationReaderTests
     }
 
     [TestMethod]
-    public void AFileOfTheDefaults_ReadsAsTheDefaults_ButTheSeparatorThatTheSerializerEmptied()
+    public void AFileOfTheDefaults_ReadsAsTheDefaults_TheSeparatorOfOneSpaceIncluded()
     {
         string file = SettingsFolder.Fixture("Defaults.xml");
         LegacyConfigurationContent content = LegacyConfigurationReader.ReadFile(file) ?? throw new AssertFailedException("The file is read.");
@@ -64,12 +64,11 @@ public sealed class LegacyConfigurationReaderTests
                 Assert.IsTrue(SettingValueComparer.AreEqual(expected, value), descriptor.Id);
         }
 
-        // The default separator is one space, which the serializer writes as an element of white space and reads back as an empty text; the earlier versions
-        // ran with no separator from their second start on.
+        // The default separator is one space, which the serializer writes as an element of white space; the earlier versions read it back as the space.
         SettingDescriptor[] changed = [.. content.Values.Where(static value => !SettingValueComparer.AreEqual(value.Descriptor.DefaultValue, value.Value)).Select(static value => value.Descriptor)];
 
-        CollectionAssert.AreEqual(new SettingDescriptor[] { GeneralSettings.AutoSaveNameSeparator }, changed);
-        Assert.AreEqual(string.Empty, read[GeneralSettings.AutoSaveNameSeparator]);
+        Assert.AreEqual(0, changed.Length, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
+        Assert.AreEqual(" ", read[GeneralSettings.AutoSaveNameSeparator]);
     }
 
     [TestMethod]
@@ -125,7 +124,7 @@ public sealed class LegacyConfigurationReaderTests
         Assert.AreEqual(true, read[GeneralSettings.OpenLastProjectOnStartup], "1 is true in XML.");
         Assert.AreEqual(12, read[GeneralSettings.DefaultNewRoomSize], "The white space around a number is allowed.");
         Assert.AreEqual(2.5f, read[ViewportSettings.LineWidth]);
-        Assert.AreEqual(string.Empty, read[GeneralSettings.AutoSaveNameSeparator], "The serializer reads a text of white space as an empty text.");
+        Assert.AreEqual(" ", read[GeneralSettings.AutoSaveNameSeparator], "A text of white space is that text, as the earlier versions read it.");
         Assert.AreEqual(ThemeSettings.Portal.Default, read[ThemeSettings.Portal], "A color with no alpha is the default.");
         Assert.AreEqual("#336699", read[ThemeSettings.Floor]);
         Assert.IsFalse(read.ContainsKey(UiStateSettings.GeometryImportPreset), "A nil element is no value.");

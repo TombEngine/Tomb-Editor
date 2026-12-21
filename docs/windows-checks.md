@@ -868,3 +868,31 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   mode. Change the light quality of the level (level settings) with the high quality preview on: the rooms follow.
 - By hand, a new level and an opened level: the lighting mode lights their rooms; the agent command `lights.relight`
   lights rooms in every mode.
+
+## Windows run 2 report fixes (WIN3-A)
+- NOTES-WIN3-A.md, "Check on Windows". Items of docs/windows-report-2.md: 1 (TombIDE did not start), 2, 3, 4, 5, 7,
+  9, 10 and 20.
+- Run `ShellCommandHostTests` (TombIDE.Tests; the test of the whole composition needs Windows), `ProjectAgentBridgeTests`,
+  `StatisticsBarViewModelTests`, `LegacyConfigurationReaderTests`, `SoundToolStartupGraphTests`, `SoundToolUndoTests`,
+  `TombLibWpfViewTests` and `ProjectCreationTests.TheShippedPackagesInstallAProjectThatOpens` with Microsoft Defender
+  on (the TRNG row is inconclusive with the reason when Defender refuses `tomb4.exe`, and passes when it does not).
+- By hand, TombIDE: it starts. On the Levels page, F2 (Rename Level) and Delete still act on the selected level, as do
+  the Level menu and the context menu of the list; the key list of the settings shows them. On the Game page, Rename
+  Launcher, Change Icon and Change Splash still open their dialogs. Over the projects bridge, `levels.rename`,
+  `levels.delete`, `game.renameLauncher`, `game.changeIcon` and `game.changeSplash` still work by their names.
+- By hand, Tomb Editor close: start, open the command palette (its key or the Search commands box), close it with
+  Escape or by opening a menu; then Alt+F4, "Close window" on the taskbar, a posted `WM_SYSCOMMAND SC_CLOSE` (Spy++
+  or a script) and UI Automation's WindowPattern.Close each close the editor, with the unsaved changes prompt when a
+  level has changes (Cancel keeps the editor open). The same with the palette left open. With a modal dialog open
+  (Options), Alt+F4 closes the dialog, not the editor. If SC_CLOSE was still ignored before this fix in a Spy++
+  trace, note which window procedure handled it: the cause was not found without Windows.
+- By hand, settings import: with an old `TombEditorConfiguration.xml` whose `AutoSave_NameSeparator` is one space,
+  start once without a `TombEditorSettings.json`: the JSON has no `autoSave.nameSeparator` (the space is the default)
+  and no `editor.stepHeight`; the import reports only the settings that differ from the defaults. Start again: still no
+  `editor.stepHeight`. Choose another step height in the statistics bar: it is written; choose 256 again: it is
+  written as 256.
+- By hand, Options: open Tools > Editor options, move and resize the dialog, close it with OK, Cancel or the Close
+  button; open it again: it opens where it was, at that size. After a restart too: `state.windowPlacements` has an
+  `Options` entry.
+- By hand, the empty state of the texture map (Textures panel of a level without textures): a click on the hint
+  reaches the map, as a click beside it does.
