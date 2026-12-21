@@ -10,7 +10,7 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The reads describe the open wads, one object in full, its textures, the animations of a moveable and those of an animation file. The actions name every object by kind and slot, and an
+/// The reads describe the open wads, one object in full, its textures, the animations of a moveable and those of an animation file, and check a wad against its game version. The actions name every object by kind and slot, and an
 /// animation or a texture by its index with the fingerprint of the list that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with
 /// the selected objects as its argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user.
 /// </para>
@@ -38,6 +38,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.AnimationsList,
         WadToolCommandIds.AnimationGet,
         WadToolCommandIds.SpritesList,
+        WadToolCommandIds.WadValidate,
         WadToolCommandIds.AnimationFileList,
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,

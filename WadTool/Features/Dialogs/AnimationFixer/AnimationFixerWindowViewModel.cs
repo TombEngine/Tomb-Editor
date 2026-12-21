@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using TombLib.Graphics;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -69,22 +70,19 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
         var wadAnim = animation.WadAnimation;
         var maxFrames = wadAnim.GetRealNumberOfFrames();
 
-        if (FixEndFrame &&
-            wadAnim.EndFrame >= wadAnim.GetRealNumberOfFrames())
+        if (FixEndFrame && WadAnimationRules.IsEndFramePastFrames(wadAnim))
         {
             wadAnim.EndFrame = (ushort)(wadAnim.GetRealNumberOfFrames() - 1);
             anyChange = true;
         }
 
-        if (FixNextAnimation &&
-            wadAnim.NextAnimation >= _editor.Animations.Count)
+        if (FixNextAnimation && WadAnimationRules.IsNextAnimationMissing(wadAnim, _editor.Animations.Count))
         {
             wadAnim.NextAnimation %= (ushort)_editor.Animations.Count;
             anyChange = true;
         }
 
-        if (FixNextFrame &&
-            wadAnim.NextFrame > _editor.Animations[wadAnim.NextAnimation].WadAnimation.EndFrame)
+        if (FixNextFrame && WadAnimationRules.IsNextFramePastEnd(wadAnim, _editor.Animations[wadAnim.NextAnimation].WadAnimation))
         {
             wadAnim.NextFrame = _editor.Animations[wadAnim.NextAnimation].WadAnimation.EndFrame;
             anyChange = true;
@@ -101,28 +99,27 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
             {
                 if (FixStateChangeRanges)
                 {
-                    if (disp.OutFrame > maxFrames)
+                    if (WadAnimationRules.IsHighFramePastFrames(disp, wadAnim))
                     {
                         disp.OutFrame = (ushort)(maxFrames > 0 ? maxFrames - 1 : maxFrames);
                         anyChange = true;
                     }
 
-                    if (disp.InFrame > disp.OutFrame)
+                    if (WadAnimationRules.IsLowFrameAfterHighFrame(disp))
                     {
                         disp.InFrame = disp.OutFrame;
                         anyChange = true;
                     }
                 }
 
-                if (FixStateChangeNextAnimation &&
-                    disp.NextAnimation >= _editor.Animations.Count)
+                if (FixStateChangeNextAnimation && WadAnimationRules.IsNextAnimationMissing(disp, _editor.Animations.Count))
                 {
                     disp.NextAnimation = (ushort)(_editor.Animations.Count - 1);
                     anyChange = true;
                 }
 
                 if (FixStateChangeNextFrame &&
-                    disp.NextAnimation < _editor.Animations.Count && disp.NextLowFrame > _editor.Animations[disp.NextAnimation].WadAnimation.EndFrame)
+                    !WadAnimationRules.IsNextAnimationMissing(disp, _editor.Animations.Count) && WadAnimationRules.IsNextFramePastEnd(disp, _editor.Animations[disp.NextAnimation].WadAnimation))
                 {
                     disp.NextLowFrame = _editor.Animations[disp.NextAnimation].WadAnimation.EndFrame;
                     anyChange = true;

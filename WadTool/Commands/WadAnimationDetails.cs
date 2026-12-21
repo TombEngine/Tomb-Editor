@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Text.Json;
 using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Wad;
@@ -73,7 +72,7 @@ internal static class WadAnimationDetails
     private static WadAnimCommand ToCommand(AnimCommandArgument argument, int position)
     {
         string where = "Command " + position + ": ";
-        var type = ParseName<WadAnimCommandType>(WadAnswers.Required(argument.Type, "type"), where, "type");
+        var type = CommandNames.Parse<WadAnimCommandType>(WadAnswers.Required(argument.Type, "type"), "type", where);
         var command = new WadAnimCommand { Type = type };
 
         // The numbers that the type takes, in the order of its parameters.
@@ -100,7 +99,7 @@ internal static class WadAnimationDetails
             .ToList();
 
         if (extra.Count > 0)
-            throw new ArgumentException(where + "a command " + CamelName(type) + " does not take " + string.Join(", ", extra) + ".");
+            throw new ArgumentException(where + "a command " + CommandNames.CamelName(type) + " does not take " + string.Join(", ", extra) + ".");
 
         var values = fields.Select(field => ToShort(where, field.Name, field.Value ?? 0, field.Minimum)).ToArray();
 
@@ -109,9 +108,9 @@ internal static class WadAnimationDetails
         command.Parameter3 = values.ElementAtOrDefault(2);
 
         if (type == WadAnimCommandType.PlaySound)
-            command.Parameter3 = (short)(argument.Condition is null ? WadSoundEnvironmentType.Always : ParseName<WadSoundEnvironmentType>(argument.Condition, where, "condition of a sound"));
+            command.Parameter3 = (short)(argument.Condition is null ? WadSoundEnvironmentType.Always : CommandNames.Parse<WadSoundEnvironmentType>(argument.Condition, "condition of a sound", where));
         else if (type == WadAnimCommandType.FlipEffect)
-            command.Parameter3 = (short)(argument.Condition is null ? WadFootstepFlipeffectCondition.Always : ParseName<WadFootstepFlipeffectCondition>(argument.Condition, where, "condition of an effect"));
+            command.Parameter3 = (short)(argument.Condition is null ? WadFootstepFlipeffectCondition.Always : CommandNames.Parse<WadFootstepFlipeffectCondition>(argument.Condition, "condition of an effect", where));
 
         return command;
     }
@@ -123,22 +122,6 @@ internal static class WadAnimationDetails
 
         return (short)value;
     }
-
-    private static T ParseName<T>(string text, string where, string what)
-        where T : struct, Enum
-    {
-        foreach (var value in Enum.GetValues<T>())
-        {
-            if (string.Equals(CamelName(value), text.Trim(), StringComparison.OrdinalIgnoreCase))
-                return value;
-        }
-
-        throw new ArgumentException(where + "the " + what + " is one of " + string.Join(", ", Enum.GetValues<T>().Select(static value => CamelName(value))) + ", not \"" + text + "\".");
-    }
-
-    private static string CamelName<T>(T value)
-        where T : struct, Enum
-        => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
 
     private static StateChangeInfo DescribeDispatch(Wad2 wad, WadMoveable moveable, ushort stateId, WadAnimDispatch dispatch, bool isTombEngine)
     {
@@ -161,15 +144,15 @@ internal static class WadAnimationDetails
         int first = command.Parameter1;
         int second = command.Parameter2;
         int third = command.Parameter3;
-        string type = CamelName(command.Type);
+        string type = CommandNames.CamelName(command.Type);
         string description = command.ToString();
 
         return command.Type switch
         {
             WadAnimCommandType.SetPosition => new(position, type, description, null, first, second, third, null, null, null, null, null),
             WadAnimCommandType.SetJumpDistance => new(position, type, description, null, null, null, null, first, second, null, null, null),
-            WadAnimCommandType.PlaySound => new(position, type, description, first, null, null, null, null, null, second, null, CamelName((WadSoundEnvironmentType)third)),
-            WadAnimCommandType.FlipEffect => new(position, type, description, first, null, null, null, null, null, null, second, CamelName((WadFootstepFlipeffectCondition)third)),
+            WadAnimCommandType.PlaySound => new(position, type, description, first, null, null, null, null, null, second, null, CommandNames.CamelName((WadSoundEnvironmentType)third)),
+            WadAnimCommandType.FlipEffect => new(position, type, description, first, null, null, null, null, null, null, second, CommandNames.CamelName((WadFootstepFlipeffectCondition)third)),
             WadAnimCommandType.DisableInterpolation => new(position, type, description, first, null, null, null, null, null, null, null, null),
             _ => new(position, type, description, null, null, null, null, null, null, null, null, null)
         };

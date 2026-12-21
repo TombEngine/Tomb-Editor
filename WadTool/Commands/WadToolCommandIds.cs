@@ -47,6 +47,7 @@ public static class WadToolCommandIds
     public const string AnimationsList = "animations.list";
     public const string AnimationGet = "animation.get";
     public const string SpritesList = "sprites.list";
+    public const string WadValidate = "wad.validate";
 
     // Wads without a dialog, for agents.
     public const string WadNew = "wad.new";

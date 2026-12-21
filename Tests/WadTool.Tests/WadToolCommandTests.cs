@@ -61,6 +61,7 @@ public class WadToolCommandTests
         (WadToolCommandIds.AnimationsList, CommandKind.Query, "AnimationsList", false),
         (WadToolCommandIds.AnimationGet, CommandKind.Query, "AnimationGet", false),
         (WadToolCommandIds.SpritesList, CommandKind.Query, "SpritesList", false),
+        (WadToolCommandIds.WadValidate, CommandKind.Query, "WadValidate", false),
         (WadToolCommandIds.SpriteAdd, CommandKind.Action, "SpriteAdd", false),
         (WadToolCommandIds.SpriteReplace, CommandKind.Action, "SpriteReplace", false),
         (WadToolCommandIds.SpriteRemove, CommandKind.Action, "SpriteRemove", false),
