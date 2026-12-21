@@ -8,7 +8,7 @@ using TombLib.Utils;
 namespace TombLib.Tests.Utils;
 
 /// <summary>
-/// The PNG files that <see cref="PngWriter"/> writes for pictures made in code, compared with a golden, and decoded again with a decoder that is
+/// The PNG files that <see cref="ImageC.SavePngToStreamFast"/> writes for pictures made in code, compared with a golden, and decoded again with a decoder that is
 /// the same on every platform. Compiled TombEngine levels embed these files, so their pixels must never change: every file decodes back to the
 /// picture it was written from. The golden holds the bytes, the chunks, the filtered scanlines before compression and the decoded pixels; another
 /// encoder may write other bytes, but it has to give the same decoded pixels.

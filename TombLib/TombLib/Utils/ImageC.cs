@@ -140,6 +140,8 @@ namespace TombLib.Utils
         public static uint AlphaBits = ColorToUint(new ColorC(0, 0, 0, 255));
         public const int PixelSize = 4;
 
+        private static readonly PngEncodeOptions s_fastPng = new() { Mode = PngEncodeMode.Fast };
+
         public string? FileName { get; set; }
         public int Width { get; private set; }
         public int Height { get; private set; }
@@ -626,7 +628,7 @@ namespace TombLib.Utils
 
             if (encoder is null)
             {
-                PngWriter.SaveToFile(fileName, _data, Width, Height);
+                File.WriteAllBytes(fileName, EncodePngFast());
                 return;
             }
 
@@ -637,10 +639,16 @@ namespace TombLib.Utils
 
         public void SaveToStream(Stream stream, ImageFormat format) => SavePngToStreamFast(stream);
 
+        /// <summary>
+        /// Writes the image as a PNG file with the fast mode of the Toolkit encoder: the Sub filter on every row and the fastest deflate level. An image
+        /// with no transparent pixel is written as RGB, any other as RGBA; the colors under a transparent alpha are kept.
+        /// </summary>
+        /// <param name="stream">The stream to write the file to.</param>
         public void SavePngToStreamFast(Stream stream)
-        {
-            PngWriter.SaveToStream(stream, _data, Width, Height);
-        }
+            => stream.Write(EncodePngFast());
+
+        private byte[] EncodePngFast()
+            => PngCodec.EncodeBgra(_data.AsSpan(0, DataSize), Width, Height, s_fastPng);
 
         // The returned Bitmap must be Dispose()ed.
         public Bitmap ToBitmap()
