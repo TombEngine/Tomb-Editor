@@ -223,3 +223,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
     detached step half behind;
   - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
+
+## One empty state for the "click here to load" panels
+- Tests (NOTES-UI-EMPTY.md, "Check on Windows"): `TombLibWpfViewTests.ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap`
+  (new), `TombLibWpfViewTests.TheWadTreeViewWithoutAWad_ShowsAnEmptyState_AndAFailedSearchFlashesTheStatusError` (new
+  text), `EditorViewsThemeTests`, `TombLibWpfViewTests.EveryDialogViewAndControlOfTheLibraryLoadsItsXaml`,
+  `LocalizationKeyTests`, and the DarkUI.WPF scans (`SpacingRatchetTests`, the host allow-lists).
+- By hand, in the Dark and Light themes, on a new level: the texture panel, the item browser, the imported geometry
+  browser and the Content Browser show a muted, centered, wrapped hint with no button face and the hand cursor over the
+  whole panel; a click opens the same dialog as before.
+- A level with missing texture, wad and imported geometry files: the texture panel and both browsers show "File 'x'
+  was not found.", "Click here to choose a replacement." and the path; a click opens the replace dialog.
+- The texture dialogs (Footstep sounds, Bump maps, Texture remap, Texture preview, Animated textures) with no texture
+  show the same hint; with a texture the hint is gone and selection, panning and zooming work as before.
+- WadTool: the source and destination wad trees with no wad show "Click here to load a WAD file." with the hand cursor
+  and open the file dialog on a click; the mesh editor texture map is unchanged.
