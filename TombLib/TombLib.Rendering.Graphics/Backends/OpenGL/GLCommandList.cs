@@ -123,6 +123,17 @@ public unsafe sealed class GLCommandList : ICommandList
         return color.FramebufferHandle;
     }
 
+    public void ClearDepth()
+    {
+        var gl = _device.Gl;
+        gl.DepthMask(true);
+        gl.ClearDepth(1.0);
+        gl.Clear(ClearBufferMask.DepthBufferBit);
+
+        if (_boundPipeline is { DepthWrite: false })
+            gl.DepthMask(false);
+    }
+
     public void EndPass()
     {
         if (_resolveSource is { } source)

@@ -96,6 +96,7 @@ public sealed class PanelRenderingStaticEditorTests
                     panel.DrawGizmo = true;
                 }
 
+                Assert.IsFalse(panel.Capture);
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 40));
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 40));
                 Assert.AreEqual(translation, moveLight ? first.Position : panel.StaticPosition);

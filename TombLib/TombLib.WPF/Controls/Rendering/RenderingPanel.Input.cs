@@ -67,6 +67,19 @@ public partial class RenderingPanel
         if (gizmo?.GizmoUpdateHoverEffect(null) == true)
             Invalidate();
     }
+
+    /// <summary>Release capture only when this handle owns the current drag.</summary>
+    protected void CancelGizmoDrag(BaseGizmo? gizmo)
+    {
+        if (gizmo?.MouseUp() == true)
+        {
+            CancelPointer();
+            Invalidate();
+        }
+
+        ClearGizmoHover(gizmo);
+    }
+
     protected virtual void OnMouseMove(PointerEventArgs e) { }
     protected virtual void OnMouseWheel(PointerEventArgs e) { }
 

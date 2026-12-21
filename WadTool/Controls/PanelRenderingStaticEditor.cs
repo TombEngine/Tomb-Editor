@@ -53,7 +53,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         {
             if (!ReferenceEquals(_static, value))
             {
-                _gizmo?.ResetInteraction();
+                CancelGizmoDrag(_gizmo);
                 _displayedLightPositions.Clear();
                 _displayedStaticPosition = null;
                 _displayedGizmoLight = null;
@@ -83,7 +83,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             if (ReferenceEquals(_selectedLight, value))
                 return;
 
-            _gizmoLight?.ResetInteraction();
+            CancelGizmoDrag(_gizmoLight);
             _selectedLight = value;
             Invalidate();
         }
@@ -104,7 +104,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
             if (_drawGizmo == value)
                 return;
 
-            _gizmo?.ResetInteraction();
+            CancelGizmoDrag(_gizmo);
             _drawGizmo = value;
             Invalidate();
         }
@@ -123,7 +123,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
             if (!value)
             {
-                _gizmoLight?.ResetInteraction();
+                CancelGizmoDrag(_gizmoLight);
                 Action = StaticEditorAction.Normal;
             }
 

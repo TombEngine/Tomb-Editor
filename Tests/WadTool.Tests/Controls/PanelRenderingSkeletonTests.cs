@@ -123,10 +123,19 @@ public sealed class PanelRenderingSkeletonTests
                     panel.DrawGizmo = true;
                 }
 
+                Assert.IsFalse(panel.Capture);
                 SendMessage(panel.Handle, 0x0200, 1, (y << 16) | (x + 40));
                 SendMessage(panel.Handle, 0x0202, 0, (y << 16) | (x + 40));
                 Assert.AreEqual(translation, first.Bone.Translation);
                 Assert.AreEqual(Vector3.Zero, second.Bone.Translation);
+
+                // Hiding an idle gizmo must leave a camera orbit captured.
+                SendMessage(panel.Handle, 0x0204, 2, (y << 16) | x);
+                Assert.IsTrue(panel.Capture);
+                panel.DrawGizmo = false;
+                Assert.IsTrue(panel.Capture);
+                SendMessage(panel.Handle, 0x0205, 0, (y << 16) | x);
+                Assert.IsFalse(panel.Capture);
             }
             finally
             {

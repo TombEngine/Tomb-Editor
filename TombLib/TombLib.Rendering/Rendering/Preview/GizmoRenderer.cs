@@ -24,6 +24,7 @@ public sealed class GizmoRenderer : IDisposable
 {
     private readonly IRhiDevice    _device;
     private readonly PipelineHandle _pipeline;
+    private readonly PipelineHandle _spokePipeline;
     private readonly BufferHandle   _viewCb;
 
     private BufferHandle _vb;
@@ -34,7 +35,6 @@ public sealed class GizmoRenderer : IDisposable
     private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
 
     private const int AxisSegments   = 8;   // tube around translate arrow / scale cylinder
-    private const int ConeSegments   = 16;  // translate cone
     private const int RingMajor      = 48;  // segments along the rotation torus loop
     private const int RingMinor      = 8;   // segments around the torus tube
     private const int PieSegments    = 64;  // rotation pie helper
@@ -61,7 +61,7 @@ public sealed class GizmoRenderer : IDisposable
         _device = device;
 
         var (vs, ps) = ShaderLibrary.Load("Gizmo");
-        _pipeline = device.CreatePipeline(new PipelineDesc
+        PipelineHandle CreatePipeline(PrimitiveTopology topology, string name) => device.CreatePipeline(new PipelineDesc
         {
             VertexShader   = vs,
             FragmentShader = ps,
@@ -71,19 +71,19 @@ public sealed class GizmoRenderer : IDisposable
                 new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm,  bufferSlot: 0, offset: 12),
             },
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: VertexStride) },
-            Topology               = PrimitiveTopology.TriangleList,
-            // Disable depth-test so the gizmo is always visible -- it's an
-            // editor overlay, even if the camera goes through a wall the
-            // user should still see the handles for their selection.
+            Topology               = topology,
             Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = DepthStencilState.Disabled,
+            DepthStencil           = DepthStencilState.Default,
             // Alpha-blend so the rotation pie (drawn at ~0.58 alpha) shows
             // through; opaque axes use alpha=255 and behave identically.
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = [Format.B8G8R8A8_UNorm],
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
-            DebugName              = "GizmoPipeline",
+            DebugName              = name,
         });
+
+        _pipeline = CreatePipeline(PrimitiveTopology.TriangleList, "GizmoPipeline");
+        _spokePipeline = CreatePipeline(PrimitiveTopology.LineList, "GizmoSpoke");
 
         _viewCb = device.CreateBuffer(
             new BufferDesc(
@@ -141,12 +141,23 @@ public sealed class GizmoRenderer : IDisposable
             cl.UpdateBuffer(_viewCb, 0, vpSpan);
         }
 
+        cl.ClearDepth();
         cl.SetPipeline(_pipeline);
         _scratchCbuf[0] = _viewCb;
         cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
         _scratchVbs[0] = new VertexBufferBinding(_vb, 0);
         cl.SetVertexBuffers(_scratchVbs);
-        cl.Draw(n);
+        bool rotating = s.ActiveMode is GizmoMode.RotateX or GizmoMode.RotateY or GizmoMode.RotateZ;
+        int triangleVertices = rotating ? n - 2 : n;
+        cl.Draw(triangleVertices);
+
+        if (rotating)
+        {
+            cl.SetPipeline(_spokePipeline);
+            cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
+            cl.SetVertexBuffers(_scratchVbs);
+            cl.Draw(2, firstVertex: triangleVertices);
+        }
     }
 
     public void Dispose()
@@ -154,6 +165,7 @@ public sealed class GizmoRenderer : IDisposable
         if (_vb.IsValid)        _device.Destroy(_vb);
         if (_viewCb.IsValid)    _device.Destroy(_viewCb);
         if (_pipeline.IsValid)  _device.Destroy(_pipeline);
+        if (_spokePipeline.IsValid) _device.Destroy(_spokePipeline);
     }
 
     // =========================================================== Geometry
@@ -178,13 +190,10 @@ public sealed class GizmoRenderer : IDisposable
 
     private static void BuildGeometry(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
     {
-        bool  upside    = s.Orientation == GizmoOrientation.UpsideDown;
-        float arrowAxis = (upside ? -s.Size : s.Size);             // length of arrow shaft
-        float coneTip   = arrowAxis * 1.13f;                       // where the cone apex lands
-        float coneR     = s.TranslationConeSize;
-        float axisR     = Math.Max(s.LineThickness, 1.0f);
-        float scaleAxis = arrowAxis * 0.5f;                        // scale cylinder length
-        float scaleR    = axisR * 1.1f;
+        float size = s.Orientation == GizmoOrientation.UpsideDown ? -s.Size : s.Size;
+        float axisR = s.LineThickness * 0.5f;
+        float scaleAxis = size * 0.5f;
+        float scaleR = axisR * 1.1f;
         float scaleCube = s.ScaleCubeSize;
 
         // --- Rotation rings ------------------------------------------------
@@ -195,21 +204,21 @@ public sealed class GizmoRenderer : IDisposable
             var m = s.ActiveMode == GizmoMode.RotateY ? s.FrozenRotateMatrixY : s.RotateMatrixY;
             // Around Y -> loop in XZ plane.
             EmitRing(s.Position, axis: Vector3.UnitY, perpA: Vector3.UnitX, perpB: Vector3.UnitZ,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateY, s, Cy, CyHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateY, s, Cy, CyHi), v, ref n);
         }
         if (s.SupportRotationX)
         {
             var m = s.ActiveMode == GizmoMode.RotateX ? s.FrozenRotateMatrixX : s.RotateMatrixX;
             // Around X -> loop in YZ plane.
             EmitRing(s.Position, axis: Vector3.UnitX, perpA: Vector3.UnitY, perpB: Vector3.UnitZ,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateX, s, Cx, CxHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateX, s, Cx, CxHi), v, ref n);
         }
         if (s.SupportRotationZ)
         {
             var m = s.ActiveMode == GizmoMode.RotateZ ? s.FrozenRotateMatrixZ : s.RotateMatrixZ;
             // Around Z -> loop in XY plane.
             EmitRing(s.Position, axis: Vector3.UnitZ, perpA: Vector3.UnitX, perpB: Vector3.UnitY,
-                     m, s.Size, s.LineThickness, AxisColor(GizmoMode.RotateZ, s, Cz, CzHi), v, ref n);
+                     m, s.Size, axisR, AxisColor(GizmoMode.RotateZ, s, Cz, CzHi), v, ref n);
         }
 
         // --- Scale handles -------------------------------------------------
@@ -239,37 +248,34 @@ public sealed class GizmoRenderer : IDisposable
 
         // --- Translate arrows ---------------------------------------------
         if (s.SupportTranslateX)
-            EmitAxisAndCone(s.Position, Vector3.UnitX, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, Vector3.UnitX, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateX, s, Cx, CxHi), v, ref n);
         if (s.SupportTranslateY)
-            EmitAxisAndCone(s.Position, Vector3.UnitY, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, Vector3.UnitY, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateY, s, Cy, CyHi), v, ref n);
         if (s.SupportTranslateZ)
             // TR Z axis points -Z in pick math (Position - UnitZ * arrowShift).
-            EmitAxisAndCone(s.Position, -Vector3.UnitZ, arrowAxis, coneTip, axisR, coneR,
+            EmitAxisAndCone(s.Position, -Vector3.UnitZ, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateZ, s, Cz, CzHi), v, ref n);
-
-        // --- Centre cube (small white marker, not pickable) ---------------
-        EmitCube(s.Position, s.CentreCubeSize, 0xFF_FF_FF_FFu, v, ref n);
 
         // --- Rotation pie helper (only while a rotate handle is dragged) --
         switch (s.ActiveMode)
         {
             case GizmoMode.RotateY:
-                EmitRotationPie(s, Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ,
+                EmitRotationPie(s, Vector3.UnitX, Vector3.UnitZ,
                                 s.FrozenRotateMatrixY,
                                 s.RotationPickAngle, s.RotationLastMouseAngle, PieY, v, ref n);
                 break;
             case GizmoMode.RotateX:
                 // Legacy: startAngle = -pi/2 - rotationPickAngle, around X (loop in YZ).
-                EmitRotationPie(s, Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ,
+                EmitRotationPie(s, Vector3.UnitY, Vector3.UnitZ,
                                 s.FrozenRotateMatrixX,
                                 -(float)Math.PI * 0.5f - s.RotationPickAngle,
                                 -(float)Math.PI * 0.5f - s.RotationLastMouseAngle, PieX, v, ref n);
                 break;
             case GizmoMode.RotateZ:
                 // The XZ sector rotated by +90 degrees about X maps local Z to -Y.
-                EmitRotationPie(s, Vector3.UnitZ, Vector3.UnitX, -Vector3.UnitY,
+                EmitRotationPie(s, Vector3.UnitX, -Vector3.UnitY,
                                 s.FrozenRotateMatrixZ,
                                 (float)Math.PI + s.RotationPickAngle,
                                 (float)Math.PI + s.RotationLastMouseAngle, PieZ, v, ref n);
@@ -282,23 +288,25 @@ public sealed class GizmoRenderer : IDisposable
     // Translate arrow: cylinder shaft + cone cap.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitAxisAndCone(Vector3 origin, Vector3 dir,
-                                         float axisLen, float coneApexAt,
-                                         float axisRadius, float coneRadius,
+                                         float size, float axisRadius, float coneDiameter,
                                          uint color,
                                          Span<GizmoVertex> v, ref int n)
     {
-        // Orthonormal basis (dir, u, w) via Gram-Schmidt.
-        Vector3 reference = Math.Abs(dir.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY;
-        Vector3 u = Vector3.Normalize(Vector3.Cross(reference, dir));
-        Vector3 w = Vector3.Cross(dir, u);
+        var arrow = new GizmoArrow(origin, dir, size, coneDiameter);
+        EmitTube(origin, arrow.ShaftEnd, arrow.Right, arrow.Up, axisRadius, AxisSegments, color, v, ref n);
+        var previous = arrow.RimPoint(0);
 
-        Vector3 axisStart = origin;
-        Vector3 axisEnd   = origin + dir * axisLen;
-        EmitTube(axisStart, axisEnd, u, w, axisRadius, AxisSegments, color, v, ref n);
-
-        Vector3 coneBase = axisEnd;
-        Vector3 coneApex = origin + dir * coneApexAt;
-        EmitCone(coneBase, coneApex, u, w, coneRadius, ConeSegments, color, v, ref n);
+        for (int i = 1; i <= GizmoArrow.Segments; i++)
+        {
+            var next = arrow.RimPoint(i);
+            Push(previous, color, v, ref n);
+            Push(next, color, v, ref n);
+            Push(arrow.Apex, color, v, ref n);
+            Push(arrow.BaseCenter, color, v, ref n);
+            Push(next, color, v, ref n);
+            Push(previous, color, v, ref n);
+            previous = next;
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -319,28 +327,6 @@ public sealed class GizmoRenderer : IDisposable
             Push(b + off0, color, v, ref n);
             Push(a + off1, color, v, ref n);
             Push(b + off1, color, v, ref n);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitCone(Vector3 baseCentre, Vector3 apex,
-                                  Vector3 u, Vector3 w, float radius, int segments,
-                                  uint color, Span<GizmoVertex> v, ref int n)
-    {
-        for (int i = 0; i < segments; i++)
-        {
-            float a0 = (float)(i       * (Math.PI * 2.0) / segments);
-            float a1 = (float)((i + 1) * (Math.PI * 2.0) / segments);
-            Vector3 off0 = (u * (float)Math.Cos(a0) + w * (float)Math.Sin(a0)) * radius;
-            Vector3 off1 = (u * (float)Math.Cos(a1) + w * (float)Math.Sin(a1)) * radius;
-
-            Push(baseCentre + off0, color, v, ref n);
-            Push(baseCentre + off1, color, v, ref n);
-            Push(apex,                 color, v, ref n);
-
-            Push(baseCentre,           color, v, ref n);
-            Push(baseCentre + off1,    color, v, ref n);
-            Push(baseCentre + off0,    color, v, ref n);
         }
     }
 
@@ -440,7 +426,7 @@ public sealed class GizmoRenderer : IDisposable
     // matching ring so it sits flat on top of it.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitRotationPie(in BaseGizmo.PublicState s,
-                                         Vector3 axisLocal, Vector3 perpALocal, Vector3 perpBLocal,
+                                         Vector3 perpALocal, Vector3 perpBLocal,
                                          Matrix4x4 frozenRot,
                                          float startAngle, float endAngle, uint color,
                                          Span<GizmoVertex> v, ref int n)
@@ -469,21 +455,11 @@ public sealed class GizmoRenderer : IDisposable
             prev = cur;
         }
 
-        // Thin radial spoke from origin to the current mouse position.
-        // Drawn as a flat triangle pair around the ideal line, since this
-        // pipeline only supports triangles.
-        Vector3 spokeDir   = pa * (float)Math.Cos(mouseAngle) + pb * (float)-Math.Sin(mouseAngle);
-        Vector3 spokeTip   = s.Position + spokeDir * s.RotationLastMouseRadius;
-        Vector3 spokeSide  = Vector3.Cross(spokeDir, Vector3.TransformNormal(axisLocal, frozenRot));
-        if (spokeSide.LengthSquared() > 1e-6f)
-            spokeSide = Vector3.Normalize(spokeSide) * (s.LineThickness * 0.5f);
+        // Append a line after the triangles so the spoke stays one pixel wide at any zoom.
+        Vector3 spokeDir = pa * (float)Math.Cos(mouseAngle) + pb * (float)-Math.Sin(mouseAngle);
         const uint spokeColor = 0xFF_FF_FF_FFu;
-        Push(s.Position + spokeSide, spokeColor, v, ref n);
-        Push(s.Position - spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   + spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   + spokeSide, spokeColor, v, ref n);
-        Push(s.Position - spokeSide, spokeColor, v, ref n);
-        Push(spokeTip   - spokeSide, spokeColor, v, ref n);
+        Push(s.Position, spokeColor, v, ref n);
+        Push(s.Position + spokeDir * s.RotationLastMouseRadius, spokeColor, v, ref n);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

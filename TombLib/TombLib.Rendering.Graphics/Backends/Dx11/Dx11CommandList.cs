@@ -24,6 +24,7 @@ public unsafe sealed class Dx11CommandList : ICommandList
     private readonly Dx11Device _dev;
     private Dx11Pipeline? _boundPipeline;
 
+    private DX.ID3D11DepthStencilView* _depthView;
     private bool _multisampled;
     private Dx11Texture? _resolveSource;
     private Dx11Texture? _resolveTarget;
@@ -97,12 +98,19 @@ public unsafe sealed class Dx11CommandList : ICommandList
             MaxDepth = 1,
         };
         _dev.Context.RSSetViewports(1, in vp);
-
+        _depthView = dsv;
         return true;
+    }
+
+    public void ClearDepth()
+    {
+        if (_depthView != null)
+            _dev.Context.ClearDepthStencilView(_depthView, (uint)DX.ClearFlag.Depth, 1.0f, 0);
     }
 
     public void EndPass()
     {
+        _depthView = null;
         _multisampled = false;
         _boundPipeline = null;
         // Unbind targets to avoid carryover into the next pass.
