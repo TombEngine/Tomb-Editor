@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using TombLib.GeometryIO;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Backends.Vulkan;
 using TombLib.Rendering.Graphics.Rhi;
@@ -12,6 +13,59 @@ namespace TombLib.Tests.LevelData;
 [TestClass]
 public class ImportedGeometryTests
 {
+    [TestMethod]
+    public void DenseMeshPickingFindsTheNearestLayerBeforeAndAfterMovingVertices()
+    {
+        var model = new ImportedGeometry.Model(1.0f);
+        var mesh = new ImportedGeometryMesh("grid");
+        var material = new Material("surface");
+        var part = new Submesh(material);
+        mesh.Submeshes.Add(material, part);
+        model.Meshes.Add(mesh);
+
+        // Overlap two layers and interleave distant triangles in the material index buffer.
+        for (int i = 0; i < 514; i++)
+        {
+            int cell = i * 31 % 257;
+            var corner = new Vector3(cell % 16, cell / 16, i < 257 ? 10.0f : 5.0f);
+            int start = mesh.Vertices.Count;
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner + Vector3.UnitX });
+            mesh.Vertices.Add(new ImportedGeometryVertex { Position = corner + Vector3.UnitY });
+            part.Indices.AddRange([start, start + 1, start + 2]);
+        }
+
+        void Check(float offset)
+        {
+            model.UpdateBuffers();
+            CollectionAssert.AreEqual(part.Indices, mesh.Indices);
+
+            for (int cell = 0; cell < 257; cell++)
+            {
+                var origin = new Vector3(offset + cell % 16 + 0.25f, cell / 16 + 0.25f, 0.0f);
+                var ray = new Ray(origin, Vector3.UnitZ);
+                float nearest = float.PositiveInfinity;
+                Assert.IsTrue(model.TryPick(Matrix4x4.Identity, ray, ref nearest));
+                Assert.AreEqual(5.0f, nearest, 0.0001f);
+
+                var miss = new Ray(origin + new Vector3(0.5f, 0.5f, 0.0f), Vector3.UnitZ);
+                nearest = float.PositiveInfinity;
+                Assert.IsFalse(model.TryPick(Matrix4x4.Identity, miss, ref nearest));
+            }
+        }
+
+        Check(0.0f);
+
+        for (int i = 0; i < mesh.Vertices.Count; i++)
+        {
+            var vertex = mesh.Vertices[i];
+            vertex.Position.X += 100.0f;
+            mesh.Vertices[i] = vertex;
+        }
+
+        Check(100.0f);
+    }
+
     [TestMethod]
     public void PickingScaledGeometryRespectsTheNearestWorldHitFromEitherSide()
     {

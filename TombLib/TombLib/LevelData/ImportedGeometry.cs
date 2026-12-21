@@ -52,6 +52,33 @@ namespace TombLib.LevelData
         public Dictionary<Material, Submesh> Submeshes { get; } = [];
         public BoundingBox BoundingBox { get; private set; }
 
+        private ImportedGeometryPicker? _picker;
+
+        internal void Pick(Ray ray, ref float nearest)
+        {
+            if (_picker is not null)
+            {
+                _picker.Pick(ray, ref nearest);
+                return;
+            }
+
+            if (!Collision.RayIntersectsBox(ray, BoundingBox, out float entry) || entry >= nearest)
+                return;
+
+            for (int i = 0; i + 2 < Indices.Count; i += 3)
+                PickTriangle(i, ray, ref nearest);
+        }
+
+        internal void PickTriangle(int offset, Ray ray, ref float nearest)
+        {
+            var a = Vertices[Indices[offset]].Position;
+            var b = Vertices[Indices[offset + 1]].Position;
+            var c = Vertices[Indices[offset + 2]].Position;
+
+            if (Collision.RayIntersectsTriangle(ray, a, b, c, true, out float distance) && distance < nearest)
+                nearest = distance;
+        }
+
         internal void Rebuild()
         {
             Indices.Clear();
@@ -72,6 +99,7 @@ namespace TombLib.LevelData
             }
 
             BoundingBox = new BoundingBox(min, max);
+            _picker = Indices.Count >= 3 * 128 ? new ImportedGeometryPicker(this) : null;
         }
     }
 
@@ -138,23 +166,7 @@ namespace TombLib.LevelData
                 float closest = limit;
 
                 foreach (var mesh in Meshes)
-                {
-                    if (!Collision.RayIntersectsBox(local, mesh.BoundingBox, out float entry) || entry >= closest)
-                        continue;
-
-                    var indices = mesh.Indices;
-                    var vertices = mesh.Vertices;
-
-                    for (int i = 0; i < indices.Count; i += 3)
-                    {
-                        var a = vertices[indices[i]].Position;
-                        var b = vertices[indices[i + 1]].Position;
-                        var c = vertices[indices[i + 2]].Position;
-
-                        if (Collision.RayIntersectsTriangle(local, a, b, c, true, out float distance) && distance < closest)
-                            closest = distance;
-                    }
-                }
+                    mesh.Pick(local, ref closest);
 
                 if (closest >= limit)
                     return false;
