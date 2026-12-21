@@ -8,7 +8,7 @@ namespace TombEditor.Selection;
 /// A change is committed first and then announced on the messenger of the editor (<see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>). The values
 /// can be read on any thread; the changes are made on the UI thread. Once its session ends, the service keeps its last values and ignores every change.
 /// </remarks>
-public interface ISectorSelectionService
+public interface ISelectionService
 {
     /// <summary>Gets the selected sectors, or <see cref="SectorSelection.None"/>.</summary>
     SectorSelection Selected { get; }

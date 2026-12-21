@@ -8,7 +8,7 @@ namespace TombEditor.Tests.Selection;
 /// The sector selection of a level session: what it holds, what it announces on the messenger, and what it does once its session ended.
 /// </summary>
 [TestClass]
-public sealed class SectorSelectionServiceTests
+public sealed class SelectionServiceTests
 {
     private static readonly SectorSelection s_area = Area(1, 1, 3, 2);
     private static readonly SectorSelection s_otherArea = Area(4, 4, 4, 6);
@@ -17,7 +17,7 @@ public sealed class SectorSelectionServiceTests
     public void EveryChangeIsAnnouncedOnce_WithTheSelectionBeforeAndAfter()
     {
         var messenger = new StrongReferenceMessenger();
-        var service = new SectorSelectionService(messenger);
+        var service = new SelectionService(messenger);
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(messenger);
 
         service.Select(s_area);
@@ -34,7 +34,7 @@ public sealed class SectorSelectionServiceTests
     public void TheSameSelectionAgainSendsNothing_ButMakesTheSectorsTheLastSelection()
     {
         var messenger = new StrongReferenceMessenger();
-        var service = new SectorSelectionService(messenger);
+        var service = new SelectionService(messenger);
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(messenger);
 
         service.Select(s_area);
@@ -52,7 +52,7 @@ public sealed class SectorSelectionServiceTests
     [TestMethod]
     public void SelectingNoSectorsKeepsTheLastSelectionAsItWas()
     {
-        var service = new SectorSelectionService(new StrongReferenceMessenger());
+        var service = new SelectionService(new StrongReferenceMessenger());
 
         service.Clear();
 
@@ -73,7 +73,7 @@ public sealed class SectorSelectionServiceTests
     public void AHighlightHasAMessageOfItsOwn_AndLeavesTheSelectionAlone()
     {
         var messenger = new StrongReferenceMessenger();
-        var service = new SectorSelectionService(messenger);
+        var service = new SelectionService(messenger);
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(messenger);
         List<SectorHighlightChangedMessage> highlights = Record<SectorHighlightChangedMessage>(messenger);
 
@@ -91,7 +91,7 @@ public sealed class SectorSelectionServiceTests
     public void ARecipientThatSelectsAgain_LeavesTheSelectionAtItsValue()
     {
         var messenger = new StrongReferenceMessenger();
-        var service = new SectorSelectionService(messenger);
+        var service = new SelectionService(messenger);
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(messenger);
         var recipient = new object();
 
@@ -111,7 +111,7 @@ public sealed class SectorSelectionServiceTests
     public void AServiceWhoseSessionEndedIgnoresChanges_AndSendsNothing()
     {
         var messenger = new StrongReferenceMessenger();
-        var service = new SectorSelectionService(messenger);
+        var service = new SelectionService(messenger);
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(messenger);
         List<SectorHighlightChangedMessage> highlights = Record<SectorHighlightChangedMessage>(messenger);
 

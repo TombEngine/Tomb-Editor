@@ -8,7 +8,7 @@ namespace TombEditor.Selection;
 /// The sector selection of one level session, kept as one immutable state that a change replaces, so a reader on another thread always sees a selection, a highlight and a last kind
 /// that belong together.
 /// </summary>
-public sealed class SectorSelectionService : ISectorSelectionService, IDisposable
+public sealed class SelectionService : ISelectionService, IDisposable
 {
     private readonly IMessenger _messenger;
 
@@ -16,10 +16,10 @@ public sealed class SectorSelectionService : ISectorSelectionService, IDisposabl
     private bool _isDisposed;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="SectorSelectionService"/> class with nothing selected.
+    /// Initializes a new instance of the <see cref="SelectionService"/> class with nothing selected.
     /// </summary>
     /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
-    public SectorSelectionService(IMessenger messenger)
+    public SelectionService(IMessenger messenger)
         => _messenger = messenger;
 
     /// <inheritdoc/>

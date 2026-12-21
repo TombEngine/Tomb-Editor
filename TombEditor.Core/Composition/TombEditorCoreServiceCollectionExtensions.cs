@@ -50,7 +50,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
-        services.TryAddScoped<ISectorSelectionService, SectorSelectionService>();
+        services.TryAddScoped<ISelectionService, SelectionService>();
 
         return services;
     }

@@ -38,16 +38,16 @@ public sealed class LevelSessionHostTests
         using ServiceProvider services = CreateServices();
         var host = services.GetRequiredService<ILevelSessionHost>();
 
-        var first = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISectorSelectionService>();
+        var first = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISelectionService>();
 
         first.Select(s_area);
 
-        var second = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISectorSelectionService>();
+        var second = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISelectionService>();
 
         Assert.AreNotSame(first, second);
         Assert.AreEqual(SectorSelection.None, second.Selected);
         Assert.AreEqual(LastSelectionType.None, second.LastKind);
-        Assert.ThrowsException<InvalidOperationException>(() => services.GetService<ISectorSelectionService>(), "The selection of a level cannot be taken from the root of the container.");
+        Assert.ThrowsException<InvalidOperationException>(() => services.GetService<ISelectionService>(), "The selection of a level cannot be taken from the root of the container.");
     }
 
     [TestMethod]
@@ -57,13 +57,13 @@ public sealed class LevelSessionHostTests
         var host = services.GetRequiredService<ILevelSessionHost>();
         var messenger = services.GetRequiredService<IMessenger>();
         LevelSession previous = host.Open(Level.CreateSimpleLevel());
-        var previousSelection = previous.Services.GetRequiredService<ISectorSelectionService>();
+        var previousSelection = previous.Services.GetRequiredService<ISelectionService>();
         var seen = new List<(bool PreviousClosed, bool CurrentIsNew, SectorSelection PreviousSelected)>();
         var recipient = new object();
 
         previousSelection.Select(s_area);
         messenger.Register<object, LevelSessionChangedMessage>(recipient, (_, message) =>
-            seen.Add((message.Previous!.IsClosed, host.Current == message.Current, message.Previous.Services.GetRequiredService<ISectorSelectionService>().Selected)));
+            seen.Add((message.Previous!.IsClosed, host.Current == message.Current, message.Previous.Services.GetRequiredService<ISelectionService>().Selected)));
 
         LevelSession current = host.Open(Level.CreateSimpleLevel());
 
@@ -71,7 +71,7 @@ public sealed class LevelSessionHostTests
         Assert.AreEqual((false, true, s_area), seen[0]);
         Assert.IsTrue(previous.IsClosed);
         Assert.IsFalse(current.IsClosed);
-        Assert.ThrowsException<ObjectDisposedException>(() => previous.Services.GetRequiredService<ISectorSelectionService>());
+        Assert.ThrowsException<ObjectDisposedException>(() => previous.Services.GetRequiredService<ISelectionService>());
     }
 
     [TestMethod]
@@ -80,7 +80,7 @@ public sealed class LevelSessionHostTests
         using ServiceProvider services = CreateServices();
         var host = services.GetRequiredService<ILevelSessionHost>();
         List<SectorSelectionChangedMessage> selections = Record<SectorSelectionChangedMessage>(services.GetRequiredService<IMessenger>());
-        var oldSelection = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISectorSelectionService>();
+        var oldSelection = host.Open(Level.CreateSimpleLevel()).Services.GetRequiredService<ISelectionService>();
 
         host.Open(Level.CreateSimpleLevel());
         oldSelection.Select(s_area);

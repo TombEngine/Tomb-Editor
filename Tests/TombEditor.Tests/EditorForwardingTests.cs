@@ -112,7 +112,7 @@ public sealed class EditorForwardingTests
     {
         using var rig = new Rig();
         LevelSession previous = rig.Host.Current!;
-        ISectorSelectionService previousSelection = rig.Selection;
+        ISelectionService previousSelection = rig.Selection;
         Level level = Level.CreateSimpleLevel();
 
         rig.Editor.SelectedSectors = s_area;
@@ -234,8 +234,8 @@ public sealed class EditorForwardingTests
             return messages;
         }
 
-        public ISectorSelectionService Selection
-            => Host.Current!.Services.GetRequiredService<ISectorSelectionService>();
+        public ISelectionService Selection
+            => Host.Current!.Services.GetRequiredService<ISelectionService>();
 
         public void Dispose()
         {

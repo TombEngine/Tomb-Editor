@@ -16,26 +16,26 @@ namespace TombEditor;
 // comes back as an echo.
 public partial class Editor
 {
-    private ISectorSelectionService? _sectors;
+    private ISelectionService? _sectors;
 
-    /// <summary>Gets or sets the selected sectors of the selected room, as <see cref="ISectorSelectionService.Selected"/> of the current level session holds them.</summary>
+    /// <summary>Gets or sets the selected sectors of the selected room, as <see cref="ISelectionService.Selected"/> of the current level session holds them.</summary>
     public SectorSelection SelectedSectors
     {
         get => Sectors.Selected;
         set => Sectors.Select(value);
     }
 
-    /// <summary>Gets or sets the sectors that the pointer highlights, as <see cref="ISectorSelectionService.Highlighted"/> of the current level session holds them.</summary>
+    /// <summary>Gets or sets the sectors that the pointer highlights, as <see cref="ISelectionService.Highlighted"/> of the current level session holds them.</summary>
     public SectorSelection HighlightedSectors
     {
         get => Sectors.Highlighted;
         set => Sectors.Highlight(value);
     }
 
-    /// <summary>Gets what the user selected last, sectors or a spatial object (<see cref="ISectorSelectionService.LastKind"/> of the current level session).</summary>
+    /// <summary>Gets what the user selected last, sectors or a spatial object (<see cref="ISelectionService.LastKind"/> of the current level session).</summary>
     public LastSelectionType LastSelection => Sectors.LastKind;
 
-    private ISectorSelectionService Sectors
+    private ISelectionService Sectors
         => _sectors ?? throw new InvalidOperationException("The editor has no level yet.");
 
     /// <summary>Shows the user a message in a popup, which is no dialog, through <see cref="INotificationService"/>.</summary>
@@ -53,7 +53,7 @@ public partial class Editor
     private void RegisterServiceMessages()
     {
         _messenger.Register<Editor, LevelSessionChangedMessage>(this, static (editor, message)
-            => editor._sectors = message.Current.Services.GetRequiredService<ISectorSelectionService>());
+            => editor._sectors = message.Current.Services.GetRequiredService<ISelectionService>());
 
         _messenger.Register<Editor, SectorSelectionChangedMessage>(this, static (editor, message)
             => editor.RaiseBridgedEvent(new SelectedSectorsChangedEvent { Previous = message.Previous, Current = message.Current }));
@@ -69,7 +69,7 @@ public partial class Editor
 
         // A host that already has a session (one that another editor opened for the same level) sends no message for this editor, so the editor takes the service of that
         // session now.
-        _sectors = _sessions.Current?.Services.GetRequiredService<ISectorSelectionService>();
+        _sectors = _sessions.Current?.Services.GetRequiredService<ISelectionService>();
     }
 
 #if DEBUG
