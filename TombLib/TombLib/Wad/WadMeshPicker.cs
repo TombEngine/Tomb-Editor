@@ -53,6 +53,9 @@ public sealed class WadMeshPicker
         for (int i = 0; i < mesh.Polys.Count; i++)
         {
             var face = mesh.Polys[i];
+            if (!face.HasValidIndices(positions.Count))
+                continue;
+
             var second = positions[face.Index1];
             var end = positions[face.IsTriangle ? face.Index2 : face.Index3];
             bool bothSides = includeBackfaces || face.Texture.DoubleSided;

@@ -242,6 +242,9 @@ public class PanelRenderingMesh : RenderingPanel
 
         foreach (var face in _mesh.Polys)
         {
+            if (!face.HasValidIndices(positions.Count))
+                continue;
+
             total += Vector3.Distance(positions[face.Index0], positions[face.Index1]);
             total += Vector3.Distance(positions[face.Index1], positions[face.Index2]);
 
@@ -406,6 +409,9 @@ public class PanelRenderingMesh : RenderingPanel
         for (int i = start; i < end; i++)
         {
             var poly = mesh.Polys[i];
+            if (!poly.HasValidIndices(positions.Count))
+                continue;
+
             bool highlight = i == highlighted;
             uint face = 0;
 

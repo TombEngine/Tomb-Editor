@@ -46,6 +46,9 @@ internal sealed class SkinPicker
 
         foreach (var face in skin.Polys)
         {
+            if (!face.HasValidIndices(count))
+                continue;
+
             int end = face.IsTriangle ? face.Index2 : face.Index3;
             TestTriangle(face.Index0, face.Index1, end, face.Texture.DoubleSided, ray, palette.Length, ref nearest, ref selected);
 

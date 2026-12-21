@@ -1345,6 +1345,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
         {
+            if (!poly.HasValidIndices(pos.Count))
+                continue;
+
             ref readonly var ta = ref poly.Texture;
             int group = (ta.DoubleSided ? 1 : 0) | (ta.BlendMode == BlendMode.Additive ? 2 : 0);
 
@@ -1381,8 +1384,6 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
         void Push(int i, uint layer, Vector2 uv)
         {
-            if (i < 0 || i >= pos.Count)
-                return;
             Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
             indices?.Add(i);
             weights?.Add(mesh.HasWeights ? SkinWeight.FromVertex(mesh.VertexWeights[i], boneCount) : SkinWeight.Root);

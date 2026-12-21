@@ -600,6 +600,9 @@ internal sealed class ObjectRenderer : IDisposable
 
         foreach (ref readonly var poly in CollectionsMarshal.AsSpan(mesh.Polys))
         {
+            if (!poly.HasValidIndices(pos.Count))
+                continue;
+
             ref readonly var ta = ref poly.Texture;
             verts = _vertices[MaterialIndex(ta.DoubleSided, ta.BlendMode == BlendMode.Additive)];
             var corners = poly.CopyTextureCoordinates(coords);
@@ -627,7 +630,6 @@ internal sealed class ObjectRenderer : IDisposable
 
         void Push(int i, Vector2 uv, uint layer)
         {
-            if (i < 0 || i >= pos.Count) return;
             Vector3 c = hasColors && col is not null ? col[i] : Vector3.One;
             verts.Add(new ObjectVertex
             {

@@ -30,6 +30,13 @@ namespace TombLib.Wad
 
         public readonly bool IsTriangle => Shape == WadPolygonShape.Triangle;
 
+        /// <summary>Checks all active corners before emitting or picking any part of the face.</summary>
+        public readonly bool HasValidIndices(int vertexCount)
+        {
+            return (uint)Index0 < vertexCount && (uint)Index1 < vertexCount && (uint)Index2 < vertexCount &&
+                   (IsTriangle || (uint)Index3 < vertexCount);
+        }
+
         /// <summary>Copies the active UV corners into scratch storage and returns the occupied slice.</summary>
         public readonly Span<Vector2> CopyTextureCoordinates(Span<Vector2> destination)
         {

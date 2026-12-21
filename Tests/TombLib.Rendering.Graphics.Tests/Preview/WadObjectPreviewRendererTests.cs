@@ -435,6 +435,10 @@ public sealed class WadObjectPreviewRendererTests
     public void SkinPickingTracksTheRenderedPoseAndInterpolatesBoneWeightsAtTheHit()
     {
         var mesh = CreateRedVertexMesh();
+        var broken = mesh.Polys[0];
+        broken.Index1 = -1;
+        mesh.Polys.Insert(0, broken);
+
         const int last = WadMoveablePose.MaxBones - 1;
         mesh.VertexWeights =
         [

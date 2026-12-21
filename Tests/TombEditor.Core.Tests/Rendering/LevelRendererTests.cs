@@ -1544,7 +1544,9 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
-    public void WadFaceSamplesMatchBetweenTheLevelAndPreviewAfterAtlasPacking()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WadFaceSamplesMatchBetweenTheLevelAndPreviewAfterAtlasPacking(bool invalidQuad)
     {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -1563,6 +1565,18 @@ public sealed class LevelRendererTests
         face.Texture.TexCoord1 = new Vector2(5, 2);
         face.Texture.TexCoord2 = new Vector2(3, 6);
         mesh.Polys[0] = face;
+
+        // A broken face must not contribute partial triangles or shift the following face.
+        var broken = face;
+        if (invalidQuad)
+        {
+            broken.Shape = WadPolygonShape.Quad;
+            broken.Index3 = mesh.VertexPositions.Count;
+        }
+        else
+            broken.Index2 = -1;
+
+        mesh.Polys.Insert(0, broken);
         var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
         var wad = new Wad2 { GameVersion = level.Settings.GameVersion };
         wad.Statics.Add(item.Id, item);
@@ -1589,6 +1603,7 @@ public sealed class LevelRendererTests
         // The triangle center samples a quarter of the distance between the two texel centers.
         Assert.AreEqual(64.0, previewRed, 10.0);
         Assert.AreEqual((double)previewRed, levelRed, 12.0);
+        Assert.AreEqual(1, WadMeshPicker.PickFace(mesh, new Ray(-Vector3.UnitZ, Vector3.UnitZ)));
         AssertNoValidationErrors(device);
     }
 
