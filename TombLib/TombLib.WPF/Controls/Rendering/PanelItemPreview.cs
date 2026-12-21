@@ -41,6 +41,7 @@ public abstract class PanelItemPreview : RenderingPanel
             {
                 _animationTimer.Stop();
                 _currentFrame = 0;
+                _preview?.ClearObjectGeometry();
             }
 
             _currentObject = value;

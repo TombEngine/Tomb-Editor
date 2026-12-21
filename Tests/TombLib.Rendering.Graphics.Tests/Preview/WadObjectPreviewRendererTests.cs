@@ -143,6 +143,35 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    public void SinglePreviewRebuildsAnObjectEditedWhileAnotherObjectWasVisible()
+    {
+        using var device = CreateDevice();
+        using var renderer = new WadObjectPreviewRenderer(device) { SingleObjectPreview = true };
+        using var surface = new OffscreenSurface(device, 65, 65);
+        var mesh = CreateRedVertexMesh();
+        var first = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
+        var second = new WadStatic(new WadStaticId(2)) { Mesh = mesh.Clone() };
+
+        uint Center(IWadObject item)
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, item, Matrix4x4.Identity));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4);
+        }
+
+        Assert.AreEqual(0xFFFFFFFFu, Center(first));
+        Assert.AreEqual(0xFFFFFFFFu, Center(second));
+
+        for (int i = 0; i < mesh.VertexPositions.Count; i++)
+            mesh.VertexPositions[i] += Vector3.UnitX * 4.0f;
+
+        Assert.IsTrue(renderer.TryGetBounds(first, out var bounds));
+        Assert.AreEqual(4.0f, bounds.Center.X);
+        Assert.AreEqual(0u, Center(first));
+        Assert.AreEqual(0xFFFFFFFFu, Center(second));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void ObjectPreviewsShowTheUntintedTextureForStaticsAndMoveables()
     {
         var mesh = CreateRedVertexMesh();

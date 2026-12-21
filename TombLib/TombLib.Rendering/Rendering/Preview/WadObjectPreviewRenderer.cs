@@ -449,11 +449,32 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    private void InvalidateGeometry()
+    /// <summary>Releases complete object meshes while retaining the shared texture atlas and editable mesh buffers.</summary>
+    public void ClearObjectGeometry()
     {
         foreach (var per in _cache.Values)
-            if (per.Vb.IsValid) _device.Destroy(per.Vb);
+        {
+            if (per.Vb.IsValid)
+                _device.Destroy(per.Vb);
+        }
+
         _cache.Clear();
+    }
+
+    private void ReleasePreviousPreview()
+    {
+        if (!SingleObjectPreview)
+            return;
+
+        if (_textureLimit != FullTextureLimit)
+            InvalidateAll();
+        else if (_cache.Count > 0)
+            ClearObjectGeometry();
+    }
+
+    private void InvalidateGeometry()
+    {
+        ClearObjectGeometry();
 
         foreach (var per in _meshCache.Values)
             if (per.Vb.IsValid) _device.Destroy(per.Vb);
@@ -1000,8 +1021,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private AtlasEntry GetSpriteEntry(WadTexture texture)
     {
-        if (SingleObjectPreview && _textureLimit != FullTextureLimit)
-            InvalidateAll();
+        ReleasePreviousPreview();
 
         EnsureAtlasArray();
         var entry = EnsurePacked(texture);
@@ -1244,8 +1264,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
             _device.Destroy(existing.Vb);
         }
 
-        if (SingleObjectPreview && _textureLimit != FullTextureLimit)
-            InvalidateAll();
+        ReleasePreviousPreview();
 
         bool canReclaimSpace = SingleObjectPreview && HasPackedTextures;
         var per = BuildAndCache(obj);
