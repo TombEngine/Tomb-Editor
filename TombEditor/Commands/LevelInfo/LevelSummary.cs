@@ -50,7 +50,9 @@ public sealed record LevelPaths(
 /// <param name="Objects">The number of objects of each kind.</param>
 /// <param name="Paths">The paths of the level and its game.</param>
 /// <param name="Wads">The wads.</param>
+/// <param name="MoreWads">The number of wads left out.</param>
 /// <param name="SoundCatalogs">The sound catalogs.</param>
+/// <param name="MoreSoundCatalogs">The number of sound catalogs left out.</param>
 /// <param name="Textures">The number of level textures.</param>
 /// <param name="AnimatedTextureSets">The number of animated texture sets.</param>
 /// <param name="ImportedGeometries">The number of imported geometry models.</param>
@@ -68,8 +70,10 @@ public sealed record LevelSummaryResult(
     [property: Description("The slot of the room that holds Lara, or null when the level has no Lara object.")] int? LaraRoom,
     [property: Description("The number of objects of each kind in all the rooms, by kind; a kind that the level lacks is left out.")] IReadOnlyList<ObjectKindCount> Objects,
     [property: Description("The paths of the level and of its game, made absolute.")] LevelPaths Paths,
-    [property: Description("The wads of the level, in the order in which they are searched for an object.")] IReadOnlyList<ReferencedFile> Wads,
-    [property: Description("The sound catalogs of the level.")] IReadOnlyList<ReferencedFile> SoundCatalogs,
+    [property: Description("The wads of the level, at most 200, in the order in which they are searched for an object.")] IReadOnlyList<ReferencedFile> Wads,
+    [property: Description("The number of wads after the 200 listed.")] int MoreWads,
+    [property: Description("The sound catalogs of the level, at most 200.")] IReadOnlyList<ReferencedFile> SoundCatalogs,
+    [property: Description("The number of sound catalogs after the 200 listed.")] int MoreSoundCatalogs,
     [property: Description("The number of level textures (textures.list lists them).")] int Textures,
     [property: Description("The number of animated texture sets (textures.list lists them).")] int AnimatedTextureSets,
     [property: Description("The number of imported geometry models of the level.")] int ImportedGeometries,

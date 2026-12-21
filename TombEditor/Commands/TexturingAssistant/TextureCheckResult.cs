@@ -105,18 +105,18 @@ public sealed record TextureEdgeSummary(
 /// <param name="Faces">The checked faces.</param>
 /// <param name="Edges">How the shared edges join, when they were compared.</param>
 /// <param name="Counts">The findings of each kind.</param>
-/// <param name="FindingsTotal">The number of findings.</param>
-/// <param name="First">The first answered finding.</param>
+/// <param name="Total">The number of findings.</param>
+/// <param name="Offset">The number of findings skipped before the answered ones.</param>
 /// <param name="Findings">The answered findings.</param>
-/// <param name="More">The findings after the answered ones.</param>
+/// <param name="Remaining">The findings after the answered ones.</param>
 /// <param name="Fingerprint">The fingerprint of the face textures of the checked rooms.</param>
 public sealed record TextureCheckResult(
     [property: Description("The slots of the rooms that were checked.")] IReadOnlyList<int> Rooms,
     [property: Description("The number of faces that were checked: the faces that show a loaded level texture (untextured and invisible faces are left out).")] int Faces,
     [property: Description("How the edges where the checked faces meet join; null when kinds asks for neither turned nor misaligned, since then no edge is compared.")] TextureEdgeSummary? Edges,
     [property: Description("The number of findings of each kind.")] TextureFindingCounts Counts,
-    [property: Description("The number of findings.")] int FindingsTotal,
-    [property: Description("The index of the first answered finding.")] int First,
-    [property: Description("The findings from first, at most count. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on.")] IReadOnlyList<TextureFindingInfo> Findings,
-    [property: Description("The number of findings after the answered ones; ask again with a higher first to read them.")] int More,
+    [property: Description("The number of findings, on every page.")] int Total,
+    [property: Description("The number of findings skipped before this page.")] int Offset,
+    [property: Description("The findings of this page, at most limit. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on.")] IReadOnlyList<TextureFindingInfo> Findings,
+    [property: Description("The number of findings after this page; pass offset plus the listed count to read them.")] int Remaining,
     [property: Description("The fingerprint of the textures of the faces of the checked rooms (or area): it changes when any of them changes.")] string Fingerprint);

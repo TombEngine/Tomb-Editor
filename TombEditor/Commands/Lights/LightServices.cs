@@ -53,12 +53,12 @@ public sealed class LightServices(EditorAccessor editor, IObjectServices objects
     /// <inheritdoc />
     public LightResult Move(MoveLightArguments arguments)
     {
-        if (arguments.X is null && arguments.Y is null && arguments.Z is null)
-            throw new CommandInvalidArgumentsException("Give x, y or z: the coordinates that change.");
+        if (arguments.ToX is null && arguments.ToY is null && arguments.ToZ is null)
+            throw new CommandInvalidArgumentsException("Give toX, toY or toZ: the coordinates that change.");
 
         LightInstance light = ResolveLight(arguments.Target);
         Room room = RoomOf(light);
-        Vector3 position = new(arguments.X ?? light.Position.X, arguments.Y ?? light.Position.Y, arguments.Z ?? light.Position.Z);
+        Vector3 position = new(arguments.ToX ?? light.Position.X, arguments.ToY ?? light.Position.Y, arguments.ToZ ?? light.Position.Z);
 
         EnsureOpenPoint(room, position);
 

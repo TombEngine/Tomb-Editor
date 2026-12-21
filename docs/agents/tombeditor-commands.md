@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. edit.undo-own, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
+> This is Tomb Editor, the level editor of the classic Tomb Raider games and of Tomb Engine. A level is a set of rooms on a grid of sectors; rooms connect through portals. Start with level.summary, then rooms.list and rooms.get for the rooms, sectors.get for the sectors of a room, objects.list and objects.get for its objects, and the lists of portals, triggers, lights, volumes, event sets and textures. Rooms are named by their slot, sectors by their room and their x and z in the room (sector (0, 0) is the corner of the room with the lowest x and z), objects by their room, index and the fingerprint of objects.list, or by their script id or Lua name. Units: a sector is 1024 world units (about 2 meters), a click is 256 world units, and angles are in degrees. Your commands name what they change and never act on what the user has selected; view.focus is the one that moves the selection and the camera of the user, on purpose, so the user can follow your work: use it before you change a place the user cannot see. view.look answers a picture of the level from a camera of your own, without moving the view of the user: use it to check what you built. Before you build or light, read rules.guide once: how to build spaces that Lara can use (heights, steps, jumps, slopes, ladders, monkey swings, water, doors) and how to light them, with the movement limits of this level and the commands that make each. Every edit you make outside a batch is one undo step named "Agent: " and the title of its command. A run_batch is one undo step named "Agent: " and the title of the batch, which holds every edit of the batch, and edit.undo-own takes it back as one step. edit.undo-own, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. edit.undo-own takes back your own newest steps and refuses when the newest step is the user's: ask the user then. edit.session-summary lists the steps you made in this session, what each changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the folder of the saved level. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later.
 
 ## Commands
 
@@ -187,12 +187,14 @@ None.
 | `paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
 | `paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
 | `paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
-| `wads` | array of object | The wads of the level, in the order in which they are searched for an object. |
+| `wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
 | `wads[].index` | integer | The index of the file in its list, from 0. |
 | `wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
 | `wads[].loaded` | boolean | Whether the file is loaded. |
 | `wads[].error` | string or null | Why the file could not be loaded, or null. |
-| `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs of the level. |
+| `moreWads` | integer | The number of wads after the 200 listed. |
+| `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs of the level, at most 200. |
+| `moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
 | `textures` | integer | The number of level textures (textures.list lists them). |
 | `animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
 | `importedGeometries` | integer | The number of imported geometry models of the level. |
@@ -209,13 +211,15 @@ None.
 
 **List portals**. Query: it reads and never asks.
 
-Lists the portals of a room, or of every room when no room is given: each with its address (room, index and the fingerprint of the object list of the room), its sectors, its direction (floor, ceiling or a wall side), the slot of the room it leads to, its faces and whether it can be passed. A portal between two rooms is listed from both sides. The answer has a fingerprint of its values. Changes nothing.
+Lists the portals of a room, or of every room when no room is given: each with its address (room, index and the fingerprint of the object list of the room), its sectors, its direction (floor, ceiling or a wall side), the slot of the room it leads to, its faces and whether it can be passed. A portal between two rooms is listed from both sides. The answer is paged (50 entries by default, at most 200): it gives the number of entries, the offset of the page and how many remain after it. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer or null | no |  | The slot of the room to list; without it every room of the level, in the order of the slots. |
+| `offset` | integer | no | `0` | How many entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries. |
+| `limit` | integer | no | `50` | The most entries to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -246,19 +250,24 @@ Lists the portals of a room, or of every room when no room is given: each with i
 | `portals[].portal.opacity` | one of: none, solidFaces, traversableFaces | The faces of the portal: none (an open portal), solidFaces (drawn and not passable) or traversableFaces (drawn and passable, for water surfaces and the like). |
 | `portals[].portal.traversable` | boolean | Whether Lara and the creatures can pass through the portal. |
 | `portals[].portal.mirror` | boolean | Whether the portal is a classic mirror. |
+| `total` | integer | The number of portals of the room, or of the level without a room, on every page. |
+| `offset` | integer | The number of portals skipped before this page. |
+| `remaining` | integer | The number of portals after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ### `triggers.list`
 
 **List triggers**. Query: it reads and never asks.
 
-Lists the triggers of a room, or of every room when no room is given: each with its address, its sectors, its type, what it acts on, its target (a number, a text, an object with its address, or a room), its timer, extra and plugin parameters, whether it works once and its code bits. The answer has a fingerprint of its values. Changes nothing.
+Lists the triggers of a room, or of every room when no room is given: each with its address, its sectors, its type, what it acts on, its target (a number, a text, an object with its address, or a room), its timer, extra and plugin parameters, whether it works once and its code bits. The answer is paged (50 entries by default, at most 200): it gives the number of entries, the offset of the page and how many remain after it. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer or null | no |  | The slot of the room to list; without it every room of the level, in the order of the slots. |
+| `offset` | integer | no | `0` | How many entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries. |
+| `limit` | integer | no | `50` | The most entries to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -329,19 +338,24 @@ Lists the triggers of a room, or of every room when no room is given: each with 
 | `triggers[].trigger.plugin.room` | integer or null | The slot of the room that the parameter names; null when the parameter is no room. |
 | `triggers[].trigger.oneShot` | boolean | Whether the trigger works only once. |
 | `triggers[].trigger.codeBits` | integer | The five activation code bits as a number from 0 to 31 (bit 0 is the first switch). |
+| `total` | integer | The number of triggers of the room, or of the level without a room, on every page. |
+| `offset` | integer | The number of triggers skipped before this page. |
+| `remaining` | integer | The number of triggers after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ### `lights.list`
 
 **List lights**. Query: it reads and never asks.
 
-Lists the lights of a room, or of every room when no room is given: each with its address, its position in world units relative to the room, its direction in degrees, its type, color (1 is normal), intensity, inner and outer range in sectors, spot angles in degrees, and whether it is on, baked, dynamic or casts shadows. The answer has a fingerprint of its values. Changes nothing.
+Lists the lights of a room, or of every room when no room is given: each with its address, its position in world units relative to the room, its direction in degrees, its type, color (1 is normal), intensity, inner and outer range in sectors, spot angles in degrees, and whether it is on, baked, dynamic or casts shadows. The answer is paged (50 entries by default, at most 200): it gives the number of entries, the offset of the page and how many remain after it. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer or null | no |  | The slot of the room to list; without it every room of the level, in the order of the slots. |
+| `offset` | integer | no | `0` | How many entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries. |
+| `limit` | integer | no | `50` | The most entries to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -388,19 +402,24 @@ Lists the lights of a room, or of every room when no room is given: each with it
 | `lights[].light.static` | boolean | Whether the light is baked into the room geometry. |
 | `lights[].light.importedGeometry` | boolean | Whether the light lights imported geometry. |
 | `lights[].light.castsDynamicShadows` | boolean | Whether the light casts dynamic shadows (point and spot lights in Tomb Engine). |
+| `total` | integer | The number of lights of the room, or of the level without a room, on every page. |
+| `offset` | integer | The number of lights skipped before this page. |
+| `remaining` | integer | The number of lights after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ### `volumes.list`
 
 **List volumes**. Query: it reads and never asks.
 
-Lists the volumes of a room, or of every room when no room is given (Tomb Engine): each with its address, position and Lua name, its shape, its size or diameter in world units, its rotation in degrees, whether it is on, and the event set that it runs. The answer has a fingerprint of its values. Changes nothing.
+Lists the volumes of a room, or of every room when no room is given (Tomb Engine): each with its address, position and Lua name, its shape, its size or diameter in world units, its rotation in degrees, whether it is on, and the event set that it runs. The answer is paged (50 entries by default, at most 200): it gives the number of entries, the offset of the page and how many remain after it. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `room` | integer or null | no |  | The slot of the room to list; without it every room of the level, in the order of the slots. |
+| `offset` | integer | no | `0` | How many entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries. |
+| `limit` | integer | no | `50` | The most entries to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -440,6 +459,9 @@ Lists the volumes of a room, or of every room when no room is given (Tomb Engine
 | `volumes[].volume.detectInAdjacentRooms` | boolean | Whether the volume also detects objects in the rooms next to its room. |
 | `volumes[].volume.eventSet` | string or null | The name of the volume event set that the volume runs, or null when it has none. |
 | `volumes[].volume.eventSetIndex` | integer or null | The index of that event set in the volume event sets of eventSets.list, or null. |
+| `total` | integer | The number of volumes of the room, or of the level without a room, on every page. |
+| `offset` | integer | The number of volumes skipped before this page. |
+| `remaining` | integer | The number of volumes after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when any of them changes. |
 
 ### `eventSets.list`
@@ -549,12 +571,14 @@ Replaces the level with a new level of one empty room, of the given game version
 | `level.paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
 | `level.paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
 | `level.paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
-| `level.wads` | array of object | The wads of the level, in the order in which they are searched for an object. |
+| `level.wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
 | `level.wads[].index` | integer | The index of the file in its list, from 0. |
 | `level.wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
 | `level.wads[].loaded` | boolean | Whether the file is loaded. |
 | `level.wads[].error` | string or null | Why the file could not be loaded, or null. |
-| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level. |
+| `level.moreWads` | integer | The number of wads after the 200 listed. |
+| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level, at most 200. |
+| `level.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
 | `level.textures` | integer | The number of level textures (textures.list lists them). |
 | `level.animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
 | `level.importedGeometries` | integer | The number of imported geometry models of the level. |
@@ -602,12 +626,14 @@ Opens a Tomb Editor level file (.prj2) by its full path in place of the level, a
 | `level.paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
 | `level.paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
 | `level.paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
-| `level.wads` | array of object | The wads of the level, in the order in which they are searched for an object. |
+| `level.wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
 | `level.wads[].index` | integer | The index of the file in its list, from 0. |
 | `level.wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
 | `level.wads[].loaded` | boolean | Whether the file is loaded. |
 | `level.wads[].error` | string or null | Why the file could not be loaded, or null. |
-| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level. |
+| `level.moreWads` | integer | The number of wads after the 200 listed. |
+| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level, at most 200. |
+| `level.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
 | `level.textures` | integer | The number of level textures (textures.list lists them). |
 | `level.animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
 | `level.importedGeometries` | integer | The number of imported geometry models of the level. |
@@ -655,12 +681,14 @@ Saves the level to its own file, or with a full path to another .prj2 file, whic
 | `level.paths.gameExecutable` | string or null | The executable of the game, which a play test starts. |
 | `level.paths.scriptDirectory` | string or null | The folder of the scripts of the game. |
 | `level.paths.luaScript` | string or null | The Lua script of the level (Tomb Engine), or null for another engine. |
-| `level.wads` | array of object | The wads of the level, in the order in which they are searched for an object. |
+| `level.wads` | array of object | The wads of the level, at most 200, in the order in which they are searched for an object. |
 | `level.wads[].index` | integer | The index of the file in its list, from 0. |
 | `level.wads[].path` | string | The path as the level stores it; it can be relative to the level or hold variables such as $(LevelDirectory). |
 | `level.wads[].loaded` | boolean | Whether the file is loaded. |
 | `level.wads[].error` | string or null | Why the file could not be loaded, or null. |
-| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level. |
+| `level.moreWads` | integer | The number of wads after the 200 listed. |
+| `level.soundCatalogs` | array of (same shape as level.wads[]) | The sound catalogs of the level, at most 200. |
+| `level.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
 | `level.textures` | integer | The number of level textures (textures.list lists them). |
 | `level.animatedTextureSets` | integer | The number of animated texture sets (textures.list lists them). |
 | `level.importedGeometries` | integer | The number of imported geometry models of the level. |
@@ -856,10 +884,10 @@ Plays the level through from Lara's start and answers what she reaches and what 
 | `entries[].openers` | array of object or null | For a door, the triggers that name it; for a hole, its key triggers; at most 10. Null for the other kinds. |
 | `entries[].openers[].room` | integer | The slot of the room of the trigger. |
 | `entries[].openers[].area` | object | The sectors of the trigger, in the room. |
-| `entries[].openers[].area.x0` | integer | The first sector column, in the sectors of the room. |
-| `entries[].openers[].area.z0` | integer | The first sector row, in the sectors of the room. |
-| `entries[].openers[].area.x1` | integer | The last sector column, included. |
-| `entries[].openers[].area.z1` | integer | The last sector row, included. |
+| `entries[].openers[].area.x0` | integer | The lowest X of the rectangle, in sectors. |
+| `entries[].openers[].area.z0` | integer | The lowest Z of the rectangle, in sectors. |
+| `entries[].openers[].area.x1` | integer | The highest X of the rectangle, in sectors. |
+| `entries[].openers[].area.z1` | integer | The highest Z of the rectangle, in sectors. |
 | `entries[].openers[].type` | one of: trigger, pad, switch, key, pickup, heavy, antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, conditionNg, skeleton, tightRope, crawl, climb, monkey | The type of the trigger that sets up its sectors, which decides when they fire: switch (when Lara uses the switch), key (when she uses the hole with its item), pickup, trigger (when she gets there), pad, heavy (an object such as a pushed block sets it off; taken to fire when Lara gets there), and so on. |
 | `entries[].openers[].device` | string or null | The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector. |
 | `entries[].openers[].reachedSectors` | integer | How many of its sectors Lara reaches. |
@@ -2344,7 +2372,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 | `area.x1` | integer | yes |  | The highest X of the rectangle, in sectors. |
 | `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `offset` | integer | no | `0` | The number of findings to skip, to read the next page: the offset of the answer plus the findings it listed. |
-| `limit` | integer | no | `50` | The most findings to answer, 1 to 200. |
+| `limit` | integer | no | `50` | The most findings to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -2352,7 +2380,7 @@ Finds the T-junctions of the room geometry that the editor builds and the compil
 |---|---|---|
 | `total` | integer | The number of T-junctions found in the checked rooms (and area), on every page. |
 | `offset` | integer | The number of findings skipped before this page. |
-| `left` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
+| `remaining` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
 | `rooms` | array of object | The checked rooms that have findings, in the order of their slots, each with its count, at most 100. |
 | `rooms[].room` | integer | The slot of the room in the level. |
 | `rooms[].name` | string | The name of the room. |
@@ -3000,7 +3028,7 @@ Rotates an object around the y, x or roll axis by an angle in degrees. Name the 
 
 **Move object**. Action, recommended: Auto runs it without asking.
 
-Moves an object by a distance in world units (1024 units are a sector). The position may lie outside the room; the object stays in the object list of its room (use objects.move-to-room to change the room).
+Moves an object by a distance in world units (1024 units are a sector). The position may lie outside the room; the object stays in the object list of its room (use objects.move-to-room to change the room). For a light, lights.move is the command: it places the light at new coordinates inside an open sector of its room and says whether the lighting needs a relight.
 
 **Arguments**
 
@@ -3436,7 +3464,7 @@ Takes back your own newest undo steps, newest first, and never a step of the use
 
 | Field | Type | Description |
 |---|---|---|
-| `undone` | array of string | The names of the steps that were undone, newest first. A step of an agent is named "Agent: " and the title of its command. |
+| `undone` | array of string | The names of the steps that were undone, newest first. A step of an agent is named "Agent: " and the title of its command, or of its batch for a run_batch. |
 | `stoppedBecause` | string or null | Why fewer steps than asked were undone (the next step is the user's, or the undo list is empty, or the editor refused), or null when every step that was asked for was undone. |
 | `agentStepsLeft` | integer | How many of your steps are on top of the undo list now, so many more can still be undone with edit.undo-own. |
 | `nextUndo` | string or null | The name of the step that an undo would take back now, or null when the undo list is empty. |
@@ -3499,7 +3527,7 @@ Lists the undo steps that agents made in this session, oldest first, for the use
 | `state` | one of: applied, undone, null | no |  | Only the steps in this state: applied (their changes are in the level) or undone (taken back by an undo); without it every step. |
 | `room` | integer or null | no |  | Only the steps that changed the room in this slot (the slot it had when the step was made); without it every step. |
 | `offset` | integer | no | `0` | The number of matching steps to skip, to read the next page: the offset of the answer plus the steps it listed. |
-| `limit` | integer | no | `50` | The most steps to answer, 1 to 200. |
+| `limit` | integer | no | `50` | The most steps to answer, from 1 to 200; 50 by default. |
 
 **Answer**
 
@@ -3512,7 +3540,7 @@ Lists the undo steps that agents made in this session, oldest first, for the use
 | `droppedCount` | integer | The number of older steps of the session that are not listed any more, because the journal keeps the newest 1000; their numbers come before the first listed number. |
 | `total` | integer | The number of steps that match the filter, on every page. |
 | `offset` | integer | The number of matching steps skipped before this page. |
-| `left` | integer | The number of matching steps after this page; pass offset plus the listed count to read them. |
+| `remaining` | integer | The number of matching steps after this page; pass offset plus the listed count to read them. |
 | `steps` | array of object | The steps of this page, oldest first, in the order they were made. |
 | `steps[].number` | integer | The place of the step in the session: 1 for the first step an agent made in it, then 2 and on, in the order they were made. |
 | `steps[].title` | string | The name of the step as the Edit menu of the user shows it: "Agent: " and the title of its command, or of its batch. |
@@ -4129,7 +4157,7 @@ Removes an animated texture set by its index, checked with the fingerprint of te
 
 **Analyze texture tiles**. Query: it reads and never asks.
 
-Finds the tiles of a level texture and how their edges join, for choosing tiles that run on without seams. Without a tile size it finds the size in the picture (64, 128 or an odd size such as 48; the answer says whether it was detected, taken as the whole texture or assumed). For each asked tile: whether it is blank, whether copies repeat seamlessly across and down, the orientations (quarter turns and mirror, as textures.apply takes them) in which a copy joins it on the right or below, and the other tiles that join it on the right or below in an orientation, best first, with the color jump across the join and the typical color step next to it (0 to 255). Pages through the tiles with first and count, or answers a list of tiles. The analysis of a texture is kept until the texture is reloaded. Reads only. Answers the fingerprint of textures.list.
+Finds the tiles of a level texture and how their edges join, for choosing tiles that run on without seams. Without a tile size it finds the size in the picture (64, 128 or an odd size such as 48; the answer says whether it was detected, taken as the whole texture or assumed). For each asked tile: whether it is blank, whether copies repeat seamlessly across and down, the orientations (quarter turns and mirror, as textures.apply takes them) in which a copy joins it on the right or below, and the other tiles that join it on the right or below in an orientation, best first, with the color jump across the join and the typical color step next to it (0 to 255). Pages through the tiles with offset and limit, or answers a list of tiles. The analysis of a texture is kept until the texture is reloaded. Reads only. Answers the fingerprint of textures.list.
 
 **Arguments**
 
@@ -4137,9 +4165,9 @@ Finds the tiles of a level texture and how their edges join, for choosing tiles 
 |---|---|---|---|---|
 | `texture` | integer | yes |  | The index of the level texture, as textures.list gives it. |
 | `tileSize` | integer or null | no |  | The edge of a tile in pixels, from 8 to 1024. Leave it out to find it in the picture: the lines between unrelated tiles change color much more than the inside of the tiles, which finds 64, 128 and odd sizes such as 48; the answer says how the size was found. |
-| `tiles` | array of integer or null | no |  | The tiles to answer, at most 64, by the indexes that textures.sheet writes on them. Leave it out to page through the tiles with first and count. |
-| `first` | integer | no | `0` | The first tile to answer when tiles is left out, from 0. |
-| `count` | integer | no | `16` | How many tiles to answer when tiles is left out, from 1 to 64; 16 by default. |
+| `tiles` | array of integer or null | no |  | The tiles to answer, at most 64, by the indexes that textures.sheet writes on them. Leave it out to page through the tiles with offset and limit. |
+| `offset` | integer | no | `0` | How many tiles to skip when tiles is left out, from 0: the index of the first tile to answer. For the next page, pass the offset of the previous answer plus the number of its tiles. |
+| `limit` | integer | no | `16` | The most tiles to answer when tiles is left out, from 1 to 64; 16 by default. |
 | `joins` | boolean | no | `true` | Whether to answer, for each tile, the other tiles that join it seamlessly (true by default). Reading the joins compares the tile with every other tile of the texture in all eight orientations; the result is kept until the texture is reloaded. |
 | `maxJoins` | integer | no | `8` | The most joins with other tiles to answer per tile, the best first, from 1 to 32; 8 by default. |
 
@@ -4179,14 +4207,14 @@ Finds the tiles of a level texture and how their edges join, for choosing tiles 
 | `tiles[].selfJoins[].typical` | number | The mean color step between the edge pixels and the pixels one step inside, in both tiles: how much the texture changes from pixel to pixel there. A join is seamless when the difference is at most 1.5 times this plus 6. |
 | `tiles[].joins` | array of (same shape as tiles[].selfJoins[]) or null | The other tiles that join this tile seamlessly when laid to its right or below it, in the orientation given, best first; null when joins were not asked for. A tile can appear more than once, with another side or orientation. |
 | `tiles[].moreJoins` | integer | The number of joins with other tiles that are not listed (beyond maxJoins). |
-| `more` | integer | The number of tiles after the last answered one, when paging with first and count; ask again with a higher first to read them. 0 with a list of tiles. |
+| `remaining` | integer | The number of tiles after the last answered one, when paging with offset and limit; pass offset plus the listed count to read them. 0 with a list of tiles. |
 | `fingerprint` | string | The fingerprint that textures.list answers now, for the texture indexes this answer was read with. |
 
 ### `textures.check`
 
 **Check texturing**. Query: it reads and never asks.
 
-Checks the texturing of rooms (every room, a list of rooms, or an area of one room) and reports what looks wrong: stretched faces (a face that squeezes its texture), faces that show their texture much larger or smaller than most faces with it, and edges where a texture that should run on (grass along a path, a trim around a corner) breaks because one face has it turned, mirrored or shifted. Faces are compared where they meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side, walls at a corner, within a room and across portals. An edge that breaks is a finding only when a change of one face makes it join: each finding names the face, its neighbors, the color jump now and with the fix, and the fix as a texture for textures.apply-faces (uvMode raw) when one exists. Seams can be part of the design, so the check only reports and suggests: it never changes the texturing, and the agent decides which fixes to apply. Bounded: one check takes at most 16000 textured faces (a larger level is refused with the first rooms that fit, so check it in groups of rooms); the editor waits while it runs, up to about a second for that many faces when textures break at most edges, since every broken edge is read again in each turn and mirror of both faces (kinds stretched and scale alone compare no edges and are much faster). Answers at most 100 findings at a time (first and count) with the counts of each kind and of the seams it leaves alone. Answers a fingerprint of the face textures of the checked rooms.
+Checks the texturing of rooms (every room, a list of rooms, or an area of one room) and reports what looks wrong: stretched faces (a face that squeezes its texture), faces that show their texture much larger or smaller than most faces with it, and edges where a texture that should run on (grass along a path, a trim around a corner) breaks because one face has it turned, mirrored or shifted. Faces are compared where they meet and a texture could run on: floors with floors, ceilings with ceilings, wall faces of one side, walls at a corner, within a room and across portals. An edge that breaks is a finding only when a change of one face makes it join: each finding names the face, its neighbors, the color jump now and with the fix, and the fix as a texture for textures.apply-faces (uvMode raw) when one exists. Seams can be part of the design, so the check only reports and suggests: it never changes the texturing, and the agent decides which fixes to apply. Bounded: one check takes at most 16000 textured faces (a larger level is refused with the first rooms that fit, so check it in groups of rooms); the editor waits while it runs, up to about a second for that many faces when textures break at most edges, since every broken edge is read again in each turn and mirror of both faces (kinds stretched and scale alone compare no edges and are much faster). Answers at most 100 findings at a time (offset and limit) with the counts of each kind and of the seams it leaves alone. Answers a fingerprint of the face textures of the checked rooms.
 
 **Arguments**
 
@@ -4201,8 +4229,8 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `kinds` | array of (one of: stretched, scale, turned, misaligned) or null | no |  | What to look for, all of them when left out: stretched (a face squeezes its texture: one direction shows many more pixels per world unit than the other), scale (a face shows its texture much larger or smaller than most faces with the same texture), turned (a texture breaks at an edge and runs on when the texture of one face is turned or mirrored) and misaligned (a texture breaks at an edge and runs on when one face shows it shifted to continue its neighbor). |
 | `stretchRatio` | number | no | `1.5` | How many times denser one direction of a face must show its texture than the other to count as stretched, from 1.1 to 100; 1.5 by default. |
 | `scaleRatio` | number | no | `2` | How many times larger or smaller than the middle value of the faces with the same texture a face must show it to count, from 1.1 to 100; 2 by default. Needs at least 4 checked faces with that texture. |
-| `first` | integer | no | `0` | The first finding to answer, from 0; the findings are in the order of the rooms, then the sectors and faces. |
-| `count` | integer | no | `32` | How many findings to answer, from 1 to 100; 32 by default. |
+| `offset` | integer | no | `0` | How many findings to skip, from 0; the findings are in the order of the rooms, then the sectors and faces. For the next page, pass the offset of the previous answer plus the number of its findings. |
+| `limit` | integer | no | `32` | The most findings to answer, from 1 to 100; 32 by default. |
 
 **Answer**
 
@@ -4221,9 +4249,9 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `counts.scale` | integer | The number of faces that show their texture at another scale than most faces with it. |
 | `counts.turned` | integer | The number of faces whose texture runs on when turned or mirrored. |
 | `counts.misaligned` | integer | The number of faces whose texture runs on when shifted. |
-| `findingsTotal` | integer | The number of findings. |
-| `first` | integer | The index of the first answered finding. |
-| `findings` | array of object | The findings from first, at most count. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on. |
+| `total` | integer | The number of findings, on every page. |
+| `offset` | integer | The number of findings skipped before this page. |
+| `findings` | array of object | The findings of this page, at most limit. The check never changes the texturing; apply a fix with textures.apply-faces when the texture should run on. |
 | `findings[].kind` | one of: stretched, scale, turned, misaligned | stretched, scale, turned or misaligned, as the kinds argument describes them. |
 | `findings[].face` | object | The face. |
 | `findings[].face.room` | integer | The slot of the room. |
@@ -4263,7 +4291,7 @@ Checks the texturing of rooms (every room, a list of rooms, or an area of one ro
 | `findings[].fix.corners[].u` | number | The column, in pixels of the texture from its left edge. |
 | `findings[].fix.corners[].v` | number | The row, in pixels of the texture from its top edge. |
 | `findings[].advice` | string | What the finding means and how to fix it, in words. A seam can be meant, so apply a fix only when the texture should run on. |
-| `more` | integer | The number of findings after the answered ones; ask again with a higher first to read them. |
+| `remaining` | integer | The number of findings after this page; pass offset plus the listed count to read them. |
 | `fingerprint` | string | The fingerprint of the textures of the faces of the checked rooms (or area): it changes when any of them changes. |
 
 ## Lights
@@ -4359,7 +4387,7 @@ Adds a light of a type (point, shadow, spot, effect, sun or fogBulb) to an open 
 
 **Move light**. Action, recommended: Auto runs it without asking.
 
-Places a light at a position of its room: x and z in world units relative to the room, inside an open sector, and y in world units relative to the y of the room; a coordinate that is left out stays. Moves it within its room only (objects.move-to-room moves it to another room; objects.move moves it by a distance). Answers the light with its new address. One undo step.
+Places a light at a position of its room: toX and toZ are the new coordinates in world units relative to the room, inside an open sector, and toY the new height in world units relative to the y of the room; a coordinate that is left out stays. Moves it within its room only (objects.move-to-room moves it to another room; objects.move moves it by a distance). Answers the light with its new address. One undo step.
 
 **Arguments**
 
@@ -4371,9 +4399,9 @@ Places a light at a position of its room: x and z in world units relative to the
 | `target.fingerprint` | string or null | no |  | The fingerprint that objects.list returned for the room. The command refuses when the object list changed since. |
 | `target.scriptId` | integer or null | no |  | The script id of the object. Needs no room, index or fingerprint. |
 | `target.luaName` | string or null | no |  | The Lua name of the object. Needs no room, index or fingerprint. |
-| `x` | number or null | no |  | The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays. |
-| `y` | number or null | no |  | The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays. |
-| `z` | number or null | no |  | The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays. |
+| `toX` | number or null | no |  | The new x coordinate, in world units relative to the room (1024 units are a sector); it must lie in a sector of the room that is no wall. Left out, x stays. |
+| `toY` | number or null | no |  | The new height, in world units relative to the y of the room (256 units are a click); up is positive. Left out, the height stays. |
+| `toZ` | number or null | no |  | The new z coordinate, in world units relative to the room; it must lie in a sector of the room that is no wall. Left out, z stays. |
 
 **Answer**
 
@@ -6459,7 +6487,7 @@ Changes the game version (the compiled file extension follows it), the paths, th
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version: tr1, tr2, tr3, tr4, trng, trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG), tr5, tombEngine, tr1x, tr2x or tr3x. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
+| `engine` | one of: tR1, tR2, tR3, tR4, tR5, tR1X, tR2X, tR3X, trng, trngce, tombEngine, null | no |  | The game version, with the names that level.summary answers as its engine: tR1 to tR5 (the classic games), tR1X to tR3X (TRX), trng (TRNG), trngce (TRNG Community Edition, which has every feature that the descriptions call TRNG) or tombEngine. The extension of the compiled level file follows it, as in the level settings window; the wads stay as they are. |
 | `gameDirectory` | string or null | no |  | The folder of the game; it may use the variables of the level settings window such as $(EditorDirectory). |
 | `gameLevelFilePath` | string or null | no |  | The compiled level file, which may start with $(GameDirectory). |
 | `gameExecutableFilePath` | string or null | no |  | The game executable that the editor starts, which may start with $(GameDirectory). |

@@ -106,7 +106,7 @@ public sealed record PlayEntry(
 /// <param name="Step">The step at which it first fires, or <see langword="null"/>.</param>
 public sealed record PlayOpener(
     [property: Description("The slot of the room of the trigger.")] int Room,
-    [property: Description("The sectors of the trigger, in the room.")] SectorArea Area,
+    [property: Description("The sectors of the trigger, in the room.")] SectorRect Area,
     [property: Description("The type of the trigger that sets up its sectors, which decides when they fire: switch (when Lara uses the switch), key (when she uses the hole with its item), pickup, trigger (when she gets there), pad, heavy (an object such as a pushed block sets it off; taken to fire when Lara gets there), and so on.")] TriggerType Type,
     [property: Description("The catalog name of the switch, hole or pickup that the trigger waits for, or null when Lara only has to get to the sector.")] string? Device,
     [property: Description("How many of its sectors Lara reaches.")] int ReachedSectors,

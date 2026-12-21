@@ -14,4 +14,4 @@ public sealed record AgentSummaryArguments(
     [property: Description("Only the steps in this state: applied (their changes are in the level) or undone (taken back by an undo); without it every step.")] AgentStepState? State = null,
     [property: Description("Only the steps that changed the room in this slot (the slot it had when the step was made); without it every step.")] int? Room = null,
     [property: Description("The number of matching steps to skip, to read the next page: the offset of the answer plus the steps it listed.")] int Offset = 0,
-    [property: Description("The most steps to answer, 1 to 200.")] int Limit = AnswerPage.DefaultLimit);
+    [property: Description("The most steps to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

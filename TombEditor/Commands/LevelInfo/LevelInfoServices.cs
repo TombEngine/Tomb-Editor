@@ -30,6 +30,11 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
         List<ObjectInstance> objects = [.. rooms.SelectMany(ObjectList.Of)];
         Room? laraRoom = objects.OfType<MoveableInstance>().FirstOrDefault(static moveable => moveable.WadObjectId == WadMoveableId.Lara)?.Room;
 
+        ReferencedFile[] allWads = [.. settings.Wads.Select(static (wad, index) => new ReferencedFile(index, wad.Path ?? string.Empty, wad.Wad is not null, wad.LoadException?.Message))];
+        ReferencedFile[] allCatalogs = [.. settings.SoundCatalogs.Select(static (catalog, index) => new ReferencedFile(index, catalog.Path ?? string.Empty, catalog.Sounds is not null, catalog.LoadException?.Message))];
+        (IReadOnlyList<ReferencedFile> wads, int moreWads) = AnswerPage.Take(allWads, 0, AnswerPage.MaxLimit);
+        (IReadOnlyList<ReferencedFile> catalogs, int moreCatalogs) = AnswerPage.Take(allCatalogs, 0, AnswerPage.MaxLimit);
+
         LevelSummaryResult summary = new(
             settings.GameVersion,
             editor.Current.HasUnsavedChanges,
@@ -39,8 +44,10 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
             laraRoom is null ? null : RoomLookup.GetSlot(level, laraRoom),
             [.. objects.GroupBy(ObjectList.KindOf).OrderBy(static group => group.Key, StringComparer.Ordinal).Select(static group => new ObjectKindCount(group.Key, group.Count()))],
             Paths(settings),
-            [.. settings.Wads.Select(static (wad, index) => new ReferencedFile(index, wad.Path ?? string.Empty, wad.Wad is not null, wad.LoadException?.Message))],
-            [.. settings.SoundCatalogs.Select(static (catalog, index) => new ReferencedFile(index, catalog.Path ?? string.Empty, catalog.Sounds is not null, catalog.LoadException?.Message))],
+            wads,
+            moreWads,
+            catalogs,
+            moreCatalogs,
             settings.Textures.Count,
             settings.AnimatedTextureSets.Count,
             settings.ImportedGeometries.Count,
@@ -58,8 +65,11 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
     {
         Level level = Level;
         PortalEntry[] portals = ObjectDetailsReader.Portals(new ObjectAddressBook(level), arguments.Room, level);
+        (IReadOnlyList<PortalEntry> page, int remaining) = AnswerPage.Take(portals, arguments.Offset, arguments.Limit);
 
-        return new PortalListResult(portals, QueryFingerprint.Of(portals));
+        var result = new PortalListResult(page, portals.Length, arguments.Offset, remaining, string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
     /// <inheritdoc />
@@ -68,16 +78,22 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
         Level level = Level;
         var book = new ObjectAddressBook(level);
         TriggerEntry[] triggers = [.. book.ListOf<TriggerInstance>(arguments.Room).Select(entry => ObjectDetailsReader.TriggerEntryOf(entry, level, book))];
+        (IReadOnlyList<TriggerEntry> page, int remaining) = AnswerPage.Take(triggers, arguments.Offset, arguments.Limit);
 
-        return new TriggerListResult(triggers, QueryFingerprint.Of(triggers));
+        var result = new TriggerListResult(page, triggers.Length, arguments.Offset, remaining, string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
     /// <inheritdoc />
     public LightListResult ListLights(RoomScopeArguments arguments)
     {
         LightEntry[] lights = [.. new ObjectAddressBook(Level).ListOf<LightInstance>(arguments.Room).Select(ObjectDetailsReader.LightEntryOf)];
+        (IReadOnlyList<LightEntry> page, int remaining) = AnswerPage.Take(lights, arguments.Offset, arguments.Limit);
 
-        return new LightListResult(lights, QueryFingerprint.Of(lights));
+        var result = new LightListResult(page, lights.Length, arguments.Offset, remaining, string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
     /// <inheritdoc />
@@ -86,8 +102,11 @@ public sealed class LevelInfoServices(EditorAccessor editor) : ILevelInfoService
         LevelSettings settings = Level.Settings;
         VolumeEntry[] volumes = [.. new ObjectAddressBook(Level).ListOf<VolumeInstance>(arguments.Room)
             .Select(entry => new VolumeEntry(entry.Summary, entry.Fingerprint, ObjectDetailsReader.Rotation(entry.Instance), ObjectDetailsReader.Volume((VolumeInstance)entry.Instance, settings)))];
+        (IReadOnlyList<VolumeEntry> page, int remaining) = AnswerPage.Take(volumes, arguments.Offset, arguments.Limit);
 
-        return new VolumeListResult(volumes, QueryFingerprint.Of(volumes));
+        var result = new VolumeListResult(page, volumes.Length, arguments.Offset, remaining, string.Empty);
+
+        return result with { Fingerprint = QueryFingerprint.Of(result) };
     }
 
     /// <inheritdoc />

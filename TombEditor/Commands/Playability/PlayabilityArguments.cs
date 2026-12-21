@@ -47,11 +47,4 @@ public sealed record PlayabilityArguments(
     [property: Description("Only entries that Lara reaches, opens or uses (true), or only those she does not (false). Without it both.")] bool? Reached = null,
     [property: Description("Only entries in the room of this slot, as rooms.list numbers them. A flip room is refused: the check reads the level with every flip map off. Without it every room.")] int? Room = null,
     [property: Description("How many matching entries to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its entries.")] int Offset = 0,
-    [property: Description("The most entries to answer, from 1 to 200; 50 by default.")] int Limit = PlayabilityArguments.DefaultLimit)
-{
-    /// <summary>The number of entries that an answer holds when the arguments do not say.</summary>
-    public const int DefaultLimit = 50;
-
-    /// <summary>The most entries that one answer holds.</summary>
-    public const int MaxLimit = 200;
-}
+    [property: Description("The most entries to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

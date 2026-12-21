@@ -475,8 +475,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
 
     private static SectorFaceIdentity ToDrawnFace(int slot, Room room, FaceAddress face)
     {
-        if (face.X < 0 || face.Z < 0 || face.X >= room.NumXSectors || face.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({face.X}, {face.Z}) is outside room {slot}, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(slot, room, face.X, face.Z);
 
         bool drawn = room.IsFaceDefined(face.X, face.Z, face.Face) || face.Face switch
         {

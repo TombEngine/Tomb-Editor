@@ -28,14 +28,15 @@ public static class TombEditorAgentDefinition
         + "changed and whether it was undone since: use it to tell the user what you did. Depending on the mode the user chose, an edit may ask the user "
         + "first, and only in Full control are edit.undo and edit.redo listed, which undo and redo any step, the user's included: use them only when the user asks. level.new and "
         + "level.open replace the level and refuse while it has unsaved changes unless you say to drop them: ask the user first. level.save saves the level, or saves it as another "
-        + "file. Every path is a full path. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while "
+        + "file. level.new, level.open and level.save take full paths; the commands that load files into the level (textures, models, wads, sound catalogs) take a full path or a path relative to the "
+        + "folder of the saved level. When an agent session starts, Tomb Editor saves a backup copy of the level next to its file. Commands that open a dialog are not available to you, and while "
         + "the user runs a command or has a dialog open your changes are refused: try again later. A NotFound for level.summary, or a refusal that says the application could not ask for "
         + "approval, can mean that agent access is off at the moment: try again later.";
 
     /// <summary>
-    /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program. Every listed command is recommended except the level files
-    /// (<see cref="TombEditorAgentRules.OffByDefault"/>): the queries read only, every other listed edit is an undo step that the user can take back, and <c>edit.undo-own</c> takes back
-    /// only the steps of the agent. Undo and redo of any step follow, reached only in Full control.
+    /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program. Every listed command is recommended except
+    /// <see cref="TombEditorAgentRules.OffByDefault"/> (the level files, the compile, the wads and the sound catalogs): the queries read only, every other listed edit is an undo step that
+    /// the user can take back, and <c>edit.undo-own</c> takes back only the steps of the agent. Undo and redo of any step follow, reached only in Full control.
     /// </summary>
     /// <param name="host">The command host, once every contributor has registered.</param>
     /// <returns>The permissions.</returns>

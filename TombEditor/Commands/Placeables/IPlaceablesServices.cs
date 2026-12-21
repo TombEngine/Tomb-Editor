@@ -11,6 +11,6 @@ public interface IPlaceablesServices
     /// <summary>Lists one page of the moveables, static meshes and sprite sequences of the loaded wads that match the filters, with their categories.</summary>
     /// <param name="arguments">The filters and the page.</param>
     /// <returns>The page.</returns>
-    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The offset is negative, or the limit is outside 1 to <see cref="PlaceableListArguments.MaxLimit"/>.</exception>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">The offset is negative, or the limit is outside 1 to <see cref="AnswerPage.MaxLimit"/>.</exception>
     PlaceableListResult List(PlaceableListArguments arguments);
 }

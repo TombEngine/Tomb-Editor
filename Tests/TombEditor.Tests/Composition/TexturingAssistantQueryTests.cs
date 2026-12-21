@@ -65,7 +65,7 @@ public class TexturingAssistantQueryTests
         });
 
         Assert.AreEqual((64, TileSizeSource.Detected), (tiles.TileSize, tiles.TileSizeSource));
-        Assert.AreEqual((4, 2, 8, 8, 0), (tiles.Columns, tiles.Rows, tiles.TileCount, tiles.Tiles.Count, tiles.More));
+        Assert.AreEqual((4, 2, 8, 8, 0), (tiles.Columns, tiles.Rows, tiles.TileCount, tiles.Tiles.Count, tiles.Remaining));
         Assert.AreEqual(new TextureRect(64.0f, 64.0f, 128.0f, 128.0f), tiles.Tiles[5].Area);
         Assert.IsTrue(tiles.Tiles.All(static tile => tile.Joins is not null));
         Assert.AreEqual(fingerprint, tiles.Fingerprint);

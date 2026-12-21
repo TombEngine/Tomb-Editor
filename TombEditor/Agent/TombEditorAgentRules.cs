@@ -94,7 +94,8 @@ namespace TombEditor.Agent;
 /// changes anything, and each run is one undo step.
 /// </para>
 /// <para>
-/// <c>lights.relight</c> is the one listed Action that changes no level data: it bakes the lighting of rooms that the editor shows, as the Lighting mode does, and makes no undo step.
+/// <c>lights.relight</c> and <c>view.focus</c> are the two recommended Actions that change no level data and make no undo step: <c>lights.relight</c> bakes the lighting of rooms that the
+/// editor shows, as the Lighting mode does, and <c>view.focus</c> moves the view of the user.
 /// </para>
 /// </remarks>
 public static class TombEditorAgentRules
@@ -288,13 +289,15 @@ public static class TombEditorAgentRules
     ];
 
     /// <summary>
-    /// Gets the ids of the listed actions that write files or cannot be undone, so they start off until the user allows them. Every other listed command is recommended: the queries
-    /// read only, and every other listed action is an undo step of the user.
+    /// Gets the ids of the listed actions that write files, cannot be undone, or reload the objects or the sounds of the level, so they start off until the user allows them. Every
+    /// other listed command is recommended: the queries read only, and every other listed action is an undo step of the user, except <c>lights.relight</c> and <c>view.focus</c>,
+    /// which change no level data.
     /// </summary>
     /// <remarks>
     /// <c>level.new</c> and <c>level.open</c> replace the level and end its undo history (they refuse while it has unsaved changes unless the agent says to drop them); <c>level.save</c>
     /// writes the files of the user, and <c>level.compile</c> writes the game files. <c>wads.add</c>, <c>wads.remove</c>, <c>soundCatalogs.add</c> and <c>soundCatalogs.remove</c> are undo
-    /// steps, but they reload the objects or the sounds of the level, and a wad can switch the game version.
+    /// steps, but they reload the objects or the sounds of the level, so a placed object or a selected sound can go missing. <c>levelSettings.edit</c> (the game version
+    /// included), <c>textures.load</c> and <c>importedGeometry.load</c> stay recommended: they reload no objects or sounds, and one undo takes each back.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [

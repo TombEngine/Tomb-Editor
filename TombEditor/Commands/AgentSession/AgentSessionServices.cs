@@ -22,7 +22,7 @@ public sealed class AgentSessionServices(AgentSessionJournal<UndoStepChanges> jo
     {
         AgentSessionJournalSnapshot<UndoStepChanges> snapshot = journal.Read();
         AgentSessionStep<UndoStepChanges>[] matching = [.. snapshot.Steps.Where(step => Matches(step, arguments))];
-        (IReadOnlyList<AgentSessionStep<UndoStepChanges>> page, int left) = AnswerPage.Take(matching, arguments.Offset, arguments.Limit);
+        (IReadOnlyList<AgentSessionStep<UndoStepChanges>> page, int remaining) = AnswerPage.Take(matching, arguments.Offset, arguments.Limit);
 
         AgentSummaryResult result = new(
             snapshot.IsOpen,
@@ -32,7 +32,7 @@ public sealed class AgentSessionServices(AgentSessionJournal<UndoStepChanges> jo
             snapshot.DroppedCount,
             matching.Length,
             arguments.Offset,
-            left,
+            remaining,
             [.. page.Select(Entry)],
             string.Empty);
 

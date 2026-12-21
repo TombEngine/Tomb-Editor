@@ -18,11 +18,4 @@ public sealed record PlaceableListArguments(
     [property: Description("Only objects whose name or Tomb Engine slot contains this text, ignoring case, for example \"door\" or \"medi\". Without it every name.")] string? Name = null,
     [property: Description("Whether to list the internal objects too: the animations of Lara, mesh swaps and the other objects that the engine uses but that are not placed in rooms. False by default; asking for the category internal lists them as well.")] bool IncludeInternal = false,
     [property: Description("How many matching objects to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its objects.")] int Offset = 0,
-    [property: Description("The most objects to answer, from 1 to 200; 50 by default.")] int Limit = PlaceableListArguments.DefaultLimit)
-{
-    /// <summary>The number of objects that an answer holds when the arguments do not say.</summary>
-    public const int DefaultLimit = 50;
-
-    /// <summary>The most objects that one answer holds.</summary>
-    public const int MaxLimit = 200;
-}
+    [property: Description("The most objects to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);

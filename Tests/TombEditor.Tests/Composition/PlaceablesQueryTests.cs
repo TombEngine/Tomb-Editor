@@ -74,7 +74,7 @@ public class PlaceablesQueryTests
     {
         (CommandRunResult noLimit, CommandRunResult tooLarge, CommandRunResult negative) = WithWads(static editor => (
             HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": 0}", asAgent: true),
-            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": " + (PlaceableListArguments.MaxLimit + 1) + "}", asAgent: true),
+            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": " + (AnswerPage.MaxLimit + 1) + "}", asAgent: true),
             HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"offset\": -1}", asAgent: true)));
 
         Assert.AreEqual(CommandRunOutcome.InvalidArguments, noLimit.Outcome, noLimit.Message);

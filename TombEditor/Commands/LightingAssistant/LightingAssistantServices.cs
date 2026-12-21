@@ -58,11 +58,8 @@ public sealed class LightingAssistantServices(EditorAccessor editor) : ILighting
     /// <inheritdoc />
     public LightingCheckResult Check(LightingCheckArguments arguments)
     {
-        if (arguments.Offset < 0)
-            throw new CommandInvalidArgumentsException($"The offset is {arguments.Offset}; it must be 0 or more.");
-
-        if (arguments.Limit is < 1 or > LightingCheckArguments.MaxLimit)
-            throw new CommandInvalidArgumentsException($"The limit is {arguments.Limit}; it must be from 1 to {LightingCheckArguments.MaxLimit}.");
+        // The page is checked before the rooms are estimated, so a refused call does not pay for the estimate.
+        AnswerPage.Check(arguments.Offset, arguments.Limit);
 
         if (arguments.Rooms is { Count: 0 })
             throw new CommandInvalidArgumentsException("The list of rooms is empty. Name at least one room, or leave rooms out to check every room.");
@@ -87,7 +84,8 @@ public sealed class LightingAssistantServices(EditorAccessor editor) : ILighting
 
         (int Slot, RoomLightReport Report)[] answered = [.. slots.Zip(reports).Where(pair => arguments.All || pair.Second.Problems.Count > 0)];
         var book = new ObjectAddressBook(level);
-        RoomLightingEntry[] page = [.. answered.Skip(arguments.Offset).Take(arguments.Limit).Select(pair => EntryOf(level, book, pair.Slot, pair.Report))];
+        (IReadOnlyList<(int Slot, RoomLightReport Report)> taken, int remaining) = AnswerPage.Take(answered, arguments.Offset, arguments.Limit);
+        RoomLightingEntry[] page = [.. taken.Select(pair => EntryOf(level, book, pair.Slot, pair.Report))];
 
         LightingCheckResult result = new(
             reports.Length,
@@ -97,7 +95,7 @@ public sealed class LightingAssistantServices(EditorAccessor editor) : ILighting
             page,
             answered.Length,
             arguments.Offset,
-            Math.Max(0, answered.Length - arguments.Offset - page.Length),
+            remaining,
             s_limits,
             string.Empty);
 

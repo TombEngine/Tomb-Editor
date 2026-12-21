@@ -14,7 +14,7 @@ namespace TombEditor.Commands.AgentSession;
 /// <param name="DroppedCount">The number of older steps of the session that the journal no longer keeps.</param>
 /// <param name="Total">The number of steps that match the filter.</param>
 /// <param name="Offset">The number of matching steps skipped before the page.</param>
-/// <param name="Left">The number of matching steps after the page.</param>
+/// <param name="Remaining">The number of matching steps after the page.</param>
 /// <param name="Steps">The steps of the page.</param>
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record AgentSummaryResult(
@@ -25,7 +25,7 @@ public sealed record AgentSummaryResult(
     [property: Description("The number of older steps of the session that are not listed any more, because the journal keeps the newest 1000; their numbers come before the first listed number.")] int DroppedCount,
     [property: Description("The number of steps that match the filter, on every page.")] int Total,
     [property: Description("The number of matching steps skipped before this page.")] int Offset,
-    [property: Description("The number of matching steps after this page; pass offset plus the listed count to read them.")] int Left,
+    [property: Description("The number of matching steps after this page; pass offset plus the listed count to read them.")] int Remaining,
     [property: Description("The steps of this page, oldest first, in the order they were made.")] IReadOnlyList<AgentStepEntry> Steps,
     [property: Description("The fingerprint of the values of this answer; it changes when any of them changes, such as when a step is undone.")] string Fingerprint);
 

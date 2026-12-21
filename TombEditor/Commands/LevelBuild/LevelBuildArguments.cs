@@ -47,11 +47,4 @@ public sealed record LevelCheckArguments(
     [property: Description("Only findings in the room of this slot, as rooms.list numbers them. Without it the findings of every room and those of the level as a whole.")] int? Room = null,
     [property: Description("Only findings of this severity: error (the level does not play as built) or warning (probably not as meant). Without it both.")] LevelFindingSeverity? Severity = null,
     [property: Description("How many matching findings to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its findings.")] int Offset = 0,
-    [property: Description("The most findings to answer, from 1 to 200; 50 by default.")] int Limit = LevelCheckArguments.DefaultLimit)
-{
-    /// <summary>The number of findings that an answer holds when the arguments do not say.</summary>
-    public const int DefaultLimit = 50;
-
-    /// <summary>The most findings that one answer holds.</summary>
-    public const int MaxLimit = 200;
-}
+    [property: Description("The most findings to answer, from 1 to 200; 50 by default.")] int Limit = AnswerPage.DefaultLimit);
