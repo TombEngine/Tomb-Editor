@@ -55,12 +55,6 @@ namespace TombEditor
         Change
     }
 
-    public enum CameraPreviewType
-    {
-        None,
-        Static
-    }
-
     public interface IEditorObjectChangedEvent : IEditorEventCausesUnsavedChanges
     {
         Room Room { get; }
