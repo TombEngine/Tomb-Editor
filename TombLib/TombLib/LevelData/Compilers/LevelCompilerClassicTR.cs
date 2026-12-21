@@ -15,7 +15,7 @@ namespace TombLib.LevelData.Compilers
     public sealed partial class LevelCompilerClassicTR : LevelCompiler
     {
         private Room[] _sortedRooms;
-        private readonly Dictionary<Room, tr_room> _tempRooms = new Dictionary<Room, tr_room>(new ReferenceEqualityComparer<Room>());
+        private readonly Dictionary<Room, tr_room> _tempRooms = new Dictionary<Room, tr_room>(ReferenceEqualityComparer.Instance);
 
         private bool _supportsTRNGPlugins = false;
         private readonly Dictionary<ushort, string> _plugins = new();
@@ -189,7 +189,7 @@ namespace TombLib.LevelData.Compilers
         {
             ReportProgress(40, "Building sound sources");
 
-            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(new ReferenceEqualityComparer<SoundSourceInstance>());
+            _soundSourcesTable = new Dictionary<SoundSourceInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _sortedRooms.Where(room => room != null))
                 foreach (var obj in room.Objects.OfType<SoundSourceInstance>())
@@ -247,9 +247,9 @@ namespace TombLib.LevelData.Compilers
             {
                 int cameraSinkID = 0;
                 int flybyID = 0;
-                _cameraTable = new Dictionary<CameraInstance, int>(new ReferenceEqualityComparer<CameraInstance>());
-                _sinkTable = new Dictionary<SinkInstance, int>(new ReferenceEqualityComparer<SinkInstance>());
-                _flybyTable = new Dictionary<FlybyCameraInstance, int>(new ReferenceEqualityComparer<FlybyCameraInstance>());
+                _cameraTable = new Dictionary<CameraInstance, int>(ReferenceEqualityComparer.Instance);
+                _sinkTable = new Dictionary<SinkInstance, int>(ReferenceEqualityComparer.Instance);
+                _flybyTable = new Dictionary<FlybyCameraInstance, int>(ReferenceEqualityComparer.Instance);
                 foreach (var room in _sortedRooms.Where(room => room != null))
                 {
                     foreach (var obj in room.Objects.OfType<CameraInstance>())
@@ -463,8 +463,8 @@ namespace TombLib.LevelData.Compilers
 
             ReportProgress(42, "Building items table");
 
-            _moveablesTable = new Dictionary<MoveableInstance, int>(new ReferenceEqualityComparer<MoveableInstance>());
-            _aiObjectsTable = new Dictionary<MoveableInstance, int>(new ReferenceEqualityComparer<MoveableInstance>());
+            _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
+            _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
             bool laraPlaced = false;
 

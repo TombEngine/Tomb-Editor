@@ -16,7 +16,7 @@ namespace TombLib.LevelData.Compilers
 {
     public sealed partial class LevelCompilerClassicTR
     {
-        private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(new ReferenceEqualityComparer<Room>());
+        private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
         private Dictionary<ShadeMatchSignature, uint> _vertexColors;
@@ -36,7 +36,7 @@ namespace TombLib.LevelData.Compilers
                 _roomUnmapping.Add(room);
             }
 
-            _staticsTable = new Dictionary<StaticInstance, int>(new ReferenceEqualityComparer<StaticInstance>());
+            _staticsTable = new Dictionary<StaticInstance, int>(ReferenceEqualityComparer.Instance);
 
             foreach (var room in _roomRemapping.Keys)
                 _tempRooms.Add(room, BuildRoom(room));

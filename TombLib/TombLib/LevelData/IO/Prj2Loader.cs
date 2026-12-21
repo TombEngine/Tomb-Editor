@@ -167,11 +167,11 @@ namespace TombLib.LevelData.IO
             LevelSettings settings = new LevelSettings { LevelFilePath = thisPath, SoundSystem = SoundSystem.None };
 
             var levelSettingsIds = new LevelSettingsIds();
-            var WadsToLoad = new Dictionary<ReferencedWad, string>(new ReferenceEqualityComparer<ReferencedWad>());
-            var SoundsCatalogsToLoad = new Dictionary<ReferencedSoundCatalog, string>(new ReferenceEqualityComparer<ReferencedSoundCatalog>());
-            var importedGeometriesToLoad = new Dictionary<ImportedGeometry, ImportedGeometryInfo>(new ReferenceEqualityComparer<ImportedGeometry>());
-            var levelTexturesToLoad = new Dictionary<LevelTexture, string>(new ReferenceEqualityComparer<LevelTexture>());
-            var eventSetsToLoad = new Dictionary<EventSet, string>(new ReferenceEqualityComparer<EventSet>());
+            var WadsToLoad = new Dictionary<ReferencedWad, string>(ReferenceEqualityComparer.Instance);
+            var SoundsCatalogsToLoad = new Dictionary<ReferencedSoundCatalog, string>(ReferenceEqualityComparer.Instance);
+            var importedGeometriesToLoad = new Dictionary<ImportedGeometry, ImportedGeometryInfo>(ReferenceEqualityComparer.Instance);
+            var levelTexturesToLoad = new Dictionary<LevelTexture, string>(ReferenceEqualityComparer.Instance);
+            var eventSetsToLoad = new Dictionary<EventSet, string>(ReferenceEqualityComparer.Instance);
 
             chunkIO.ReadChunks((id, chunkSize) =>
             {
@@ -245,7 +245,7 @@ namespace TombLib.LevelData.IO
                 {
                     progressReporter?.ReportInfo("Reading sound catalogs...");
 
-                    var toLoad = new Dictionary<ReferencedSoundCatalog, string>(new ReferenceEqualityComparer<ReferencedSoundCatalog>());
+                    var toLoad = new Dictionary<ReferencedSoundCatalog, string>(ReferenceEqualityComparer.Instance);
                     var list = new List<ReferencedSoundCatalog>(); // Order matters
                     chunkIO.ReadChunks((id2, chunkSize2) =>
                     {
@@ -356,7 +356,7 @@ namespace TombLib.LevelData.IO
                 {
                     progressReporter?.ReportInfo("Reading wads...");
 
-                    var toLoad = new Dictionary<ReferencedWad, string>(new ReferenceEqualityComparer<ReferencedWad>());
+                    var toLoad = new Dictionary<ReferencedWad, string>(ReferenceEqualityComparer.Instance);
                     var list = new List<ReferencedWad>(); // Order matters
                     chunkIO.ReadChunks((id2, chunkSize2) =>
                     {
@@ -388,7 +388,7 @@ namespace TombLib.LevelData.IO
                 {
                     progressReporter?.ReportInfo("Reading textures...");
 
-                    var toLoad = new Dictionary<LevelTexture, string>(new ReferenceEqualityComparer<LevelTexture>());
+                    var toLoad = new Dictionary<LevelTexture, string>(ReferenceEqualityComparer.Instance);
                     var levelTextures = new Dictionary<long, LevelTexture>();
                     chunkIO.ReadChunks((id2, chunkSize2) =>
                     {
@@ -456,7 +456,7 @@ namespace TombLib.LevelData.IO
                 {
                     progressReporter?.ReportInfo("Reading imported geometry...");
 
-                    var toLoad = new Dictionary<ImportedGeometry, ImportedGeometryInfo>(new ReferenceEqualityComparer<ImportedGeometry>());
+                    var toLoad = new Dictionary<ImportedGeometry, ImportedGeometryInfo>(ReferenceEqualityComparer.Instance);
                     var importedGeometries = new Dictionary<long, ImportedGeometry>();
                     chunkIO.ReadChunks((id2, chunkSize2) =>
                     {
