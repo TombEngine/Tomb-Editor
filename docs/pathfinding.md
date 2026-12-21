@@ -219,13 +219,16 @@ goldens pin the output; each is a candidate fix.
    water; TombEngine merges them and takes over the room and the water flags (`DuplicateBoxesMatchWater`,
    `Pathfinding/PathfindingGenerator.cs:132-156`). The classic box takes its water flag from the room the probe started
    in, TombEngine's from the room it ended in (`BoxWaterFromStartRoom`, `:187`).
-10. **Diagonal steps are read by their four stored corners.** The generator takes the average of the four stored corners
-    of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split. The step
-    half of a diagonal step counts only through its apex, and a detached step half's own heights at the two diagonal
-    corners are not read, so enemies see a detached step half as the flat step at the height of its apex. The collision
-    of both compilers follows the true halves (`Collision/RoomSectorShape.cs`). A box has one height per sector, so
-    reading the halves means choosing one height for two triangles, and it would change the boxes of every existing
-    diagonal step as well; it is left as it is.
+10. **Diagonal floor steps are read by their four stored corners.** The generator takes the average of the four stored
+    corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split.
+    The step half of a diagonal floor step counts only through its apex, and a detached step half's own heights at the
+    two diagonal corners are not read, so enemies see a detached floor step half as the flat step at the height of its
+    apex. The collision of both compilers follows the true halves (`Collision/RoomSectorShape.cs`). A box has one height
+    per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
+    existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
+    `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
+    decides only where a water surface lies under a ceiling portal. The preview cache stamp
+    (`Preview/PathfindingInputStamp.cs`) hashes a detached step half for that reason.
 
 ## Copied code in the compilers (follow-ups)
 

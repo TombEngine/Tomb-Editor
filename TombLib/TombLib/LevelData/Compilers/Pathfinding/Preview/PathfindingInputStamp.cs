@@ -10,8 +10,9 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
 /// A hash of everything the pathfinding generator reads from a level: the game version, the rooms in the order the engine numbers them with their size,
-/// position, type, flip rooms and pathfinding flag, and every sector's type, flags, floor and ceiling, ghost block and portals. Two stamps that are equal
-/// mean the generator gives the same data; a change that the generator does not read (a texture, a light, an object) keeps the stamp.
+/// position, type, flip rooms and pathfinding flag, and every sector's type, flags, floor and ceiling (a detached step half included), ghost block and
+/// portals. Two stamps that are equal mean the generator gives the same data; a change that the generator does not read (a texture, a light, an object)
+/// keeps the stamp.
 /// </summary>
 /// <remarks>Rooms are named by their place in the order, so the stamp does not tell two room objects with the same content apart; the cache compares the rooms themselves.</remarks>
 internal static class PathfindingInputStamp
@@ -103,6 +104,19 @@ internal static class PathfindingInputStamp
         values.Add(surface.XnZn);
         values.Add((int)surface.DiagonalSplit);
         values.Add(surface.SplitDirectionToggled ? 1 : 0);
+
+        // The generator takes a ceiling from SectorSurface.Max, which includes a detached step half's own heights at the diagonal corners.
+        if (surface.StepHalfDetached)
+        {
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+            values.Add(1);
+            values.Add(atLowXEnd);
+            values.Add(atHighXEnd);
+        }
+        else
+        {
+            values.Add(0);
+        }
     }
 
     private static void AddPortal(List<int> values, PortalInstance? portal, Dictionary<Room, int> slots)

@@ -61,15 +61,21 @@ with `TE_UPDATE_GOLDENS=1` over all compile goldens rewrote every existing file 
   the step half's plane (the golden level below has a triangular floor portal through a tilted step half: its vertices
   follow the tilt).
 
-### Pathfinding check (no change)
+### Pathfinding check (generator unchanged, preview stamp fixed)
 
 - `PathfindingGenerator.GetHeight` reads the four stored corners of a floor (average and `IsSteep`), for every split, as
-  the original tools did. The step half counts only through its apex, detached or not, so enemies see a detached step
-  half as the flat step at its apex. A box has one height per sector; reading the halves would mean picking one height
-  for two triangles and would change the boxes of every existing diagonal step too, so it was left as it is and
-  documented as quirk 10 in docs/pathfinding.md. Diagonal walls are walls for the generator, so their tilted floor
-  halves do not matter to it. The preview cache stamp (`PathfindingInputStamp`) needs nothing new, since the generator
-  does not read the step half.
+  the original tools did. The step half of a floor counts only through its apex, detached or not, so enemies see a
+  detached floor step half as the flat step at its apex. A box has one height per sector; reading the halves would mean
+  picking one height for two triangles and would change the boxes of every existing diagonal step too, so it was left
+  as it is and documented as quirk 10 in docs/pathfinding.md. Diagonal walls are walls for the generator, so their
+  tilted floor halves do not matter to it.
+- The ceiling is read differently (found in review): `GetHeight` takes it from `SectorSurface.Max`
+  (`PathfindingGenerator.cs:421`), and since P3P-1 `Max` includes a detached step half's own diagonal heights. It only
+  decides where a water surface lies under a ceiling portal, but the generator does read it, so the preview cache stamp
+  (`Pathfinding/Preview/PathfindingInputStamp.cs`) now hashes a surface's detached flag and, when detached, both values
+  of `GetStepDiagonal()`. Before, changing only a detached ceiling's step half (the smart raise moves those heights)
+  kept the stamp and the preview served stale boxes. Quirk 10 says so too. A stamp that changes more often than the
+  output (a floor step half, a step half detached at its apex) only costs a rebuild.
 
 ### Unsigned clamp fix
 
@@ -109,6 +115,9 @@ New, all in `Tests/TombLib.Tests` (run on Linux, all pass):
     data, planes and warnings as the flat step.
   - Mutation check: with `RiseOverMainHalf` reading the apex instead of the step half, 5 of these fail (the wall cases
     on classic read the step half through their own path and still pass).
+- `LevelData/Compilers/Pathfinding/Preview/PathfindingPreviewTests.TheCacheBuildsAgainWhenOnlyTheStepHalfOfADetachedCeilingChanges`:
+  changing only a detached ceiling step half's diagonal heights, and joining it to its apex, both rebuild the preview
+  (failed before the stamp fix).
 - `LevelData/Compilers/Collision/StepHalfShapeTests`: the portal plane holds the three corners of a detached step half,
   and is level at the apex for a flat one, all splits.
 - A compile level `DetachedHalves` in `Tests/Shared/Characterization/CompileLevels.cs`: for each split a step with the
@@ -131,6 +140,9 @@ Run on Linux:
   TombEditor.Core.Tests 94/143 pass (the rest skipped without Vulkan), 0 new; TombEditor.Tests 220/1555 pass (most need
   WPF), 0 new. TombEditor.Core.Tests on Lavapipe with `TOMBEDITOR_VK_VALIDATION=1`: 143/143 pass, the render tests
   included.
+- After the review fixes: `TombLib.Tests` filtered to `PathfindingPreviewTests|DiagonalStepCollision|StepHalfShape|Golden|
+  Pathfinding`: 158 pass, 31 skipped (Windows-only goldens), 0 fail; with the stamp change turned off, the new cache
+  test fails.
 - Full solution build: 0 errors; no warnings in the touched files.
 
 ## Check on Windows
@@ -156,7 +168,9 @@ in docs/windows-checks.md.
   - TombEngine: both halves collide where drawn; Lara's deflection off a twisted or steep detached step
     (`IsSurfaceDiagonalStep` uses the plane heights at the sector centre); enemies near a detached step half, which the
     pathfinding sees as the flat step at its apex.
-  - A floor portal through a tilted open half of two stacked diagonal walls: the rooms stay visible through it.
+  - A floor portal through a tilted open half of two stacked diagonal walls: the rooms stay visible through it, from
+    every camera angle (see the TombEngine portal normal below: a tilted floor or ceiling portal may be culled wrongly).
+    Before this item every split floor or ceiling portal was level; now one through a tilted open half is tilted.
 
 ## Not verified, left out
 
@@ -166,10 +180,26 @@ in docs/windows-checks.md.
 - `Room.IsIllegalSlope` (an editor overlay, TombLib.Data) still compares with the apex next to a detached half; it is
   editor analysis, left for phases 5 and 6 with the rest of the editor side.
 - UX (phase 5) and agent commands and reports (phase 6).
-- Seen while working, not changed: the private `PortalPlane.FastEquals` of both compilers compares 8 of the struct's
-  12 bytes (the two slopes, not the height), so portal sectors with the same tilt at different heights may merge into
-  one plane (suggested as a separate task); the TR1X and TR2X sections of the goldens list each triangle warning twice
-  (the existing `Ceilings` golden shows it for the old warning too; not investigated).
+- Seen while working, not changed:
+  - The private `PortalPlane.FastEquals` of both compilers compares 8 of the struct's 12 bytes (the two slopes, not the
+    height), so portal sectors with the same tilt at different heights may merge into one plane (suggested as a
+    separate task).
+  - The TombEngine `ConvertFloorCeilingPortal` builds the portal normal as `(-SlopeX, +/-4, -SlopeZ)`, copied from the
+    classic compiler, where the slopes are in clicks per sector. TombEngine's `PortalPlane` slopes are in world units
+    per sector, so the normal of any tilted TombEngine floor or ceiling portal is badly skewed (its Y should be
+    `Level.SectorSizeUnit`; the mirror plane `W` next to it also reads only Y). Found in review. It predates the item,
+    and fixing it changes the compiled bytes of existing levels with tilted portals, so it belongs with the
+    `FastEquals` follow-up. This item makes it reach more portals: one through a tilted open half was level before.
+  - The TR1X and TR2X sections of the goldens list each triangle warning twice (the existing `Ceilings` golden shows
+    it for the old warning too; not investigated).
+
+## Review fixes
+
+- should: the pathfinding preview stamp missed a detached ceiling step half (above, "Pathfinding check"). Fixed, with a
+  test; quirk 10 of docs/pathfinding.md and this file corrected.
+- nit: `ReportStepHalfApproximation` built its message prefix for every floor and ceiling; it is now a local function
+  called only when a warning fires.
+- nit: the TombEngine portal normal (above) is noted, not fixed, and added to the in-game portal check.
 
 ## Library candidates (IDEKit)
 

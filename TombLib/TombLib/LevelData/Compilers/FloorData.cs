@@ -911,26 +911,27 @@ namespace TombLib.LevelData.Compilers
         // ends of the diagonal; TR1 and TR2 write one slope for the whole surface (TR1X and TR2X also write the triangles, in data of their own).
         private void ReportStepHalfApproximation(RoomSectorShape shape, bool isCeiling, Room reportRoom, VectorInt2 reportPos, TRVersion.Game game)
         {
-            string step = "Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos;
-
             if (game.SupportsSplits())
             {
                 if (shape.StepHalfApproximation == StepHalfApproximation.SlopeOfMainHalf)
                 {
-                    _progressReporter.ReportWarn(step + " is on a sector that slopes along the diagonal. The engine can't keep the flat half flat, so its collision " +
+                    _progressReporter.ReportWarn(Step() + " is on a sector that slopes along the diagonal. The engine can't keep the flat half flat, so its collision " +
                         "follows the slope of the other half.");
                 }
                 else if (shape.StepHalfApproximation == StepHalfApproximation.AverageStep)
                 {
-                    _progressReporter.ReportWarn(step + " has a step half that is not the same height above or below the other half at both ends of the diagonal. " +
+                    _progressReporter.ReportWarn(Step() + " has a step half that is not the same height above or below the other half at both ends of the diagonal. " +
                         "The engine writes one step for both ends, so its collision uses the average step.");
                 }
             }
             else if (shape.StepHalfHasOwnHeights && shape.IsSplit && !shape.SplitWallFirst && !shape.SplitWallSecond && !_level.Settings.GameVersion.SupportsSplits())
             {
-                _progressReporter.ReportWarn(step + " has a step half with heights of its own. The game writes one slope for the whole " +
+                _progressReporter.ReportWarn(Step() + " has a step half with heights of its own. The game writes one slope for the whole " +
                     (isCeiling ? "ceiling" : "floor") + ", so the collision of both halves is approximated.");
             }
+
+            // Built only when a warning fires, since this runs for every floor and ceiling of every compile.
+            string Step() => "Diagonal " + (isCeiling ? "ceiling" : "floor") + " step in room '" + reportRoom + "' at " + reportPos;
         }
 
         private void BuildRoomSectorShape_t00_t01(RoomSectorShape shape, int oppositeExtreme, bool isCeiling, out int out_t00, out int out_t01)
