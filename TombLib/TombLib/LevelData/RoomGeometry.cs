@@ -1358,22 +1358,17 @@ namespace TombLib.LevelData
         private const int FacesPerLeaf = 16;
         private BoundingBox[]? _pickBounds;
 
-        public IntersectionInfo? RayIntersectsGeometry(Ray ray)
+        /// <summary>Finds the nearest front-facing sector within the inclusive distance in room units.</summary>
+        public IntersectionInfo? RayIntersectsGeometry(Ray ray, float maxDistance = float.PositiveInfinity)
         {
             int count = VertexRangeLookup.Count;
-            var result = new IntersectionInfo { Distance = float.NaN };
+            var result = new IntersectionInfo { Distance = maxDistance };
 
             if (count <= FacesPerLeaf)
-            {
-                PickFaces(ray, 0, count, ref result);
-            }
-            else
-            {
-                var bounds = _pickBounds ??= BuildPickBounds(count);
-                PickRange(ray, bounds, 1, 0, count, ref result);
-            }
+                return PickFaces(ray, 0, count, ref result) ? result : null;
 
-            return float.IsNaN(result.Distance) ? null : result;
+            var bounds = _pickBounds ??= BuildPickBounds(count);
+            return PickRange(ray, ray.Direction.Length(), bounds, 1, 0, count, ref result) ? result : null;
         }
 
         // Sector ordering already groups neighboring faces. Keep it intact so shared edges
@@ -1415,24 +1410,25 @@ namespace TombLib.LevelData
             bounds[node] = new BoundingBox(min - Vector3.One, max + Vector3.One);
         }
 
-        private void PickRange(Ray ray, BoundingBox[] bounds, int node, int start, int end, ref IntersectionInfo result)
+        private bool PickRange(Ray ray, float directionLength, BoundingBox[] bounds, int node, int start, int end, ref IntersectionInfo result)
         {
-            if (!Collision.RayIntersectsBox(ray, bounds[node], out float _))
-                return;
+            // Box intersections return a ray parameter, while sector hits use physical distance.
+            if (!Collision.RayIntersectsBox(ray, bounds[node], out float entry) || entry * directionLength > result.Distance)
+                return false;
 
             if (end - start <= FacesPerLeaf)
-            {
-                PickFaces(ray, start, end, ref result);
-                return;
-            }
+                return PickFaces(ray, start, end, ref result);
 
             int middle = (start + end) / 2;
-            PickRange(ray, bounds, node * 2, start, middle, ref result);
-            PickRange(ray, bounds, node * 2 + 1, middle, end, ref result);
+            bool hit = PickRange(ray, directionLength, bounds, node * 2, start, middle, ref result);
+            hit |= PickRange(ray, directionLength, bounds, node * 2 + 1, middle, end, ref result);
+            return hit;
         }
 
-        private void PickFaces(Ray ray, int start, int end, ref IntersectionInfo result)
+        private bool PickFaces(Ray ray, int start, int end, ref IntersectionInfo result)
         {
+            bool hit = false;
+
             for (int face = start; face < end; face++)
             {
                 var range = VertexRangeLookup.GetValueAtIndex(face);
@@ -1450,7 +1446,7 @@ namespace TombLib.LevelData
                     Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0);
 
                     // Later faces win ties at sector boundaries.
-                    if (Vector3.Dot(ray.Direction, normal) <= 0 && !(distance > result.Distance))
+                    if (Vector3.Dot(ray.Direction, normal) <= 0 && distance <= result.Distance)
                     {
                         var identity = VertexRangeLookup.GetKeyAtIndex(face);
                         result = new IntersectionInfo
@@ -1460,9 +1456,12 @@ namespace TombLib.LevelData
                             Pos = identity.Position,
                             VerticalCoord = hitPosition.Y
                         };
+                        hit = true;
                     }
                 }
             }
+
+            return hit;
         }
     }
 

@@ -8,6 +8,23 @@ namespace TombLib.Tests.LevelData;
 public sealed class RoomGeometryTests
 {
     [TestMethod]
+    [DataRow(0.25f)]
+    [DataRow(2.0f)]
+    public void PickingUsesPhysicalDistanceAndIncludesHitsAtTheLimit(float speed)
+    {
+        var level = Level.CreateSimpleLevel();
+        var geometry = new RoomGeometry();
+        geometry.Build(new Room(level, 40, 40, Vector3.One));
+        var ray = new Ray(new Vector3(4 * Level.SectorSizeUnit, 500.0f, 4 * Level.SectorSizeUnit), -Vector3.UnitY * speed);
+
+        Assert.IsNull(geometry.RayIntersectsGeometry(ray, 499.0f));
+        var hit = geometry.RayIntersectsGeometry(ray, 500.0f);
+        Assert.IsNotNull(hit);
+        Assert.AreEqual(new VectorInt2(4, 4), hit.Value.Pos);
+        Assert.AreEqual(500.0f, hit.Value.Distance);
+    }
+
+    [TestMethod]
     public void PickingSharedEdgesKeepsSectorOrderAcrossRoomRebuilds()
     {
         var level = Level.CreateSimpleLevel();
