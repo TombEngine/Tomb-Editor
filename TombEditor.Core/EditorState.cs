@@ -1,3 +1,4 @@
+using System;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -58,87 +59,133 @@ namespace TombEditor
         }
     }
 
-    public struct SectorSelection
+    /// <summary>
+    /// The sectors that are selected in the selected room: the anchor and the dragged corner of the selection (<see cref="Start"/>, <see cref="End"/>), the arrow that the edits use, and the
+    /// selected sectors themselves (<see cref="Region"/>), which can be any shape.
+    /// </summary>
+    /// <remarks>
+    /// A plain selection is the rectangle between <see cref="Start"/> and <see cref="End"/>. A selection of another shape is made by setting <see cref="Region"/>; it keeps
+    /// <see cref="Start"/> and <see cref="End"/> on the corners of its bounds, and setting either corner afterwards makes the selection the rectangle between the corners again.
+    /// </remarks>
+    public struct SectorSelection : IEquatable<SectorSelection>
     {
-        public VectorInt2 Start { get; set; }
-        public VectorInt2 End { get; set; }
-        public ArrowType Arrow { get; set; }
+        private VectorInt2 _start;
+        private VectorInt2 _end;
+
+        // The selected sectors when they are not the whole rectangle between the corners; null for that rectangle.
+        private SectorRegion? _mask;
 
         public static readonly SectorSelection None = new SectorSelection { Start = new VectorInt2(-1, -1), End = new VectorInt2(-1, -1) };
 
-        public static bool operator ==(SectorSelection first, SectorSelection second)
+        /// <summary>Gets or sets the sector where the selection started. Setting it makes the selection the rectangle between <see cref="Start"/> and <see cref="End"/>.</summary>
+        public VectorInt2 Start
         {
-            return first.Start == second.Start && first.End == second.End && first.Arrow == second.Arrow;
-        }
-
-        public static bool operator !=(SectorSelection first, SectorSelection second)
-        {
-            return first.Start != second.Start || first.End != second.End || first.Arrow != second.Arrow;
-        }
-
-        public override bool Equals(object? obj)
-        {
-            if (!(obj is SectorSelection))
-                return false;
-            return this == (SectorSelection)obj;
-        }
-
-        public override int GetHashCode()
-        {
-            return Start.GetHashCode() ^ (End.GetHashCode() * unchecked((int)3062904283)) ^ (Arrow.GetHashCode() * 1334740973);
-        }
-
-        // The rectangle is (-1, -1, -1, 1) when nothing is selected.
-        // The "Right" and "Bottom" point of the rectangle is inclusive.
-        public RectangleInt2 Area
-        {
-            get
-            {
-                return new RectangleInt2(VectorInt2.Min(Start, End), VectorInt2.Max(Start, End));
-            }
+            readonly get => _start;
             set
             {
-                Start = value.Start;
-                End = value.End;
+                _start = value;
+                _mask = null;
             }
         }
 
-        public VectorInt2 Size => End - Start;
-        public bool Empty => this == None;
-        public bool Single => Size == VectorInt2.Zero;
-        public bool Valid => Start.X != -1 && Start.Y != -1 && End.X != -1 && End.Y != -1;
-        public bool ValidOrNone => Valid || this == None;
+        /// <summary>Gets or sets the sector where the selection ends. Setting it makes the selection the rectangle between <see cref="Start"/> and <see cref="End"/>.</summary>
+        public VectorInt2 End
+        {
+            readonly get => _end;
+            set
+            {
+                _end = value;
+                _mask = null;
+            }
+        }
 
-        public SectorSelection ChangeArrows(ArrowType Arrow)
+        public ArrowType Arrow { get; set; }
+
+        /// <summary>
+        /// Gets or sets the selected sectors. Setting it puts <see cref="Start"/> and <see cref="End"/> on the lowest and the highest corner of its bounds.
+        /// </summary>
+        public SectorRegion Region
+        {
+            readonly get => _mask ?? new SectorRegion(RectangleBetweenCorners);
+            set
+            {
+                _start = value.Bounds.Start;
+                _end = value.Bounds.End;
+                _mask = value.IsWholeRectangle ? null : value;
+            }
+        }
+
+        /// <summary>
+        /// Gets the smallest rectangle around the selected sectors; both corners are inclusive. It is (-1, -1, -1, -1) when nothing is selected. Code that edits the sectors reads
+        /// <see cref="Region"/>; the bounds are for what is a box by nature, such as a crop or a new room.
+        /// </summary>
+        public readonly RectangleInt2 Bounds => _mask?.Bounds ?? RectangleBetweenCorners;
+
+        private readonly RectangleInt2 RectangleBetweenCorners => new RectangleInt2(VectorInt2.Min(_start, _end), VectorInt2.Max(_start, _end));
+
+        public static bool operator ==(SectorSelection first, SectorSelection second) => first.Equals(second);
+
+        public static bool operator !=(SectorSelection first, SectorSelection second) => !first.Equals(second);
+
+        public readonly bool Equals(SectorSelection other)
+            => _start == other._start && _end == other._end && Arrow == other.Arrow && Nullable.Equals(_mask, other._mask);
+
+        public override readonly bool Equals(object? obj) => obj is SectorSelection other && Equals(other);
+
+        public override readonly int GetHashCode()
+        {
+            int hash = Start.GetHashCode() ^ (End.GetHashCode() * unchecked((int)3062904283)) ^ (Arrow.GetHashCode() * 1334740973);
+            return _mask is { } mask ? hash ^ mask.GetHashCode() : hash;
+        }
+
+        public readonly VectorInt2 Size => End - Start;
+        public readonly bool Empty => this == None;
+        public readonly bool Single => Size == VectorInt2.Zero;
+        public readonly bool Valid => Start.X != -1 && Start.Y != -1 && End.X != -1 && End.Y != -1;
+        public readonly bool ValidOrNone => Valid || this == None;
+
+        public readonly SectorSelection ChangeArrows(ArrowType Arrow)
         {
             SectorSelection result = this;
             result.Arrow = Arrow;
             return result;
         }
 
-        public SectorSelection? ClampToRoom(Room r, Direction? excludeBorderWallsDirection = Direction.None)
+        /// <summary>
+        /// Clamps the selection to the sectors of a room, leaving out its border walls on the sides that a direction names.
+        /// </summary>
+        /// <param name="r">The room.</param>
+        /// <param name="excludeBorderWallsDirection">The direction whose border walls are left out, <see cref="Direction.None"/> for the walls of no side, or <see langword="null"/> for every side.</param>
+        /// <returns>The clamped selection, or <see langword="null"/> when nothing of it is left.</returns>
+        public readonly SectorSelection? ClampToRoom(Room r, Direction? excludeBorderWallsDirection = Direction.None)
         {
             int[] c = new int[2] { 0, 0 }; // How many sectors to cut from compared area zone perimeter
 
             if (excludeBorderWallsDirection is null or Direction.NegativeX or Direction.PositiveX)
             {
-                if ((Start.Y == 0 || Start.Y == r.NumZSectors - 1) && Area.Size.Y == 0)
+                if ((Start.Y == 0 || Start.Y == r.NumZSectors - 1) && Bounds.Size.Y == 0)
                     return null;
                 c[0] = 1;
             }
 
             if (excludeBorderWallsDirection is null or Direction.NegativeZ or Direction.PositiveZ)
             {
-                if ((Start.X == 0 || Start.X == r.NumXSectors - 1) && Area.Size.X == 0)
+                if ((Start.X == 0 || Start.X == r.NumXSectors - 1) && Bounds.Size.X == 0)
                     return null;
                 c[1] = 1;
             }
 
-            return new SectorSelection()
+            var clamped = new SectorSelection()
             {
                 Start = new VectorInt2(MathC.Clamp(Start.X, c[1], r.NumXSectors - (1 + c[1])), MathC.Clamp(Start.Y, c[0], r.NumZSectors - (1 + c[0]))),
                 End = new VectorInt2(MathC.Clamp(End.X, c[1], r.NumXSectors - (1 + c[1])), MathC.Clamp(End.Y, c[0], r.NumZSectors - (1 + c[0])))
             };
+
+            if (_mask is not { } mask)
+                return clamped;
+
+            SectorRegion inside = mask.Intersect(clamped.Bounds);
+            return inside.IsEmpty ? null : new SectorSelection { Region = inside };
         }
     }
 

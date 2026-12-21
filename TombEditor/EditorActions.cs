@@ -124,8 +124,17 @@ namespace TombEditor
             Any
         }
 
-        public static void EditSectorGeometry(Room room, RectangleInt2 area, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
+        /// <summary>
+        /// Raises or lowers a surface of the sectors of a region. A smooth edit also moves the corners of the sectors around the region, and it needs a region that is a whole rectangle.
+        /// </summary>
+        /// <exception cref="ArgumentException">The edit is smooth and the region is not a whole rectangle.</exception>
+        public static void EditSectorGeometry(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
         {
+            if (smooth && !region.IsWholeRectangle)
+                throw new ArgumentException("A smooth edit needs a rectangular area.", nameof(region));
+
+            RectangleInt2 area = region.Bounds;
+
             if (!disableUndo)
             {
                 if (smooth)
@@ -289,6 +298,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     var targetSector = room.Sectors[x, z];
                     var targetRoom = room;
                     var targetPos = new VectorInt2(x, z);
@@ -512,8 +524,10 @@ namespace TombEditor
             SmartBuildGeometry(room, new RectangleInt2(x, z, x, z));
         }
 
-        public static void SmoothArea(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
+        public static void SmoothArea(Room room, SectorRegion region, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
         {
+            RectangleInt2 area = region.Bounds;
+
             if (!disableUndo)
             {
                 HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area.Inflate(1));
@@ -537,6 +551,9 @@ namespace TombEditor
                     isBorder = x <= 0 || x >= room.NumXSectors - 1;
 
                     if (isBorder)
+                        continue;
+
+                    if (!region.Contains(x, z))
                         continue;
 
                     // Smooth all four corners of current sector
@@ -608,8 +625,11 @@ namespace TombEditor
             }
         }
 
-        public static void ShapeGroup(Room room, RectangleInt2 area, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
+        // The shape is laid over the bounds of the region; only the corners of the sectors of the region move.
+        public static void ShapeGroup(Room room, SectorRegion region, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
         {
+            RectangleInt2 area = region.Bounds;
+
             if (precise)
                 heightScale /= 4;
 
@@ -653,17 +673,25 @@ namespace TombEditor
 
                     if (stepped)
                     {
-                        room.RaiseSector(w, h, vertical, (int)currentHeight, false);
-                        room.Sectors[w, h].FixHeights();
+                        if (region.Contains(w, h))
+                        {
+                            room.RaiseSector(w, h, vertical, (int)currentHeight, false);
+                            room.Sectors[w, h].FixHeights();
+                        }
                     }
                     else
-                        room.ModifyHeightThroughPortal(w, h, vertical, (int)currentHeight, area);
+                    {
+                        ModifyCornerHeight(room, w, h, vertical, (int)currentHeight, region);
+                    }
                 }
             SmartBuildGeometry(room, area);
         }
 
-        public static void ApplyHeightmap(Room room, RectangleInt2 area, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
+        // The height map is laid over the bounds of the region; only the corners of the sectors of the region move.
+        public static void ApplyHeightmap(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
         {
+            RectangleInt2 area = region.Bounds;
+
             if (precise)
                 heightScale /= 4;
 
@@ -683,33 +711,75 @@ namespace TombEditor
 
                     int currX = x * (heightmap.GetLength(0) / (area.Width + 2));
                     int currZ = z * (heightmap.GetLength(1) / (area.Height + 2));
-                    room.ModifyHeightThroughPortal(w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, area);
+                    ModifyCornerHeight(room, w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, region);
                 }
             SmartBuildGeometry(room, area);
         }
 
-        public static void FlipFloorSplit(Room room, RectangleInt2 area)
+        // Moves the corner (x, z) of each sector of the region that meets at it, as Room.ModifyHeightThroughPortal does for the sectors of a rectangle.
+        private static void ModifyCornerHeight(Room room, int x, int z, SectorVerticalPart vertical, int increment, SectorRegion region)
         {
+            if (region.TryGetRectangle(out RectangleInt2 rectangle))
+            {
+                room.ModifyHeightThroughPortal(x, z, vertical, increment, rectangle);
+                return;
+            }
+
+            // Each sector around the corner is passed as a rectangle of its own, so the sectors outside the region keep their corners.
+            for (int sectorX = x - 1; sectorX <= x; sectorX++)
+            {
+                for (int sectorZ = z - 1; sectorZ <= z; sectorZ++)
+                {
+                    if (region.Contains(sectorX, sectorZ))
+                        room.ModifyHeightThroughPortal(x, z, vertical, increment, new RectangleInt2(sectorX, sectorZ, sectorX, sectorZ));
+                }
+            }
+        }
+
+        public static void FlipFloorSplit(Room room, SectorRegion region)
+        {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
+            {
                 for (int z = area.Y0; z <= area.Y1; z++)
+                {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Floor.DiagonalSplit == DiagonalSplit.None &&
                         (!room.Sectors[x, z].Floor.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Floor.IsQuad)))
+                    {
                         room.Sectors[x, z].Floor.SplitDirectionToggled = !room.Sectors[x, z].Floor.SplitDirectionToggled;
+                    }
+                }
+            }
 
             SmartBuildGeometry(room, area);
         }
 
-        public static void FlipCeilingSplit(Room room, RectangleInt2 area)
+        public static void FlipCeilingSplit(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
+            {
                 for (int z = area.Y0; z <= area.Y1; z++)
+                {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Ceiling.DiagonalSplit == DiagonalSplit.None &&
                         (!room.Sectors[x, z].Ceiling.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Ceiling.IsQuad)))
+                    {
                         room.Sectors[x, z].Ceiling.SplitDirectionToggled = !room.Sectors[x, z].Ceiling.SplitDirectionToggled;
+                    }
+                }
+            }
 
             SmartBuildGeometry(room, area);
         }
@@ -848,8 +918,8 @@ namespace TombEditor
             AddTriggers(room, area, triggerList);
         }
 
-        public static void AddGhostBlocks(Room room, RectangleInt2 area)
-            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, area));
+        public static void AddGhostBlocks(Room room, SectorRegion region)
+            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, region));
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
@@ -861,12 +931,12 @@ namespace TombEditor
 
             var box = new BoxVolumeInstance()
             {
-                Size = new Vector3((_editor.SelectedSectors.Area.Size.X + 1) * Level.SectorSizeUnit,
-                Level.SectorSizeUnit, (_editor.SelectedSectors.Area.Size.Y + 1) * Level.SectorSizeUnit),
+                Size = new Vector3((_editor.SelectedSectors.Bounds.Size.X + 1) * Level.SectorSizeUnit,
+                Level.SectorSizeUnit, (_editor.SelectedSectors.Bounds.Size.Y + 1) * Level.SectorSizeUnit),
                 EventSet = _editor.Level.Settings.VolumeEventSets.Count > 0 ? _editor.Level.Settings.VolumeEventSets[0] : null
             };
 
-            var overallArea = _editor.SelectedSectors.Area.Start + _editor.SelectedSectors.Area.End;
+            var overallArea = _editor.SelectedSectors.Bounds.Start + _editor.SelectedSectors.Bounds.End;
             var localCenter = new Vector2(overallArea.X, overallArea.Y) / 2.0f;
             PlaceObjectWithoutUpdate(_editor.SelectedRoom, localCenter, box);
             box.Position += new Vector3(0, Level.HalfSectorSizeUnit, 0); // Lift it up a bit
@@ -2270,7 +2340,7 @@ namespace TombEditor
                 PushTextureUndo(room, texture);
 
             if (pickedFace.IsCeiling()) texture.Mirror();
-            RectangleInt2 area = selection != SectorSelection.None ? selection.Area : _editor.SelectedRoom.LocalArea;
+            RectangleInt2 area = selection != SectorSelection.None ? selection.Bounds : _editor.SelectedRoom.LocalArea;
 
             if (pickedFace.IsWall())
             {
@@ -2280,7 +2350,7 @@ namespace TombEditor
                 for (int x = area.X0, iterX = 0; x <= area.X1; x++, iterX++)
                     for (int z = area.Y0, iterZ = 0; z <= area.Y1; z++, iterZ++)
                     {
-                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Area.Contains(new VectorInt2(x, z))))
+                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Region.Contains(x, z)))
                             continue;
 
                         Direction direction = pickedFace.GetDirection();
@@ -2310,7 +2380,7 @@ namespace TombEditor
                 {
                     for (int z = area.Y0; z <= area.Y1; z++)
                     {
-                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Area.Contains(new VectorInt2(x, z))))
+                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Region.Contains(x, z)))
                             continue;
 
                         TextureArea currentTexture = TextureSpan.ForSector(texture, area, new VectorInt2(x, z));
@@ -2342,13 +2412,17 @@ namespace TombEditor
                 PushTextureUndo(room, texture);
 
             if (type == SectorFaceType.Ceiling) texture.Mirror();
-            RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
+            SectorRegion region = selection.Valid ? selection.Region : _editor.SelectedRoom.LocalArea;
+            RectangleInt2 area = region.Bounds;
 
             texture.ParentArea = new Rectangle2();
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     switch (type)
                     {
                         case SectorFaceType.Floor:
@@ -2530,7 +2604,7 @@ namespace TombEditor
                 if (obj == rootObject)
                     continue;
 
-                if (area.Area.Contains(obj.SectorPosition))
+                if (area.Region.Contains(obj.SectorPosition))
                 {
                     MultiSelect(obj);
                     objectCount++;
@@ -2760,8 +2834,17 @@ namespace TombEditor
             if ((_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite) && _editor.SelectedSectors.Valid)
             {
                 var selection = _editor.SelectedSectors;
-                selection.Area = selection.Area.Intersect(newArea) - newArea.Start;
-                _editor.SelectedSectors = selection;
+                SectorRegion kept = selection.Region.Intersect(newArea).Translate(-newArea.Start);
+
+                if (kept.IsEmpty)
+                {
+                    _editor.SelectedSectors = SectorSelection.None;
+                }
+                else
+                {
+                    selection.Region = kept;
+                    _editor.SelectedSectors = selection;
+                }
             }
             foreach (Room relevantRoom in relevantRooms)
             {
@@ -2772,13 +2855,18 @@ namespace TombEditor
             undo.Push();
         }
 
-        public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
+        public static void SetDiagonalFloorSplit(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
 
@@ -2848,13 +2936,18 @@ namespace TombEditor
             SmartBuildGeometry(room, area);
         }
 
-        public static void SetDiagonalCeilingSplit(Room room, RectangleInt2 area)
+        public static void SetDiagonalCeilingSplit(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
 
@@ -2924,13 +3017,18 @@ namespace TombEditor
             SmartBuildGeometry(room, area);
         }
 
-        public static void SetDiagonalWall(Room room, RectangleInt2 area)
+        public static void SetDiagonalWall(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
 
@@ -3002,8 +3100,10 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void RotateSectors(Room room, RectangleInt2 area, bool floor)
+        public static void RotateSectors(Room room, SectorRegion region, bool floor)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
 
             bool wallsRotated = false;
@@ -3011,6 +3111,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
                     room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, room.Sectors[x, z].IsAnyWall ? null : (bool?)floor);
@@ -3026,13 +3129,18 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void SetWall(Room room, RectangleInt2 area)
+        public static void SetWall(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
                     room.Sectors[x, z].Type = SectorType.Wall;
@@ -3044,27 +3152,32 @@ namespace TombEditor
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void SetFloor(Room room, RectangleInt2 area)
+        public static void SetFloor(Room room, SectorRegion region)
         {
             _editor.UndoManager.PushGeometryChanged(room);
-            SetSurfaceWithoutUpdate(room, area, false);
-            SmartBuildGeometry(room, area);
+            SetSurfaceWithoutUpdate(room, region, false);
+            SmartBuildGeometry(room, region.Bounds);
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void SetCeiling(Room room, RectangleInt2 area)
+        public static void SetCeiling(Room room, SectorRegion region)
         {
             _editor.UndoManager.PushGeometryChanged(room);
-            SetSurfaceWithoutUpdate(room, area, true);
-            SmartBuildGeometry(room, area);
+            SetSurfaceWithoutUpdate(room, region, true);
+            SmartBuildGeometry(room, region.Bounds);
             _editor.RoomSectorPropertiesChange(room);
         }
 
-        public static void SetSurfaceWithoutUpdate(Room room, RectangleInt2 area, bool ceiling)
+        public static void SetSurfaceWithoutUpdate(Room room, SectorRegion region, bool ceiling)
         {
+            RectangleInt2 area = region.Bounds;
+
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
 
@@ -3077,8 +3190,10 @@ namespace TombEditor
                 }
         }
 
-        public static void ToggleSectorFlag(Room room, RectangleInt2 area, SectorFlags flag)
+        public static void ToggleSectorFlag(Room room, SectorRegion region, SectorFlags flag)
         {
+            RectangleInt2 area = region.Bounds;
+
             List<Room> roomsToUpdate = new List<Room>();
             roomsToUpdate.Add(room);
 
@@ -3086,6 +3201,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
                     if (!roomsToUpdate.Contains(currentSector.Room))
                         roomsToUpdate.Add(currentSector.Room);
@@ -3097,12 +3215,15 @@ namespace TombEditor
             if (_editor.Configuration.UI_SetAttributesAtOnce)
             {
                 // Set or unset flag, based on already existing flag prevalence in selected area
-                int amount = (area.Width + 1) * (area.Height + 1);
+                int amount = region.Count;
                 int prevalence = 0;
 
                 for (int x = area.X0; x <= area.X1; x++)
                     for (int z = area.Y0; z <= area.Y1; z++)
                     {
+                        if (!region.Contains(x, z))
+                            continue;
+
                         var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
                         if ((currentSector.Sector.Flags & flag) != SectorFlags.None) prevalence++;
                     }
@@ -3113,6 +3234,9 @@ namespace TombEditor
                 for (int x = area.X0; x <= area.X1; x++)
                     for (int z = area.Y0; z <= area.Y1; z++)
                     {
+                        if (!region.Contains(x, z))
+                            continue;
+
                         var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
                         if (toggle) currentSector.Sector.Flags |= flag;
                         else currentSector.Sector.Flags &= ~flag;
@@ -3124,6 +3248,9 @@ namespace TombEditor
                 for (int x = area.X0; x <= area.X1; x++)
                     for (int z = area.Y0; z <= area.Y1; z++)
                     {
+                        if (!region.Contains(x, z))
+                            continue;
+
                         var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
                         currentSector.Sector.Flags ^= flag;
                     }
@@ -3133,13 +3260,21 @@ namespace TombEditor
                 _editor.RoomSectorPropertiesChange(currentRoom);
         }
 
-        public static void ToggleForceFloorSolid(Room room, RectangleInt2 area)
+        public static void ToggleForceFloorSolid(Room room, SectorRegion region)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
+            {
                 for (int z = area.Y0; z <= area.Y1; z++)
-                    room.Sectors[x, z].ForceFloorSolid = !room.Sectors[x, z].ForceFloorSolid;
+                {
+                    if (region.Contains(x, z))
+                        room.Sectors[x, z].ForceFloorSolid = !room.Sectors[x, z].ForceFloorSolid;
+                }
+            }
+
             SmartBuildGeometry(room, area);
             _editor.RoomGeometryChange(room);
             _editor.RoomSectorPropertiesChange(room);
@@ -3291,11 +3426,13 @@ namespace TombEditor
             undo.Push();
         }
 
-        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-            => SmoothRandom(room, area, strengthDirection, vertical, new Random());
+        public static void SmoothRandom(Room room, SectorRegion region, float strengthDirection, SectorVerticalPart vertical)
+            => SmoothRandom(room, region, strengthDirection, vertical, new Random());
 
-        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
+        // One noise field over the corners of the bounds; only the sectors of the region take it.
+        public static void SmoothRandom(Room room, SectorRegion region, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
         {
+            RectangleInt2 area = region.Bounds;
             int step = stepHeight ?? _editor.IncrementReference;
 
             _editor.UndoManager.PushGeometryChanged(room);
@@ -3306,39 +3443,63 @@ namespace TombEditor
                     changes[x, z] = (float)rng.NextDouble() * strengthDirection;
 
             for (int x = 0; x <= area.Width; x++)
+            {
                 for (int z = 0; z <= area.Height; z++)
+                {
+                    if (!region.Contains(area.X0 + x, area.Y0 + z))
+                        continue;
+
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
+                    {
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
                             (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
+                    }
+                }
+            }
 
             SmartBuildGeometry(room, area);
         }
 
-        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-            => SharpRandom(room, area, strengthDirection, vertical, new Random());
+        public static void SharpRandom(Room room, SectorRegion region, float strengthDirection, SectorVerticalPart vertical)
+            => SharpRandom(room, region, strengthDirection, vertical, new Random());
 
-        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
+        public static void SharpRandom(Room room, SectorRegion region, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
         {
+            RectangleInt2 area = region.Bounds;
             int step = stepHeight ?? _editor.IncrementReference;
 
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = 0; x <= area.Width; x++)
+            {
                 for (int z = 0; z <= area.Height; z++)
+                {
+                    if (!region.Contains(area.X0 + x, area.Y0 + z))
+                        continue;
+
                     for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
+                    {
                         room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
                             (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
+                    }
+                }
+            }
 
             SmartBuildGeometry(room, area);
         }
 
-        public static void AverageSectors(Room room, RectangleInt2 area, SectorVerticalPart vertical, int increments)
+        public static void AverageSectors(Room room, SectorRegion region, SectorVerticalPart vertical, int increments)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     Sector b = room.Sectors[x, z];
                     int sum = 0;
 
@@ -3353,13 +3514,18 @@ namespace TombEditor
             SmartBuildGeometry(room, area);
         }
 
-        public static void GridWalls(Room room, RectangleInt2 area, bool fiveDivisions = false)
+        public static void GridWalls(Room room, SectorRegion region, bool fiveDivisions = false)
         {
+            RectangleInt2 area = region.Bounds;
+
             _editor.UndoManager.PushGeometryChanged(room);
 
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     Sector sector = room.Sectors[x, z];
                     if (sector.IsAnyWall)
                     {
@@ -3432,8 +3598,10 @@ namespace TombEditor
             SmartBuildGeometry(room, area);
         }
 
-        public static void GridWallsSquares(Room room, RectangleInt2 area, bool fiveDivisions = false, bool fromUI = true)
+        public static void GridWallsSquares(Room room, SectorRegion region, bool fiveDivisions = false, bool fromUI = true)
         {
+            RectangleInt2 area = region.Bounds;
+
             // Don't undo if action is called implicitly (e.g. new room/level creation)
             if (fromUI)
                 _editor.UndoManager.PushGeometryChanged(room);
@@ -3444,6 +3612,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     Sector sector = room.Sectors[x, z];
                     if (sector.IsAnyWall)
                     {
@@ -3499,6 +3670,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     Sector sector = room.Sectors[x, z];
                     if (sector.IsAnyWall)
                     {
@@ -3572,11 +3746,14 @@ namespace TombEditor
             if (!selection.Empty && !selection.Valid)
                 throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
-            var clampedSelection = (selection.Empty ? new SectorSelection { Area = room.LocalArea } : selection).ClampToRoom(room, PortalInstance.GetDirection(direction));
+            if (!selection.Empty)
+                RectangularRegion.Require(selection.Region, "Creating an adjoining room");
+
+            var clampedSelection = (selection.Empty ? new SectorSelection { Region = room.LocalArea } : selection).ClampToRoom(room, PortalInstance.GetDirection(direction));
             if (!clampedSelection.HasValue)
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
-            if (room.IsAnyPortal(direction, clampedSelection.Value.Area))
+            if (room.IsAnyPortal(direction, clampedSelection.Value.Bounds))
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
 
             // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
@@ -3608,7 +3785,7 @@ namespace TombEditor
             {
                 case PortalDirection.WallNegativeX:
                 case PortalDirection.WallPositiveX:
-                    if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
+                    if (!(clampedSelection.Value.Bounds.Start.X == selectionRefPoint || clampedSelection.Value.Bounds.End.X == selectionRefPoint))
                     {
                         undo.Discard(); // Nothing was changed, so there is nothing to roll back.
 
@@ -3619,18 +3796,18 @@ namespace TombEditor
                     RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
-                    if (clampedSelection.Value.Area.Size.X == 0)
+                    if (clampedSelection.Value.Bounds.Size.X == 0)
                     {
-                        clampedSelection = new SectorSelection() { Area = clampedSelection.Value.Area.Inflate(1, 0) };
+                        clampedSelection = new SectorSelection() { Region = clampedSelection.Value.Bounds.Inflate(1, 0) };
                         clampedSelection = clampedSelection.Value.ClampToRoom(room);
                     }
 
                     roomSizeX = roomDepth + 2;
-                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Area) - room.GetLowestCorner(clampedSelection.Value.Area);
-                    roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
+                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Bounds) - room.GetLowestCorner(clampedSelection.Value.Bounds);
+                    roomSizeZ = clampedSelection.Value.Bounds.Size.Y + 3;
                     roomPos   = room.Position + new VectorInt3(direction == PortalDirection.WallNegativeX ? -roomDepth : room.NumXSectors - 2,
-                                                               room.GetLowestCorner(clampedSelection.Value.Area),
-                                                               clampedSelection.Value.Area.Start.Y - 1);
+                                                               room.GetLowestCorner(clampedSelection.Value.Bounds),
+                                                               clampedSelection.Value.Bounds.Start.Y - 1);
                     // Position portal and assign dir name
                     if (direction == PortalDirection.WallNegativeX)
                     {
@@ -3648,7 +3825,7 @@ namespace TombEditor
 
                 case PortalDirection.WallNegativeZ:
                 case PortalDirection.WallPositiveZ:
-                    if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
+                    if (!(clampedSelection.Value.Bounds.Start.Y == selectionRefPoint || clampedSelection.Value.Bounds.End.Y == selectionRefPoint))
                     {
                         undo.Discard(); // Nothing was changed, so there is nothing to roll back.
 
@@ -3659,17 +3836,17 @@ namespace TombEditor
                     RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
-                    if (clampedSelection.Value.Area.Size.Y == 0)
+                    if (clampedSelection.Value.Bounds.Size.Y == 0)
                     {
-                        clampedSelection = new SectorSelection() { Area = clampedSelection.Value.Area.Inflate(0, 1) };
+                        clampedSelection = new SectorSelection() { Region = clampedSelection.Value.Bounds.Inflate(0, 1) };
                         clampedSelection = clampedSelection.Value.ClampToRoom(room);
                     }
 
-                    roomSizeX = clampedSelection.Value.Area.Size.X + 3;
-                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Area) - room.GetLowestCorner(clampedSelection.Value.Area);
+                    roomSizeX = clampedSelection.Value.Bounds.Size.X + 3;
+                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Bounds) - room.GetLowestCorner(clampedSelection.Value.Bounds);
                     roomSizeZ = roomDepth + 2;
-                    roomPos   = room.Position + new VectorInt3(clampedSelection.Value.Area.Start.X - 1,
-                                                               room.GetLowestCorner(clampedSelection.Value.Area),
+                    roomPos   = room.Position + new VectorInt3(clampedSelection.Value.Bounds.Start.X - 1,
+                                                               room.GetLowestCorner(clampedSelection.Value.Bounds),
                                                                direction == PortalDirection.WallNegativeZ ? -roomDepth : room.NumZSectors - 2);
                     // Position portal and assign dir name
                     if (direction == PortalDirection.WallNegativeZ)
@@ -3691,19 +3868,19 @@ namespace TombEditor
                 default:
                     RefuseWhenFull();
 
-                    roomSizeX = clampedSelection.Value.Area.Size.X + 3;
+                    roomSizeX = clampedSelection.Value.Bounds.Size.X + 3;
                     roomSizeY = roomDepth;
-                    roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
-                    roomPos = room.Position + new VectorInt3(clampedSelection.Value.Area.Start.X - 1,
-                                                             direction == PortalDirection.Floor ? room.GetLowestCorner(selection.Area) - roomDepth : room.GetHighestCorner(selection.Area),
-                                                             clampedSelection.Value.Area.Start.Y - 1);
+                    roomSizeZ = clampedSelection.Value.Bounds.Size.Y + 3;
+                    roomPos = room.Position + new VectorInt3(clampedSelection.Value.Bounds.Start.X - 1,
+                                                             direction == PortalDirection.Floor ? room.GetLowestCorner(selection.Bounds) - roomDepth : room.GetHighestCorner(selection.Bounds),
+                                                             clampedSelection.Value.Bounds.Start.Y - 1);
                     portalArea = new RectangleInt2(1, 1, roomSizeX - 2, roomSizeZ - 2);
                     roomArea = new RectangleInt2(0, 0, roomSizeX - 1, roomSizeZ - 1);
                     dirString = direction == PortalDirection.Floor ? "below" : "above";
 
                     // Reset parent floor or ceiling to adjoin new portal
                     if(clearAdjoiningArea)
-                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
+                        FlattenRoomArea(room, clampedSelection.Value.Bounds, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
                     break;
             }
 
@@ -3759,8 +3936,10 @@ namespace TombEditor
             return newRoom;
         }
 
-        public static void FlattenRoomArea(Room room, RectangleInt2 area, int? height, bool ceiling, bool includeWalls, bool rebuild, bool disableUndo = false)
+        public static void FlattenRoomArea(Room room, SectorRegion region, int? height, bool ceiling, bool includeWalls, bool rebuild, bool disableUndo = false)
         {
+            RectangleInt2 area = region.Bounds;
+
             if (!disableUndo)
                 _editor.UndoManager.PushGeometryChanged(room);
 
@@ -3770,6 +3949,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.Floor || (includeWalls && room.Sectors[x, z].Type != SectorType.Floor))
                     {
                         if (ceiling)
@@ -4679,8 +4861,7 @@ namespace TombEditor
             {
                 if (room is not null)
                 {
-                    var selection = new SectorSelection();
-                    selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
+                    var selection = new SectorSelection { Region = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1)) };
 
                     TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor, disableUndo: true);
                     TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling, disableUndo: true);
@@ -5217,7 +5398,10 @@ namespace TombEditor
 
         public static void TryCopySectors(SectorSelection selection, IWindowOwner owner)
         {
-            Clipboard.SetDataObject(new SectorsClipboardData(_editor));
+            if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
+                return;
+
+            Clipboard.SetDataObject(new SectorsClipboardData(_editor.SelectedRoom, area));
         }
 
         public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)
@@ -5244,8 +5428,8 @@ namespace TombEditor
         {
             _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
 
-            int x0 = _editor.SelectedSectors.Area.X0;
-            int z0 = _editor.SelectedSectors.Area.Y0;
+            int x0 = _editor.SelectedSectors.Bounds.X0;
+            int z0 = _editor.SelectedSectors.Bounds.Y0;
             int x1 = Math.Min(_editor.SelectedRoom.NumXSectors - 1, x0 + data.Width);
             int z1 = Math.Min(_editor.SelectedRoom.NumZSectors - 1, z0 + data.Height);
 
@@ -5261,7 +5445,7 @@ namespace TombEditor
 
                     if (_editor.SelectedSectors.Empty ||
                         _editor.SelectedSectors.Single ||
-                        _editor.SelectedSectors.Area.Contains(new VectorInt2(x, z)))
+                        _editor.SelectedSectors.Region.Contains(x, z))
                     {
                         portals.AddRange(_editor.SelectedRoom.Sectors[x, z].Portals);
                         _editor.SelectedRoom.Sectors[x, z].ReplaceGeometry(_editor.Level, currentSector);
@@ -5307,7 +5491,7 @@ namespace TombEditor
             }
 
             _editor.SelectedRoom = pair.Room;
-            _editor.SelectedSectors = new SectorSelection { Area = new RectangleInt2(relPos) };
+            _editor.SelectedSectors = new SectorSelection { Start = relPos, End = relPos };
         }
 
         public static void MoveLara(IWindowOwner owner, Room targetRoom, VectorInt2 p)
@@ -5821,9 +6005,9 @@ namespace TombEditor
                 return;
             }
 
-            RectangleInt2 area = _editor.SelectedSectors.Area;
+            SectorRegion region = _editor.SelectedSectors.Region;
 
-            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, area));
+            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, RectangularRegion.Require(region, "Splitting a sector object")));
         }
 
         public static void BookmarkObject(ObjectInstance objectToBookmark)
@@ -6197,14 +6381,16 @@ namespace TombEditor
             }
         }
 
-        public static void RealignToStepHeight(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
+        public static void RealignToStepHeight(Room room, SectorRegion region, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
         {
+            RectangleInt2 area = region.Bounds;
+
             if (!disableUndo)
                 _editor.UndoManager.PushGeometryChanged(room);
 
             bool success = AreaUtils.PerformActionOnArea(area, (x, z) =>
             {
-                if (!room.GetSectorTry(x, z, out Sector sector))
+                if (!region.Contains(x, z) || !room.GetSectorTry(x, z, out Sector sector))
                     return false;
 
                 sector.FixHeights(vertical, stepHeight);
@@ -6215,15 +6401,19 @@ namespace TombEditor
                 SmartBuildGeometry(room, area);
         }
 
-        public static void ConvertAreaToQuads(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
+        public static void ConvertAreaToQuads(Room room, SectorRegion region, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
         {
             if (!disableUndo)
                 _editor.UndoManager.PushGeometryChanged(room);
 
-            bool success = SurfaceToQuadConverter.ConvertAreaToQuads(room, area, vertical, stepHeight);
+            // The conversion works on each sector alone, so the rectangles of the region can be converted one after the other.
+            bool success = false;
+
+            foreach (RectangleInt2 rectangle in region.ToRectangles())
+                success |= SurfaceToQuadConverter.ConvertAreaToQuads(room, rectangle, vertical, stepHeight);
 
             if (success)
-                SmartBuildGeometry(room, area);
+                SmartBuildGeometry(room, region.Bounds);
         }
     }
 }

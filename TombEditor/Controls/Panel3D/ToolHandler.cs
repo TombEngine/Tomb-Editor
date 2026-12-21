@@ -357,7 +357,7 @@ namespace TombEditor.Controls.Panel3D
 
             public bool Process(int x, int y)
             {
-                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Area.Contains(new VectorInt2(x, y)) || _parent._editor.SelectedSectors.Empty) && !_actionGrid[x, y].Processed)
+                if ((_parent._editor.SelectedSectors.Valid && _parent._editor.SelectedSectors.Region.Contains(x, y) || _parent._editor.SelectedSectors.Empty) && !_actionGrid[x, y].Processed)
                 {
                     _actionGrid[x, y].Processed = true;
                     return true;

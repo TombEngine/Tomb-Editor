@@ -104,10 +104,14 @@ public enum SectorFlag
     DeathElectricity
 }
 
-/// <summary>What a command of the sector group answers: the room and the rectangle that it was addressed to.</summary>
+/// <summary>What a command of the sector group answers: the room and the sectors that it was addressed to.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
-/// <param name="Area">The rectangle that was addressed. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
-public sealed record SectorEditResult(int Room, SectorRect Area);
+/// <param name="Area">The rectangle that was addressed, or the bounds of the cells. A run can change more than it: see the remarks of <see cref="ISectorServices"/>.</param>
+/// <param name="Cells">The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; <see langword="null"/> for every sector of the area.</param>
+public sealed record SectorEditResult(
+    int Room,
+    SectorRect Area,
+    [property: Description("The sectors that were addressed when they are not every sector of the area, as rectangles that do not overlap; null for every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.raise</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -117,14 +121,16 @@ public sealed record SectorEditResult(int Room, SectorRect Area);
 /// <param name="Smooth">Whether to smooth the edges of the area into the sectors around it.</param>
 /// <param name="OppositeDiagonal">Whether to raise the opposite corner of a diagonal step.</param>
 /// <param name="Arrow">The edge or the corner of the area to change, or <c>entireFace</c> for all of it.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record RaiseArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The height to add, in units; negative lowers; zero is refused.")] int Amount,
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
     [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms.")] bool Smooth = false,
     [property: Description("Whether to raise the opposite corner of a diagonal step.")] bool OppositeDiagonal = false,
-    [property: Description("The edge or the corner of the area to change, or entireFace for all of it.")] ArrowType Arrow = ArrowType.EntireFace);
+    [property: Description("The edge or the corner of the area to change, or entireFace for all of it.")] ArrowType Arrow = ArrowType.EntireFace,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.randomize</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -134,61 +140,73 @@ public sealed record RaiseArguments(
 /// <param name="Sharp">Whether every corner moves on its own (sharp) or the corners move together (smooth).</param>
 /// <param name="Seed">The seed of the random numbers, or <see langword="null"/> for a different result every time.</param>
 /// <param name="StepHeight">The size of one random step in units, or <see langword="null"/> for 256 (one click). The commands of the user pass the step height of the toolbar.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record RandomizeArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
     [property: Description("Whether the heights move up or down.")] VerticalDirection Direction,
     [property: Description("Whether every corner moves on its own (sharp) or the corners move together (smooth).")] bool Sharp = false,
     [property: Description("The seed of the random numbers; without it the result is different every time and cannot be repeated.")] int? Seed = null,
-    [property: Description("The size of one random step in units; without it 256 (one click).")] int? StepHeight = null);
+    [property: Description("The size of one random step in units; without it 256 (one click).")] int? StepHeight = null,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of the commands that change a surface of an area with a step height: <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and <c>geometry.average</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Surface">The surface to change.</param>
 /// <param name="StepHeight">The step height in units, or <see langword="null"/> for 256 (one click). The commands of the user pass the step height of the toolbar.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record SurfaceStepArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
-    [property: Description("The step height in units; without it 256 (one click).")] int? StepHeight = null);
+    [property: Description("The step height in units; without it 256 (one click).")] int? StepHeight = null,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.flip-split</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Surface">The surface whose split direction is flipped.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record FlipSplitArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    [property: Description("The surface whose split direction is flipped: floor or ceiling.")] SectorLayer Surface);
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The surface whose split direction is flipped: floor or ceiling.")] SectorLayer Surface,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.grid-walls</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="FiveDivisions">Whether to divide the walls in five instead of three.</param>
 /// <param name="Squares">Whether to grid the walls in squares.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record GridWallsArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("Whether to divide the walls in five instead of three.")] bool FiveDivisions = false,
-    [property: Description("Whether to grid the walls in squares.")] bool Squares = false);
+    [property: Description("Whether to grid the walls in squares.")] bool Squares = false,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.flatten</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Surface">The surface to flatten.</param>
 /// <param name="Area">The sectors to change, or <see langword="null"/> for the room without its border.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record FlattenArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
-    [property: Description("The sectors to change; without it the room without its border sectors.")] SectorRect? Area = null);
+    [property: Description("The sectors to change; with cells, the bounds of the cells; without it the room without its border sectors.")] SectorRect? Area = null,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be given and be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.reset</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, or <see langword="null"/> for the room without its border.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record ResetGeometryArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change; without it the room without its border sectors.")] SectorRect? Area = null);
+    [property: Description("The sectors to change; with cells, the bounds of the cells; without it the room without its border sectors.")] SectorRect? Area = null,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be given and be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.add-portal</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -203,35 +221,43 @@ public sealed record AddPortalArguments(
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Kind">What the sectors are set to.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record SetSectorKindArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    [property: Description("What the sectors are set to: floor, ceiling or wall.")] SectorKind Kind);
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("What the sectors are set to: floor, ceiling or wall.")] SectorKind Kind,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>sectors.set-flag</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Flag">The flag to toggle.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record SetSectorFlagArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    [property: Description("The flag to toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag);
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The flag to toggle: box, death, monkeyswing, climbNorth, climbEast, climbSouth, climbWest, notWalkable, beetle or triggerTriggerer (deathLava and deathElectricity are only read by sectors.get, and refused here). Beetle and triggerTriggerer need TR3 or later, monkeyswing needs TR3 or later, climbing is not in TR1.")] SectorFlag Flag,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>sectors.set-diagonal</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Target">The diagonal step to set or to rotate.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record SetDiagonalArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area,
-    [property: Description("The diagonal step to set or rotate: floorStep, ceilingStep or wall.")] DiagonalTarget Target);
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The diagonal step to set or rotate: floorStep, ceilingStep or wall.")] DiagonalTarget Target,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>sectors.toggle-force-floor-solid</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
+/// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record SectorAreaArguments(
     [property: Description("The slot of the room in the level.")] int Room,
-    [property: Description("The sectors to change, in the coordinates of the room.")] SectorRect Area);
+    [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>sectors.get</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

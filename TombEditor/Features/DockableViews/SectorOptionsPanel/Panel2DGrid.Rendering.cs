@@ -81,7 +81,7 @@ public partial class Panel2DGrid
         if (editor.SelectedSectors.Valid)
         {
             var selectionPen = resources.GetPen(editor.Configuration.UI_ColorScheme.ColorSelection, 2.0);
-            dc.DrawRectangleInside(selectionPen, ToVisualCoord(editor.SelectedSectors.Area));
+            dc.DrawRectangleInside(selectionPen, ToVisualCoord(editor.SelectedSectors.Bounds));
         }
 
         if (editor.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)

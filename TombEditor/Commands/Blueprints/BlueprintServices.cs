@@ -227,7 +227,7 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         {
             SectorSelection selection = editor.SelectedSectors;
 
-            selection.Area += plan.Offset;
+            selection.Region = selection.Region.Translate(plan.Offset);
             editor.SelectedSectors = selection;
         }
 

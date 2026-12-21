@@ -60,7 +60,7 @@ public sealed class BuildingServices(EditorAccessor editor, ISectorServices sect
         CorridorPlan plan = Plan(() => CorridorPlanner.Plan(from, to, arguments.Width, arguments.Height, arguments.Floor, arguments.At, profile, Grain, maxRoomSectors));
         PortalDirection toward = WallToward(plan.Along);
 
-        Room corridor = EditorActions.CreateAdjoiningRoomOrRefuse(from, new SectorSelection { Area = plan.FromStrip }, toward, grid: false, plan.Length, switchRoom: false);
+        Room corridor = EditorActions.CreateAdjoiningRoomOrRefuse(from, new SectorSelection { Region = plan.FromStrip }, toward, grid: false, plan.Length, switchRoom: false);
 
         if (corridor.SectorPos != plan.SectorPosition || corridor.NumXSectors != plan.SizeX || corridor.NumZSectors != plan.SizeZ)
             throw new InvalidOperationException("The corridor room was not made where the plan put it.");

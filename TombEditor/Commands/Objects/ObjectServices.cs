@@ -292,16 +292,17 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public int AddGhostBlocks(Room room, RectangleInt2 area)
+    public int AddGhostBlocks(Room room, SectorRegion region)
     {
         Editor editor = Current;
+        RectangleInt2 area = region.Bounds;
         var added = new List<GhostBlockInstance>();
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
-                if (room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
+                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
                     continue;
 
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };

@@ -68,7 +68,7 @@ namespace TombEditor.Controls.Panel3D
                     (_editor.Mode != EditorMode.ObjectPlacement || _editor.Tool.Tool == EditorToolType.Selection) &&
                     (ModifierKeys == Keys.None || ModifierKeys == Keys.Control))
                 {
-                    if (!_editor.SelectedSectors.Valid || !_editor.SelectedSectors.Area.Contains(pos))
+                    if (!_editor.SelectedSectors.Valid || !_editor.SelectedSectors.Region.Contains(pos))
                     {
                         // Select rectangle
                         if (_editor.Tool.Tool == EditorToolType.Selection && ModifierKeys.HasFlag(Keys.Control))
@@ -126,7 +126,7 @@ namespace TombEditor.Controls.Panel3D
                                 }
                             }
                         }
-                        else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos))
+                        else if (_editor.Tool.Tool == EditorToolType.PortalDigger && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
                             Room? newRoom = null;
 
@@ -149,7 +149,7 @@ namespace TombEditor.Controls.Panel3D
                             if (newRoom != null)
                             {
                                 if (!ModifierKeys.HasFlag(Keys.Control))
-                                    _editor.HighlightedSectors = new SectorSelection() { Area = newRoom.LocalArea };
+                                    _editor.HighlightedSectors = new SectorSelection() { Region = newRoom.LocalArea };
                                 _toolHandler.Engage(location.X, location.Y, newSectorPicking, false, newRoom);
 
                                 if (!ShowPortals && !ShowAllRooms)
@@ -197,7 +197,7 @@ namespace TombEditor.Controls.Panel3D
                                 !ModifierKeys.HasFlag(Keys.Shift));
                             _toolHandler.Engage(location.X, location.Y, newSectorPicking, false);
                         }
-                        else if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos) || _editor.SelectedSectors.Empty)
+                        else if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos) || _editor.SelectedSectors.Empty)
                         {
                             switch (_editor.Tool.Tool)
                             {

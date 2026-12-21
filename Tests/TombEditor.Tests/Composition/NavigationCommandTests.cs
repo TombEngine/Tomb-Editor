@@ -40,7 +40,7 @@ public class NavigationCommandTests
 
             Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
             Assert.AreSame(room, editor.SelectedRoom);
-            Assert.AreEqual(new RectangleInt2(2, 3, 4, 5), editor.SelectedSectors.Area);
+            Assert.AreEqual(new RectangleInt2(2, 3, 4, 5), editor.SelectedSectors.Bounds);
             Assert.AreEqual(1, focusEvents.Count, "The 3D view is asked once to move its camera.");
             Assert.AreEqual(expected, focusEvents[0].Focus);
             Assert.IsNotNull(answer);

@@ -191,20 +191,24 @@ namespace TombEditor
 
             AddCommand("AddTrigger", "Add trigger...", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
+                if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
+                    RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
                 {
                     if (KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || args.Editor.SelectedObject == null ||
                         !(args.Editor.SelectedObject is PositionBasedObjectInstance))
-                        EditorActions.AddTrigger(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window, args.Editor.BookmarkedObject);
+                        EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
                     else
-                        EditorActions.AddTrigger(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window, args.Editor.SelectedObject);
+                        EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.SelectedObject);
                 }
             });
 
             AddCommand("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, delegate (CommandArgs args)
             {
-                if (EditorActions.CheckForRoomAndSectorSelection(args.Window))
-                    EditorActions.AddTrigger(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window, args.Editor.BookmarkedObject);
+                if (EditorActions.CheckForRoomAndSectorSelection(args.Window) &&
+                    RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Adding a trigger", out RectangleInt2 area))
+                {
+                    EditorActions.AddTrigger(args.Editor.SelectedRoom, area, args.Window, args.Editor.BookmarkedObject);
+                }
             });
 
             AddCommand("AddPortal", "Add portal", CommandType.Geometry, delegate (CommandArgs args)
@@ -706,10 +710,10 @@ namespace TombEditor
                 {
                     if (args.Editor.SelectedObject == null && args.Editor.SelectedSectors.Valid)
                     {
-                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, null, false, true, false);
-                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, false);
-                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, true);
-                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, null, true, true, true, true);
+                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, null, false, true, false);
+                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, false);
+                        EditorActions.SetSurfaceWithoutUpdate(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, true);
+                        EditorActions.FlattenRoomArea(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region, null, true, true, true, true);
                     }
                     else if (args.Editor.SelectedObject != null && args.Editor.SelectedObject is ICopyable)
                         EditorActions.DeleteObject(args.Editor.SelectedObject);
@@ -745,8 +749,8 @@ namespace TombEditor
                             {
                                 if (args.Editor.SelectedSectors == SectorSelection.None)
                                     args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
-                                else
-                                    EditorActions.AddTrigger(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, (TriggerInstance)obj);
+                                else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
+                                    EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
                             }
                             else if (obj is ISpatial)
                                 args.Editor.Action = new EditorActionPlace(false, (level, room) => data.MergeGetSingleObject(args.Editor));
@@ -860,7 +864,7 @@ namespace TombEditor
                 if (args.Editor.Mode == EditorMode.Map2D)
                     args.Editor.SelectRooms(args.Editor.Level.ExistingRooms, true);
                 else
-                    args.Editor.SelectedSectors = new SectorSelection { Area = args.Editor.SelectedRoom.LocalArea };
+                    args.Editor.SelectedSectors = new SectorSelection { Region = args.Editor.SelectedRoom.LocalArea };
             });
 
             AddCommand("BookmarkObject", "Bookmark object", CommandType.Objects, delegate (CommandArgs args)
@@ -973,7 +977,7 @@ namespace TombEditor
 
             AddCommand("CropRoom", "Crop room...", CommandType.Rooms, delegate (CommandArgs args)
             {
-                EditorActions.CropRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area, args.Window);
+                EditorActions.CropRoom(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Bounds, args.Window);
             });
 
             AddCommand("NewRoomUp", "New room up", CommandType.Rooms, delegate (CommandArgs args)
@@ -1156,7 +1160,11 @@ namespace TombEditor
                 if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
                     return;
 
-                EditorActions.MoveLara(args.Window, args.Editor.SelectedRoom, args.Editor.SelectedSectors.Start);
+                // Lara goes where the selection started, or to its first sector when that one is not selected.
+                SectorSelection selection = args.Editor.SelectedSectors;
+                VectorInt2 target = selection.Region.Contains(selection.Start) ? selection.Start : selection.Region.SectorsWidened().First();
+
+                EditorActions.MoveLara(args.Window, args.Editor.SelectedRoom, target);
             });
 
             AddCommand("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, delegate (CommandArgs args)
@@ -1888,7 +1896,7 @@ namespace TombEditor
             {
                 if (!EditorActions.CheckForRoomAndSectorSelection(args.Window))
                     return;
-                EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Area);
+                EditorActions.AddGhostBlocks(args.Editor.SelectedRoom, args.Editor.SelectedSectors.Region);
             });
 
             AddCommand("SetRoomOutside", "Set to outside", CommandType.Rooms, delegate (CommandArgs args)

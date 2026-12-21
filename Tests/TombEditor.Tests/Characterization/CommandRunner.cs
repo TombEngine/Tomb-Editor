@@ -160,7 +160,7 @@ internal static partial class CommandRunner
 
         string selectedObject = editor.SelectedObject is { } instance ? DescribeObject(editor, instance) : "none";
         string sectors = editor.SelectedSectors.Valid
-            ? $"({editor.SelectedSectors.Area.X0},{editor.SelectedSectors.Area.Y0})-({editor.SelectedSectors.Area.X1},{editor.SelectedSectors.Area.Y1})"
+            ? $"({editor.SelectedSectors.Bounds.X0},{editor.SelectedSectors.Bounds.Y0})-({editor.SelectedSectors.Bounds.X1},{editor.SelectedSectors.Bounds.Y1})"
             : "none";
 
         return $"mode={editor.Mode} room={Slot(editor.SelectedRoom)} rooms=[{string.Join(", ", editor.SelectedRooms.Select(Slot))}] sectors={sectors}"

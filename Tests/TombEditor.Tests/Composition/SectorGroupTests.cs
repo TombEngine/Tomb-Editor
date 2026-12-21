@@ -25,6 +25,9 @@ public class SectorGroupTests
     private const string Hall = "\"room\": 0";
     private const string Area = "\"area\": {\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}";
 
+    // The two outer columns of the area: the area is their bounds, and the two columns between them are not part of the change.
+    private const string Columns = "\"cells\": [{\"x0\": 2, \"z0\": 2, \"x1\": 2, \"z1\": 4}, {\"x0\": 5, \"z0\": 2, \"x1\": 5, \"z1\": 4}]";
+
     /// <summary>Gets the cores with arguments that work on the fixture, and the level that they change.</summary>
     public static IEnumerable<object[]> Cores
         =>
@@ -43,6 +46,13 @@ public class SectorGroupTests
             [SectorCommandIds.SetDiagonal, "{" + Hall + ", " + Area + ", \"target\": \"floorStep\"}"],
             [SectorCommandIds.ToggleForceFloorSolid, "{" + Hall + ", " + Area + "}"]
         ];
+
+    /// <summary>
+    /// Gets the cores of <see cref="Cores"/> that change each sector on its own. Smoothing is left out: it averages each corner with the corners of the sectors around it, so it also moves the
+    /// corners that the changed sectors share with their neighbours.
+    /// </summary>
+    public static IEnumerable<object[]> CoresOfEachSector
+        => Cores.Where(static core => (string)core[0] != SectorCommandIds.Smooth);
 
     /// <summary>Gets the pairs of a legacy command and the core that does the same: the id of the legacy command, the core, and the arguments that are not the selection.</summary>
     public static IEnumerable<object[]> Pairs
@@ -152,6 +162,27 @@ public class SectorGroupTests
 
         Assert.AreEqual(0, result?.Room, id);
     }
+
+    [TestMethod]
+    [DynamicData(nameof(CoresOfEachSector), DynamicDataSourceType.Property, DynamicDataDisplayName = nameof(DisplayName))]
+    public void ACoreGivenCellsLeavesTheSectorsOfTheAreaOutsideTheCellsAsTheyWere(string id, string argumentsJson)
+    {
+        string json = argumentsJson.Replace(Area, Area + ", " + Columns, StringComparison.Ordinal);
+        StrictCoreRun run = StrictCoreRuns.Run(Characterization.Selection.InSectors, id, json);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Result.Outcome, id + ": " + run.Result.Message);
+        run.AssertShowedNothing(id);
+        CollectionAssert.AreEqual(LinesOfTheGap(run.DumpBefore), LinesOfTheGap(run.DumpAfter), id + " changed a sector between the cells.");
+
+        SectorEditResult? result = run.Result.ReadValue<SectorEditResult>();
+
+        Assert.AreEqual(new SectorRect(2, 2, 5, 4), result?.Area, id);
+        CollectionAssert.AreEqual(new[] { new SectorRect(2, 2, 2, 4), new SectorRect(5, 2, 5, 4) }, result?.Cells?.ToArray(), id);
+    }
+
+    // The lines of the level dump for the sectors of the hall between the two columns of the cells.
+    private static List<string> LinesOfTheGap(string dump)
+        => [.. dump.Split('\n').Where(static line => Regex.IsMatch(line, @"^room\[0\] sector\[[34],[234]\] "))];
 
     [TestMethod]
     public void TheCoreThatAddsAPortalRunsWithStrictDialogs_WhenOneRoomCanBeConnected()
@@ -404,7 +435,12 @@ public class SectorGroupTests
             (SectorCommandIds.AddPortal, "{" + Hall + ", " + Area + ", \"destination\": 99}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "Room 99 does not exist"),
             (SectorCommandIds.AddPortal, "{" + Hall + ", \"area\": {\"x0\": 0, \"z0\": 0, \"x1\": 0, \"z1\": 0}}", Characterization.Selection.InSectors, CommandRunOutcome.Unavailable, "four room's corners"),
             (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"monkeyswing\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "Monkeyswing is not supported in current game version."),
-            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"beetle\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "This flag is not supported in current game version.")
+            (SectorCommandIds.SetFlag, "{" + Hall + ", " + Area + ", \"flag\": \"beetle\"}", Characterization.Selection.Legacy, CommandRunOutcome.Unavailable, "This flag is not supported in current game version."),
+            (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [{\"x0\": 2, \"z0\": 2, \"x1\": 3, \"z1\": 3}], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "must be the bounds of the cells"),
+            (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "hold no rectangle"),
+            (SectorCommandIds.SetKind, "{" + Hall + ", " + Area + ", \"cells\": [{\"x0\": 2, \"z0\": 2, \"x1\": 5, \"z1\": 4}, {\"x0\": 0, \"z0\": 0, \"x1\": 500, \"z1\": 0}], \"kind\": \"wall\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "is not inside room 0"),
+            (SectorCommandIds.Flatten, "{" + Hall + ", " + Columns + ", \"surface\": \"floor\"}", Characterization.Selection.InSectors, CommandRunOutcome.InvalidArguments, "need the area"),
+            (SectorCommandIds.Raise, "{" + Hall + ", " + Area + ", " + Columns + ", \"amount\": 256, \"smooth\": true}", Characterization.Selection.InSectors, CommandRunOutcome.Unavailable, "needs a rectangle of sectors")
         ];
 
         foreach ((string id, string json, Characterization.Selection selection, CommandRunOutcome outcome, string message) in cases)

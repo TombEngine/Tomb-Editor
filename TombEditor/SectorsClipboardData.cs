@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -18,24 +20,22 @@ namespace TombEditor
         public int Width { get; set; }
         public int Height { get; set; }
 
-        public SectorsClipboardData(Editor editor)
+        public SectorsClipboardData(Room room, RectangleInt2 area)
         {
-            var selection = editor.SelectedSectors;
-
-            Width = selection.Area.Width + 1;
-            Height = selection.Area.Height + 1;
+            Width = area.Width + 1;
+            Height = area.Height + 1;
 
             using (var ms = new MemoryStream())
             {
                 using (var writer = new BinaryWriter(ms))
                 {
-                    Sector[,] sectors = new Sector[selection.Area.Width, selection.Area.Height];
+                    Sector[,] sectors = new Sector[area.Width, area.Height];
                     for (int x = 0; x < Width; x++)
                         for (int z = 0; z < Height; z++)
                         {
-                            var currX = selection.Area.X0 + x;
-                            var currZ = selection.Area.Y0 + z;
-                            var b = editor.SelectedRoom.Sectors[currX, currZ];
+                            var currX = area.X0 + x;
+                            var currZ = area.Y0 + z;
+                            var b = room.Sectors[currX, currZ];
 
                             SectorVerticalPart[] verticals = b.GetVerticals().ToArray();
                             writer.Write(verticals.Length);
@@ -65,7 +65,7 @@ namespace TombEditor
                             {
                                 writer.Write((byte)texturePair.Key);
 
-                                writer.Write(texturePair.Value.Texture.Image.FileName);
+                                writer.Write(texturePair.Value.Texture.Image.FileName ?? string.Empty);
                                 writer.Write(texturePair.Value.TextureIsInvisible);
 
                                 if (string.IsNullOrEmpty(texturePair.Value.Texture.Image.FileName))
@@ -97,9 +97,6 @@ namespace TombEditor
 
         public Sector[,] GetSectors()
         {
-            if (_data == null)
-                return null;
-
             var sectors = new Sector[Width, Height];
 
             using (var ms = new MemoryStream(_data))
