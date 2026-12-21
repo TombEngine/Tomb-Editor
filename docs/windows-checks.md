@@ -450,3 +450,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   level settings is as before afterwards.
 - `objects.edit` of a portal's opacity rebuilds the room and one Ctrl+Z restores it; the scale of a TEN static mesh
   resizes it and one Ctrl+Z restores it. `objects.duplicate` of a light lights the rooms of the copies.
+
+## Agent command gaps of SoundTool, WadTool and TombIDE
+- AG-GAPS-SUITE (NOTES-AG-GAPS-SUITE.md, "Check on Windows"): new agent commands for SoundTool files and MAIN.SFX,
+  WadTool state changes, animation commands and sprites, TombIDE level rename, move and delete, and the TombIDE
+  launcher name, icon and splash picture.
+- Run the new tests: `SoundToolFileCommandTests`, `WadToolAnimationDetailTests`, `WadToolSpriteCommandTests`,
+  `LevelCommandsTests` and `BrandingCommandsTests`; and the changed `SoundToolCommandTests`,
+  `SoundToolAgentBridgeTests`, `WadToolCommandTests`, `WadToolAgentBridgeTests`, `ProjectAgentBridgeTests`,
+  `PlayTestWalkthroughTests`, and the launcher icon tests of TombIDE.Core.Tests (`LauncherIconServiceTests`,
+  `LauncherIconSectionTests`) and `GamePageViewTests`, whose icon file is now made by `TestImages.Icon`.
+- The WadTool `AgentCommands` golden was written on Linux; if it differs, report the difference before
+  regenerating it.
+- By hand: the state changes editor clamps and groups rows as before, the animation command editor offers the same
+  types and conditions per game version, the sprite editor adds and replaces sprites as before, and the SoundTool
+  menu commands for files, the reference project and MAIN.SFX still ask as before. In TombIDE, rename the launcher,
+  change its icon and set a splash picture through an agent while the Game page is open: the page and the list of
+  projects follow; and the Rename Level dialog still offers the script entries when the studio answers.

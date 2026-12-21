@@ -63,6 +63,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Query<ObjectArguments, ObjectDetails>(WadToolCommandIds.ObjectGet, "ObjectGet", "CategoryWad", GetObject);
         yield return Query<ObjectArguments, TextureList>(WadToolCommandIds.TexturesList, "TexturesList", "CategoryMesh", ListTextures);
         yield return Query<ObjectArguments, AnimationList>(WadToolCommandIds.AnimationsList, "AnimationsList", "CategoryAnimation", ListAnimations);
+        yield return Query<AnimationSourceArgument, AnimationDetails>(WadToolCommandIds.AnimationGet, "AnimationGet", "CategoryAnimation", GetAnimation);
+        yield return Query<ObjectArguments, SpriteList>(WadToolCommandIds.SpritesList, "SpritesList", "CategoryObject", ListSprites);
 
         // The wads.
         yield return Action<NewWadArguments, WadFileResult>(WadToolCommandIds.WadNew, "WadNew", "CategoryFile", NewWad);
@@ -82,6 +84,11 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Action<ReplaceTextureArguments, TextureList>(WadToolCommandIds.TextureReplace, "TextureReplace", "CategoryMesh", ReplaceTexture);
         yield return Action<ExportTextureArguments, FileWriteResult>(WadToolCommandIds.TextureExport, "TextureExport", "CategoryMesh", ExportTexture);
 
+        // The sprites.
+        yield return Action<AddSpritesArguments, SpriteList>(WadToolCommandIds.SpriteAdd, "SpriteAdd", "CategoryObject", AddSprites);
+        yield return Action<ReplaceSpriteArguments, SpriteList>(WadToolCommandIds.SpriteReplace, "SpriteReplace", "CategoryObject", ReplaceSprite);
+        yield return Action<RemoveSpritesArguments, SpriteList>(WadToolCommandIds.SpriteRemove, "SpriteRemove", "CategoryObject", RemoveSprites);
+
         // The animations.
         yield return Action<AddAnimationArguments, AnimationEditResult>(WadToolCommandIds.AnimationAdd, "AnimationAdd", "CategoryAnimation", AddAnimation);
         yield return Action<DeleteAnimationArguments, DeleteAnimationResult>(WadToolCommandIds.AnimationDelete, "AnimationDelete", "CategoryAnimation", DeleteAnimation);
@@ -90,6 +97,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
             "AnimationSetProperties",
             "CategoryAnimation",
             SetAnimationProperties);
+        yield return Action<SetStateChangesArguments, AnimationDetails>(WadToolCommandIds.AnimationSetStateChanges, "AnimationSetStateChanges", "CategoryAnimation", SetStateChanges);
+        yield return Action<SetAnimCommandsArguments, AnimationDetails>(WadToolCommandIds.AnimationSetCommands, "AnimationSetCommands", "CategoryAnimation", SetAnimCommands);
 
         // The animations from files.
         yield return Query<ListAnimationFileArguments, AnimationFileList>(WadToolCommandIds.AnimationFileList, "AnimationFileList", "CategoryAnimation", ListAnimationFile);
@@ -115,6 +124,43 @@ public sealed class WadContentCommandContributor : ICommandContributor
         var area = WadAnswers.ParseArea(arguments.Area);
 
         return WadAnswers.DescribeAnimations(_content.RequireWad(area), area, _content.RequireMoveable(area, WadAnswers.ToId(arguments.Id)));
+    }
+
+    private AnimationDetails GetAnimation(AnimationSourceArgument arguments)
+    {
+        var area = WadAnswers.ParseArea(arguments.Area);
+
+        return DescribeAnimationDetails(area, WadAnswers.ToId(arguments.Id), arguments.Index);
+    }
+
+    private SpriteList ListSprites(ObjectArguments arguments)
+        => DescribeSprites(WadAnswers.ParseArea(arguments.Area), WadAnswers.ToId(arguments.Id));
+
+    private SpriteList AddSprites(AddSpritesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _content.AddSprites(id, [.. WadAnswers.Required(arguments.Paths, "paths")], arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
+    }
+
+    private SpriteList ReplaceSprite(ReplaceSpriteArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _content.ReplaceSprite(id, arguments.Index, arguments.Path, arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
+    }
+
+    private SpriteList RemoveSprites(RemoveSpritesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.RemoveSprites(id, [.. WadAnswers.Required(arguments.Indices, "indices")], arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
     }
 
     private WadFileResult NewWad(NewWadArguments arguments)
@@ -290,6 +336,24 @@ public sealed class WadContentCommandContributor : ICommandContributor
         return DescribeAnimationEdit(id, arguments.Index);
     }
 
+    private AnimationDetails SetStateChanges(SetStateChangesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.SetStateChanges(id, arguments.Index, arguments.Fingerprint, WadAnimationDetails.ToRows(arguments.StateChanges));
+
+        return DescribeAnimationDetails(WadArea.Destination, id, arguments.Index);
+    }
+
+    private AnimationDetails SetAnimCommands(SetAnimCommandsArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.SetAnimCommands(id, arguments.Index, arguments.Fingerprint, WadAnimationDetails.ToCommands(arguments.Commands));
+
+        return DescribeAnimationDetails(WadArea.Destination, id, arguments.Index);
+    }
+
     private AnimationFileList ListAnimationFile(ListAnimationFileArguments arguments)
     {
         var contents = _content.ReadAnimationFile(arguments.Path, arguments.Preset);
@@ -332,6 +396,16 @@ public sealed class WadContentCommandContributor : ICommandContributor
         var moveable = _content.RequireMoveable(WadArea.Destination, id);
 
         return new AnimationEditResult(WadAnswers.DescribeAnimation(wad, moveable, index), WadAnimationEdits.Fingerprint(moveable), moveable.Animations.Count);
+    }
+
+    private AnimationDetails DescribeAnimationDetails(WadArea area, IWadObjectId id, int index)
+        => WadAnimationDetails.Describe(_content.RequireWad(area), area, _content.RequireMoveable(area, id), index);
+
+    private SpriteList DescribeSprites(WadArea area, IWadObjectId id)
+    {
+        var sequence = _content.RequireSpriteSequence(area, id);
+
+        return new SpriteList(WadAnswers.NameOf(area), WadObjectIdArgument.From(id), WadSpriteEdits.Fingerprint(sequence), WadAnswers.DescribeSprites(sequence));
     }
 
     private ObjectDetails DescribeDestination(IWadObjectId id)

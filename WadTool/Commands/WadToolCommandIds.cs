@@ -45,6 +45,8 @@ public static class WadToolCommandIds
     public const string ObjectGet = "object.get";
     public const string TexturesList = "textures.list";
     public const string AnimationsList = "animations.list";
+    public const string AnimationGet = "animation.get";
+    public const string SpritesList = "sprites.list";
 
     // Wads without a dialog, for agents.
     public const string WadNew = "wad.new";
@@ -66,6 +68,13 @@ public static class WadToolCommandIds
     public const string AnimationAdd = "animation.add";
     public const string AnimationDelete = "animation.delete";
     public const string AnimationSetProperties = "animation.setProperties";
+    public const string AnimationSetStateChanges = "animation.setStateChanges";
+    public const string AnimationSetCommands = "animation.setCommands";
+
+    // Sprites without the sprite editor, for agents.
+    public const string SpriteAdd = "sprite.add";
+    public const string SpriteReplace = "sprite.replace";
+    public const string SpriteRemove = "sprite.remove";
 
     // Animations from files without the animation editor, for agents.
     public const string AnimationFileList = "animationFile.list";

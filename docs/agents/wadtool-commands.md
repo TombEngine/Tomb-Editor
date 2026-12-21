@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Animations: animation.add, animation.delete and animation.setProperties, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -21,6 +21,8 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`object.get`](#objectget) | Query | runs | Describe an object |
 | [`textures.list`](#textureslist) | Query | runs | List the textures of an object |
 | [`animations.list`](#animationslist) | Query | runs | List the animations of a moveable |
+| [`animation.get`](#animationget) | Query | runs | Get an animation with its state changes and commands |
+| [`sprites.list`](#spriteslist) | Query | runs | List the sprites of a sprite sequence |
 | [`animationFile.list`](#animationfilelist) | Query | runs | List the animations of an animation file |
 | [`wad.new`](#wadnew) | Action | asks | Create a new destination wad |
 | [`wad.open`](#wadopen) | Action | asks | Open a wad file |
@@ -41,9 +43,14 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.consolidate`](#texturesconsolidate) | Action | runs | Consolidate textures |
 | [`texture.replace`](#texturereplace) | Action | runs | Replace a texture of an object |
 | [`texture.export`](#textureexport) | Action | asks | Export a texture of an object |
+| [`sprite.add`](#spriteadd) | Action | runs | Add sprites from image files |
+| [`sprite.replace`](#spritereplace) | Action | runs | Replace a sprite with an image file |
+| [`sprite.remove`](#spriteremove) | Action | runs | Remove sprites |
 | [`animation.add`](#animationadd) | Action | runs | Add an animation |
 | [`animation.delete`](#animationdelete) | Action | runs | Delete an animation |
 | [`animation.setProperties`](#animationsetproperties) | Action | runs | Set the parameters of an animation |
+| [`animation.setStateChanges`](#animationsetstatechanges) | Action | runs | Set the state changes of an animation |
+| [`animation.setCommands`](#animationsetcommands) | Action | runs | Set the commands of an animation |
 | [`animation.import`](#animationimport) | Action | runs | Import an animation from a file |
 
 ## Wad
@@ -449,6 +456,77 @@ Lists the animations of a moveable with their parameters (frame rate, frames, st
 | `animations[].stateChanges` | integer | The number of state changes, which the animation editor edits. |
 | `animations[].commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
 
+### `animation.get`
+
+**Get an animation with its state changes and commands**. Query: it reads and never asks.
+
+Answers one animation of a moveable of either wad with its parameters, its state changes (one per dispatch, as the rows of the state changes editor: state, frames of this and of the next animation, and for TombEngine the blend) and its animation commands (sounds, effects, position and jump references with their frames), in the shape that animation.setStateChanges and animation.setCommands take.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable that has the animation. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation, as animations.list gave it. |
+| `area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the moveable: destination or source. |
+| `id` | object | The moveable. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, for the next command. |
+| `animation` | object | The parameters of the animation, as animations.list answers them. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
+| `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
+| `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `stateChanges[].lowFrame` | integer | The first game frame of this animation where the change can happen. |
+| `stateChanges[].highFrame` | integer | The last game frame of this animation where the change can happen. |
+| `stateChanges[].nextAnimation` | integer | The index of the animation that the object goes to. |
+| `stateChanges[].nextLowFrame` | integer | The game frame of the next animation where it starts. |
+| `stateChanges[].nextHighFrame` | integer or null | TombEngine only (null otherwise): the last game frame of the next animation where it may start. |
+| `stateChanges[].blendFrames` | integer or null | TombEngine only (null otherwise): the number of game frames over which this animation blends into the next one. |
+| `stateChanges[].blendCurve` | object or null | TombEngine only (null otherwise): the curve of the blend. |
+| `stateChanges[].blendCurve.startHandleX` | number | The time of the first handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.startHandleY` | number | The weight of the next animation at the first handle, from 0 to 1. |
+| `stateChanges[].blendCurve.endHandleX` | number | The time of the second handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.endHandleY` | number | The weight of the next animation at the second handle, from 0 to 1. |
+| `commands` | array of object | The animation commands, in their order; animation.setCommands takes them in this shape. |
+| `commands[].index` | integer | The position of the command in the list of the animation, from 0. |
+| `commands[].type` | string | The type of the command: setPosition, setJumpDistance, emptyHands, killEntity, playSound, flipEffect or disableInterpolation. |
+| `commands[].description` | string | The command as the animation commands editor lists it. |
+| `commands[].frame` | integer or null | playSound, flipEffect and disableInterpolation: the game frame of the animation where it happens; null for the other types. |
+| `commands[].x` | integer or null | setPosition: the offset along X, in world units; null for the other types. |
+| `commands[].y` | integer or null | setPosition: the offset along Y (down is positive), in world units; null for the other types. |
+| `commands[].z` | integer or null | setPosition: the offset along Z (forward), in world units; null for the other types. |
+| `commands[].horizontal` | integer or null | setJumpDistance: the first value of the jump reference (horizontal velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].vertical` | integer or null | setJumpDistance: the second value of the jump reference (vertical velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
+| `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
+| `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+
 ### `animationFile.list`
 
 **List the animations of an animation file**. Query: it reads and never asks.
@@ -551,7 +629,7 @@ Deletes an animation of a moveable of the destination wad. The animations after 
 
 **Set the parameters of an animation**. Action, recommended: Auto runs it without asking.
 
-Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. Key frames, state changes and animation commands are edited in the animation editor.
+Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. State changes and animation commands have animation.setStateChanges and animation.setCommands; key frames are edited in the animation editor.
 
 **Arguments**
 
@@ -598,6 +676,172 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
+
+### `animation.setStateChanges`
+
+**Set the state changes of an animation**. Action, recommended: Auto runs it without asking.
+
+Replaces all state changes of an animation of a moveable of the destination wad, as the state changes editor saves them: each row is a state and one dispatch, the rows of one state become one state change, frames are game frames. The values are checked against the limits of the editor (with its option to clamp state change values, against the frames of this and of the next animation) and refused instead of clamped; the next animation must be an animation of the moveable. The next high frame and the blend are only for TombEngine. Answers the animation as animation.get does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `stateChanges` | array of object | yes |  | All state changes of the animation, one per dispatch, as the rows of the state changes editor; they replace the ones it has. The rows of one state become the dispatches of one state change, in the order of the rows. An empty list removes all state changes. |
+| `stateChanges[].stateId` | integer | yes |  | The state id that the object must be asked to go to for the change to happen, from 0 to 32767; stateName of animation.get names the states. |
+| `stateChanges[].lowFrame` | integer | yes |  | The first game frame of this animation where the change can happen, from 0. |
+| `stateChanges[].highFrame` | integer | yes |  | The last game frame of this animation where the change can happen, from 0. With the option to clamp state change values on (the default) it is at most the number of game frames of this animation, and lowFrame is at most highFrame. |
+| `stateChanges[].nextAnimation` | integer | yes |  | The index of the animation that the object goes to. |
+| `stateChanges[].nextLowFrame` | integer | yes |  | The game frame of the next animation where it starts, from 0; with the clamp option at most nextHighFrame (or, when that is 0, the number of game frames of the next animation). |
+| `stateChanges[].nextHighFrame` | integer or null | no |  | TombEngine only: the last game frame of the next animation where it may start, so the start follows the frame of the change; without it nextLowFrame. With the clamp option at most the number of game frames of the next animation. |
+| `stateChanges[].blendFrames` | integer or null | no |  | TombEngine only: the number of game frames over which this animation blends into the next one, from 0 to 32767; without it 0. |
+| `stateChanges[].blendCurve` | object or null | no |  | TombEngine only: the curve of the blend; without it the straight (linear) curve. |
+| `stateChanges[].blendCurve.startHandleX` | number | yes |  | The time of the first handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.startHandleY` | number | yes |  | The weight of the next animation at the first handle, from 0 to 1. |
+| `stateChanges[].blendCurve.endHandleX` | number | yes |  | The time of the second handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.endHandleY` | number | yes |  | The weight of the next animation at the second handle, from 0 to 1. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list or animation.get answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the moveable: destination or source. |
+| `id` | object | The moveable. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, for the next command. |
+| `animation` | object | The parameters of the animation, as animations.list answers them. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
+| `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
+| `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `stateChanges[].lowFrame` | integer | The first game frame of this animation where the change can happen. |
+| `stateChanges[].highFrame` | integer | The last game frame of this animation where the change can happen. |
+| `stateChanges[].nextAnimation` | integer | The index of the animation that the object goes to. |
+| `stateChanges[].nextLowFrame` | integer | The game frame of the next animation where it starts. |
+| `stateChanges[].nextHighFrame` | integer or null | TombEngine only (null otherwise): the last game frame of the next animation where it may start. |
+| `stateChanges[].blendFrames` | integer or null | TombEngine only (null otherwise): the number of game frames over which this animation blends into the next one. |
+| `stateChanges[].blendCurve` | object or null | TombEngine only (null otherwise): the curve of the blend. |
+| `stateChanges[].blendCurve.startHandleX` | number | The time of the first handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.startHandleY` | number | The weight of the next animation at the first handle, from 0 to 1. |
+| `stateChanges[].blendCurve.endHandleX` | number | The time of the second handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.endHandleY` | number | The weight of the next animation at the second handle, from 0 to 1. |
+| `commands` | array of object | The animation commands, in their order; animation.setCommands takes them in this shape. |
+| `commands[].index` | integer | The position of the command in the list of the animation, from 0. |
+| `commands[].type` | string | The type of the command: setPosition, setJumpDistance, emptyHands, killEntity, playSound, flipEffect or disableInterpolation. |
+| `commands[].description` | string | The command as the animation commands editor lists it. |
+| `commands[].frame` | integer or null | playSound, flipEffect and disableInterpolation: the game frame of the animation where it happens; null for the other types. |
+| `commands[].x` | integer or null | setPosition: the offset along X, in world units; null for the other types. |
+| `commands[].y` | integer or null | setPosition: the offset along Y (down is positive), in world units; null for the other types. |
+| `commands[].z` | integer or null | setPosition: the offset along Z (forward), in world units; null for the other types. |
+| `commands[].horizontal` | integer or null | setJumpDistance: the first value of the jump reference (horizontal velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].vertical` | integer or null | setJumpDistance: the second value of the jump reference (vertical velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
+| `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
+| `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+
+### `animation.setCommands`
+
+**Set the commands of an animation**. Action, recommended: Auto runs it without asking.
+
+Replaces all animation commands of an animation of a moveable of the destination wad, as the animation commands editor does: position and jump references, empty hands, kill, sounds and effects on a game frame, and in TombEngine the end of interpolation on a frame. Only the types and conditions that the editor offers for the game version of the wad are accepted. Answers the animation as animation.get does.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `commands` | array of object | yes |  | All commands of the animation (sounds, effects, position and jump references), in their order; they replace the ones it has. An empty list removes all commands. |
+| `commands[].type` | string | yes |  | The type of the command: setPosition, setJumpDistance, emptyHands, killEntity, playSound, flipEffect, or disableInterpolation (TombEngine only). A field that the type does not take is refused; a number it takes that is left out is 0. |
+| `commands[].frame` | integer or null | no |  | playSound, flipEffect and disableInterpolation: the game frame of the animation where it happens, from 0 to 32767. |
+| `commands[].x` | integer or null | no |  | setPosition: the offset along X of the position reference, in world units, from -32768 to 32767. |
+| `commands[].y` | integer or null | no |  | setPosition: the offset along Y (down is positive), in world units, from -32768 to 32767. |
+| `commands[].z` | integer or null | no |  | setPosition: the offset along Z (forward), in world units, from -32768 to 32767. |
+| `commands[].horizontal` | integer or null | no |  | setJumpDistance: the first value of the jump reference, which the editor labels horizontal velocity, in world units per game frame, from -32768 to 32767. |
+| `commands[].vertical` | integer or null | no |  | setJumpDistance: the second value of the jump reference, which the editor labels vertical velocity, in world units per game frame, from -32768 to 32767. |
+| `commands[].soundId` | integer or null | no |  | playSound: the sound id in the sound catalog, from 0 to 32767. |
+| `commands[].effect` | integer or null | no |  | flipEffect: the number of the effect, from -32768 to 32767. |
+| `commands[].condition` | string or null | no |  | playSound: where the sound plays: always (the default), land or water, and in TombEngine also quicksand or underwater. flipEffect: always (the default), leftFoot or rightFoot; TombEngine has no foot condition. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list or animation.get answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the moveable: destination or source. |
+| `id` | object | The moveable. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, for the next command. |
+| `animation` | object | The parameters of the animation, as animations.list answers them. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
+| `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
+| `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `stateChanges[].lowFrame` | integer | The first game frame of this animation where the change can happen. |
+| `stateChanges[].highFrame` | integer | The last game frame of this animation where the change can happen. |
+| `stateChanges[].nextAnimation` | integer | The index of the animation that the object goes to. |
+| `stateChanges[].nextLowFrame` | integer | The game frame of the next animation where it starts. |
+| `stateChanges[].nextHighFrame` | integer or null | TombEngine only (null otherwise): the last game frame of the next animation where it may start. |
+| `stateChanges[].blendFrames` | integer or null | TombEngine only (null otherwise): the number of game frames over which this animation blends into the next one. |
+| `stateChanges[].blendCurve` | object or null | TombEngine only (null otherwise): the curve of the blend. |
+| `stateChanges[].blendCurve.startHandleX` | number | The time of the first handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.startHandleY` | number | The weight of the next animation at the first handle, from 0 to 1. |
+| `stateChanges[].blendCurve.endHandleX` | number | The time of the second handle, from 0 (the start of the blend) to 1 (its end). |
+| `stateChanges[].blendCurve.endHandleY` | number | The weight of the next animation at the second handle, from 0 to 1. |
+| `commands` | array of object | The animation commands, in their order; animation.setCommands takes them in this shape. |
+| `commands[].index` | integer | The position of the command in the list of the animation, from 0. |
+| `commands[].type` | string | The type of the command: setPosition, setJumpDistance, emptyHands, killEntity, playSound, flipEffect or disableInterpolation. |
+| `commands[].description` | string | The command as the animation commands editor lists it. |
+| `commands[].frame` | integer or null | playSound, flipEffect and disableInterpolation: the game frame of the animation where it happens; null for the other types. |
+| `commands[].x` | integer or null | setPosition: the offset along X, in world units; null for the other types. |
+| `commands[].y` | integer or null | setPosition: the offset along Y (down is positive), in world units; null for the other types. |
+| `commands[].z` | integer or null | setPosition: the offset along Z (forward), in world units; null for the other types. |
+| `commands[].horizontal` | integer or null | setJumpDistance: the first value of the jump reference (horizontal velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].vertical` | integer or null | setJumpDistance: the second value of the jump reference (vertical velocity in the editor), in world units per game frame; null for the other types. |
+| `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
+| `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
+| `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
 
 ### `animation.import`
 
@@ -654,94 +898,36 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `source.bones` | integer | The number of bones that each key frame rotates. The animation fits only a moveable with this number of bones (object.get lists them). |
 | `warnings` | array of string | What may need a fix, in words: a next animation, a state change or a next frame that names an animation or a frame the moveable does not have (set them with animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix. |
 
-## File
-
-### `wad.new`
-
-**Create a new destination wad**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
-
-Replaces the destination wad with a new empty wad of a game version, without a file until wad.save gives it one. It ends the undo history of the old wad. It is refused while the destination has unsaved changes, unless discardUnsavedChanges is given.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `gameVersion` | string | yes |  | The game version of the new wad: TR1, TR2, TR3, TR4, TR5 or TombEngine. |
-| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the destination wad. Without it the command is refused while the destination has unsaved changes: save it with wad.save first, or ask the user. |
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `wad` | object | The wad after the command, as wad.info answers it. |
-| `wad.area` | string | The wad that was asked about: destination or source. |
-| `wad.loaded` | boolean | Whether a wad is open. |
-| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
-| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
-| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
-| `wad.moveables` | integer | The number of moveables. |
-| `wad.statics` | integer | The number of static meshes. |
-| `wad.spriteSequences` | integer | The number of sprite sequences. |
-| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
-
-### `wad.open`
-
-**Open a wad file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
-
-Opens a wad2, a legacy wad or a level of the classic games by its full path, as the destination (the default) or as the source. Opening a destination ends the undo history of the old one and is refused while it has unsaved changes, unless discardUnsavedChanges is given. A legacy file opened as the destination has no file until wad.save gives it one.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `path` | string | yes |  | The full path of the file to open: a wad2 (.wad2), a legacy wad (.wad) or a level of the classic games (.phd, .tr2, .tr4, .trc). |
-| `area` | string or null | no |  | Where to open it: destination (the default), the wad that the commands change and wad.save writes; or source, a wad that is only read and that object.copy copies from. |
-| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the destination wad when the file replaces it. Without it opening a destination is refused while it has unsaved changes. Ignored for the source. |
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `wad` | object | The wad after the command, as wad.info answers it. |
-| `wad.area` | string | The wad that was asked about: destination or source. |
-| `wad.loaded` | boolean | Whether a wad is open. |
-| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
-| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
-| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
-| `wad.moveables` | integer | The number of moveables. |
-| `wad.statics` | integer | The number of static meshes. |
-| `wad.spriteSequences` | integer | The number of sprite sequences. |
-| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
-
-### `wad.save`
-
-**Save the destination wad**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
-
-Saves the destination wad to a .wad2 file: its own file, or the full path that is given. A wad without a file needs a path, and its first save reads it back from the file, which ends the undo history. An existing other file is replaced only with overwrite.
-
-**Arguments**
-
-| Argument | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `path` | string or null | no |  | The full path of the .wad2 file to write. Without it the destination is saved to its own file, with the .wad2 extension when it was opened from a legacy file; a new wad needs a path. |
-| `overwrite` | boolean | no | `false` | Whether to replace an existing file that is not the file of the wad. Without it such a file refuses the command. |
-
-**Answer**
-
-| Field | Type | Description |
-|---|---|---|
-| `wad` | object | The wad after the command, as wad.info answers it. |
-| `wad.area` | string | The wad that was asked about: destination or source. |
-| `wad.loaded` | boolean | Whether a wad is open. |
-| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
-| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
-| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
-| `wad.moveables` | integer | The number of moveables. |
-| `wad.statics` | integer | The number of static meshes. |
-| `wad.spriteSequences` | integer | The number of sprite sequences. |
-| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
-
 ## Object
+
+### `sprites.list`
+
+**List the sprites of a sprite sequence**. Query: it reads and never asks.
+
+Lists the sprites of a sprite sequence of either wad with the size of each image in pixels, and a fingerprint of the list. The sprite commands take the index of a sprite and the fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The object, by kind and slot as objects.list names it. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the sequence: destination or source. |
+| `id` | object | The sprite sequence. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `sprites` | array of object | The sprites, in the order of their indices. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
 
 ### `object.create`
 
@@ -1219,6 +1405,184 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `availableLuaProperties[].type` | string | The type of the value: bool, int, float, string, vec2, vec3, rotation, color, time or enum. |
 | `availableLuaProperties[].description` | string | What the property does. |
 | `availableLuaProperties[].defaultValue` | string | The default value as Lua text. |
+
+### `sprite.add`
+
+**Add sprites from image files**. Action, recommended: Auto runs it without asking.
+
+Adds sprites from image files at the end of a sprite sequence of the destination wad, as Add of the sprite editor does: each aligned to the center and the bottom at the default scale, with black under its transparent pixels. Answers the sprites with the new fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The sprite sequence of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `paths` | array of string | yes |  | The full paths of the image files (.png, .tga, .bmp and the other formats of the sprite editor), one sprite each, added at the end in this order. Each sprite is aligned to the center and the bottom at the default scale, as the sprite editor adds it. An image that cannot be read refuses the whole command. |
+| `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the sequence: destination or source. |
+| `id` | object | The sprite sequence. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `sprites` | array of object | The sprites, in the order of their indices. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+
+### `sprite.replace`
+
+**Replace a sprite with an image file**. Action, recommended: Auto runs it without asking.
+
+Replaces one sprite of a sprite sequence of the destination wad with an image file, as Replace of the sprite editor does; the new sprite is aligned to the center and the bottom at the default scale. Answers the sprites with the new fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The sprite sequence of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the sprite, as sprites.list gave it. |
+| `path` | string | yes |  | The full path of the image file of the new sprite; it is aligned to the center and the bottom at the default scale, as the sprite editor replaces one. |
+| `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the index may name another sprite. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the sequence: destination or source. |
+| `id` | object | The sprite sequence. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `sprites` | array of object | The sprites, in the order of their indices. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+
+### `sprite.remove`
+
+**Remove sprites**. Action, recommended: Auto runs it without asking.
+
+Removes sprites of a sprite sequence of the destination wad by their indices, as Delete of the sprite editor does; the sprites after them move down. Answers the sprites with the new fingerprint.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The sprite sequence of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer | yes |  | The indices of the sprites to remove, as sprites.list gave them; the sprites after them move down. |
+| `fingerprint` | string or null | no |  | The fingerprint that sprites.list answered for the sequence. With it the command is refused when the sprites changed since, because the indices may name other sprites. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the sequence: destination or source. |
+| `id` | object | The sprite sequence. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `fingerprint` | string | The fingerprint of the sprites, which the sprite commands take to check that the indices still name the same sprites. |
+| `sprites` | array of object | The sprites, in the order of their indices. |
+| `sprites[].index` | integer | The index of the sprite in the sequence. |
+| `sprites[].width` | integer | The width of its image, in pixels. |
+| `sprites[].height` | integer | The height of its image, in pixels. |
+
+## File
+
+### `wad.new`
+
+**Create a new destination wad**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Replaces the destination wad with a new empty wad of a game version, without a file until wad.save gives it one. It ends the undo history of the old wad. It is refused while the destination has unsaved changes, unless discardUnsavedChanges is given.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `gameVersion` | string | yes |  | The game version of the new wad: TR1, TR2, TR3, TR4, TR5 or TombEngine. |
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the destination wad. Without it the command is refused while the destination has unsaved changes: save it with wad.save first, or ask the user. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `wad` | object | The wad after the command, as wad.info answers it. |
+| `wad.area` | string | The wad that was asked about: destination or source. |
+| `wad.loaded` | boolean | Whether a wad is open. |
+| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
+| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
+| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
+| `wad.moveables` | integer | The number of moveables. |
+| `wad.statics` | integer | The number of static meshes. |
+| `wad.spriteSequences` | integer | The number of sprite sequences. |
+| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
+
+### `wad.open`
+
+**Open a wad file**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Opens a wad2, a legacy wad or a level of the classic games by its full path, as the destination (the default) or as the source. Opening a destination ends the undo history of the old one and is refused while it has unsaved changes, unless discardUnsavedChanges is given. A legacy file opened as the destination has no file until wad.save gives it one.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the file to open: a wad2 (.wad2), a legacy wad (.wad) or a level of the classic games (.phd, .tr2, .tr4, .trc). |
+| `area` | string or null | no |  | Where to open it: destination (the default), the wad that the commands change and wad.save writes; or source, a wad that is only read and that object.copy copies from. |
+| `discardUnsavedChanges` | boolean | no | `false` | Whether to drop the unsaved changes of the destination wad when the file replaces it. Without it opening a destination is refused while it has unsaved changes. Ignored for the source. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `wad` | object | The wad after the command, as wad.info answers it. |
+| `wad.area` | string | The wad that was asked about: destination or source. |
+| `wad.loaded` | boolean | Whether a wad is open. |
+| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
+| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
+| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
+| `wad.moveables` | integer | The number of moveables. |
+| `wad.statics` | integer | The number of static meshes. |
+| `wad.spriteSequences` | integer | The number of sprite sequences. |
+| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
+
+### `wad.save`
+
+**Save the destination wad**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Saves the destination wad to a .wad2 file: its own file, or the full path that is given. A wad without a file needs a path, and its first save reads it back from the file, which ends the undo history. An existing other file is replaced only with overwrite.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string or null | no |  | The full path of the .wad2 file to write. Without it the destination is saved to its own file, with the .wad2 extension when it was opened from a legacy file; a new wad needs a path. |
+| `overwrite` | boolean | no | `false` | Whether to replace an existing file that is not the file of the wad. Without it such a file refuses the command. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `wad` | object | The wad after the command, as wad.info answers it. |
+| `wad.area` | string | The wad that was asked about: destination or source. |
+| `wad.loaded` | boolean | Whether a wad is open. |
+| `wad.file` | string or null | The file of the wad, or null when it has none (a new wad, or a converted legacy file that was not saved yet). |
+| `wad.gameVersion` | string or null | The game version of the wad (TR1, TR2, TR3, TR4, TR5, TRNG or TombEngine), or null when none is open. |
+| `wad.hasUnsavedChanges` | boolean | Whether the destination has changes that are not saved; always false for the source. |
+| `wad.moveables` | integer | The number of moveables. |
+| `wad.statics` | integer | The number of static meshes. |
+| `wad.spriteSequences` | integer | The number of sprite sequences. |
+| `warnings` | array of string | Warnings of the command, for example data of a newer version of WadTool that was dropped on load; empty when there are none. |
 
 ## Selection
 

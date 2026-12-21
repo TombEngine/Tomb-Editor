@@ -1,6 +1,7 @@
 using System;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
+using TombIDE.Core.Game;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
@@ -22,7 +23,7 @@ namespace TombIDE.Agent;
 /// that is composed without the window, so it is made wherever .NET runs.
 /// </summary>
 /// <remarks>
-/// The catalog holds the four contributors of <see cref="Hosting.AgentServiceCollectionExtensions.AddTombIdeAgent"/>, which declare every command that
+/// The catalog holds the five contributors of <see cref="Hosting.AgentServiceCollectionExtensions.AddTombIdeAgent"/>, which declare every command that
 /// <see cref="ProjectAgentDefinition"/> lists. No command of it runs: the services refuse every call (<see cref="DescribeOnlyService"/>), and the shell is missing. A listed
 /// command that the catalog lacks fails <see cref="Create"/>.
 /// </remarks>
@@ -51,8 +52,9 @@ public static class ProjectAgentReference
 			DescribeOnlyService.For<IRecentProjectSummaryReader>(),
 			new NewProjectOptions(string.Empty)));
 
-		_ = host.Register(new LevelCommands(shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>()));
+		_ = host.Register(new LevelCommands(shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), DescribeOnlyService.For<ILevelList>(), DescribeOnlyService.For<ILevelRenamer>()));
 		_ = host.Register(new PluginCommands(shell, DescribeOnlyService.For<IPluginService>()));
+		_ = host.Register(new BrandingCommands(shell, DescribeOnlyService.For<ILauncherRenamer>(), DescribeOnlyService.For<ILauncherIconService>(), DescribeOnlyService.For<IImageSlotStore>()));
 
 		_ = host.Register(new PlayCommands(
 			shell,

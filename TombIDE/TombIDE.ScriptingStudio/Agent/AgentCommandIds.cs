@@ -118,6 +118,15 @@ public static class AgentCommandIds
 	/// <summary>Adds the script entry and the string of a level.</summary>
 	public const string AddLevelScript = "levels.addScript";
 
+	/// <summary>Removes a level from the list of a project and sends its folder to the recycle bin.</summary>
+	public const string DeleteLevel = "levels.delete";
+
+	/// <summary>Renames a level, with its folder and its script entries.</summary>
+	public const string RenameLevel = "levels.rename";
+
+	/// <summary>Moves a level to another position of the list of a project.</summary>
+	public const string MoveLevel = "levels.move";
+
 	/// <summary>Builds one level, or every level, with Tomb Editor.</summary>
 	public const string BuildLevels = "levels.build";
 
@@ -141,4 +150,13 @@ public static class AgentCommandIds
 
 	/// <summary>Reads the log of the game.</summary>
 	public const string ReadGameLog = "game.readLog";
+
+	/// <summary>Renames the launcher of a project.</summary>
+	public const string RenameLauncher = "game.renameLauncher";
+
+	/// <summary>Writes an icon into the launcher of a project.</summary>
+	public const string ChangeGameIcon = "game.changeIcon";
+
+	/// <summary>Sets or removes the picture of the splash screen of the launcher.</summary>
+	public const string ChangeSplash = "game.changeSplash";
 }

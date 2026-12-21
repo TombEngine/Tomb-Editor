@@ -56,9 +56,6 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	private static RasterImage Picture(int size, byte red)
 		=> TestImages.Gradient(size, size, blue: red);
 
-	private static byte[] IcoBytes(params (int Size, byte Red)[] images)
-		=> IcoCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Red)) : IconImage.FromBitmap(Picture(image.Size, image.Red)))));
-
 	private static int[] SizesOf(LauncherIconState state)
 		=> [.. state.Images.Select(static image => image.Width)];
 
@@ -114,7 +111,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	public async Task AnIconWithoutTheSmallSizesNeedsThemAndTheFixMakesThemFromTheLargeImage()
 	{
 		Project project = CreateProjectWithLauncher();
-		byte[] ico = IcoBytes((256, 40), (48, 41));
+		byte[] ico = TestImages.Icon((256, 40), (48, 41));
 		string file = UserFile("mine.ico", ico);
 
 		LauncherIconCandidate candidate = await _icons.CheckAsync(file);
@@ -144,7 +141,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	[TestMethod]
 	public async Task AMissingLargestSizeHasNoFixAndASmallerSizeCannotMakeALargerOne()
 	{
-		LauncherIconCandidate candidate = await _icons.CheckAsync(UserFile("small.ico", IcoBytes((48, 1), (32, 2))));
+		LauncherIconCandidate candidate = await _icons.CheckAsync(UserFile("small.ico", TestImages.Icon((48, 1), (32, 2))));
 
 		CollectionAssert.AreEqual(new[] { 256, 16 }, candidate.Problems.Select(static problem => problem.Size).ToArray());
 		Assert.IsFalse(candidate.Problems[0].CanFix, "256 pixels would have to be made from 48.");
@@ -161,7 +158,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	[TestMethod]
 	public async Task TheOptionalSizeIsKeptAndIsNeverRequired()
 	{
-		LauncherIconCandidate candidate = await _icons.CheckAsync(UserFile("all.ico", IcoBytes((256, 1), (48, 2), (32, 3), (24, 4), (16, 5))));
+		LauncherIconCandidate candidate = await _icons.CheckAsync(UserFile("all.ico", TestImages.Icon((256, 1), (48, 2), (32, 3), (24, 4), (16, 5))));
 
 		Assert.IsTrue(candidate.IsReady);
 		Assert.AreEqual(5, candidate.Images.Count);
@@ -171,7 +168,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 		_ = await _icons.UseAsync(() => project, candidate);
 
 		Assert.IsTrue((await _icons.ReadAsync(() => project)).HasOptionalImage);
-		Assert.IsFalse((await _icons.CheckAsync(UserFile("none.ico", IcoBytes((256, 1), (48, 2), (32, 3), (16, 5))))).Problems.Any(), "24 pixels are not required.");
+		Assert.IsFalse((await _icons.CheckAsync(UserFile("none.ico", TestImages.Icon((256, 1), (48, 2), (32, 3), (16, 5))))).Problems.Any(), "24 pixels are not required.");
 	}
 
 	[TestMethod]
@@ -325,7 +322,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	public async Task UndoPutsTheOldImagesBackAndTheResetMakesTheDefaultAgain()
 	{
 		Project project = CreateProjectWithLauncher();
-		byte[] ico = IcoBytes((256, 30), (48, 31), (32, 32), (16, 33));
+		byte[] ico = TestImages.Icon((256, 30), (48, 31), (32, 32), (16, 33));
 
 		LauncherIconChange custom = await _icons.UseAsync(() => project, await _icons.CheckAsync(UserFile("custom.ico", ico)));
 		LauncherIconState customState = await _icons.ReadAsync(() => project);
@@ -396,10 +393,10 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 
 		_ = await _icons.ResetAsync(() => project);
 
-		LauncherIconChange custom = await _icons.UseAsync(() => project, await _icons.CheckAsync(UserFile("custom.ico", IcoBytes((256, 30), (48, 31), (32, 32), (16, 33)))));
+		LauncherIconChange custom = await _icons.UseAsync(() => project, await _icons.CheckAsync(UserFile("custom.ico", TestImages.Icon((256, 30), (48, 31), (32, 32), (16, 33)))));
 
 		// An update puts a launcher with another icon there (a program that is not the one that the change wrote). A launcher that had an icon gets only the images back.
-		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(Bytes(launcher), IcoCodec.Decode(IcoBytes((256, 50), (48, 51), (32, 52), (16, 53)))));
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(Bytes(launcher), IcoCodec.Decode(TestImages.Icon((256, 50), (48, 51), (32, 52), (16, 53)))));
 
 		await _icons.UndoAsync(() => project, custom);
 

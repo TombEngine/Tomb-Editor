@@ -21,6 +21,7 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
@@ -168,10 +169,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
         try
         {
-            var sprite = new WadSprite { Texture = new WadTexture(ImageC.FromFile(fileDialog.FileName)) };
-            sprite.RecalculateAlignment();
-            sprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
-            SelectedSprite.Replace(sprite);
+            SelectedSprite.Replace(WadSpriteEdits.Load(fileDialog.FileName));
 
             // The adjustment controls are reset after a replace.
             Scale = 1.0;
@@ -274,10 +272,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             {
                 try
                 {
-                    var newSprite = new WadSprite { Texture = new WadTexture(ImageC.FromFile(fileName)) };
-                    newSprite.RecalculateAlignment();
-                    newSprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
-                    sprites.Add(newSprite);
+                    sprites.Add(WadSpriteEdits.Load(fileName));
                     break;
                 }
                 catch (Exception exc)

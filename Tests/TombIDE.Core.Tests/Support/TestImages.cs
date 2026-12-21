@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Imaging;
+using Nickelony.Toolkit.NativeIcons;
 using System.Drawing;
 using System.Drawing.Imaging;
 using SkiaSharp;
@@ -72,6 +73,14 @@ internal static class TestImages
 
 		return new RasterImage(image.Width, image.Height, pixels);
 	}
+
+	/// <summary>
+	/// An icon file (.ico) with a square <see cref="Gradient"/> image of each size: the 256 pixel image stored as a PNG, as Windows stores it, the others as bitmaps.
+	/// </summary>
+	/// <param name="images">The edge of each image in pixels, and its blue value, which tells the images of two icons apart.</param>
+	/// <returns>The bytes of the file.</returns>
+	public static byte[] Icon(params (int Size, byte Blue)[] images)
+		=> IcoCodec.Encode(new IconImageSet(images.Select(static image => image.Size >= 256 ? IconImage.FromPng(Gradient(image.Size, image.Size, blue: image.Blue)) : IconImage.FromBitmap(Gradient(image.Size, image.Size, blue: image.Blue)))));
 
 	/// <summary>A PNG file.</summary>
 	public static byte[] Png(RasterImage image)
