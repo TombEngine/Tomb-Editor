@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Preview;
@@ -1418,6 +1419,51 @@ public sealed class LevelRendererTests
         CollectionAssert.AreEqual(both[..2], Edges(true, null));
         CollectionAssert.AreEqual(both[..2], Edges(true, [primary]));
         Assert.AreEqual(0, Edges(false, [primary, secondary]).Length);
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void SplitRibbonsFollowBuiltFacesAndAdjoiningRoomHeights()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = new Room(level, 10, 10, Vector3.One);
+        var other = new Room(level, 10, 10, Vector3.One) { Position = new VectorInt3(0, 256, -8) };
+        level.Rooms[0] = room;
+        level.Rooms[1] = other;
+        room.AddObject(level, new PortalInstance(new RectangleInt2(1, 0, 8, 0), PortalDirection.WallNegativeZ, other));
+        var raised = room.Sectors[3, 3];
+        raised.Floor.SetHeight(256);
+        raised.ExtraFloorSplits.Add(new SectorSplit(128));
+        raised.Ceiling.SetHeight(Room.DefaultHeight - 256);
+        raised.ExtraCeilingSplits.Add(new SectorSplit(Room.DefaultHeight - 128));
+        other.BuildGeometry();
+        room.BuildGeometry();
+
+        using var device = CreateDevice();
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
+        var colors = new SectorColoringInfo(new ColorScheme());
+
+        byte[] Draw(int z, int split, bool show = true, int height = 256)
+        {
+            var center = new Vector3(3.5f * Level.SectorSizeUnit, height, (z + 1) * Level.SectorSizeUnit);
+            var camera = new ArcBallCamera(center, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
+            var projection = Matrix4x4.CreateTranslation(-center) * Matrix4x4.CreateScale(1.0f / 640, 1.0f / 256, 1.0f / 4096) *
+                Matrix4x4.CreateTranslation(0, 0, 0.5f);
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, room,
+                new RectangleInt2(3, z, 3, z), default, default, colors, false, false, false, false, false, false, false, show,
+                false, false, false, EditorMode.Geometry, 10, highlightedSplit: split);
+            return surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+        }
+
+        var wall = Draw(3, 1);
+        Assert.AreEqual(uint.MaxValue, BitConverter.ToUInt32(wall, (64 * 128 + 64) * 4));
+        CollectionAssert.AreEqual(wall, Draw(0, 1));
+        CollectionAssert.AreEqual(wall, Draw(3, 1, height: Room.DefaultHeight - 256));
+        CollectionAssert.AreEqual(wall, Draw(3, 2, height: Room.DefaultHeight - 128));
+        Assert.IsFalse(Draw(6, 1).Any(value => value != 0));
+        Assert.IsFalse(Draw(3, 1, false).Any(value => value != 0));
+        Assert.AreEqual(uint.MaxValue, BitConverter.ToUInt32(Draw(3, 2), (96 * 128 + 64) * 4));
         AssertNoValidationErrors(device);
     }
 

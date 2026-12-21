@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -13,20 +14,14 @@ using TombLib.Utils;
 namespace TombEditor.Rendering;
 
 /// <summary>
-/// Draws the editor's wireframe overlay geometry - the level-scene elements
-/// the legacy renderer drew that are not actual textured meshes: room
-/// bounding boxes, object bounding boxes, volumes (box / sphere), ghost
-/// blocks, flyby-camera paths and the selected object's height line.
-///
-/// <para>Everything is emitted as world-space coloured line segments into a
-/// single dynamic vertex buffer and drawn with one LineList pipeline - the
-/// same shader the gizmo / light-volume passes use.</para>
+/// Draws editor overlays in world space. Lines mark bounds and handles, while triangles
+/// fill sector split ribbons, ghost blocks, flyby paths and camera markers.
 /// </summary>
 internal sealed class EditorGeometryRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
     private readonly PipelineHandle _pipeline;     // LineList - wireframe overlays
-    private readonly PipelineHandle _triPipeline;  // TriangleList - flyby path tube and flyby markers
+    private readonly PipelineHandle _triPipeline;
     private readonly BufferHandle   _viewCb;
 
     private BufferHandle _vb;
@@ -69,7 +64,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const uint RoomBoundsColor = 0xFF_FF_FF_FFu; // white
     private const uint BBoxColor       = 0xFF_00_FF_00u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
-    private const uint SplitColor      = 0xFF_00_A0_FFu;  // orange
 
     // Volume state colours derived from the editor's configured ColorTrigger,
     // matching the legacy DrawVolumes formula:
@@ -347,96 +341,126 @@ internal sealed class EditorGeometryRenderer : IDisposable
             var radius = new Vector3(GhostHandleRadius);
             EmitBoxMinMax(v, ref n, center - radius, center + radius, GhostHandleColor(scene.GhostBlockColor));
         }
-        // ---- Sector split highlights ----
-        EmitSectorSplits(v, ref n, scene);
-
         return n;
     }
 
-    // ---- Sector split highlights -------------------------------------------
-    // Wireframe ribbons along the split edges of the selected sectors, ported
-    // (simplified - no per-face geometry-lookup gating, no portal y-offset)
-    // from the legacy DrawSectorSplitHighlights.
+    private const float SplitRibbonHalfHeight = 12.0f;
+    private const float SplitEdgeOffset = 8.0f;
 
-    private const float SplitRibbonHalfHeight = 12f;  // legacy ribbon = 24 tall
-    private const float SplitEdgeOffset       = 8f;   // legacy XZ_OFFSET
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitSectorSplits(Span<LineVertex> v, ref int n, in RenderScene scene)
     {
-        Room? room = scene.SelectedRoom;
-        if (scene.HighlightedSplit == 0 || room?.Sectors == null) return;
+        if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { RoomGeometry: not null } room)
+            return;
 
-        RectangleInt2 area = scene.SelectionArea;
-        if (area.X0 < 0 || area.Y0 < 0 || area.X1 < area.X0 || area.Y1 < area.Y0) return;
+        var area = scene.SelectionArea;
+
+        if (area.X0 < 0 || area.Y0 < 0)
+            return;
 
         int splitIndex = scene.HighlightedSplit - 2;
-        int x0 = Math.Max(0, area.X0), z0 = Math.Max(0, area.Y0);
         int x1 = Math.Min(room.NumXSectors - 1, area.X1);
         int z1 = Math.Min(room.NumZSectors - 1, area.Y1);
+        var camera = scene.Camera.GetPosition();
 
-        for (int x = x0; x <= x1; x++)
-        for (int z = z0; z <= z1; z++)
+        for (int x = area.X0; x <= x1; x++)
         {
-            Sector s = room.Sectors[x, z];
-            if (splitIndex < 0 || splitIndex > 7)
+            for (int z = area.Y0; z <= z1; z++)
             {
-                EmitSplitSurface(v, ref n, room, x, z,
-                    s.Floor.XnZn, s.Floor.XnZp, s.Floor.XpZn, s.Floor.XpZp, s.Floor.DiagonalSplit);
-                EmitSplitSurface(v, ref n, room, x, z,
-                    s.Ceiling.XnZn, s.Ceiling.XnZp, s.Ceiling.XpZn, s.Ceiling.XpZp, s.Ceiling.DiagonalSplit);
-            }
-            else
-            {
-                if (splitIndex < s.ExtraFloorSplits.Count)
+                var sector = room.Sectors[x, z];
+                int offset = 0;
+
+                // Portal walls use the adjoining heights but the selected room owns the faces.
+                if (sector.WallPortal is not null)
                 {
-                    var sp = s.ExtraFloorSplits[splitIndex];
-                    EmitSplitSurface(v, ref n, room, x, z,
-                        sp.XnZn, sp.XnZp, sp.XpZn, sp.XpZp, s.Floor.DiagonalSplit);
+                    var pair = room.GetSectorTryThroughPortal(x, z);
+
+                    if (pair.Sector is not null)
+                    {
+                        sector = pair.Sector;
+                        offset = pair.Room.Position.Y - room.Position.Y;
+                    }
                 }
-                if (splitIndex < s.ExtraCeilingSplits.Count)
-                {
-                    var sp = s.ExtraCeilingSplits[splitIndex];
-                    EmitSplitSurface(v, ref n, room, x, z,
-                        sp.XnZn, sp.XnZp, sp.XpZn, sp.XpZp, s.Ceiling.DiagonalSplit);
-                }
+
+                EmitSplitSurface(v, ref n, room, x, z, sector, offset, splitIndex, camera, floor: true);
+                EmitSplitSurface(v, ref n, room, x, z, sector, offset, splitIndex, camera, floor: false);
             }
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitSplitSurface(Span<LineVertex> v, ref int n, Room room, int x, int z,
-                                         int xnzn, int xnzp, int xpzn, int xpzp, DiagonalSplit diag)
+        Sector sector, int offset, int splitIndex, Vector3 camera, bool floor)
     {
-        if (diag != DiagonalSplit.XpZn && diag != DiagonalSplit.XnZn)   // +Z edge
-            EmitRibbon(v, ref n, room, x + 1, xpzp, z + 1, x, xnzp, z + 1, 0f, SplitEdgeOffset);
-        if (diag != DiagonalSplit.XnZp && diag != DiagonalSplit.XnZn)   // +X edge
-            EmitRibbon(v, ref n, room, x + 1, xpzn, z, x + 1, xpzp, z + 1, SplitEdgeOffset, 0f);
-        if (diag != DiagonalSplit.XpZp && diag != DiagonalSplit.XnZp)   // -Z edge
-            EmitRibbon(v, ref n, room, x, xnzn, z, x + 1, xpzn, z, 0f, -SplitEdgeOffset);
-        if (diag != DiagonalSplit.XpZn && diag != DiagonalSplit.XpZp)   // -X edge
-            EmitRibbon(v, ref n, room, x, xnzp, z + 1, x, xnzn, z, -SplitEdgeOffset, 0f);
+        var surface = floor ? sector.Floor : sector.Ceiling;
+        var diag = surface.DiagonalSplit;
+        bool extra = splitIndex is >= 0 and <= 7;
 
-        switch (diag)   // diagonal split edge
+        if (extra)
+        {
+            var splits = floor ? sector.ExtraFloorSplits : sector.ExtraCeilingSplits;
+
+            if (splitIndex >= splits.Count)
+                return;
+
+            var split = splits[splitIndex];
+            surface.XnZn = split.XnZn;
+            surface.XnZp = split.XnZp;
+            surface.XpZn = split.XpZn;
+            surface.XpZp = split.XpZp;
+        }
+
+        bool HasFace(Direction direction)
+        {
+            SectorFace face = (extra, floor) switch
+            {
+                (true, true) => SectorFaceExtensions.GetExtraFloorSplitFace(direction, splitIndex),
+                (true, false) => SectorFaceExtensions.GetExtraCeilingSplitFace(direction, splitIndex),
+                (false, true) => SectorFaceExtensions.GetQaFace(direction),
+                _ => SectorFaceExtensions.GetWsFace(direction)
+            };
+
+            return room.IsFaceDefined(x, z, face);
+        }
+
+        int xnzn = surface.XnZn + offset;
+        int xnzp = surface.XnZp + offset;
+        int xpzn = surface.XpZn + offset;
+        int xpzp = surface.XpZp + offset;
+
+        if (diag is not (DiagonalSplit.XpZn or DiagonalSplit.XnZn) && HasFace(Direction.PositiveZ))
+            EmitRibbon(v, ref n, room, camera, x + 1, xpzp, z + 1, x, xnzp, z + 1, 0.0f, SplitEdgeOffset);
+
+        if (diag is not (DiagonalSplit.XnZp or DiagonalSplit.XnZn) && HasFace(Direction.PositiveX))
+            EmitRibbon(v, ref n, room, camera, x + 1, xpzn, z, x + 1, xpzp, z + 1, SplitEdgeOffset, 0.0f);
+
+        if (diag is not (DiagonalSplit.XpZp or DiagonalSplit.XnZp) && HasFace(Direction.NegativeZ))
+            EmitRibbon(v, ref n, room, camera, x, xnzn, z, x + 1, xpzn, z, 0.0f, -SplitEdgeOffset);
+
+        if (diag is not (DiagonalSplit.XpZn or DiagonalSplit.XpZp) && HasFace(Direction.NegativeX))
+            EmitRibbon(v, ref n, room, camera, x, xnzp, z + 1, x, xnzn, z, -SplitEdgeOffset, 0.0f);
+
+        if (diag == DiagonalSplit.None || !HasFace(Direction.Diagonal))
+            return;
+
+        switch (diag)
         {
             case DiagonalSplit.XnZp:
-                EmitRibbon(v, ref n, room, x, xnzn, z, x + 1, xpzp, z + 1, SplitEdgeOffset, -SplitEdgeOffset);
+                EmitRibbon(v, ref n, room, camera, x, xnzn, z, x + 1, xpzp, z + 1, SplitEdgeOffset, -SplitEdgeOffset);
                 break;
             case DiagonalSplit.XpZp:
-                EmitRibbon(v, ref n, room, x, xnzp, z + 1, x + 1, xpzn, z, -SplitEdgeOffset, -SplitEdgeOffset);
+                EmitRibbon(v, ref n, room, camera, x, xnzp, z + 1, x + 1, xpzn, z, -SplitEdgeOffset, -SplitEdgeOffset);
                 break;
             case DiagonalSplit.XnZn:
-                EmitRibbon(v, ref n, room, x + 1, xpzn, z, x, xnzp, z + 1, SplitEdgeOffset, SplitEdgeOffset);
+                EmitRibbon(v, ref n, room, camera, x + 1, xpzn, z, x, xnzp, z + 1, SplitEdgeOffset, SplitEdgeOffset);
                 break;
             case DiagonalSplit.XpZn:
-                EmitRibbon(v, ref n, room, x + 1, xpzp, z + 1, x, xnzn, z, -SplitEdgeOffset, SplitEdgeOffset);
+                EmitRibbon(v, ref n, room, camera, x + 1, xpzp, z + 1, x, xnzn, z, -SplitEdgeOffset, SplitEdgeOffset);
                 break;
         }
     }
 
-    // One split edge as a wireframe ribbon (top + bottom edge + two ends).
+    // The shared triangle pass is two-sided. Reject the back of each wall before emitting its ribbon.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitRibbon(Span<LineVertex> v, ref int n, Room room,
+    private static void EmitRibbon(Span<LineVertex> v, ref int n, Room room, Vector3 camera,
                                    int ax, int ay, int az, int bx, int by, int bz,
                                    float xOff, float zOff)
     {
@@ -449,10 +473,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
         var topB = new Vector3(wp.X + bx * U + xOff, wp.Y + by + h, wp.Z + bz * U + zOff);
         var botB = new Vector3(wp.X + bx * U + xOff, wp.Y + by - h, wp.Z + bz * U + zOff);
 
-        Line(v, ref n, topA, topB, SplitColor);
-        Line(v, ref n, botA, botB, SplitColor);
-        Line(v, ref n, topA, botA, SplitColor);
-        Line(v, ref n, topB, botB, SplitColor);
+        if ((camera.X - topA.X) * xOff + (camera.Z - topA.Z) * zOff <= 0.0f)
+            return;
+
+        EmitTri(v, ref n, topA, topB, botA, uint.MaxValue);
+        EmitTri(v, ref n, botA, topB, botB, uint.MaxValue);
     }
 
     // ---- Room bounding box ---------------------------------------------------
@@ -785,6 +810,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
             EmitGhostBlockBody(v, ref n, ghost, scene.GhostBlockColor, selected);
         }
+
+        EmitSectorSplits(v, ref n, scene);
         return n;
     }
 
