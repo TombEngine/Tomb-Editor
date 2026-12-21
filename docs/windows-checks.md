@@ -1010,3 +1010,30 @@ do not regenerate any.
 - By hand, "Select previous room" (Ctrl+Tab) after switching between two rooms, and after deleting the previous room
   (the command says that the previous room was deleted); save and reopen a level: it opens with the room that was
   selected.
+
+## Geometry, Sectors and Textures commands out of Command.cs (GF-10A)
+- NOTES-GF-10A.md, "Check on Windows": the 70 entries of the type Geometry moved to
+  `GeometryLegacyCommands.AddTo`, the 17 of the type Sectors to `SectorLegacyCommands.AddTo` (both in `Commands/`,
+  beside their groups) and the 28 of the type Textures to `TexturingLegacyCommands.AddTo` (`Commands/Texturing`);
+  Command.cs declares no entry now. Ids, titles, table order, keys, claims and bodies are unchanged; the remap and the
+  search of textures get their bodies from Command.cs.
+- Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
+  `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests`, `UndoRoundTripThroughTheHostTests`,
+  `DialogSkippedCommandTests`, `HotkeyLoaderTests` and `KeyBindings/*`.
+- Run `SectorGroupTests` (its claim test now checks each group with `LegacyClaim.Verify`), `TexturingCommandTests`,
+  `LegacyCommandFamilyTests` (three new rows: Geometry, Sectors, Textures), `CommandGroupSeamTests`,
+  `LegacyCommandContributorTests`, `Surfaces/*` and `Agent/TombEditorAgentReferenceTests`.
+- Keyboard layout dialog: the Geometry, Sectors and Textures commands are listed in the same order, with the same titles
+  and keys.
+- By hand (QWERTY defaults), geometry mode with sectors selected: Q, A, W, S, E, D, R, F with and without Shift and Alt
+  (raise and lower, smooth with Alt), Y, H, U, J (the diagonal steps), P (Add portal; with two candidate rooms, the
+  room chooser), Ctrl+3 and Ctrl+5 (grid walls), Ctrl+Alt+A to Ctrl+Alt+H (the random floors and ceilings),
+  Ctrl+Alt+I and Ctrl+Alt+J (average); Q and A with an object selected move the object. The Geometry menu: every entry
+  from Smooth random floor up to Grid walls in 5 (squares), Flatten floor and ceiling, Reset all geometry. Undo each.
+- By hand, the Sector Options panel: floor, ceiling, wall, the diagonal steps and wall, box, death, monkeyswing, the four
+  climb sides, not walkable, beetle and triggerer, force solid floor.
+- By hand, face edit: Shift+1, Shift+2, Shift+3 (blend mode, double-sided, invisible), the rotate and mirror keys of the
+  selected texture, Ctrl+Alt+T, Ctrl+Alt+V, Ctrl+Alt+W (texture floor, ceiling, walls), Ctrl+Alt+R (Remap texture),
+  and the Textures menu: Add, Remove all, Unload all, Reload all, Convert all to PNG, Remap, Texture floor, walls and
+  ceiling, Clear all in room and in level, Search textures, Edit animation ranges.
+- By hand, the toolbar's three portal opacity buttons on a selected portal (one Ctrl+Z each).
