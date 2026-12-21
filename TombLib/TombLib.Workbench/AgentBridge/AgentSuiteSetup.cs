@@ -14,8 +14,7 @@ namespace TombLib.Workbench.AgentBridge;
 /// <remarks>
 /// <para>
 /// The entries name the executables of one folder of the suite, so they work for every tool whether it runs or not; an agent that calls a tool that is closed, or whose
-/// switch is off, is told that nobody listens. A tool that cannot serve an agent yet (<see cref="AgentTool.IsAvailable"/>) is left out, because its executable would
-/// open a window instead of relaying.
+/// switch is off, is told that nobody listens.
 /// </para>
 /// <para>
 /// The formats belong to the agents and can change, so the text is a suggestion and the documentation of the agent stays the authority.
@@ -27,14 +26,14 @@ public static class AgentSuiteSetup
     /// Writes the setup text for the tools of a folder.
     /// </summary>
     /// <param name="programFolder">The folder that holds the executables of the suite.</param>
-    /// <param name="tools">The tools to set up, each with the arguments of its relay; the ones that are not available are left out.</param>
+    /// <param name="tools">The tools to set up, each with the arguments of its relay.</param>
     /// <returns>The text: a section for each agent, with where the text goes and the text itself.</returns>
     public static string Create(string programFolder, IEnumerable<AgentTool> tools)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(programFolder);
 
         (string Name, string Executable, IReadOnlyList<string> Arguments)[] servers =
-            [.. tools.Where(static tool => tool.IsAvailable).Select(tool => (tool.Id, Path.Combine(programFolder, tool.ExecutableName), tool.RelayArguments))];
+            [.. tools.Select(tool => (tool.Id, Path.Combine(programFolder, tool.ExecutableName), tool.RelayArguments))];
         var text = new StringBuilder();
 
         AppendSection(text, "Claude Code, Cursor and other clients - .mcp.json of the project, or the mcpServers of the client", WriteJson(servers, "mcpServers", withType: false));

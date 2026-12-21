@@ -40,7 +40,7 @@
             </MenuItem>
             <MenuItem Header="{tomb:Localize Tools}">
                 <MenuItem Header="{tomb:Localize Options}" Command="{Binding Commands[tools.options], ElementName=Root}" />
-                <MenuItem Header="{Binding AgentSwitch.SwitchText, ElementName=Root}" IsCheckable="True" IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" IsEnabled="{Binding AgentSwitch.IsAvailable, ElementName=Root}" />
+                <MenuItem Header="{Binding AgentSwitch.SwitchText, ElementName=Root}" IsCheckable="True" IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" />
                 <MenuItem Header="{Binding AgentSwitch.CopySetupText, ElementName=Root}" Command="{Binding AgentSwitch.CopySetupCommand, ElementName=Root}" />
                 <Separator />
                 <MenuItem Header="{tomb:Localize CompileTr2}" Command="{Binding Commands[sfx.buildTr2], ElementName=Root}" />

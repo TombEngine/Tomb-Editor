@@ -60,9 +60,6 @@ public sealed partial class AgentSwitchViewModel : ObservableObject, IDisposable
     /// <summary>Gets the text of the menu item that copies the setup of the agents.</summary>
     public string CopySetupText => _localization["CopySetup"];
 
-    /// <summary>Gets a value indicating whether the tool can serve agents, so its switch can be turned on.</summary>
-    public bool IsAvailable => _controller.Tool.IsAvailable;
-
     /// <summary>
     /// Gets or sets a value indicating whether the master switch of the tool is on. Setting it writes the agent settings of the suite at once.
     /// </summary>
@@ -71,7 +68,7 @@ public sealed partial class AgentSwitchViewModel : ObservableObject, IDisposable
         get => _controller.Settings.Get(_controller.Tool.Id).Enabled;
         set
         {
-            if (value == IsOn || (value && !IsAvailable))
+            if (value == IsOn)
                 return;
 
             AgentSettingsWriteResult result;

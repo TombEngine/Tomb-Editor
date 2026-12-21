@@ -81,10 +81,8 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
 
         Tool = tool;
         _baseline = settings.Get(tool.Id);
-        UnavailableText = tool.IsAvailable ? string.Empty : _localization.Format("Unavailable", tool.DisplayName);
-
         // Only the program that serves a tool knows its commands; the AI agents page of TombIDE shows the switch and the mode of the others.
-        ServedElsewhereText = tool.IsAvailable && permissions.Permissions.Count == 0 ? _localization.Format("ServedElsewhere", tool.DisplayName) : string.Empty;
+        ServedElsewhereText = permissions.Permissions.Count == 0 ? _localization.Format("ServedElsewhere", tool.DisplayName) : string.Empty;
 
         Show(_baseline);
     }
@@ -94,15 +92,6 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
 
     /// <summary>Gets the name of the tool.</summary>
     public string ToolName => Tool.DisplayName;
-
-    /// <summary>Gets a value indicating whether the switch of the tool can be turned on: a tool that does not start its bridge yet keeps its switch off.</summary>
-    public bool CanEnable => Tool.IsAvailable;
-
-    /// <summary>Gets the sentence that says why the switch cannot be turned on, or an empty text.</summary>
-    public string UnavailableText { get; }
-
-    /// <summary>Gets a value indicating whether <see cref="UnavailableText"/> has something to say.</summary>
-    public bool HasUnavailableText => UnavailableText.Length > 0;
 
     /// <summary>Gets the text of the master switch, which names the tool.</summary>
     public string SwitchText => _localization.Format("Switch", Tool.DisplayName);
@@ -216,12 +205,6 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     private void CopySetup()
         => SetupMessage = _copyText(AgentSetupClipboard.CreateText()) ? _localization["SetupCopied"] : _localization["SetupNotCopied"];
 
-    partial void OnIsEnabledChanged(bool value)
-    {
-        if (value && !CanEnable)
-            IsEnabled = false;
-    }
-
     // A radio button reports false when another one of its group is checked; only the one that turns on chooses.
     private void Choose(AgentMode mode, bool isChecked)
     {
@@ -269,7 +252,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         foreach (AgentPermissionItemViewModel item in AutoCommands)
             item.PropertyChanged -= HandleAutoCommandChanged;
 
-        IsEnabled = settings.Enabled && CanEnable;
+        IsEnabled = settings.Enabled;
         Mode = settings.Mode;
         AutoCommands =
         [

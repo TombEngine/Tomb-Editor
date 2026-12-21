@@ -243,7 +243,6 @@
         "FullControl": "Full control",
         "FullControlHint": "Nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps. The status of the agent shows Full control in a warning color.",
         "Advanced": "Advanced",
-        "Unavailable": "{0} cannot serve AI agents yet. Its switch is kept and takes effect in a version that can.",
         "ServedElsewhere": "What Auto allows in {0} is customized in the options of {0}, which knows its commands.",
         "Recommended": "Recommended",
         "AsksByDefault": "Asks by default",

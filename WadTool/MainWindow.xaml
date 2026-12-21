@@ -197,8 +197,7 @@
                     <MenuItem
                         Header="{Binding AgentSwitch.SwitchText, ElementName=Root}"
                         IsCheckable="True"
-                        IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}"
-                        IsEnabled="{Binding AgentSwitch.IsAvailable, ElementName=Root}" />
+                        IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" />
                     <MenuItem Command="{Binding AgentSwitch.CopySetupCommand, ElementName=Root}" Header="{Binding AgentSwitch.CopySetupText, ElementName=Root}" />
                     <Separator />
                     <MenuItem Command="{Binding Commands[tools.options], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.Options}">

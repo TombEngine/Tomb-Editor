@@ -299,18 +299,13 @@ public class SuiteAgentSettingsTests
     }
 
     [TestMethod]
-    public void TheSetupOfTheAgentsNamesEveryAvailableToolWithTheRelayArgument_AsValidJson()
+    public void TheSetupOfTheAgentsNamesEveryToolWithTheRelayArgument_AsValidJson()
     {
         string folder = @"C:\Program Files\Tomb Editor";
         string text = AgentSuiteSetup.Create(folder, AgentTools.All);
 
         foreach (AgentTool tool in AgentTools.All)
-        {
-            if (tool.IsAvailable)
-                StringAssert.Contains(text, Path.Combine(folder, tool.ExecutableName).Replace("\\", "\\\\", StringComparison.Ordinal), tool.Id + " is in the JSON, escaped.");
-            else
-                Assert.IsFalse(text.Contains("[mcp_servers." + tool.Id + "]", StringComparison.Ordinal), tool.Id + " cannot serve yet and is left out.");
-        }
+            StringAssert.Contains(text, Path.Combine(folder, tool.ExecutableName).Replace("\\", "\\\\", StringComparison.Ordinal), tool.Id + " is in the JSON, escaped.");
 
         string[] sections = text.Split("# ", StringSplitOptions.RemoveEmptyEntries);
         string mcpJson = sections[0][(sections[0].IndexOf('\n') + 1)..];
@@ -318,7 +313,7 @@ public class SuiteAgentSettingsTests
 
         JsonElement servers = document.RootElement.GetProperty("mcpServers");
 
-        Assert.AreEqual(AgentTools.All.Count(static tool => tool.IsAvailable), servers.EnumerateObject().Count());
+        Assert.AreEqual(AgentTools.All.Count, servers.EnumerateObject().Count());
         Assert.AreEqual(AgentBridgeOptions.DefaultRelayArgument, servers.GetProperty(AgentTools.WadToolId).GetProperty("args")[0].GetString());
         StringAssert.Contains(text, "claude mcp add " + AgentTools.WadToolId + " -- \"", "A path with spaces is quoted on the command line.");
     }
