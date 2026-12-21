@@ -76,24 +76,24 @@ public sealed class SplitArrowRenderingTests
             foreach (ArrowType arrow in Enum.GetValues<ArrowType>())
             {
                 byte[] triangle = Draw(ceiling, arrow, SplitArrowFit.Triangle);
-                byte[] cornerSquare = Draw(ceiling, arrow, SplitArrowFit.CornerSquare);
+                byte[] unstretched = Draw(ceiling, arrow, SplitArrowFit.Unstretched);
                 string surfaceName = ceiling ? "ceiling" : "floor";
 
                 WritePicture(triangle, $"split-arrows-{surfaceName}-triangle-{arrow}.png");
-                WritePicture(cornerSquare, $"split-arrows-{surfaceName}-corner-square-{arrow}.png");
+                WritePicture(unstretched, $"split-arrows-{surfaceName}-unstretched-{arrow}.png");
 
                 foreach (DiagonalSplit split in Splits())
                 {
                     foreach (bool isWall in new[] { false, true })
                     {
-                        AssertHalvesShowTheirArrows(triangle, arrow, split, isWall, inCornerSquare: false, $"{surfaceName} {arrow}, whole half");
-                        AssertHalvesShowTheirArrows(cornerSquare, arrow, split, isWall, inCornerSquare: true, $"{surfaceName} {arrow}, corner square");
+                        AssertHalvesShowTheirArrows(triangle, arrow, split, isWall, inSquare: false, $"{surfaceName} {arrow}, whole half");
+                        AssertHalvesShowTheirArrows(unstretched, arrow, split, isWall, inSquare: true, $"{surfaceName} {arrow}, unstretched");
                     }
                 }
 
-                AssertSectorsMatch(triangle, s_flatQuad, cornerSquare, s_flatQuad, $"{surfaceName} {arrow}: the flat sector in both fits");
+                AssertSectorsMatch(triangle, s_flatQuad, unstretched, s_flatQuad, $"{surfaceName} {arrow}: the flat sector in both fits");
                 AssertSectorsMatch(triangle, s_bentQuad, triangle, s_flatQuad, $"{surfaceName} {arrow}: the bent sector and the flat one");
-                AssertSectorsMatch(cornerSquare, s_bentQuad, cornerSquare, s_flatQuad, $"{surfaceName} {arrow}: the bent sector and the flat one");
+                AssertSectorsMatch(unstretched, s_bentQuad, unstretched, s_flatQuad, $"{surfaceName} {arrow}: the bent sector and the flat one");
             }
         }
 
@@ -131,8 +131,9 @@ public sealed class SplitArrowRenderingTests
     private static int SplitColumn(DiagonalSplit split)
         => FirstSector + ((int)split - 1) * 2;
 
-    // A half shows a picture exactly when the rule gives it one, and with the corner-square fit only inside the square at its corner. The solid half of a diagonal wall is not drawn.
-    private static void AssertHalvesShowTheirArrows(byte[] pixels, ArrowType arrow, DiagonalSplit split, bool isWall, bool inCornerSquare, string label)
+    // A half shows a picture exactly when the rule gives it one, and with the unstretched fit only inside the square the rule places it in. The solid half of a diagonal wall is not
+    // drawn.
+    private static void AssertHalvesShowTheirArrows(byte[] pixels, ArrowType arrow, DiagonalSplit split, bool isWall, bool inSquare, string label)
     {
         var sector = new VectorInt2(SplitColumn(split), isWall ? WallRow : StepRow);
 
@@ -142,8 +143,9 @@ public sealed class SplitArrowRenderingTests
                 continue;
 
             SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
+            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
             SectorEdge corner = split.GetOwnCorner(half);
-            Vector2 cornerUv = CornerUv(corner);
+            Vector2 cornerUv = SplitArrowPictures.CornerPosition(corner);
             Vector2 otherCornerUv = Vector2.One - cornerUv;
             int arrowPixels = 0;
             string where = $"{label}: the {half} half of the {(isWall ? "wall" : "step")} {split}";
@@ -162,11 +164,12 @@ public sealed class SplitArrowRenderingTests
 
                 arrowPixels++;
 
-                if (inCornerSquare)
+                if (inSquare)
                 {
-                    Vector2 legs = Vector2.Abs(uv - cornerUv);
-                    float limit = 0.5f + 1.5f / PixelsPerSector;
-                    Assert.IsTrue(legs.X <= limit && legs.Y <= limit, $"{where}: the arrow pixel ({px}, {py}) lies outside the square at the corner {corner}.");
+                    // The square is packed in 255ths of the sector for the shader, and a pixel at its side may round either way.
+                    float tolerance = 1.5f / PixelsPerSector;
+                    bool inside = uv.X >= square.Start.X - tolerance && uv.X <= square.End.X + tolerance && uv.Y >= square.Start.Y - tolerance && uv.Y <= square.End.Y + tolerance;
+                    Assert.IsTrue(inside, $"{where}: the arrow pixel ({px}, {py}) lies outside the square {square.Start}-{square.End}.");
                 }
             }
 
@@ -215,14 +218,6 @@ public sealed class SplitArrowRenderingTests
                 yield return (left + x, top + y, new Vector2((x + 0.5f) / PixelsPerSector, (y + 0.5f) / PixelsPerSector));
         }
     }
-
-    private static Vector2 CornerUv(SectorEdge corner) => corner switch
-    {
-        SectorEdge.XnZp => new Vector2(0, 0),
-        SectorEdge.XpZp => new Vector2(1, 0),
-        SectorEdge.XpZn => new Vector2(1, 1),
-        _ => new Vector2(0, 1)
-    };
 
     // The pictures are white over the green selection colour; the selection colour and its grid lines have no red.
     private static bool IsArrowColour(byte[] pixels, int px, int py)

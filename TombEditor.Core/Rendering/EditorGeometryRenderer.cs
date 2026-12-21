@@ -365,7 +365,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const uint StepHalfOutlineColor      = 0xFF_FF_60_00u; // blue
     private const float RaiseKeysMarkerRadius    = 40f;
     private const float OtherHalfKeysMarkerRadius = 24f;
-    private const float MarkerInset              = 128f;           // toward the middle of the sector, so the markers of neighbours do not meet
+    private const float MarkerInset              = HalfMarkers.Inset * Level.SectorSizeUnit;
 
     private static void EmitHalfMarkers(Span<LineVertex> v, ref int n, in RenderScene scene)
     {

@@ -266,3 +266,14 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Run `Tests/TombEditor.Tests/Settings/ConfigurationSettingsTests`, `ColorThemeMigrationTests` and `KeyBindings/*`.
 - Run `Characterization/CommandEffectsTests` with `TE_UPDATE_GOLDENS=1`: the goldens must not change (the ` save=False`
   suffix of `ConfigurationChangedEvent` lines was removed by a mechanical replace on Linux).
+
+## Arrows on split halves, placed where they act
+- Shaders (NOTES-ARROW-FIT.md, "Check on Windows"): rebuild with dxc (`dotnet build -t:CompileShaders` in
+  `TombLib/TombLib.Rendering.Graphics`); only `RoomGeometry.ps.spv` should change against the glslang build committed
+  on Linux; commit the dxc output.
+- Run `TombEditor.Core.Tests`: `SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
+  `SplitArrowPicturesTests`.
+- By hand (the placed, unstretched fit is the default): geometry mode, diagonal steps and diagonal walls on floor and
+  ceiling, every arrow: each half shows its picture a third of the sector wide where the table in the notes says,
+  nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box without
+  covering it. Arrows on plain (unsplit) sectors look exactly as before.
