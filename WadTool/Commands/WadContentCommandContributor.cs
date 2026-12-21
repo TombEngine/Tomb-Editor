@@ -64,6 +64,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Query<ObjectArguments, TextureList>(WadToolCommandIds.TexturesList, "TexturesList", "CategoryMesh", ListTextures);
         yield return Query<ObjectArguments, AnimationList>(WadToolCommandIds.AnimationsList, "AnimationsList", "CategoryAnimation", ListAnimations);
         yield return Query<AnimationSourceArgument, AnimationDetails>(WadToolCommandIds.AnimationGet, "AnimationGet", "CategoryAnimation", GetAnimation);
+        yield return Query<ObjectArguments, SpriteList>(WadToolCommandIds.SpritesList, "SpritesList", "CategoryObject", ListSprites);
 
         // The wads.
         yield return Action<NewWadArguments, WadFileResult>(WadToolCommandIds.WadNew, "WadNew", "CategoryFile", NewWad);
@@ -82,6 +83,11 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Action<ExportMeshArguments, FileWriteResult>(WadToolCommandIds.MeshExport, "MeshExport", "CategoryMesh", ExportMesh);
         yield return Action<ReplaceTextureArguments, TextureList>(WadToolCommandIds.TextureReplace, "TextureReplace", "CategoryMesh", ReplaceTexture);
         yield return Action<ExportTextureArguments, FileWriteResult>(WadToolCommandIds.TextureExport, "TextureExport", "CategoryMesh", ExportTexture);
+
+        // The sprites.
+        yield return Action<AddSpritesArguments, SpriteList>(WadToolCommandIds.SpriteAdd, "SpriteAdd", "CategoryObject", AddSprites);
+        yield return Action<ReplaceSpriteArguments, SpriteList>(WadToolCommandIds.SpriteReplace, "SpriteReplace", "CategoryObject", ReplaceSprite);
+        yield return Action<RemoveSpritesArguments, SpriteList>(WadToolCommandIds.SpriteRemove, "SpriteRemove", "CategoryObject", RemoveSprites);
 
         // The animations.
         yield return Action<AddAnimationArguments, AnimationEditResult>(WadToolCommandIds.AnimationAdd, "AnimationAdd", "CategoryAnimation", AddAnimation);
@@ -125,6 +131,36 @@ public sealed class WadContentCommandContributor : ICommandContributor
         var area = WadAnswers.ParseArea(arguments.Area);
 
         return DescribeAnimationDetails(area, WadAnswers.ToId(arguments.Id), arguments.Index);
+    }
+
+    private SpriteList ListSprites(ObjectArguments arguments)
+        => DescribeSprites(WadAnswers.ParseArea(arguments.Area), WadAnswers.ToId(arguments.Id));
+
+    private SpriteList AddSprites(AddSpritesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _content.AddSprites(id, [.. WadAnswers.Required(arguments.Paths, "paths")], arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
+    }
+
+    private SpriteList ReplaceSprite(ReplaceSpriteArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _content.ReplaceSprite(id, arguments.Index, arguments.Path, arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
+    }
+
+    private SpriteList RemoveSprites(RemoveSpritesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.RemoveSprites(id, [.. WadAnswers.Required(arguments.Indices, "indices")], arguments.Fingerprint);
+
+        return DescribeSprites(WadArea.Destination, id);
     }
 
     private WadFileResult NewWad(NewWadArguments arguments)
@@ -364,6 +400,13 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
     private AnimationDetails DescribeAnimationDetails(WadArea area, IWadObjectId id, int index)
         => WadAnimationDetails.Describe(_content.RequireWad(area), area, _content.RequireMoveable(area, id), index);
+
+    private SpriteList DescribeSprites(WadArea area, IWadObjectId id)
+    {
+        var sequence = _content.RequireSpriteSequence(area, id);
+
+        return new SpriteList(WadAnswers.NameOf(area), WadObjectIdArgument.From(id), WadSpriteEdits.Fingerprint(sequence), WadAnswers.DescribeSprites(sequence));
+    }
 
     private ObjectDetails DescribeDestination(IWadObjectId id)
         => WadAnswers.Describe(_content.RequireWad(WadArea.Destination), WadArea.Destination, _content.RequireObject(WadArea.Destination, id));

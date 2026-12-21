@@ -114,10 +114,16 @@ internal static class WadAnswers
             wadObject.Id.ToString(wad.GameVersion),
             wadObject is WadMoveable moveable ? DescribeMoveable(moveable) : null,
             wadObject is WadStatic wadStatic ? DescribeStatic(wadStatic) : null,
-            wadObject is WadSpriteSequence sequence ? [.. sequence.Sprites.Select(static (sprite, index) => new SpriteSummary(index, sprite.Texture.Image.Width, sprite.Texture.Image.Height))] : null,
+            wadObject is WadSpriteSequence sequence ? DescribeSprites(sequence) : null,
             lua is null ? [] : [.. lua.GetAll().OrderBy(static pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(static pair => new LuaPropertyValue(pair.Key, pair.Value))],
             [.. definitions.Select(DescribeDefinition)]);
     }
+
+    /// <summary>Lists the sprites of a sprite sequence.</summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <returns>The sprites, in the order of their indices.</returns>
+    public static IReadOnlyList<SpriteSummary> DescribeSprites(WadSpriteSequence sequence)
+        => [.. sequence.Sprites.Select(static (sprite, index) => new SpriteSummary(index, sprite.Texture.Image.Width, sprite.Texture.Image.Height))];
 
     /// <summary>Lists the textures of an object.</summary>
     /// <param name="area">The wad of the object, by name.</param>

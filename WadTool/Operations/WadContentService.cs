@@ -77,6 +77,20 @@ public sealed class WadContentService
         return (WadMoveable)RequireObject(area, id);
     }
 
+    /// <summary>Gets a sprite sequence of an open wad.</summary>
+    /// <param name="area">The wad.</param>
+    /// <param name="id">The sequence.</param>
+    /// <returns>The sequence.</returns>
+    /// <exception cref="InvalidOperationException">The wad is not open.</exception>
+    /// <exception cref="ArgumentException">The id is not of a sprite sequence, or the wad has no sequence with it.</exception>
+    public WadSpriteSequence RequireSpriteSequence(WadArea area, IWadObjectId id)
+    {
+        if (id is not WadSpriteSequenceId)
+            throw new ArgumentException("Only a sprite sequence has sprites; the object is a " + (id is WadStaticId ? "static" : "moveable") + ".");
+
+        return (WadSpriteSequence)RequireObject(area, id);
+    }
+
     /// <summary>Creates an object in a free slot of the destination wad.</summary>
     /// <param name="id">The slot.</param>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
@@ -458,6 +472,66 @@ public sealed class WadContentService
         return replacement is not null && Commit("StepSetAnimCommands", wad, replacement);
     }
 
+    /// <summary>Adds sprites from image files at the end of a sprite sequence of the destination wad, as Add of the sprite editor does.</summary>
+    /// <param name="id">The sequence.</param>
+    /// <param name="paths">The image files, in the order of the new sprites.</param>
+    /// <param name="fingerprint">The fingerprint of the sprites, or <see langword="null"/> to skip the check.</param>
+    /// <exception cref="InvalidOperationException">No destination wad is open, the sprites changed, or an image could not be read; nothing changed then.</exception>
+    /// <exception cref="ArgumentException">The sequence or a path is not valid, or no path was given.</exception>
+    public void AddSprites(IWadObjectId id, IReadOnlyList<string?> paths, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var sequence = RequireSpriteSequence(WadArea.Destination, id);
+
+        WadSpriteEdits.RequireFingerprint(sequence, fingerprint);
+
+        if (paths.Count == 0)
+            throw new ArgumentException("Name at least one image file to add.");
+
+        var sprites = paths.Select(LoadSprite).ToList();
+
+        Commit("StepAddSprites", wad, WadSpriteEdits.WithAdded(sequence, sprites));
+    }
+
+    /// <summary>Replaces a sprite of a sprite sequence of the destination wad with an image file, as Replace of the sprite editor does.</summary>
+    /// <param name="id">The sequence.</param>
+    /// <param name="index">The index of the sprite.</param>
+    /// <param name="path">The image file.</param>
+    /// <param name="fingerprint">The fingerprint of the sprites, or <see langword="null"/> to skip the check.</param>
+    /// <exception cref="InvalidOperationException">No destination wad is open, the sprites changed, or the image could not be read.</exception>
+    /// <exception cref="ArgumentException">The sequence, the index or the path is not valid.</exception>
+    public void ReplaceSprite(IWadObjectId id, int index, string? path, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var sequence = RequireSpriteSequence(WadArea.Destination, id);
+
+        WadSpriteEdits.RequireFingerprint(sequence, fingerprint);
+
+        // The index is checked before the file is read.
+        WadSpriteEdits.RequireIndex(sequence, index);
+
+        Commit("StepReplaceSprite", wad, WadSpriteEdits.WithReplaced(sequence, index, LoadSprite(path)));
+    }
+
+    /// <summary>Removes sprites of a sprite sequence of the destination wad, as Delete of the sprite editor does.</summary>
+    /// <param name="id">The sequence.</param>
+    /// <param name="indices">The indices of the sprites.</param>
+    /// <param name="fingerprint">The fingerprint of the sprites, or <see langword="null"/> to skip the check.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the sprites changed.</exception>
+    /// <exception cref="ArgumentException">The sequence or an index is not valid.</exception>
+    public bool RemoveSprites(IWadObjectId id, IReadOnlyList<int> indices, string? fingerprint)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var sequence = RequireSpriteSequence(WadArea.Destination, id);
+
+        WadSpriteEdits.RequireFingerprint(sequence, fingerprint);
+
+        var replacement = WadSpriteEdits.WithRemoved(sequence, indices);
+
+        return indices.Count > 0 && Commit("StepRemoveSprites", wad, replacement);
+    }
+
     /// <summary>Reads the animations of an animation file.</summary>
     /// <param name="path">The file.</param>
     /// <param name="preset">The animation preset of the 3D importer, or <see langword="null"/> for the default.</param>
@@ -494,6 +568,20 @@ public sealed class WadContentService
         Commit("StepImportAnimation", wad, replacement);
 
         return new AnimationImportOutcome(index, contents.Format, source, [.. contents.Warnings, .. WadAnimationImport.CheckReferences(replacement, index)]);
+    }
+
+    private static WadSprite LoadSprite(string? path)
+    {
+        string fullPath = AgentFilePaths.RequireExistingFile(path, "image");
+
+        try
+        {
+            return WadSpriteEdits.Load(fullPath);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException("The image " + fullPath + " could not be read: " + exception.Message, exception);
+        }
     }
 
     // Puts a new instance of an object into its slot as one step.
