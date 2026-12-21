@@ -719,3 +719,20 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the logo (fit and roundAlpha), use the blank, reset; on a TR1X project, add a 4:3 version of the legal screen from
   a 16:9 picture (cropToShape and saveBothAsPng) and see the shape menu of the page list it, then remove it; and
   complete a launcher icon that lacks 32 and 16 pixels.
+
+## Windows run 2 fixes
+- WIN2-A (NOTES-WIN2-A.md, "Check on Windows"): the start of WadTool and SoundTool (report item 16) and the tool tests of
+  report items 7 and 10.
+- Run `WadToolStartupGraphTests` and `SoundToolStartupGraphTests`: they build the real dialogs and resolve the command
+  host, the main window (not shown) and the agent controller. The test hosts of WadTool, SoundTool and the program
+  container of `TombEditorCompositionTests` now report a dependency cycle through factory registrations as an
+  exception that names the cycle (`Tests/Shared/FactoryCycleGuard.cs`), so such a cycle fails a test instead of
+  hanging the run; run the whole of WadTool.Tests and SoundTool.Tests and `TombEditorCompositionTests` once to see that
+  no test meets one.
+- Run WadTool.Tests `WadToolUndoTests.EveryActionThatChangesTheWadUndoesAndRedoesThroughTheHost_...` (it has cases for
+  `animation.setStateChanges`, `animation.setCommands`, `sprite.add`, `sprite.replace`, `sprite.remove` and
+  `sprite.align` now) and `WadToolUndoSafetyTests.EveryCommandThatIsNotAQueryIsClassifiedByWhatItDoesToTheHistory`.
+- Run again the tests of the report that the earlier fix brought up to date: SoundTool.Tests `MainWindowStyleTests`;
+  WadTool.Tests `WadToolWindowBindingTests`, `WadToolCommandTests`, `WadToolAgentSwitchTests`.
+- By hand: start WadTool and SoundTool in Debug and in Release; the main window opens within a few seconds; open
+  Options > AI agents in each, turn the agent on and off, close and start again.
