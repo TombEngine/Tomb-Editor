@@ -14,6 +14,8 @@
 //                    white pixel + sector arrows + the first batch of level
 //                    textures, additional layers spill over when full)
 //   s0  AtlasSamp  : SamplerState
+//   t1  SelectionMask : StructuredBuffer<uint> (one bit per sector of the
+//                    selection's bounds; read when SelectionMasked != 0)
 //
 // Vertex layout (stride 28):
 //   POSITION  : float3   (world space)
@@ -34,10 +36,16 @@ cbuffer ViewParams : register(b0)
     int4 SelectionArea;
     int4 HighlightArea;
     uint4 Arrows[28];
+    // Non-zero when the selection is not the whole SelectionArea rectangle:
+    // SelectionMask then says which sectors of that rectangle are selected.
+    uint SelectionMasked;
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
 VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
+// Row by row over SelectionArea (Z, then X, both from the lowest), 32 sectors
+// to a word, lowest bit first.
+VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t1);
 
 struct VsIn
 {
@@ -67,6 +75,19 @@ float ddAny(float value)
 }
 
 #include "LevelOverlay.hlsli"
+
+bool IsSectorSelected(int2 sector)
+{
+    if (any(sector < SelectionArea.xy) || any(sector > SelectionArea.zw))
+        return false;
+
+    if (SelectionMasked == 0u)
+        return true;
+
+    int2 local = sector - SelectionArea.xy;
+    uint index = (uint)(local.y * (SelectionArea.z - SelectionArea.x + 1) + local.x);
+    return ((SelectionMask[index >> 5] >> (index & 31u)) & 1u) != 0u;
+}
 
 VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
 {
@@ -103,7 +124,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
         if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
             o.Layer |= 64u;
 
-        if (all(sector >= SelectionArea.xy) && all(sector <= SelectionArea.zw))
+        if (IsSectorSelected(sector))
         {
             if (GridEnabled >= 0.5)
             {

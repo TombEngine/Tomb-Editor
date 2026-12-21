@@ -74,8 +74,12 @@ internal sealed class SectorCommandWrappers
                 return;
 
             SectorSelection selection = editor.SelectedSectors;
+
+            if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells))
+                return;
+
             int slot = _services.GetSlot(editor.SelectedRoom);
-            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, SectorRect.CellsOf(selection.Region));
+            var arguments = new RaiseArguments(slot, SectorRect.From(selection.Bounds), amount, part, smooth, oppositeDiagonal, selection.Arrow, cells);
 
             CommandRefusedException.ReportOn(editor, () => _services.Raise(arguments));
         }
@@ -303,7 +307,10 @@ internal sealed class SectorCommandWrappers
 
         SectorSelection selection = args.Editor.SelectedSectors;
 
-        return (_services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(selection.Bounds), SectorRect.CellsOf(selection.Region));
+        if (!TryGetCells(args.Editor, selection, out IReadOnlyList<SectorRect>? cells))
+            return null;
+
+        return (_services.GetSlot(args.Editor.SelectedRoom), SectorRect.From(selection.Bounds), cells);
     }
 
     // The selected room, and the selected sectors when there are some; nothing when a selection is not valid.
@@ -317,7 +324,22 @@ internal sealed class SectorCommandWrappers
         if (!selection.Valid)
             return (_services.GetSlot(editor.SelectedRoom), null, null);
 
-        return (_services.GetSlot(editor.SelectedRoom), SectorRect.From(selection.Bounds), SectorRect.CellsOf(selection.Region));
+        if (!TryGetCells(editor, selection, out IReadOnlyList<SectorRect>? cells))
+            return null;
+
+        return (_services.GetSlot(editor.SelectedRoom), SectorRect.From(selection.Bounds), cells);
+    }
+
+    // The cells argument of the selection (null for a whole rectangle), or the toast that refuses a shape that splits into more rectangles than a sector command takes.
+    private static bool TryGetCells(Editor editor, SectorSelection selection, out IReadOnlyList<SectorRect>? cells)
+    {
+        cells = SectorRect.CellsOf(selection.Region);
+
+        if (cells is null || cells.Count <= SectorRect.MaxCells)
+            return true;
+
+        editor.SendMessage($"The selection splits into {cells.Count} rectangles, and the sector commands take at most {SectorRect.MaxCells}. Select a simpler shape, or change it in parts.", PopupType.Info);
+        return false;
     }
 
     private static SectorVerticalPart GetHighlightedPart(Editor editor, SectorVerticalPart part)

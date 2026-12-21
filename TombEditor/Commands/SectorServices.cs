@@ -94,9 +94,6 @@ public sealed class SectorServices : ISectorServices
 
         (Room room, SectorRegion region) = Resolve(arguments.Room, arguments.Area, arguments.Cells);
 
-        if (arguments.Smooth)
-            RectangularRegion.Require(region, "Smoothing the edges into the sectors around");
-
         EditorActions.EditSectorGeometry(room, region, arguments.Arrow, arguments.Part, arguments.Amount, arguments.Smooth, arguments.OppositeDiagonal);
 
         return Result(arguments.Room, region, arguments.Cells);

@@ -158,15 +158,12 @@ namespace TombEditor.Controls.Panel3D
                         {
                             case EditorToolType.Drag:
                             {
-                                // Smoothing into the sectors around needs a rectangle (EditSectorGeometry throws for a shape), so a shape is dragged without it.
-                                bool smooth = ModifierKeys.HasFlag(Keys.Alt) && _editor.SelectedSectors.Region.IsWholeRectangle;
-
                                 EditorActions.EditSectorGeometry(_editor.SelectedRoom,
                                     _editor.SelectedSectors.Region,
                                     _editor.SelectedSectors.Arrow,
                                     splitToEdit,
                                     Math.Sign(dragValue.Value.Y) * _editor.IncrementReference,
-                                    smooth,
+                                    ModifierKeys.HasFlag(Keys.Alt),
                                     _toolHandler.ReferenceIsOppositeDiagonalStep, true, true, true);
                                 break;
                             }
@@ -210,7 +207,17 @@ namespace TombEditor.Controls.Panel3D
                     VectorInt2 pos = newSectorPicking.Pos;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    if ((_editor.Tool.Tool == EditorToolType.Selection || _editor.Tool.Tool == EditorToolType.Group || _editor.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
+                    if (_doSectorSelection && _sectorRegionDrag is { } regionDrag)
+                    {
+                        SectorSelection changed = regionDrag.SelectionAt(pos);
+
+                        if (_editor.SelectedSectors == changed)
+                            return false;
+
+                        _editor.SelectedSectors = changed;
+                        return true;
+                    }
+                    else if ((_editor.Tool.Tool == EditorToolType.Selection || _editor.Tool.Tool == EditorToolType.Group || _editor.Tool.Tool >= EditorToolType.Drag) && _doSectorSelection)
                     {
                         var objectSelectionMode = _editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged;
 

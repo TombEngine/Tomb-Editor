@@ -366,7 +366,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
         Room? room = scene.SelectedRoom;
         if (scene.HighlightedSplit == 0 || room?.Sectors == null) return;
 
-        RectangleInt2 area = scene.SelectionArea;
+        SectorRegion selection = scene.Selection;
+        RectangleInt2 area = selection.Bounds;
         if (area.X0 < 0 || area.Y0 < 0 || area.X1 < area.X0 || area.Y1 < area.Y0) return;
 
         int splitIndex = scene.HighlightedSplit - 2;
@@ -377,6 +378,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
         for (int x = x0; x <= x1; x++)
         for (int z = z0; z <= z1; z++)
         {
+            if (!selection.Contains(x, z))
+                continue;
+
             Sector s = room.Sectors[x, z];
             if (splitIndex < 0 || splitIndex > 7)
             {

@@ -118,18 +118,18 @@ public sealed record SectorEditResult(
 /// <param name="Area">The sectors to change, in the coordinates of the room.</param>
 /// <param name="Amount">The height to add, in units; negative lowers; zero is refused. A click of the editor is the step height of the level (256 for a full click).</param>
 /// <param name="Part">The surface to change: <c>qa</c> is the floor, <c>ws</c> the ceiling, and <c>floor2</c>, <c>ceiling2</c> and so on the splits.</param>
-/// <param name="Smooth">Whether to smooth the edges of the area into the sectors around it.</param>
+/// <param name="Smooth">Whether to smooth the edges of the area into the sectors around it. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with them.</param>
 /// <param name="OppositeDiagonal">Whether to raise the opposite corner of a diagonal step.</param>
-/// <param name="Arrow">The edge or the corner of the area to change, or <c>entireFace</c> for all of it.</param>
+/// <param name="Arrow">The edge or the corner of the area to change, or <c>entireFace</c> for all of it. Not used by a smooth edit of cells that do not fill the area: every cell moves whole.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 public sealed record RaiseArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The height to add, in units; negative lowers; zero is refused.")] int Amount,
     [property: Description("The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits.")] SectorVerticalPart Part = SectorVerticalPart.QA,
-    [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms.")] bool Smooth = false,
+    [property: Description("Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells.")] bool Smooth = false,
     [property: Description("Whether to raise the opposite corner of a diagonal step.")] bool OppositeDiagonal = false,
-    [property: Description("The edge or the corner of the area to change, or entireFace for all of it.")] ArrowType Arrow = ArrowType.EntireFace,
+    [property: Description("The edge or the corner of the area to change, or entireFace for all of it. With smooth and cells that do not fill the area, the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
     [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
 
 /// <summary>The arguments of <c>geometry.randomize</c>.</summary>

@@ -116,7 +116,7 @@ public sealed class LevelLookRenderer(IRhiDevice device)
             viewportSize: new Size(request.Width, request.Height),
             viewProjection: viewProjection,
             selectedRoom: request.Room,
-            selectionArea: request.MarkedArea ?? SectorSelection.None.Bounds,
+            selection: request.MarkedArea ?? SectorSelection.None.Bounds,
             highlightArea: SectorSelection.None.Bounds,
             selectionArrow: SectorSelection.None.Arrow,
             coloringInfo: request.Coloring,

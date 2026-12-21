@@ -2465,9 +2465,9 @@ Raises or lowers a surface of the sectors of an area of a room by an amount in u
 | `area.z1` | integer | yes |  | The highest Z of the rectangle, in sectors. |
 | `amount` | integer | yes |  | The height to add, in units; negative lowers; zero is refused. |
 | `part` | one of: qa, ws, floor2, ceiling2, floor3, ceiling3, floor4, ceiling4, floor5, ceiling5, floor6, ceiling6, floor7, ceiling7, floor8, ceiling8, floor9, ceiling9 | no | `"qa"` | The surface to change: qa is the floor, ws the ceiling, floor2, ceiling2 and so on the splits. |
-| `smooth` | boolean | no | `false` | Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. |
+| `smooth` | boolean | no | `false` | Whether to smooth the edges of the area into the sectors around it, which can change the adjoining rooms. With cells that do not fill the area, the corners of the sectors around the cells that the cells touch move with the cells. |
 | `oppositeDiagonal` | boolean | no | `false` | Whether to raise the opposite corner of a diagonal step. |
-| `arrow` | one of: entireFace, edgeN, edgeE, edgeS, edgeW, cornerNW, cornerNE, cornerSE, cornerSW | no | `"entireFace"` | The edge or the corner of the area to change, or entireFace for all of it. |
+| `arrow` | one of: entireFace, edgeN, edgeE, edgeS, edgeW, cornerNW, cornerNE, cornerSE, cornerSW | no | `"entireFace"` | The edge or the corner of the area to change, or entireFace for all of it. With smooth and cells that do not fill the area, the arrow is not used: every cell moves whole. |
 | `cells` | array of object or null | no |  | The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area. |
 | `cells[].x0` | integer | yes |  | The lowest X of the rectangle, in sectors. |
 | `cells[].z0` | integer | yes |  | The lowest Z of the rectangle, in sectors. |

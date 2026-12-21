@@ -4,8 +4,12 @@ Scope: `SectorSelection` (TombEditor.Core/EditorState.cs:61-143) is a value stru
 (get **and set**, 93-104) is the inclusive rectangle. Paths are relative to the repository root; line numbers are from when this was written.
 Status: the data model of section 2 without halves is built (`SectorRegion` in TombLib/TombLib/LevelData/SectorRegion.cs,
 `SectorSelection.Region` and `Bounds`, `Area` removed), the sites of section 1 read the region with rectangle-identical behaviour,
-and the sector commands of the agents take `cells` (3.4). No gesture makes a selection of another shape yet, and rendering
-still draws the bounds.
+and the sector commands of the agents take `cells` (3.4). The masks of section 7 item 2 are built: the gestures of 3.3 (pure
+rules in TombEditor.Core/Selection: `SectorRegionDrag`, `SectorSelectionGestures`), the 2D grid fill and outline, the 3D mask
+(a storage buffer at binding 3 of the shared Vulkan layout, one bit per sector of the bounds, read by RoomGeometry.hlsl when
+`SelectionMasked` is set), the smooth edit of a shape (the ring of `SectorRegionRing`), the shape tools through
+`SectorRegionCorners`, and the status bar heights and count. A selection that splits into more than 256 rectangles is refused
+by the keys with a toast. Halves are not built.
 Goal: Ctrl-style add/remove (checkerboards), later circles/brushes, optional half-of-split-sector cells,
 area tools that shape over the bounds and apply only to selected cells. Rectangle stays the cheap common case.
 
