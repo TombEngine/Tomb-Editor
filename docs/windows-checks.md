@@ -494,3 +494,19 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   (the cursor resets), arm it again and open another level (the cursor resets, no exception, the mode and tool stay).
   Hold a split key (1 to 9) with a sector selected and press Q or A: the split moves, and the highlight of the split
   ends when the key is released. The tool palette and the object brush toolbox follow the tool and the mode.
+
+## View state, camera and shell requests (P35-EF)
+- NOTES-P35-EF.md, "Check on Windows": run `EditorForwardingTests` (7 new methods, written on Linux and never run).
+  Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`
+  without regenerating: no golden may change (`ToggleFlyMode`, `ShowCommandPalette`, the `Show*` tool windows,
+  `SwitchLayout*`, `Quit`, the commands that reset the camera, the commands that suspend and resume rendering). Run
+  `Surfaces/*`, `Composition/*`, `KeyBindings/*`, `Undo/*` and `Controls/Panel3D/LevelViewportTests`.
+- By hand: fly mode on and off with the key and the toolbar; camera preview from the context menu of a camera, the
+  key, the flyby timeline and the flyby camera dialog (the timeline follows a preview started anywhere); double-click
+  in the 3D view resets the camera; move the camera to a sector from the 2D grid, Find Textures and the context menu
+  of a trigger; a color pick hides the selection and a click shows it again; pick the texture of a face: the texture
+  panel shows and centers it; the Window menu toggles each tool window and its check marks follow; the Layouts menu
+  and the layout keys; File > Exit and the quit key ask to save as before; the command palette key; the keys that
+  activate the default controls; drag geometry (rendering pauses and resumes); switch to another program and back
+  (the 3D view redraws); the sector coloring animates in the trigger list and the sector options; select a flyby
+  sequence, open another level, then paste or add a flyby camera (the sequence of the timeline is the one used).
