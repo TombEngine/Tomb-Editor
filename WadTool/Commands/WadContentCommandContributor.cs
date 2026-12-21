@@ -63,6 +63,7 @@ public sealed class WadContentCommandContributor : ICommandContributor
         yield return Query<ObjectArguments, ObjectDetails>(WadToolCommandIds.ObjectGet, "ObjectGet", "CategoryWad", GetObject);
         yield return Query<ObjectArguments, TextureList>(WadToolCommandIds.TexturesList, "TexturesList", "CategoryMesh", ListTextures);
         yield return Query<ObjectArguments, AnimationList>(WadToolCommandIds.AnimationsList, "AnimationsList", "CategoryAnimation", ListAnimations);
+        yield return Query<AnimationSourceArgument, AnimationDetails>(WadToolCommandIds.AnimationGet, "AnimationGet", "CategoryAnimation", GetAnimation);
 
         // The wads.
         yield return Action<NewWadArguments, WadFileResult>(WadToolCommandIds.WadNew, "WadNew", "CategoryFile", NewWad);
@@ -90,6 +91,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
             "AnimationSetProperties",
             "CategoryAnimation",
             SetAnimationProperties);
+        yield return Action<SetStateChangesArguments, AnimationDetails>(WadToolCommandIds.AnimationSetStateChanges, "AnimationSetStateChanges", "CategoryAnimation", SetStateChanges);
+        yield return Action<SetAnimCommandsArguments, AnimationDetails>(WadToolCommandIds.AnimationSetCommands, "AnimationSetCommands", "CategoryAnimation", SetAnimCommands);
 
         // The animations from files.
         yield return Query<ListAnimationFileArguments, AnimationFileList>(WadToolCommandIds.AnimationFileList, "AnimationFileList", "CategoryAnimation", ListAnimationFile);
@@ -115,6 +118,13 @@ public sealed class WadContentCommandContributor : ICommandContributor
         var area = WadAnswers.ParseArea(arguments.Area);
 
         return WadAnswers.DescribeAnimations(_content.RequireWad(area), area, _content.RequireMoveable(area, WadAnswers.ToId(arguments.Id)));
+    }
+
+    private AnimationDetails GetAnimation(AnimationSourceArgument arguments)
+    {
+        var area = WadAnswers.ParseArea(arguments.Area);
+
+        return DescribeAnimationDetails(area, WadAnswers.ToId(arguments.Id), arguments.Index);
     }
 
     private WadFileResult NewWad(NewWadArguments arguments)
@@ -290,6 +300,24 @@ public sealed class WadContentCommandContributor : ICommandContributor
         return DescribeAnimationEdit(id, arguments.Index);
     }
 
+    private AnimationDetails SetStateChanges(SetStateChangesArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.SetStateChanges(id, arguments.Index, arguments.Fingerprint, WadAnimationDetails.ToRows(arguments.StateChanges));
+
+        return DescribeAnimationDetails(WadArea.Destination, id, arguments.Index);
+    }
+
+    private AnimationDetails SetAnimCommands(SetAnimCommandsArguments arguments)
+    {
+        var id = WadAnswers.ToId(arguments.Id);
+
+        _ = _content.SetAnimCommands(id, arguments.Index, arguments.Fingerprint, WadAnimationDetails.ToCommands(arguments.Commands));
+
+        return DescribeAnimationDetails(WadArea.Destination, id, arguments.Index);
+    }
+
     private AnimationFileList ListAnimationFile(ListAnimationFileArguments arguments)
     {
         var contents = _content.ReadAnimationFile(arguments.Path, arguments.Preset);
@@ -333,6 +361,9 @@ public sealed class WadContentCommandContributor : ICommandContributor
 
         return new AnimationEditResult(WadAnswers.DescribeAnimation(wad, moveable, index), WadAnimationEdits.Fingerprint(moveable), moveable.Animations.Count);
     }
+
+    private AnimationDetails DescribeAnimationDetails(WadArea area, IWadObjectId id, int index)
+        => WadAnimationDetails.Describe(_content.RequireWad(area), area, _content.RequireMoveable(area, id), index);
 
     private ObjectDetails DescribeDestination(IWadObjectId id)
         => WadAnswers.Describe(_content.RequireWad(WadArea.Destination), WadArea.Destination, _content.RequireObject(WadArea.Destination, id));

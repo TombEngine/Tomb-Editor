@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
@@ -414,6 +415,47 @@ public sealed class WadContentService
         var replacement = WadAnimationEdits.WithProperties(moveable, index, changes);
 
         return replacement is not null && Commit("StepSetAnimationProperties", wad, replacement);
+    }
+
+    /// <summary>Replaces the state changes of an animation of a moveable of the destination wad, as the state changes editor does.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="index">The index of the animation.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <param name="rows">The state changes, one row per dispatch.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the list changed.</exception>
+    /// <exception cref="ArgumentException">The moveable, the index or a value is not valid; the limits follow the option to clamp the state change values.</exception>
+    public bool SetStateChanges(IWadObjectId id, int index, string? fingerprint, IReadOnlyList<DispatchValues> rows)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        bool isTombEngine = wad.GameVersion == TRVersion.Game.TombEngine;
+        var replacement = WadStateChangeEdits.WithStateChanges(moveable, index, rows, isTombEngine, _tool.Configuration.AnimationEditor_ClampStateChangeValues);
+
+        return replacement is not null && Commit("StepSetStateChanges", wad, replacement);
+    }
+
+    /// <summary>Replaces the commands (sounds, effects, position and jump references) of an animation of a moveable of the destination wad, as the animation commands editor does.</summary>
+    /// <param name="id">The moveable.</param>
+    /// <param name="index">The index of the animation.</param>
+    /// <param name="fingerprint">The fingerprint of the animation list, or <see langword="null"/> to skip the check.</param>
+    /// <param name="commands">The commands, in their order.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open, or the list changed.</exception>
+    /// <exception cref="ArgumentException">The moveable or the index is not valid, or a command is not one that the editor makes for the game version of the wad.</exception>
+    public bool SetAnimCommands(IWadObjectId id, int index, string? fingerprint, IReadOnlyList<WadAnimCommand> commands)
+    {
+        var wad = RequireWad(WadArea.Destination);
+        var moveable = RequireMoveable(WadArea.Destination, id);
+
+        WadAnimationEdits.RequireFingerprint(moveable, fingerprint);
+
+        var replacement = WadAnimCommandRules.WithCommands(moveable, index, commands, wad.GameVersion);
+
+        return replacement is not null && Commit("StepSetAnimCommands", wad, replacement);
     }
 
     /// <summary>Reads the animations of an animation file.</summary>

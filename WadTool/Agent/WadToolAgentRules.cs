@@ -36,6 +36,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.ObjectGet,
         WadToolCommandIds.TexturesList,
         WadToolCommandIds.AnimationsList,
+        WadToolCommandIds.AnimationGet,
         WadToolCommandIds.AnimationFileList,
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
@@ -59,6 +60,8 @@ public static class WadToolAgentRules
         WadToolCommandIds.AnimationAdd,
         WadToolCommandIds.AnimationDelete,
         WadToolCommandIds.AnimationSetProperties,
+        WadToolCommandIds.AnimationSetStateChanges,
+        WadToolCommandIds.AnimationSetCommands,
         WadToolCommandIds.AnimationImport
     ];
 }

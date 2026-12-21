@@ -17,6 +17,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.StateChangesEditor;
 
@@ -163,28 +164,13 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
         _initializing = true;
 
         // Update data
-        StateChanges = new List<WadStateChange>();
-        var tempDictionary = new Dictionary<int, WadStateChange>();
-        foreach (var row in Rows)
+        StateChanges = WadStateChangeEdits.Group(Rows.Select(static row => (row.StateId, new WadAnimDispatch(
+            (ushort)row.LowFrame, (ushort)row.HighFrame, (ushort)row.NextAnimation, (ushort)row.NextLowFrame)
         {
-            if (!tempDictionary.ContainsKey(row.StateId))
-                tempDictionary.Add(row.StateId, new WadStateChange());
-
-            var sc = tempDictionary[row.StateId];
-            sc.StateId = (ushort)row.StateId;
-
-            var newDispatch = new WadAnimDispatch((ushort)row.LowFrame, (ushort)row.HighFrame,
-                                                  (ushort)row.NextAnimation, (ushort)row.NextLowFrame)
-            {
-                NextHighFrame = (ushort)row.NextHighFrame,
-                BlendFrames = (ushort)row.BlendFrames,
-                BlendCurve = row.BlendCurve
-            };
-
-            sc.Dispatches.Add(newDispatch);
-            tempDictionary[row.StateId] = sc;
-        }
-        StateChanges.AddRange(tempDictionary.Values.ToList());
+            NextHighFrame = (ushort)row.NextHighFrame,
+            BlendFrames = (ushort)row.BlendFrames,
+            BlendCurve = row.BlendCurve
+        })));
 
         // Undo
         _editor.Tool.UndoManager.PushAnimationChanged(_editor, _animation);
@@ -357,33 +343,19 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     /// </summary>
     internal int ClampRowValue(StateChangeRow row, StateChangeRowField field, int proposedValue)
     {
-        int limit = short.MaxValue;
+        int limit = WadStateChangeLimits.Maximum;
 
         if (_editor.Tool.Configuration.AnimationEditor_ClampStateChangeValues)
         {
-            switch (field)
+            limit = field switch
             {
-                case StateChangeRowField.NextAnimation:
-                    limit = _editor.Animations.Count - 1;
-                    break;
-
-                case StateChangeRowField.LowFrame:
-                    // Kept as-is: a zero high frame clamps against GetRealNumberOfFrames(0).
-                    limit = row.HighFrame == 0 ? _editor.GetRealNumberOfFrames(row.HighFrame) : row.HighFrame;
-                    break;
-
-                case StateChangeRowField.HighFrame:
-                    limit = _editor.GetRealNumberOfFrames();
-                    break;
-
-                case StateChangeRowField.NextLowFrame:
-                    limit = row.NextHighFrame == 0 ? _editor.GetRealNumberOfFrames(row.NextAnimation) : row.NextHighFrame;
-                    break;
-
-                case StateChangeRowField.NextHighFrame:
-                    limit = _editor.GetRealNumberOfFrames(row.NextAnimation);
-                    break;
-            }
+                StateChangeRowField.NextAnimation => WadStateChangeLimits.NextAnimation(_editor.Animations.Count),
+                StateChangeRowField.LowFrame => WadStateChangeLimits.LowFrame(row.HighFrame, _editor.GetRealNumberOfFrames),
+                StateChangeRowField.HighFrame => WadStateChangeLimits.HighFrame(_editor.GetRealNumberOfFrames()),
+                StateChangeRowField.NextLowFrame => WadStateChangeLimits.NextLowFrame(row.NextHighFrame, row.NextAnimation, _editor.GetRealNumberOfFrames),
+                StateChangeRowField.NextHighFrame => WadStateChangeLimits.NextHighFrame(row.NextAnimation, _editor.GetRealNumberOfFrames),
+                _ => limit
+            };
         }
 
         return Math.Clamp(proposedValue, 0, Math.Max(0, limit));
