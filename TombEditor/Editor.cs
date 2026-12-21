@@ -14,6 +14,7 @@ using TombEditor.Services;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;

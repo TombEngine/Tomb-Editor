@@ -3,13 +3,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
-namespace TombLib.LevelData;
+namespace TombLib.LevelData.Compilers;
 
 /// <summary>Counts the vertices and faces that the classic level compiler would make of a room.</summary>
 public static class RoomGeometryStatistics

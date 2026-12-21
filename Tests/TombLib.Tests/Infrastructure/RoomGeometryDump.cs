@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
