@@ -44,7 +44,7 @@ public sealed class SplitArrowPicturesTests
         {
             Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
             float inset = SplitArrowPictures.PictureMargin * SplitArrowPictures.SquareSize;
-            Vector2 ownCorner = CornerPosition(split.GetOwnCorner(half));
+            Vector2 ownCorner = SplitArrowPictures.CornerPosition(split.GetOwnCorner(half));
             Vector2 diagonalMiddle = new(0.5f);
 
             Assert.AreEqual(SplitArrowPictures.SquareSize, square.End.X - square.Start.X, 1e-5f, $"{arrow} on the {half} half of {split}: the square is not square.");
@@ -74,18 +74,18 @@ public sealed class SplitArrowPicturesTests
             if (moved.Length == 1)
             {
                 // A corner arrow sits nearer the corner it moves than any other corner.
-                SectorEdge nearest = s_corners.MinBy(corner => Vector2.Distance(centre, CornerPosition(corner)));
+                SectorEdge nearest = s_corners.MinBy(corner => Vector2.Distance(centre, SplitArrowPictures.CornerPosition(corner)));
                 Assert.AreEqual(moved[0], nearest, $"{where}: the picture is nearest the corner {nearest}, not the corner it moves.");
             }
             else if (moved.Contains(ownCorner))
             {
                 // An edge arrow sits in the middle of the side it moves.
-                Assert.AreEqual(Vector2.Distance(centre, CornerPosition(moved[0])), Vector2.Distance(centre, CornerPosition(moved[1])), 1e-5f, $"{where}: the picture is not in the middle of the side.");
+                Assert.AreEqual(Vector2.Distance(centre, SplitArrowPictures.CornerPosition(moved[0])), Vector2.Distance(centre, SplitArrowPictures.CornerPosition(moved[1])), 1e-5f, $"{where}: the picture is not in the middle of the side.");
             }
             else if (moved.Length == 2)
             {
                 // The arrow across the diagonal sits at the middle of the diagonal, on the half's side of it.
-                Vector2 farCorner = Vector2.Lerp(square.End, square.Start, CornerPosition(ownCorner));
+                Vector2 farCorner = Vector2.Lerp(square.End, square.Start, SplitArrowPictures.CornerPosition(ownCorner));
                 Assert.IsTrue(Vector2.Distance(farCorner, new Vector2(0.5f)) < 1e-5f, $"{where}: the far corner of the square is at {farCorner}, not at the middle of the diagonal.");
             }
         }
@@ -131,13 +131,4 @@ public sealed class SplitArrowPicturesTests
 
     private static IEnumerable<Vector2> Corners(Vector2 start, Vector2 end)
         => [start, new Vector2(end.X, start.Y), end, new Vector2(start.X, end.Y)];
-
-    // The place of a corner in the sector, X east and Y south, as the pictures are laid out.
-    private static Vector2 CornerPosition(SectorEdge corner) => corner switch
-    {
-        SectorEdge.XnZp => new Vector2(0.0f, 0.0f),
-        SectorEdge.XpZp => new Vector2(1.0f, 0.0f),
-        SectorEdge.XpZn => new Vector2(1.0f, 1.0f),
-        _ => new Vector2(0.0f, 1.0f)
-    };
 }

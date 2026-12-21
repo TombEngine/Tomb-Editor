@@ -145,7 +145,7 @@ public sealed class SplitArrowRenderingTests
             SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
             Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
             SectorEdge corner = split.GetOwnCorner(half);
-            Vector2 cornerUv = CornerUv(corner);
+            Vector2 cornerUv = SplitArrowPictures.CornerPosition(corner);
             Vector2 otherCornerUv = Vector2.One - cornerUv;
             int arrowPixels = 0;
             string where = $"{label}: the {half} half of the {(isWall ? "wall" : "step")} {split}";
@@ -218,14 +218,6 @@ public sealed class SplitArrowRenderingTests
                 yield return (left + x, top + y, new Vector2((x + 0.5f) / PixelsPerSector, (y + 0.5f) / PixelsPerSector));
         }
     }
-
-    private static Vector2 CornerUv(SectorEdge corner) => corner switch
-    {
-        SectorEdge.XnZp => new Vector2(0, 0),
-        SectorEdge.XpZp => new Vector2(1, 0),
-        SectorEdge.XpZn => new Vector2(1, 1),
-        _ => new Vector2(0, 1)
-    };
 
     // The pictures are white over the green selection colour; the selection colour and its grid lines have no red.
     private static bool IsArrowColour(byte[] pixels, int px, int py)

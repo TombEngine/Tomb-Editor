@@ -147,8 +147,8 @@ public static class SplitArrowPictures
         return Vector2.Abs(toPosition - CornerPosition(from)) * distance;
     }
 
-    // The place of a corner in the sector, X east and Y south.
-    private static Vector2 CornerPosition(SectorEdge corner) => corner switch
+    /// <summary>The place of a corner in the sector, X east and Y south, from 0 to 1, as the pictures and their squares are laid out.</summary>
+    internal static Vector2 CornerPosition(SectorEdge corner) => corner switch
     {
         SectorEdge.XnZp => new Vector2(0.0f, 0.0f),
         SectorEdge.XpZp => new Vector2(1.0f, 0.0f),
