@@ -65,7 +65,7 @@ public static class ItemLuaProperties
     /// <param name="wadDefaults">The defaults of the wad (<see cref="WadDefaults"/>).</param>
     /// <returns>The default, as Lua text.</returns>
     public static string DefaultOf(LuaPropertyDefinition definition, LuaPropertyContainer? wadDefaults)
-        => wadDefaults?.GetValue(definition.InternalName) ?? definition.DefaultValue ?? LuaValueParser.GetDefaultBoxedValue(definition.Type);
+        => definition.GetEffectiveDefault(wadDefaults?.GetValue(definition.InternalName));
 
     /// <summary>Gets what an object stores for a value of a property, as the panel stores it: nothing for the default, so the object follows the default if it changes.</summary>
     /// <param name="definition">The definition of the property.</param>
@@ -82,9 +82,8 @@ public static class ItemLuaProperties
     /// <param name="wadDefaults">The defaults of the wad (<see cref="WadDefaults"/>).</param>
     public static void Set(LuaPropertyContainer values, LuaPropertyDefinition definition, string? value, LuaPropertyContainer? wadDefaults)
     {
-        if (StoredValue(definition, value, wadDefaults) is { } stored)
-            values.SetValue(definition.InternalName, stored);
-        else
-            values.Remove(definition.InternalName);
+        string defaultValue = DefaultOf(definition, wadDefaults);
+
+        values.SetUnlessDefault(definition.InternalName, value ?? defaultValue, defaultValue);
     }
 }

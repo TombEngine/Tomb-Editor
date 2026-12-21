@@ -87,6 +87,15 @@ namespace TombLib.LuaProperties
         /// </summary>
         public bool IsValid => !string.IsNullOrWhiteSpace(InternalName) && !string.IsNullOrWhiteSpace(DisplayName);
 
+        /// <summary>
+        /// Gets the default that a holder of this property follows: the global default of its wad2 object type when one is given,
+        /// otherwise <see cref="DefaultValue"/>, otherwise the default of <see cref="Type"/>.
+        /// </summary>
+        /// <param name="globalDefault">The global default in boxed Lua format, or <see langword="null"/> when the wad2 object type gives none.</param>
+        /// <returns>The default in boxed Lua format.</returns>
+        public string GetEffectiveDefault(string globalDefault)
+            => globalDefault ?? DefaultValue ?? LuaValueParser.GetDefaultBoxedValue(Type);
+
         public override string ToString() => $"{DisplayName} ({InternalName}: {Type})";
     }
 }
