@@ -145,9 +145,12 @@ public static class SurfaceHeightEdits
         RectangleInt2 area = region.Bounds;
 
         float[,] changes = new float[area.Width + 2, area.Height + 2];
+
         for (int x = 1; x <= area.Width; x++)
+        {
             for (int z = 1; z <= area.Height; z++)
                 changes[x, z] = (float)rng.NextDouble() * strengthDirection;
+        }
 
         for (int x = 0; x <= area.Width; x++)
         {
@@ -199,25 +202,19 @@ public static class SurfaceHeightEdits
     /// <param name="increments">The step height, in world units.</param>
     public static void Average(Room room, SectorRegion region, SectorVerticalPart vertical, int increments)
     {
-        RectangleInt2 area = region.Bounds;
+        foreach (VectorInt2 position in region.SectorsWidened())
+        {
+            Sector sector = room.Sectors[position.X, position.Y];
+            int sum = 0;
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                if (!region.Contains(x, z))
-                    continue;
+            for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+                sum += sector.GetHeight(vertical, edge);
 
-                Sector b = room.Sectors[x, z];
-                int sum = 0;
+            sum /= increments;
 
-                for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    sum += b.GetHeight(vertical, edge);
-
-                sum /= increments;
-
-                for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    b.SetHeight(vertical, edge, sum / 4 * increments);
-            }
+            for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+                sector.SetHeight(vertical, edge, sum / 4 * increments);
+        }
     }
 
     /// <summary>Gives the floor or the ceiling of the sectors of a region one height.</summary>
@@ -228,27 +225,22 @@ public static class SurfaceHeightEdits
     /// <param name="includeWalls">Whether walls are flattened too; otherwise only floor sectors are.</param>
     public static void Flatten(Room room, SectorRegion region, int? height, bool ceiling, bool includeWalls)
     {
-        RectangleInt2 area = region.Bounds;
+        int surfaceHeight = height ?? (ceiling ? room.GetHighestCorner() : room.GetLowestCorner());
 
-        if (!height.HasValue)
-            height = ceiling ? room.GetHighestCorner() : room.GetLowestCorner();
+        foreach (VectorInt2 position in region.SectorsWidened())
+        {
+            Sector sector = room.Sectors[position.X, position.Y];
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                if (!region.Contains(x, z))
-                    continue;
+            if (!includeWalls && sector.Type != SectorType.Floor)
+                continue;
 
-                if (room.Sectors[x, z].Type == SectorType.Floor || (includeWalls && room.Sectors[x, z].Type != SectorType.Floor))
-                {
-                    if (ceiling)
-                        room.Sectors[x, z].Ceiling.SetHeight(height.Value);
-                    else
-                        room.Sectors[x, z].Floor.SetHeight(height.Value);
+            if (ceiling)
+                sector.Ceiling.SetHeight(surfaceHeight);
+            else
+                sector.Floor.SetHeight(surfaceHeight);
 
-                    room.Sectors[x, z].FixHeights();
-                }
-            }
+            sector.FixHeights();
+        }
     }
 
     /// <summary>Moves the corners of a surface of the sectors of a region to the nearest step height.</summary>

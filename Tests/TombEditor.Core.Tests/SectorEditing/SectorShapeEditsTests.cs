@@ -38,7 +38,7 @@ public sealed class SectorShapeEditsTests
 
             int opposite = sector.Floor.GetHeight(Opposite(corner));
 
-            SectorShapeEdits.SetDiagonalFloorSplit(room, Single);
+            SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: false);
 
             Assert.AreEqual(split, sector.Floor.DiagonalSplit, corner.ToString());
             Assert.AreEqual(SectorType.Floor, sector.Type);
@@ -60,7 +60,7 @@ public sealed class SectorShapeEditsTests
 
             sector.Ceiling.SetHeight(corner, 2048);
 
-            SectorShapeEdits.SetDiagonalCeilingSplit(room, Single);
+            SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: true);
 
             Assert.AreEqual(split, sector.Ceiling.DiagonalSplit, corner.ToString());
 
@@ -78,7 +78,7 @@ public sealed class SectorShapeEditsTests
         sector.Floor.SetHeight(SectorEdge.XpZp, 512);
         sector.Floor.SetHeight(SectorEdge.XnZn, 512);
 
-        SectorShapeEdits.SetDiagonalFloorSplit(room, Single);
+        SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: false);
 
         Assert.AreEqual(DiagonalSplit.XpZp, sector.Floor.DiagonalSplit);
     }
@@ -90,20 +90,20 @@ public sealed class SectorShapeEditsTests
         Sector sector = room.Sectors[X, Z];
 
         sector.Floor.SetHeight(SectorEdge.XnZp, 512);
-        SectorShapeEdits.SetDiagonalFloorSplit(room, Single);
+        SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: false);
 
         DiagonalSplit first = sector.Floor.DiagonalSplit;
         var seen = new HashSet<DiagonalSplit> { first };
 
         for (int turn = 1; turn < 4; turn++)
         {
-            SectorShapeEdits.SetDiagonalFloorSplit(room, Single);
+            SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: false);
             seen.Add(sector.Floor.DiagonalSplit);
         }
 
         Assert.AreEqual(4, seen.Count, "Each turn puts the step at another corner.");
 
-        SectorShapeEdits.SetDiagonalFloorSplit(room, Single);
+        SectorShapeEdits.SetDiagonalSplit(room, Single, ceiling: false);
 
         Assert.AreEqual(first, sector.Floor.DiagonalSplit);
     }
@@ -133,13 +133,13 @@ public sealed class SectorShapeEditsTests
         plain.Floor.SetHeight(SectorEdge.XnZp, 256);
         stepped.Floor.DiagonalSplit = DiagonalSplit.XnZp;
 
-        SectorShapeEdits.FlipFloorSplit(room, new RectangleInt2(X, Z, X + 1, Z));
+        SectorShapeEdits.FlipSplit(room, new RectangleInt2(X, Z, X + 1, Z), ceiling: false);
 
         Assert.IsTrue(plain.Floor.SplitDirectionToggled);
         Assert.IsFalse(stepped.Floor.SplitDirectionToggled, "A floor with a diagonal step keeps its split.");
         Assert.IsFalse(plain.Ceiling.SplitDirectionToggled, "The ceiling is not the flipped surface.");
 
-        SectorShapeEdits.FlipCeilingSplit(room, Single);
+        SectorShapeEdits.FlipSplit(room, Single, ceiling: true);
 
         Assert.IsTrue(plain.Ceiling.SplitDirectionToggled);
     }

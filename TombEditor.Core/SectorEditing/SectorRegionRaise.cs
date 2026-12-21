@@ -112,9 +112,10 @@ public static class SectorRegionRaise
                     break;
             }
 
-            void smoothEdit(RoomSectorPair pair, SectorEdge edge)
+            void SmoothEdit(RoomSectorPair pair, SectorEdge edge)
             {
-                if (pair.Sector == null) return;
+                if (pair.Sector is null)
+                    return;
 
                 if (vertical.IsOnFloor() && (pair.Sector.Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsExtraFloorSplit()) ||
                     vertical.IsOnCeiling() && (pair.Sector.Ceiling.DiagonalSplit == DiagonalSplit.None || vertical.IsExtraCeilingSplit()))
@@ -133,7 +134,7 @@ public static class SectorRegionRaise
             {
                 // A shape has no sides for an arrow to trim: all of it moves, and so do the corners of the sectors around it that it touches.
                 foreach (SectorCorner corner in SectorRegionRing.CornersAround(region))
-                    smoothEdit(room.GetSectorTryThroughPortal(corner.Sector), corner.Corner);
+                    SmoothEdit(room.GetSectorTryThroughPortal(corner.Sector), corner.Corner);
             }
             else
             {
@@ -179,10 +180,10 @@ public static class SectorRegionRaise
                 };
 
                 // Unique case of editing single corner
-                if(area.Width == -1 && area.Height == -1 && arrow > ArrowType.EdgeW)
+                if (area.Width == -1 && area.Height == -1 && arrow > ArrowType.EdgeW)
                 {
                     SectorEdge origin = SectorEdge.XnZn;
-                    switch(arrow)
+                    switch (arrow)
                     {
                         case ArrowType.CornerNE: origin = SectorEdge.XpZp; break;
                         case ArrowType.CornerNW: origin = SectorEdge.XnZp; break;
@@ -214,28 +215,28 @@ public static class SectorRegionRaise
                 }
 
                 // Smoothly change sectors on the corners
-                if (corners[0]) smoothEdit(cornerSectors[0], SectorEdge.XnZp);
-                if (corners[1]) smoothEdit(cornerSectors[1], SectorEdge.XpZp);
-                if (corners[2]) smoothEdit(cornerSectors[2], SectorEdge.XpZn);
-                if (corners[3]) smoothEdit(cornerSectors[3], SectorEdge.XnZn);
+                if (corners[0]) SmoothEdit(cornerSectors[0], SectorEdge.XnZp);
+                if (corners[1]) SmoothEdit(cornerSectors[1], SectorEdge.XpZp);
+                if (corners[2]) SmoothEdit(cornerSectors[2], SectorEdge.XpZn);
+                if (corners[3]) SmoothEdit(cornerSectors[3], SectorEdge.XnZn);
 
                 // Smoothly change sectors on the sides
                 for (int x = area.X0; x <= area.X1; x++)
                 {
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XpZp);
+                    SmoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XnZp);
+                    SmoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XpZp);
 
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XnZn);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XpZn);
+                    SmoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XnZn);
+                    SmoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XpZn);
                 }
 
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZn);
+                    SmoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZp);
+                    SmoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZn);
 
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZn);
+                    SmoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZp);
+                    SmoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZn);
                 }
             }
 

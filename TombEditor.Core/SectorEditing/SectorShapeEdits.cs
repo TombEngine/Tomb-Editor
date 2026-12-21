@@ -1,228 +1,74 @@
+using System.Collections.Generic;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor.SectorEditing;
 
 /// <summary>
-/// The edits of the shape of the sectors of a region: the split diagonal of a floor or a ceiling, the diagonal steps and the diagonal walls, and whether a sector is a floor or a wall. They
-/// change the sectors only; the caller records the undo step, rebuilds the geometry and announces the change.
+/// The edits of the shape of the sectors of a region: the split diagonal of a floor or a ceiling, the diagonal steps and the diagonal walls, and whether a sector is a floor or a wall. Each
+/// sector changes on its own. They change the sectors only; the caller records the undo step, rebuilds the geometry and announces the change.
 /// </summary>
 public static class SectorShapeEdits
 {
-    /// <summary>Turns the split diagonal of the floor of the sectors of a region that have no diagonal step; a quad floor whose ghost block floor is a quad too stays.</summary>
+    private static readonly RectTransformation s_quarterTurn = new() { QuadrantRotation = -1 };
+    private static readonly SectorEdge[] s_cornersAfterTheFirst = [SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
+
+    /// <summary>
+    /// Turns the split diagonal of the floor or the ceiling of the sectors of a region that have no diagonal step; a quad surface whose ghost block surface is a quad too stays.
+    /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>
-    public static void FlipFloorSplit(Room room, SectorRegion region)
+    /// <param name="ceiling">Whether the ceiling turns instead of the floor.</param>
+    public static void FlipSplit(Room room, SectorRegion region, bool ceiling)
     {
-        RectangleInt2 area = region.Bounds;
-
-        for (int x = area.X0; x <= area.X1; x++)
+        foreach (Sector sector in SectorsOf(room, region))
         {
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                if (!region.Contains(x, z))
-                    continue;
+            ref SectorSurface surface = ref ceiling ? ref sector.Ceiling : ref sector.Floor;
 
-                if (room.Sectors[x, z].Floor.DiagonalSplit == DiagonalSplit.None &&
-                    (!room.Sectors[x, z].Floor.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Floor.IsQuad)))
-                {
-                    room.Sectors[x, z].Floor.SplitDirectionToggled = !room.Sectors[x, z].Floor.SplitDirectionToggled;
-                }
-            }
-        }
-    }
+            if (surface.DiagonalSplit != DiagonalSplit.None)
+                continue;
 
-    /// <summary>Turns the split diagonal of the ceiling of the sectors of a region that have no diagonal step; a quad ceiling whose ghost block ceiling is a quad too stays.</summary>
-    /// <param name="room">The room.</param>
-    /// <param name="region">The sectors.</param>
-    public static void FlipCeilingSplit(Room room, SectorRegion region)
-    {
-        RectangleInt2 area = region.Bounds;
+            bool ghostIsQuad = sector.HasGhostBlock && (ceiling ? sector.GhostBlock.Ceiling : sector.GhostBlock.Floor).IsQuad;
 
-        for (int x = area.X0; x <= area.X1; x++)
-        {
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Ceiling.DiagonalSplit == DiagonalSplit.None &&
-                    (!room.Sectors[x, z].Ceiling.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Ceiling.IsQuad)))
-                {
-                    room.Sectors[x, z].Ceiling.SplitDirectionToggled = !room.Sectors[x, z].Ceiling.SplitDirectionToggled;
-                }
-            }
+            if (!surface.IsQuad || !ghostIsQuad)
+                surface.SplitDirectionToggled = !surface.SplitDirectionToggled;
         }
     }
 
     /// <summary>
-    /// Gives the floor of the sectors of a region a diagonal step at its highest corner, or turns an existing step by a quarter on a floor sector. The sectors become floors; border walls stay.
+    /// Gives the floor of the sectors of a region a diagonal step at its highest corner, or the ceiling one at its lowest corner, or turns an existing step by a quarter on a floor sector. The
+    /// sectors become floors; border walls stay.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>
-    public static void SetDiagonalFloorSplit(Room room, SectorRegion region)
+    /// <param name="ceiling">Whether the ceiling gets the step instead of the floor.</param>
+    public static void SetDiagonalSplit(Room room, SectorRegion region, bool ceiling)
     {
-        RectangleInt2 area = region.Bounds;
+        foreach (Sector sector in SectorsOf(room, region))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
+            ref SectorSurface surface = ref ceiling ? ref sector.Ceiling : ref sector.Floor;
+
+            if (surface.DiagonalSplit != DiagonalSplit.None)
             {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                    continue;
-
-                if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.Floor)
-                        room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, true);
-                }
-                else
-                {
-                    // Now try to guess the floor split
-                    int maxHeight = int.MinValue;
-                    byte theCorner = 0;
-
-                    if (room.Sectors[x, z].Floor.XnZp > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XnZp;
-                        theCorner = 0;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XpZp > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XpZp;
-                        theCorner = 1;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XpZn > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XpZn;
-                        theCorner = 2;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XnZn > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XnZn;
-                        theCorner = 3;
-                    }
-
-                    switch(theCorner)
-                    {
-                        case 0:
-                            room.Sectors[x, z].Floor.XpZp = maxHeight;
-                            room.Sectors[x, z].Floor.XnZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZp;
-                            break;
-                        case 1:
-                            room.Sectors[x, z].Floor.XnZp = maxHeight;
-                            room.Sectors[x, z].Floor.XpZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZp;
-                            break;
-                        case 2:
-                            room.Sectors[x, z].Floor.XpZp = maxHeight;
-                            room.Sectors[x, z].Floor.XnZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZn;
-                            break;
-                        case 3:
-                            room.Sectors[x, z].Floor.XnZp = maxHeight;
-                            room.Sectors[x, z].Floor.XpZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
-                            break;
-                    }
-                    room.Sectors[x, z].Floor.JoinStepHalf();
-                    room.Sectors[x, z].Floor.SplitDirectionToggled = false;
-                    room.Sectors[x, z].FixHeights();
-                }
-                room.Sectors[x, z].Type = SectorType.Floor;
+                if (sector.Type == SectorType.Floor)
+                    sector.Transform(s_quarterTurn, !ceiling);
             }
-    }
-
-    /// <summary>
-    /// Gives the ceiling of the sectors of a region a diagonal step at its lowest corner, or turns an existing step by a quarter on a floor sector. The sectors become floors; border walls stay.
-    /// </summary>
-    /// <param name="room">The room.</param>
-    /// <param name="region">The sectors.</param>
-    public static void SetDiagonalCeilingSplit(Room room, SectorRegion region)
-    {
-        RectangleInt2 area = region.Bounds;
-
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
+            else
             {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                    continue;
-
-                if (room.Sectors[x, z].Ceiling.DiagonalSplit != DiagonalSplit.None)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.Floor)
-                        room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, false);
-                }
-                else
-                {
-                    // Now try to guess the floor split
-                    int minHeight = int.MaxValue;
-                    byte theCorner = 0;
-
-                    if (room.Sectors[x, z].Ceiling.XnZp < minHeight)
-                    {
-                        minHeight = room.Sectors[x, z].Ceiling.XnZp;
-                        theCorner = 0;
-                    }
-
-                    if (room.Sectors[x, z].Ceiling.XpZp < minHeight)
-                    {
-                        minHeight = room.Sectors[x, z].Ceiling.XpZp;
-                        theCorner = 1;
-                    }
-
-                    if (room.Sectors[x, z].Ceiling.XpZn < minHeight)
-                    {
-                        minHeight = room.Sectors[x, z].Ceiling.XpZn;
-                        theCorner = 2;
-                    }
-
-                    if (room.Sectors[x, z].Ceiling.XnZn < minHeight)
-                    {
-                        minHeight = room.Sectors[x, z].Ceiling.XnZn;
-                        theCorner = 3;
-                    }
-
-                    switch(theCorner)
-                    {
-                        case 0:
-                            room.Sectors[x, z].Ceiling.XpZp = minHeight;
-                            room.Sectors[x, z].Ceiling.XnZn = minHeight;
-                            room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
-                            break;
-                        case 1:
-                            room.Sectors[x, z].Ceiling.XnZp = minHeight;
-                            room.Sectors[x, z].Ceiling.XpZn = minHeight;
-                            room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XpZp;
-                            break;
-                        case 2:
-                            room.Sectors[x, z].Ceiling.XpZp = minHeight;
-                            room.Sectors[x, z].Ceiling.XnZn = minHeight;
-                            room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
-                            break;
-                        case 3:
-                            room.Sectors[x, z].Ceiling.XnZp = minHeight;
-                            room.Sectors[x, z].Ceiling.XpZn = minHeight;
-                            room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
-                            break;
-                    }
-                    room.Sectors[x, z].Ceiling.JoinStepHalf();
-                    room.Sectors[x, z].Ceiling.SplitDirectionToggled = false;
-                    room.Sectors[x, z].FixHeights();
-                }
-                room.Sectors[x, z].Type = SectorType.Floor;
+                SplitAtExtremeCorner(ref surface, highest: !ceiling);
+                surface.JoinStepHalf();
+                surface.SplitDirectionToggled = false;
+                sector.FixHeights();
             }
+
+            sector.Type = SectorType.Floor;
+        }
     }
 
     /// <summary>
@@ -233,88 +79,35 @@ public static class SectorShapeEdits
     /// <param name="region">The sectors.</param>
     public static void SetDiagonalWall(Room room, SectorRegion region)
     {
-        RectangleInt2 area = region.Bounds;
+        foreach (Sector sector in SectorsOf(room, region))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
+            if (sector.Floor.DiagonalSplit != DiagonalSplit.None)
             {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                    continue;
-
-                if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None)
+                if (sector.Type == SectorType.Wall)
                 {
-                    if (room.Sectors[x, z].Type == SectorType.Wall)
-                        room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, null);
-                    else
-                    {
-                        if (room.Sectors[x, z].Ceiling.DiagonalSplit != room.Sectors[x, z].Floor.DiagonalSplit)
-                            room.Sectors[x, z].Ceiling.JoinStepHalf();
-
-                        room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
-                    }
+                    sector.Transform(s_quarterTurn, null);
                 }
                 else
                 {
-                    // Now try to guess the floor split
-                    int maxHeight = int.MinValue;
-                    byte theCorner = 0;
+                    if (sector.Ceiling.DiagonalSplit != sector.Floor.DiagonalSplit)
+                        sector.Ceiling.JoinStepHalf();
 
-                    if (room.Sectors[x, z].Floor.XnZp > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XnZp;
-                        theCorner = 0;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XpZp > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XpZp;
-                        theCorner = 1;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XpZn > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XpZn;
-                        theCorner = 2;
-                    }
-
-                    if (room.Sectors[x, z].Floor.XnZn > maxHeight)
-                    {
-                        maxHeight = room.Sectors[x, z].Floor.XnZn;
-                        theCorner = 3;
-                    }
-
-                    switch(theCorner)
-                    {
-                        case 0:
-                            room.Sectors[x, z].Floor.XpZp = maxHeight;
-                            room.Sectors[x, z].Floor.XnZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZp;
-                            break;
-                        case 1:
-                            room.Sectors[x, z].Floor.XnZp = maxHeight;
-                            room.Sectors[x, z].Floor.XpZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZp;
-                            break;
-                        case 2:
-                            room.Sectors[x, z].Floor.XpZp = maxHeight;
-                            room.Sectors[x, z].Floor.XnZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZn;
-                            break;
-                        case 3:
-                            room.Sectors[x, z].Floor.XnZp = maxHeight;
-                            room.Sectors[x, z].Floor.XpZn = maxHeight;
-                            room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
-                            break;
-                    }
-                    room.Sectors[x, z].Floor.JoinStepHalf();
-                    room.Sectors[x, z].Ceiling.JoinStepHalf();
-                    room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
+                    sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
                 }
-                room.Sectors[x, z].Type = SectorType.Wall;
             }
+            else
+            {
+                SplitAtExtremeCorner(ref sector.Floor, highest: true);
+                sector.Floor.JoinStepHalf();
+                sector.Ceiling.JoinStepHalf();
+                sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
+            }
+
+            sector.Type = SectorType.Wall;
+        }
     }
 
     /// <summary>Makes the sectors of a region walls without diagonal steps. Border walls stay.</summary>
@@ -322,22 +115,17 @@ public static class SectorShapeEdits
     /// <param name="region">The sectors.</param>
     public static void SetWall(Room room, SectorRegion region)
     {
-        RectangleInt2 area = region.Bounds;
+        foreach (Sector sector in SectorsOf(room, region))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                    continue;
-                room.Sectors[x, z].Type = SectorType.Wall;
-                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                room.Sectors[x, z].Floor.JoinStepHalf();
-                room.Sectors[x, z].Ceiling.JoinStepHalf();
-            }
+            sector.Type = SectorType.Wall;
+            sector.Floor.DiagonalSplit = DiagonalSplit.None;
+            sector.Ceiling.DiagonalSplit = DiagonalSplit.None;
+            sector.Floor.JoinStepHalf();
+            sector.Ceiling.JoinStepHalf();
+        }
     }
 
     /// <summary>Makes the sectors of a region floor sectors and takes the diagonal step off their floor or their ceiling. Border walls stay.</summary>
@@ -346,29 +134,55 @@ public static class SectorShapeEdits
     /// <param name="ceiling">Whether the ceiling loses its step instead of the floor.</param>
     public static void SetSurface(Room room, SectorRegion region, bool ceiling)
     {
-        RectangleInt2 area = region.Bounds;
+        foreach (Sector sector in SectorsOf(room, region))
+        {
+            if (sector.Type == SectorType.BorderWall)
+                continue;
 
-        for (int x = area.X0; x <= area.X1; x++)
-            for (int z = area.Y0; z <= area.Y1; z++)
+            sector.Type = SectorType.Floor;
+
+            ref SectorSurface surface = ref ceiling ? ref sector.Ceiling : ref sector.Floor;
+            surface.DiagonalSplit = DiagonalSplit.None;
+            surface.JoinStepHalf();
+        }
+    }
+
+    private static IEnumerable<Sector> SectorsOf(Room room, SectorRegion region)
+    {
+        foreach (VectorInt2 position in region.SectorsWidened())
+            yield return room.Sectors[position.X, position.Y];
+    }
+
+    /// <summary>
+    /// Splits a surface that has no diagonal step at its highest or its lowest corner: the two corners beside it take its height and the split is named after it. Among corners of the same
+    /// height the first of XnZp, XpZp, XpZn and XnZn wins.
+    /// </summary>
+    private static void SplitAtExtremeCorner(ref SectorSurface surface, bool highest)
+    {
+        SectorEdge corner = SectorEdge.XnZp;
+        int height = surface.XnZp;
+
+        foreach (SectorEdge candidate in s_cornersAfterTheFirst)
+        {
+            int candidateHeight = surface.GetHeight(candidate);
+
+            if (highest ? candidateHeight > height : candidateHeight < height)
             {
-                if (!region.Contains(x, z))
-                    continue;
-
-                if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                    continue;
-
-                room.Sectors[x, z].Type = SectorType.Floor;
-
-                if (ceiling)
-                {
-                    room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                    room.Sectors[x, z].Ceiling.JoinStepHalf();
-                }
-                else
-                {
-                    room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                    room.Sectors[x, z].Floor.JoinStepHalf();
-                }
+                corner = candidate;
+                height = candidateHeight;
             }
+        }
+
+        (SectorEdge first, SectorEdge second, DiagonalSplit split) = corner switch
+        {
+            SectorEdge.XnZp => (SectorEdge.XpZp, SectorEdge.XnZn, DiagonalSplit.XnZp),
+            SectorEdge.XpZp => (SectorEdge.XnZp, SectorEdge.XpZn, DiagonalSplit.XpZp),
+            SectorEdge.XpZn => (SectorEdge.XpZp, SectorEdge.XnZn, DiagonalSplit.XpZn),
+            _ => (SectorEdge.XnZp, SectorEdge.XpZn, DiagonalSplit.XnZn)
+        };
+
+        surface.SetHeight(first, height);
+        surface.SetHeight(second, height);
+        surface.DiagonalSplit = split;
     }
 }

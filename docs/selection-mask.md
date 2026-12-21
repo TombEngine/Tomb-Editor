@@ -313,7 +313,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
    `inside`. Keep it branchless: the comment at RoomGeometry.hlsl:189-190 warns that a divergent branch breaks the grid
    pass' derivatives. Outside the square the sample is zero, so the half shows the plain selection colour.
 4. **Which picture per tile** (`UpdateArrowTable`, CPU, per ArrowType): one rule shared with the edit code so the drawing can
-   never disagree with what moves. Extract the corner/split switch of `EditSectorGeometry` (EditorActions.cs:306-366) into a
+   never disagree with what moves. Extract the corner/split switch of `SectorRegionRaise.Apply` into a
    pure TombLib function `MovedCorners(arrow, split, isWall)` (ignoring the height-dependent early-outs). A half "reads" its
    off-corner only when it is the flat half (RoomGeometry.cs:578-640: the flat triangle takes the height of one corner) and all
    three corners when it is the sloped half. A = reads intersected with moved:
@@ -322,7 +322,7 @@ which is the half's off-diagonal corner. Draw the unchanged square picture scale
    - one corner: the existing corner arrow toward it (`arrow_nw` ... in sector orientation).
    - two corners on one sector side: the existing edge arrow toward that side.
    The square sits at the off-corner, so a corner arrow aimed at it points into the corner it moves.
-5. **Outcome for diagonal steps (floor; ceiling the same with W/S and the ceiling split)**, from EditorActions.cs:343-366:
+5. **Outcome for diagonal steps (floor; ceiling the same with W/S and the ceiling split)**, from `SectorRegionRaise.Apply`:
    - Edge arrows: the edit skips diagonal steps (343-345) -> `cross` on both halves (today an arrow suggests a change).
    - Corner arrow at the corner the split names (CornerNW with XnZp, CornerNE with XpZp, CornerSE with XpZn, CornerSW with
      XnZn): moves that corner, the sloped half's off-corner -> corner arrow in the sloped half, `cross` in the flat half.

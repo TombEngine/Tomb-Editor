@@ -25,80 +25,31 @@ public static class WallGrid
     {
         RectangleInt2 area = region.Bounds;
 
+        // The walls are divided one by one in this order: a divided wall changes the heights that the walls after it read.
         for (int x = area.X0; x <= area.X1; x++)
+        {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
                 if (!region.Contains(x, z))
                     continue;
 
                 Sector sector = room.Sectors[x, z];
-                if (sector.IsAnyWall)
+
+                if (!sector.IsAnyWall || !TryGetCornerSteps(room, x, z, stepHeight, out int?[] floorSteps, out int?[] ceilingSteps))
+                    continue;
+
+                sector.ExtraFloorSplits.Clear();
+                sector.ExtraCeilingSplits.Clear();
+
+                for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
                 {
-                    // Figure out corner heights
-                    int?[] floorHeights = new int?[(int)SectorEdge.Count];
-                    int?[] ceilingHeights = new int?[(int)SectorEdge.Count];
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    {
-                        int testX = x + edge.DirectionX(), testZ = z + edge.DirectionZ();
-                        floorHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.QA).Cast<int?>().Max();
-                        ceilingHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.WS).Cast<int?>().Min();
+                    if (IsStepApex(sector, edge))
+                        continue;
 
-                        floorHeights[(int)edge] /= stepHeight;
-                        ceilingHeights[(int)edge] /= stepHeight;
-                    }
-
-                    if (!floorHeights.Any(floorHeight => floorHeight.HasValue) || !ceilingHeights.Any(floorHeight => floorHeight.HasValue))
-                        continue; // We can only do it if there is information available
-
-                    sector.ExtraFloorSplits.Clear();
-                    sector.ExtraCeilingSplits.Clear();
-
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    {
-                        // Skip opposite diagonal step corner
-                        switch (sector.Floor.DiagonalSplit)
-                        {
-                            case DiagonalSplit.XnZn:
-                                if (edge == SectorEdge.XpZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XnZp:
-                                if (edge == SectorEdge.XpZn)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZn:
-                                if (edge == SectorEdge.XnZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZp:
-                                if (edge == SectorEdge.XnZn)
-                                    continue;
-                                break;
-                        }
-
-                        // Use the closest available vertical area information and divide it equally (a wall with none at every corner was skipped)
-                        int floor = floorHeights[(int)edge] ?? floorHeights[((int)edge + 1) % 4] ?? floorHeights[((int)edge + 3) % 4] ?? floorHeights[((int)edge + 2) % 4].GetValueOrDefault();
-                        int ceiling = ceilingHeights[(int)edge] ?? ceilingHeights[((int)edge + 1) % 4] ?? ceilingHeights[((int)edge + 3) % 4] ?? ceilingHeights[((int)edge + 2) % 4].GetValueOrDefault();
-
-                        // TODO: Add support for more splits
-
-                        int edHeight = (int)Math.Round(fiveDivisions ? (floor * 4.0f + ceiling * 1.0f) / 5.0f : floor),
-                            qaHeight = (int)Math.Round(fiveDivisions ? (floor * 3.0f + ceiling * 2.0f) / 5.0f : (floor * 2.0f + ceiling * 1.0f) / 3.0f),
-                            wsHeight = (int)Math.Round(fiveDivisions ? (floor * 2.0f + ceiling * 3.0f) / 5.0f : (floor * 1.0f + ceiling * 2.0f) / 3.0f),
-                            rfHeight = (int)Math.Round(fiveDivisions ? (floor * 1.0f + ceiling * 4.0f) / 5.0f : ceiling);
-
-                        edHeight *= stepHeight;
-                        qaHeight *= stepHeight;
-                        wsHeight *= stepHeight;
-                        rfHeight *= stepHeight;
-
-                        sector.SetHeight(SectorVerticalPart.Floor2, edge, edHeight);
-                        sector.Floor.SetHeight(edge, qaHeight);
-                        sector.Ceiling.SetHeight(edge, wsHeight);
-                        sector.SetHeight(SectorVerticalPart.Ceiling2, edge, rfHeight);
-                    }
+                    Divide(sector, edge, ClosestStep(floorSteps, edge), ClosestStep(ceilingSteps, edge), fiveDivisions, stepHeight);
                 }
             }
+        }
     }
 
     /// <summary>
@@ -116,113 +67,97 @@ public static class WallGrid
         int maxCeiling = int.MinValue;
 
         for (int x = area.X0; x <= area.X1; x++)
+        {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
                 if (!region.Contains(x, z))
                     continue;
 
                 Sector sector = room.Sectors[x, z];
-                if (sector.IsAnyWall)
+
+                if (!sector.IsAnyWall || !TryGetCornerSteps(room, x, z, stepHeight, out int?[] floorSteps, out int?[] ceilingSteps))
+                    continue;
+
+                for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
                 {
-                    // Figure out corner heights
-                    int?[] floorHeights = new int?[(int)SectorEdge.Count];
-                    int?[] ceilingHeights = new int?[(int)SectorEdge.Count];
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    {
-                        int testX = x + edge.DirectionX(), testZ = z + edge.DirectionZ();
-                        floorHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.QA).Cast<int?>().Max();
-                        ceilingHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.WS).Cast<int?>().Min();
+                    if (IsStepApex(sector, edge))
+                        continue;
 
-                        floorHeights[(int)edge] /= stepHeight;
-                        ceilingHeights[(int)edge] /= stepHeight;
-                    }
-
-                    if (!floorHeights.Any(floorHeight => floorHeight.HasValue) || !ceilingHeights.Any(floorHeight => floorHeight.HasValue))
-                        continue; // We can only do it if there is information available
-
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    {
-                        // Skip opposite diagonal step corner
-                        switch (sector.Floor.DiagonalSplit)
-                        {
-                            case DiagonalSplit.XnZn:
-                                if (edge == SectorEdge.XpZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XnZp:
-                                if (edge == SectorEdge.XpZn)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZn:
-                                if (edge == SectorEdge.XnZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZp:
-                                if (edge == SectorEdge.XnZn)
-                                    continue;
-                                break;
-                        }
-
-                        // Use the closest available vertical area information and divide it equally (a wall with none at every corner was skipped)
-                        int floor = floorHeights[(int)edge] ?? floorHeights[((int)edge + 1) % 4] ?? floorHeights[((int)edge + 3) % 4] ?? floorHeights[((int)edge + 2) % 4].GetValueOrDefault();
-                        int ceiling = ceilingHeights[(int)edge] ?? ceilingHeights[((int)edge + 1) % 4] ?? ceilingHeights[((int)edge + 3) % 4] ?? ceilingHeights[((int)edge + 2) % 4].GetValueOrDefault();
-
-                        if (floor <= minFloor) minFloor = floor;
-                        if (ceiling >= maxCeiling) maxCeiling = ceiling;
-                    }
+                    minFloor = Math.Min(minFloor, ClosestStep(floorSteps, edge));
+                    maxCeiling = Math.Max(maxCeiling, ClosestStep(ceilingSteps, edge));
                 }
             }
+        }
 
         for (int x = area.X0; x <= area.X1; x++)
+        {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
                 if (!region.Contains(x, z))
                     continue;
 
                 Sector sector = room.Sectors[x, z];
-                if (sector.IsAnyWall)
+
+                if (!sector.IsAnyWall)
+                    continue;
+
+                for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
                 {
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                    {
-                        // Skip opposite diagonal step corner
-                        switch (sector.Floor.DiagonalSplit)
-                        {
-                            case DiagonalSplit.XnZn:
-                                if (edge == SectorEdge.XpZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XnZp:
-                                if (edge == SectorEdge.XpZn)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZn:
-                                if (edge == SectorEdge.XnZp)
-                                    continue;
-                                break;
-                            case DiagonalSplit.XpZp:
-                                if (edge == SectorEdge.XnZn)
-                                    continue;
-                                break;
-                        }
+                    if (IsStepApex(sector, edge))
+                        continue;
 
-                        // TODO: Add support for more splits
-
-                        int edHeight = (int)Math.Round(fiveDivisions ? (minFloor * 4.0f + maxCeiling * 1.0f) / 5.0f : minFloor),
-                            qaHeight = (int)Math.Round(fiveDivisions ? (minFloor * 3.0f + maxCeiling * 2.0f) / 5.0f : (minFloor * 2.0f + maxCeiling * 1.0f) / 3.0f),
-                            wsHeight = (int)Math.Round(fiveDivisions ? (minFloor * 2.0f + maxCeiling * 3.0f) / 5.0f : (minFloor * 1.0f + maxCeiling * 2.0f) / 3.0f),
-                            rfHeight = (int)Math.Round(fiveDivisions ? (minFloor * 1.0f + maxCeiling * 4.0f) / 5.0f : maxCeiling);
-
-                        edHeight *= stepHeight;
-                        qaHeight *= stepHeight;
-                        wsHeight *= stepHeight;
-                        rfHeight *= stepHeight;
-
-                        sector.SetHeight(SectorVerticalPart.Floor2, edge, edHeight);
-                        sector.Floor.SetHeight(edge, qaHeight);
-                        sector.Ceiling.SetHeight(edge, wsHeight);
-                        sector.SetHeight(SectorVerticalPart.Ceiling2, edge, rfHeight);
-                    }
+                    Divide(sector, edge, minFloor, maxCeiling, fiveDivisions, stepHeight);
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Gets, at each corner of a sector, the highest floor and the lowest ceiling that meet there, in whole steps. Fails when no corner has a floor or none has a ceiling.
+    /// </summary>
+    private static bool TryGetCornerSteps(Room room, int x, int z, int stepHeight, out int?[] floorSteps, out int?[] ceilingSteps)
+    {
+        floorSteps = new int?[(int)SectorEdge.Count];
+        ceilingSteps = new int?[(int)SectorEdge.Count];
+
+        for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+        {
+            int cornerX = x + edge.DirectionX();
+            int cornerZ = z + edge.DirectionZ();
+
+            floorSteps[(int)edge] = room.GetHeightsAtPoint(cornerX, cornerZ, SectorVerticalPart.QA).Cast<int?>().Max() / stepHeight;
+            ceilingSteps[(int)edge] = room.GetHeightsAtPoint(cornerX, cornerZ, SectorVerticalPart.WS).Cast<int?>().Min() / stepHeight;
+        }
+
+        return floorSteps.Any(step => step.HasValue) && ceilingSteps.Any(step => step.HasValue);
+    }
+
+    /// <summary>Gets the step of a corner, or of the nearest corner that has one: the next, then the previous, then the opposite.</summary>
+    private static int ClosestStep(int?[] steps, SectorEdge edge)
+    {
+        int index = (int)edge;
+
+        return steps[index] ?? steps[(index + 1) % 4] ?? steps[(index + 3) % 4] ?? steps[(index + 2) % 4].GetValueOrDefault();
+    }
+
+    /// <summary>Gets whether a corner is the apex of the diagonal step of the floor of a sector, which a wall grid leaves as it is.</summary>
+    private static bool IsStepApex(Sector sector, SectorEdge edge)
+        => sector.Floor.DiagonalSplit != DiagonalSplit.None && edge == sector.Floor.DiagonalSplit.GetApex();
+
+    /// <summary>
+    /// Sets the extra floor split, the floor, the ceiling and the extra ceiling split of a corner of a wall at even parts between a floor and a ceiling step: the extra splits at the floor
+    /// and the ceiling and the surfaces at the thirds, or all four at the fifths.
+    /// </summary>
+    private static void Divide(Sector sector, SectorEdge edge, int floor, int ceiling, bool fiveDivisions, int stepHeight)
+    {
+        int edHeight = (int)Math.Round(fiveDivisions ? (floor * 4.0f + ceiling * 1.0f) / 5.0f : floor);
+        int qaHeight = (int)Math.Round(fiveDivisions ? (floor * 3.0f + ceiling * 2.0f) / 5.0f : (floor * 2.0f + ceiling * 1.0f) / 3.0f);
+        int wsHeight = (int)Math.Round(fiveDivisions ? (floor * 2.0f + ceiling * 3.0f) / 5.0f : (floor * 1.0f + ceiling * 2.0f) / 3.0f);
+        int rfHeight = (int)Math.Round(fiveDivisions ? (floor * 1.0f + ceiling * 4.0f) / 5.0f : ceiling);
+
+        sector.SetHeight(SectorVerticalPart.Floor2, edge, edHeight * stepHeight);
+        sector.Floor.SetHeight(edge, qaHeight * stepHeight);
+        sector.Ceiling.SetHeight(edge, wsHeight * stepHeight);
+        sector.SetHeight(SectorVerticalPart.Ceiling2, edge, rfHeight * stepHeight);
     }
 }

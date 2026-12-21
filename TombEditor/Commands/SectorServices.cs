@@ -394,11 +394,8 @@ public sealed class SectorServices : ISectorServices
         switch (arguments.Target)
         {
             case DiagonalTarget.FloorStep:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalFloorSplit(room, region));
-                break;
-
             case DiagonalTarget.CeilingStep:
-                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalCeilingSplit(room, region));
+                EditRoomGeometry(room, region, () => SectorShapeEdits.SetDiagonalSplit(room, region, arguments.Target == DiagonalTarget.CeilingStep));
                 break;
 
             case DiagonalTarget.Wall:
@@ -452,19 +449,14 @@ public sealed class SectorServices : ISectorServices
     }
 
     /// <summary>
-    /// Turns the split diagonal of the floor or the ceiling of the sectors of a region (<see cref="SectorShapeEdits.FlipFloorSplit"/>) as one geometry undo step, and rebuilds the geometry. The
+    /// Turns the split diagonal of the floor or the ceiling of the sectors of a region (<see cref="SectorShapeEdits.FlipSplit"/>) as one geometry undo step, and rebuilds the geometry. The
     /// core runs it, and so does a click of the 3D view on a split.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>
     /// <param name="ceiling">Whether to turn the ceiling instead of the floor.</param>
     public void FlipSplitDirection(Room room, SectorRegion region, bool ceiling)
-    {
-        if (ceiling)
-            EditRoomGeometry(room, region, () => SectorShapeEdits.FlipCeilingSplit(room, region));
-        else
-            EditRoomGeometry(room, region, () => SectorShapeEdits.FlipFloorSplit(room, region));
-    }
+        => EditRoomGeometry(room, region, () => SectorShapeEdits.FlipSplit(room, region, ceiling));
 
     // One geometry undo step of the room, the edit of its sectors, and the rebuild of the geometry of the bounds of the region.
     private void EditRoomGeometry(Room room, SectorRegion region, Action edit)
