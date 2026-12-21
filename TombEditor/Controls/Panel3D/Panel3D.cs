@@ -281,7 +281,7 @@ namespace TombEditor.Controls.Panel3D
                 var room = roomEvent.Room;
 
                 if (obj is Editor.RoomLightingChangedEvent)
-                    _levelRenderer?.InvalidateRoomMesh(room);
+                    _levelRenderer?.InvalidateRoomLighting(room);
                 else
                     InvalidateRoom(room);
 
@@ -292,8 +292,8 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            if (obj is Editor.ObjectChangedEvent { ChangeType: not ObjectChangeType.Remove, Object: LightInstance light })
-                _levelRenderer?.InvalidateRoomMesh(light.Room);
+            if (obj is Editor.ObjectChangedEvent { Object: LightInstance light } change)
+                _levelRenderer?.InvalidateRoomLighting(change.ChangeType == ObjectChangeType.Remove ? change.Room : light.Room);
 
             if (obj is Editor.RoomListChangedEvent ||
                 obj is Editor.LoadedWadsChangedEvent ||

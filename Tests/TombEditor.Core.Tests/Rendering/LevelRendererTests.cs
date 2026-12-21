@@ -729,6 +729,13 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TRNG));
         level.Settings.Room32BitLighting = true;
         Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TRNG));
+
+        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
+            room.RoomGeometry.VertexColors[i] = Vector3.UnitY;
+
+        renderer.InvalidateRoomLighting(room);
+        Assert.AreEqual(0x00FF00u, Sample(TRVersion.Game.TRNG, white: true));
+        Assert.AreEqual(0u, Sample(TRVersion.Game.TRNG));
         AssertNoValidationErrors(device);
     }
 

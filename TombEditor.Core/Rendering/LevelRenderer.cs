@@ -608,6 +608,9 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
 
+    /// <summary>Only the lighting mesh stores the baked vertex colors.</summary>
+    internal void InvalidateRoomLighting(Room room) => InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
         if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
