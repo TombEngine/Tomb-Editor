@@ -37,6 +37,30 @@ public sealed class WadSceneGeometryTests
     }
 
     [TestMethod]
+    public void PickingAcrossBonesKeepsTheClosestHitInWorldUnits()
+    {
+        var geometry = new WadSceneGeometry();
+        var settings = new LevelSettings();
+        var moveable = new WadMoveable(new WadMoveableId(1));
+        moveable.Bones.Add(new WadBone { Mesh = CreateQuad() });
+        moveable.Bones.Add(new WadBone { Mesh = CreateQuad(), Translation = -Vector3.UnitZ * 5.0f });
+
+        var transform = Matrix4x4.CreateScale(2.0f, 3.0f, 4.0f) * Matrix4x4.CreateRotationY(0.7f) *
+            Matrix4x4.CreateTranslation(10.0f, 20.0f, 30.0f);
+        var direction = Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitZ, transform));
+        var origin = Vector3.Transform(new Vector3(0.25f, 0.25f, -7.0f), transform);
+        var ray = new Ray(origin, direction);
+        float nearest = float.PositiveInfinity;
+
+        Assert.IsTrue(geometry.TryPick(moveable, settings, transform, ray, ref nearest));
+        Assert.AreEqual(8.0f, nearest, 0.0001f);
+
+        nearest = 7.0f;
+        Assert.IsFalse(geometry.TryPick(moveable, settings, transform, ray, ref nearest));
+        Assert.AreEqual(7.0f, nearest);
+    }
+
+    [TestMethod]
     public void ReloadingTheWadUpdatesBoneOffsetsAndMeshBoundsTogether()
     {
         var geometry = new WadSceneGeometry();
@@ -48,9 +72,8 @@ public sealed class WadSceneGeometryTests
 
         var ray = new Ray(new Vector3(0.5f, 0.5f, 0.0f), Vector3.UnitZ);
         float nearest = float.PositiveInfinity;
-        var part = geometry.GetPose(moveable, settings)[1];
 
-        Assert.IsTrue(geometry.Picker.TryPick(part.Mesh, part.Transform, ray, ref nearest));
+        Assert.IsTrue(geometry.TryPick(moveable, settings, Matrix4x4.Identity, ray, ref nearest));
         Assert.AreEqual(1.0f, nearest, 0.0001f);
 
         moveable.Bones[1].Translation = new Vector3(-2.0f, 0.0f, 4.0f);
@@ -60,9 +83,8 @@ public sealed class WadSceneGeometryTests
 
         geometry.Clear();
         nearest = float.PositiveInfinity;
-        part = geometry.GetPose(moveable, settings)[1];
 
-        Assert.IsTrue(geometry.Picker.TryPick(part.Mesh, part.Transform, ray, ref nearest));
+        Assert.IsTrue(geometry.TryPick(moveable, settings, Matrix4x4.Identity, ray, ref nearest));
         Assert.AreEqual(4.0f, nearest, 0.0001f);
     }
 
@@ -102,7 +124,7 @@ public sealed class WadSceneGeometryTests
         Assert.IsTrue(Vector3.Distance(part.Mesh.VertexPositions[0], new Vector3(0.5f, -0.5f, 5.0f)) < 0.0001f);
         float nearest = float.PositiveInfinity;
         var ray = new Ray(new Vector3(0.5f, -0.25f, 0.0f), Vector3.UnitZ);
-        Assert.IsTrue(geometry.Picker.TryPick(part.Mesh, part.Transform, ray, ref nearest));
+        Assert.IsTrue(geometry.TryPick(moveable, settings, Matrix4x4.Identity, ray, ref nearest));
         Assert.AreEqual(5.0f, nearest, 0.0001f);
 
         animation.KeyFrames.Clear();

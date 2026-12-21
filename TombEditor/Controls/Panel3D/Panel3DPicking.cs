@@ -84,13 +84,7 @@ namespace TombEditor.Controls.Panel3D
                         }
 
                         float nearest = result?.Distance ?? float.PositiveInfinity;
-                        var matrix = instance.ObjectMatrix;
-                        bool hit = false;
-
-                        foreach (var part in _wadGeometry.GetPose(moveable, settings))
-                            hit |= _wadGeometry.Picker.TryPick(part.Mesh, part.Transform * matrix, ray, ref nearest);
-
-                        if (hit)
+                        if (_wadGeometry.TryPick(moveable, settings, instance.ObjectMatrix, ray, ref nearest))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else if (instance is StaticInstance staticInstance)
