@@ -137,3 +137,30 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   new option in Options > 3D window, on by default; a 3x3 sunken area with diagonal steps at its corners and a diagonal
   wall at its edge, raised with Q/A, W/S and the Drag tool: the step halves follow, nothing tears, one Ctrl+Z per key
   press; with the option off the old behaviour.
+
+## Editing the diagonal halves (UX)
+- Goldens (NOTES-P3P-5.md, "Check on Windows"): `CommandCatalog.txt`, the hotkey fixtures `default.*.expected.txt`,
+  the KeyBindings `defaults.*.txt` and `AgentCommands.txt` were edited on Linux for the four new commands
+  `DetachFloorHalves`, `DetachCeilingHalves`, `JoinFloorHalves`, `JoinCeilingHalves` and the new agent commands
+  `geometry.detach-halves` and `geometry.join-halves`. The characterization goldens `Commands/DetachFloorHalves.txt`,
+  `Commands/DetachCeilingHalves.txt`, `Commands/JoinFloorHalves.txt` and `Commands/JoinCeilingHalves.txt` do not exist
+  yet: write them with `TE_UPDATE_GOLDENS=1` on a QWERTY machine and review them (the detach goldens list the step
+  heights of every sector of the fixture area; the join goldens show the refusal toast, as the fixture has no detached
+  halves). Then run `Characterization/*`, `KeyBindings/*`, `HotkeyMigrationTests`, `TombEditorAgentRulesTests`,
+  `TombEditorAgentReferenceTests`, `SectorGroupTests`, `FirstLevelWalkthroughTests` and `UndoRoundTripTests`; no other
+  golden should change. No shader changed.
+- By hand, on the four splits of a floor and of a ceiling and on a diagonal wall:
+  - a click inside a selected half steps through its two edges and its diagonal, Ctrl+click through its three corners;
+    a whole sector keeps the four edges and four corners; the arrow tiles match the contact sheet;
+  - with an edge, corner or diagonal arrow, Q/A (W/S) move the main half's corners and Y/H (U/J) the step half's; the
+    step half detaches on its first per-corner edit; the halves never cross; cyan boxes (raise keys) and blue boxes
+    (keys for the other half) mark the points that move, and a blue outline shows each step half;
+  - a corner arrow at the corner of the other half shows the hint "nothing to move" and changes nothing;
+  - Y/H/U/J on a sector with no split do nothing (as before);
+  - Transform menu and the 3D context menu: Detach / Join diagonal floor (ceiling) halves; detach keeps the look exactly
+    (textures included) on a sloped plain sector and on a split sector; with a corner arrow the step half of a plain
+    sector is the triangle at that corner; join flattens the step half at its apex; each is one Ctrl+Z;
+  - the 2D map tints the detached floor step halves and outlines the detached ceiling step halves;
+  - setting, rotating or removing a split (floor, ceiling, diagonal wall, Set floor/ceiling/wall) never leaves an old
+    detached step half behind;
+  - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
