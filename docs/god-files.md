@@ -616,10 +616,11 @@ the lines of all of them.
 
 ## 9. WadTool
 
-WadTool has the same shape on a smaller scale: `WadTool/WadToolClass.cs`, the counterpart of `Editor`;
+WadTool had the same shape on a smaller scale: `WadTool/WadToolClass.cs`, the counterpart of `Editor`;
 `WadTool/WadActions.cs`, the counterpart of `EditorActions.cs`; and the largest view models of the suite
 (`MeshEditorWindowViewModel`, the partials of `AnimationEditorWindowViewModel`). Its design is in
-[wadtool-architecture.md](wadtool-architecture.md): what each holds today, the options for its lifetimes (an app
-scope, a session per open wad in two role slots, a session per open editor), and the slices WT-GOD-0 to WT-GOD-7. It
-reuses the patterns above where they fit (a service per area with its prompts, the ratchet tests); it needs no command
-groups, because every WadTool command is a workbench descriptor already.
+[wadtool-architecture.md](wadtool-architecture.md): what each held, the options for its lifetimes (an app scope, a
+session per open wad in two role slots, a session per open editor), and the slices WT-GOD-0 to WT-GOD-7, which are
+done: the tool object and `WadActions.cs` are deleted. It reuses the patterns above where they fit (a service per area
+with its prompts, the ratchet tests); it needs no command groups, because every WadTool command is a workbench
+descriptor already.
