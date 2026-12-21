@@ -219,83 +219,25 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     break;
             }
 
-            var lightEffect = room.Properties.LightEffect;
-            var waterPortals = room.PortalsCache.Where(p => (room.Properties.Type == RoomType.Normal && p.Direction == PortalDirection.Floor   && p.AdjoiningRoom.Properties.Type >= RoomType.Water) ||
-                                                            (room.Properties.Type >= RoomType.Water  && p.Direction == PortalDirection.Ceiling && p.AdjoiningRoom.Properties.Type == RoomType.Normal)).ToList();
-
-            bool waterSchemeSet = false;
-
-            // Calculate bottom room-based water scheme in advance, if mode is default, mist or reflection
-            if (waterPortals.Count > 0 && room.Properties.Type < RoomType.Water &&
-                (lightEffect == RoomLightEffect.Default || lightEffect == RoomLightEffect.Reflection || lightEffect == RoomLightEffect.Mist))
-            {
-                var waterRoom = waterPortals.First().AdjoiningRoom;
-                newRoom.WaterScheme = (byte)((waterRoom.Properties.LightEffectStrength * 4) + room.Properties.LightEffectStrength);
-                waterSchemeSet = true;
-            }
-
-            // Force different effect type
-            if (lightEffect == RoomLightEffect.Default)
-            {
-                switch (room.Properties.Type)
-                {
-                    case RoomType.Water:
-                        lightEffect = RoomLightEffect.Glow;
-                        break;
-                    case RoomType.Quicksand:
-                        lightEffect = RoomLightEffect.Movement;
-                        break;
-                    default:
-                        lightEffect = RoomLightEffect.None;
-                        break;
-                }
-            }
+            RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
+            RoomLightEffect lightEffect = lighting.Effect;
+            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
+            List<PortalInstance> waterPortals = lighting.WaterPortals;
 
             // Light effect
-            // WARNING: DO NOT use raw value of 1 in WaterScheme ever with classic tomb engines,
-            // it will result in broken effect.
+            newRoom.WaterScheme = lighting.WaterScheme;
 
             switch (lightEffect)
             {
                 case RoomLightEffect.GlowAndMovement:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    newRoom.Flags |= 0x0100;
-                    break;
-
-                case RoomLightEffect.Movement:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    break;
-
                 case RoomLightEffect.Glow:
                 case RoomLightEffect.Mist:
-                    if (!waterSchemeSet) newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength == 0 ? 0 : room.Properties.LightEffectStrength + 1);
                     newRoom.Flags |= 0x0100;
                     break;
 
                 case RoomLightEffect.Reflection:
                     newRoom.Flags |= 0x0200;
                     break;
-
-                case RoomLightEffect.None:
-                    if (!waterSchemeSet)
-                        newRoom.WaterScheme = (byte)(room.Properties.LightEffectStrength * 5.0f);
-                    break;
-            }
-
-            // Light interpolation mode
-            var interpMode = room.Properties.LightInterpolationMode;
-            if (interpMode == RoomLightInterpolationMode.Default)
-            {
-                switch (room.Properties.Type)
-                {
-                    case RoomType.Water:
-                        interpMode = RoomLightInterpolationMode.NoInterpolate;
-                        break;
-
-                    default:
-                        interpMode = RoomLightInterpolationMode.Interpolate;
-                        break;
-                }
             }
 
             // Generate geometry
@@ -712,52 +654,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                 foreach (var portal in room.PortalsCache)
                 {
-                    var otherRoomLightEffect = portal.AdjoiningRoom.Properties.LightEffect;
-                    if (otherRoomLightEffect == RoomLightEffect.Default)
-                    {
-                        switch (portal.AdjoiningRoom.Properties.Type)
-                        {
-                            case RoomType.Water:
-                                otherRoomLightEffect = RoomLightEffect.Glow;
-                                break;
-                            case RoomType.Quicksand:
-                                otherRoomLightEffect = RoomLightEffect.Movement;
-                                break;
-                            default:
-                                otherRoomLightEffect = RoomLightEffect.None;
-                                break;
-                        }
-                    }
+                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(portal.AdjoiningRoom.Properties);
 
-                    var connectionInfo1 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv, zv)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv, zv));
-                    var connectionInfo2 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv - 1, zv)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv - 1, zv));
-                    var connectionInfo3 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv, zv - 1)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv, zv - 1));
-                    var connectionInfo4 = portal.Direction == PortalDirection.Floor ? room.GetFloorRoomConnectionInfo(new VectorInt2(xv - 1, zv - 1)) : room.GetCeilingRoomConnectionInfo(new VectorInt2(xv - 1, zv - 1));
-
-                    bool isTraversablePortal = connectionInfo1.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo2.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo3.TraversableType == Room.RoomConnectionType.FullPortal &&
-                                               connectionInfo4.TraversableType == Room.RoomConnectionType.FullPortal;
-
-                    bool isOppositeCorner = connectionInfo1.TraversableType == Room.RoomConnectionType.TriangularPortalXnZn &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            connectionInfo2.TraversableType == Room.RoomConnectionType.TriangularPortalXpZn &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            connectionInfo3.TraversableType == Room.RoomConnectionType.TriangularPortalXnZp &&
-                                            !connectionInfo4.IsTriangularPortal
-                                            ||
-                                            !connectionInfo1.IsTriangularPortal &&
-                                            !connectionInfo2.IsTriangularPortal &&
-                                            !connectionInfo3.IsTriangularPortal &&
-                                            connectionInfo4.TraversableType == Room.RoomConnectionType.TriangularPortalXpZp;
+                    PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
+                    bool isTraversablePortal = corner.IsTraversable;
 
                     var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
 
@@ -771,15 +671,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     if ((waterPortals.Contains(portal) && !portal.PositionOnPortalFast(pos, false, true, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y)))
                     {
                         // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
-                        if ((isTraversablePortal || isOppositeCorner) &&
-                            connectionInfo1.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv, zv].IsAnyWall &&
-                            connectionInfo2.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv - 1, zv].IsAnyWall &&
-                            connectionInfo3.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv, zv - 1].IsAnyWall &&
-                            connectionInfo4.AnyType != Room.RoomConnectionType.NoPortal &&
-                            !room.Sectors[xv - 1, zv - 1].IsAnyWall)
+                        if (corner.IsOpenSurface)
                         {
                             trVertex.Locked = false;
                             trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
