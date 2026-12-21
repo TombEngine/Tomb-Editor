@@ -1,6 +1,10 @@
-﻿using System.Collections.Generic;
+﻿#nullable enable
+
+using System;
+using System.Collections.Generic;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.SectorGeometry;
 
@@ -27,19 +31,19 @@ public static class RoomExtensionMethods
 	{
 		Sector sector = room.Sectors[x, z];
 		Sector neighborSector = room.Sectors[x, z + 1];
-		Sector adjoiningSector = null;
+		Sector? adjoiningSector = null;
 
-		int startMinY = neighborSector.Floor.XpZn,
-			startMaxY = neighborSector.Ceiling.XpZn,
+		int startMinY = neighborSector.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn),
+			startMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn),
 
-			endMinY = neighborSector.Floor.XnZn,
-			endMaxY = neighborSector.Ceiling.XnZn,
+			endMinY = neighborSector.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn),
+			endMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn),
 
-			qaStartY = sector.Floor.XpZp,
-			qaEndY = sector.Floor.XnZp,
+			qaStartY = sector.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp),
+			qaEndY = sector.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp),
 
-			wsStartY = sector.Ceiling.XpZp,
-			wsEndY = sector.Ceiling.XnZp;
+			wsStartY = sector.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp),
+			wsEndY = sector.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp);
 
 		List<WallSplitData>
 			extraFloorSplits = new(),
@@ -77,27 +81,24 @@ public static class RoomExtensionMethods
 
 			adjoiningSector = adjoiningRoom.GetSectorTry(facingX, adjoiningRoom.NumZSectors - 2);
 
-			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XpZp ?? 0);
-			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XnZp ?? 0);
+			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp) ?? 0);
+			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp) ?? 0);
 
-			if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-				qAportal = qBportal;
-			else if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-				qBportal = qAportal;
+			// A step half of the sector keeps its own heights on its edges.
+			if (sector.Floor.HalfOf(Direction.PositiveZ) == SurfaceHalf.Main)
+			{
+				qaStartY = qAportal - room.Position.Y;
+				qaEndY = qBportal - room.Position.Y;
+			}
 
-			qaStartY = qAportal - room.Position.Y;
-			qaEndY = qBportal - room.Position.Y;
+			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp) ?? 0);
+			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp) ?? 0);
 
-			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XpZp ?? 0);
-			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XnZp ?? 0);
-
-			if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-				wAportal = wBportal;
-			else if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-				wBportal = wAportal;
-
-			wsStartY = wAportal - room.Position.Y;
-			wsEndY = wBportal - room.Position.Y;
+			if (sector.Ceiling.HalfOf(Direction.PositiveZ) == SurfaceHalf.Main)
+			{
+				wsStartY = wAportal - room.Position.Y;
+				wsEndY = wBportal - room.Position.Y;
+			}
 
 			WallSplitData newSplit;
 
@@ -122,50 +123,6 @@ public static class RoomExtensionMethods
 				else
 					extraCeilingSplits[i] = newSplit;
 			}
-		}
-
-		if (sector.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			qaStartY = sector.Floor.XnZp;
-			qaEndY = sector.Floor.XnZp;
-		}
-		else if (sector.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			qaStartY = sector.Floor.XpZp;
-			qaEndY = sector.Floor.XpZp;
-		}
-
-		if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			startMinY = neighborSector.Floor.XpZn;
-			endMinY = neighborSector.Floor.XpZn;
-		}
-		else if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			startMinY = neighborSector.Floor.XnZn;
-			endMinY = neighborSector.Floor.XnZn;
-		}
-
-		if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			wsStartY = sector.Ceiling.XnZp;
-			wsEndY = sector.Ceiling.XnZp;
-		}
-		else if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			wsStartY = sector.Ceiling.XpZp;
-			wsEndY = sector.Ceiling.XpZp;
-		}
-
-		if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			startMaxY = neighborSector.Ceiling.XpZn;
-			endMaxY = neighborSector.Ceiling.XpZn;
-		}
-		else if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			startMaxY = neighborSector.Ceiling.XnZn;
-			endMaxY = neighborSector.Ceiling.XnZn;
 		}
 
 		var wall = new SectorWallData
@@ -223,19 +180,19 @@ public static class RoomExtensionMethods
 	{
 		Sector sector = room.Sectors[x, z];
 		Sector neighborSector = room.Sectors[x, z - 1];
-		Sector adjoiningSector = null;
+		Sector? adjoiningSector = null;
 
-		int startMinY = neighborSector.Floor.XnZp,
-			startMaxY = neighborSector.Ceiling.XnZp,
+		int startMinY = neighborSector.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp),
+			startMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XnZp),
 
-			endMinY = neighborSector.Floor.XpZp,
-			endMaxY = neighborSector.Ceiling.XpZp,
+			endMinY = neighborSector.Floor.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp),
+			endMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.PositiveZ, SectorEdge.XpZp),
 
-			qaStartY = sector.Floor.XnZn,
-			qaEndY = sector.Floor.XpZn,
+			qaStartY = sector.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn),
+			qaEndY = sector.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn),
 
-			wsStartY = sector.Ceiling.XnZn,
-			wsEndY = sector.Ceiling.XpZn;
+			wsStartY = sector.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn),
+			wsEndY = sector.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn);
 
 		List<WallSplitData>
 			extraFloorSplits = new(),
@@ -273,27 +230,24 @@ public static class RoomExtensionMethods
 
 			adjoiningSector = adjoiningRoom.GetSectorTry(facingX, 1);
 
-			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XnZn ?? 0);
-			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XpZn ?? 0);
+			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn) ?? 0);
+			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn) ?? 0);
 
-			if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-				qAportal = qBportal;
-			else if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-				qBportal = qAportal;
+			// A step half of the sector keeps its own heights on its edges.
+			if (sector.Floor.HalfOf(Direction.NegativeZ) == SurfaceHalf.Main)
+			{
+				qaStartY = qAportal - room.Position.Y;
+				qaEndY = qBportal - room.Position.Y;
+			}
 
-			qaStartY = qAportal - room.Position.Y;
-			qaEndY = qBportal - room.Position.Y;
+			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XnZn) ?? 0);
+			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.NegativeZ, SectorEdge.XpZn) ?? 0);
 
-			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XnZn ?? 0);
-			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XpZn ?? 0);
-
-			if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-				wAportal = wBportal;
-			else if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-				wBportal = wAportal;
-
-			wsStartY = wAportal - room.Position.Y;
-			wsEndY = wBportal - room.Position.Y;
+			if (sector.Ceiling.HalfOf(Direction.NegativeZ) == SurfaceHalf.Main)
+			{
+				wsStartY = wAportal - room.Position.Y;
+				wsEndY = wBportal - room.Position.Y;
+			}
 
 			WallSplitData newSplit;
 
@@ -318,50 +272,6 @@ public static class RoomExtensionMethods
 				else
 					extraCeilingSplits[i] = newSplit;
 			}
-		}
-
-		if (sector.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			qaStartY = sector.Floor.XnZn;
-			qaEndY = sector.Floor.XnZn;
-		}
-		else if (sector.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			qaStartY = sector.Floor.XpZn;
-			qaEndY = sector.Floor.XpZn;
-		}
-
-		if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			startMinY = neighborSector.Floor.XnZp;
-			endMinY = neighborSector.Floor.XnZp;
-		}
-		else if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			startMinY = neighborSector.Floor.XpZp;
-			endMinY = neighborSector.Floor.XpZp;
-		}
-
-		if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			wsStartY = sector.Ceiling.XnZn;
-			wsEndY = sector.Ceiling.XnZn;
-		}
-		else if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			wsStartY = sector.Ceiling.XpZn;
-			wsEndY = sector.Ceiling.XpZn;
-		}
-
-		if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			startMaxY = neighborSector.Ceiling.XnZp;
-			endMaxY = neighborSector.Ceiling.XnZp;
-		}
-		else if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			startMaxY = neighborSector.Ceiling.XpZp;
-			endMaxY = neighborSector.Ceiling.XpZp;
 		}
 
 		var wall = new SectorWallData
@@ -419,19 +329,19 @@ public static class RoomExtensionMethods
 	{
 		Sector sector = room.Sectors[x, z];
 		Sector neighborSector = room.Sectors[x + 1, z];
-		Sector adjoiningSector = null;
+		Sector? adjoiningSector = null;
 
-		int startMinY = neighborSector.Floor.XnZn,
-			startMaxY = neighborSector.Ceiling.XnZn,
+		int startMinY = neighborSector.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn),
+			startMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn),
 
-			endMinY = neighborSector.Floor.XnZp,
-			endMaxY = neighborSector.Ceiling.XnZp,
+			endMinY = neighborSector.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp),
+			endMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp),
 
-			qaStartY = sector.Floor.XpZn,
-			qaEndY = sector.Floor.XpZp,
+			qaStartY = sector.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn),
+			qaEndY = sector.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp),
 
-			wsStartY = sector.Ceiling.XpZn,
-			wsEndY = sector.Ceiling.XpZp;
+			wsStartY = sector.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn),
+			wsEndY = sector.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp);
 
 		List<WallSplitData>
 			extraFloorSplits = new(),
@@ -469,27 +379,24 @@ public static class RoomExtensionMethods
 
 			adjoiningSector = adjoiningRoom.GetSectorTry(adjoiningRoom.NumXSectors - 2, facingZ);
 
-			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XpZn ?? 0);
-			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XpZp ?? 0);
+			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn) ?? 0);
+			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp) ?? 0);
 
-			if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-				qAportal = qBportal;
-			else if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-				qBportal = qAportal;
+			// A step half of the sector keeps its own heights on its edges.
+			if (sector.Floor.HalfOf(Direction.PositiveX) == SurfaceHalf.Main)
+			{
+				qaStartY = qAportal - room.Position.Y;
+				qaEndY = qBportal - room.Position.Y;
+			}
 
-			qaStartY = qAportal - room.Position.Y;
-			qaEndY = qBportal - room.Position.Y;
+			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn) ?? 0);
+			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp) ?? 0);
 
-			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XpZn ?? 0);
-			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XpZp ?? 0);
-
-			if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-				wAportal = wBportal;
-			else if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-				wBportal = wAportal;
-
-			wsStartY = wAportal - room.Position.Y;
-			wsEndY = wBportal - room.Position.Y;
+			if (sector.Ceiling.HalfOf(Direction.PositiveX) == SurfaceHalf.Main)
+			{
+				wsStartY = wAportal - room.Position.Y;
+				wsEndY = wBportal - room.Position.Y;
+			}
 
 			WallSplitData newSplit;
 
@@ -514,50 +421,6 @@ public static class RoomExtensionMethods
 				else
 					extraCeilingSplits[i] = newSplit;
 			}
-		}
-
-		if (sector.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			qaStartY = sector.Floor.XpZp;
-			qaEndY = sector.Floor.XpZp;
-		}
-		else if (sector.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			qaStartY = sector.Floor.XpZn;
-			qaEndY = sector.Floor.XpZn;
-		}
-
-		if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			startMinY = neighborSector.Floor.XnZp;
-			endMinY = neighborSector.Floor.XnZp;
-		}
-		else if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			startMinY = neighborSector.Floor.XnZn;
-			endMinY = neighborSector.Floor.XnZn;
-		}
-
-		if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			wsStartY = sector.Ceiling.XpZp;
-			wsEndY = sector.Ceiling.XpZp;
-		}
-		else if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			wsStartY = sector.Ceiling.XpZn;
-			wsEndY = sector.Ceiling.XpZn;
-		}
-
-		if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			startMaxY = neighborSector.Ceiling.XnZp;
-			endMaxY = neighborSector.Ceiling.XnZp;
-		}
-		else if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			startMaxY = neighborSector.Ceiling.XnZn;
-			endMaxY = neighborSector.Ceiling.XnZn;
 		}
 
 		var wall = new SectorWallData
@@ -615,19 +478,19 @@ public static class RoomExtensionMethods
 	{
 		Sector sector = room.Sectors[x, z];
 		Sector neighborSector = room.Sectors[x - 1, z];
-		Sector adjoiningSector = null;
+		Sector? adjoiningSector = null;
 
-		int startMinY = neighborSector.Floor.XpZp,
-			startMaxY = neighborSector.Ceiling.XpZp,
+		int startMinY = neighborSector.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp),
+			startMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZp),
 
-			endMinY = neighborSector.Floor.XpZn,
-			endMaxY = neighborSector.Ceiling.XpZn,
+			endMinY = neighborSector.Floor.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn),
+			endMaxY = neighborSector.Ceiling.GetEdgeHeight(Direction.PositiveX, SectorEdge.XpZn),
 
-			qaStartY = sector.Floor.XnZp,
-			qaEndY = sector.Floor.XnZn,
+			qaStartY = sector.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp),
+			qaEndY = sector.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn),
 
-			wsStartY = sector.Ceiling.XnZp,
-			wsEndY = sector.Ceiling.XnZn;
+			wsStartY = sector.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp),
+			wsEndY = sector.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn);
 
 		List<WallSplitData>
 			extraFloorSplits = new(),
@@ -665,27 +528,24 @@ public static class RoomExtensionMethods
 
 			adjoiningSector = adjoiningRoom.GetSectorTry(1, facingZ);
 
-			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XnZp ?? 0);
-			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.XnZn ?? 0);
+			int qAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp) ?? 0);
+			int qBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Floor.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn) ?? 0);
 
-			if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-				qAportal = qBportal;
-			else if (adjoiningSector?.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-				qBportal = qAportal;
+			// A step half of the sector keeps its own heights on its edges.
+			if (sector.Floor.HalfOf(Direction.NegativeX) == SurfaceHalf.Main)
+			{
+				qaStartY = qAportal - room.Position.Y;
+				qaEndY = qBportal - room.Position.Y;
+			}
 
-			qaStartY = qAportal - room.Position.Y;
-			qaEndY = qBportal - room.Position.Y;
+			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZp) ?? 0);
+			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.GetEdgeHeight(Direction.NegativeX, SectorEdge.XnZn) ?? 0);
 
-			int wAportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XnZp ?? 0);
-			int wBportal = adjoiningRoom.Position.Y + (adjoiningSector?.Ceiling.XnZn ?? 0);
-
-			if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-				wAportal = wBportal;
-			else if (adjoiningSector?.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-				wBportal = wAportal;
-
-			wsStartY = wAportal - room.Position.Y;
-			wsEndY = wBportal - room.Position.Y;
+			if (sector.Ceiling.HalfOf(Direction.NegativeX) == SurfaceHalf.Main)
+			{
+				wsStartY = wAportal - room.Position.Y;
+				wsEndY = wBportal - room.Position.Y;
+			}
 
 			WallSplitData newSplit;
 
@@ -710,50 +570,6 @@ public static class RoomExtensionMethods
 				else
 					extraCeilingSplits[i] = newSplit;
 			}
-		}
-
-		if (sector.Floor.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			qaStartY = sector.Floor.XnZp;
-			qaEndY = sector.Floor.XnZp;
-		}
-		else if (sector.Floor.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			qaStartY = sector.Floor.XnZn;
-			qaEndY = sector.Floor.XnZn;
-		}
-
-		if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			startMinY = neighborSector.Floor.XpZp;
-			endMinY = neighborSector.Floor.XpZp;
-		}
-		else if (neighborSector.Floor.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			startMinY = neighborSector.Floor.XpZn;
-			endMinY = neighborSector.Floor.XpZn;
-		}
-
-		if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XpZn)
-		{
-			wsStartY = sector.Ceiling.XnZp;
-			wsEndY = sector.Ceiling.XnZp;
-		}
-		else if (sector.Ceiling.DiagonalSplit is DiagonalSplit.XpZp)
-		{
-			wsStartY = sector.Ceiling.XnZn;
-			wsEndY = sector.Ceiling.XnZn;
-		}
-
-		if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XnZn)
-		{
-			startMaxY = neighborSector.Ceiling.XpZp;
-			endMaxY = neighborSector.Ceiling.XpZp;
-		}
-		else if (neighborSector.Ceiling.DiagonalSplit is DiagonalSplit.XnZp)
-		{
-			startMaxY = neighborSector.Ceiling.XpZn;
-			endMaxY = neighborSector.Ceiling.XpZn;
 		}
 
 		var wall = new SectorWallData
@@ -802,6 +618,8 @@ public static class RoomExtensionMethods
 	/// <summary>
 	/// Computes the wall data for a diagonal edge of sector (<paramref name="x"/>, <paramref name="z"/>).
 	/// The diagonal direction is determined by the sector's floor or ceiling <see cref="DiagonalSplit"/>.
+	/// The wall stands between the step half, at its own height at each end of the diagonal, and the main half, so it is a triangle where the two halves
+	/// meet at one end.
 	/// Overdraw is always disabled for diagonal walls since the logic differs from cardinal walls.
 	/// </summary>
 	/// <param name="room">The room containing the sector.</param>
@@ -813,193 +631,47 @@ public static class RoomExtensionMethods
 	public static SectorWallData GetDiagonalWallData(this Room room, int x, int z, bool isDiagonalCeiling, bool normalize)
 	{
 		Sector sector = room.Sectors[x, z];
+		DiagonalSplit split = isDiagonalCeiling ? sector.Ceiling.DiagonalSplit : sector.Floor.DiagonalSplit;
 
-		int startX, startZ, endX, endZ,
-			startMinY, startMaxY, endMinY, endMaxY,
-			qaStartY, qaEndY, wsStartY, wsEndY;
+		// The wall runs along the diagonal, facing the step half.
+		(SectorEdge start, SectorEdge end) = split switch
+		{
+			DiagonalSplit.XpZn => (SectorEdge.XpZp, SectorEdge.XnZn),
+			DiagonalSplit.XnZn => (SectorEdge.XpZn, SectorEdge.XnZp),
+			DiagonalSplit.XnZp => (SectorEdge.XnZn, SectorEdge.XpZp),
+			DiagonalSplit.XpZp => (SectorEdge.XnZp, SectorEdge.XpZn),
+			_ => throw new ArgumentException("The surface of sector (" + x + ", " + z + ") has no diagonal split.", nameof(isDiagonalCeiling))
+		};
+
+		// The far side of the wall is the step half: of the surface the wall is built for and, on a diagonal wall, of the other surface too. Otherwise the
+		// other surface is read at the corner.
+		bool isWall = sector.IsAnyWall;
+
+		int startMinY = isDiagonalCeiling && !isWall ? sector.Floor.GetHeight(start) : GetStepHeight(sector.Floor, split, start),
+			endMinY = isDiagonalCeiling && !isWall ? sector.Floor.GetHeight(end) : GetStepHeight(sector.Floor, split, end),
+			startMaxY = !isDiagonalCeiling && !isWall ? sector.Ceiling.GetHeight(start) : GetStepHeight(sector.Ceiling, split, start),
+			endMaxY = !isDiagonalCeiling && !isWall ? sector.Ceiling.GetHeight(end) : GetStepHeight(sector.Ceiling, split, end);
 
 		List<WallSplitData>
 			extraFloorSplits = new(),
 			extraCeilingSplits = new();
 
-		switch (isDiagonalCeiling ? sector.Ceiling.DiagonalSplit : sector.Floor.DiagonalSplit)
+		for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
 		{
-			case DiagonalSplit.XpZn:
-				startX = x + 1;
-				startZ = z + 1;
-
-				endX = x;
-				endZ = z;
-
-				startMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XnZp : sector.Floor.XpZp) // DiagonalCeiling
-					: sector.Floor.XnZp; // DiagonalFloor
-
-				startMaxY = isDiagonalCeiling
-					? sector.Ceiling.XnZp // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XnZp : sector.Ceiling.XpZp); // DiagonalFloor
-
-				endMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XnZp : sector.Floor.XnZn) // DiagonalCeiling
-					: sector.Floor.XnZp; // DiagonalFloor
-
-				endMaxY = isDiagonalCeiling
-					? sector.Ceiling.XnZp // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XnZp : sector.Ceiling.XnZn); // DiagonalFloor
-
-				qaStartY = sector.Floor.XpZp;
-				qaEndY = sector.Floor.XnZn;
-				wsStartY = sector.Ceiling.XpZp;
-				wsEndY = sector.Ceiling.XnZn;
-
-				for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-				{
-					extraFloorSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XpZp),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XnZn)));
-				}
-
-				for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-				{
-					extraCeilingSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XpZp),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XnZn)));
-				}
-
-				break;
-
-			case DiagonalSplit.XnZn:
-				startX = x + 1;
-				startZ = z;
-
-				endX = x;
-				endZ = z + 1;
-
-				startMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XpZp : sector.Floor.XpZn) // DiagonalCeiling
-					: sector.Floor.XpZp; // DiagonalFloor
-
-				startMaxY = isDiagonalCeiling
-					? sector.Ceiling.XpZp // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XpZp : sector.Ceiling.XpZn); // DiagonalFloor
-
-				endMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XpZp : sector.Floor.XnZp) // DiagonalCeiling
-					: sector.Floor.XpZp; // DiagonalFloor
-
-				endMaxY = isDiagonalCeiling
-					? sector.Ceiling.XpZp // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XpZp : sector.Ceiling.XnZp); // DiagonalFloor
-
-				qaStartY = sector.Floor.XpZn;
-				qaEndY = sector.Floor.XnZp;
-				wsStartY = sector.Ceiling.XpZn;
-				wsEndY = sector.Ceiling.XnZp;
-
-				for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-				{
-					extraFloorSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XpZn),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XnZp)));
-				}
-
-				for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-				{
-					extraCeilingSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XpZn),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XnZp)));
-				}
-
-				break;
-
-			case DiagonalSplit.XnZp:
-				startX = x;
-				startZ = z;
-
-				endX = x + 1;
-				endZ = z + 1;
-
-				startMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XpZn : sector.Floor.XnZn) // DiagonalCeiling
-					: sector.Floor.XpZn; // DiagonalFloor
-
-				startMaxY = isDiagonalCeiling
-					? sector.Ceiling.XpZn // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XpZn : sector.Ceiling.XnZn); // DiagonalFloor
-
-				endMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XpZn : sector.Floor.XpZp) // DiagonalCeiling
-					: sector.Floor.XpZn; // DiagonalFloor
-
-				endMaxY = isDiagonalCeiling
-					? sector.Ceiling.XpZn // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XpZn : sector.Ceiling.XpZp); // DiagonalFloor
-
-				qaStartY = sector.Floor.XnZn;
-				qaEndY = sector.Floor.XpZp;
-				wsStartY = sector.Ceiling.XnZn;
-				wsEndY = sector.Ceiling.XpZp;
-
-				for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-				{
-					extraFloorSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XnZn),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XpZp)));
-				}
-
-				for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-				{
-					extraCeilingSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XnZn),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XpZp)));
-				}
-
-				break;
-
-			default:
-				startX = x;
-				startZ = z + 1;
-
-				endX = x + 1;
-				endZ = z;
-
-				startMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XnZn : sector.Floor.XnZp) // DiagonalCeiling
-					: sector.Floor.XnZn; // DiagonalFloor
-
-				startMaxY = isDiagonalCeiling
-					? sector.Ceiling.XnZn // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XnZn : sector.Ceiling.XnZp); // DiagonalFloor
-
-				endMinY = isDiagonalCeiling
-					? (sector.IsAnyWall ? sector.Floor.XnZn : sector.Floor.XpZn) // DiagonalCeiling
-					: sector.Floor.XnZn; // DiagonalFloor
-
-				endMaxY = isDiagonalCeiling
-					? sector.Ceiling.XnZn // DiagonalCeiling
-					: (sector.IsAnyWall ? sector.Ceiling.XnZn : sector.Ceiling.XpZn); // DiagonalFloor
-
-				qaStartY = sector.Floor.XnZp;
-				qaEndY = sector.Floor.XpZn;
-				wsStartY = sector.Ceiling.XnZp;
-				wsEndY = sector.Ceiling.XpZn;
-
-				for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-				{
-					extraFloorSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XnZp),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), SectorEdge.XpZn)));
-				}
-
-				for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-				{
-					extraCeilingSplits.Add(new WallSplitData(
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XnZp),
-						sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), SectorEdge.XpZn)));
-				}
-
-				break;
+			extraFloorSplits.Add(new WallSplitData(
+				sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), start),
+				sector.GetHeight(SectorVerticalPartExtensions.GetExtraFloorSplit(i), end)));
 		}
+
+		for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
+		{
+			extraCeilingSplits.Add(new WallSplitData(
+				sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), start),
+				sector.GetHeight(SectorVerticalPartExtensions.GetExtraCeilingSplit(i), end)));
+		}
+
+		(int startX, int startZ) = GetCornerPosition(x, z, start);
+		(int endX, int endZ) = GetCornerPosition(x, z, end);
 
 		var wall = new SectorWallData
 		(
@@ -1023,14 +695,14 @@ public static class RoomExtensionMethods
 
 			qa: new WallSplitData
 			(
-				startY: qaStartY,
-				endY: qaEndY
+				startY: sector.Floor.GetHeight(start),
+				endY: sector.Floor.GetHeight(end)
 			),
 
 			ws: new WallSplitData
 			(
-				startY: wsStartY,
-				endY: wsEndY
+				startY: sector.Ceiling.GetHeight(start),
+				endY: sector.Ceiling.GetHeight(end)
 			),
 
 			extraFloorSplits: extraFloorSplits,
@@ -1045,6 +717,28 @@ public static class RoomExtensionMethods
 	}
 
 	/// <summary>
+	/// Gets the step half of a surface at a diagonal corner of a split. A diagonal wall builds both its surfaces from the floor's split; when the other
+	/// surface has a different split, its stored apex of that split stands for its step half.
+	/// </summary>
+	private static int GetStepHeight(SectorSurface surface, DiagonalSplit split, SectorEdge corner)
+	{
+		return surface.DiagonalSplit == split
+			? surface.GetHeight(corner, SurfaceHalf.Step)
+			: surface.GetHeight(split.GetApex());
+	}
+
+	/// <summary>
+	/// Gets the grid position of a corner of the sector (<paramref name="x"/>, <paramref name="z"/>).
+	/// </summary>
+	private static (int X, int Z) GetCornerPosition(int x, int z, SectorEdge corner) => corner switch
+	{
+		SectorEdge.XnZp => (x, z + 1),
+		SectorEdge.XpZp => (x + 1, z + 1),
+		SectorEdge.XpZn => (x + 1, z),
+		_ => (x, z)
+	};
+
+	/// <summary>
 	/// Determines whether the wall at the given sector and direction is allowed to "overdraw",
 	/// i.e., extend face geometry beyond the strict floor/ceiling bounds.
 	/// <para>
@@ -1054,7 +748,7 @@ public static class RoomExtensionMethods
 	///   sector is not a solid wall (or is a diagonal wall whose split faces toward this direction).
 	/// </para>
 	/// </summary>
-	private static bool CanOverdraw(Sector sector, Direction direction, Sector adjoiningSector)
+	private static bool CanOverdraw(Sector sector, Direction direction, Sector? adjoiningSector)
 	{
 		if (sector.WallPortal is not null)
 		{
