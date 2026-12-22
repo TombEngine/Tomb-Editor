@@ -2,9 +2,9 @@
     "Rendering": { "FatalError": "Rendering stopped. Save your work and the log file, then report this error to the development team." },
     "MaterialEditor": {
         "Title": "Material editor",
-        "Name": "Material name",
-        "Type": "Material type",
-        "Texture": "Texture",
+        "Name": "Material name:",
+        "Type": "Material type:",
+        "Texture": "Texture:",
         "Maps": "Texture maps",
         "Properties": "Properties",
         "ColorMap": "Color map",
