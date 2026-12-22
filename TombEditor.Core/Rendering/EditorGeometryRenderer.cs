@@ -108,6 +108,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         _device = device;
 
         // Reuse the gizmo shader: world-space Position + RGBA8 Color.
+        // Lines are depth-tested but write no depth, so the service icons drawn after them are not cut by them.
         var (vs, ps) = ShaderLibrary.Load("Gizmo");
         _pipeline = device.CreatePipeline(new PipelineDesc
         {
@@ -121,7 +122,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: Stride) },
             Topology               = PrimitiveTopology.LineList,
             Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = DepthStencilState.Default,
+            DepthStencil           = DepthStencilState.DepthReadOnly,
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
@@ -231,7 +232,28 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
         _scratchCbuf[0] = _viewCb;
 
-        // Line pass - wireframe overlays.
+        // Solid pass first, then the wireframe over it, as the classic renderer drew volumes and flyby pyramids.
+        if (tn > 0 || pathCount > 0)
+        {
+            cl.SetPipeline(_triPipeline);
+            cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
+
+            if (tn > 0)
+            {
+                cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
+                _scratchVbs[0] = new VertexBufferBinding(_triVb, 0);
+                cl.SetVertexBuffers(_scratchVbs);
+                cl.Draw(tn);
+            }
+
+            if (pathCount > 0)
+            {
+                _scratchVbs[0] = new VertexBufferBinding(_pathBuffer, 0);
+                cl.SetVertexBuffers(_scratchVbs);
+                cl.Draw(pathCount);
+            }
+        }
+
         if (n > 0)
         {
             cl.UpdateBuffer(_vb, 0, new ReadOnlySpan<byte>(_vbCpu, 0, n * Stride));
@@ -241,28 +263,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
             cl.SetVertexBuffers(_scratchVbs);
             cl.Draw(n);
         }
-
-        if (tn == 0 && pathCount == 0)
-            return;
-
-        cl.SetPipeline(_triPipeline);
-        cl.SetBindings(new Bindings { ConstantBuffers = _scratchCbuf });
-
-        if (tn > 0)
-        {
-            cl.UpdateBuffer(_triVb, 0, new ReadOnlySpan<byte>(_triCpu, 0, tn * Stride));
-            _scratchVbs[0] = new VertexBufferBinding(_triVb, 0);
-            cl.SetVertexBuffers(_scratchVbs);
-            cl.Draw(tn);
-        }
-
-        if (pathCount > 0)
-        {
-            _scratchVbs[0] = new VertexBufferBinding(_pathBuffer, 0);
-            cl.SetVertexBuffers(_scratchVbs);
-            cl.Draw(pathCount);
-        }
     }
+
     public void Dispose()
     {
         if (_vb.IsValid)          _device.Destroy(_vb);

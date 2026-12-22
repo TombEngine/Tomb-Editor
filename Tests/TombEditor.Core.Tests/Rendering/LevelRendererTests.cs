@@ -1999,6 +1999,41 @@ public sealed class LevelRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    public void ServiceIconsInsideAVolumeAreNotTintedByIt()
+    {
+        const int size = 129;
+        var level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var marker = new CameraInstance { Position = center + new Vector3(320.0f, 0.0f, 0.0f) };
+        room.AddObject(level, marker);
+        room.AddObject(level, new BoxVolumeInstance { Position = center, Size = new Vector3(1024.0f) });
+        room.BuildGeometry();
+
+        var camera = new ArcBallCamera(room.WorldPos + center, 0, 0, -1.57f, 1.57f, 1500, 10, 100000, 1);
+        var projection = camera.GetViewProjectionMatrix(size, size);
+        var colors = new SectorColoringInfo(new ColorScheme());
+        var clip = Vector4.Transform(new Vector4(marker.WorldPosition, 1.0f), projection);
+        int x = (int)((clip.X / clip.W * 0.5f + 0.5f) * size);
+        int y = (int)((0.5f - clip.Y / clip.W * 0.5f) * size);
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, size, size);
+
+        uint Pixel(bool showVolumes)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(size, size), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.Geometry, 10, showVolumes: showVolumes, volumeColor: new Vector4(1, 0, 0, 1));
+            var pixels = surface.Draw(new Vector4(0, 0, 1, 1), commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (y * size + x) * 4);
+        }
+
+        Assert.AreEqual(Pixel(false), Pixel(true));
+        AssertNoValidationErrors(device);
+    }
+
     private static WadMesh CreateMesh()
     {
         var mesh = new WadMesh { LightingType = WadMeshLightingType.Normals };

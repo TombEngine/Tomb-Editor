@@ -421,6 +421,12 @@ public sealed class LevelRenderer : IDisposable
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
 
+            // Editor overlay - room / object bounding boxes, volumes, ghost blocks,
+            // flyby paths, height line. Depth-tested so it sits naturally in the
+            // scene, and drawn before the service icons so that translucent
+            // volumes do not tint the icons inside or behind them.
+            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
+
             if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || (scene.ShowGhostMarkers && !ghosts.IsEmpty)))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
                                  scene.Camera.GetPosition(),
@@ -459,12 +465,6 @@ public sealed class LevelRenderer : IDisposable
                     cl.Draw(mesh.VertexCount, firstInstance: ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0);
                 }
             }
-
-            // Editor wireframe overlay - room / object bounding boxes,
-            // volumes, ghost blocks, flyby paths, height line. Depth-tested
-            // so it sits naturally in the scene.
-            if (_editorGeo != null)
-                _editorGeo.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
 
             // The gizmo starts its own depth layer above the scene.
             if (_gizmo != null && scene.GizmoState.HasValue)
