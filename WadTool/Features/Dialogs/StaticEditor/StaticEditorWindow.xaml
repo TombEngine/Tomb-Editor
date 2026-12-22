@@ -172,6 +172,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding PlaySoundCommand}"
                                 IsEnabled="{Binding PlayEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.PlaySound}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
                             </Button>
@@ -193,6 +194,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding DeleteLightCommand}"
                                 IsEnabled="{Binding DeleteLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.DeleteLight}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/trash}" />
                             </Button>
@@ -202,6 +204,7 @@
                                 DockPanel.Dock="Right"
                                 Command="{Binding AddLightCommand}"
                                 IsEnabled="{Binding AddLightEnabled}"
+                                ToolTip="{tombLib:Localize ~WadTool.StaticEditor.AddLight}"
                                 Style="{DynamicResource ButtonWithIconOnly}">
                                 <Image Width="16" Height="16" Source="{tomb:Icon General/plus_math}" />
                             </Button>
