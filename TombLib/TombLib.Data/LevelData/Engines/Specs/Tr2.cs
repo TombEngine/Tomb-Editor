@@ -31,6 +31,14 @@ internal static class Tr2
             HasCrawling = false,
             HasTriangles = false,
             HeightGrain = Level.FullClickHeight
+        },
+
+        Lights = new()
+        {
+            MoveableLights = [LightType.Point],
+            DynamicShadowCasters = [],
+            HasColor = false,
+            HasFogBulbColor = false
         }
     };
 }

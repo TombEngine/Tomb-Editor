@@ -31,6 +31,14 @@ internal static class Tr3
             HasCrawling = true,
             HasTriangles = true,
             HeightGrain = Level.FullClickHeight
+        },
+
+        Lights = new()
+        {
+            MoveableLights = [LightType.Point, LightType.Sun],
+            DynamicShadowCasters = [],
+            HasColor = true,
+            HasFogBulbColor = false
         }
     };
 }

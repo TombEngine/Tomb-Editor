@@ -2,9 +2,11 @@
 
 using Nickelony.Toolkit.Commands;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombEditor.Commands.Objects;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
 
@@ -21,10 +23,8 @@ internal static class LightSettingsRules
     /// <exception cref="CommandRefusedException">The type does nothing in the game version.</exception>
     public static void EnsureAvailable(LightType type, TRVersion.Game version)
     {
-        LightEngineSupport support = LightEngineSupport.For(type, version);
-
-        if (!support.Available)
-            throw new CommandRefusedException(support.Notes[0], PopupType.Info);
+        if (!EngineSpec.Of(version).Lights.IsAvailable(type))
+            throw new CommandRefusedException(LightNotes.For(type, version)[0], PopupType.Info);
     }
 
     /// <summary>Checks settings against the type of the light and the game version, before anything changes.</summary>
@@ -40,10 +40,13 @@ internal static class LightSettingsRules
 
         CheckRanges(settings);
 
-        if (settings.CastsDynamicShadows is not null && version != TRVersion.Game.TombEngine)
+        LightRules rules = EngineSpec.Of(version).Lights;
+
+        if (settings.CastsDynamicShadows is not null && rules.DynamicShadowCasters.Count == 0)
             throw new CommandRefusedException($"Dynamic shadows are not supported in {version}: only Tomb Engine casts them.", PopupType.Info);
 
-        if (settings.Color is not null && type == LightType.FogBulb && version.Native() == TRVersion.Game.TR4)
+        // Where fog bulbs do nothing at all, their color is no reason to refuse.
+        if (settings.Color is not null && type == LightType.FogBulb && rules.IsAvailable(type) && !rules.HasFogBulbColor)
             throw new CommandRefusedException($"A fog bulb in {version} takes its density from its intensity and has no color: give the intensity instead.", PopupType.Info);
 
         var unused = new List<string>();
@@ -58,7 +61,7 @@ internal static class LightSettingsRules
         AddIfUnused(unused, "static", settings.Static, LightTypeTraits.HasUsageSwitches(type));
         AddIfUnused(unused, "dynamic", settings.Dynamic, LightTypeTraits.HasUsageSwitches(type));
         AddIfUnused(unused, "importedGeometry", settings.ImportedGeometry, LightTypeTraits.HasUsageSwitches(type));
-        AddIfUnused(unused, "castsDynamicShadows", settings.CastsDynamicShadows, LightTypeTraits.CanCastDynamicShadows(type, version));
+        AddIfUnused(unused, "castsDynamicShadows", settings.CastsDynamicShadows, rules.DynamicShadowCasters.Contains(type));
 
         if (unused.Count > 0)
             throw new CommandInvalidArgumentsException($"A {LightTypeTraits.NameOf(type)} does not use {string.Join(", ", unused)}: leave {(unused.Count == 1 ? "it" : "them")} out.");

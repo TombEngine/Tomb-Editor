@@ -1,15 +1,16 @@
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting;
 
-namespace TombLib.Tests;
+namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
-/// What a light does in a game version (<see cref="LightEngineSupport"/>) is what the agent answers state, so its baked part must follow the baking that the compilers run
+/// What a light does in an engine (<see cref="LightRules"/>) is what the agent answers state, so its baked part must follow the baking that the compilers run
 /// (<see cref="RoomGeometry.CalculateLightForVertex"/>), and the ambient light of a room keeps the rule of the editor's ambient light dialog.
 /// </summary>
 [TestClass]
-public class LightEngineSupportTests
+public class LightRulesTests
 {
     private static readonly TRVersion.Game[] s_versions =
     [
@@ -38,8 +39,7 @@ public class LightEngineSupportTests
 
             Vector3 baked = RoomGeometry.CalculateLightForVertex(room, light, vertex, Vector3.UnitY, true, false);
 
-            foreach (TRVersion.Game version in s_versions)
-                Assert.AreEqual(baked != Vector3.Zero, LightEngineSupport.For(type, version).BakedIntoRooms, $"{type} in {version}: baked light {baked}.");
+            Assert.AreEqual(baked != Vector3.Zero, LightTypeTraits.IsBaked(type), $"{type}: baked light {baked}.");
         }
     }
 
@@ -50,17 +50,17 @@ public class LightEngineSupportTests
         {
             foreach (TRVersion.Game version in s_versions)
             {
-                LightEngineSupport support = LightEngineSupport.For(type, version);
+                LightRules rules = EngineSpec.Of(version).Lights;
 
-                Assert.AreEqual(support.BakedIntoRooms || support.LightsMoveables, support.Available, $"{type} in {version}");
+                Assert.AreEqual(LightTypeTraits.IsBaked(type) || rules.LightsMoveables(type), rules.IsAvailable(type), $"{type} in {version}");
 
-                if (!support.Available || (!support.LightsMoveables && type != LightType.Effect))
-                    Assert.IsTrue(support.Notes.Count > 0, $"{type} in {version} tells what the game version leaves out.");
+                if (!rules.IsAvailable(type) || (!rules.LightsMoveables(type) && type != LightType.Effect))
+                    Assert.IsTrue(LightNotes.For(type, version).Count > 0, $"{type} in {version} tells what the game version leaves out.");
             }
         }
 
-        Assert.IsFalse(LightEngineSupport.For(LightType.FogBulb, TRVersion.Game.TR3X).Available, "A TRX version follows its native game.");
-        Assert.IsTrue(LightEngineSupport.For(LightType.FogBulb, TRVersion.Game.TRNG).Available, "TRNG follows TR4.");
+        Assert.IsFalse(EngineSpec.Of(TRVersion.Game.TR3X).Lights.IsAvailable(LightType.FogBulb), "A TRX version follows its native game.");
+        Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TRNG).Lights.IsAvailable(LightType.FogBulb), "TRNG follows TR4.");
     }
 
     [TestMethod]

@@ -5,6 +5,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Lighting;
 using TombLib.LevelData.Cameras;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.Lighting;
 using TombLib.LevelData.ObjectProperties;
@@ -135,12 +136,12 @@ public partial class EngineRulesGoldenTests
         LightType[] types = Enum.GetValues<LightType>();
 
         table.Section("Lights");
-        table.AskEach("does it do anything: {0}", types, static (game, type) => LightEngineSupport.For(type, game).Available);
-        table.AskEach("is it baked into the rooms: {0}", types, static (game, type) => LightEngineSupport.For(type, game).BakedIntoRooms);
-        table.AskEach("does it light moveables: {0}", types, static (game, type) => LightEngineSupport.For(type, game).LightsMoveables);
-        table.AskEach("can it cast dynamic shadows: {0}", types, static (game, type) => LightTypeTraits.CanCastDynamicShadows(type, game));
+        table.AskEach("does it do anything: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.IsAvailable(type));
+        table.AskEach("is it baked into the rooms: {0}", types, static (_, type) => LightTypeTraits.IsBaked(type));
+        table.AskEach("does it light moveables: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.LightsMoveables(type));
+        table.AskEach("can it cast dynamic shadows: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.DynamicShadowCasters.Contains(type));
         table.AskEach("does it cast dynamic shadows when it is told to: {0}", types, static (game, type) => Placed(game, new LightInstance(type) { CastDynamicShadows = true }).CanCastDynamicShadows);
-        table.AskEach("notes about it: {0}", types, static (game, type) => string.Join(" ", LightEngineSupport.For(type, game).Notes));
+        table.AskEach("notes about it: {0}", types, static (game, type) => string.Join(" ", LightNotes.For(type, game)));
         table.Ask("color of the sun suggested for a flat orange room", static game =>
         {
             RoomBuilder room = RoomIn(game);

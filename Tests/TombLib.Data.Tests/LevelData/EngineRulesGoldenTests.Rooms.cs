@@ -80,7 +80,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("highest flip group offered", static game => EngineSpec.Of(game).Rooms.MaxFlipGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = false)));
         table.Ask("highest flip group offered, with the TRX flip groups on",
             static game => EngineSpec.Of(game).Rooms.MaxFlipGroup(SettingsOf(game, static settings => settings.TrxUseAlternateGroups = true)));
-        table.Ask("is the ambient light only gray", static game => RoomAmbientLight.IsGrayOnly(game));
+        table.Ask("is the ambient light only gray", static game => !EngineSpec.Of(game).Lights.HasColor);
         table.Ask("ambient light that is kept of an orange one", static game => Invariant.V(RoomAmbientLight.ForVersion(new Vector3(1.0f, 0.5f, 0.25f), game)));
         table.Ask("largest size of a room, in sectors", static game => RoomResize.RecommendedDimensions(game));
         table.Ask("largest size of a room when oversized rooms are allowed, in sectors",

@@ -31,6 +31,14 @@ internal static class Tr5
             HasCrawling = true,
             HasTriangles = true,
             HeightGrain = Level.FullClickHeight
+        },
+
+        Lights = new()
+        {
+            MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            DynamicShadowCasters = [],
+            HasColor = true,
+            HasFogBulbColor = true
         }
     };
 }

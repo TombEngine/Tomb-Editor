@@ -31,6 +31,14 @@ internal static class TombEngine
             HasCrawling = true,
             HasTriangles = true,
             HeightGrain = 1
+        },
+
+        Lights = new()
+        {
+            MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            DynamicShadowCasters = [LightType.Point, LightType.Spot],
+            HasColor = true,
+            HasFogBulbColor = true
         }
     };
 }

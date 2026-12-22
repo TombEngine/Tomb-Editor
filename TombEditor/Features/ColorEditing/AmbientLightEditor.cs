@@ -26,12 +26,12 @@ internal static class AmbientLightEditor
             return;
         }
 
-        var version = editor.Level.Settings.GameVersion;
+        LevelSettings settings = editor.Level.Settings;
 
-        if (RoomAmbientLight.IsGrayOnly(version) && (color.X != color.Y || color.Y != color.Z))
+        if (!settings.Engine.Lights.HasColor && (color.X != color.Y || color.Y != color.Z))
             editor.SendMessage("Only grayscale lighting is possible for this game version.", PopupType.Info);
 
-        var ambientColor = RoomAmbientLight.ForVersion(color * 2.0f, version);
+        var ambientColor = RoomAmbientLight.ForVersion(color * 2.0f, settings.GameVersion);
 
         editor.UndoManager.Push(undo);
         Apply(editor, room, ambientColor);
