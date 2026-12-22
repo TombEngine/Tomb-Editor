@@ -248,6 +248,7 @@ public sealed class GlyphAtlas : IDisposable
     private RichTextOptions MakeOptions(Vector2 origin) => new(_font!)
     {
         FallbackFontFamilies = _fallbacks,
+        HintingMode          = HintingMode.Standard,
         Origin               = origin,
     };
 
@@ -304,7 +305,11 @@ public sealed class GlyphAtlas : IDisposable
                 {
                     Span<Rgba32> row = acc.GetRowSpan(y);
                     for (int x = 0; x < row.Length; x++)
-                        coverage[y * cw + x] = row[x].A;
+                    {
+                        // Expand the middle 75% of coverage to full contrast, preserving half-covered edges.
+                        int alpha = row[x].A;
+                        coverage[y * cw + x] = (byte)Math.Clamp((alpha * 4 - 126) / 3, 0, 255);
+                    }
                 }
             });
         }
