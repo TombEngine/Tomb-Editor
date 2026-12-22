@@ -389,7 +389,6 @@ The titles are those of the notes of the work, which are more technical than the
 | `6ef8c858b` | MainWindow | Buttons under trees wrap when narrow |
 | `f08e4497c` | StaticEditorWindow | Footer buttons match column width |
 | `f08e4497c` | StaticEditorWindow | Light numbers left aligned like others |
-| `` | SpriteSequenceEditorWindow | Sprite list header squeezed in picture |
 | `7b2e13b59` | StateChangesEditorWindow | Column headers wrap onto two lines |
 | `7b2e13b59` | StateChangesEditorWindow | No frame repeating the window title |
 | `d139a686e` | AnimationEditorWindow | Animation editor icon buttons 24 by 24 |
@@ -472,7 +471,6 @@ The titles are those of the notes of the work, which are more technical than the
 | `cb103043a` | FlybyTimelineView | Trash can to remove flyby sequence |
 | `57f217e5d` | ObjectBrushToolboxView | Even rows in object brush box |
 | `a6d321c83` | MainWindow | Line under the whole menu row |
-| `` | AboutWindow | Version text readable on artwork |
 | `8e717be22` | message boxes | Message boxes follow theme switch |
 | `aa823ffea` | TriggerParameterView | Trigger fields no longer cut off |
 | `8ef7c1613` | LuaPropertyGridControl | No arrows in multi-number property fields |
