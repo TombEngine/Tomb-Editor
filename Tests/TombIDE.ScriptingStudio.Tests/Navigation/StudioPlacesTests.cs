@@ -432,5 +432,8 @@ public class StudioPlacesTests
 
 		public void ReportPlace(StudioPlace place)
 			=> Places.Add(place);
+
+		public string? RefuseBuild()
+			=> null;
 	}
 }

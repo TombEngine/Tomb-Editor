@@ -279,6 +279,10 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	private bool CanChange()
 		=> _busy.IsIdle && _state.CanChange;
 
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
+
 	private static IReadOnlyList<IconImageViewModel> CreateImages(LauncherIconState state)
 	{
 		var images = new List<IconImageViewModel>();
@@ -297,6 +301,9 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private async Task ChangeAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
 			Title = _text["TombIDE.Shell.Game.Icon.PickerTitle"],
@@ -312,6 +319,9 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private async Task UseOrWaitAsync(LauncherIconCandidate candidate)
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		if (candidate.IsUnreadable)
 		{
 			_pending = null;
@@ -344,6 +354,9 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private async Task WriteAsync(Func<Task<LauncherIconChange>> write, string message)
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		LauncherIconChange change;
 
 		// The page is busy until the section shows the result.
@@ -529,7 +542,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private async Task FixPendingAsync()
 	{
-		if (_pending is not { } pending)
+		if (_pending is not { } pending || RefuseWhileBusy())
 			return;
 
 		LauncherIconCandidate fixedCandidate = pending.AddMissingSizes();

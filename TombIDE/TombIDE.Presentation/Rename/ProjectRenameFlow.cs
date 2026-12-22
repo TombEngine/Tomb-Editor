@@ -74,18 +74,14 @@ public sealed class ProjectRenameFlow
 		string file = Path.GetFullPath(projectFile);
 		ProjectSessionViewModel? open = shell.Sessions.FirstOrDefault(session => FolderPaths.IsSame(session.ProjectFile, file));
 
-		// An operation of a page (an engine update, an archive) works in the folders of the project: the project is not renamed under it.
-		if (open is { CanLeaveCurrentPage: false })
-		{
-			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", open.Name, open.CurrentPage?.Title ?? string.Empty));
-
+		if (await RefuseWhileBusyAsync(open))
 			return false;
-		}
 
 		string name = open?.Name ?? _summaries.Read(file).Name;
 		var dialog = new ProjectRenameDialogViewModel(_text, name, file);
 
-		if (!await _dialogs.ShowDialogAsync(shell, dialog, DialogOptions.Default))
+		// An agent may start an operation while the dialog is open.
+		if (!await _dialogs.ShowDialogAsync(shell, dialog, DialogOptions.Default) || await RefuseWhileBusyAsync(open))
 			return false;
 
 		try
@@ -117,6 +113,17 @@ public sealed class ProjectRenameFlow
 
 			return false;
 		}
+	}
+
+	// An operation of a page or of an agent (an engine update, an archive) works in the folders of the project: the project is not renamed under it.
+	private async Task<bool> RefuseWhileBusyAsync(ProjectSessionViewModel? open)
+	{
+		if (open is not { CanLeaveCurrentPage: false })
+			return false;
+
+		await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", open.Name, open.BusyTitle));
+
+		return true;
 	}
 
 	private Task<ProjectRenameResult?> RenameOpenAsync(ShellViewModel shell, ProjectSessionViewModel session, ProjectRenameDialogViewModel dialog)

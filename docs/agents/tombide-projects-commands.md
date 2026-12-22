@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (TombIDE.exe --mcp-relay), not this one. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is TombIDE, the project manager of Tomb Raider level projects. A command names a project by the full path of its .trproj file or by the name of an open project; with no project named it acts on the project in front of the window. Call projects.list for the open projects and those of the start page, and project.get for the settings of one. Levels are named by their name or the name of their folder (levels.list); levels.rename, levels.move and levels.delete change them as the Level Manager does, and a deleted level sends its folder to the recycle bin; levels.setStartupFile chooses the .prj2 file that a level opens and levels.build builds. levels.addScript and levels.removeScript write and remove the script entry of a level. levels.openInTombEditor opens a level in Tomb Editor and names the running editor, whose own server (tombeditor) then edits the level. Build the levels with levels.build and the script with project.buildScript, start the game with game.start, read what it wrote with game.readLog and stop it with game.stop. game.renameLauncher, game.changeIcon and game.changeSplash change the launcher, its icon and the picture of its splash screen as the Game page does; game.getSplash and game.setSplashSettings read and change the bars, colors, accent and time of the splash screen, and game.listImages and game.setImage the in-game pictures of the engine (loading screens, logo), by the rules and fixes of the page. projects.import makes a project of a game folder that has none (read projects.getImportPlan first), project.setFolder changes the folders of a project, project.updateEngine updates its engine with a backup (project.getEngineStatus tells whether there is an update), and project.publish writes the release archive (project.getPublishPlan lists what it will hold). Files are changed at once and are not undone with Undo. The scripts are edited through the other bridge of TombIDE (the server tombide, TombIDE.exe --mcp-relay), not this one: a project needs both. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -18,7 +18,10 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 |---|---|---|---|
 | [`projects.list`](#projectslist) | Query | runs | List Projects |
 | [`projects.listTemplates`](#projectslisttemplates) | Query | runs | List Project Templates |
+| [`projects.getImportPlan`](#projectsgetimportplan) | Query | runs | Get Import Plan |
 | [`project.get`](#projectget) | Query | runs | Get Project |
+| [`project.getEngineStatus`](#projectgetenginestatus) | Query | runs | Get Engine Status |
+| [`project.getPublishPlan`](#projectgetpublishplan) | Query | runs | Get Publish Plan |
 | [`levels.list`](#levelslist) | Query | runs | List Levels |
 | [`levels.getScript`](#levelsgetscript) | Query | runs | Get Level Script |
 | [`plugins.list`](#pluginslist) | Query | runs | List Plugins |
@@ -28,20 +31,27 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`projects.open`](#projectsopen) | Action | runs | Open Project |
 | [`projects.close`](#projectsclose) | Action | runs | Close Project |
 | [`projects.create`](#projectscreate) | Action | asks | Create Project |
+| [`projects.import`](#projectsimport) | Action | asks | Import Project |
 | [`project.rename`](#projectrename) | Action | asks | Rename Project |
+| [`project.setFolder`](#projectsetfolder) | Action | asks | Set Project Folder |
+| [`project.updateEngine`](#projectupdateengine) | Action | asks | Update Engine |
+| [`project.publish`](#projectpublish) | Action | asks | Publish Project |
 | [`levels.create`](#levelscreate) | Action | asks | Create Level |
 | [`levels.import`](#levelsimport) | Action | asks | Import Level |
 | [`levels.addScript`](#levelsaddscript) | Action | asks | Add Level Script |
+| [`levels.removeScript`](#levelsremovescript) | Action | asks | Remove Level Script |
 | [`levels.rename`](#levelsrename) | Action | asks | Rename Level |
 | [`levels.move`](#levelsmove) | Action | asks | Move Level |
 | [`levels.setStartupFile`](#levelssetstartupfile) | Action | asks | Set Level Startup File |
 | [`levels.delete`](#levelsdelete) | Action | asks | Delete Level |
+| [`levels.openInTombEditor`](#levelsopenintombeditor) | Action | asks | Open Level in Tomb Editor |
 | [`plugins.install`](#pluginsinstall) | Action | asks | Install Plugin |
 | [`plugins.uninstall`](#pluginsuninstall) | Action | asks | Uninstall Plugin |
 | [`levels.build`](#levelsbuild) | Action | asks | Build Levels |
 | [`project.buildScript`](#projectbuildscript) | Action | asks | Build Script |
 | [`game.start`](#gamestart) | Action | asks | Start Game |
 | [`game.stop`](#gamestop) | Action | asks | Stop Game |
+| [`game.deleteLogs`](#gamedeletelogs) | Action | asks | Delete Game Logs |
 | [`game.renameLauncher`](#gamerenamelauncher) | Action | asks | Rename Launcher |
 | [`game.changeIcon`](#gamechangeicon) | Action | asks | Change Game Icon |
 | [`game.changeSplash`](#gamechangesplash) | Action | asks | Change Splash Picture |
@@ -108,6 +118,35 @@ None.
 | `templates[].levelScript` | string | How a level is registered in the scripts: ClassicScript (a section of Script.txt and a language entry), LuaFile (a Lua file of the level) or GameflowFile (an entry of gameflow.json5). |
 | `defaultParentFolder` | string | The folder that a new project is made in when projects.create names no folder: the project folder is a folder named after the project below it. |
 | `isRemoteReachable` | boolean | Whether the remote source of engine packages answered; an engine that downloads is unavailable while it does not. |
+
+### `projects.getImportPlan`
+
+**Get Import Plan**. Query: it reads and never asks.
+
+Looks at a game folder that is no project yet and reads what an import of it would use and do, as the Import Project page shows it: the engine, the name, the levels and script folders, how many .prj2 files would be changed, and whether the folder has a project file already. It writes nothing. Read it before projects.import.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the folder of the game: the folder of its launcher, the one that holds its Engine folder, or the one with the engine files. Or the full path of its .exe file, as Import Project takes it. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `folder` | string | The full path of the project folder: the folder of the launcher, or the one that holds the Engine folder. |
+| `existingProjectFile` | string or null | The full path of the .trproj file that the folder has already, or nothing. Such a folder is a project: open it with projects.open instead of importing it. |
+| `canImport` | boolean | Whether projects.import can import the folder: it is no project yet and an engine was found in it. |
+| `suggestedName` | string | The name that the project gets when projects.import names none. |
+| `engines` | array of string | The ids of the engines that the files of the folder leave: one when the engine was detected, several when projects.import must name it, none when no engine was found. |
+| `levelsFolder` | string | The full path of the levels folder that is used when projects.import names none. |
+| `createsLevelsFolder` | boolean | Whether that folder does not exist yet and is made. |
+| `scriptFolder` | string or null | The full path of the script folder that was found, or nothing; projects.import then needs one when it can be chosen. |
+| `canChooseScriptFolder` | boolean | Whether the script folder can be chosen for this engine. |
+| `prj2FileCount` | integer | The number of .prj2 files below the levels folder, backups left out. An import changes the game settings of each to those of the project. |
+| `backupFolder` | string or null | The full path of the folder that a backup of the .prj2 files is made in, or nothing when there is none to back up. |
+| `issues` | array of string | What was not found or could not be read in the folder (such as EngineNotFound, EngineAmbiguous or LevelsFolderNotFound). |
 
 ### `project.get`
 
@@ -253,6 +292,54 @@ Creates a project from the package of an engine, as the New Project page does: t
 | `problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
 | `fingerprint` | string | The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes. |
 
+### `projects.import`
+
+**Import Project**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Makes a project of a game folder that has none, as the Import Project page does: it writes the .trproj file into the folder and changes the game settings of the .prj2 files of the levels folder to those of the project, after a backup of them. No other file is moved or changed. The project opens and comes to the front. A folder that has a project file is refused: open it with projects.open. It reports its progress.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | yes |  | The full path of the folder of the game: the folder of its launcher, the one that holds its Engine folder, or the one with the engine files. Or the full path of its .exe file, as Import Project takes it. |
+| `name` | string or null | no |  | The name of the project; the project file is named after it. Empty for the name of the folder. |
+| `engine` | string or null | no |  | The id of the engine, one of engines of projects.getImportPlan. Empty for the detected engine; it must be given when the files leave several. |
+| `levelsFolder` | string or null | no |  | The full path of the levels folder; it is made when it does not exist. It must not hold the project folder. Empty for levelsFolder of projects.getImportPlan. |
+| `scriptFolder` | string or null | no |  | The full path of the script folder, which must exist, for an engine whose script folder can be chosen (canChooseScriptFolder). Empty for the one that was found. Refused for an engine with a fixed script folder. |
+| `backupLevels` | boolean | no | `true` | True to copy the .prj2 files of the levels folder into a backup folder beside it before their game settings are changed. True by default, as on the Import Project page. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `project` | object | The imported project, open and in front, as project.get reads it. |
+| `project.name` | string | The name of the project. |
+| `project.projectFile` | string | The full path of the .trproj file. |
+| `project.folder` | string | The full path of the project folder. |
+| `project.engineId` | string | The id of the engine. |
+| `project.engineName` | string | The name of the engine. |
+| `project.engineVersion` | string or null | The version of the engine that is installed in the project, or nothing when it cannot be read. |
+| `project.engineFolder` | string | The full path of the engine folder, where the game and its logs are. |
+| `project.levelsFolder` | string | The full path of the levels folder. |
+| `project.scriptFolder` | string | The full path of the script folder. |
+| `project.pluginsFolder` | string or null | The full path of the plugins folder, or nothing for an engine without plugins. |
+| `project.defaultLanguage` | string | The default language of the scripts. |
+| `project.languages` | array of string | The languages of the scripts. |
+| `project.launcher` | string or null | The full path of the program that starts the game (the launcher, or the engine executable), or nothing when there is none. |
+| `project.mainScript` | string or null | The full path of the main script, or nothing when the script folder does not have it. |
+| `project.levelCount` | integer | The number of levels of the project (levels.list lists them). |
+| `project.levelScript` | string | How a level is registered in the scripts: ClassicScript, LuaFile or GameflowFile. |
+| `project.defaultAmbientSoundId` | integer | The ambient sound or track that a new level gets by default. |
+| `project.hasHorizonSetting` | boolean | Whether a level has the horizon option of the scripts. |
+| `project.isInFront` | boolean | Whether it is the project in front of the window. |
+| `project.isLocked` | boolean | Whether this TombIDE holds the lock of the project folder, which keeps other TombIDE processes away. |
+| `project.problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
+| `project.fingerprint` | string | The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes. |
+| `backupFolder` | string or null | The full path of the folder with the backup of the .prj2 files, or nothing when none was made. |
+| `prj2FilesUpdated` | integer | The number of .prj2 files whose game settings were changed. |
+| `failures` | array of string | The .prj2 files that could not be changed, each with the reason; the import went on without them. |
+
 ### `project.rename`
 
 **Rename Project**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
@@ -296,6 +383,184 @@ Renames an open project, as Rename Project does: the name and the project file, 
 | `project.fingerprint` | string | The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes. |
 | `folderRenamed` | boolean | Whether the project folder was renamed. |
 | `oldFileLeftBehind` | string or null | The old project file when it could not be removed, or nothing. |
+
+### `project.setFolder`
+
+**Set Project Folder**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Changes the script, levels or plugins folder of an open project to a folder that exists, as Change of the locations on the Game page does. Only the project file is changed; no file is moved. The Scripting Studio of the project starts again over the new folder, so the project must have no unsaved documents, and the scripting bridge of the project gets a new instance. project.get reads the folders.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `kind` | one of: script, levels, plugins | yes |  | Which folder changes: Script (only for an engine whose script folder can be chosen), Levels or Plugins (only for an engine with plugins). |
+| `folder` | string | yes |  | The full path of the new folder, which must exist. A script folder must have the main script of the engine and the file of the default language; a levels folder must not hold the project folder. |
+| `allowLevelsToLeave` | boolean | no | `false` | For Levels: true to let the levels inside the old levels folder leave the list of the project; their files stay. False by default: a change that would drop levels is refused and names them. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `project` | object | The project after the change, as project.get reads it. |
+| `project.name` | string | The name of the project. |
+| `project.projectFile` | string | The full path of the .trproj file. |
+| `project.folder` | string | The full path of the project folder. |
+| `project.engineId` | string | The id of the engine. |
+| `project.engineName` | string | The name of the engine. |
+| `project.engineVersion` | string or null | The version of the engine that is installed in the project, or nothing when it cannot be read. |
+| `project.engineFolder` | string | The full path of the engine folder, where the game and its logs are. |
+| `project.levelsFolder` | string | The full path of the levels folder. |
+| `project.scriptFolder` | string | The full path of the script folder. |
+| `project.pluginsFolder` | string or null | The full path of the plugins folder, or nothing for an engine without plugins. |
+| `project.defaultLanguage` | string | The default language of the scripts. |
+| `project.languages` | array of string | The languages of the scripts. |
+| `project.launcher` | string or null | The full path of the program that starts the game (the launcher, or the engine executable), or nothing when there is none. |
+| `project.mainScript` | string or null | The full path of the main script, or nothing when the script folder does not have it. |
+| `project.levelCount` | integer | The number of levels of the project (levels.list lists them). |
+| `project.levelScript` | string | How a level is registered in the scripts: ClassicScript, LuaFile or GameflowFile. |
+| `project.defaultAmbientSoundId` | integer | The ambient sound or track that a new level gets by default. |
+| `project.hasHorizonSetting` | boolean | Whether a level has the horizon option of the scripts. |
+| `project.isInFront` | boolean | Whether it is the project in front of the window. |
+| `project.isLocked` | boolean | Whether this TombIDE holds the lock of the project folder, which keeps other TombIDE processes away. |
+| `project.problem` | string or null | What is wrong with the project (ProjectFolderMissing, ScriptFolderMissing, LevelsFolderMissing, EngineExecutableMissing, MainScriptMissing, LanguageFileMissing), or nothing. |
+| `project.fingerprint` | string | The fingerprint of the project file (name, engine, folders, languages, levels): it changes when the project changes. |
+| `oldFolder` | string | The full path of the folder that the project had before; nothing in it was moved or changed. |
+| `levelsThatLeft` | array of string | The names of the levels that left the list of the project; levels.import lists one again with the mode KeepInPlace. |
+
+## Engine
+
+### `project.getEngineStatus`
+
+**Get Engine Status**. Query: it reads and never asks.
+
+Compares the installed engine of a project with the latest package that this TombIDE has, as the Update Engine page does: the state, the two versions, what an update replaces, and what keeps it from starting (a game that runs, a file that is open). Read it before project.updateEngine and tell the user what is replaced.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `projectFile` | string | The full path of the .trproj file of the project. |
+| `engineId` | string | The id of the engine. |
+| `engineName` | string | The name of the engine. |
+| `state` | one of: notSupported, packageUnavailable, blocked, available, upToDate, newerThanPackage | Where the engine stands against the latest package that this TombIDE has: Available (the package is newer), UpToDate, NewerThanPackage (this TombIDE does not know the installed version yet), Blocked (the installed version cannot be updated, see blockReason), PackageUnavailable or NotSupported (TombIDE does not update this engine). |
+| `installed` | string or null | The installed version, or nothing when it cannot be read. |
+| `latest` | string or null | The version of the latest package, or nothing when there is none. |
+| `canUpdate` | boolean | Whether project.updateEngine can apply a newer version now: the state is Available, nothing is in blockers and no level is being built. |
+| `canReapply` | boolean | Whether project.updateEngine with reapply can apply the same version again now: the state is UpToDate, nothing is in blockers and no level is being built. |
+| `blockReason` | string or null | Why the installed version cannot be updated when the state is Blocked, or nothing. |
+| `packageSource` | string or null | The name of the source of the package, or nothing when there is none. |
+| `replacedPaths` | array of string | The files and folders that an update replaces, relative to the project folder; everything else is kept. An update copies them into a backup folder first. |
+| `blockers` | array of object | What keeps an update from starting now; empty when nothing does. |
+| `blockers[].kind` | one of: engineFolderMissing, gameRunning, fileLocked, notWritable | What is wrong: EngineFolderMissing (a project of the legacy structure cannot be updated), GameRunning (stop it with game.stop), FileLocked (another program has a file open) or NotWritable. |
+| `blockers[].detail` | string or null | The file, relative to the project folder, or the names of the programs, or nothing. |
+| `isBuilding` | boolean | Whether the levels of the project are being built, which an update waits for. |
+
+### `project.updateEngine`
+
+**Update Engine**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Updates the engine of a project to the latest package, as the Update Engine page does, or applies the same version again (reapply). The files that it replaces (replacedPaths of project.getEngineStatus) are copied into a backup folder of the project first, and are put back when replacing them fails; levels, scripts and everything else are kept. The game must not run and no level may be built. It can be canceled until the files are replaced. Build every level again afterwards (levels.build without a level). It can take a minute; it reports its progress.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `reapply` | boolean | no | `false` | True to apply the latest package again to an engine that is up to date (state UpToDate), as Reapply Engine Update does, to repair files that were lost or changed. False by default: only a newer version is applied (state Available). |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `from` | string | The version that was installed before. |
+| `to` | string | The version that is installed now. |
+| `reapplied` | boolean | Whether the same version was applied again. |
+| `backupFolder` | string | The full path of the folder, inside the project folder, with the files that the update replaced. Copy a file back from it to undo a change of your own that the update replaced. |
+| `replacedPaths` | array of string | The files and folders that were replaced, relative to the project folder. |
+| `warnings` | array of string | What went wrong after the files were in place and did not undo the update; empty when nothing did. |
+| `status` | object | The state of the engine after the update, as project.getEngineStatus reads it. |
+| `status.projectFile` | string | The full path of the .trproj file of the project. |
+| `status.engineId` | string | The id of the engine. |
+| `status.engineName` | string | The name of the engine. |
+| `status.state` | one of: notSupported, packageUnavailable, blocked, available, upToDate, newerThanPackage | Where the engine stands against the latest package that this TombIDE has: Available (the package is newer), UpToDate, NewerThanPackage (this TombIDE does not know the installed version yet), Blocked (the installed version cannot be updated, see blockReason), PackageUnavailable or NotSupported (TombIDE does not update this engine). |
+| `status.installed` | string or null | The installed version, or nothing when it cannot be read. |
+| `status.latest` | string or null | The version of the latest package, or nothing when there is none. |
+| `status.canUpdate` | boolean | Whether project.updateEngine can apply a newer version now: the state is Available, nothing is in blockers and no level is being built. |
+| `status.canReapply` | boolean | Whether project.updateEngine with reapply can apply the same version again now: the state is UpToDate, nothing is in blockers and no level is being built. |
+| `status.blockReason` | string or null | Why the installed version cannot be updated when the state is Blocked, or nothing. |
+| `status.packageSource` | string or null | The name of the source of the package, or nothing when there is none. |
+| `status.replacedPaths` | array of string | The files and folders that an update replaces, relative to the project folder; everything else is kept. An update copies them into a backup folder first. |
+| `status.blockers` | array of object | What keeps an update from starting now; empty when nothing does. |
+| `status.blockers[].kind` | one of: engineFolderMissing, gameRunning, fileLocked, notWritable | What is wrong: EngineFolderMissing (a project of the legacy structure cannot be updated), GameRunning (stop it with game.stop), FileLocked (another program has a file open) or NotWritable. |
+| `status.blockers[].detail` | string or null | The file, relative to the project folder, or the names of the programs, or nothing. |
+| `status.isBuilding` | boolean | Whether the levels of the project are being built, which an update waits for. |
+
+## Publish
+
+### `project.getPublishPlan`
+
+**Get Publish Plan**. Query: it reads and never asks.
+
+Reads what the release archive of a project will contain, as the Publish page lists it before the archive is made: the files at its root, the compiled levels, the size, and the file that is written by default. It writes nothing. Read it before project.publish: a level that was never built is missing in the archive.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `projectFile` | string | The full path of the .trproj file of the project. |
+| `canPublish` | boolean | Whether project.publish can write an archive now. |
+| `problem` | string or null | Why it cannot (the project has no level, or no file to ship, or its levels are being built), or nothing. |
+| `suggestedArchiveFile` | string | The full path of the .zip file that project.publish writes when it names none: the name of the project in the project folder. |
+| `archiveExists` | boolean | Whether that file is there already; project.publish then needs overwrite, or another archiveFile. |
+| `fileCount` | integer | The number of files that the archive will contain, without the README. |
+| `compiledLevelCount` | integer | How many of them are compiled levels. Compare it with levelCount: a level that was never built is not in the archive (levels.build builds the levels). |
+| `levelCount` | integer | The number of levels of the project. |
+| `totalBytes` | integer | The size of the files together in bytes, before they are compressed. |
+| `hasLauncher` | boolean | Whether the archive has a program at its root that starts the game. |
+| `entries` | array of object | The files and folders of the archive with the number and size of the files of each: those at its root and those of its Engine folder. The archive has the files that the engine ships and the launcher; the .prj2 files, the script sources outside of the engine folder and the state of the Scripting Studio never ship. |
+| `entries[].path` | string | The path of the file in the archive, or of the folder with a slash at its end. |
+| `entries[].fileCount` | integer | The number of files. |
+| `entries[].bytes` | integer | The size of the files in bytes, before they are compressed. |
+| `compiledLevels` | array of string | The paths of the compiled levels in the archive. |
+
+### `project.publish`
+
+**Publish Project**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Writes the release archive of a project, as Generate Archive of the Publish page does: a .zip file with the engine files that the engine ships, the launcher, and a README.txt when readmeText gives one. The levels are shipped as they were compiled last, so build them first (levels.build), and the script too (project.buildScript). A failed or canceled publish leaves no file and does not touch an archive that was there. It reports its progress.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `archiveFile` | string or null | no |  | The full path of the .zip file to write; its folder must exist. Empty for the file that project.getPublishPlan suggests (suggestedArchiveFile), in the project folder. |
+| `readmeText` | string or null | no |  | The text of the README.txt at the root of the archive. Empty for an archive without one, as on the Publish page. |
+| `overwrite` | boolean | no | `false` | True to replace an archive that is there already; it is replaced only when the new one is whole. False by default: a file that exists is refused. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `archiveFile` | string | The full path of the .zip file that was written. |
+| `fileCount` | integer | The number of files in it. |
+| `archiveBytes` | integer | The size of the .zip file in bytes. |
+| `hasReadme` | boolean | Whether it has a README.txt at its root. |
+| `replaced` | boolean | Whether it replaced an archive that was there. |
 
 ## Levels
 
@@ -467,6 +732,29 @@ Adds the script entry and the string of a level of the project, as Generate scri
 | `stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
 | `canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
 
+### `levels.removeScript`
+
+**Remove Level Script**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Removes the script entry and the string of a level, the reverse of levels.addScript, for a level of the project or for one that levels.delete removed already. The Scripting Studio changes the scripts as one change; an open document shows it unsaved, a closed file is written. Only what surely belongs to the level is removed: when other code of the script uses the level, or several levels have the name, it stays and the answer or the refusal says so. A string without a script entry stays too, because it can be a text of the engine (an item called like the level). The Lua file of a Tomb Engine level (Levels folder of the scripts) stays; files.delete of the scripting bridge deletes it. The engines number the levels by their order in the script, so check what names a later level by its number (a finish trigger, a level jump).
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The name of the level as the scripts have it. A level that is no longer in the project is named the same way. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `level` | string | The name of the level. |
+| `target` | string | How the engine registers a level in its scripts: ClassicScript (a section of Script.txt and a string of the language file), LuaFile (a Lua file of the level) or GameflowFile (an entry of gameflow.json5). |
+| `scriptEntryDefined` | boolean | Whether the scripts have the entry of the level. |
+| `stringDefined` | boolean | Whether the language file has the name of the level (for an engine whose levels have one). |
+| `canChangeScripts` | boolean | Whether the project has a Scripting Studio that reads and writes its scripts; without it nothing is known and nothing is written. |
+
 ### `levels.rename`
 
 **Rename Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
@@ -580,7 +868,7 @@ Chooses the .prj2 file that a level opens and builds, as the file choice of the 
 
 **Delete Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay; remove them in the script.
+Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay: remove them with levels.removeScript, before or after.
 
 **Arguments**
 
@@ -597,6 +885,30 @@ Deletes a level as Delete Level of the Level Manager does: it leaves the list of
 | `folder` | string | The full path of the folder of the level. |
 | `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
+
+### `levels.openInTombEditor`
+
+**Open Level in Tomb Editor**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Opens a level of a project in Tomb Editor, as Open Level of the Level Manager does, waits up to a minute until the editor has it open, and answers with the id of that editor. Give the id to select_instance of the tombeditor server to edit the level. An editor that runs already takes the level over in place of its own and asks the user first about unsaved work. An editor that has the level open already is only named. The agents of Tomb Editor must be turned on by the user; when they are off, the level opens and the answer says so.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `level` | string | yes |  | The level: its name as levels.list lists it (the case does not count), or the full path of its folder. |
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `file` | string | The full path of the .prj2 file that the level opens. |
+| `alreadyOpen` | boolean | Whether an editor that agents can reach had the file open already; nothing was started then. |
+| `started` | boolean | Whether Tomb Editor was started with the file. An editor that runs already takes the file over instead of a second window, unless its settings allow several windows. |
+| `access` | one of: ready, agentsOff, notReady | Whether the bridge of that editor can be used: Ready (see instance), AgentsOff (the agents of Tomb Editor are turned off, which only the user changes) or NotReady (no editor had the level open in time). |
+| `instance` | string or null | The id of the running editor with the level, for select_instance of the tombeditor server, or nothing when access is not Ready. |
+| `nextStep` | string | What to do next, in words. |
 
 ## Plugins
 
@@ -848,6 +1160,28 @@ Stops the game of a project: every program that runs from the engine folder of t
 |---|---|---|
 | `stopped` | array of string | The file names of the programs that were stopped (the engine, the launcher, a tool of the engine folder); empty when none ran. |
 | `failed` | array of string | The file names of the programs that could not be stopped, or did not end within 10 seconds. |
+
+### `game.deleteLogs`
+
+**Delete Game Logs**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Moves the logs and error dumps in the engine folder of a project into the recycle bin, as Delete Logs and Error Dumps of the Level Manager does: the files that game.readLog lists, and the folders of dumps of the engine. A file that a program has open is left and counted. A project without logs answers that nothing was found.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `project` | string or null | no |  | The project: the full path of its .trproj file, or the name of an open project. Empty for the project in front of the window. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `engineFolder` | string | The full path of the engine folder. |
+| `found` | array of string | The logs, error dumps and folders of them that were found, relative to the engine folder. |
+| `removed` | integer | How many of them were moved into the recycle bin, from where the user can restore them. |
+| `failed` | integer | How many were left, because a program has them open (stop the game with game.stop) or the recycle bin cannot take them. |
+| `left` | array of string | The logs that are in the engine folder after the command, relative to it. |
 
 ### `game.renameLauncher`
 

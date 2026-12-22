@@ -14,7 +14,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// </para>
 /// <para>
 /// Every query is recommended, and so is every action that the user reviews or can take back: opening a file, moving the caret, a change that the user reviews, and a change, a new
-/// file or a rename that is written at once, because each of them is one undo step of the studio. Auto asks about the build, because it saves every modified file first.
+/// file or a rename that is written at once, because each of them is one undo step of the studio. Auto asks about the build, because it saves every modified file first, and about the delete of a
+/// file, which goes to the recycle bin and is no undo step.
 /// </para>
 /// </remarks>
 public static class StudioAgentDefinition
@@ -25,9 +26,9 @@ public static class StudioAgentDefinition
 		+ "Call editor.getContext to see what the user has open and selected, and editor.goTo to show them a place. Paths are relative to the script folder; files.list lists them "
 		+ "and files.read reads them, with the unsaved text of an open tab. "
 		+ "Change a document with editor.proposeChange when the user should review the change first, or write at once with editor.applyChange, files.write, files.create and "
-		+ "files.rename: each write is one undo step of the studio, so the user can take it back. After a write, call script.check and fix what it reports; build.start runs the "
+		+ "files.rename: each write is one undo step of the studio, so the user can take it back. files.delete sends a file to the recycle bin, which is no undo step. After a write, call script.check and fix what it reports; build.start runs the "
 		+ "compiler of an engine that has one. Before writing a TombEngine level script, look the API up with api.search, api.list and api.read: they serve the Lua API of the "
-		+ "engine version of the project. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit "
+		+ "engine version of the project. The levels, the engine, the plugins and the game of the project are commands of the other server of TombIDE, the project manager. A command that is not listed does not exist for you, and depending on the mode the user chose, an edit "
 		+ "may first ask the user, who can refuse it.";
 
 	/// <summary>
@@ -48,6 +49,7 @@ public static class StudioAgentDefinition
 		AgentCommandIds.WriteFile,
 		AgentCommandIds.CreateFile,
 		AgentCommandIds.RenameFile,
+		AgentCommandIds.DeleteFile,
 		AgentCommandIds.ListFiles,
 		AgentCommandIds.ReadFile,
 		AgentCommandIds.CheckScript,
@@ -58,10 +60,10 @@ public static class StudioAgentDefinition
 	];
 
 	/// <summary>
-	/// Gets the ids of the listed actions that Auto asks about: the build, because it first saves every modified file of the user at once, which is no undo step. The other writes run
-	/// in Auto, because each is one undo step of the studio.
+	/// Gets the ids of the listed actions that Auto asks about: the build, because it first saves every modified file of the user at once, and the delete of a file, because only the recycle
+	/// bin brings it back. Neither is an undo step; the other writes run in Auto, because each is one undo step of the studio.
 	/// </summary>
-	public static IReadOnlyList<string> OffByDefault { get; } = [AgentCommandIds.Build];
+	public static IReadOnlyList<string> OffByDefault { get; } = [AgentCommandIds.DeleteFile, AgentCommandIds.Build];
 
 	/// <summary>
 	/// Builds the commands an agent can reach, with their recommendations, from the catalog of the studio.

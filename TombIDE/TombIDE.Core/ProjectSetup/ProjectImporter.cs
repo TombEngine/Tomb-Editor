@@ -72,6 +72,10 @@ public sealed class ProjectImporter : IProjectImporter
 			throw new ProjectSetupException(ProjectSetupProblem.FoldersOverlap, levels, "The levels folder " + levels + " holds the project folder; it must be the project folder or a folder inside it or beside it.");
 
 		string? script = engine.Script.AllowsCustomFolder ? RequireFolder(request.ScriptFolder ?? detected.ScriptDirectory, "script") : null;
+
+		if (script is not null && !Directory.Exists(script))
+			throw new ProjectSetupException(ProjectSetupProblem.FolderMissing, script, "The script folder " + script + " is not there.");
+
 		string? plugins = ResolvePlugins(engine, request, root);
 		string file = Path.Combine(root, ProjectFileNames.FileNameFor(name));
 

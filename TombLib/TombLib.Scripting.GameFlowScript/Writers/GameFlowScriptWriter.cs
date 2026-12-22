@@ -9,7 +9,7 @@ using TombLib.Scripting.GameFlowScript.Resources;
 namespace TombLib.Scripting.GameFlowScript.Writers;
 
 /// <summary>
-/// Produces the edits that level automation makes to GameFlow files: renaming a level in the script, and naming a level in the
+/// Produces the edits that level automation makes to GameFlow files: renaming and removing a level in the script, and naming a level in the
 /// language file. Every method reads a snapshot and returns a workspace edit that the host applies in one undo step;
 /// <see langword="null"/> means there is nothing to change.
 /// </summary>
@@ -20,6 +20,9 @@ namespace TombLib.Scripting.GameFlowScript.Writers;
 public sealed class GameFlowScriptWriter
 {
 	private static readonly Regex s_levelPropertyRegex = new(GameFlowPatterns.LevelProperty, RegexOptions.IgnoreCase);
+
+	private static readonly Regex s_sectionRegex = new(GameFlowPatterns.Sections, RegexOptions.IgnoreCase);
+	private static readonly Regex s_endRegex = new(@"^\s*END:", RegexOptions.IgnoreCase);
 
 	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted);
 
@@ -41,6 +44,43 @@ public sealed class GameFlowScriptWriter
 			newName);
 
 		return SnapshotEdits.ToWorkspaceEdit(documentUri, edit);
+	}
+
+	/// <summary>
+	/// Removes the block of a level: from its <c>LEVEL:</c> line to the <c>END:</c> that closes it. Nothing is removed when several blocks have the name, because the name does not tell which of them is meant.
+	/// </summary>
+	/// <param name="documentUri">The script file.</param>
+	/// <param name="script">The text of the script.</param>
+	/// <param name="levelName">The level name.</param>
+	/// <returns>The edit, or <see langword="null"/> when no <c>LEVEL:</c> line or more than one holds the name, or its block has no end of its own.</returns>
+	public WorkspaceEdit? RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
+	{
+		int? first = null;
+		int? last = null;
+
+		foreach (ITextLine line in script.Lines)
+		{
+			string lineText = CommentOperations.RemoveComments(script.GetText(line.Offset, line.Length), s_commentSyntax);
+
+			if (s_levelPropertyRegex.IsMatch(lineText) && s_levelPropertyRegex.Replace(lineText, string.Empty).Trim() == levelName)
+			{
+				if (first is not null)
+					return null;
+
+				first = line.LineNumber;
+			}
+			else if (first is not null && last is null)
+			{
+				if (s_endRegex.IsMatch(lineText))
+					last = line.LineNumber;
+
+				// The next block starts and this one was never closed: where it ends is not known.
+				else if (s_sectionRegex.IsMatch(lineText))
+					return null;
+			}
+		}
+
+		return first is { } start && last is { } end ? SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, start, end)) : null;
 	}
 
 	/// <summary>

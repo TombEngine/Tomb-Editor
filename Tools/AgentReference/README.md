@@ -12,12 +12,13 @@ dotnet run --project Tools/AgentReference -p:Platform=x64 -- --check
 The first writes the references that changed; the second writes nothing and exits with 1 when a reference is stale.
 
 Each program composes its catalog for the reference without its window (`TombEditorAgentReference`,
-`WadToolAgentReference`, `SoundToolAgentReference` and `ProjectAgentReference` in the `Agent` folders of the programs),
+`WadToolAgentReference`, `SoundToolAgentReference`, `ProjectAgentReference` and, for the Scripting Studio, `StudioAgentReference` in the `Agent`
+folders of the programs),
 and `AgentCommandReferenceWriter` in `TombLib.Workbench` writes the Markdown. The tool runs on the base .NET runtime
 alone, on Windows and on Linux: its transitive framework references are off, so a catalog that reached a WPF type would
 fail here.
 
 A test of each program fails when the committed reference differs from what its catalog gives, and a test on Windows
 compares the catalog of the reference with the one of the running program, so a command group that the program gains
-and the reference lacks is found. The Scripting Studio of TombIDE makes its commands only for an open project, so it has
-no reference.
+and the reference lacks is found. The Scripting Studio of TombIDE runs its commands only for an open project, so its
+reference is made from the classes that describe them, without the services that run them.

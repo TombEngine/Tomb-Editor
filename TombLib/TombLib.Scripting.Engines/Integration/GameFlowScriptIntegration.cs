@@ -14,13 +14,13 @@ using TombLib.Scripting.Languages;
 namespace TombLib.Scripting.Engines.Integration;
 
 /// <summary>
-/// The script integration of the TR2 and TR3 engines, which script in GameFlow: it registers, renames and checks levels in <c>Script.txt</c>.
+/// The script integration of the TR2 and TR3 engines, which script in GameFlow: it registers, renames, removes and checks levels in <c>Script.txt</c>.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Registration appends the <c>LEVEL:</c> block in the format that earlier TombIDE releases wrote (existing scripts depend on it), unchanged except
 /// for the picture of the engine (TR2 <c>pix\mansion.pcx</c>, TR3 <c>pix\house.bmp</c>, which is the one thing that differs); it does not touch the
-/// language file. Rename changes the <c>LEVEL:</c> line only. The status follows the script entry for both flags, because the engine has no language
+/// language file. Rename changes the <c>LEVEL:</c> line only, and removal takes the block out. The status follows the script entry for both flags, because the engine has no language
 /// string of a level to check. A game that has no main script file in its workspace is a request with nothing to edit.
 /// </para>
 /// </remarks>
@@ -74,6 +74,15 @@ public sealed class GameFlowScriptIntegration : IEngineScriptIntegration
 			return new WorkspaceEdit([]);
 
 		return _writer.RenameLevelScript(DocumentUri.FromLocalPath(ScriptFile), script, oldName, newName) ?? new WorkspaceEdit([]);
+	}
+
+	/// <inheritdoc/>
+	public async Task<WorkspaceEdit> RemoveLevelAsync(string levelName, CancellationToken cancellationToken)
+	{
+		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
+			return new WorkspaceEdit([]);
+
+		return _writer.RemoveLevelBlock(DocumentUri.FromLocalPath(ScriptFile), script, levelName) ?? new WorkspaceEdit([]);
 	}
 
 	/// <summary>

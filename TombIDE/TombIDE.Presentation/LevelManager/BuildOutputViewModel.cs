@@ -259,7 +259,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// <returns>A task that ends when the build is started or queued.</returns>
 	public Task RebuildLevelAsync(LevelRowViewModel row)
 	{
-		if (!row.IsBuilding)
+		if (!row.IsBuilding && !RefuseWhileBusy())
 			_ = BuildLevelAsync(row);
 
 		return Task.CompletedTask;
@@ -271,11 +271,15 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// <returns>A task that ends when the build is started.</returns>
 	public Task RebuildAllAsync()
 	{
-		if (!_isBuilding)
+		if (!_isBuilding && !RefuseWhileBusy())
 			_ = BuildAllAsync();
 
 		return Task.CompletedTask;
 	}
+
+	// The build writes into the engine folder, which an operation without a page (an engine update of an agent) may be replacing.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _services.Text);
 
 	/// <summary>
 	/// Builds one level for a caller that waits for the result (an agent): the build is queued as Re-build Level queues it, and shows in the Output pane and on the row like a build of the user.

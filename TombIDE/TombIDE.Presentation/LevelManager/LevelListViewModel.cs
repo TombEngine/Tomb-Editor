@@ -444,6 +444,9 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	// A change of the list is written one at a time: the buttons wait, so that a second Alt+Up does not start before the first has its turn.
 	private async Task ChangeAsync(Func<Task<Project>> change, string? select)
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		SetRunning(+1);
 
 		try
@@ -469,6 +472,10 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 			SetRunning(-1);
 		}
 	}
+
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
 
 	private void SetRunning(int delta)
 	{
@@ -637,25 +644,25 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (_selected is not { } row)
 			return;
 
-		string? editor = _services.Tools.FindProgram("TombEditor.exe");
-		string? file = row.HasProblem ? null : LevelFiles.ResolveMain(row.Level);
+		var launcher = new LevelEditorLauncher(_services.Tools, _services.Starter);
+		LevelEditorStart start = launcher.Prepare(row.Level);
 
-		if (file is null || editor is null)
+		if (!start.IsReady)
 		{
-			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], editor is null ? _text["TombIDE.Shell.LevelManager.Open.NoEditor"] : _text.Format("TombIDE.Shell.LevelManager.Open.Invalid", row.Name, row.HasProblem ? row.ProblemText : _text["TombIDE.Shell.LevelManager.Health.NoLevelFile"]));
+			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], start.Program is null ? _text["TombIDE.Shell.LevelManager.Open.NoEditor"] : _text.Format("TombIDE.Shell.LevelManager.Open.Invalid", row.Name, _text["TombIDE.Shell.LevelManager.Health." + start.Health]));
 
 			return;
 		}
 
 		try
 		{
-			_services.Starter.Start(editor, [file], Path.GetDirectoryName(editor));
+			_ = launcher.Start(start);
 
 			_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Open.Status", row.Name));
 		}
 		catch (ProcessStartException exception)
 		{
-			s_logger.Warn(exception, "The level editor could not open {0}.", file);
+			s_logger.Warn(exception, "The level editor could not open {0}.", start.File);
 
 			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.LevelManager.Open.Failed", row.Name, exception.Message));
 		}
@@ -688,7 +695,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	// Delete Level...: an internal level sends its folder to the recycle bin (the legacy question), an external level, or one whose folder is gone, only leaves the list and its files are never touched.
 	private async Task DeleteAsync()
 	{
-		if (_selected is not { IsBuilding: false } row)
+		if (_selected is not { IsBuilding: false } row || RefuseWhileBusy())
 			return;
 
 		bool recycle = !row.Level.IsExternal && Directory.Exists(row.Level.Directory);

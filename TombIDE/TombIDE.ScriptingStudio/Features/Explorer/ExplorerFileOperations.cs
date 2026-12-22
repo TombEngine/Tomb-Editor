@@ -177,7 +177,7 @@ internal sealed class ExplorerFileOperations
 		if (roots.Count == 0)
 			return false;
 
-		IReadOnlyList<string> withoutBin = [.. roots.Where(path => !_recycleBin.CanRecycle(path))];
+		IReadOnlyList<string> withoutBin = [.. roots.Where(path => !CanRecycle(path))];
 
 		if (!await _prompts.ConfirmDeleteAsync(roots, FindRequiredFiles(roots), withoutBin, cancellationToken).ConfigureAwait(true))
 			return false;
@@ -186,6 +186,24 @@ internal sealed class ExplorerFileOperations
 
 		return await ReportAsync(result, cancellationToken).ConfigureAwait(true);
 	}
+
+	/// <summary>
+	/// Determines whether a deleted item goes to the recycle bin, so the user can bring it back.
+	/// </summary>
+	/// <param name="path">The full path of a file or folder.</param>
+	/// <returns><see langword="false"/> on a drive that has no bin, where a delete is for good.</returns>
+	public bool CanRecycle(string path)
+		=> _recycleBin.CanRecycle(path);
+
+	/// <summary>
+	/// Sends one item to the recycle bin without a question and without a message, for a caller whose request was approved before (an agent): the caller has checked <see cref="CanRecycle"/> and
+	/// <see cref="FindRequiredFiles"/>, and reports the result itself. Its tabs and bookmarks go as in <see cref="DeleteAsync"/>.
+	/// </summary>
+	/// <param name="path">The full path of the item.</param>
+	/// <param name="cancellationToken">A token that cancels the delete.</param>
+	/// <returns>The result of the operation.</returns>
+	public Task<FileOperationResult> RecycleAsync(string path, CancellationToken cancellationToken)
+		=> Service.DeleteAsync([path], cancellationToken);
 
 	/// <summary>
 	/// Asks before a file the engine needs is renamed.

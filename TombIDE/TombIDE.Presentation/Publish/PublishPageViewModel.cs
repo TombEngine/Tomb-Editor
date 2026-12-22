@@ -52,7 +52,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 	{
 		_session = session;
 		_services = services;
-		_archivePath = Path.Combine(session.Session.Project.Root, services.Publisher.SuggestFileName(session.Session.Project));
+		_archivePath = PublishArchivePath.Suggest(services.Publisher, session.Session.Project);
 
 		Title = services.Text["TombIDE.Shell.Publish.Title"];
 		Lines = new ReadOnlyObservableCollection<PublishPlanLine>(_lines);
@@ -220,9 +220,9 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 			return;
 
 		string dataExtension = _session.Session.Project.Engine.DataFileExtension;
-		int levels = plan.Entries.Count(entry => entry.ArchivePath.EndsWith(dataExtension, StringComparison.OrdinalIgnoreCase));
+		int levels = plan.CompiledLevels(_session.Session.Project).Count();
 		int engine = plan.FileCount;
-		long readmeBytes = _readmeText.Trim().Length == 0 ? 0 : System.Text.Encoding.UTF8.GetByteCount(_readmeText);
+		long readmeBytes = PublishRequest.ReadmeSize(_readmeText);
 
 		_lines.Add(new PublishPlanLine(_services.Text["TombIDE.Shell.Publish.Plan.Engine"], _services.Text.Format("TombIDE.Shell.Publish.Plan.Files", engine)));
 		_lines.Add(new PublishPlanLine(_services.Text.Format("TombIDE.Shell.Publish.Plan.Levels", dataExtension), _services.Text.Format("TombIDE.Shell.Publish.Plan.Files", levels)));
@@ -242,28 +242,16 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 	private string ValidatePath(string path)
 	{
-		if (path.Length == 0)
-			return _services.Text["TombIDE.Shell.Publish.Error.PathEmpty"];
+		PublishPathCheck check = PublishArchivePath.Check(path);
 
-		try
+		return check.Problem switch
 		{
-			string full = Path.GetFullPath(path);
-			string folder = Path.GetDirectoryName(full) ?? string.Empty;
-
-			string fileName = Path.GetFileName(full);
-
-			if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-				return _services.Text["TombIDE.Shell.Publish.Error.PathInvalid"];
-
-			if (fileName.Length == 0 || !string.Equals(Path.GetExtension(full), ".zip", StringComparison.OrdinalIgnoreCase))
-				return _services.Text["TombIDE.Shell.Publish.Error.NotZip"];
-
-			return Directory.Exists(folder) ? string.Empty : _services.Text.Format("TombIDE.Shell.Publish.Error.FolderMissing", folder);
-		}
-		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
-		{
-			return _services.Text["TombIDE.Shell.Publish.Error.PathInvalid"];
-		}
+			PublishPathProblem.None => string.Empty,
+			PublishPathProblem.Empty => _services.Text["TombIDE.Shell.Publish.Error.PathEmpty"],
+			PublishPathProblem.NotZip => _services.Text["TombIDE.Shell.Publish.Error.NotZip"],
+			PublishPathProblem.FolderMissing => _services.Text.Format("TombIDE.Shell.Publish.Error.FolderMissing", check.Folder ?? string.Empty),
+			_ => _services.Text["TombIDE.Shell.Publish.Error.PathInvalid"]
+		};
 	}
 
 	private async Task BrowseAsync()
@@ -300,6 +288,9 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 	private async Task GenerateAsync()
 	{
+		if (_session.RefuseWhileBusy(_services.Status, _services.Text))
+			return;
+
 		string output = Path.GetFullPath(_archivePath.Trim());
 
 		// The archive that is there is replaced only when the new one is whole, but the user is asked first, as the Save dialog of the legacy page did.

@@ -11,7 +11,7 @@ to set up an agent, and what an agent can and cannot do. The commands of each to
 | WadTool | `wadtool` | [wadtool-commands.md](agents/wadtool-commands.md) |
 | SoundTool | `soundtool` | [soundtool-commands.md](agents/soundtool-commands.md) |
 | TombIDE, projects, levels, builds and the game | `tombide-projects` | [tombide-projects-commands.md](agents/tombide-projects-commands.md) |
-| TombIDE, the scripts of the open project | `tombide` | none: the studio of an open project makes its commands, so an agent reads them with `list_commands` |
+| TombIDE, the scripts of the open project | `tombide` | [tombide-commands.md](agents/tombide-commands.md) |
 
 The references are generated from the command catalogs of the tools by `Tools/AgentReference`; see
 [The references](#the-references) below.
@@ -82,6 +82,14 @@ it to have the user start the tool and turn the switch on; the agent then connec
 
 TombIDE serves two bridges from one executable: `tombide-projects` serves the projects, the levels, the builds and the
 game with or without an open project, and `tombide` serves the scripts of the open project in its Scripting Studio.
+**An agent that works on a whole project needs both**: keep both entries in its configuration and turn both switches on
+(they are two entries of the AI agents page of TombIDE). With `tombide-projects` alone it cannot read or write a script, and
+with `tombide` alone it cannot open a project, build a level or start the game. It opens the project first
+(`projects.open`), because the scripts of a project are served only while it is open.
+
+Work inside a level is the bridge of Tomb Editor. `levels.openInTombEditor` of `tombide-projects` opens a level there
+and answers with the instance id of that window, which the agent selects on its `tombeditor` entry
+(`select_instance`). When the switch of Tomb Editor is off, the answer says so and the user turns it on.
 
 ## Several windows
 

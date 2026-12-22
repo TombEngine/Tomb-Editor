@@ -70,7 +70,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		_requests = new StudioRequestMapper(host.Requests, dispatcher, file => text.Format("TombIDE.Shell.Game.ChangeReferenceDescription", file));
 
 		// The studio makes no palette popup and no Back and Forward of its own: the Quick Pick and the history of the shell are the ones of the application.
-		host.AttachShell(new ShellLink(openQuickPick, ReportPlace));
+		host.AttachShell(new ShellLink(openQuickPick, ReportPlace, RefuseBuild));
 
 		host.ExitRequested += OnExitRequested;
 		host.ExternalContentChanged += OnExternalContentChanged;
@@ -207,6 +207,21 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 			PlaceChanged?.Invoke(this, new StudioPlaceEventArgs(ToLocation(place)));
 	}
 
+	// A page or an agent works in the folders that a build of the script writes into: the build waits until the user or the agent starts it again.
+	private string? RefuseBuild()
+	{
+		SessionBusyRequest request = _messenger.Send(new SessionBusyRequest(_session));
+
+		if (!request.HasReceivedResponse)
+			return null;
+
+		string message = _text.Format("TombIDE.Shell.Busy.Message", _session.DisplayName, request.Response);
+
+		_status.Report(message);
+
+		return message;
+	}
+
 	// The shell asks the token for the line that the place is at now (the title bar shows "Back to Gameflow.lua:42"); the token of the studio says so through the contract of the host.
 	private static NavigationLocation ToLocation(StudioPlace place)
 		=> new(place.Document, place.Line, place.Token is IStudioPlaceToken live ? new LiveToken(live) : place.Token);
@@ -228,11 +243,12 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 }
 
 /// <summary>
-/// What the shell gives a studio: its Quick Pick, and the place where the studio reports where the user is.
+/// What the shell gives a studio: its Quick Pick, the place where the studio reports where the user is, and the answer whether a build may start.
 /// </summary>
 /// <param name="openQuickPick">Opens the Quick Pick of the shell.</param>
 /// <param name="reportPlace">Takes a place that the studio reports.</param>
-internal sealed class ShellLink(Action<string> openQuickPick, Action<StudioPlace> reportPlace) : IScriptingStudioShellLink
+/// <param name="refuseBuild">Refuses a build while the project is busy.</param>
+internal sealed class ShellLink(Action<string> openQuickPick, Action<StudioPlace> reportPlace, Func<string?> refuseBuild) : IScriptingStudioShellLink
 {
 	/// <inheritdoc/>
 	public void OpenQuickPick(string text)
@@ -241,6 +257,10 @@ internal sealed class ShellLink(Action<string> openQuickPick, Action<StudioPlace
 	/// <inheritdoc/>
 	public void ReportPlace(StudioPlace place)
 		=> reportPlace(place);
+
+	/// <inheritdoc/>
+	public string? RefuseBuild()
+		=> refuseBuild();
 }
 
 /// <summary>

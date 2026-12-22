@@ -3,6 +3,7 @@ using SoundTool.Agent;
 using TestSupport;
 using TombEditor.Agent;
 using TombIDE.Agent;
+using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.AgentBridge.Reference;
 using WadTool.Agent;
 
@@ -18,7 +19,8 @@ internal static class Program
         TombEditorAgentReference.Create,
         WadToolAgentReference.Create,
         SoundToolAgentReference.Create,
-        ProjectAgentReference.Create
+        ProjectAgentReference.Create,
+        StudioAgentReference.Create
     ];
 
     private static int Main(string[] args)

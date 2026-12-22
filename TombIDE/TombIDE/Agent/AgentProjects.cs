@@ -121,7 +121,7 @@ internal static class AgentProjects
 	public static void RequireIdle(ProjectSessionViewModel session, bool allowWhileBuilding = false)
 	{
 		if (!session.CanLeaveCurrentPage)
-			throw new CommandUnavailableException($"The project '{session.Name}' is busy with an operation of the page '{session.CurrentPage?.Title}'. Wait for it to end, then try again.");
+			throw new CommandUnavailableException($"The project '{session.Name}' is busy with an operation ('{session.BusyTitle}'). Wait for it to end, then try again.");
 
 		if (!allowWhileBuilding && IsBuilding(session))
 			throw new CommandUnavailableException($"The levels of '{session.Name}' are being built. Wait for the build to end (levels.build answers when it ends), then try again.");

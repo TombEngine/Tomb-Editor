@@ -19,12 +19,12 @@ namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
 /// The commands that let an agent read and write the files of the script folder without a review: a change of the text, the whole text of a file, a new file and a rename, each as
-/// one undo step named after the command, the list of the files and a page of the text of one file. A project-scoped slice that registers its commands with the command host and disposes the handle with the scope.
+/// one undo step named after the command, a delete to the recycle bin, the list of the files and a page of the text of one file. A project-scoped slice that registers its commands with the command host and disposes the handle with the scope.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <c>editor.proposeChange</c> shows a change for the user to review; these commands write at once, so they are what an agent uses when the user lets it work alone (Auto or Full control).
-/// Every write is one undo step of the studio, so the user takes any of them back with Undo. The writing itself is <see cref="AgentDocumentWriter"/>.
+/// Every write is one undo step of the studio, so the user takes any of them back with Undo; a delete is the exception, and the recycle bin holds the file. The writing itself is <see cref="AgentDocumentWriter"/>.
 /// </para>
 /// </remarks>
 internal sealed class AgentFileCommands(
@@ -55,7 +55,7 @@ internal sealed class AgentFileCommands(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_registration = host.Register("studio.agent.files", [CreateApplyChangeCommand(), CreateWriteCommand(), CreateCreateCommand(), CreateRenameCommand(), CreateListCommand(), CreateReadCommand()]);
+		_registration = host.Register("studio.agent.files", CreateCommands());
 
 		return Task.CompletedTask;
 	}
@@ -63,6 +63,13 @@ internal sealed class AgentFileCommands(
 	/// <inheritdoc/>
 	public void Dispose()
 		=> _registration?.Dispose();
+
+	/// <summary>
+	/// Creates the commands; it reads none of the services, so the command reference makes them without a studio.
+	/// </summary>
+	/// <returns>The commands.</returns>
+	internal IReadOnlyList<CommandDescriptor> CreateCommands()
+		=> [CreateApplyChangeCommand(), CreateWriteCommand(), CreateCreateCommand(), CreateRenameCommand(), CreateDeleteCommand(), CreateListCommand(), CreateReadCommand()];
 
 	private CommandDescriptor CreateApplyChangeCommand()
 		=> CommandDescriptor
@@ -103,6 +110,16 @@ internal sealed class AgentFileCommands(
 				"Renames or moves a file of the script folder, as one undo step of the studio; its tabs follow it. Refused for a file that the engine needs under its name, a file "
 				+ "with unsaved text, and a new path that exists already. A reference to the file in other scripts is not changed: find them with search.query and change them with "
 				+ "editor.applyChange.");
+
+	private CommandDescriptor CreateDeleteCommand()
+		=> CommandDescriptor
+			.Create<DeleteFileArguments, DeleteFileResult>(AgentCommandIds.DeleteFile, CommandKind.Action, DeleteFileAsync)
+			.WithTitle("Delete File")
+			.WithCategory("Files")
+			.WithDescription(
+				"Sends one file of the script folder to the recycle bin of Windows, as the File Explorer deletes one; its tabs close and its bookmarks go. This is no undo step: the user "
+				+ "restores the file from the recycle bin. Refused for a file that the engine needs, a file with unsaved text, a file of the read-only library, a folder, and a drive "
+				+ "without a recycle bin. A reference to the file in other scripts is not changed: find them with search.query first.");
 
 	private CommandDescriptor CreateListCommand()
 		=> CommandDescriptor
@@ -179,6 +196,17 @@ internal sealed class AgentFileCommands(
 		logger.LogInformation("An agent renamed {Path} to {NewPath}.", path, newPath);
 
 		return new RenameFileResult(writer.Relative(path), writer.Relative(newPath), undoName);
+	}
+
+	private async Task<DeleteFileResult> DeleteFileAsync(DeleteFileArguments arguments, CommandContext context, CancellationToken cancellationToken)
+	{
+		string path = writer.Resolve(arguments.Path);
+
+		await writer.RecycleAsync(path, cancellationToken).ConfigureAwait(true);
+
+		logger.LogInformation("An agent sent {Path} to the recycle bin.", path);
+
+		return new DeleteFileResult(writer.Relative(path));
 	}
 
 	private Task<ListFilesResult> ListFilesAsync(ListFilesArguments arguments, CommandContext context, CancellationToken cancellationToken)

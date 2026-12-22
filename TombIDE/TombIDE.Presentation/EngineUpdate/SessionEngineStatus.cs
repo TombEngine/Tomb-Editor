@@ -5,6 +5,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
@@ -155,6 +156,30 @@ public sealed class SessionEngineStatus : ObservableObject
 		_refreshing = RefreshCoreAsync();
 
 		return _refreshing;
+	}
+
+	/// <summary>
+	/// Applies an update, or the same version again, that a read of the state offered, and brings the state up to date afterwards whether the update was done, failed or was canceled: what the Update
+	/// Engine page and the command of an agent do.
+	/// </summary>
+	/// <param name="status">The state that the user confirmed (<see cref="EngineUpdateStatus.CanApply"/>).</param>
+	/// <param name="progress">Receives the progress.</param>
+	/// <param name="cancellationToken">A token that cancels the update before the files are replaced.</param>
+	/// <returns>What the update did.</returns>
+	/// <exception cref="EngineUpdateException">The update cannot be done or failed.</exception>
+	/// <exception cref="OperationCanceledException">The token was canceled before the files were replaced.</exception>
+	public async Task<EngineUpdateResult> UpdateAsync(EngineUpdateStatus status, IProgress<EngineUpdateProgress>? progress, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await _updates.UpdateAsync(_session.Session.Project, status, _source, progress, cancellationToken);
+		}
+		finally
+		{
+			NotifyInstalledChanged();
+
+			_ = RefreshAsync();
+		}
 	}
 
 	/// <summary>
