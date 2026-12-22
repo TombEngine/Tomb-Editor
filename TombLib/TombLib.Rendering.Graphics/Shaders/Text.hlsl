@@ -48,11 +48,13 @@ VsOut vs_main(VsIn input)
 float4 ps_main(VsOut input) : SV_Target
 {
     float4 sampleValue = Atlas.Sample(AtlasSamp, input.Uv);
+    // Downscaled glyph cells no longer line up with the subpixel stripes.
     float3 stripes = InvViewport.z == 1.0 ? sampleValue.rgb : sampleValue.aaa;
+    // Steeper edges bring the coverage close to the GDI ClearType rasteriser.
     float3 coverage = saturate((stripes - 0.5) * (4.0 / 3.0) + 0.5);
+    // The classic text shader used the mean coverage as alpha and kept each channel's
+    // own coverage as colour. Straight alpha blending then gives
+    // colour * coverage * alpha + destination * (1 - alpha), as the classic renderer did.
     float alpha = dot(coverage, float3(1.0, 1.0, 1.0) / 3.0);
-    // Approximate RGB stripe blending with the shared straight-alpha pipeline.
-    float peak = max(coverage.r, max(coverage.g, coverage.b));
-    float3 tint = lerp(1.0, coverage / max(peak, 0.001), 0.5);
-    return input.Color * float4(tint, lerp(alpha, peak, 0.35));
+    return float4(input.Color.rgb * coverage, input.Color.a * alpha);
 }
