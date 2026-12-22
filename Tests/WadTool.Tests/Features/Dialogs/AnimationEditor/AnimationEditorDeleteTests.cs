@@ -1,10 +1,15 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.Linq;
 using TestSupport;
 using TombLib.Graphics;
 using TombLib.Wad;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using WadTool.Editors;
 using WadTool.Features.Dialogs.AnimEditor;
+using WadTool.Features.Dialogs.StateChangesEditor;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -18,17 +23,8 @@ public sealed class AnimationEditorDeleteTests
     [TestMethod]
     public void AnUndoStepFromBeforeADeletion_NeverOverwritesAnotherAnimation()
     {
-        StaUiThread.Run(() =>
+        Run((_, window) =>
         {
-            using var host = new WadToolTestHost();
-            host.Wads.Destination = WadFixture.Create();
-
-            using EditorSession session = host.OpenEditor(new WadMoveableId(35));
-            var window = new AnimationEditorWindowViewModel(
-                session,
-                host.Session.Configuration,
-                host.Provider.GetRequiredService<IReferenceLevelService>(),
-                host.Provider.GetRequiredService<IMessenger>());
             var editor = window.Editor;
             AnimationNode last = editor.Animations[^1];
 
@@ -44,6 +40,45 @@ public sealed class AnimationEditorDeleteTests
             Assert.AreSame(added, editor.Animations[^1]);
             Assert.AreSame(last, editor.Animations[^2]);
             CollectionAssert.AreEqual(Enumerable.Range(0, editor.Animations.Count).ToArray(), editor.Animations.Select(static node => node.Index).ToArray());
+        });
+    }
+
+    [TestMethod]
+    public void TheOpenStateChangesWindowShowsTheLinksThatADeletionMoved()
+    {
+        Run((session, window) =>
+        {
+            var editor = window.Editor;
+            AnimationNode shown = editor.Animations[1];
+            shown.WadAnimation.StateChanges[0].Dispatches[0].NextAnimation = 2;
+            var tool = new StateChangesEditorWindowViewModel(editor, shown, localizationService: new LocalizationService());
+            EditorToolWindows.Of(session).Show(tool, owner: null);
+
+            window.DeleteAnimationCore(editor.Animations[0]);
+
+            Assert.AreEqual(1, shown.WadAnimation.StateChanges[0].Dispatches[0].NextAnimation);
+            Assert.AreEqual(1, tool.Rows[0].NextAnimation);
+
+            tool.Detach();
+        });
+    }
+
+    // The editor without its window, whose tool windows are empty test views.
+    private static void Run(Action<EditorSession, AnimationEditorWindowViewModel> body)
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new WadToolTestHost(registerDialogs: static catalog =>
+                catalog.Locator.Register<StateChangesEditorWindowViewModel>(static () => new DialogView(), framed: false));
+            host.Wads.Destination = WadFixture.Create();
+
+            using EditorSession session = host.OpenEditor(new WadMoveableId(35));
+
+            body(session, new AnimationEditorWindowViewModel(
+                session,
+                host.Session.Configuration,
+                host.Provider.GetRequiredService<IReferenceLevelService>(),
+                host.Provider.GetRequiredService<IMessenger>()));
         });
     }
 }

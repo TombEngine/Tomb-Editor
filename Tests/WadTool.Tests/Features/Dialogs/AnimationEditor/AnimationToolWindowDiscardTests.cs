@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections.Generic;
 using System.Linq;
 using TestSupport;
+using TombLib.Graphics;
 using TombLib.Wad;
 using TombLib.WPF.Services;
 using WadTool.Editors;
@@ -98,6 +99,69 @@ public class AnimationToolWindowDiscardTests
 
         Assert.AreEqual(0, changes.Count);
         CollectionAssert.AreEqual(before, states);
+    }
+
+    [TestMethod]
+    public void SelectingAnotherAnimation_KeepsTheSavedStateChanges_AndTheOnesTheEditorChanged()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        AnimationNode first = editor.Animations[1];
+        List<WadStateChange> states = first.WadAnimation.StateChanges;
+        var window = new StateChangesEditorWindowViewModel(editor, first, localizationService: new LocalizationService());
+
+        window.Rows[0].StateId = 77;
+        window.ApplyCommand.Execute(null);
+
+        // What a deletion or a split of the editor does to the links of the other animations.
+        states[0].Dispatches[0].NextAnimation = 0;
+        states[0].Dispatches[0].NextLowFrame = 3;
+        editor.Messenger.Send(new CurrentAnimationChangedMessage(first, editor.Animations[0]));
+
+        Assert.IsTrue(states.Any(static state => state.StateId == 77));
+        Assert.AreEqual((ushort)3, states[0].Dispatches[0].NextLowFrame);
+
+        window.Detach();
+    }
+
+    [TestMethod]
+    public void StateChangesThatTheEditorChanged_AreShownAfterAReload_AndNotWrittenBackByASave()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        List<WadStateChange> states = editor.Animations[1].WadAnimation.StateChanges;
+        var window = new StateChangesEditorWindowViewModel(editor, editor.Animations[1], localizationService: new LocalizationService());
+
+        states[0].Dispatches[0].NextLowFrame = 3;
+        window.Reload();
+        window.ConfirmCommand.Execute(null);
+        window.Detach();
+
+        Assert.AreEqual((ushort)3, states[0].Dispatches[0].NextLowFrame);
+    }
+
+    [TestMethod]
+    public void AnimCommandsThatTheEditorMoved_StayAfterAReload_WhenTheWindowClosesOrFollowsAnotherAnimation()
+    {
+        using var scope = new ToolScope();
+        global::WadTool.AnimationEditor editor = Edit(scope);
+        AnimationNode first = editor.Animations[1];
+        List<WadAnimCommand> commands = first.WadAnimation.AnimCommands;
+        var window = new AnimCommandsEditorWindowViewModel(editor, first);
+
+        // What reversing and resampling the frames does to the commands.
+        commands.ForEach(static command => command.Parameter1 += 5);
+        WadAnimCommand[] moved = [.. commands.Select(static command => command.Clone())];
+        window.Reload();
+        editor.Messenger.Send(new CurrentAnimationChangedMessage(first, editor.Animations[0]));
+
+        CollectionAssert.AreEqual(moved, commands);
+
+        editor.Messenger.Send(new CurrentAnimationChangedMessage(editor.Animations[0], first));
+        window.RevertIfNotConfirmed();
+        window.Detach();
+
+        CollectionAssert.AreEqual(moved, commands);
     }
 
     private static global::WadTool.AnimationEditor Edit(ToolScope scope)

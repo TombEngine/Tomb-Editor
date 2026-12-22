@@ -237,6 +237,11 @@ public partial class AnimationEditorWindowViewModel
         _toolWindows.Show(vm, Owner);
     }
 
+    // The windows of the state changes and the commands hold copies, which they would write back over what the editor changed itself.
+    private void ReloadStateChangesWindow() => _toolWindows.Find<StateChangesEditorWindowViewModel>()?.Reload();
+
+    private void ReloadAnimCommandsWindow() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
+
     [RelayCommand]
     private void FixAnimation() => FixAnimations(AnimationFixScope.Current);
 
@@ -277,6 +282,7 @@ public partial class AnimationEditorWindowViewModel
         if (!updateUi)
             return;
 
+        ReloadStateChangesWindow();
         RebuildAnimationsList();
         _panel?.Invalidate();
         SetSaved(false);
@@ -351,6 +357,8 @@ public partial class AnimationEditorWindowViewModel
         foreach (var animation in _editor.Animations)
             _ = AnimationSplit.MoveLinks(animation.WadAnimation, node.Index, secondIndex, cut);
 
+        ReloadStateChangesWindow();
+        ReloadAnimCommandsWindow();
         RebuildAnimationsList();
         SelectAnimByIndex(_editor.Animations.Count - 1);
         SetSaved(false);

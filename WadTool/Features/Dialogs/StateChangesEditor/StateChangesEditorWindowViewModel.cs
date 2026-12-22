@@ -87,6 +87,9 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     /// <summary>Stops following the messenger of the editor; called by the window on <c>Closed</c>.</summary>
     public void Detach() => _editor.Messenger.UnregisterAll(this);
 
+    /// <summary>Reads the state changes of the animation again, after the editor changed them itself.</summary>
+    public void Reload() => Initialize(_animation, null);
+
     private void Initialize(AnimationNode animation, WadStateChange? newStateChange)
     {
         if (_initializing)
@@ -126,12 +129,6 @@ public partial class StateChangesEditorWindowViewModel : DialogViewModel
     {
         if (message.Current == _animation)
             return;
-
-        if (message.Previous is not null)
-        {
-            message.Previous.WadAnimation.StateChanges.Clear();
-            message.Previous.WadAnimation.StateChanges.AddRange(_backupStates);
-        }
 
         Initialize(message.Current, null);
     }
