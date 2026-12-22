@@ -35,10 +35,10 @@ public partial class SectorOptionsViewModel : ObservableObject
     private static readonly ImageSource WallIcon = IconSources.LoadUninverted("Sectortype/Wall_1");
     private static readonly ImageSource WallIconNegative = IconSources.LoadInverted("Sectortype/Wall_1");
 
-    private static readonly ImageSource TriggerTriggererIconTR4 = IconSources.LoadUninverted("Sectortype/TriggerTriggerer");
-    private static readonly ImageSource TriggerTriggererIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartLeft");
-    private static readonly ImageSource BeetleIconTR4 = IconSources.LoadUninverted("Sectortype/Beetle");
-    private static readonly ImageSource BeetleIconTR3 = IconSources.LoadUninverted("Sectortype/MinecartRight");
+    private static ImageSource TriggerTriggererIconTR4 => IconSources.LoadLive("Sectortype/TriggerTriggerer");
+    private static ImageSource TriggerTriggererIconTR3 => IconSources.LoadLive("Sectortype/MinecartLeft");
+    private static ImageSource BeetleIconTR4 => IconSources.LoadLive("Sectortype/Beetle");
+    private static ImageSource BeetleIconTR3 => IconSources.LoadLive("Sectortype/MinecartRight");
 
     [ObservableProperty] private Vector4 floorColor;
     [ObservableProperty] private Vector4 boxColor;
