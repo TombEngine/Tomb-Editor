@@ -27,37 +27,36 @@ original game.
 | --- | --- | --- | --- | --- |
 | 10 | TRNG, TRNG CE | A negative timer in the first trigger of a sector sets one shot and all code bits | Keep the low byte | file |
 | 11 | TRNG, TRNG CE | An action that is first in its sector does the same to an object in that sector | The same line | file |
-| 12 | TRNG, TRNG CE | The table of statics holds the room numbers of the editor, not of the file, so "distance from static" can check a wrong one | Use the room number of the file | file, the loader of TRNG is not readable |
-| 13 | TRNG, TRNG CE | A scrolling texture that is only used additive or mirrored probably stands still | Also write the plain sequence | file, needs the game |
-| 14 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
-| 15 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
-| 16 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
-| 17 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
-| 18 | TEN | Room effect Reflection switches the caustics off | Do not write that bit | read |
-| 19 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
-| 20 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
-| 21 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |
-| 22 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
-| 23 | TEN | "Can shatter" follows the slot, the engine follows the flag of the wad | Ask the flag | read |
-| 24 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
+| 12 | TRNG, TRNG CE | A scrolling texture that is only used additive or mirrored probably stands still | Also write the plain sequence | file, needs the game |
+| 13 | TR1, TR2, TR3, TRX without its option | Flip groups are offered, and all rooms flip together | Offer one group | read |
+| 14 | TR4, TR5 | Quicksand left from another engine is hidden in the editor and still written. It does nothing there | Do not write it | read |
+| 15 | all | Camera modes and timers left from another engine are hidden and still written | Write what the engine has | read |
+| 16 | TR3, TR3X | The engine draws room sprites, the editor leaves them out | Write them | read, the tint needs the game |
+| 17 | TEN | Room effect Reflection switches the caustics off | Do not write that bit | read |
+| 18 | TR5 | A finish trigger ignores its level number, a secret trigger does nothing | Say so or do not offer it | read |
+| 19 | TR5 | Bump maps left from a TR4 level are written, the engine shows them, and the editor hides the tools | Offer them | read |
+| 20 | TR4, TR5 | Texture infos above 16384 show wrong textures on rooms | Limit 16384 | read |
+| 21 | TR4, TR5 | Footstep sounds Custom 1 and 2 play a random sound | Do not offer them without TRNG | read |
+| 22 | TEN | "Can shatter" follows the slot, the engine follows the flag of the wad | Ask the flag | read |
+| 23 | TR3, TR3X | Enemy zones are joined across monkey swings, which no enemy uses before TR4 | From TR4 on. It changes existing levels | read |
 
 ## 3. The editor shows or offers something wrong
 
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
-| 25 | TR5 | The horizon is not found in the 3D view: slot 459 instead of 454 | 454 | read |
-| 26 | TR1 to TR5 wads | WadTool shows the Lua properties of three TRX games mixed | Ask for the game, or show none | read |
-| 27 | all | "Detect sounds" in the level settings reads the open level and not the settings that are edited | Read the edited settings | read |
-| 28 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
-| 29 | TR1X, TR2X | Lara crawls by default, the check of where she can go says no | Crawling on | read |
-| 30 | TR2X | The light effects of a room carry the names of TR4 | The names of TR2 | read |
-| 31 | TRX | Warnings at the limits of the old games, and "can't be added" for rooms past 255 although they are | Limits of TRX | read |
-| 32 | TEN | Three rules say where Lara slides. The rule of 36 degrees is right | One rule | read |
-| 33 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
-| 34 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
-| 35 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
-| 36 | TEN | A font texture is offered and never used. More than 8192 samples are refused | Do not offer it; limit 8192 | read |
-| 37 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
+| 24 | TR5 | The horizon is not found in the 3D view: slot 459 instead of 454 | 454 | read |
+| 25 | TR1 to TR5 wads | WadTool shows the Lua properties of three TRX games mixed | Ask for the game, or show none | read |
+| 26 | all | "Detect sounds" in the level settings reads the open level and not the settings that are edited | Read the edited settings | read |
+| 27 | all | The last value is missing in 98 lists of the trigger window for TRNG | Repair the generator of the list | file |
+| 28 | TR1X, TR2X | Lara crawls by default, the check of where she can go says no | Crawling on | read |
+| 29 | TR2X | The light effects of a room carry the names of TR4 | The names of TR2 | read |
+| 30 | TRX | Warnings at the limits of the old games, and "can't be added" for rooms past 255 although they are | Limits of TRX | read |
+| 31 | TEN | Three rules say where Lara slides. The rule of 36 degrees is right | One rule | read |
+| 32 | TR1, TR2, TR1X, TR2X, TEN | The face count of a room leaves out faces that are written twice | Count as the compiler | file |
+| 33 | TR1 | Antitriggers are offered | From TR2 on, and TR1X | doubt, only the changelog of TRX |
+| 34 | TRNG, TRNG CE | "Animation range" means a number inside the finished level | One entry for each set solves it with 8 | read |
+| 35 | TEN | A font texture is offered and never used. More than 8192 samples are refused | Do not offer it; limit 8192 | read |
+| 36 | all but TEN | Room size 32 is allowed, "too big" or not offered, by place | One limit | read |
 
 ## 4. Only a name or a hint
 
@@ -72,5 +71,5 @@ original game.
 ## 5. Not known
 
 - TR1 has no source here, so about half of its rules rest on TRX.
-- TRNG: how it reads the trigger setup, how it loads its extra chunks, rain and snow, the glide of a camera, enemy zones.
+- TRNG: its own source has turned up and is being read. The rows about TRNG above were written without it.
 - TR2: trigger types, slopes and enemy zones.
