@@ -255,13 +255,14 @@ sound infos: 5
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR4 ==
-warnings: 6
+warnings: 7
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Trigger 'Heavy [FlipEffect] #7 (Timer: 0) in 'Start'' at sector (6,5) was not included in the level because its type, target or values are not supported by TR4.
 rooms: 2
   0 Start:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
@@ -711,7 +712,7 @@ trx instance properties: n=0 fnv=cbf29ce484222325
 trx overlap indices: n=0 fnv=cbf29ce484222325
 
 == TRNG ==
-warnings: 7
+warnings: 8
   Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
@@ -719,6 +720,7 @@ warnings: 7
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Trigger 'Heavy [FlipEffect] #7 (Timer: 0) in 'Start'' at sector (6,5) was not included in the level because its type, target or values are not supported by TRNG.
 rooms: 2
   0 Start:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
@@ -798,13 +800,14 @@ samples: bytes=11068 fnv=7624d96f2c243ca6
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TRNGCE ==
-warnings: 6
+warnings: 7
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
   Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
   Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  Trigger 'Heavy [FlipEffect] #7 (Timer: 0) in 'Start'' at sector (6,5) was not included in the level because its type, target or values are not supported by TRNGCE.
 rooms: 2
   0 Start:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}

@@ -1,5 +1,5 @@
 == TR1 ==
-warnings: 10
+warnings: 11
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -9,6 +9,7 @@ warnings: 10
   Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
   Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
   Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [FlyByCamera] for Flyby cam (2:0) (Gallery) (Timer: 0) in 'Hall'' at sector (7,1) was not included in the level because its type, target or values are not supported by TR1.
   Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
 moveables table: 2
   MoveableInstance in Hall at (1536,0,1536) -> 0
@@ -53,7 +54,7 @@ floor data: 46
   8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
 
 == TR2 ==
-warnings: 10
+warnings: 11
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -63,6 +64,7 @@ warnings: 10
   Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
   Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
   Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [FlyByCamera] for Flyby cam (2:0) (Gallery) (Timer: 0) in 'Hall'' at sector (7,1) was not included in the level because its type, target or values are not supported by TR2.
   Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
 moveables table: 2
   MoveableInstance in Hall at (1536,0,1536) -> 0
@@ -107,7 +109,7 @@ floor data: 46
   8001 0001 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000 8001 0000
 
 == TR3 ==
-warnings: 11
+warnings: 12
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -117,6 +119,7 @@ warnings: 11
   Sound (Empty) for sound source in room 'Hall' at '<7680, 256, 5632>' is missing.
   Moveable '(999) Moveable #999 (Hall), Ocb = 0' was not included in the level because it is missing the *.wad file.
   Warning: flyby sequence 1 has duplicated camera with ID 1
+  Trigger 'Trigger [FlyByCamera] for Flyby cam (2:0) (Gallery) (Timer: 0) in 'Hall'' at sector (8,1) was not included in the level because its type, target or values are not supported by TR3.
   Trigger 'Trigger [Object] for Moveable #999 (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(999) Moveable #999 (Hall), Ocb = 0'.
   Trigger 'Trigger [Object] for AI Guard (Hall) (Timer: 0) in 'Hall'') referring to illegal moveable '(74) AI Guard (Hall), Ocb = 2'.
 moveables table: 3

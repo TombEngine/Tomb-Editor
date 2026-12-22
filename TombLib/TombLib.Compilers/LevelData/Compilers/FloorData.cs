@@ -92,6 +92,7 @@ namespace TombLib.LevelData.Compilers
         private void BuildFloorData()
         {
             ReportProgress(53, "Building floordata");
+            SectorTriggers.ReportUnsupported(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
 
             // Get limits from catalog
             int heightLimit = _limits[Limit.FloorHeight];

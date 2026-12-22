@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 
 namespace TombEditor.Commands.Objects;
 
@@ -77,21 +78,8 @@ internal static class ObjectList
             area,
             (instance as IHasScriptID)?.ScriptId,
             instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
-            IsMissing(instance, settings));
+            MissingObjects.IsMissing(instance, settings));
     }
-
-    /// <summary>Tells whether an object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model.</summary>
-    /// <param name="instance">The object.</param>
-    /// <param name="settings">The settings of the level.</param>
-    /// <returns><see langword="true"/> when the object is missing.</returns>
-    public static bool IsMissing(ObjectInstance instance, LevelSettings settings)
-        => instance switch
-        {
-            ImportedGeometryInstance geometry => geometry.Model is null,
-            MoveableInstance moveable => settings.WadTryGetMoveable(moveable.WadObjectId) is null,
-            StaticInstance staticMesh => settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
-            _ => false
-        };
 
     /// <summary>Computes the fingerprint of an object list.</summary>
     /// <param name="objects">The list.</param>

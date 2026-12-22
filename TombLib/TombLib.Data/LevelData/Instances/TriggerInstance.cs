@@ -233,20 +233,20 @@ namespace TombLib.LevelData
                 _extra = transformRoom((Room)_extra);
         }
 
+        /// <summary>
+        /// Tells whether a trigger of this type is a "special" trigger in TRLE terminology: one which is required to be the first one of a sector
+        /// to define course of action for all next triggers. Historically it was key/switch trigger in classic TRLE, but pickup trigger and TRNG's
+        /// condition trigger requires the same.
+        /// </summary>
+        public static bool LeadsSector(TriggerType type)
+            => type is TriggerType.ConditionNg or TriggerType.Switch or TriggerType.Key or TriggerType.Pickup or
+                       TriggerType.Heavy or TriggerType.HeavyAntitrigger or TriggerType.HeavySwitch;
+
         public static void SortTriggerList(ref List<TriggerInstance> triggers)
         {
             // First, we search if a setup or "special" trigger exists.
-            // "Special" trigger in TRLE terminology is a trigger which is required to be the first one
-            // to define course of action for all next triggers. Historically it was key/switch trigger
-            // in classic TRLE, but pickup trigger and TRNG's condition trigger requires the same.
 
-            var found = triggers.FirstOrDefault(t => t.TriggerType == TriggerType.ConditionNg ||
-                                                     t.TriggerType == TriggerType.Switch ||
-                                                     t.TriggerType == TriggerType.Key ||
-                                                     t.TriggerType == TriggerType.Heavy ||
-                                                     t.TriggerType == TriggerType.HeavyAntitrigger ||
-                                                     t.TriggerType == TriggerType.HeavySwitch ||
-                                                     t.TriggerType == TriggerType.Pickup) ?? triggers.FirstOrDefault();
+            var found = triggers.FirstOrDefault(t => LeadsSector(t.TriggerType)) ?? triggers.FirstOrDefault();
 
             // Sort triggers to put special trigger first, and also put all camera triggers to the
             // end of the chain, cause it may result in clashes with TRNG flipeffect triggers with

@@ -323,6 +323,8 @@ namespace TombLib.LevelData.Compilers
 
             bool laraPlaced = false;
 
+            MissingStatics.Report(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
+
             foreach (var room in _sortedRooms.Where(room => room != null))
                 foreach (var instance in room.Objects.OfType<MoveableInstance>())
                 {
