@@ -1677,6 +1677,7 @@
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingDocumentWindowBorder}}" />
         <Setter Property="dock:FloatingWindowChrome.FollowsMonitorScale" Value="True" />
+        <Setter Property="dock:FloatingWindowNormalBounds.IsKept" Value="True" />
         <Setter Property="shell:WindowChrome.WindowChrome">
             <Setter.Value>
                 <shell:WindowChrome
@@ -1911,6 +1912,7 @@
         <Setter Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBackground}}" />
         <Setter Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.FloatingToolWindowBorder}}" />
         <Setter Property="dock:FloatingWindowChrome.FollowsMonitorScale" Value="True" />
+        <Setter Property="dock:FloatingWindowNormalBounds.IsKept" Value="True" />
         <Setter Property="shell:WindowChrome.WindowChrome">
             <Setter.Value>
                 <shell:WindowChrome
