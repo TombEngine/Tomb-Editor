@@ -77,7 +77,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> SafeMode { get; } = Flag(
         "viewport.safeMode", RenderingGroup, false,
-        "Safe rendering mode", "Draws the 3D view the simplest way. The editor turns it on by itself when drawing failed.");
+        "Safe rendering mode", "Draws the 3D view with smaller textures, which need less graphics memory. The editor turns it on by itself when drawing ran out of memory. Applies at the next start.");
 
     public static SettingDescriptor<bool> BilinearFilter { get; } = Flag(
         "viewport.bilinearFilter", RenderingGroup, true,

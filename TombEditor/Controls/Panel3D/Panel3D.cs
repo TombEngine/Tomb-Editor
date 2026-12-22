@@ -218,7 +218,7 @@ namespace TombEditor.Controls.Panel3D
             {
                 _editor = Editor.Instance;
                 _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
-                RenderingFailed += (_, _) => _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
+                RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
                 _editor.EditorEventRaised += EditorEventRaised;
                 _cameraAttachment = cameraRequests.Attach(this);
 
@@ -230,6 +230,13 @@ namespace TombEditor.Controls.Panel3D
                 _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };
                 _flyModeTimer.Tick += FlyModeTimer_Tick;
             }
+        }
+
+        // The safe mode needs less graphics memory, so it helps at the next start only when drawing ran out of it.
+        private void StoreSafeModeAfterFailure()
+        {
+            if (RenderingError is OutOfMemoryException)
+                _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
         }
 
         protected override void Dispose(bool disposing)
