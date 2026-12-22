@@ -28,6 +28,7 @@ public sealed partial class EngineTable
     private const string Separator = " | ";
     private const string DetailIndent = "    ";
     private const string EnginePlaceholder = "{engine}";
+    private const string EveryEngine = "all";
     private const int LongestShownAnswer = 9;
     private const int MostReportedDifferences = 40;
 
@@ -61,6 +62,22 @@ public sealed partial class EngineTable
             throw new ArgumentException($"The section {_sections[^1].Title} asks twice: {question}", nameof(question));
 
         _sections[^1].Questions.Add(new Question(question, [.. Engines.Select(engine => Answer(answer, engine))]));
+    }
+
+    /// <summary>
+    /// Asks a question for every engine and keeps it only when the engines do not all give the same answer. It is for a sweep over many things of which few know the engine: one that starts to know it
+    /// brings a line that the file does not have.
+    /// </summary>
+    /// <param name="question">The question, as in <see cref="Ask"/>.</param>
+    /// <param name="answer">Gives the answer of the code for an engine.</param>
+    public void AskIfDifferent(string question, Func<TRVersion.Game, object?> answer)
+    {
+        Ask(question, answer);
+
+        List<Question> questions = _sections[^1].Questions;
+
+        if (questions[^1].Answers.Distinct().Count() == 1)
+            questions.RemoveAt(questions.Count - 1);
     }
 
     /// <summary>Compares the table with its golden file, or writes the file when regenerating.</summary>
@@ -151,7 +168,7 @@ public sealed partial class EngineTable
         }
 
         foreach ((List<TRVersion.Game> engines, string message) in Messages(question))
-            text.AppendLine(DetailIndent + string.Join(" ", engines.Select(NameOf)) + ": " + message);
+            text.AppendLine(DetailIndent + (engines.Count == Engines.Count ? EveryEngine : string.Join(" ", engines.Select(NameOf))) + ": " + message);
     }
 
     // The messages of a question with the engines that give them. Messages that only differ in the name of their own engine are one message, with a placeholder where the name stood.
@@ -235,7 +252,7 @@ public sealed partial class EngineTable
 
         for (int index = 0; index < answers.Length; index++)
         {
-            if (names.Contains(NameOf(Engines[index])))
+            if (names is [EveryEngine] || names.Contains(NameOf(Engines[index])))
                 answers[index] += " (" + detail[(colon + 2)..].Replace(EnginePlaceholder, Engines[index].ToString(), StringComparison.Ordinal) + ")";
         }
     }

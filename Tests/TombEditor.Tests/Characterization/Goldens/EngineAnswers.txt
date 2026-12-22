@@ -49,13 +49,13 @@ rooms.set-flag damage                                                     | refu
     TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
 outside: the menu item                                                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
 skybox: the menu item                                                     | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
-no lens flare: the menu item                                              | said      | said      | said      | done      | done      | said      | said      | said      | done      | done      | done
+no lens flare: the menu item                                              | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
     TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
-cold: the menu item                                                       | said      | said      | said      | said      | said      | done      | done      | done      | done      | done      | done
+cold: the menu item                                                       | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
     TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
-no caustics: the menu item                                                | said      | said      | said      | said      | said      | said      | said      | said      | said      | said      | done
+no caustics: the menu item                                                | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
-damage: the menu item                                                     | said      | said      | said      | said      | said      | done      | done      | done      | done      | done      | done
+damage: the menu item                                                     | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
     TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
 rooms.edit type normal                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 rooms.edit type water                                                     | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
@@ -111,9 +111,9 @@ picture of the trigger triggerer button in the sector panel | a         | a     
 sectors.set-flag box                                        | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 sectors.set-flag death                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
 sectors.set-flag deathLava                                  | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The flag DeathLava can be read with sectors.get, but the editor has no command that sets it.
+    all: The flag DeathLava can be read with sectors.get, but the editor has no command that sets it.
 sectors.set-flag deathElectricity                           | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments | arguments
-    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE TEN: The flag DeathElectricity can be read with sectors.get, but the editor has no command that sets it.
+    all: The flag DeathElectricity can be read with sectors.get, but the editor has no command that sets it.
 sectors.set-flag monkeyswing                                | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2: Monkeyswing is not supported in current game version.
 sectors.set-flag climbNorth                                 | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
@@ -129,11 +129,337 @@ sectors.set-flag beetle                                     | refused   | refuse
     TR1 TR2: This flag is not supported in current game version.
 sectors.set-flag triggerTriggerer                           | refused   | refused   | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
     TR1 TR2: This flag is not supported in current game version.
-climb north: the menu item                                  | said      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+climb north: the menu item                                  | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1: Climbing is not supported in current game version.
-monkey swing: the menu item                                 | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+monkey swing: the menu item                                 | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1 TR2: Monkeyswing is not supported in current game version.
-beetle: the menu item                                       | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+beetle: the menu item                                       | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1 TR2: This flag is not supported in current game version.
-trigger triggerer: the menu item                            | said      | said      | done      | done      | done      | done      | done      | done      | done      | done      | done
+trigger triggerer: the menu item                            | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1 TR2: This flag is not supported in current game version.
+
+== Objects ==                                                                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+objects.add camera                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add flybyCamera                                                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add sprite                                                                                    | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | refused
+    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+objects.add sink                                                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add memo                                                                                      | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add ghostBlock                                                                                | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add soundSource                                                                               | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add boxVolume                                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+objects.add sphereVolume                                                                              | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+objects.add moveable                                                                                  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.add static                                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+Edit object: moveable                                                                                 | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens MoveableWindow
+Edit object: static mesh                                                                              | says      | says      | says      | says      | says      | says      | says      | says      | opens     | opens     | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: Light mode for this static mesh was set to dynamic. Color can't be edited.
+    TRNG TRNGCE: opens StaticWindow
+    TEN: opens the color picker
+Edit object: camera                                                                                   | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens CameraWindow
+Edit object: flyby camera                                                                             | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens FlybyCameraWindow
+Edit object: sink                                                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens SinkWindow
+Edit object: sound source                                                                             | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens SoundSourceWindow
+Edit object: room sprite                                                                              | opens     | opens     | says      | says      | says      | opens     | opens     | says      | says      | says      | says
+    TR1 TR2 TR1X TR2X: opens SpriteWindow
+    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+Edit object: imported geometry                                                                        | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens ImportedGeometryWindow
+Edit object: light                                                                                    | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens the color picker
+Edit object: fog bulb                                                                                 | says      | says      | says      | says      | opens     | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR1X TR2X TR3X TRNG TRNGCE: To edit fog bulb intensity, use 'Intensity' field.
+    TR5 TEN: opens the color picker
+Edit object: box volume                                                                               | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Trigger volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+Edit object: sphere volume                                                                            | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Trigger volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+Edit object: memo                                                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens MemoWindow
+Edit object: static mesh with baked vertex colors                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: opens the color picker
+    TRNG TRNGCE: opens StaticWindow
+Edit object: portal                                                                                   | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Portal properties is not supported in current game version.
+    TEN: opens PortalWindow
+script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | id        | nothing   | name      | name      | name      | id        | id        | name
+Rename object: moveable                                                                               | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X TEN: opens InputBoxWindow
+objects.rename: moveable                                                                              | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+objects.assign-script-id: moveable                                                                    | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: static mesh                                                                            | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: static mesh                                                                           | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: static mesh                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: camera                                                                                 | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: camera                                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: camera                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
+Rename object: flyby camera                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: flyby camera                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: flyby camera                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sink                                                                                   | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: sink                                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: sink                                                                        | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sound source                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: sound source                                                                          | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: sound source                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: box volume                                                                             | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: box volume                                                                            | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: box volume                                                                  | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | id        | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sphere volume                                                                          | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+objects.rename: sphere volume                                                                         | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X: The object has no Lua name in this game version.
+objects.assign-script-id: sphere volume                                                               | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: This feature is not supported in current game version.
+objects.generate-lua-names                                                                            | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object naming is not supported in current game version.
+script id or Lua name in a copied room: moveable                                                      | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
+script id or Lua name in a copied room: static mesh                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+objects.edit OCB of a moveable                                                                        | refused   | refused   | refused   | accepted  | accepted  | refused   | refused   | refused   | accepted  | accepted  | accepted
+    TR1 TR2 TR3 TR1X TR2X TR3X: The OCB of a moveable is from TR4 on; the level is {engine}.
+objects.edit OCB of a static mesh                                                                     | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: The OCB of a static mesh holds its flags in TRNG only, and the other engines do not read it; the level is {engine}.
+objects.edit NG flags of a static mesh                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: The OCB of a static mesh holds its flags in TRNG only, and the other engines do not read it; the level is {engine}.
+objects.edit clear body of a moveable                                                                 | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.edit scale of a static mesh                                                                   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A static mesh has a scale of its own in Tomb Engine only; the level is {engine} (TRNG keeps a scale in the OCB flags).
+objects.edit color of a moveable                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The game cannot tint this object: its model is lit by its normals (only models with vertex lighting take a tint before Tomb Engine), or the wads of the level lack it.
+objects.edit color of a static mesh                                                                   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: The game cannot tint this object: its model is lit by its normals (only models with vertex lighting take a tint before Tomb Engine), or the wads of the level lack it.
+objects.edit sequence of a room sprite                                                                | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused
+    TR1 TR2 TR1X TR2X: The wads of the level have no sprite sequence 0; placeables.list lists the sprites they offer.
+    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprites are TR1 and TR2 only; the level is {engine}.
+objects.edit mirror of a portal                                                                       | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: A portal can be a classic mirror in Tomb Engine only; the level is {engine}.
+objects.rotate a moveable around x                                                                    | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.rotate a moveable around roll                                                                 | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.replace static meshes with an OCB                                                             | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Static meshes have no OCB in {engine}; leave ocb out.
+objects.replace moveables with an OCB                                                                 | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+objects.get-lua-properties: moveable                                                                  | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Lua properties are used by Tomb Engine and the TRX versions only; the level is {engine}.
+objects.get-lua-properties: static mesh                                                               | refused   | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted  | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Lua properties are used by Tomb Engine and the TRX versions only; the level is {engine}.
+volumes.add boxVolume                                                                                 | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volumes and event sets are Tomb Engine only; the level is {engine}.
+volumes.add sphereVolume                                                                              | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volumes and event sets are Tomb Engine only; the level is {engine}.
+eventSets.add a volume event set                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volumes and event sets are Tomb Engine only; the level is {engine}.
+eventSets.add a global event set                                                                      | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | refused   | accepted
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volumes and event sets are Tomb Engine only; the level is {engine}.
+OCB: enabled in the moveable window                                                                   | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+label of the clear body flag in the moveable window                                                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = ClearBody
+    b = NoReflection
+axes that the transform window can turn a moveable of slot 10 around                                  | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y
+axes that the transform window can turn a moveable of slot 341, the teeth spikes of TombEngine around | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | YXZ
+scale enabled in the transform window: static mesh                                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+scale enabled in the transform window: flyby camera                                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+scale enabled in the transform window: imported geometry                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+scale enabled in the transform window: sphere volume                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+replace window: a static mesh can be searched and replaced by its OCB                                 | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | yes, yes  | yes, yes  | no, no
+replace window: the source text of a static mesh                                                      | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
+    a = Static #3
+    b = PLANT3
+    c = PLANT3 (OCB: 6)
+content browser: static mesh 3 is shatterable, with the flag of the wad off                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+placeables.list: static mesh 3 is shatterable, with the flag of the wad off                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+content browser: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+placeables.list: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+placeables.list: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+content browser: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+placeables.list: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+can be colored: moveable                                                                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: static mesh                                                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: camera                                                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: flyby camera                                                                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sink                                                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sound source                                                                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: room sprite                                                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: imported geometry                                                                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: light                                                                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: fog bulb                                                                              | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
+can be colored: box volume                                                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sphere volume                                                                         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: memo                                                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: moveable with a mesh lit by Normals                                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: static mesh lit by Normals                                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: moveable with a mesh lit by VertexColors                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: static mesh lit by VertexColors                                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: moveable of the pickup slot 108                                                       | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | yes
+can be colored: moveable of the pickup slot 171                                                       | no        | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | yes
+
+== Menus, toolbars and context menus ==                                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+shown: Add box volume                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the toolbar: Add box volume                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Add sphere volume                                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the toolbar: Add sphere volume                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Add room sprite                                                       | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+enabled in the toolbar: Add room sprite                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
+shown: Decrease step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the menu: Draw volumes                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Edit global event sets...                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Edit volume event sets...                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Generate Lua names for unnamed objects                                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
+shown: Increase step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Make quick itemgroup...                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+enabled in the toolbar: Toggle classic portal mirror effect                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: the step height items, with step heights allowed in every engine      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+runs: Add box volume (AddBoxVolume)                                          | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+runs: Add box volume in selected area (AddBoxVolumeInSelectedArea)           | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+runs: Add sphere volume (AddSphereVolume)                                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+runs: Add room sprite (AddSprite)                                            | done      | done      | says      | says      | says      | done      | done      | says      | says      | says      | says
+    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+runs: Bookmark object (BookmarkObject)                                       | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR1X: Object bookmarked: (10) Crocodile (on land) (Hall), Ocb = 0
+    TR2 TR2X: Object bookmarked: (10) Lara and the snowmobile (Hall), Ocb = 0
+    TR3 TR3X: Object bookmarked: (10) Lara flare animation (Hall), Ocb = 0
+    TR4 TRNG TRNGCE: Object bookmarked: (10) LARA_SCREAM (Hall), Ocb = 0
+    TR5: Object bookmarked: (10) Lara scream (Hall), Ocb = 0
+    TEN: Object bookmarked: (10) HARPOON_ANIM (Hall), Ocb = 0
+runs: Edit object color (EditObjectColor)                                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | opens
+    TEN: opens the color picker
+runs: Generate Lua names for unnamed objects (GenerateObjectNames)           | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object naming is not supported in current game version.
+    TR1X TR2X TR3X: Generated Lua names for 2 unnamed objects in level.
+    TEN: Generated Lua names for 11 unnamed objects in level.
+runs: Make quick itemgroup... (MakeQuickItemGroup)                           | says      | says      | says      | says      | says      | says      | says      | says      | opens     | opens     | says
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Item grouping is not supported in current game version.
+    TRNG TRNGCE: opens QuickItemGroupWindow
+runs: Rename object... (RenameObject)                                        | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X TEN: opens InputBoxWindow
+runs: Set beetle checkpoint / minecart right (TR3/TRX) (SetBeetleCheckpoint) | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+runs: Climb on West sector side (SetClimbNegativeX)                          | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on South sector side (SetClimbNegativeZ)                         | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on East sector side (SetClimbPositiveX)                          | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on North sector side (SetClimbPositiveZ)                         | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Set monkeyswing sector property (SetMonkeyswing)                       | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: Monkeyswing is not supported in current game version.
+runs: Set room to cold (TRNG only) (SetRoomCold)                             | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
+runs: Set room to damage (TRNG only) (SetRoomDamage)                         | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
+runs: Disable caustics in water rooms (SetRoomNoCaustics)                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
+runs: Disable global lensflare (SetRoomNoLensflare)                          | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
+    TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+runs: Set trigger triggerer / minecart left (TR3/TRX) (SetTriggerTriggerer)  | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+runs: Toggle classic portal mirror effect (ToggleClassicPortalMirror)        | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Classic mirror effect is not supported in current game version.
+    TEN: No portal selected.
+runs on a portal: Toggle classic portal mirror effect                        | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Classic mirror effect is not supported in current game version.
+runs on a portal: Textured and solid ('Toggle Opacity 1')                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+runs on a portal: Textured and traversable ('Toggle Opacity 2')              | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+context menu: items that a sector adds                                       | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = Add camera, Add room sprite, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
+    b = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
+    c = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo, Add box volume, Add sphere volume
+context menu: moveable                                                       | a         | a         | a         | a         | a         | b         | b         | b         | c         | c         | b
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+    c = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: static mesh                                                    | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: camera                                                         | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: flyby camera                                                   | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: sink                                                           | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: sound source                                                   | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: room sprite                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+context menu: imported geometry                                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Hide in editor, Reload imported geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: light                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: fog bulb                                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: box volume                                                     | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: sphere volume                                                  | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: memo                                                           | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard

@@ -24,6 +24,8 @@ public partial class EngineAnswersTests
 
             AskAboutRooms(table, bench);
             AskAboutSectors(table, bench);
+            AskAboutObjects(table, bench);
+            AskAboutMenus(table, bench);
 
             return true;
         }, TimeSpan.FromMinutes(9));

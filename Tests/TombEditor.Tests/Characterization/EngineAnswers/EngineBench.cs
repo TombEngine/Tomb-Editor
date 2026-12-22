@@ -6,8 +6,10 @@ using Nickelony.Toolkit.Dialogs.Wpf;
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.Objects;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -26,14 +28,14 @@ namespace TombEditor.Tests.Characterization.EngineAnswers;
 /// what the editor said and which dialog it tried to open, and gives the texts of the view models as their keys.
 /// </summary>
 /// <remarks>Used on one single-threaded apartment thread at a time, and disposed before the next test: the services and <see cref="Editor.Instance"/> belong to the process.</remarks>
-internal sealed class EngineBench : IDisposable
+internal sealed partial class EngineBench : IDisposable
 {
     private readonly Editor? _previousEditor = Editor.Instance;
     private readonly IServiceProvider? _previousServices = ServiceLocator.Current;
     private readonly ISettings _settings = TestSettings.Quiet();
     private readonly GroupHostRig _rig;
     private readonly List<string> _said = [];
-    private readonly Dictionary<TRVersion.Game, (string Text, string Description)> _descriptions = [];
+    private readonly List<string> _opened = [];
 
     /// <summary>Creates the bench, with the fixture level of TombEngine in the editor.</summary>
     public EngineBench()
@@ -49,7 +51,7 @@ internal sealed class EngineBench : IDisposable
         messages.Setup(static service => service.ShowError(It.IsAny<string>(), It.IsAny<string>())).Callback<string, string>((message, _) => _said.Add(message));
         pickers.Setup(static service => service.PickColor(It.IsAny<Vector3>(), It.IsAny<Action<Vector3>?>())).Callback<Vector3, Action<Vector3>?>((initial, _) =>
         {
-            _said.Add("the color picker opens");
+            _opened.Add("the color picker");
             PickerStart = initial;
         });
 
@@ -94,7 +96,7 @@ internal sealed class EngineBench : IDisposable
     /// <summary>Gets the color that the last color picker started with.</summary>
     public Vector3? PickerStart { get; private set; }
 
-    /// <summary>Gets what the editor said since the level was opened: its messages and the dialogs that it opened.</summary>
+    /// <summary>Gets what the editor said since the level was opened: its messages.</summary>
     public IReadOnlyList<string> Said => _said;
 
     /// <summary>Opens a fresh fixture level of an engine; what an earlier question changed is gone.</summary>
@@ -112,7 +114,7 @@ internal sealed class EngineBench : IDisposable
         Editor.SelectRoom(handles.Hall);
         Editor.SelectedObject = null;
         PickerStart = null;
-        _said.Clear();
+        Forget();
 
         return this;
     }
@@ -123,7 +125,7 @@ internal sealed class EngineBench : IDisposable
     public EngineBench Open(Level level)
     {
         Editor.Level = level;
-        _said.Clear();
+        Forget();
 
         return this;
     }
@@ -198,7 +200,7 @@ internal sealed class EngineBench : IDisposable
     /// <returns>The answer.</returns>
     public EngineAnswer Do(Action action)
     {
-        _said.Clear();
+        Forget();
 
         try
         {
@@ -206,10 +208,18 @@ internal sealed class EngineBench : IDisposable
         }
         catch (Exception exception) when (OpenedDialog(exception) is { } dialog)
         {
-            _said.Add(dialog);
+            _opened.Add(dialog);
         }
 
-        return _said.Count == 0 ? new EngineAnswer("done") : new EngineAnswer("said", string.Join("; ", _said));
+        string[] details = [.. _said, .. _opened.Select(static name => "opens " + name)];
+
+        return new EngineAnswer((_said.Count, _opened.Count) switch
+        {
+            (0, 0) => "done",
+            (0, _) => "opens",
+            (_, 0) => "says",
+            _ => "says+open"
+        }, details.Length == 0 ? null : string.Join("; ", details));
     }
 
     /// <summary>Gets the address of an object for a command.</summary>
@@ -217,10 +227,9 @@ internal sealed class EngineBench : IDisposable
     /// <returns>The address.</returns>
     public object Target(ObjectInstance instance)
     {
-        int room = Array.IndexOf(Level.Rooms, instance.Room);
-        JsonElement list = JsonSerializer.SerializeToElement(Run("objects.list", new { room }).Value, CommandJson);
+        IReadOnlyList<ObjectInstance> objects = ObjectList.Of(instance.Room);
 
-        return new { room, index = instance.Room.AnyObjects.ToList().IndexOf(instance), fingerprint = list.GetProperty("fingerprint").GetString() };
+        return new { room = Array.IndexOf(Level.Rooms, instance.Room), index = objects.ToList().IndexOf(instance), fingerprint = ObjectList.Fingerprint(objects) };
     }
 
     /// <inheritdoc/>
@@ -241,6 +250,12 @@ internal sealed class EngineBench : IDisposable
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
+    private void Forget()
+    {
+        _said.Clear();
+        _opened.Clear();
+    }
+
     private CommandRunResult Run(string id, object? arguments)
         => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, arguments is null ? null : JsonSerializer.Serialize(arguments, CommandJson))).GetAwaiter().GetResult();
 
@@ -254,7 +269,10 @@ internal sealed class EngineBench : IDisposable
         };
 
     private static string? OpenedDialog(Exception exception)
-        => exception.ToString().Contains("DialogHost.Show", StringComparison.Ordinal) ? "a dialog opens: " + exception.Message : null;
+        => DialogWithoutView().Match(exception.Message) is { Success: true } dialog ? dialog.Groups["type"].Value.Split('.')[^1].Replace("ViewModel", string.Empty, StringComparison.Ordinal) : null;
+
+    [GeneratedRegex(@"^No dialog view is registered for (?<type>[\w.]+),")]
+    private static partial Regex DialogWithoutView();
 
     // Every text of a view model is its key, so the table names the text and not its wording.
     private sealed class TextKeys : ILocalizationService
