@@ -86,6 +86,20 @@ public class JumpReachTests
     }
 
     [TestMethod]
+    [DataRow(-3, JumpOutcome.NeedsGrab)]
+    [DataRow(-4, JumpOutcome.NeedsGrab)]
+    [DataRow(1, JumpOutcome.CannotReach)]
+    public void ALowerTargetIsReachedUnderACeilingThatCutsOnlyTheFlightToTheEdgeShort(int riseClicks, JumpOutcome expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 3, Row), -4096)
+            .Floor(new RectangleInt2(TakeOffX + 4, Row, 10, Row), riseClicks * 256)
+            .Ceiling(new RectangleInt2(1, Row, 10, Row), 6 * 256));
+
+        Assert.AreEqual(expected, Judge(rules, corridor, 3).Outcome);
+    }
+
+    [TestMethod]
     public void ALowCeilingOverTheFarSideOnlyLeavesTheJumpAsItIs()
     {
         (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room

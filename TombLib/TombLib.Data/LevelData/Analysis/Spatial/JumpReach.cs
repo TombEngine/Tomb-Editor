@@ -252,7 +252,8 @@ public static class JumpReach
         if (ceiling - floor < profile.LeastHeight || targetRoom < profile.LeastHeight)
             return Short(JumpObstacle.LowCeiling);
 
-        if (ceilings.CutShort(rise, grab: true, out cutShortAt))
+        // A lower target is reached by the shorter flight too: she falls onto it without a grab.
+        if (ceilings.CutShort(rise, grab: true, out cutShortAt) && ceilings.CutShort(rise, grab: false, out _))
             return Short(JumpObstacle.LowCeiling, cutShortAt);
 
         return new JumpResult(takeOff, target, JumpOutcome.NeedsGrab, JumpObstacle.None, gap, profile.GrabGap - gap, rise, profile.JumpGrabRise - rise, false, null);
@@ -267,6 +268,7 @@ public static class JumpReach
         public JumpResult By(JumpObstacle obstacle, RoomCell? at)
             => new(TakeOff, null, JumpOutcome.CannotReach, obstacle, Gap, Profile.GrabGap - Gap, 0.0f, 0.0f, false, at);
     }
+
     // The ceilings over the line of a jump, from the take-off to the target, by the offset of each sector from the take-off.
     private sealed class JumpCeilings
     {
