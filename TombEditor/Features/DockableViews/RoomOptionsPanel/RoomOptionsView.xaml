@@ -9,7 +9,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-	MinWidth="285"
+	MinWidth="290"
 	MinHeight="215"
 	d:DesignHeight="215"
 	d:DesignWidth="295"
@@ -69,9 +69,14 @@
 				<spaced:SpacedGrid
 					Grid.Row="3"
 					RowDefinitions="Auto,Auto,Auto"
-					ColumnDefinitions="*,*,Auto"
 					ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
 					RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+					<!--  The second column needs a little more than its half of a panel at the smallest width.  -->
+					<spaced:SpacedGrid.ColumnDefinitions>
+						<ColumnDefinition />
+						<ColumnDefinition MinWidth="63" />
+						<ColumnDefinition Width="Auto" />
+					</spaced:SpacedGrid.ColumnDefinitions>
 					<Grid.Margin>
 						<Thickness Top="{StaticResource Metric_SmallThicknessWidth}" />
 					</Grid.Margin>

@@ -231,7 +231,7 @@
             BorderBrush="{DynamicResource Brush_Border}"
             BorderThickness="0,0,0,1"
             DockPanel.Dock="Top">
-            <StackPanel Margin="{StaticResource Metric_SmallThickness}" Orientation="Horizontal">
+            <WrapPanel Margin="{StaticResource Metric_SmallThickness}">
                 <Label Content="{tombLib:Localize ~WadTool.Main.Destination}" Foreground="{DynamicResource Brush_Text}" VerticalAlignment="Center" />
                 <Button
                     Command="{Binding Commands[file.new], ElementName=Root}"
@@ -293,7 +293,7 @@
                     ToolTip="{tombLib:Localize ~WadTool.Main.CloseReferenceProject}">
                     <Image Source="{tomb:Icon General/close}" />
                 </Button>
-            </StackPanel>
+            </WrapPanel>
         </Border>
 
         <!--  Bottom: status bar with destination wad statistics.  -->
@@ -320,10 +320,9 @@
 
             <!--  Destination wad  -->
             <DockPanel Grid.Column="0" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.edit], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -351,7 +350,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.Delete}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">
@@ -380,10 +379,9 @@
 
             <!--  3D preview  -->
             <DockPanel Grid.Column="2" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         x:Name="butEditAnimations"
                         Command="{Binding Commands[object.edit], ElementName=Root}"
@@ -424,7 +422,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.EditSpriteSequence}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="{StaticResource Metric_BorderThickness}">
                     <Border x:Name="panel3DHost" Background="{DynamicResource Brush_Surface_Sunken}" />
@@ -440,10 +438,9 @@
 
             <!--  Source wad  -->
             <DockPanel Grid.Column="4" LastChildFill="True">
-                <StackPanel
+                <WrapPanel
                     Margin="0,2,0,0"
-                    DockPanel.Dock="Bottom"
-                    Orientation="Horizontal">
+                    DockPanel.Dock="Bottom">
                     <Button
                         Command="{Binding Commands[object.copyFromSource], ElementName=Root}"
                         Style="{DynamicResource ButtonFlatIconAndText}"
@@ -462,7 +459,7 @@
                             <TextBlock Text="{tombLib:Localize ~WadTool.Main.AddObjectToDifferentSlot}" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
+                </WrapPanel>
 
                 <Border>
                     <DockPanel LastChildFill="True">

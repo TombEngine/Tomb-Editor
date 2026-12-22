@@ -328,7 +328,7 @@
 
                     <!--  Left column  -->
                     <avalonDock:LayoutAnchorablePaneGroup DockWidth="286" Orientation="Vertical">
-                        <avalonDock:LayoutAnchorablePane DockHeight="281*" DockMinHeight="200">
+                        <avalonDock:LayoutAnchorablePane DockHeight="281*">
                             <avalonDock:LayoutAnchorable
                                 ContentId="sectorOptions"
                                 CanClose="False"
@@ -337,7 +337,7 @@
                                 <sectorOptionsPanel:SectorOptionsView x:Name="sectorOptionsView" />
                             </avalonDock:LayoutAnchorable>
                         </avalonDock:LayoutAnchorablePane>
-                        <avalonDock:LayoutAnchorablePane DockHeight="258*" DockMinHeight="200">
+                        <avalonDock:LayoutAnchorablePane DockHeight="258*">
                             <avalonDock:LayoutAnchorable
                                 ContentId="rooms"
                                 CanClose="False"

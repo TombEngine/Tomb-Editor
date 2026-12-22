@@ -5,12 +5,13 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
-    xmlns:wadControls="clr-namespace:WadTool.Controls">
+    xmlns:wadControls="clr-namespace:WadTool.Controls"
+    MinWidth="270"
+    MinHeight="180">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
     </UserControl.Resources>
-<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Border Padding="2">
                     <StackPanel>
                         <DockPanel Margin="0,2"><TextBlock DockPanel.Dock="Left" Style="{StaticResource FieldLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Name}" /><TextBox x:Name="animationNameBox" KeyDown="OnParameterKeyDown" LostKeyboardFocus="OnParameterLostFocus" Text="{Binding AnimName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
@@ -33,5 +34,4 @@
                         </UniformGrid>
                     </StackPanel>
                 </Border>
-</ScrollViewer>
 </UserControl>

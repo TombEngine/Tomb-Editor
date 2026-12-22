@@ -4,12 +4,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons">
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    MinWidth="250"
+    MinHeight="24">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
     </UserControl.Resources>
-<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Border Padding="2">
                     <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
@@ -22,5 +23,4 @@
                         <CheckBox Content="Z" IsChecked="{Binding RootRotZ, Mode=TwoWay}" />
                     </spaced:SpacedStackPanel>
                 </Border>
-</ScrollViewer>
 </UserControl>

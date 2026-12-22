@@ -9,6 +9,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    MinWidth="250"
+    MinHeight="170"
     d:DataContext="{d:DesignInstance Type=local:ContentBrowserViewModel}"
     d:DesignHeight="400"
     d:DesignWidth="350"

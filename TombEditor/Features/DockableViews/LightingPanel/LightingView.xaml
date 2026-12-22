@@ -8,6 +8,8 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	MinWidth="360"
+	MinHeight="120"
 	d:DesignHeight="120"
 	d:DesignWidth="375"
 	Background="{DynamicResource Brush_Surface}"

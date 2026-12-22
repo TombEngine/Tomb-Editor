@@ -4,7 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons">
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    MinWidth="160"
+    MinHeight="100">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />

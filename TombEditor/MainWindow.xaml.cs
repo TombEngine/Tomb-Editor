@@ -23,7 +23,6 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Features.CommandPalette;
-using TombEditor.Features.DockableViews;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
@@ -79,15 +78,9 @@ public partial class MainWindow : Window, IShellCommands
     private bool _sessionEnding;
     private bool _closeConfirmed;
 
-    // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
-    private const double DockCaptionHeight = 25.0;
-    private const double DefaultFlyoutWidth = 286.0;
-    private const double DefaultFlyoutHeight = 226.0;
-    private const double MinFlyoutMinimum = 150.0;
-    private const double MaxFlyoutMinimum = 480.0;
+    // The sizes of an auto-hide flyout: the smallest one, and the one of a pane that has none of its own yet.
+    private static readonly DockFlyoutSizing.Defaults s_flyoutSizes = new(SideMinimum: 150.0, SidePreferred: 286.0, BottomMinimum: 150.0, BottomPreferred: 226.0);
 
-    // Smallest size each pane asked for while it was docked, by ContentId.
-    private readonly Dictionary<string, Size> _flyoutMinimums = [];
     private readonly DockFlyoutSizingAttachment _flyoutSizing;
 
     /// <summary>
@@ -146,11 +139,12 @@ public partial class MainWindow : Window, IShellCommands
         FloatingWindowRescuer.Attach(dockManager);
         FloatingWindowRescuer.Attach(editorDockManager);
 
-        // A pane that is collapsed to the side bar opens at the size it had while docked; one with no size opens at the default, and no smaller than its content asks for.
-        _flyoutSizing = DockFlyoutSizing.Attach(
-            dockManager,
-            new DockFlyoutSizing.Defaults(MinFlyoutMinimum, DefaultFlyoutWidth, MinFlyoutMinimum, DefaultFlyoutHeight),
-            anchorable => _flyoutMinimums.TryGetValue(anchorable.ContentId, out var known) ? new DockFlyoutSizing.Override(MinimumWidth: known.Width, MinimumHeight: known.Height) : null);
+        // No panel becomes smaller than the smallest size that its view states, wherever it is docked.
+        _ = DockMinimumSizes.Attach(dockManager);
+        _ = DockMinimumSizes.Attach(editorDockManager);
+
+        // A pane that is collapsed to the side bar opens at the size it had while docked; one with no size opens at the default, and no smaller than its view states.
+        _flyoutSizing = DockFlyoutSizing.Attach(dockManager, s_flyoutSizes, static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable, s_flyoutSizes));
 
         // After a docking splitter drag, stale pixels can remain around the hosted 3D view; repaint once the layout settles.
         var redrawTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -283,7 +277,7 @@ public partial class MainWindow : Window, IShellCommands
     private void OnContentRendered(object sender, System.EventArgs e)
     {
         ContentRendered -= OnContentRendered;
-        ScheduleDockMinimums();
+        ScheduleFloatingWindowRescue();
 
         ApplyToolboxPositionsFrom(ActiveLayout());
 
@@ -546,7 +540,6 @@ public partial class MainWindow : Window, IShellCommands
         {
             if (anchorable.IsHidden)
             {
-                DockMinimums.Clear(dockManager);
                 anchorable.Show();
 
                 // A pane that last floated on a monitor that is gone would show up off screen.
@@ -557,7 +550,7 @@ public partial class MainWindow : Window, IShellCommands
                 anchorable.Hide();
             }
 
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
         else if (contentId == "itemProperties")
         {
@@ -572,7 +565,7 @@ public partial class MainWindow : Window, IShellCommands
                 IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
                 Content = itemPropertiesView,
             }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
     }
 
@@ -592,39 +585,13 @@ public partial class MainWindow : Window, IShellCommands
     private LayoutAnchorable FindAnchorable(string contentId)
         => dockManager.Layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(a => a.ContentId == contentId);
 
-    /// <summary>
-    /// Sets each pane's minimum size from the size its content asks for, so splitters cannot shrink a dock
-    /// below its content. AvalonDock does not write minimum sizes into saved layouts, so this runs after every load.
-    /// </summary>
-    private void ScheduleDockMinimums() => Dispatcher.BeginInvoke(new Action(ApplyDockMinimums), DispatcherPriority.ContextIdle);
-
-    private void ApplyDockMinimums()
-    {
-        DockMinimums.Apply(dockManager);
-
-        // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
-        foreach (var anchorable in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>().SelectMany(pane => pane.Children.OfType<LayoutAnchorable>()))
+    // The floating windows of a layout exist only after it was laid out; one that was saved on a monitor that is gone comes back on screen then.
+    private void ScheduleFloatingWindowRescue()
+        => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
         {
-            if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
-                _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
-        }
-
-        _flyoutSizing.Refresh();
-
-        // Floating windows of a restored layout exist by now.
-        FloatingWindowRescuer.RescueAll(dockManager);
-        FloatingWindowRescuer.RescueAll(editorDockManager);
-    }
-
-    private static bool HasDesiredSize(FrameworkElement view)
-        => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0;
-
-    // A content that asks for a lot (a list with auto-sized columns) must not make the flyout unusable, and one
-    // that asks for almost nothing must not make it a sliver.
-    private static Size GetFlyoutMinimum(FrameworkElement view)
-        => new(
-            Math.Clamp(Math.Ceiling(view.DesiredSize.Width), MinFlyoutMinimum, MaxFlyoutMinimum),
-            Math.Clamp(Math.Ceiling(view.DesiredSize.Height) + DockCaptionHeight, MinFlyoutMinimum, MaxFlyoutMinimum));
+            FloatingWindowRescuer.RescueAll(dockManager);
+            FloatingWindowRescuer.RescueAll(editorDockManager);
+        }));
 
     private void ApplyFlybyTimelineVisibility()
     {
@@ -653,7 +620,7 @@ public partial class MainWindow : Window, IShellCommands
             };
             anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             HookFlybyTimelineAnchorable(anchorable);
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
             return;
         }
 
@@ -671,7 +638,7 @@ public partial class MainWindow : Window, IShellCommands
                 anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             }
 
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
         else if (!shouldBeVisible && !anchorable.IsHidden)
         {
@@ -737,7 +704,7 @@ public partial class MainWindow : Window, IShellCommands
         if (anchorable.IsHidden)
         {
             anchorable.Show();
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
 
         anchorable.IsActive = true;
@@ -752,7 +719,7 @@ public partial class MainWindow : Window, IShellCommands
         if (anchorable.IsHidden)
         {
             anchorable.Show();
-            ScheduleDockMinimums();
+            ScheduleFloatingWindowRescue();
         }
 
         anchorable.IsActive = true;
@@ -870,7 +837,7 @@ public partial class MainWindow : Window, IShellCommands
         // Layouts saved by builds that did not (de)serialize the timeline anchorable lack it
         // entirely; re-apply the configured visibility so it is recreated/re-shown right away.
         ApplyFlybyTimelineVisibility();
-        ScheduleDockMinimums();
+        ScheduleFloatingWindowRescue();
     }
 
     private void OnLayoutSerializationCallback(object sender, LayoutSerializationCallbackEventArgs e)

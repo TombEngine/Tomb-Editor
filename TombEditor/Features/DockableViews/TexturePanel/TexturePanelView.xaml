@@ -10,7 +10,7 @@
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	MinWidth="286"
-	MinHeight="100"
+	MinHeight="220"
 	d:DesignHeight="600"
 	d:DesignWidth="286"
 	Background="{DynamicResource Brush_Surface}"

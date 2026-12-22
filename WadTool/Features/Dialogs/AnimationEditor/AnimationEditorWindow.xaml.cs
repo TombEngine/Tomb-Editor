@@ -32,7 +32,8 @@ public partial class AnimationEditorWindow : DialogView
         _bezier = blendingPanel.Curve;
         _dock = new DockLayoutHelper(dockManager);
         _dock.CaptureDefault();
-        _flyoutSizing = DockFlyoutSizing.Attach(dockManager);
+        _ = DockMinimumSizes.Attach(dockManager);
+        _flyoutSizing = DockFlyoutSizing.Attach(dockManager, overrides: static anchorable => DockMinimumSizes.GetFlyoutMinimum(anchorable, DockFlyoutSizing.Defaults.Standard));
 
         _bezier.ValueChanged += OnBezierValueChanged;
         _panel.PointerEntered += OnPanelPointerEntered;

@@ -5,12 +5,13 @@
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons">
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    MinWidth="260"
+    MinHeight="92">
 
     <UserControl.Resources>
         <ResourceDictionary Source="PanelStyles.xaml" />
     </UserControl.Resources>
-<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Border Padding="2">
                     <StackPanel>
 
@@ -78,5 +79,4 @@
                         </DockPanel>
                     </StackPanel>
                 </Border>
-</ScrollViewer>
 </UserControl>

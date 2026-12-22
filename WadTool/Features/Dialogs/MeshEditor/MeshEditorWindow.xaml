@@ -120,7 +120,7 @@
             Padding="2"
             Background="{DynamicResource Brush_Surface_Header}"
             Visibility="{Binding ShowEditingTools, Converter={StaticResource BoolToVis}}">
-            <spaced:SpacedStackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3">
+            <spaced:SpacedWrapPanel DockPanel.Dock="Right" ItemSpacing="3" LineSpacing="3">
                 <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" IsEnabled="{Binding UndoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                 <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" IsEnabled="{Binding RedoEnabled}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
                 <Separator Style="{StaticResource TbSep}" />
@@ -140,7 +140,7 @@
                 <Button Style="{StaticResource TbBtn}" Command="{Binding TextureList.MirrorTextureCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.MirrorCurrentTextureShift}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Mirror}" /></Button>
                 <Separator Style="{StaticResource TbSep}" />
                 <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding Hidden, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.HideMeshIfSkinnedMesh}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/Invisible}" /></ToggleButton>
-            </spaced:SpacedStackPanel>
+            </spaced:SpacedWrapPanel>
         </Border>
 
         

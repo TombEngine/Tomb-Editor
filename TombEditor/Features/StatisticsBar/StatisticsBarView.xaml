@@ -22,8 +22,9 @@
             </Style.Triggers>
         </Style>
 
+        <!--  A window that is too narrow for the statistics shows them in two lines.  -->
         <ItemsPanelTemplate x:Key="HorizontalPanel">
-            <StackPanel Orientation="Horizontal" />
+            <WrapPanel />
         </ItemsPanelTemplate>
 
         <DataTemplate x:Key="StatRunTemplate">

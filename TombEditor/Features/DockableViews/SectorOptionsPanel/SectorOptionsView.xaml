@@ -12,7 +12,7 @@
 	xmlns:rendering="clr-namespace:TombLib.Rendering;assembly=TombLib.Rendering"
 	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-	MinWidth="285"
+	MinWidth="290"
 	MinHeight="256"
 	d:DesignHeight="256"
 	d:DesignWidth="285"
@@ -284,8 +284,13 @@
 		<spaced:SpacedGrid
 			Grid.Row="1"
 			Grid.ColumnSpan="2"
-			ColumnDefinitions="*,*,*"
 			ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<!--  The longer texts need a little more than a third of a panel at the smallest width.  -->
+			<spaced:SpacedGrid.ColumnDefinitions>
+				<ColumnDefinition MinWidth="92" />
+				<ColumnDefinition MinWidth="96" />
+				<ColumnDefinition />
+			</spaced:SpacedGrid.ColumnDefinitions>
 			<Button
 				Command="{Binding FloorStepCommand}"
 				Style="{DynamicResource ButtonWithIconAndText}"

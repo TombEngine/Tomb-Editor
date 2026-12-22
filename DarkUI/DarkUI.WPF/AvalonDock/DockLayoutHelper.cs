@@ -15,11 +15,10 @@ namespace DarkUI.WPF.AvalonDock;
 public sealed class DockLayoutHelper
 {
     private readonly DockingManager _dockManager;
-    private readonly Dictionary<string, (double Width, double Height)> _minimumSizes = new();
     private readonly Dictionary<string, double> _fixedHeights = new();
     private readonly Dictionary<string, LayoutAnchorable> _anchorableCache = new();
     private ILayoutRoot? _cachedLayout;
-    private bool _minimumSizeHooked;
+    private bool _fixedHeightsHooked;
     private string _defaultLayout = string.Empty;
 
     public DockLayoutHelper(DockingManager dockManager)
@@ -75,18 +74,6 @@ public sealed class DockLayoutHelper
     public void Reset() => Load(_defaultLayout);
 
     /// <summary>
-    /// Pins the minimum size of the pane hosting a panel, also after the user docks it elsewhere. A freshly created
-    /// pane does not inherit the minimum declared in XAML, and minimums saved in an older layout can be too large for
-    /// the panels to fit a short window (the bottom panel then overflows and cannot be resized).
-    /// </summary>
-    public void SetMinimumSize(string contentId, double minWidth, double minHeight)
-    {
-        _minimumSizes[contentId] = (minWidth, minHeight);
-        HookLayoutUpdates();
-        ApplyMinimumSizes();
-    }
-
-    /// <summary>
     /// Gives the pane hosting a panel a fixed pixel height instead of a proportional one, so growing the window
     /// only stretches the proportional panes. The user can still drag the splitters.
     /// </summary>
@@ -94,19 +81,19 @@ public sealed class DockLayoutHelper
     {
         _fixedHeights[contentId] = height;
         HookLayoutUpdates();
-        ApplyMinimumSizes();
+        ApplyFixedHeights();
     }
 
     private void HookLayoutUpdates()
     {
-        if (_minimumSizeHooked)
+        if (_fixedHeightsHooked)
             return;
 
-        _minimumSizeHooked = true;
-        _dockManager.LayoutUpdated += (_, _) => ApplyMinimumSizes();
+        _fixedHeightsHooked = true;
+        _dockManager.LayoutUpdated += (_, _) => ApplyFixedHeights();
     }
 
-    private void ApplyMinimumSizes()
+    private void ApplyFixedHeights()
     {
         // Layout updates fire on every layout pass (for example each playback tick), so avoid walking the layout tree.
         var layout = _dockManager.Layout;
@@ -115,18 +102,6 @@ public sealed class DockLayoutHelper
         {
             _cachedLayout = layout;
             _anchorableCache.Clear();
-        }
-
-        foreach (var (contentId, (minWidth, minHeight)) in _minimumSizes)
-        {
-            if (GetPane(contentId) is not { } pane)
-                continue;
-
-            if (pane.DockMinWidth != minWidth)
-                pane.DockMinWidth = minWidth;
-
-            if (pane.DockMinHeight != minHeight)
-                pane.DockMinHeight = minHeight;
         }
 
         foreach (var (contentId, height) in _fixedHeights)
