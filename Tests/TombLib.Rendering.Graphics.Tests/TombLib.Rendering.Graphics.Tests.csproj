@@ -11,6 +11,10 @@
     <Compile Include="../TombLib.Tests/LevelData/ImportedGeometryTests.cs" Link="LevelData/ImportedGeometryTests.cs" />
     <None Include="../../TombEditor/Resources/assets/Wads/TombEngine.wad2" Link="Assets/Wads/TombEngine.wad2" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The native library of SkiaSharp for Linux, which draws the text of the 3D views. Windows builds drop it (Directory.Build.targets). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="$(SkiaSharpVersion)" />
+  </ItemGroup>
   <ItemGroup Condition="'$(WindowsRendererTests)' == 'true'">
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.DX11/TombLib.Rendering.Graphics.DX11.csproj" />
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.OpenGL/TombLib.Rendering.Graphics.OpenGL.csproj" />

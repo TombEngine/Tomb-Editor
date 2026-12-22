@@ -31,8 +31,8 @@
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.83.13</NickelonyVersion>
     <!-- The IrisScript libraries of NG_Scripter.NET, from the package folder Libs/NGScripter (Libs/Update-NGScripterPackages.ps1 sets the version). -->
     <IrisScriptVersion Condition="'$(IrisScriptVersion)' == ''">1.0.0-ng.25.gd2e7e49</IrisScriptVersion>
-    <!-- The libraries that decode pictures besides the Toolkit: Pfim reads the DDS files of Tomb Editor (TombLib), and SkiaSharp decodes JPEG and GIF in TombLib and JPEG and WEBP in TombIDE.Core.
-         One version each, so that the projects cannot drift apart in the shared output folder. -->
+    <!-- The picture libraries besides the Toolkit: Pfim reads the DDS files of Tomb Editor (TombLib.Data), and SkiaSharp decodes JPEG and GIF and writes JPEG in TombLib, decodes JPEG and WEBP
+         in TombIDE.Core and draws the text of the 3D views in TombLib.Rendering.Graphics. One version each, so that the projects cannot drift apart in the shared output folder. -->
     <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
     <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>

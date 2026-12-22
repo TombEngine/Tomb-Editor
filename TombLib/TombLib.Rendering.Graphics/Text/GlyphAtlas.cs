@@ -1,11 +1,11 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Numerics;
-using SixLabors.Fonts;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Drawing.Processing;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using System.Text;
+using SkiaSharp;
 using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombLib.Rendering.Graphics.Text;
@@ -27,8 +27,8 @@ public struct Glyph
 
 /// <summary>
 /// Cross-platform dynamic glyph atlas for the V2 text pass. Glyphs are
-/// rasterised on demand with SixLabors (fully managed -- no GDI, no native
-/// binaries) so non-Latin scripts work the same on every backend / OS.
+/// rasterised on demand with SkiaSharp from the outlines of the installed fonts,
+/// so non-Latin scripts work the same on every backend / OS.
 ///
 /// <para>Coverage is stored in the texture's ALPHA channel (RGB is white).
 /// A 4x4 fully-opaque block sits at (0,0) so the text pipeline can draw the
@@ -50,13 +50,13 @@ public sealed class GlyphAtlas : IDisposable
 
     private const int Pad        = 1;  // transparent border around each glyph
     private const int SolidBlock = 4;  // size of the opaque texel block at (0,0)
+    private const int Oversampling = 4;  // samples per texel and axis that glyphs are drawn with
 
     private readonly IRhiDevice _device;
     private readonly byte[]     _pixels = new byte[Size * Size * 4];
     private readonly Dictionary<int, Glyph> _glyphs = new();
 
-    private Font?         _font;
-    private FontFamily[]  _fallbacks = Array.Empty<FontFamily>();
+    private GlyphFontSet? _fonts;
     private TextureHandle _texture;
     private SamplerHandle _sampler;
     private Rectangle _dirty;
@@ -164,92 +164,13 @@ public sealed class GlyphAtlas : IDisposable
         Overflowed = false;
         _rasterSize = rasterSize;
         Scale = _style.PixelSize / rasterSize;
-        _font = null;
-        LineHeight = rasterSize * 1.3f;
 
-        try
-        {
-            InitFont(_style with { PixelSize = rasterSize });
-            Available = _font is not null;
-        }
-        catch (FontException)
-        {
-            Available = false;
-        }
+        _fonts?.Dispose();
+        _fonts = GlyphFontSet.Create(_style with { PixelSize = rasterSize });
+
+        Available = _fonts is not null;
+        LineHeight = _fonts?.LineHeight ?? rasterSize * 1.3f;
     }
-
-    private void InitFont(OverlayFont style)
-    {
-        // Preferred UI fonts (Latin / Cyrillic / Greek). First match wins.
-        string[] preferred =
-        {
-            "Segoe UI", "Tahoma", "Arial", "Helvetica Neue", "Helvetica",
-            "DejaVu Sans", "Liberation Sans", "Noto Sans", "Verdana",
-        };
-        FontFamily family = default;
-        bool found = !string.IsNullOrWhiteSpace(style.Family) && SystemFonts.TryGet(style.Family, out family);
-
-        if (!found)
-        {
-            foreach (string name in preferred)
-            {
-                if (SystemFonts.TryGet(name, out family))
-                {
-                    found = true;
-                    break;
-                }
-            }
-        }
-
-        if (!found)
-        {
-            using var families = SystemFonts.Families.GetEnumerator();
-
-            if (!families.MoveNext())
-                return;
-
-            family = families.Current;
-        }
-
-        // The editor stores the height of a character cell, including ascent and descent.
-        var face = style.Bold ? FontStyle.Bold : FontStyle.Regular;
-        _font = family.CreateFont(style.PixelSize, face);
-        var metrics = _font.FontMetrics;
-        var horizontal = metrics.HorizontalMetrics;
-        int cell = horizontal.Ascender - horizontal.Descender;
-        LineHeight = style.PixelSize;
-
-        if (cell > 0)
-        {
-            // Compact fallback faces can fill the entire cell with accented capitals and descenders.
-            float emSize = style.PixelSize * MathF.Min(0.75f, (float)metrics.UnitsPerEm / cell);
-            _font = family.CreateFont(emSize, face);
-            LineHeight += MathF.Round(style.PixelSize * Math.Max(0, (int)horizontal.LineGap) / cell);
-        }
-
-        // Fallback families for code points the primary font lacks -- chiefly
-        // CJK, but also anything else SixLabors needs to fill in. Drawing /
-        // measuring automatically walks this list per glyph.
-        string[] fallbackNames =
-        {
-            "Microsoft YaHei", "Yu Gothic UI", "Yu Gothic", "Meiryo", "MS Gothic",
-            "Malgun Gothic", "SimSun", "Microsoft JhengHei",
-            "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans CJK KR",
-            "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Noto Sans",
-            "PingFang SC", "Hiragino Sans", "WenQuanYi Zen Hei",
-            "Arial Unicode MS", "DejaVu Sans",
-        };
-        var list = new List<FontFamily>();
-        foreach (string name in fallbackNames)
-            if (SystemFonts.TryGet(name, out FontFamily fam)) list.Add(fam);
-        _fallbacks = list.ToArray();
-    }
-
-    private RichTextOptions MakeOptions(Vector2 origin) => new(_font!)
-    {
-        FallbackFontFamilies = _fallbacks,
-        Origin               = origin,
-    };
 
     // ------------------------------------------------------------- glyphs
 
@@ -261,56 +182,32 @@ public sealed class GlyphAtlas : IDisposable
         if (Overflowed)
             return default;
 
-        g = Available ? Rasterize(codepoint) : default;
+        g = _fonts is not null && Rune.IsValid(codepoint) ? Rasterize(_fonts, codepoint) : default;
         _glyphs[codepoint] = g;
         return g;
     }
 
-    private Glyph Rasterize(int codepoint)
+    private Glyph Rasterize(GlyphFontSet fonts, int codepoint)
     {
-        string s;
-        try { s = char.ConvertFromUtf32(codepoint); }
-        catch { return default; }
+        using SKPath? outline = fonts.GetOutline(codepoint, out float adv);
 
-        RichTextOptions measure = MakeOptions(Vector2.Zero);
-        FontRectangle bounds  = TextMeasurer.MeasureBounds(s, measure);
-        FontRectangle advance = TextMeasurer.MeasureAdvance(s, measure);
-        float adv = advance.Width;
-
-        int iw = (int)MathF.Ceiling(bounds.Width);
-        int ih = (int)MathF.Ceiling(bounds.Height);
-        if (iw <= 0 || ih <= 0 || bounds.IsEmpty || float.IsNaN(bounds.Width))
+        if (outline is null)
             return new Glyph { Advance = adv, HasPixels = false };
 
-        int cw = iw + Pad * 2;
-        int ch = ih + Pad * 2;
-        if (cw > Size || ch > Size)
-            return new Glyph { Advance = adv, HasPixels = false };
+        SKRect bounds = outline.TightBounds;
+        int cw = (int)MathF.Ceiling(bounds.Width) + Pad * 2;
+        int ch = (int)MathF.Ceiling(bounds.Height) + Pad * 2;
 
-        // Rasterise the glyph into a transparent image; alpha = coverage.
-        byte[] coverage = new byte[cw * ch];
-        try
-        {
-            using var img = new Image<Rgba32>(cw, ch);
-            RichTextOptions draw = MakeOptions(new Vector2(Pad - bounds.X, Pad - bounds.Y));
-            img.Mutate(ctx => ctx.DrawText(draw, s, Color.White));
-            img.ProcessPixelRows(acc =>
-            {
-                for (int y = 0; y < acc.Height; y++)
-                {
-                    Span<Rgba32> row = acc.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                        coverage[y * cw + x] = row[x].A;
-                }
-            });
-        }
-        catch { return new Glyph { Advance = adv, HasPixels = false }; }
+        if (bounds.IsEmpty || cw > Size || ch > Size)
+            return new Glyph { Advance = adv, HasPixels = false };
 
         if (!PlaceInShelf(cw, ch, out int ax, out int ay))
         {
             Overflowed = true;
             return new Glyph { Advance = adv, HasPixels = false };
         }
+
+        byte[] coverage = RasterizeCoverage(outline, Pad - bounds.Left, Pad - bounds.Top, cw, ch);
 
         for (int y = 0; y < ch; y++)
         {
@@ -328,9 +225,47 @@ public sealed class GlyphAtlas : IDisposable
         return new Glyph
         {
             AtlasX  = ax, AtlasY = ay, Width = cw, Height = ch,
-            OffsetX = bounds.X - Pad, OffsetY = bounds.Y - Pad,
+            OffsetX = bounds.Left - Pad, OffsetY = bounds.Top - Pad,
             Advance = adv, HasPixels = true,
         };
+    }
+
+    // Draws an outline at an offset and returns how much of each pixel it covers. Skia divides a pixel into few samples, which
+    // is coarse for glyphs of this size, so the outline is drawn larger and each block of pixels averaged.
+    private static unsafe byte[] RasterizeCoverage(SKPath outline, float offsetX, float offsetY, int width, int height)
+    {
+        int stride = width * Oversampling;
+        byte[] samples = new byte[stride * height * Oversampling];
+
+        fixed (byte* pixels = samples)
+        {
+            using var surface = SKSurface.Create(new SKImageInfo(stride, height * Oversampling, SKColorType.Alpha8, SKAlphaType.Premul), (IntPtr)pixels, stride);
+            using var paint = new SKPaint { IsAntialias = true };
+
+            surface.Canvas.Scale(Oversampling);
+            surface.Canvas.Translate(offsetX, offsetY);
+            surface.Canvas.DrawPath(outline, paint);
+            surface.Flush();
+        }
+
+        const int blockSize = Oversampling * Oversampling;
+        byte[] coverage = new byte[width * height];
+
+        for (int i = 0; i < coverage.Length; i++)
+        {
+            int start = i / width * Oversampling * stride + i % width * Oversampling;
+            int sum = 0;
+
+            for (int row = 0; row < Oversampling; row++)
+            {
+                foreach (byte sample in samples.AsSpan(start + row * stride, Oversampling))
+                    sum += sample;
+            }
+
+            coverage[i] = (byte)((sum + blockSize / 2) / blockSize);
+        }
+
+        return coverage;
     }
 
     /// <summary>Uploads the region containing the glyphs added since the previous draw.</summary>
@@ -385,5 +320,7 @@ public sealed class GlyphAtlas : IDisposable
     {
         if (_texture.IsValid) _device.Destroy(_texture);
         if (_sampler.IsValid) _device.Destroy(_sampler);
+        _fonts?.Dispose();
+        _fonts = null;
     }
 }
