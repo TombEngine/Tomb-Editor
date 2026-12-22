@@ -10,6 +10,7 @@ using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -813,13 +814,8 @@ namespace TombLib.LevelData.Compilers
 
             foreach (var light in room.Objects.OfType<LightInstance>())
             {
-                // If target game is <= TR3 then ignore all special lights (except sun for TR3) and fog bulbs
-                if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR4 &&
-                    (light.Type == LightType.Spot || light.Type == LightType.Shadow || light.Type == LightType.FogBulb))
-                    continue;
-
-                // Sun type is present in TR3
-                if (_level.Settings.GameVersion.Native() < TRVersion.Game.TR3 && light.Type == LightType.Sun)
+                // The first engines light their moveables by fewer types. Effect lights go on: no engine gets them, but they count for the limit below.
+                if (light.Type is LightType.Spot or LightType.Shadow or LightType.FogBulb or LightType.Sun && !_fileEngine.Lights.LightsMoveables(light.Type))
                     continue;
 
                 if (!light.Enabled || !light.IsDynamicallyUsed)
@@ -830,7 +826,7 @@ namespace TombLib.LevelData.Compilers
 
                 if (light.Type == LightType.FogBulb)
                 {
-                    if (_level.Settings.GameVersion.Native() == TRVersion.Game.TR4)
+                    if (!_fileEngine.Lights.HasFogBulbColor)
                     {
                         // HACK: remap TR4 fog bulb intensity to color (native TR4 hack)
                         var remappedColor = new Vector3(MathC.Clamp(light.Intensity, 0.0f, 2.0f));
@@ -994,12 +990,12 @@ namespace TombLib.LevelData.Compilers
             ushort packed1 = 0;
             ushort packed2 = 0;
 
-            if (settings.GameVersion.IsNG() && settings.Room32BitLighting)
+            if (settings.Room32BitLighting && settings.Engine.Options.IsUsed(LevelOption.Room32BitLighting))
             {
                 packed1 = PackColorTo24BitLow(color);
                 packed2 = PackColorTo24BitHigh(color);
             }
-            else if (settings.GameVersion.Native() >= TRVersion.Game.TR3)
+            else if (settings.Engine.Lights.HasColor)
             {
                 packed1 = PackColorTo16Bit(color);
                 packed2 = packed1;
