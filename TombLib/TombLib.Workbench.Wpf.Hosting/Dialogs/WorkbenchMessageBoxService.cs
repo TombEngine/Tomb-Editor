@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using Nickelony.Toolkit.MessageBox;
@@ -50,6 +51,9 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
     private const string ErrorIcon = "General/severity-error";
     private const string WarningIcon = "General/severity-warning";
     private const string InformationIcon = "General/severity-info";
+
+    // The rest is for the title, the buttons and the borders of the box.
+    private const double MaxMessageShareOfScreen = 0.75;
 
     private readonly WorkbenchMessageBoxServiceOptions _options;
 
@@ -164,8 +168,28 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             ErrorIconOverride = IconSources.Load(ErrorIcon),
             WarningIconOverride = IconSources.Load(WarningIcon),
             InformationIconOverride = IconSources.Load(InformationIcon),
-            ConfigureContent = closer.Attach
+            ConfigureContent = content =>
+            {
+                ScrollTallMessage(content);
+                closer.Attach(content);
+            }
         };
+
+    // The box grows with its message, so one that is taller than the screen would leave the buttons outside it: such a message scrolls, and every other one shows as the package draws it.
+    private static void ScrollTallMessage(MessageBoxContent content)
+    {
+        if (content.Message is not string message)
+            return;
+
+        double maxHeight = SystemParameters.WorkArea.Height * MaxMessageShareOfScreen;
+        var text = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = content.MaxTextWidth };
+
+        text.SetBinding(TextBlock.ForegroundProperty, new Binding(nameof(content.Foreground)) { Source = content });
+        text.Measure(new Size(content.MaxTextWidth, double.PositiveInfinity));
+
+        if (text.DesiredSize.Height > maxHeight)
+            content.Message = new ScrollViewer { Content = text, MaxHeight = maxHeight, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    }
 
     // Closes the box window when the token is canceled. The window is known once the content loaded into it.
     private sealed class CancellationCloser : IDisposable

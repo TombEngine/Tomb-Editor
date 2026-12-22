@@ -43,14 +43,14 @@ public static class WadToolAgentDefinition
         + "moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
 
     /// <summary>
-    /// Gets the ids of the listed actions that write files or cannot be undone, so Auto asks about them. Every other listed command is recommended: the queries read only, and
-    /// every other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
+    /// Gets the ids of the listed actions whose effect no undo step takes back, so neither a batch nor a preview can hold one (<see cref="CommandHostOptions.CannotBeUndone"/>). A command that
+    /// saves, exports or deletes a file belongs here.
     /// </summary>
     /// <remarks>
     /// <c>wad.save</c>, <c>mesh.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c>, <c>wad.open</c> and
     /// <c>wad.convertToTombEngine</c> replace the destination wad and end its undo history; <c>reference.open</c> changes the project that the settings remember.
     /// </remarks>
-    public static IReadOnlyList<string> OffByDefault { get; } =
+    public static IReadOnlyList<string> CannotBeUndone { get; } =
     [
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
@@ -61,6 +61,12 @@ public static class WadToolAgentDefinition
         WadToolCommandIds.TextureExport,
         WadToolCommandIds.AnimationExport
     ];
+
+    /// <summary>
+    /// Gets the ids of the listed actions that Auto asks about: those that cannot be undone. Every other listed command is recommended: the queries read only, and every other listed action is an
+    /// undo step of the user.
+    /// </summary>
+    public static IReadOnlyList<string> OffByDefault => CannotBeUndone;
 
     /// <summary>
     /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program.

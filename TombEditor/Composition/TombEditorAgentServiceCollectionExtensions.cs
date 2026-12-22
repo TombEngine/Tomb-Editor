@@ -20,7 +20,7 @@ namespace TombEditor.Composition;
 
 /// <summary>
 /// The agent bridge slice of the composition root: the switch of Tomb Editor in the agent settings of the suite, the guard of the runs of an agent, the bridge host, its controller, the
-/// models of the menu switch and of the status indicator, the session that tells when an agent connects, the backup of the level when it starts, and the journal of the steps that agents
+/// models of the menu switch and of the status indicator, the session that tells when an agent connects, the backup of each level that an agent works on, and the journal of the steps that agents
 /// make in a session.
 /// </summary>
 public static class TombEditorAgentServiceCollectionExtensions
@@ -57,6 +57,8 @@ public static class TombEditorAgentServiceCollectionExtensions
                 static () => ComponentDispatcher.IsThreadModal);
         });
 
+        services.AddSingleton(static provider => new TombEditorAgentCallEffects(provider.GetRequiredService<EditorAccessor>(), provider.GetRequiredService<ILocalizationService>()));
+
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the guard, which the
         // library does not know. The rule allows nothing until the controller reads the settings.
         services.AddSingleton(provider => CreateBridge(provider, bridgeName, agentSettingsFile));
@@ -71,10 +73,11 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new TombEditorAgentSteps(
             provider.GetRequiredService<AgentSessionJournal<UndoStepChanges>>(),
             provider.GetRequiredService<EditorAccessor>()));
-        // The backup of the level when an agent session starts.
+        // The backup of each level that an agent works on.
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
+            provider.GetRequiredService<EditorAccessor>(),
             provider.GetRequiredService<LevelAgentBackup>(),
             provider.GetRequiredService<INotificationService>(),
             provider.GetRequiredService<ILocalizationService>()));
@@ -102,12 +105,14 @@ public static class TombEditorAgentServiceCollectionExtensions
                 // A query opens no undo group, so the gate never sees it: the file is read at every call of it, and of a command that only Full control reaches, which an agent
                 // must not see in another mode. The Toolkit has no per-call refusal hook, so a closed command shows up as NotFound, and the instructions say what that means.
                 IsOpenFor = agentSwitch.IsOpenBeforeGate,
-                RunsWithoutAsking = agentSwitch.RunsWithoutAsking
+                RunsWithoutAsking = agentSwitch.RunsWithoutAsking,
+                IsFullControl = agentSwitch.IsFullControl,
+                DescribeCall = provider.GetRequiredService<TombEditorAgentCallEffects>().Describe
             },
             provider.GetService<ILogger<AgentBridgeHost>>());
     }
 
-    // The gate of an action of an agent: the checks of the guard, then the backup of the level, which the first action of a session writes if the start of the session has not yet.
+    // The gate of an action of an agent: the checks of the guard, then the backup of the level, which the first action on a level writes.
     private static IDisposable? BeginRun(IServiceProvider provider, AgentRunGuard guard, CommandDescriptor descriptor)
     {
         IDisposable? run = guard.Begin(descriptor);

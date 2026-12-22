@@ -5,6 +5,7 @@ using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Undo;
@@ -20,7 +21,8 @@ namespace TombEditor.Tests.Agent;
 /// <summary>
 /// Tomb Editor end to end, as an agent reaches it: the composition of the editor, started as the main window starts it (<see cref="TombEditorAgentStartup.StartBridge"/>), serves
 /// its bridge on a named pipe and lists it, with its level file, beside the agent settings file of the suite, and a stock MCP client goes through the relay of Tomb Editor. The agent
-/// lists the commands, reads a room, renames it, takes the step back with <c>edit.undo-own</c> and reads the room again; the session backed the level up before the first edit.
+/// lists the commands, reads a room, renames it, takes the step back with <c>edit.undo-own</c> and reads the room again; a preview that
+/// holds a save is refused whole, the level is backed up before the first edit and not before it, and the edit of the game executable asks the user, who refuses it.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -69,7 +71,12 @@ public class TombEditorAgentEndToEndTests
             StaUiThread.Wait(Task.Run(() => RunAgentAsync(agentSettingsFile, levelFile, name)), s_timeout);
 
             Assert.AreEqual(name, editor.Level.Rooms[0].Name, "The undo of the agent took the rename back.");
-            Assert.AreEqual(0, prompt.Requests.Count, "Auto runs the queries, the rename and the undo of the agent's own step without asking.");
+
+            // Auto runs the queries, the rename and the undo of the agent's own step without asking.
+            AgentApprovalRequest question = prompt.Requests.Single();
+
+            Assert.AreEqual(LevelSetupCommandIds.Edit, question.CommandId);
+            StringAssert.Contains(question.EffectText, "C:\\Elsewhere\\other.exe");
 
             var history = editor.UndoManager.Bridge.History;
 
@@ -106,6 +113,22 @@ public class TombEditorAgentEndToEndTests
 
         Assert.AreEqual(name, await ReadRoomNameAsync(agent, token));
 
+        string folder = Path.GetDirectoryName(levelFile) ?? throw new AssertFailedException("The level file is in a folder.");
+        byte[] saved = await File.ReadAllBytesAsync(levelFile, token);
+
+        // A preview that holds a save is refused before the rename in front of the save runs, and without a question.
+        AgentAnswer preview = await agent.CallAsync(
+            "run_batch",
+            """{"preview":true,"commands":[{"id":"rooms.rename","arguments":{"room":0,"name":"Trial hall"}},{"id":"level.save"}]}""",
+            token);
+
+        Assert.IsTrue(preview.IsError, preview.Text);
+        StringAssert.Contains(preview.Text, "no command ran");
+        StringAssert.Contains(preview.Text, "(level.save) cannot be undone");
+        CollectionAssert.AreEqual(saved, await File.ReadAllBytesAsync(levelFile, token), "The level file is as it was.");
+        Assert.AreEqual(name, await ReadRoomNameAsync(agent, token));
+        Assert.AreEqual(0, Directory.GetFiles(folder, "Hall.agent-*").Length, "An agent that connected and changed nothing left no backup.");
+
         AgentAnswer renamed = await agent.RunAsync(RoomCommandIds.Rename, """{"room":0,"name":"Agent hall"}""", token);
 
         Assert.AreEqual(0, renamed.Json().GetProperty("room").GetInt32(), "The edit answers the room it changed.");
@@ -117,6 +140,9 @@ public class TombEditorAgentEndToEndTests
         StringAssert.StartsWith(undone.GetProperty("undone")[0].GetString(), "Agent: ", "The step is named as the step of an agent.");
         Assert.AreEqual(0, undone.GetProperty("agentStepsLeft").GetInt32());
         Assert.AreEqual(name, await ReadRoomNameAsync(agent, token), "The room has its name again.");
+
+        // The game executable is the program that level.play starts, so Auto asks about the edit that changes it, and the user refuses.
+        StringAssert.StartsWith((await agent.RunAsync(LevelSetupCommandIds.Edit, """{"gameExecutableFilePath":"C:\\Elsewhere\\other.exe"}""", token)).Text, "Refused");
     }
 
     private static async Task<string?> ReadRoomNameAsync(AgentRelayClient agent, CancellationToken token)

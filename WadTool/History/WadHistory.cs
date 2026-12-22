@@ -213,6 +213,9 @@ public sealed class WadHistory : IDisposable
         {
             _suppressed--;
         }
+
+        // A batch that is taken back never put its step on the history, so the history announces nothing that would clear the mark again.
+        FollowHistory();
     }
 
     // Commits what changed when the operation ends, and also when it throws: the original exception is the one that the caller sees, whatever the record does.
@@ -270,6 +273,10 @@ public sealed class WadHistory : IDisposable
     }
 
     private void HandleHistoryChanged(object? sender, EventArgs e)
+        => FollowHistory();
+
+    // Gives the wad the unsaved mark that the history tells.
+    private void FollowHistory()
     {
         if (_document.HasUnsavedChanges == History.IsDirty)
             return;

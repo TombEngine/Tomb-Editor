@@ -173,7 +173,7 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public void Rename(ObjectInstance target, string name)
+    public void Rename(ObjectInstance target, string name, bool withUndoStep = false)
     {
         RequireVersion(Level.IsTombEngine || Level.IsTRX, "Object name");
 
@@ -183,7 +183,17 @@ public sealed class ObjectServices : IObjectServices
         if (!named.CanSetLuaName(name))
             throw new CommandRefusedException($"The Lua name '{name}' is already used by another object.", PopupType.Warning);
 
+        string? previous = named.LuaName;
+
         named.LuaName = name;
+
+        if (withUndoStep && previous != name)
+        {
+            EditorUndoManager undo = Current.UndoManager;
+
+            undo.Push(new LuaNamesUndoInstance(undo, [named], [name], [previous]));
+        }
+
         Current.ObjectChange(named, ObjectChangeType.Change);
     }
 
@@ -252,6 +262,9 @@ public sealed class ObjectServices : IObjectServices
         ItemType? item = kind is AddableObjectKind.Moveable or AddableObjectKind.Static ? FindItem(kind, itemId) : null;
 
         EnsureCanAdd(kind);
+
+        if (kind is AddableObjectKind.FlybyCamera && after is FlybyCameraInstance previous)
+            RecordNumbersAfter(previous);
 
         ObjectInstance instance = Create(kind, item, after);
 
@@ -359,7 +372,7 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public uint AssignScriptId(ObjectInstance? target)
+    public uint AssignScriptId(ObjectInstance? target, bool withUndoStep = false)
     {
         RequireVersion(Level.Settings.GameVersion.IsNG() || Level.Settings.GameVersion == TRVersion.Game.TombEngine, "This feature");
 
@@ -370,7 +383,12 @@ public sealed class ObjectServices : IObjectServices
             throw new CommandRefusedException("The selected object does not have a script ID.", PopupType.Warning);
 
         if (scripted.ScriptId is null)
+        {
+            if (withUndoStep)
+                Current.UndoManager.Push(new ObjectStateUndoInstance(Current.UndoManager, target, ObjectStateCaptures.ScriptId(scripted)));
+
             scripted.AllocateNewScriptId();
+        }
 
         Current.ObjectChange(target, ObjectChangeType.Change);
 
@@ -688,6 +706,18 @@ public sealed class ObjectServices : IObjectServices
             AddableObjectKind.SphereVolume => new SphereVolumeInstance(),
             _ => ItemInstance.FromItemType(item ?? throw new ArgumentNullException(nameof(item)))
         };
+
+    // A flyby camera that follows another one takes the next number and moves the cameras after it up by one (the FlybyCameraInstance constructor), so the step holds the numbers that they had.
+    private void RecordNumbersAfter(FlybyCameraInstance previous)
+    {
+        EditorUndoManager undo = Current.UndoManager;
+
+        foreach (FlybyCameraInstance camera in Level.GetAllObjects().OfType<FlybyCameraInstance>())
+        {
+            if (camera.Sequence == previous.Sequence && camera.Number > previous.Number)
+                undo.Push(new ObjectStateUndoInstance(undo, camera, ObjectStateCaptures.Flyby(camera)));
+        }
+    }
 
     private ItemType FindItem(AddableObjectKind kind, int? itemId)
     {
