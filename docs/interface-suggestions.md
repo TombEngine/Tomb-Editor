@@ -350,6 +350,8 @@ numbers 1, 8 and 10.** The design team has not looked at them yet and can have a
 - **101. Same gaps between the sample buttons.** *Looks different.* Before: Closer together than those under the sound
   list. After: The same gap.
 - **102. Even margin and splitter gap.** *Looks different.* Before: Uneven. After: 8 pixels everywhere.
+- **No number: boxes without a title have a closed frame.** *Fix.* Before: A gap of 8 pixels in the upper line, here and in the
+  static editor of WadTool. After: A whole line. Approved by the maintainer.
 
 ## Wording everywhere
 
