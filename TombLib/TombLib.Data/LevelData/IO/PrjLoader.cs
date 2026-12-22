@@ -1297,9 +1297,9 @@ namespace TombLib.LevelData.IO
                 {
                     try
                     {
-                        sounds = WadSounds.ReadFromFile(soundsPath);
                         level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog(level.Settings,
                                                               level.Settings.MakeRelative(soundsPath, VariableType.LevelDirectory)));
+                        sounds = WadSounds.ReadFromFile(soundsPath);
                     }
                     catch (Exception exc)
                     {
