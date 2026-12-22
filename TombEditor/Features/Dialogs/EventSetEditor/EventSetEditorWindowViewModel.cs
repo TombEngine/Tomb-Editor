@@ -20,7 +20,7 @@ using TombLib.WPF.ViewModels;
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
     /// <summary>
-    /// Edits the level's live global and volume <see cref="EventSet"/> lists; Cancel restores a backup.
+    /// Edits the level's live global and volume <see cref="EventSet"/> lists; Cancel restores the state at open.
     /// The node graph of each event is edited in <c>NodeEditorView</c>.
     /// </summary>
     public partial class EventSetEditorWindowViewModel : DialogViewModel
@@ -29,11 +29,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly List<EventSet> _usedList;
         private VolumeInstance? _instance;
 
-        private readonly List<EventSet> _backupList;
-        private readonly Dictionary<VolumeInstance, int>? _backupVolumes;
-        private readonly bool[] _backupVolumeState = new bool[2];
-
-        // The state at open, restored by the one undo step that an OK close pushes.
+        // The state at open, restored by a Cancel and by the one undo step that an OK close pushes.
         private readonly EventSetsSnapshot _undoSnapshot;
 
         // The editor is modeless and works on copies of the event sets, so undo and redo wait until it is closed.
@@ -66,7 +62,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private HashSet<string> _collapsedFolders => GlobalMode
             ? _editor.Level.Settings.CollapsedGlobalEventSetFolders
             : _editor.Level.Settings.CollapsedVolumeEventSetFolders;
-        private readonly HashSet<string> _backupCollapsedFolders;
 
         /// <summary>Suppresses tree-event feedback (expansion sync, selection echo) while rebuilding.</summary>
         private bool _lockTree;
@@ -91,21 +86,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             _undoSnapshot = EventSetsSnapshot.Capture(editor.Level);
 
-            // Backup for Cancel.
-            _backupList = _usedList.Select(s => s.Clone()).ToList();
-            if (!GlobalMode)
-            {
-                _backupVolumes = new Dictionary<VolumeInstance, int>();
-                foreach (var vol in editor.Level.GetAllObjects().OfType<VolumeInstance>())
-                    _backupVolumes.Add(vol, editor.Level.Settings.VolumeEventSets.IndexOf(vol.EventSet));
-                if (_instance != null)
-                {
-                    _backupVolumeState[0] = _instance.Enabled;
-                    _backupVolumeState[1] = _instance.DetectInAdjacentRooms;
-                }
-            }
-
-            _backupCollapsedFolders = new HashSet<string>(_collapsedFolders);
             BuildTree();
 
             // Generic mode does not preselect a set.
@@ -120,7 +100,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void OnEditorEventRaised(IEditorEvent obj)
         {
-            // The backup we hold belongs to the old level, so a level switch must close without restoring.
+            // The snapshot we hold belongs to the old level, so a level switch must close without restoring.
             if (obj is Editor.LevelChangedEvent)
             {
                 _levelChanged = true;
@@ -444,12 +424,23 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
 
             var sourceCollection = node.Parent?.Children ?? TreeRoots;
+            var selected = SelectedNode;
+
+            // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
+            _lockTree = true;
             sourceCollection.Remove(node);
             node.Parent = targetFolder;
             targetCollection.Add(node);
 
             if (targetFolder != null)
                 targetFolder.IsExpanded = true;
+
+            _lockTree = false;
+
+            if (selected is { IsFolder: true })
+                SelectFolderNode(selected);
+            else
+                SelectNodeFor(selected?.Set);
 
             SyncFoldersFromTree();
             OnNodeExpansionChanged();
@@ -747,11 +738,17 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         EditorActions.DeleteEventSet(set, recordUndo: false);
                 }
 
+                // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
+                _lockTree = true;
                 (node.Parent?.Children ?? TreeRoots).Remove(node);
+                _lockTree = false;
+
                 SyncFoldersFromTree();
 
                 // Selecting a set gives it to the volume, so the volume stays with its own.
                 SelectedSet = GenericMode ? FirstAvailableSet() : _instance!.EventSet;
+                SelectNodeFor(SelectedSet);
+                RefreshCommandStates();
                 return;
             }
 
@@ -796,7 +793,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         /// <summary>
         /// Called by the view after the window has closed (any close path). Only OK keeps the changes;
-        /// Cancel, the title-bar X and an external <c>Close()</c> restore the backup.
+        /// Cancel, the title-bar X and an external <c>Close()</c> restore the state at open.
         /// </summary>
         public void OnWindowClosed()
         {
@@ -846,7 +843,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_levelChanged)
                 return;
 
-            // Anything but OK (Cancel, the window X, Escape) restores the backup.
+            // Anything but OK (Cancel, the window X, Escape) restores the state at open.
             if (DialogResult != true)
             {
                 Cancelled = true;
@@ -864,30 +861,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void RestoreState()
         {
-            _collapsedFolders.Clear();
-            foreach (string path in _backupCollapsedFolders)
-                _collapsedFolders.Add(path);
-
             if (GlobalMode)
             {
-                _editor.Level.Settings.GlobalEventSets = _backupList;
+                _undoSnapshot.RestoreGlobal(_editor.Level);
+                return;
             }
-            else
-            {
-                _editor.Level.Settings.VolumeEventSets = _backupList;
 
-                foreach (var vol in _editor.Level.GetAllObjects().OfType<VolumeInstance>())
-                {
-                    if (_backupVolumes != null && _backupVolumes.TryGetValue(vol, out int index) && index >= 0)
-                        vol.EventSet = _backupList[index];
-                }
-
-                if (_instance != null)
-                {
-                    _instance.Enabled = _backupVolumeState[0];
-                    _instance.DetectInAdjacentRooms = _backupVolumeState[1];
-                }
-            }
+            foreach (var volume in _undoSnapshot.RestoreVolumes(_editor.Level).Where(static volume => volume.Room is not null))
+                _editor.ObjectChange(volume, ObjectChangeType.Change);
         }
 
         private void RefreshCommandStates()
