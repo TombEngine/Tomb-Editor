@@ -14,7 +14,6 @@
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="400"
-    WindowStartupLocation="CenterScreen"
     WindowResizeMode="CanMinimize">
 
     <UserControl.Resources>
