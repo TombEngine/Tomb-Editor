@@ -1309,3 +1309,11 @@ in the arrangement of run 6, unless a step says otherwise.
    the Outline work as before.
 8. `FloatingWindowChromeTests`, `FloatingWindowNormalBoundsTests`, `WindowChromeLayoutTests`, `DockCaptionTests`,
    `RememberedWindowPositionTests` and `WorkbenchKeyRouterTests`, each class once.
+9. By hand, TombIDE: make the Options window small, open the AI agents page and unfold Advanced. The page scrolls to its last
+   row, with the wheel too. The pages for the keyboard shortcuts and the theme still fill the window with one scroll bar.
+10. By hand, Tomb Editor, with the Room Options panel open: delete room 0 of a level with several rooms. The slot stays empty
+    in the list of rooms, and the room that is selected afterwards is a real one. Picking the empty slot in the list makes a
+    room there. Search for a room by a part of its name: the room that was found is selected.
+11. By hand, Tomb Editor: build a new Tomb Engine level that has no sample folder. The build window shows a warning with the
+    number of sounds left out. Raise a floor corner in a textured room and run `level.check` through an agent: `untextured`
+    names the new faces.
