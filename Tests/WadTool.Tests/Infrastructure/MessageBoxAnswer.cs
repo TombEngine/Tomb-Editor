@@ -15,10 +15,17 @@ internal sealed class MessageBoxAnswer : IDisposable
 {
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(10) };
 
+    // A box takes the main window as its owner, which has to be shown. The one of the test application can be a window that another test only made.
+    private readonly Window _owner = new() { Width = 100.0, Height = 100.0, Left = -10000.0, Top = -10000.0, ShowActivated = false, ShowInTaskbar = false };
+    private readonly Window? _previousMainWindow = Application.Current.MainWindow;
+
     /// <summary>Waits for a message box and clicks a button of it.</summary>
     /// <param name="button">The text of the button.</param>
     public MessageBoxAnswer(string button)
     {
+        _owner.Show();
+        Application.Current.MainWindow = _owner;
+
         _timer.Tick += (_, _) => Answer(button);
         _timer.Start();
     }
@@ -27,7 +34,11 @@ internal sealed class MessageBoxAnswer : IDisposable
     public string? Text { get; private set; }
 
     public void Dispose()
-        => _timer.Stop();
+    {
+        _timer.Stop();
+        Application.Current.MainWindow = _previousMainWindow;
+        _owner.Close();
+    }
 
     private void Answer(string button)
     {
