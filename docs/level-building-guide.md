@@ -151,10 +151,10 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
 
 ## Water
 
-- A water room is a room of the type Water; no agent command sets the type of a room yet (`rooms.get` reads it as
-  `water`), so ask the user to set it in the room options. The surface is the ceiling portal between the water room
-  and the room above it: `rooms.create-adjoining` with side `down` makes the pool under an area of the floor, joined
-  by that portal; `build.connect-rooms` joins a room that already sits under another.
+- A water room is a room of the type water: set it with `rooms.edit` (`type` `water`); `rooms.get` reads it as
+  `water`. The surface is the ceiling portal between the water room and the room above it: `rooms.create-adjoining`
+  with side `down` makes the pool under an area of the floor, joined by that portal; `build.connect-rooms` joins a
+  room that already sits under another.
 - **Swimming**: Lara swims where the water is deeper than 730 units (`LARA_SWIM_DEPTH`, TRX `game/lara/const.h`;
   TombEngine `SWIM_WATER_DEPTH` 704): make pools 3 clicks deep or more. Under water she needs {{swimHeight}}
   of room.
