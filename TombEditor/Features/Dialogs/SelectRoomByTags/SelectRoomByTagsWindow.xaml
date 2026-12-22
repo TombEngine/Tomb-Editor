@@ -27,6 +27,7 @@
             VerticalAlignment="Center"
             Content="{tombLib:Localize Tags}" />
         <controls:AutoCompleteBox
+            x:Name="tagsBox"
             Grid.Row="0"
             Grid.Column="1"
             VerticalAlignment="Center"
