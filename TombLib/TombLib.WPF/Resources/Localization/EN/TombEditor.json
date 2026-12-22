@@ -1176,6 +1176,7 @@
         "StatusLoaded": "Successfully loaded",
         "StatusVersionMismatch": "Game version mismatch",
         "StatusUnknownData": "Wad has unknown data",
+        "StatusDamagedData": "Parts of the wad are damaged and could not be read",
         "BrowseTextureFileTitle": "Select a texture file",
         "BrowseObjectFileTitle": "Select an object file",
         "BrowseSoundCatalogTitle": "Select a sound catalog",

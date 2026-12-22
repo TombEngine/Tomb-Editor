@@ -67,6 +67,29 @@ public class ClipboardDataTests
     }
 
     [TestMethod]
+    public void ATriggerWhoseTargetWasDeletedAfterTheCopyIsPastedWithoutATarget()
+    {
+        using Editor editor = UndoTestSupport.CreateEditor();
+        FlybyCameraInstance target = AddFlyby(editor.Level, editor.SelectedRoom, 0);
+        var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.FlyByCamera, Target = target };
+
+        editor.SelectedRoom.AddObject(editor.Level, trigger);
+        editor.SelectedObject = trigger;
+        ObjectClipboardData clipboard = ThroughBytes(new ObjectClipboardData(editor));
+
+        _ = editor.SelectedRoom.RemoveObject(editor.Level, target);
+
+        var pasted = (TriggerInstance)clipboard.MergeGetSingleObject(editor);
+
+        EditorActions.AddTrigger(editor.SelectedRoom, new RectangleInt2(2, 2, 3, 3), pasted);
+
+        Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
+        Assert.IsNull(pasted.Target);
+        StringAssert.Contains(pasted.ToString(), "<None>");
+        CollectionAssert.Contains(editor.SelectedRoom.Sectors[2, 2].Triggers, pasted);
+    }
+
+    [TestMethod]
     public void AGroupWithFlybyCamerasIsPastedWholeIntoAnotherLevel_InOneUndoStep()
     {
         ObjectClipboardData clipboard;

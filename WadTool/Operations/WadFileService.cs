@@ -111,9 +111,12 @@ public sealed class WadFileService
             RequireCanReplaceDestination(discardUnsavedChanges);
 
         var wad = WadFiles.Load(fullPath, _settings.Configuration.Tool_AllowTRNGDecryption);
-        IReadOnlyList<string> warnings = wad.HasUnknownData
-            ? ["The wad2 is of a newer version of WadTool, and data that this version does not know was lost on load: do not save it over its file."]
-            : [];
+        IReadOnlyList<string> warnings = [];
+
+        if (wad.HasUnknownData)
+            warnings = ["The wad2 is of a newer version of WadTool, and data that this version does not know was lost on load: do not save it over its file."];
+        else if (wad.HasDamagedData)
+            warnings = ["Parts of the wad2 are damaged and could not be read: do not save it over its file."];
 
         Install(area, wad, fullPath);
 

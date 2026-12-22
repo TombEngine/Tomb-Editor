@@ -64,6 +64,7 @@ namespace TombLib.LevelData.IO
                 });
 
                 level.Settings.HasUnknownData = chunkIO.UnknownChunksFound;
+                level.HasDamagedData = chunkIO.DamagedChunksFound;
 
                 if (level.IsTombEngine)
                     level.Settings.RemapAnimatedTextures = false;
@@ -133,8 +134,8 @@ namespace TombLib.LevelData.IO
                         }
                         catch (Exception exc)
                         {
+                            // The object keeps its other data and comes back without this link.
                             logger.Error(exc, "An exception was raised while trying to perform room link action.");
-                            return loadedObjects;
                         }
 
                     // Link rooms
@@ -148,8 +149,8 @@ namespace TombLib.LevelData.IO
                         }
                         catch (Exception exc)
                         {
+                            // The object keeps its other data and comes back without this link.
                             logger.Error(exc, "An exception was raised while trying to perform room link action.");
-                            return loadedObjects;
                         }
                 }
 

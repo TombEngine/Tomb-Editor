@@ -57,6 +57,10 @@ public static class Prj2GameSettings
 		if (level.Settings.HasUnknownData)
 			throw new IOException("The file " + Path.GetFileName(prj2Path) + " was saved by a newer version of the level editor, so it was left as it is.");
 
+		// The same holds for the parts of a damaged file that could not be read.
+		if (level.HasDamagedData)
+			throw new IOException("Parts of the file " + Path.GetFileName(prj2Path) + " are damaged and could not be read, so it was left as it is.");
+
 		DateTime lastWrite = File.GetLastWriteTimeUtc(prj2Path);
 
 		_ = LevelFileMove.Apply(level.Settings, prj2Path, settings => Apply(settings, target));
