@@ -383,7 +383,7 @@ the left of it (virtual desktop from X -1920). Same build, validation on.
 | TombIDE.Tests `ShellWindowPlacementTests` | 3 passed |
 | WadTool.Tests `WadToolSettingsTests`, `ToolBarSeparatorTests` | 61 passed |
 
-The checks of #932 (`NOTES-QW-TE2.md`), on a separate user data folder, with windows moved by the window system as a
+The checks of #932, on a separate user data folder, with windows moved by the window system as a
 drag does (places in physical pixels):
 
 - Start-up: Tomb Editor's main window on the 125 percent monitor (-1800,60, 1500x900) opens there again; closed

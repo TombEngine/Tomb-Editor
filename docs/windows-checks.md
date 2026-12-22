@@ -1,9 +1,12 @@
 # Windows checks
 
-The branch `claude/optimistic-cray-u36w42` was built and tested on Linux only. On Linux every test that needs WPF,
+Much of the WPF rewrite was built and tested on Linux ([linux-builds.md](linux-builds.md)), where every test that needs WPF,
 GDI+, user32, kernel32, the Windows audio codecs or a real GPU is skipped or fails for that reason alone; those
-failures are listed in `Tools/CloudSession/linux-test-baseline.txt`. This file lists what still has to run on Windows,
-newest work last. The `NOTES-*.md` file named in each section has the full list for that piece of work.
+failures are listed in `Tools/CloudSession/linux-test-baseline.txt`. This file lists what each piece of that work asks of a
+Windows machine, newest work last. Runs 1 to 6 (`windows-report.md` to `windows-report-6.md`) went through it; what no run
+covered is in one list, "Windows checks still open" of [open-work.md](open-work.md), so start there. The working notes
+that the sections were taken from are deleted; git has them (`git ls-tree --name-only 9c3e4a14d` lists them, and
+`git show 9c3e4a14d:<file>` prints one).
 
 ## How to run the checks
 
@@ -51,13 +54,13 @@ this order, and report each item as passed, failed (with the message) or not run
 - AgentCommands golden (TombEditorAgentRulesTests): written on Linux; if it differs, TE_UPDATE_GOLDENS=1.
 
 ## Quick wins (P1.5)
-- #821: add the Delete.map-object characterization case with TE_UPDATE_GOLDENS=1 (snippet in NOTES-QW-TE1); run
+- #821: add the Delete.map-object characterization case with TE_UPDATE_GOLDENS=1; run
   CommandEffectsTests, CommandEffectsThroughTheHostTests, UndoRoundTripTests (Delete, AddPortal, AddTrigger goldens unchanged).
 - #484 stricter wall-portal rule: BlueprintCommandTests and the build.connect-rooms tests.
 - #932 window placement on two monitors (WindowConfiguration); DialogCenteringTests.
 - New Windows-only tests: NodeViewModelPlacementTests (2), FlybyCameraUndoTests, ProjectSectionTests OpenLog x2 +
   ALogThatCannotBeOpened, MeshEditorWindowViewModelTests.AddingAnImage...; SoundTool command/undo tables (sound.changeId).
-- Manual checks in each NOTES-QW-*.md.
+- By hand: "Windows checks still open" of [open-work.md](open-work.md).
 
 ## TRNG Community Edition
 - Regenerate the AgentCommands golden (edited by hand).
@@ -89,7 +92,7 @@ this order, and report each item as passed, failed (with the message) or not run
 ## P2 goldens (TL-11..TL-17)
 - Run Prj2GoldenTests and Wad2GoldenTests (generated on Linux; should be platform independent).
 - Generate the Windows-only goldens once with TE_UPDATE_GOLDENS=1 and commit: Imaging Platform.Windows.txt and
-  Embedded.Windows.txt (GDI+), and the 27 *.windows.txt compiled-level goldens of TL-14-15 (steps in NOTES-TL-14-15.md).
+  Embedded.Windows.txt (GDI+), and the 27 *.windows.txt compiled-level goldens of TL-14-15.
 - Confirm room colors of the spot-light room (Math.Cos/Sin) and PngWriter bytes (runtime zlib).
 - CommandEffectsTests unchanged after the FixtureLevel overload.
 
@@ -103,57 +106,56 @@ this order, and report each item as passed, failed (with the message) or not run
 - Slope rule: `SectorSurface.IsSlide` is now shared by the editor's slope tint and slide arrows and by the agent analysis. Look at a few slopes in the 3D view (2+2 compound tilts should not show as slides; one diagonal-step case now does).
 
 ## P2 cleanup and image decoding, P3 selection slice (merged at 8d05dcd5e)
-Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04-IMG.md` ("Check by hand on Windows", 4 steps), `NOTES-P3-S1.md` ("Check by hand on Windows").
 - **Image decoding (most important):** write `Platform.Windows.txt` / `Embedded.Windows.txt` with `TE_UPDATE_GOLDENS=1` once at `275b9e3de` (old GDI+ decoding) and once at the tip, and diff them; look at 32-bit BMP alpha, 16-bit and gray+alpha PNG, GIF transparency, JPEG (Skia vs GDI+). Then load level textures in every format (PNG with/without gAMA, TGA 24/32/RLE, BMP, JPEG, GIF, PSD flat/alpha/layered, DDS, WMF) in Tomb Editor, a mesh texture in WadTool, and pictures on the TombIDE Game page.
 - **TombEngine compile with Compress textures off:** opaque atlases are now RGB PNGs (were RGBA); check the engine loads them.
-- **Taskbar progress** during a Tomb Editor compile (now Toolkit handles): progress shows and clears; with the app in the background the button flashes until brought forward (it used to flash once: owner decision pending, see NOTES-TL-01-02).
+- **Taskbar progress** during a Tomb Editor compile (now Toolkit handles): progress shows and clears; with the app in the background the button flashes until brought forward (it used to flash once: owner decision pending).
 - **Message boxes** Yes/No/Cancel and Abort/Retry/Ignore still return the right button with the same default (dialog enums now Toolkit's).
 - **Folder pickers:** level settings in Tomb Editor and SoundTool's folder picker.
 - **Selection (P3-S1):** select sectors, Ctrl-click and click objects then raise/lower with keys (target follows the last selection); mode switch with "Discard selection on mode switch" on/off; New/Open a level with sectors selected (no stale status bar, sector panel or trigger list); undo/redo room structure edits that restore a selection. Run `EditorForwardingTests`, `Surfaces/*`, `Controls/Panel3D/LevelViewportTests`.
 - **Debug start-up:** `ValidateScopes` is on; a root resolution of a scoped service now throws, so start the Debug build of each app once.
 
 ## TL-03 relocations and P3 selection mask phase 1 (merged at e94866190)
-- TL-03 (NOTES-TL-03.md): Tomb Editor auto-reload of textures, wads, imported geometry and the configuration file (watchers moved to TombEditor/FileWatching); TombIDE: create a TombEngine project and run a batch build; the old-install offer and first-start migration (user data helpers moved to TombLib/UserData). Owner choice: rename the UserData namespace from TombLib.Utils to TombLib.UserData (~35 files)?
-- P3-S2 (NOTES-P3-S2.md): selection behaves exactly as before for rectangles. Run TombEditorAgentRulesTests (the AgentCommands golden was regenerated: sector edit answers now carry Room/Area/Cells descriptions) and SectorGroupTests (the Cells test). Copy refuses a non-rectangular selection (none can be made by a gesture yet).
+- TL-03: Tomb Editor auto-reload of textures, wads, imported geometry and the configuration file (watchers moved to TombEditor/FileWatching); TombIDE: create a TombEngine project and run a batch build; the old-install offer and first-start migration (user data helpers moved to TombLib/UserData). Owner choice: rename the UserData namespace from TombLib.Utils to TombLib.UserData (~35 files)?
+- P3-S2: selection behaves exactly as before for rectangles. Run TombEditorAgentRulesTests (the AgentCommands golden was regenerated: sector edit answers now carry Room/Area/Cells descriptions) and SectorGroupTests (the Cells test). Copy refuses a non-rectangular selection (none can be made by a gesture yet).
 - Shaders: no dxc on Linux. Lanes that change shaders rebuild only those .spv with glslang for Lavapipe tests; rebuild them with dxc on Windows (`dotnet build -t:CompileShaders` in TombLib.Rendering.Graphics) before a beta and compare visuals.
 
 ## TL-20/21 seams and P3 selection mask phase 2 (merged at 8495a4904)
-- TL-20/21 (NOTES-TL-20-21.md): write the G8 imported-geometry Windows goldens and G7 `Embedded.Windows.txt` with `TE_UPDATE_GOLDENS=1`; SMOKE imported geometry in Tomb Editor (add, move, render, pick, relight, compile; geometry browser preview; WadTool unaffected). Level defaults (font, sky, TR5 extra pages) now decode through ImageC instead of GDI+: check a compiled level's font/sky look the same.
-- P3-S3 (NOTES-P3-S3.md, "Check by hand on Windows"): **rebuild RoomGeometry.vs.spv/.ps.spv with dxc** (glslang-built now; all Lavapipe render tests pass with them). Try the gestures: 2D grid Ctrl+click toggles a sector, Ctrl+drag adds, Ctrl+Shift+drag removes; 3D Ctrl+Shift click/drag toggles/adds/removes. Portal Digger and Face Edit Group keep Ctrl+Shift inside the selection. Check the mask renders in 3D and 2D. Shape tools on a shape: smooth moves the whole shape, ignores the arrow.
+- TL-20/21: write the G8 imported-geometry Windows goldens and G7 `Embedded.Windows.txt` with `TE_UPDATE_GOLDENS=1`; SMOKE imported geometry in Tomb Editor (add, move, render, pick, relight, compile; geometry browser preview; WadTool unaffected). Level defaults (font, sky, TR5 extra pages) now decode through ImageC instead of GDI+: check a compiled level's font/sky look the same.
+- P3-S3: **rebuild RoomGeometry.vs.spv/.ps.spv with dxc** (glslang-built now; all Lavapipe render tests pass with them). Try the gestures: 2D grid Ctrl+click toggles a sector, Ctrl+drag adds, Ctrl+Shift+drag removes; 3D Ctrl+Shift click/drag toggles/adds/removes. Portal Digger and Face Edit Group keep Ctrl+Shift inside the selection. Check the mask renders in 3D and 2D. Shape tools on a shape: smooth moves the whole shape, ignores the arrow.
 - Owner to confirm (P3-S3, recommendations taken): Ctrl+Shift at press always means multi-select for sector tools (precise Floor2 drag now needs the modifiers pressed after the drag starts); Ctrl+Shift click with Brush/Pencil/Fill paints like a plain click (used to rotate); exact modifiers end Alt+Ctrl/Alt+Shift split flips and Shift+Ctrl rotate; 2D grid fills shapes only (rectangles keep outline); >256 rectangles shows a toast.
 
 ## TombLib.Data split and selection arrows (merged at e6d5be928)
-- TL-22-24 (NOTES-TL-22-24.md): TombLib.Data is a new net10.0 project (338 files moved, every rename 100%). On Windows: all tests including the new TombLib.Data.Tests CI step; a Release build with the output check (same 1845 files plus TombLib.Data.dll/.pdb/.deps.json) and the Pack-Suite required-files check; smoke the four apps (JPEG/GIF textures, classic and TombEngine compiles, level settings defaults, WadTool FLAC playback). The new Linux workflow `.github/workflows/tomblib-data-tests.yml` has not run on GitHub yet. Docs: `docs/tomblib.md`.
-- P3-S4 (NOTES-P3-S4.md): selection arrows on split sectors, 5.3a by default. Owner picks 5.3a or 5.3 from the contact sheet (switch: `LevelRenderer.SplitArrowFit`). Rebuild RoomGeometry .spv with dxc. Check in Geometry mode on split sectors.
+- TL-22-24: TombLib.Data is a new net10.0 project (338 files moved, every rename 100%). On Windows: all tests including the new TombLib.Data.Tests CI step; a Release build with the output check (same 1845 files plus TombLib.Data.dll/.pdb/.deps.json) and the Pack-Suite required-files check; smoke the four apps (JPEG/GIF textures, classic and TombEngine compiles, level settings defaults, WadTool FLAC playback). The new Linux workflow `.github/workflows/tomblib-data-tests.yml` has not run on GitHub yet. Docs: `docs/tomblib.md`.
+- P3-S4: selection arrows on split sectors, 5.3a by default. Owner picks 5.3a or 5.3 from the contact sheet (switch: `LevelRenderer.SplitArrowFit`). Rebuild RoomGeometry .spv with dxc. Check in Geometry mode on split sectors.
 - Note from the contact sheet: in today's code, edge arrows never move a diagonal-split sector's halves, so all edge arrows show a cross there (unchanged behaviour, made visible). The open half of a diagonal wall under a corner arrow shows plain fill (the design disagreed with itself; one line to change).
 
 ## Compiler sharing step 3 and P3 half selection (merged at f69b44b98) - P3 COMPLETE
-- CS-3 (NOTES-CS-3.md): floor data and collision now share one `RoomSectorShape` (Compilers/Collision); G4/G5, pathfinding and new TombEngine collision goldens byte-identical on Linux. On Windows: the WindowsGolden tests, the new collision golden (written on Linux; check the same bits on x64 Windows), `TransformedRoomsFloorDataTests`.
+- CS-3: floor data and collision now share one `RoomSectorShape` (Compilers/Collision); G4/G5, pathfinding and new TombEngine collision goldens byte-identical on Linux. On Windows: the WindowsGolden tests, the new collision golden (written on Linux; check the same bits on x64 Windows), `TransformedRoomsFloorDataTests`.
 - Owner decisions from CS-3 (disagreements kept, not fixed): (1) the classic compiler reads the split direction from heights rounded to clicks, so with non-whole-click heights it can split along the other diagonal than the editor draws; (2) in both compilers the ghost block does not change the split direction; (3) full walls next to portals: classic and TombEngine choose the neighbour portal differently.
-- P3-S5 (NOTES-P3-S5.md "Windows checks for the owner"): **regenerate the hand-edited goldens with `TE_UPDATE_GOLDENS=1` on a QWERTY machine** (CommandCatalog.txt, hotkey fixtures, KeyBindings defaults, Commands/WidenHalfSelection.txt) and run Characterization/*, KeyBindings/*, HotkeyMigrationTests, TombEditorAgentRulesTests, TombEditorAgentReferenceTests, SectorGroupTests. Rebuild RoomGeometry .spv with dxc. By hand: click each half of the four splits (floor and ceiling) and a diagonal wall; a small drag in a split sector selects it whole; Ctrl+Shift click adds/removes halves; Q/A/W/S on a selected half; drag tool on a selected flat half and on a sloped half; edge/corner arrows act on whole sectors and show them whole; texture fill and group texturing of a half; Edit > Widen half selection; with the option off every click selects whole sectors.
+- P3-S5: **regenerate the hand-edited goldens with `TE_UPDATE_GOLDENS=1` on a QWERTY machine** (CommandCatalog.txt, hotkey fixtures, KeyBindings defaults, Commands/WidenHalfSelection.txt) and run Characterization/*, KeyBindings/*, HotkeyMigrationTests, TombEditorAgentRulesTests, TombEditorAgentReferenceTests, SectorGroupTests. Rebuild RoomGeometry .spv with dxc. By hand: click each half of the four splits (floor and ceiling) and a diagonal wall; a small drag in a split sector selects it whole; Ctrl+Shift click adds/removes halves; Q/A/W/S on a selected half; drag tool on a selected flat half and on a sloped half; edge/corner arrows act on whole sectors and show them whole; texture fill and group texturing of a half; Edit > Widen half selection; with the option off every click selects whole sectors.
 
 ## Compiler sharing steps 4 and 5 (merged at 521e67994)
-- CS-4 (NOTES-CS-4.md): room vertex merge shared (Compilers/Geometry). **PR #1210 was NOT ported**: its edge test misses portal vertices one unit off the shared plane (every negative-side wall portal and every ceiling portal); on the Shading level all 28 shared vertices at the Hall/Side portal got different colours under the PR. A new PortalShadeMatchTests fails with the PR applied. Worth a comment on #1210 upstream (owner's call). Portal shading stays per engine.
+- CS-4: room vertex merge shared (Compilers/Geometry). **PR #1210 was NOT ported**: its edge test misses portal vertices one unit off the shared plane (every negative-side wall portal and every ceiling portal); on the Shading level all 28 shared vertices at the Hall/Side portal got different colours under the PR. A new PortalShadeMatchTests fails with the PR applied. Worth a comment on #1210 upstream (owner's call). Portal shading stays per engine.
 - On Windows: run RoomVertexGoldenTests (exact float bits written on Linux; spot/sun lighting goes through Math.Cos/Sin, so the last bits may differ: compare at base 521e67994^ first, regenerate with TE_UPDATE_GOLDENS=1 if the base fails the same way); WindowsGolden tests; status bar vertex/face counts.
-- CS-5 (NOTES-CS-5.md): texture/sprite packing lookups and SpriteAllocator shared (Compilers/TexturePacking). On Windows: write Tr4UvRotate.packing.pages.Windows.txt with TE_UPDATE_GOLDENS=1, run WindowsGolden compile tests, compile a real level by hand.
+- CS-5: texture/sprite packing lookups and SpriteAllocator shared (Compilers/TexturePacking). On Windows: write Tr4UvRotate.packing.pages.Windows.txt with TE_UPDATE_GOLDENS=1, run WindowsGolden compile tests, compile a real level by hand.
 - Owner decisions (disagreements kept, not fixed): TEN animation lookup sums squared corner distances (a quad 2 px off on both axes is an animation in classic but not in TEN); TEN skips the out-of-bounds checks for areas; TEN never remaps wad textures onto animations (its TextureSimilar copy is unused); TEN portal shading keys float positions by truncated integers; TEN padding pixel left empty. Each is a candidate fix with its own golden change.
 
 ## Compiler sharing step 6 and the notifications service
-- Compile driver (NOTES-CS-6.md, "To check on Windows"): the sound sources, cameras, flyby cameras, sinks and trigger
+- Compile driver: the sound sources, cameras, flyby cameras, sinks and trigger
   parameters are shared between the classic and TombEngine compilers. Run the `WindowsGolden` tests (they cover
   `Ng.cs`, which now reads the camera tables), `CompiledObjectTablesGoldenTests` (written on Linux; if it fails, run
   it at the base commit first) and `TransformedRoomsFloorDataTests`. By hand: compile a TR4, a TRNG and a TombEngine
   level with cameras, sinks, flyby sequences and sound sources in flip rooms, and play the camera triggers.
-- Notifications (NOTES-P35-G.md, "Check by hand on Windows"): run `EditorForwardingTests`,
+- Notifications: run `EditorForwardingTests`,
   `KeyBindings/TombEditorKeysStartTests`, `Surfaces/*`, `Undo/*`, `Composition/*` and `Characterization/*`. By hand:
   toasts (paste with an empty clipboard, Copy Script ID, the fly mode hint, the Room Properties "applied" toast), the
   switch to the 2D map clears the toast, a broken key bindings file shows a warning at start, Help > Check for Updates.
 
 ## Detached halves geometry and the smart raise
-- Geometry of detached halves (NOTES-P3P-2.md): the compile goldens must stay byte-identical (no compiler changed);
+- Geometry of detached halves: the compile goldens must stay byte-identical (no compiler changed);
   run the WPF part of `TombEditor.Tests`. By hand: open levels with diagonal steps and diagonal walls, with the
   slide-direction and illegal-slope overlays on; nothing should look different. No shader changed.
-- Smart raise (NOTES-P3P-SR.md, "Not verified / check on Windows"): the goldens `RaiseQA1Click`, `RaiseQA4Click`,
+- Smart raise: the goldens `RaiseQA1Click`, `RaiseQA4Click`,
   `LowerQA1Click`, `LowerQA4Click`, `Redo.after-undo` and `Undo.after-edit` were produced on Linux by hand. Run
   `CommandEffectsTests`, `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `SectorGroupTests` (including
   `TheRaiseKeyMovesTheConnectedStepHalvesOfTheSelectionInOneStep_OnlyWithTheOptionOn`). If a golden differs only in its
@@ -163,7 +165,6 @@ Full lists: `NOTES-TL-01-02.md` ("Not verified, check on Windows"), `NOTES-TL-04
   press; with the option off the old behaviour.
 
 ## Ratchet tests and the exit of the Tomb Editor container
-(NOTES-P35-R.md, "Check on Windows".)
 Tools on a fresh Windows machine: Git, and the .NET 10 SDK x64 (global.json asks for 10.0.100 with latestFeature roll
 forward; the Windows Desktop runtime comes with the SDK). The test projects need no GPU, but starting Tomb Editor
 (the start, palette and exit checks below) needs a GPU driver with Vulkan 1.1 or newer: the current driver of the
@@ -185,7 +186,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - TombIDE: close it with a project and a script open; the named layouts are written as before (the exit helper moved).
 
 ## Room and object selection and the other picks
-- Selection and picks in the level session (NOTES-P35-BC.md, "Check on Windows"): run `EditorForwardingTests` (7 new
+- Selection and picks in the level session: run `EditorForwardingTests` (7 new
   methods, written on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`: the event order of every golden must be unchanged
   (`NewLevel`, `NewRoom*`, `DeleteRooms.*`, `Delete.object-*`, `SelectPreviousRoom`, `BookmarkObject`, `LocateItem`);
@@ -199,7 +200,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   level with a light placement armed (cursor resets, no exception).
 
 ## Compiling detached diagonal halves
-- Compilers (NOTES-P3P-34.md, "Check on Windows"): a bare machine needs git and the .NET SDK of `global.json` (10.0.100
+- Compilers: a bare machine needs git and the .NET SDK of `global.json` (10.0.100
   or a later 10.0 feature band). Run the `WindowsGolden` tests of `TombLib.Tests`: the new `DetachedHalves` compile
   level gets its Windows goldens written for the first time (`TE_UPDATE_GOLDENS=1`), every other row must stay as it
   is. `TombEngineCollisionGoldenTests` and `RoomVertexGoldenTests` for `DetachedHalves` were written on Linux; if they
@@ -211,7 +212,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   walls keeps both rooms visible.
 
 ## Editing the diagonal halves (UX)
-- Goldens (NOTES-P3P-5.md, "Check on Windows"): `CommandCatalog.txt`, the hotkey fixtures `default.*.expected.txt`,
+- Goldens: `CommandCatalog.txt`, the hotkey fixtures `default.*.expected.txt`,
   the KeyBindings `defaults.*.txt` and `AgentCommands.txt` were edited on Linux for the four new commands
   `DetachFloorHalves`, `DetachCeilingHalves`, `JoinFloorHalves`, `JoinCeilingHalves` and the new agent commands
   `geometry.detach-halves` and `geometry.join-halves`. The characterization goldens `Commands/DetachFloorHalves.txt`,
@@ -246,7 +247,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   - the Drag tool on a selected half with an edge or corner arrow moves that half's corners.
 
 ## Floor and ceiling portal planes keep their height
-- CF-PP (NOTES-CF-PP.md, "Check on Windows"): compiler fix, no golden changed on Linux. Run the `WindowsGolden` tests
+- CF-PP: compiler fix, no golden changed on Linux. Run the `WindowsGolden` tests
   of `TombLib.Tests`; they must be unchanged (no corpus level has a portal the fix changes), do not regenerate them.
   Run `FloorCeilingPortalPlaneTests`. By hand: a floor portal with a two-click step inside the opening (matching
   ceiling below), compiled for TR4 and TombEngine; look through it from above and below with the camera between the
@@ -254,7 +255,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   mirror and stand Lara on it: she is reflected once, not once per height.
 
 ## Textures commands in the Texturing group
-- The Textures commands in the Texturing command group (NOTES-CMD-TEX.md, "Check on Windows"): run
+- The Textures commands in the Texturing command group: run
   `Composition/TexturingCommandTests` (a new claim test), `Composition/CommandGroupSeamTests`,
   `Composition/InteractiveCommandHostTests`, `Characterization/CommandCatalogTests` (`CommandCatalog.txt`
   unchanged), `CommandEffectsTests` and `CommandEffectsThroughTheHostTests` (the Textures goldens unchanged; 17 new
@@ -271,7 +272,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the toolbar's portal opacity buttons on a selected portal.
 
 ## Tomb Editor settings on the workbench settings (slice H part 1)
-- NOTES-P35-H1.md, "Check on Windows". The settings live in `TombEditorSettings.json` and `TombEditorState.json`
+- The settings live in `TombEditorSettings.json` and `TombEditorState.json`
   beside the old `TombEditorConfiguration.xml`, which is imported once (`LegacyImport.txt` records it) and never written.
 - Import of a real user's `TombEditorConfiguration.xml`: copy one from an old install (changed layout, colours, window
   places, a non-default theme) into `%AppData%\TombEditor\TombEditor\`, delete the two JSON files and
@@ -289,18 +290,18 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   suffix of `ConfigurationChangedEvent` lines was removed by a mechanical replace on Linux).
 
 ## Arrows on split halves, placed where they act
-- Shaders (NOTES-ARROW-FIT.md, "Check on Windows"): rebuild with dxc (`dotnet build -t:CompileShaders` in
+- Shaders: rebuild with dxc (`dotnet build -t:CompileShaders` in
   `TombLib/TombLib.Rendering.Graphics`); only `RoomGeometry.ps.spv` should change against the glslang build committed
   on Linux; commit the dxc output.
 - Run `TombEditor.Core.Tests`: `SplitArrowRenderingTests` with `TOMBEDITOR_VK_VALIDATION=1` on a real GPU, and
   `SplitArrowPicturesTests`.
 - By hand (the placed, unstretched fit is the default): geometry mode, diagonal steps and diagonal walls on floor and
-  ceiling, every arrow: each half shows its picture 0.4 of the sector wide where the table in the notes says,
+  ceiling, every arrow: each half shows its picture 0.4 of the sector wide where 5.3b of [selection-mask.md](selection-mask.md) says,
   nothing is cut at the diagonal, and a corner arrow at the half's own corner points at its marker box without
   covering it. Arrows on plain (unsplit) sectors look exactly as before.
 
 ## One empty state for the "click here to load" panels
-- Tests (NOTES-UI-EMPTY.md, "Check on Windows"): `TombLibWpfViewTests.ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap`
+- Tests: `TombLibWpfViewTests.ATextureMapWithoutItsTexture_ShowsTheSharedEmptyState_AndAClickOnItReachesTheMap`
   (new), `TombLibWpfViewTests.TheWadTreeViewWithoutAWad_ShowsAnEmptyState_AndAFailedSearchFlashesTheStatusError` (new
   text), `EditorViewsThemeTests`, `TombLibWpfViewTests.EveryDialogViewAndControlOfTheLibraryLoadsItsXaml`,
   `LocalizationKeyTests`, and the DarkUI.WPF scans (`SpacingRatchetTests`, the host allow-lists).
@@ -315,7 +316,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   and open the file dialog on a click; the mesh editor texture map is unchanged.
 
 ## Fixes of the first Windows run: Tomb Editor and TombLib
-(NOTES-WIN-TE.md, "Check on Windows"; items 1 to 6 and 13 to 15 of `docs/windows-report.md`.)
+(Items 1 to 6 and 13 to 15 of `docs/windows-report.md`.)
 - TombEditor.Tests, failures of the report that must pass now: `TombEditorAgentRulesTests` (strict dialogs, the two
   selection tests, and the golden `AgentCommands.txt`, whose `textures.apply`, `textures.clear`, `textures.copy-room`
   and `animatedSets.add` lines were written on Linux from the reference catalog), `TexturingCommandTests.ApplyTextures...`,
@@ -340,7 +341,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   a TombEngine level with Lua properties compiled on Windows runs with its properties.
 
 ## The tool failures of the first Windows run and the display scale
-(NOTES-WIN-SUITE.md, "Check on Windows".) Run at a display scale of 125 percent, then once at 100 percent.
+Run at a display scale of 125 percent, then once at 100 percent.
 - DPI: every WPF test project now makes its process DPI-unaware when the test assembly loads
   (`Tests/Shared/UnscaledWpfTestProcess.cs`). Run DarkUI.WPF.Tests `TemplatePixelTests.TheHost_RendersAt96Dpi` first,
   then the pixel and size tests that failed at 125 percent: DarkUI.WPF.Tests (the whole project), TombEditor.Tests
@@ -360,7 +361,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   later than usual.
 
 ## Portals checked against the engines
-- PORT (NOTES-PORT.md, "Check on Windows"): portal builder shared by both compilers, four compiler fixes (sloped
+- PORT: portal builder shared by both compilers, four compiler fixes (sloped
   TombEngine portal normal, sloped ceiling portal normal, joined TombEngine portal normal, twisted portal sector). Run
   the `WindowsGolden` tests of `TombLib.Tests`: the `Portals` level is new, write its goldens
   (`Portals.classic.windows.txt`, `Portals.tombengine.windows.txt`) with `TE_UPDATE_GOLDENS=1`, review and commit them;
@@ -375,7 +376,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   the reflection lies in the plane of the slope and is drawn once.
 
 ## Geometry and Sectors commands out of Command.cs and EditorActions
-- CMD-GEO (NOTES-CMD-GEO.md, "Check on Windows"): the legacy commands moved to `GeometryInteractiveCommands` and
+- CMD-GEO: the legacy commands moved to `GeometryInteractiveCommands` and
   `SectorInteractiveCommands`, and the sector edits moved to `TombEditor.Core/SectorEditing`. Ids, titles, table order and
   cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens:
@@ -408,7 +409,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Then the by-hand checks that item 16 blocked (report "Checks by hand", step 1 and the WadTool/SoundTool parts of 2).
 
 ## TombLib.Compilers and the pinned project graph
-- TL-SPLIT (NOTES-TL-SPLIT.md, "Check on Windows"): the level compilers moved from `TombLib` to the new
+- TL-SPLIT: the level compilers moved from `TombLib` to the new
   `TombLib.Compilers` (97 files, every rename 100%, namespaces unchanged); only Tomb Editor and TombLib.Tests reference
   it. `TombLib` keeps Graphics, Input and the application support and no longer links the compilers.
 - Build Debug and Release x64 and run every test project. The compiled output, collision, vertex, texture packing,
@@ -420,7 +421,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Build `Tools/ViewRender` and `Tools/ViewRender/StudioViews` (not built on Linux).
 
 ## Tomb Editor settings part 2: the configuration object is gone (slice H part 2)
-- Tests (NOTES-P35-H2.md, "Check on Windows"): `Characterization/CommandEffectsTests` without `TE_UPDATE_GOLDENS`
+- Tests: `Characterization/CommandEffectsTests` without `TE_UPDATE_GOLDENS`
   (the configuration changes of the goldens now come from the settings only; no golden may change), the
   `Characterization/CommandCatalogTests` golden (`CommandCatalog.txt`: the toolbar flags are setting ids now), every
   `Surfaces/*` test, `Theming/OptionsThemePickerTests`, `KeyBindings/*`, `Characterization/HotkeyLoaderTests` and
@@ -455,7 +456,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 - Color picker: the custom colors are kept between picks and across a restart.
 
 ## Agent command gaps
-- AG-GAPS (NOTES-AG-GAPS.md, "Check on Windows"): `rooms.edit`, `objects.edit`, `objects.duplicate`,
+- AG-GAPS: `rooms.edit`, `objects.edit`, `objects.duplicate`,
   `objects.replace`, `level.play` and `textures.replace`.
 - Run `ObjectsCommandTests`, `RoomGroupTests`, `TexturingCommandTests`, `LevelBuildCommandTests` and
   `TombEditorAgentRulesTests` (with the committed `AgentCommands.txt`, written on Linux from the reference catalog).
@@ -473,7 +474,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   resizes it and one Ctrl+Z restores it. `objects.duplicate` of a light lights the rooms of the copies.
 
 ## Agent command gaps of SoundTool, WadTool and TombIDE
-- AG-GAPS-SUITE (NOTES-AG-GAPS-SUITE.md, "Check on Windows"): new agent commands for SoundTool files and MAIN.SFX,
+- AG-GAPS-SUITE: new agent commands for SoundTool files and MAIN.SFX,
   WadTool state changes, animation commands and sprites, TombIDE level rename, move and delete, and the TombIDE
   launcher name, icon and splash picture.
 - Run the new tests: `SoundToolFileCommandTests`, `WadToolAnimationDetailTests`, `WadToolSpriteCommandTests`,
@@ -490,7 +491,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   projects follow; and the Rename Level dialog still offers the script entries when the studio answers.
 
 ## WadTool guards: ratchets, container checks, dead members (WT-GOD-0)
-- NOTES-WT-GOD-0.md, "Check on Windows". Start WadTool in Debug: the container is now built with `ValidateScopes` and
+- Start WadTool in Debug: the container is now built with `ValidateScopes` and
   `ValidateOnBuild`, so a registration that cannot be built throws at start. The main window opens; open Options >
   AI agents; close the window: the process ends (the container ends with `DisposeAtExit`, the agent bridge included).
   Start it with the agent bridge on (AI agents switch) and close it: the instance leaves the list of running instances.
@@ -502,7 +503,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   an event that nothing raised); the Selection menu conversions (lighting, texture mapping, consolidate) behave as before.
 
 ## Mode, tool, action and highlighted split
-- The mode and tool service (NOTES-P35-D.md, "Check on Windows"): run `EditorForwardingTests` (4 new methods, written
+- The mode and tool service: run `EditorForwardingTests` (4 new methods, written
   on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and
   `UndoRoundTripTests` without regenerating: no golden may change (`Switch*Mode`, `CancelAnyAction*`,
   `HighlightSplit1` to `9`, `SwitchTool1` to `14`, `NewLevel`). Run `Surfaces/*`, `Composition/*`, `KeyBindings/*`,
@@ -517,7 +518,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   ends when the key is released. The tool palette and the object brush toolbox follow the tool and the mode.
 
 ## Rooms commands out of Command.cs
-- GF-02 (NOTES-GF-02.md, "Check on Windows"): the 47 entries of the type Rooms moved from Command.cs to
+- GF-02: the 47 entries of the type Rooms moved from Command.cs to
   `RoomInteractiveCommands.AddTo`; the Rooms group claims them all but two, Lights claims `EditAmbientLight` and Sectors
   claims `ToggleClassicPortalMirror`. Ids, titles, keys, menu entries and the table order are unchanged.
 - Run these with no golden change, and do not regenerate the goldens:
@@ -539,7 +540,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   portal selected.
 
 ## Objects commands out of Command.cs
-- GF-03 (NOTES-GF-03.md, "Check on Windows"): the bodies of the Objects commands moved to `ObjectInteractiveCommands` (a
+- GF-03: the bodies of the Objects commands moved to `ObjectInteractiveCommands` (a
   body that is one call of `EditorActions` is that call in its entry), and the LevelSetup group claims `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`. Ids, titles, table order, keys
   and cores are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
@@ -560,7 +561,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   ghost blocks of the sector options panel.
 
 ## WadTool wad sessions (WT-GOD-1)
-- NOTES-WT-GOD-1.md, "Check on Windows". The open wads are sessions of a workspace, and the undo history belongs to
+- The open wads are sessions of a workspace, and the undo history belongs to
   the session of the destination.
 - Run `WadTool.Tests` in full (the host tests of the history and the wads: `WadToolUndoTests`,
   `WadToolUndoSafetyTests`, `WadToolShellStateTests`, `WadToolCommandTests`, `WadToolActionTests`, the agent bridge
@@ -575,7 +576,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   new wad (it is read back): its old steps are gone. Close WadTool: the process ends.
 
 ## WadTool configuration by constructor, a notification service per window (WT-GOD-2)
-- NOTES-WT-GOD-2.md, "Check on Windows". The configuration and the settings session now reach the windows, editors,
+- The configuration and the settings session now reach the windows, editors,
   panels and operations by constructor, and each window shows only the messages posted to its own notifications.
 - Run the WadTool.Tests that load WPF and touch the change: `WadToolCompositionTests` (the renamed
   `TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow`
@@ -597,7 +598,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   skeleton, mesh and animation editors.
 
 ## Compiler hygiene: the copies left after the sharing steps
-- CS-7 (NOTES-CS-7.md, "To check on Windows"): the portal shading, the light effects of rooms, the mesh trees, the
+- CS-7: the portal shading, the light effects of rooms, the mesh trees, the
   sound selection, sound map and sound details, the footstep sound and triggers of a sector, the parent area growth and
   the sprite sequences are shared between the classic and TombEngine compilers; dead copies were deleted. Run the
   `WindowsGolden` compile tests and the `.windows.txt` goldens: they must be unchanged, do not regenerate them. Run
@@ -607,7 +608,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   portal seams and the water glow.
 
 ## WadTool mesh export (WT-EXPORT)
-- NOTES-WT-EXPORT.md, "Check on Windows": the mesh export of the editors ran on a raw thread and reported a failure
+- The mesh export of the editors ran on a raw thread and reported a failure
   from there, which ended WadTool; it now runs on the thread pool and posts its report to the UI thread.
 - Run `WadActionsMeshExportTests` (WadTool.Tests), and `ResourceUndoTests` and the `Surfaces` tests of
   TombEditor.Tests, which use the queued synchronization context that moved to `Tests/Shared`.
@@ -616,7 +617,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   open.
 
 ## View state, camera and shell requests (P35-EF)
-- NOTES-P35-EF.md, "Check on Windows": run `EditorForwardingTests` (7 new methods, written on Linux and never run).
+- Run `EditorForwardingTests` (7 new methods, written on Linux and never run).
   Run `Characterization/*`, `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests`
   without regenerating: no golden may change (`ToggleFlyMode`, `ShowCommandPalette`, the `Show*` tool windows,
   `SwitchLayout*`, `Quit`, the commands that reset the camera, the commands that suspend and resume rendering). Run
@@ -633,7 +634,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   sequence, open another level, then paste or add a flyby camera (the sequence of the timeline is the one used).
 
 ## Undo history per level session
-- The undo history as a service of the level session (NOTES-P35-I.md, "Check on Windows"): run `EditorForwardingTests`
+- The undo history as a service of the level session: run `EditorForwardingTests`
   (4 new methods, written on Linux and never run). Run `Characterization/*`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` without
   regenerating: no golden may change (`NewLevel` keeps `SelectedTexturesChangedEvent`, `UndoStackChangedEvent`,
@@ -651,7 +652,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   its triggers come back. Undo an added adjoining room: the parent room is selected.
 
 ## Agent command gaps of Tomb Editor, second pass
-- AG-GAPS-2 (NOTES-AG-GAPS-2.md, "Check on Windows"): ghost block corners, TEN portal reflections and TRNG static
+- AG-GAPS-2: ghost block corners, TEN portal reflections and TRNG static
   flags by name in `objects.edit`; `rooms.resize`; `objects.get-lua-properties` and `objects.set-lua-properties`;
   `textures.set-footstep`, `textures.set-bump` and `textures.get-tile-maps`.
 - Run the new tests `TheCornersOfAGhostBlockAndTheReflectionsOfAPortalAreEditedAndReadBack`,
@@ -676,7 +677,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   on a tile, then the texture panel shows the sound, and one Ctrl+Z (a level settings step) restores it.
 
 ## WadTool wad state on services and messages (WT-GOD-3)
-- NOTES-WT-GOD-3.md, "Check on Windows". The unsaved mark, the change notices and the tree selection of a wad belong
+- The unsaved mark, the change notices and the tree selection of a wad belong
   to its session, the reference level has a service, and the main window, the shell, the command availability, the
   agent instance list and the undo history follow messages instead of the hub of the tool object.
 - Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (two renamed tests), `WadToolShellStateTests`
@@ -696,7 +697,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   and the next start loads it again.
 
 ## Objects entries, Lighting, File and Edit commands out of Command.cs
-- GF-04, GF-05, GF-06 and the follow-up of GF-03 (NOTES-GF-04-06.md, "Check on Windows"): the entries of the types
+- GF-04, GF-05, GF-06 and the follow-up of GF-03: the entries of the types
   Objects, Lighting, File and Edit moved from Command.cs to `ObjectInteractiveCommands.AddTo`, `LightInteractiveCommands.AddTo`,
   `LevelFileInteractiveCommands.AddTo` and `EditInteractiveCommands.AddTo`. Lights claims the Add light commands, LevelFiles the
   File commands but the three builds, LevelBuild the builds, a new Clipboard group Cut, Copy and Paste, Objects the
@@ -725,7 +726,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   placement of its light; Ctrl+T or the object context menu's Transform opens the transform window.
 
 ## Agent command gaps closed: sample files, sprite alignment, splash settings, in-game pictures
-- AG-GAPS-3 (NOTES-AG-GAPS-3.md, "Check on Windows"): `sound.create` with `sampleFiles` and `sample.addFiles` in
+- AG-GAPS-3: `sound.create` with `sampleFiles` and `sample.addFiles` in
   SoundTool; alignment arguments for `sprite.add` and `sprite.replace` and `sprite.align` in WadTool;
   `game.getSplash`, `game.setSplashSettings`, `game.listImages`, `game.setImage` and `game.changeIcon` with
   `addMissingSizes` alone in TombIDE.
@@ -743,8 +744,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
 
 ## Level document per level session
 
-- The level document, the opener of levels and the watcher of the level files as services (NOTES-P35-J1.md, "Check
-  on Windows"): run `EditorForwardingTests` (5 new methods, written on Linux and never run) and
+- The level document, the opener of levels and the watcher of the level files as services: run `EditorForwardingTests` (5 new methods, written on Linux and never run) and
   `FileWatching/LevelFileWatcherTests`. Run `Characterization/*`, `CommandEffectsTests`,
   `CommandEffectsThroughTheHostTests`, `UndoRoundTripTests` and `UndoRoundTripThroughTheHostTests` without
   regenerating: no golden may change (`NewLevel` keeps `LevelChangedEvent`, `SelectedRoomChangedEvent`,
@@ -764,7 +764,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   on and off in a TR4 and a TombEngine level.
 
 ## Statistics and autosave off the editor (P35-L)
-- NOTES-P35-L.md, "Check on Windows": run `EditorForwardingTests` (4 new methods, written on Linux and never run:
+- Run `EditorForwardingTests` (4 new methods, written on Linux and never run:
   `ShowingTheStatisticsBarCountsTheLevel_...`, `AChangeOfAnObjectThroughTheEditorCountsTheLevelAgain_...`,
   `ACompileIsKeptWithTheStatistics_...`, `AnAutosaveReachesTheLegacySubscribers`). Run `Characterization/*`,
   `CommandEffectsTests`, `CommandEffectsThroughTheHostTests` and `UndoRoundTripTests` without regenerating: no golden
@@ -788,7 +788,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   while a level has unsaved changes: the next backup comes one new interval after the change.
 
 ## View, Windows and Settings commands out of Command.cs (GF-07, GF-08)
-- NOTES-GF-07-08.md, "Check on Windows": the entries of the types View, Windows and Settings moved to
+- The entries of the types View, Windows and Settings moved to
   `ViewInteractiveCommands`, `WindowInteractiveCommands` and `SettingsInteractiveCommands`, claimed by the new View and Shell groups.
   Ids, titles, table order, keys and bodies are unchanged.
 - Run these with no golden change, and do not regenerate the goldens: `CommandCatalogTests`, `CommandEffectsTests`,
@@ -812,7 +812,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   loaded), Start Wad Tool and Start Sound Tool, with a saved level (the tool opens it) and with an unsaved one.
 
 ## Windows run 2 fixes
-- WIN2-A (NOTES-WIN2-A.md, "Check on Windows"): the start of WadTool and SoundTool (report item 16) and the tool tests of
+- WIN2-A: the start of WadTool and SoundTool (report item 16) and the tool tests of
   report items 7 and 10.
 - Run `WadToolStartupGraphTests` and `SoundToolStartupGraphTests`: they build the real dialogs and resolve the command
   host, the main window (not shown) and the agent controller. The test hosts of WadTool, SoundTool and the program
@@ -829,7 +829,7 @@ laptop's integrated or discrete GPU. Check it with `vulkaninfo`, or by seeing th
   Options > AI agents in each, turn the agent on and off, close and start again.
 
 ## Windows run 2 fixes
-(NOTES-WIN2-B.md, "Check on Windows"; items 1 to 6, 8, 9 and 11 to 15 of `docs/windows-report.md`.) The fixes of those
+(Items 1 to 6, 8, 9 and 11 to 15 of `docs/windows-report.md`.) The fixes of those
 items are the ones of the two sections "Fixes of the first Windows run" and "The tool failures of the first Windows
 run" above; run their checks if run 2 did not. Two changes are new:
 - The check that every agent argument that may be null can be left out now runs for every tool:
@@ -851,7 +851,7 @@ DarkUI.WPF.Tests `TokenConsumersTests`; TombIDE.Core.Tests `AgentRelayStartupTes
 TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
 
 ## Change notices of the level as messages (P35-J2)
-- NOTES-P35-J2.md, "Check on Windows": run `EditorForwardingTests` (3 new methods, written on Linux and never run:
+- Run `EditorForwardingTests` (3 new methods, written on Linux and never run:
   `AChangeNoticeThroughTheEditorReachesTheServicesOfTheSessionBeforeTheLegacySubscribers_...`,
   `AChangeAnnouncedOnTheDocumentReachesTheLegacySubscribers_...`, `AChangeOfAGroupThroughTheEditorAnnouncesEachOfItsObjects`;
   and the changed `LevelSettingsAppliedThroughTheEditor_...` and `AReloadedFileOfTheLevel...`). Run
@@ -871,7 +871,7 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   the level has unsaved changes: backups resume.
 
 ## Lighting of the rooms off the editor (P35-K)
-- NOTES-P35-K.md, "Check on Windows": run `EditorForwardingTests` (3 new methods, written on Linux and never run:
+- Run `EditorForwardingTests` (3 new methods, written on Linux and never run:
   `TheLightingOfTheEditorIsTheOneOfTheSession_...`, `ANewLevelHasALightingOfItsOwn_...`,
   `AnUndoLightsTheRoomsThatItRestoredThroughTheLightingOfTheSession`, and the existing
   `ASwitchToTheLightingModeRelightsTheRoomsThatWaitForIt_BeforeTheViewsHearTheSwitch`), `EditorLightingGatewayTests`,
@@ -891,7 +891,7 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   lights rooms in every mode.
 
 ## Windows run 2 report fixes (WIN3-A)
-- NOTES-WIN3-A.md, "Check on Windows". Items of docs/windows-report-2.md: 1 (TombIDE did not start), 2, 3, 4, 5, 7,
+- Items of docs/windows-report-2.md: 1 (TombIDE did not start), 2, 3, 4, 5, 7,
   9, 10 and 20.
 - Run `ShellCommandHostTests` (TombIDE.Tests; the test of the whole composition needs Windows), `ProjectAgentBridgeTests`,
   `StatisticsBarViewModelTests`, `LegacyConfigurationReaderTests`, `SoundToolStartupGraphTests`, `SoundToolUndoTests`,
@@ -919,7 +919,7 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   reaches the map, as a click beside it does.
 
 ## WadTool interactive operations on cores and prompts (WT-GOD-4)
-- NOTES-WT-GOD-4.md, "Check on Windows". `WadActions.cs` is gone: the main window asks through `IWadFilePrompts` and
+- `WadActions.cs` is gone: the main window asks through `IWadFilePrompts` and
   `IWadObjectPrompts` and calls `WadFileService` and `WadContentService`; the editors ask through `MeshFilePrompts`,
   `AnimationFilePrompts` and `ReferenceLevelPrompt`; the item editors open through the `EditorLauncher` of WT-GOD-5
   and the Lua properties through `LuaPropertiesLaunch`.
@@ -941,7 +941,7 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   picker when the file has several animations), export to .anim, and the batch import of the animation editor's menu.
 
 ## WadTool editor sessions (WT-GOD-5)
-- NOTES-WT-GOD-5.md, "Check on Windows". A launcher opens every item editor in an editor session of its own, with its
+- A launcher opens every item editor in an editor session of its own, with its
   own undo stack and messenger; the editor signals left the hub of the tool object for messages of the session and
   events of the panels; the anim commands and state changes windows belong to the session of the animation editor.
 - Run `WadTool.Tests` in full, especially `WadToolCompositionTests` (the launcher and `EditorToolWindows` under
@@ -959,7 +959,7 @@ TombLib.Scripting.Tests `WorkbenchArchitectureTests`.
   unsaved mark; cancel: neither. Reopen the animation editor: its undo is empty and its tool windows are closed.
 
 ## Windows run 2 report fixes (WIN3-B)
-(NOTES-WIN3-B.md, "Check on Windows"; items 6, 8, 12 to 17 and 22 of `docs/windows-report-2.md`.) No golden changed;
+(Items 6, 8, 12 to 17 and 22 of `docs/windows-report-2.md`.) No golden changed;
 do not regenerate any.
 - TombEditor.Tests: `CommandEffectsTests.TheCommandDoesWhatTheGoldenSays` with the `NewLevel` golden as it is, and
   `EditorForwardingTests.ANewLevelSetOnTheEditorIsOpenedThroughTheOpener_...`, which now compares every event of a new
@@ -980,7 +980,7 @@ do not regenerate any.
   as it opens.
 
 ## General commands out of Command.cs, the Modes group, the tool keys and the portal opacity claims (GF-09)
-- NOTES-GF-09.md, "Check on Windows": the 42 entries of the type General moved to `GeneralInteractiveCommands`
+- The 42 entries of the type General moved to `GeneralInteractiveCommands`
   (`Commands/Modes`), claimed by the new Modes group, the View group (`ToggleFlyMode`), the Shell group (the quit, the
   palette panel, the in-place searches, the command palette) and the undo contributor (`Undo`, `Redo`); the Sectors
   group claims the three portal opacity toggles. Ids, titles, table order, keys and bodies are unchanged; the tool
@@ -1012,7 +1012,7 @@ do not regenerate any.
   Ctrl+Z each) and their message with no portal selected.
 
 ## Event hub off the editor (P35-M)
-- NOTES-P35-M.md, "Check on Windows": run `EditorForwardingTests` (all; 3 new methods, written on Linux and never run:
+- Run `EditorForwardingTests` (all; 3 new methods, written on Linux and never run:
   `TheEventsOfTheEditorAreTheEventsOfTheHub_InBothDirections`,
   `ARoomThatLeftTheLevelLeavesTheSelection_AndTheSubscribersHearTheNewRoomAndTheCameraBeforeTheRoomList`,
   `AChangeOfTheConfigurationSelectsTheToolThatTheSettingsKeep_BeforeTheSubscribersHearOfTheConfiguration`; the
@@ -1033,7 +1033,7 @@ do not regenerate any.
   selected.
 
 ## Undo steps of the portal, Texture sounds and Bump maps windows (UNDO-GAPS)
-- NOTES-UNDO-GAPS.md, "Check on Windows". The portal window makes one undo step on OK when it changed the effect or a
+- The portal window makes one undo step on OK when it changed the effect or a
   reflection (the step of the Toggle opacity commands and `objects.edit`); the Texture sounds and Bump maps windows make
   one undo step of the level settings per opening, pushed when the window closes, with the old squares and the old
   custom bump file of every texture they changed.
@@ -1054,7 +1054,7 @@ do not regenerate any.
     Ctrl+Z brings it back. Open the file picker on a texture without a file and cancel it: no step.
 
 ## Geometry, Sectors and Textures commands out of Command.cs (GF-10A)
-- NOTES-GF-10A.md, "Check on Windows": the 70 entries of the type Geometry moved to
+- The 70 entries of the type Geometry moved to
   `GeometryInteractiveCommands.AddTo`, the 17 of the type Sectors to `SectorInteractiveCommands.AddTo` (both in `Commands/`,
   beside their groups) and the 28 of the type Textures to `TexturingInteractiveCommands.AddTo` (`Commands/Texturing`);
   Command.cs declares no entry now. Ids, titles, table order, keys, claims and bodies are unchanged; the remap and the
@@ -1081,7 +1081,7 @@ do not regenerate any.
 - By hand, the toolbar's three portal opacity buttons on a selected portal (one Ctrl+Z each).
 
 ## WadTool mesh editor parts and animation editor parts (WT-GOD-6)
-- NOTES-WT-GOD-6.md, "Check on Windows". The mesh editor view model owns a part per area (`MeshEditorTree`,
+- The mesh editor view model owns a part per area (`MeshEditorTree`,
   `MeshEditorTextureList`, `MeshEditorVertexTools`, `MeshEditorFaceAttributes`, `MeshEditorSphere`,
   `MeshEditorChanges`) and the window binds to them by path; its editing rules are in `TombLib.Data`
   (`TombLib.Wad.MeshEditing`). The animation editor's sound preview (`AnimationSoundPreview`) and keyframe edits
@@ -1098,7 +1098,7 @@ do not regenerate any.
   Mirror, Delete every nth frame, both Resample commands, and the sound preview under each condition.
 
 ## WadTool without the tool object (WT-GOD-7)
-- NOTES-WT-GOD-7.md, "Check on Windows". `WadToolClass`, its hub, `IWadDocument` and `IWadSelection` are deleted: the
+- `WadToolClass`, its hub, `IWadDocument` and `IWadSelection` are deleted: the
   commands, the shell and the dialogs read the workspace (`IWadWorkspace`), the document state and tree selection of
   each wad session and the reference level service. The animated texture editor works on a wad session and follows
   its messages; the mesh editor's Animated textures button binds to `TextureList.AnimationRangesCommand`.
@@ -1123,7 +1123,7 @@ do not regenerate any.
   main selection is in the source tree; Delete and copy from the source take the selected objects.
 
 ## Command.cs retired, the command table classes renamed to Interactive (GF-10B)
-- NOTES-GF-10B.md, "Check on Windows": Command.cs is gone. `CommandHandler` (the lookup, the static constructor and the
+- Command.cs is gone. `CommandHandler` (the lookup, the static constructor and the
   bodies that open windows of feature slices) is `TombEditor/CommandHandler.cs`; `CommandType`, `CommandObj` and
   `CommandArgs` are in `TombEditor/Commands` (namespace `TombEditor.Commands`). `LegacyCommandContributor` is deleted:
   every entry of the table is declared by the group that claims it. The classes of the table are renamed from `Legacy*`
@@ -1147,7 +1147,7 @@ do not regenerate any.
   from the menu (their bodies are passed in by `CommandHandler`).
 
 ## Sounds list, reloads, the selection and the compile undo step (AG-GAPS-4)
-- NOTES-AG-GAPS-4.md, "Check on Windows". New agent commands `sounds.list`, `resources.reload` (off by default in
+- New agent commands `sounds.list`, `resources.reload` (off by default in
   Auto) and `view.selection`; what `level.compile` and `level.play` fill in the level settings is now one undo step.
   The menu commands Reload all wads and Reload all sound catalogs moved into `WadAndCatalogFiles`; the sound list of
   the level settings window takes its rows from `LevelSounds` of TombLib.Data; Build level and the batch build fill in
@@ -1169,7 +1169,7 @@ do not regenerate any.
   message lists it, as before, with no undo step) and the batch build of a level.
 
 ## Agent gaps of WadTool and TombIDE (AG-GAPS-5)
-- NOTES-AG-GAPS-5.md, "Check on Windows". New commands: `wad.validate` (WadTool), `files.read` (Scripting Studio
+- New commands: `wad.validate` (WadTool), `files.read` (Scripting Studio
   bridge) and `levels.setStartupFile` (projects bridge, off by default in Auto); `wad.new` takes only one of TR1, TR2,
   TR3, TR4, TR5 or TombEngine as its game version; the Animation Fixer reads its conditions from `WadAnimationRules`.
 - Run `WadTool.Tests` `WadToolValidateCommandTests`, `CommandNamesTests`, `WadToolCommandTests`,
@@ -1189,7 +1189,7 @@ do not regenerate any.
   at once, and `levels.build` builds that file.
 
 ## Windows run 3 fixes
-- NOTES-WIN-RUN3.md. Run the tests that failed in `docs/windows-report-3.md`, items 3.3.1 to 3.3.11, once more:
+- Run the tests that failed in `docs/windows-report-3.md`, items 3.3.1 to 3.3.11, once more:
   TombEditor.Tests `LevelBuildCommandTests`, `PortalWindowViewModelTests`, `ObjectsCommandTests`,
   `TombEditorAgentRulesTests`, `LevelDataCommandTests` and `FirstLevelWalkthroughTests`; WadTool.Tests
   `AnimationEditorToolsTests`, `MeshListSearchBoxTests` and `ToolBarSeparatorTests` (at 125 percent too);
@@ -1201,8 +1201,6 @@ do not regenerate any.
   timeline and there is still no `*`. Add a command and press OK: `*`, and Undo takes it back.
 
 ## Merge with the renderer branch
-NOTES-MERGE-RENDERER.md.
-
 1. Done: the room shaders, rebuilt with `dotnet build -t:CompileDesktopShaders` in `TombLib/TombLib.Rendering.Graphics`.
    The target needs `dxc` and `spirv-cross` from the Vulkan SDK and `fxc` from the Windows SDK on the path, the Vulkan
    SDK first: the `dxc` of the Windows SDK has no SPIR-V support.
