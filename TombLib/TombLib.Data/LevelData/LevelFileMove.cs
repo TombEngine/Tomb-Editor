@@ -96,8 +96,8 @@ public sealed class LevelFileMove
 
     private static IEnumerable<PathSlot> GetSlots(LevelSettings settings)
     {
-        yield return new(() => settings.ScriptDirectory, path => settings.ScriptDirectory = path, Directory.Exists);
-        yield return new(() => settings.GameExecutableFilePath, path => settings.GameExecutableFilePath = path, File.Exists);
+        yield return new(() => settings.ScriptDirectory, path => settings.ScriptDirectory = path, Directory.Exists) { BelongsToGame = true };
+        yield return new(() => settings.GameExecutableFilePath, path => settings.GameExecutableFilePath = path, File.Exists) { BelongsToGame = true };
         yield return new(() => settings.TenLuaScriptFile, path => settings.TenLuaScriptFile = path, File.Exists) { BelongsToGame = true };
         yield return new(() => settings.FontTextureFilePath, path => settings.FontTextureFilePath = path, File.Exists);
         yield return new(() => settings.SkyTextureFilePath, path => settings.SkyTextureFilePath = path, File.Exists);

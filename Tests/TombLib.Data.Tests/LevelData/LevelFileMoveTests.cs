@@ -208,6 +208,11 @@ public sealed class LevelFileMoveTests
         LevelSettings settings = CreateSettings();
         settings.GameDirectory = Relative("game");
         settings.ScriptDirectory = Relative("game");
+
+        // The program of the new game has the same path, and it does not exist yet.
+        string executable = Variable(VariableType.GameDirectory, "tomb4.exe");
+        settings.GameExecutableFilePath = executable;
+
         settings.Wads.Add(new ReferencedWad(settings, Variable(VariableType.GameDirectory, "objects.wad2")));
 
         LevelFileMove move = LevelFileMove.Apply(settings, NewFile, changed =>
@@ -218,6 +223,7 @@ public sealed class LevelFileMoveTests
 
         Assert.AreEqual(otherGame, settings.GameDirectory);
         Assert.AreEqual(Path.Combine(otherGame, "scripts"), settings.ScriptDirectory);
+        Assert.AreEqual(executable, settings.GameExecutableFilePath);
         AssertRelativeTo(settings, wad, settings.Wads[0].Path);
         CollectionAssert.AreEqual(new[] { wad }, move.Files.ToArray());
     }
