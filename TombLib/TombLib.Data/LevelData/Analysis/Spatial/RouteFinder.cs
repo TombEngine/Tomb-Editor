@@ -138,7 +138,8 @@ public sealed class RouteFinder(MovementRules rules)
             {
                 JumpResult jump = JumpReach.Judge(rules, place, place.WorldSector + LevelSpace.OffsetOf(direction) * (gap + 1));
 
-                if (jump.BlockedAt is not null)
+                // Stopped before the target, so a longer jump is stopped there too.
+                if (jump.Target is null)
                     break;
 
                 if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
