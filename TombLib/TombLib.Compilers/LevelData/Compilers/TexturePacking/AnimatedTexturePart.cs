@@ -87,8 +87,11 @@ internal readonly record struct AnimatedTexturePart(AnimatedTextureSet Origin, A
         {
             var part = new TextureArea { Texture = frame.Texture };
 
+            // The frame that the face shows takes the corners of the face themselves. A frame need not be an exact parallelogram, so cutting it at the places can miss them.
+            bool isShown = frame.Equals(ShownFrame);
+
             for (int i = 0; i < cornerCount; i++)
-                part.SetTexCoord(i, GetPointAt(frame, places[i]));
+                part.SetTexCoord(i, isShown ? Shown.GetTexCoord(i) : GetPointAt(frame, places[i]));
 
             if (isForTriangle)
                 part.TexCoord3 = part.TexCoord2;

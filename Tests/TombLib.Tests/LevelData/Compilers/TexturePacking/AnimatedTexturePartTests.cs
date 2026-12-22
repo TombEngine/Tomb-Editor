@@ -116,6 +116,24 @@ public sealed class AnimatedTexturePartTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TombEngine)]
+    public void APartBesideASlightlyCrookedFrameIsAnimated(TRVersion.Game version)
+    {
+        Level level = CreateLevel(version);
+        AnimatedTextureSet set = level.Settings.AnimatedTextureSets[0];
+        SetCorners(set.Frames[1], new(64.0f, 64.0f), new(80.0f, 64.0f), new(80.34f, 80.34f), new(64.0f, 80.0f));
+        Manager manager = Manager.Create(level);
+
+        // The parent area is a few pixels off the frame, and the face reaches as far beyond it.
+        int part = manager.Add(Part(level, new Rectangle2(76.0f, 76.0f, 84.9f, 84.9f), new Rectangle2(68.9f, 68.9f, 84.9f, 84.9f)), false);
+        IReadOnlyList<(AnimatedTextureSet Origin, IReadOnlyList<int> Frames)> sequences = manager.LayOut();
+
+        Assert.AreEqual(1, sequences.Count);
+        Assert.AreEqual(part, sequences[0].Frames[1]);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
     public void AWholeFrameAndAnOrdinaryTextureStayAsTheyAre(TRVersion.Game version)
     {
         Level level = CreateLevel(version);
