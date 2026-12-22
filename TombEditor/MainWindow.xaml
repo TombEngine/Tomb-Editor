@@ -170,7 +170,7 @@
                 <MenuItem editor:EditorMenu.Command="AddBoxVolume" editor:EditorMenu.Icon="Objects/volume-box" />
                 <MenuItem editor:EditorMenu.Command="AddSphereVolume" editor:EditorMenu.Icon="Objects/volume-sphere" />
                 <Separator />
-                <MenuItem Header="Delete...">
+                <MenuItem Header="Delete">
                     <MenuItem editor:EditorMenu.Command="DeleteAllLights" />
                     <MenuItem editor:EditorMenu.Command="DeleteAllObjects" />
                     <MenuItem editor:EditorMenu.Command="DeleteAllTriggers" />
