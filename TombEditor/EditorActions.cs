@@ -2958,8 +2958,7 @@ namespace TombEditor
             if (wads.Any(result => result.Wad?.HasUnknownData ?? false))
                 _editor.SendMessage("Loaded wad2 is of newer version than your editor.\n" +
                     "Some data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
-
-            if (wads.Any(result => result.Wad?.HasDamagedData ?? false))
+            else if (wads.Any(result => result.Wad?.HasDamagedData ?? false))
                 _editor.SendMessage("Parts of a loaded wad2 are damaged and could not be read.", PopupType.Warning);
 
             // Update level
