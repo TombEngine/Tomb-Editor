@@ -248,7 +248,8 @@ public sealed class WadContentService
             throw new ArgumentException("The slot " + id.ToString(wad.GameVersion) + " is already occupied; give a free slot, or replace the mesh of that static with mesh.import.");
 
         var mesh = WadMeshFiles.Import(wad, fullPath, settings);
-        var wadStatic = new WadStatic(id) { Mesh = mesh, VisibilityBox = mesh.BoundingBox, CollisionBox = mesh.BoundingBox };
+        var box = WadObjectEdits.BoxAround(mesh);
+        var wadStatic = new WadStatic(id) { Mesh = mesh, VisibilityBox = box, CollisionBox = box };
 
         Record("StepImportStatic", () => WadObjectEdits.Replace(wad, wadStatic));
 

@@ -17,8 +17,8 @@ using TombLib.Wad.Catalog;
 namespace WadTool.Operations;
 
 /// <summary>The properties of a static that a command changes; a <see langword="null"/> member keeps the value.</summary>
-/// <param name="VisibilityBox">The visibility box.</param>
-/// <param name="CollisionBox">The collision box.</param>
+/// <param name="VisibilityBox">The visibility box, whose minimum holds the top as the static editor makes it.</param>
+/// <param name="CollisionBox">The collision box, in the same order.</param>
 /// <param name="FitVisibilityBoxToMesh">Whether the visibility box becomes the bounds of the mesh.</param>
 /// <param name="FitCollisionBoxToMesh">Whether the collision box becomes the bounds of the mesh.</param>
 /// <param name="AmbientLight">The ambient light, from 0 to 255.</param>
@@ -233,8 +233,8 @@ internal static class WadObjectEdits
         if (changes.CollisionBox is not null && changes.FitCollisionBoxToMesh)
             throw new ArgumentException("Give the collision box or fit it to the mesh, not both.");
 
-        RequireOrdered(changes.VisibilityBox, "visibility box");
-        RequireOrdered(changes.CollisionBox, "collision box");
+        RequireOrdered(changes.VisibilityBox, wadStatic.VisibilityBox, "visibility box");
+        RequireOrdered(changes.CollisionBox, wadStatic.CollisionBox, "collision box");
 
         if (changes.AmbientLight is { } ambient && ambient is < 0 or > 255)
             throw new ArgumentException("The ambient light is from 0 to 255, not " + ambient + ".");
@@ -245,7 +245,7 @@ internal static class WadObjectEdits
         if ((changes.FitVisibilityBoxToMesh || changes.FitCollisionBoxToMesh) && wadStatic.Mesh.VertexPositions.Count == 0)
             throw new ArgumentException("The mesh of the static has no vertices, so a box cannot fit it.");
 
-        var meshBounds = wadStatic.Mesh.CalculateBoundingBox();
+        var meshBounds = BoxAround(wadStatic.Mesh);
         var copy = CopyStatic(wadStatic);
 
         copy.VisibilityBox = changes.FitVisibilityBoxToMesh ? meshBounds : changes.VisibilityBox ?? copy.VisibilityBox;
@@ -262,6 +262,12 @@ internal static class WadObjectEdits
 
         return same ? null : copy;
     }
+
+    /// <summary>Gets the box of a static that lies around its mesh, as the static editor calculates it: its minimum holds the top.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns>The box.</returns>
+    public static BoundingBox BoxAround(WadMesh mesh)
+        => mesh.CalculateBoundingBox(Matrix4x4.Identity);
 
     /// <summary>Makes a copy of an object with another mesh: the mesh of a static, or the mesh of a bone of a moveable.</summary>
     /// <param name="wadObject">The moveable or the static.</param>
@@ -283,7 +289,7 @@ internal static class WadObjectEdits
 
                 if (fitBoxes)
                 {
-                    var bounds = mesh.CalculateBoundingBox();
+                    var bounds = BoxAround(mesh);
                     staticCopy.VisibilityBox = bounds;
                     staticCopy.CollisionBox = bounds;
                 }
@@ -474,12 +480,13 @@ internal static class WadObjectEdits
             mesh.VertexPositions[i] -= offset;
     }
 
-    private static void RequireOrdered(BoundingBox? box, string what)
+    // The minimum of a box in a wad holds the top, which is the larger Y. A box that the static has already may be in any order.
+    private static void RequireOrdered(BoundingBox? box, BoundingBox current, string what)
     {
-        if (box is not { } value)
+        if (box is not { } value || value == current)
             return;
 
-        if (value.Minimum.X > value.Maximum.X || value.Minimum.Y > value.Maximum.Y || value.Minimum.Z > value.Maximum.Z)
+        if (value.Minimum.X > value.Maximum.X || value.Minimum.Y < value.Maximum.Y || value.Minimum.Z > value.Maximum.Z)
             throw new ArgumentException("The " + what + " has a minimum that is larger than its maximum.");
     }
 

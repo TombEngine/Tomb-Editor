@@ -78,10 +78,10 @@ public sealed record SetLuaPropertiesArguments(
 /// <param name="MaxZ">The largest Z.</param>
 public sealed record BoxValue(
     [property: Description("The smallest X, in world units (1024 per sector).")] float MinX,
-    [property: Description("The smallest Y, in world units.")] float MinY,
+    [property: Description("The smallest Y, in world units: the bottom, since a larger Y is higher.")] float MinY,
     [property: Description("The smallest Z, in world units.")] float MinZ,
     [property: Description("The largest X, in world units.")] float MaxX,
-    [property: Description("The largest Y, in world units.")] float MaxY,
+    [property: Description("The largest Y, in world units: the top.")] float MaxY,
     [property: Description("The largest Z, in world units.")] float MaxZ);
 
 /// <summary>The arguments of <c>static.setProperties</c>.</summary>

@@ -131,7 +131,7 @@ moveable 39
 
 static 0
   flags=0 ambientLight=128 shatter=False shatterSoundId=-1
-  visibilityBox=[(0.0000,0.0000,-256.0000)..(256.0000,256.0000,0.0000)] collisionBox=[(0.0000,0.0000,-256.0000)..(256.0000,256.0000,0.0000)]
+  visibilityBox=[(0.0000,256.0000,-256.0000)..(256.0000,0.0000,0.0000)] collisionBox=[(0.0000,256.0000,-256.0000)..(256.0000,0.0000,0.0000)]
   mesh M8 name="ImportedQuads" lighting=Normals hidden=False vertices=11 polys=3 quads=2 triangles=1
     sphere center=(128.0000,128.0000,-128.0000) radius=174.8513 box=[(0.0000,0.0000,-256.0000)..(256.0000,256.0000,0.0000)]
     positions=n=11 fnv=7981b8874a6b3de0
