@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using TombEditor.Agent;
 using TombEditor.Commands.LevelGuide;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombEditor.Tests.Commands.LevelGuide;
 
@@ -97,10 +99,48 @@ public class LevelBuildingGuideTests
     }
 
     [TestMethod]
+    public void TheTablesOfTheJumpsHoldTheMeasuredNumbers()
+    {
+        string text = LevelBuildingGuide.Embedded.Render(MovementProfile.Default);
+
+        StringAssert.Contains(text, $"| Jump up | {Height(LaraJump.Up.Rise)} | {Height(LaraJump.Up.ClearCeiling)} |");
+        StringAssert.Contains(text, $"| Running jump | {Height(LaraJump.Running.Rise)} | {Height(LaraJump.Running.ClearCeiling)} |");
+        StringAssert.Contains(text, $"| Standing jump forward | {Height(LaraJump.Standing.Rise)} | {Height(LaraJump.Standing.ClearCeiling)} |");
+
+        (string Target, int Clicks)[] targets =
+        [
+            ("4 clicks lower", -4), ("2 clicks lower", -2), ("1 click lower", -1), ("the same height", 0), ("1 click higher", 1), ("2 clicks higher", 2), ("3 clicks higher", 3),
+            ("4 clicks higher", 4), ("5 clicks higher", 5), ("6 clicks higher", 6)
+        ];
+
+        foreach ((string target, int clicks) in targets)
+            StringAssert.Contains(text, $"| {target} | {Gaps(clicks, null)} |");
+
+        foreach (int ceiling in new[] { 6, 5, 4 })
+            StringAssert.Contains(text, $"| {ceiling} clicks | {Gaps(0, ceiling)} |");
+    }
+
+    [TestMethod]
     public void ALimitTheGuideDoesNotKnowIsAnError()
     {
         Assert.ThrowsException<FormatException>(() => new LevelBuildingGuide("Lara jumps {{jumpHeight}}.").Render(MovementProfile.Default));
         Assert.ThrowsException<FormatException>(() => new LevelBuildingGuide("A gap of {{grabGap:clicksUp}}.").Render(MovementProfile.Default));
+    }
+
+    private static string Height(int units)
+        => string.Create(CultureInfo.InvariantCulture, $"{units} units ({units / (double)Level.FullClickHeight:0.#} clicks)");
+
+    // A row of the guide: what a running and a standing jump land and grab, rounded down.
+    private static string Gaps(int targetClicks, int? ceilingClicks)
+    {
+        IEnumerable<string> cells =
+            from jump in new[] { LaraJump.Running, LaraJump.Standing }
+            from grab in new[] { false, true }
+            select jump.LongestGap(targetClicks * Level.FullClickHeight, grab, ceilingClicks * Level.FullClickHeight) is { } gap
+                ? (MathF.Floor(gap * 100.0f) / 100.0f).ToString("0.00", CultureInfo.InvariantCulture)
+                : "-";
+
+        return string.Join(" | ", cells);
     }
 
     private static int Count(string text, string part)

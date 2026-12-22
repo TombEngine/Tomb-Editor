@@ -89,6 +89,41 @@ internal static class MapCells
         return StepHalfHeights.Of(floor ? sector.Floor : sector.Ceiling) is { } step ? $"x {x}, z {z}: {ClickText.StepHalf(step)}" : null;
     }
 
+    /// <summary>
+    /// Gets the note of a sector whose floor or ceiling opens into another room in only one of its two triangles. The cell shows the letter of the portal, so it cannot show the solid
+    /// triangle.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="letters">The letters of the portals of the room.</param>
+    /// <param name="x">The x of the sector.</param>
+    /// <param name="z">The z of the sector.</param>
+    /// <param name="floor"><see langword="true"/> for the floor, <see langword="false"/> for the ceiling.</param>
+    /// <returns>The note, or <see langword="null"/> when the sector is not open, or open as a whole.</returns>
+    public static string? HalfOpeningNote(Room room, PortalLetters letters, int x, int z, bool floor)
+    {
+        if ((floor ? FloorOpening(room, x, z) : CeilingOpening(room, x, z)) is not { } portal
+            || SurfaceTriangles.Of(room, x, z, floor) is not { Difference: TriangleDifference.Portal } triangles)
+        {
+            return null;
+        }
+
+        (SurfaceTriangle open, SurfaceTriangle solid) = triangles.First.Kind == TriangleKind.Portal ? (triangles.First, triangles.Second) : (triangles.Second, triangles.First);
+        string face = triangles.IsOneFace ? "; both are drawn as one face" : string.Empty;
+
+        return $"x {x}, z {z}: portal {letters.Of(portal)} opens only the {HalfName(open.Corner)} half; the {HalfName(solid.Corner)} half is solid at {ClickText.Range(solid.Lowest, solid.Highest)}{face}";
+    }
+
+    private static string HalfName(SectorEdge corner)
+    {
+        return corner switch
+        {
+            SectorEdge.XnZp => "north-west (xnZp)",
+            SectorEdge.XpZp => "north-east (xpZp)",
+            SectorEdge.XnZn => "south-west (xnZn)",
+            _ => "south-east (xpZn)"
+        };
+    }
+
     /// <summary>Gets the symbol of a diagonal wall on the plan grid.</summary>
     /// <param name="split">The diagonal split of the wall, which names the corner it fills.</param>
     /// <returns>The symbol.</returns>

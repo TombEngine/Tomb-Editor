@@ -10,6 +10,7 @@ using TombEditor.Composition;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -49,6 +50,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
     public const int MaxReadSquares = 1024;
 
     private const int MaxSheetCell = 128;
+    private const int MaxAlikeTriangles = 32;
 
     private static readonly Direction[] s_wallDirections = [Direction.PositiveZ, Direction.NegativeZ, Direction.PositiveX, Direction.NegativeX, Direction.Diagonal];
 
@@ -151,12 +153,12 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         IReadOnlyList<SectorFaceIdentity> faces = FaceSelector.Select(room, area, rule);
 
         if (arguments.Alignment == TextureAlignment.PerFace)
-            return Texture(arguments.Room, room, area, faces, texture, options);
+            return WithAlikeTriangles(Texture(arguments.Room, room, area, faces, texture, options), room, faces);
 
         SectorFaceIdentity[] surfaces = [.. faces.Where(static face => !face.Face.IsWall())];
         int walls = stretchWalls ? CountStretchedWalls(room, area) : 0;
 
-        return Texture(arguments.Room, room, area, surfaces.Length + walls, texture, () =>
+        TexturingResult result = Texture(arguments.Room, room, area, surfaces.Length + walls, texture, () =>
         {
             foreach (SectorFaceIdentity face in surfaces)
                 ApplyStretched(room, area, face, texture, options);
@@ -169,6 +171,8 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
             foreach (Direction direction in s_wallDirections)
                 Faces.TexturizeGroup(room, selection, selection, texture, SectorFaceExtensions.GetMiddleFace(direction), false, true, disableUndo: true, options);
         });
+
+        return WithAlikeTriangles(result, room, surfaces);
     }
 
     /// <inheritdoc />
@@ -626,6 +630,33 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         return new TexturingResult(slot, SectorRect.From(area), matched, changed.Count, listed, more, !wasOutside && room.Properties.FlagHorizon, after.Fingerprint(Level.Settings));
     }
 
+    // Adds the floors and the ceilings that took the texture on both triangles although the triangles are not alike. Where the room draws both as one square, its first face alone counts.
+    private static TexturingResult WithAlikeTriangles(TexturingResult result, Room room, IReadOnlyList<SectorFaceIdentity> faces)
+    {
+        var taken = faces.ToHashSet();
+        var alike = new List<AlikeTriangles>();
+
+        foreach (SectorFaceIdentity face in faces.Where(static face => face.Face is SectorFace.Floor or SectorFace.Ceiling))
+        {
+            (int x, int z) = (face.Position.X, face.Position.Y);
+
+            if (SurfaceTriangles.Of(room, x, z, face.Face == SectorFace.Floor) is not { Difference: not (TriangleDifference.None or TriangleDifference.Wall) } triangles)
+                continue;
+
+            if (triangles.IsOneFace || taken.Contains(new SectorFaceIdentity(x, z, triangles.Second.Face)))
+                alike.Add(new AlikeTriangles(x, z, triangles));
+        }
+
+        if (alike.Count == 0)
+            return result;
+
+        return result with
+        {
+            AlikeTriangles = [.. alike.OrderBy(static sector => sector.Triangles.Difference).Take(MaxAlikeTriangles)],
+            MoreAlikeTriangles = Math.Max(0, alike.Count - MaxAlikeTriangles)
+        };
+    }
+
     // Textures a floor or ceiling face with its part of the texture, as the Group tool does.
     private void ApplyStretched(Room room, RectangleInt2 area, SectorFaceIdentity face, TextureArea texture, FaceTexturingOptions options)
     {
@@ -659,7 +690,7 @@ public sealed class TexturingServices(EditorAccessor editor, ILevelInfoServices 
         if (surfaces.HasFlag(FaceSurfaces.Wall) && (parts == WallParts.None || sides == WallSides.None))
             throw new CommandInvalidArgumentsException("wallParts and wallSides must name at least one part and one side, or be left out for all.");
 
-        return new FaceRule(surfaces, faces.Slope, parts, sides);
+        return new FaceRule(surfaces, faces.Slope, parts, sides, faces.Opening, faces.Half);
     }
 
     private static FaceSurfaces ToSurfaces(TextureSurface surface)
