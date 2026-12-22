@@ -9,7 +9,8 @@ public struct SceneView
 {
     public Matrix4x4 ViewProjection;
     public float GridLineWidth;
-    public float GridEnabled;
+    // Keeps RoomAlpha and AlphaCutoff in the second half of the 16-byte register, where the shaders read them.
+    public float Padding;
     public float RoomAlpha;
     public float AlphaCutoff;
 }

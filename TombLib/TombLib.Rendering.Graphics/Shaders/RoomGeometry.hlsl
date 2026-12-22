@@ -60,6 +60,19 @@ VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
 // moves the half whole, so it shows the plain tile 0 of the whole face.
 VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 
+// Layer bits of a vertex (LevelRenderer): in the texture views the face draws its texture, or it
+// is invisible and draws its grid outline alone. Every other face, and every face of the geometry
+// view, draws its sector color and carries the geometry flags in its color alpha.
+static const uint TextureFaceBit = 128u;
+static const uint InvisibleFaceBit = 64u;
+
+// Layer bits that the vertex shader passes on: the sector is highlighted, the face shows the
+// selection outline, it draws its sector color, it is invisible.
+static const uint HighlightedOut = 64u;
+static const uint SelectedOut = 128u;
+static const uint SectorFaceOut = 256u;
+static const uint InvisibleOut = 512u;
+
 struct VsIn
 {
     VK_LOCATION(0) float3 PositionWS : POSITION;
@@ -110,12 +123,12 @@ uint SelectedPart(int2 sector)
 // Whether a face shows the selected part of its sector: a whole sector shows
 // on every face, a half only on the floor or ceiling triangle that draws it,
 // and the solid half of a diagonal wall on the diagonal faces. All vertices of
-// a face give the same answer. The geometry view reads the half of a face from
+// a face give the same answer. A face in its sector color reads its half from
 // its arrow tile (tiles 28-59 are the halves of split surfaces: bit 1 the
 // sloped half, bits 2-3 the split minus one, bit 4 the ceiling; tiles 13-27
-// the diagonal faces), the texture views from the high four bits of the blend
+// the diagonal faces), a face with a texture from the high four bits of its blend
 // mode (0 none, 1 + the half, 9 a diagonal face).
-bool FaceShowsPart(uint part, uint flags)
+bool FaceShowsPart(uint part, uint flags, bool sectorFace)
 {
     if ((part & 2u) == 0u)
         return true;
@@ -123,7 +136,7 @@ bool FaceShowsPart(uint part, uint flags)
     // 8 | ceiling | corner << 1 for a triangle of a half, 16 for a diagonal face.
     uint faceHalf;
 
-    if (GridEnabled >= 0.5)
+    if (sectorFace)
     {
         uint index = flags >> 2;
         uint tile = index - 28u;
@@ -157,8 +170,12 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.PositionCS    = mul(ViewProjection, float4(input.PositionWS, 1.0));
     o.Color         = input.Color;
 
-    // Apply game-specific precision before interpolation.
-    if (RoomLightMode >= 0)
+    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
+    bool sectorFace = (input.Layer & TextureFaceBit) == 0u;
+    bool invisible = (input.Layer & InvisibleFaceBit) != 0u;
+
+    // Apply game-specific precision before interpolation. Faces in their sector colors are not lit.
+    if (RoomLightMode >= 0 && !sectorFace)
     {
         float3 light = input.Color.rgb * 2.0;
         if (RoomLightMode == 1)
@@ -172,12 +189,10 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.Uv            = input.Uv;
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
-    o.Layer = input.Layer & 63u;
+    o.Layer = (input.Layer & 63u) | (sectorFace ? SectorFaceOut : 0u) | (invisible ? InvisibleOut : 0u);
     o.Arrow = 0u;
 
-    uint flags = (uint)(input.Color.a * 255.0 + 0.5);
-
-    if (GridEnabled >= 0.5)
+    if (sectorFace)
         o.Color.a = flags & 1u;
 
     if (activeRoom != 0u)
@@ -185,19 +200,21 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
         int2 sector = int2((input.Layer >> 8) & 4095u, input.Layer >> 20);
 
         if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
-            o.Layer |= 64u;
+            o.Layer |= HighlightedOut;
 
         uint part = SelectedPart(sector);
 
-        if (part != 0u && FaceShowsPart(part, flags))
+        if (part != 0u && FaceShowsPart(part, flags, sectorFace))
         {
-            if (GridEnabled >= 0.5)
+            // A face in its sector color takes the selection color and arrow, as in the geometry view;
+            // a face with a texture, or an invisible one, takes an outline in the selection color.
+            if (sectorFace && !invisible)
             {
                 uint4 tile = Arrows[(part & 64u) != 0u ? 0u : flags >> 2];
                 float2 start = float2(tile.x & 65535u, tile.x >> 16);
                 float2 end = float2(tile.y & 65535u, tile.y >> 16);
                 o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
-                o.Layer = (o.Layer & 64u) | tile.z;
+                o.Layer = (o.Layer & ~63u) | tile.z;
                 float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
                 o.Color.rgb = floor(saturate(LightingAndOutline.yzw * dim) * 255.0 + 0.5) / 255.0;
                 o.Color.a = tile.w & 1u;
@@ -205,7 +222,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
             }
             else
             {
-                o.Layer |= input.Layer & 128u;
+                o.Layer |= SelectedOut;
             }
         }
     }
@@ -244,6 +261,19 @@ float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
     return fit == 2u && (any(inSquare < 0.0) || any(inSquare > 1.0)) ? 0.0 : 1.0;
 }
 
+// The color of a face in the geometry view: its sector color, with the overlay picture added to it,
+// or taken away from a bright color, when overlay is 1.
+float4 SectorColor(float3 color, float4 picture, float overlay)
+{
+    float  bright     = dot(color * color, float3(0.299, 0.587, 0.114));
+    float3 addRgb     = saturate(color + picture.rgb);
+    float3 subRgb     = saturate(color - picture.rgb);
+    float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
+    float3 regularRgb = picture.rgb * color;
+
+    return float4(lerp(regularRgb, overlayRgb, overlay), lerp(picture.a, 1.0, overlay));
+}
+
 float4 ps_main(VsOut input) : SV_Target
 {
     float2 uv = input.Uv;
@@ -257,10 +287,24 @@ float4 ps_main(VsOut input) : SV_Target
     sampled.rgb *= arrowCoverage;
 
     float4 outColor;
+    bool sectorFace = (input.Layer & SectorFaceOut) != 0u;
 
-    // GridEnabled is a uniform (cbuffer value), so this split is NOT a
-    // divergent branch — every fragment of the draw takes the same side.
-    if (GridEnabled < 0.5)
+    // The flags of a face are the same at its three vertices, so every fragment of a
+    // triangle, and of the quads that the derivatives read, takes the same side.
+    if (sectorFace)
+    {
+        // ---- Sector classification colour + overlay sprites + grid: every face of the
+        // geometry view, and the faces without a texture in the texture views. The white
+        // lighting view keeps the overlay pictures; the atlas has no mipmaps, so level 0
+        // is the texel that Sample reads.
+        float4 picture = sampled;
+
+        if (LightingAndOutline.x >= 0.5)
+            picture = Atlas.SampleLevel(AtlasSamp, float3(uv, (float)(input.Layer & 63u)), 0.0) * float4(arrowCoverage.xxx, 1.0);
+
+        outColor = (input.Layer & InvisibleOut) != 0u ? 0.0 : SectorColor(input.Color.rgb, picture, step(0.5, input.Color.a));
+    }
+    else
     {
         // ---- Texturing / Lighting mode: real textures + per-face blend modes.
         // Color.a carries the face BlendMode (0-15), packed by
@@ -271,6 +315,7 @@ float4 ps_main(VsOut input) : SV_Target
         float  texA      = sampled.a;
 
         outColor = float4(rgb * texA, texA);
+
         if (blendMode >= 2u)
         {
             // Zero alpha with premultiplied blending adds the source to the destination.
@@ -306,24 +351,8 @@ float4 ps_main(VsOut input) : SV_Target
             }
         }
     }
-    else
-    {
-        // ---- Geometry mode: sector classification colour + overlay sprites + grid.
-        // Branchless overlay/regular composite — an if/else here becomes a
-        // divergent SPIR-V branch that breaks the grid pass' derivatives.
-        float  bright     = dot(input.Color.rgb * input.Color.rgb, float3(0.299, 0.587, 0.114));
-        float3 addRgb     = saturate(input.Color.rgb + sampled.rgb);
-        float3 subRgb     = saturate(input.Color.rgb - sampled.rgb);
-        float3 overlayRgb = bright > 0.64 ? subRgb : addRgb;
-        float3 regularRgb = sampled.rgb * input.Color.rgb;
 
-        float  ovMask   = step(0.5, input.Color.a);
-        float3 finalRgb = lerp(regularRgb, overlayRgb, ovMask);
-        float  finalA   = lerp(sampled.a,  1.0,        ovMask);
-        outColor = float4(finalRgb, finalA);
-    }
-
-    bool selected = (input.Layer & 128u) != 0;
+    bool selected = (input.Layer & SelectedOut) != 0u;
     float3 outline = 0.0;
     if (selected)
     {
@@ -331,10 +360,10 @@ float4 ps_main(VsOut input) : SV_Target
         outColor.rgb = saturate(outColor.rgb + outline * 0.1 * outColor.a);
     }
 
-    if ((input.Layer & 64u) != 0)
+    if ((input.Layer & HighlightedOut) != 0u)
         outColor.rgb = saturate(outColor.rgb + 0.2);
 
-    if (GridEnabled >= 0.5 || selected)
+    if (sectorFace || selected)
     {        float2 absUV = abs(input.GridUv);
 
         // Perspective-corrected width: 10 (default) * 1024 / clip-w - 0.5.

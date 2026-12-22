@@ -11,7 +11,8 @@ namespace TombLib.Rendering.Graphics.Text;
 /// <remarks>
 /// The outlines and the line metrics come unhinted from the font file, at one pixel per font unit, and are scaled here. So a font gives the same
 /// glyphs and the same baseline on every operating system. In place of the hints of the font, which not every system applies, the baseline and the
-/// tops of the small letters are moved to whole pixels, which keeps the horizontal strokes sharp.
+/// tops of the letters are moved to whole pixels, which keeps the horizontal strokes sharp. The line height, the advances and the kerning are those
+/// that GDI, and with it the classic renderer, takes from the device tables of the font (<see cref="DeviceFontMetrics"/>).
 /// </remarks>
 internal sealed class GlyphFont : IDisposable
 {
@@ -19,7 +20,9 @@ internal sealed class GlyphFont : IDisposable
     private readonly SKFont _font;
     private readonly int _unitsPerEm;
     private readonly LineMetrics _metrics;
+    private readonly DeviceFontMetrics _deviceMetrics;
     private readonly float _xHeight;
+    private readonly float _capHeight;
 
     private GlyphFont(SKTypeface typeface)
     {
@@ -33,11 +36,10 @@ internal sealed class GlyphFont : IDisposable
         };
 
         _metrics = LineMetrics.Read(typeface) ?? LineMetrics.Read(_font);
+        _deviceMetrics = DeviceFontMetrics.Load(typeface);
         _xHeight = _font.Metrics.XHeight;
+        _capHeight = _font.Metrics.CapHeight;
     }
-
-    /// <summary>Gets the height of a line gap for each unit of the character cell, which spans the ascent and the descent.</summary>
-    public float RelativeLineGap => _metrics.Cell > 0 ? Math.Max(0, _metrics.LineGap) / (float)_metrics.Cell : 0.0f;
 
     /// <summary>Finds a face of an installed font.</summary>
     /// <param name="name">The name of the family, or of the family and one of its faces, such as Segoe UI Light.</param>
@@ -51,52 +53,62 @@ internal sealed class GlyphFont : IDisposable
         return typeface is { UnitsPerEm: > 0 } ? new GlyphFont(typeface) : null;
     }
 
-    /// <summary>Gets the em size whose character cell is as high as a number of pixels.</summary>
-    /// <param name="cellSize">The height of the character cell in pixels.</param>
-    /// <returns>The size in pixels, at most three quarters of the cell, which leaves room for accented capitals and descenders.</returns>
-    public float GetEmSize(float cellSize)
-        => _metrics.Cell > 0 ? cellSize * MathF.Min(0.75f, (float)_unitsPerEm / _metrics.Cell) : cellSize;
+    /// <summary>
+    /// Resolves the height of a character cell, ascent plus descent, to a whole number of pixels for each em, as GDI does with a positive font height.
+    /// </summary>
+    /// <param name="cellHeight">The height of the character cell in pixels.</param>
+    public GlyphSize GetSize(int cellHeight)
+    {
+        if (!_deviceMetrics.TryGetVertical(cellHeight, out int pixelsPerEm, out int ascent, out int descent))
+        {
+            // Three quarters of the cell leave room for accented capitals and descenders, which can fill the whole cell of a compact font.
+            pixelsPerEm = Math.Max(1, (int)MathF.Round(cellHeight * MathF.Min(0.75f, (float)_unitsPerEm / Math.Max(1, _metrics.Cell))));
+            ascent = Math.Min(cellHeight, ToPixels(_metrics.Ascender, pixelsPerEm));
+            descent = cellHeight - ascent;
+        }
+
+        // GDI adds the line gap as external leading.
+        return new GlyphSize(pixelsPerEm, ascent, ascent + descent + ToPixels(Math.Max(0, _metrics.LineGap), pixelsPerEm));
+    }
 
     /// <summary>Finds the glyph of a code point.</summary>
     /// <param name="codepoint">The code point.</param>
     /// <returns>The index of the glyph, or zero, the glyph for missing characters, when the font lacks it.</returns>
     public ushort FindGlyph(int codepoint) => _font.GetGlyph(codepoint);
 
-    /// <summary>Gets the distance to the next glyph in pixels.</summary>
+    /// <summary>Gets the distance to the next glyph in whole pixels.</summary>
     /// <param name="glyph">The index of the glyph.</param>
-    /// <param name="emSize">The em size in pixels.</param>
-    public float GetAdvance(ushort glyph, float emSize)
-        => _font.GetGlyphWidths([glyph])[0] * emSize / _unitsPerEm;
+    /// <param name="pixelsPerEm">The em size in pixels.</param>
+    public int GetAdvance(ushort glyph, int pixelsPerEm)
+        => _deviceMetrics.TryGetAdvance(pixelsPerEm, glyph, out int advance) ? advance : ToPixels(_font.GetGlyphWidths([glyph])[0], pixelsPerEm);
 
-    /// <summary>Gets the outline of a glyph, relative to the pen at the top of the line.</summary>
+    /// <summary>Gets how much closer or further apart two glyphs stand than their advances say, in whole pixels.</summary>
+    /// <param name="left">The index of the first glyph.</param>
+    /// <param name="right">The index of the second glyph.</param>
+    /// <param name="pixelsPerEm">The em size in pixels.</param>
+    public int GetKerning(ushort left, ushort right, int pixelsPerEm)
+        => ToPixels(_deviceMetrics.GetKerning(left, right), pixelsPerEm);
+
+    /// <summary>Gets the outline of a glyph, relative to the pen on the baseline.</summary>
     /// <param name="glyph">The index of the glyph.</param>
-    /// <param name="emSize">The em size in pixels.</param>
+    /// <param name="pixelsPerEm">The em size in pixels.</param>
     /// <returns>The outline, which the caller disposes, or <see langword="null"/> when the glyph is blank.</returns>
-    public SKPath? GetOutline(ushort glyph, float emSize)
+    public SKPath? GetOutline(ushort glyph, int pixelsPerEm)
     {
-        SKPath? path = _font.GetGlyphPath(glyph);
+        using SKPath? path = _font.GetGlyphPath(glyph);
 
         if (path is null || path.IsEmpty)
-        {
-            path?.Dispose();
             return null;
-        }
 
-        float scale = emSize / _unitsPerEm;
-        path.Transform(SKMatrix.CreateScaleTranslation(scale, FitHeight(scale), 0.0f, MathF.Round(_metrics.GetBaseline(_unitsPerEm) * scale)));
+        SKRect bounds = path.TightBounds;
 
-        return path;
+        return new PixelRows(-bounds.Top, -bounds.Bottom, _xHeight, _capHeight, _unitsPerEm, pixelsPerEm).Align(path);
     }
 
     /// <inheritdoc/>
     public void Dispose() => _font.Dispose();
 
-    // The vertical scale nearest to the wanted one that makes small letters a whole number of pixels high.
-    private float FitHeight(float scale)
-    {
-        float height = _xHeight * scale;
-        return height >= 1.0f ? scale * MathF.Round(height) / height : scale;
-    }
+    private int ToPixels(float units, int pixelsPerEm) => (int)MathF.Round(units * pixelsPerEm / _unitsPerEm);
 
     private static SKTypeface? FindFamily(string name, SKFontStyle style)
     {
@@ -137,10 +149,6 @@ internal sealed class GlyphFont : IDisposable
 
         /// <summary>Gets the height of a character cell.</summary>
         public int Cell => Ascender - Descender;
-
-        /// <summary>Gets the distance from the top of a line to the baseline: the line is one em high, and the space that the font asks for beyond that sticks out evenly.</summary>
-        public float GetBaseline(int unitsPerEm)
-            => MathF.Max(0.0f, Ascender - (Cell + LineGap - unitsPerEm) * 0.5f);
 
         /// <summary>Reads the metrics from the tables of the font file; the systems would each choose other tables.</summary>
         public static LineMetrics? Read(SKTypeface typeface)

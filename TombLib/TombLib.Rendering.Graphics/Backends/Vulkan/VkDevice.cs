@@ -135,7 +135,8 @@ public unsafe sealed partial class VkDevice : IRhiDevice
             debugMarkers:   true,
             maxTexSize:     (int)Limits.MaxImageDimension2D,
             maxArrayLayers: (int)Limits.MaxImageArrayLayers,
-            mappedVertexWrites: true);
+            mappedVertexWrites: true,
+            wireframe:      Features.FillModeNonSolid);
     }
 
     // =============================================================== Instance

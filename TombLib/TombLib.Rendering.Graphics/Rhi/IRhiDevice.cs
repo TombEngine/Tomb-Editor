@@ -32,9 +32,12 @@ public readonly struct RhiCapabilities
     /// <summary>Dynamic vertex writes preserve other ranges and go directly to mapped memory.</summary>
     public readonly bool SupportsMappedVertexWrites;
 
+    /// <summary>Pipelines can rasterize triangles as their edges (<see cref="FillMode.Wireframe"/>).</summary>
+    public readonly bool SupportsWireframe;
+
     public RhiCapabilities(RhiBackendKind backend, bool instanced, bool structured,
                            bool nativePush, bool anisotropy, bool debugMarkers,
-                           int maxTexSize, int maxArrayLayers, bool mappedVertexWrites = false)
+                           int maxTexSize, int maxArrayLayers, bool mappedVertexWrites = false, bool wireframe = true)
     {
         Backend                     = backend;
         SupportsInstancedDraw       = instanced;
@@ -45,6 +48,7 @@ public readonly struct RhiCapabilities
         MaxTextureSize              = maxTexSize;
         MaxTextureArrayLayers       = maxArrayLayers;
         SupportsMappedVertexWrites  = mappedVertexWrites;
+        SupportsWireframe           = wireframe;
     }
 }
 

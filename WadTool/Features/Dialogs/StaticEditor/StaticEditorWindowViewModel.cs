@@ -675,6 +675,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         SetCollisionBox(BoxAroundMesh());
         _static.Version = DataVersion.GetNext();
 
+        // Resizes the gizmo to the new mesh and redraws it.
+        _panel.UpdateMesh();
         SyncPositionFromPanel();
         UpdateLightUI();
     }

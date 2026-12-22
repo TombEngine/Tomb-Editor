@@ -4,7 +4,7 @@ layout(binding = 0, std140) uniform type_ViewParams
 {
     layout(row_major) mat4 ViewProjection;
     float GridLineWidth;
-    float GridEnabled;
+    float Padding;
     float RoomAlpha;
     float AlphaCutoff;
 } ViewParams;
@@ -63,4 +63,3 @@ void main()
     vec3 _106 = vec3(_103.x ? vec3(1.0).x : _105.x, _103.y ? vec3(1.0).y : _105.y, _103.z ? vec3(1.0).z : _105.z);
     out_var_SV_Target = vec4((_79.xyz * vec3(_104.x ? in_var_COLOR.x : _106.x, _104.y ? in_var_COLOR.y : _106.y, _104.z ? in_var_COLOR.z : _106.z)) + (vec3(_99.x ? _84.x : _101.x, _99.y ? _84.y : _101.y, _99.z ? _84.z : _101.z) * 0.37000000476837158203125), _79.w);
 }
-
