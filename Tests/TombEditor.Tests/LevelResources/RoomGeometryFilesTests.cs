@@ -10,7 +10,7 @@ using TombLib.Utils;
 namespace TombEditor.Tests.LevelResources;
 
 /// <summary>
-/// The export of rooms to a geometry file (<see cref="RoomGeometryFiles"/>): a file that cannot be written is told to the user.
+/// The export of rooms to a geometry file and their import (<see cref="RoomGeometryFiles"/>): a file that cannot be written is told to the user, and an import leaves unsaved changes.
 /// </summary>
 [TestClass]
 public sealed class RoomGeometryFilesTests
@@ -53,6 +53,43 @@ public sealed class RoomGeometryFilesTests
 
         CollectionAssert.AreEqual(new[] { PopupType.Info, PopupType.Error }, messages.Select(static message => message.Type).ToArray(),
             string.Join('\n', messages.Select(static message => message.Message)));
+    }
+
+    [TestMethod]
+    public void AnImportOfRooms_LeavesUnsavedChanges()
+    {
+        using var scenario = new RoomStructureScenario();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+
+        try
+        {
+            string path = Path.Combine(folder.FullName, "room.obj");
+
+            ImageC.CreateNew(4, 4).SaveToFile(Path.Combine(folder.FullName, "texture.png"));
+            File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
+            File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
+            scenario.Editor.HasUnsavedChanges = false;
+            new RoomGeometryFiles(scenario.Editor).Import(path);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        Assert.IsTrue(scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Any());
+        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    public void AnImportOfRoomsThatFails_LeavesUnsavedChangesWithItsGeometry()
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.Editor.HasUnsavedChanges = false;
+        new RoomGeometryFiles(scenario.Editor).Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+
+        Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.IsTrue(scenario.Editor.HasUnsavedChanges);
     }
 
     private static void Export(RoomStructureScenario scenario, string path)

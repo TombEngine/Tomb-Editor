@@ -3577,93 +3577,13 @@ namespace TombEditor
 
         public static void ImportRooms(IWindowOwner owner)
         {
-            string importedGeometryPath;
             var openFileDialog = new OpenFileDialog();
             openFileDialog.Title = "Import rooms";
             openFileDialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
             openFileDialog.FileName = _editor.SelectedRoom.Name;
             if (openFileDialog.ShowDialog(owner) != true)
                 return;
-            importedGeometryPath = openFileDialog.FileName;
-
-
-            // Add imported geometries
-            try
-            {
-                string importedGeometryDirectory = Path.GetDirectoryName(importedGeometryPath);
-
-                var info = ImportedGeometryInfo.Default;
-                info.Path = importedGeometryPath;
-                info.Name = Path.GetFileNameWithoutExtension(importedGeometryPath);
-
-                ImportedGeometry newObject = new ImportedGeometry();
-                _editor.Level.Settings.ImportedGeometryUpdate(newObject, info);
-                _editor.Level.Settings.ImportedGeometries.Add(newObject);
-
-                // Translate the vertices to room's origin
-                foreach (var mesh in newObject.LoadedModel.Meshes)
-                {
-                    // Find the room
-                    int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
-                    var room = _editor.Level.Rooms[roomIndex];
-
-                    // Translate vertices
-                    for (int j = 0; j < mesh.Vertices.Count; j++)
-                    {
-                        var vertex = mesh.Vertices[j];
-                        vertex.Position.X -= room.WorldPos.X;
-                        vertex.Position.Y -= room.WorldPos.Y;
-                        vertex.Position.Z -= room.WorldPos.Z;
-                        mesh.Vertices[j] = vertex;
-                    }
-                }
-
-                // Rebuild DirectX buffer
-                newObject.LoadedModel.UpdateBuffers();
-
-                // Figure out the relevant rooms
-                Dictionary<int, int> roomIndices = new Dictionary<int, int>();
-                int meshIndex = 0;
-                foreach (ImportedGeometryMesh mesh in newObject.LoadedModel.Meshes)
-                {
-                    int currentIndex = 0;
-                    do
-                    {
-                        int roomIndexStart = mesh.Name.IndexOf(RoomGeometryExporter.RoomIdentifier, currentIndex, StringComparison.InvariantCultureIgnoreCase);
-                        if (roomIndexStart < 0)
-                            break;
-
-                        int roomIndexEnd = roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length;
-                        while (roomIndexEnd < mesh.Name.Length && !char.IsWhiteSpace(mesh.Name[roomIndexEnd]))
-                            ++roomIndexEnd;
-
-                        string roomIndexStr = mesh.Name.Substring(roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length, roomIndexEnd - (roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length));
-                        ushort roomIndex;
-                        if (ushort.TryParse(roomIndexStr, out roomIndex))
-                        {
-                            roomIndices.Add(meshIndex, roomIndex);
-                            meshIndex++;
-                        }
-
-                        currentIndex = roomIndexEnd;
-                    } while (currentIndex < mesh.Name.Length);
-                }
-
-                // Add rooms
-                foreach (var pair in roomIndices)
-                {
-                    Room room = _editor.Level.Rooms[pair.Value];
-                    var newImported = new ImportedGeometryInstance();
-                    newImported.Position = Vector3.Zero;
-                    newImported.Model = newObject;
-                    room.AddObject(_editor.Level, newImported);
-                }
-            }
-            catch (Exception exc)
-            {
-                logger.Error(exc.Message);
-                _editor.SendMessage("Unable to import rooms from geometry.", PopupType.Error);
-            }
+            new RoomGeometryFiles(_editor).Import(openFileDialog.FileName);
         }
 
         public static bool ConvertLevelToTombEngine(IWindowOwner owner)

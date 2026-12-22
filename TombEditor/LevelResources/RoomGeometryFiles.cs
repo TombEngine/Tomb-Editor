@@ -3,7 +3,9 @@
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Numerics;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -11,7 +13,7 @@ using TombLib.Utils;
 namespace TombEditor.LevelResources;
 
 /// <summary>
-/// The geometry files that rooms are exported to. It asks the user nothing and tells them how it went.
+/// The geometry files that rooms are exported to and imported from. It asks the user nothing and tells them how it went.
 /// </summary>
 /// <param name="editor">The editor whose level holds the rooms.</param>
 internal sealed class RoomGeometryFiles(Editor editor)
@@ -68,6 +70,94 @@ internal sealed class RoomGeometryFiles(Editor editor)
             string errorMessage = "";
             result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
             editor.SendMessage("There was an error exporting room(s): \n" + errorMessage, PopupType.Error);
+        }
+    }
+
+    /// <summary>Adds the geometry of a file to the level and places it in the rooms that the names of its meshes tell.</summary>
+    /// <param name="importedGeometryPath">The full path of the file.</param>
+    public void Import(string importedGeometryPath)
+    {
+        // Add imported geometries
+        try
+        {
+            var info = ImportedGeometryInfo.Default;
+            info.Path = importedGeometryPath;
+            info.Name = Path.GetFileNameWithoutExtension(importedGeometryPath);
+
+            ImportedGeometry newObject = new ImportedGeometry();
+            editor.Level.Settings.ImportedGeometryUpdate(newObject, info);
+            editor.Level.Settings.ImportedGeometries.Add(newObject);
+
+            var model = newObject.LoadedModel ?? throw new InvalidOperationException("The geometry could not be loaded.", newObject.LoadException);
+
+            // Translate the vertices to room's origin
+            foreach (var mesh in model.Meshes)
+            {
+                // Find the room
+                int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
+                var room = editor.Level.Rooms[roomIndex];
+
+                // Translate vertices
+                for (int j = 0; j < mesh.Vertices.Count; j++)
+                {
+                    var vertex = mesh.Vertices[j];
+                    vertex.Position.X -= room.WorldPos.X;
+                    vertex.Position.Y -= room.WorldPos.Y;
+                    vertex.Position.Z -= room.WorldPos.Z;
+                    mesh.Vertices[j] = vertex;
+                }
+            }
+
+            // Rebuild DirectX buffer
+            model.UpdateBuffers();
+
+            // Figure out the relevant rooms
+            Dictionary<int, int> roomIndices = new Dictionary<int, int>();
+            int meshIndex = 0;
+            foreach (ImportedGeometryMesh mesh in model.Meshes)
+            {
+                int currentIndex = 0;
+                do
+                {
+                    int roomIndexStart = mesh.Name.IndexOf(RoomGeometryExporter.RoomIdentifier, currentIndex, StringComparison.InvariantCultureIgnoreCase);
+                    if (roomIndexStart < 0)
+                        break;
+
+                    int roomIndexEnd = roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length;
+                    while (roomIndexEnd < mesh.Name.Length && !char.IsWhiteSpace(mesh.Name[roomIndexEnd]))
+                        ++roomIndexEnd;
+
+                    string roomIndexStr = mesh.Name.Substring(roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length, roomIndexEnd - (roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length));
+                    ushort roomIndex;
+                    if (ushort.TryParse(roomIndexStr, out roomIndex))
+                    {
+                        roomIndices.Add(meshIndex, roomIndex);
+                        meshIndex++;
+                    }
+
+                    currentIndex = roomIndexEnd;
+                } while (currentIndex < mesh.Name.Length);
+            }
+
+            // Add rooms
+            foreach (var pair in roomIndices)
+            {
+                Room room = editor.Level.Rooms[pair.Value];
+                var newImported = new ImportedGeometryInstance();
+                newImported.Position = Vector3.Zero;
+                newImported.Model = newObject;
+                room.AddObject(editor.Level, newImported);
+            }
+        }
+        catch (Exception exc)
+        {
+            s_logger.Error(exc.Message);
+            editor.SendMessage("Unable to import rooms from geometry.", PopupType.Error);
+        }
+        finally
+        {
+            // An import that fails may leave its geometry in the level too, so the level counts as changed either way.
+            editor.LoadedImportedGeometriesChange();
         }
     }
 }
