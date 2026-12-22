@@ -20,9 +20,9 @@ internal sealed class AgentCommandRunner : IDisposable
 		=> _host.RunAsync(CommandRunRequest.Create(id, arguments));
 
 	/// <summary>Runs a command that must succeed and reads its answer.</summary>
-	public async Task<T> ReadAsync<T>(string id, object arguments)
+	public async Task<T> ReadAsync<T>(string id, object arguments, CancellationToken cancellationToken = default)
 	{
-		CommandRunResult result = await _host.RunAsync(CommandRunRequest.Create(id, arguments));
+		CommandRunResult result = await _host.RunAsync(CommandRunRequest.Create(id, arguments), cancellationToken: cancellationToken);
 
 		return result.ReadValue<T>() ?? throw new AssertFailedException(result.Outcome + ": " + result.Message);
 	}

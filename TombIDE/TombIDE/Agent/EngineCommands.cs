@@ -111,6 +111,7 @@ internal sealed class EngineCommands(ShellViewModel shell, EngineStatusTracker e
 		if (session.CurrentPage is UpdateEnginePageViewModel page)
 			await page.CheckAgainCommand.ExecuteAsync(null).ConfigureAwait(true);
 
+		// The engine is replaced: a cancellation that comes now does not hide the new version and the backup.
 		return new EngineUpdateAnswer(
 			result.From.ToString(),
 			result.To.ToString(),
@@ -118,7 +119,7 @@ internal sealed class EngineCommands(ShellViewModel shell, EngineStatusTracker e
 			result.BackupFolder,
 			result.ReplacedPaths,
 			result.Warnings,
-			Describe(session, await ReadAsync(session, cancellationToken).ConfigureAwait(true)));
+			Describe(session, await ReadAsync(session, CancellationToken.None).ConfigureAwait(true)));
 	}
 
 	private async Task<DeleteLogsResult> DeleteLogsAsync(ProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)

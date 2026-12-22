@@ -187,7 +187,8 @@ internal sealed class ProjectSetupCommands(ShellViewModel shell, IProjectImporte
 		// The user sees the studio start again, and reads why, as after Change of the page.
 		status.Report(text.Format("TombIDE.Shell.Game.Folder.Done." + change.Kind, change.NewFolder));
 
-		return new SetProjectFolderResult(await ProjectCommands.DescribeAsync(session, cancellationToken).ConfigureAwait(true), change.OldFolder, leaving);
+		// The folder is changed: a cancellation that comes now does not hide the answer.
+		return new SetProjectFolderResult(await ProjectCommands.DescribeAsync(session, CancellationToken.None).ConfigureAwait(true), change.OldFolder, leaving);
 	}
 
 	// A program names its game folder as on the start page; a folder names itself.

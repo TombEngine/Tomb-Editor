@@ -108,6 +108,28 @@ public class EngineCommandsTests
 	}
 
 	[TestMethod]
+	public async Task ACancellationAfterTheFilesAreReplacedStillAnswersWithTheBackup()
+	{
+		_ = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		using var cancellation = new CancellationTokenSource();
+
+		_parts.EngineUpdates.Status = static project => Status(project, EngineUpdateState.Available, "1.9.1.0");
+		_parts.EngineUpdates.Replaced = () =>
+		{
+			cancellation.Cancel();
+
+			// The state after the update is still being read when the command looks at the token.
+			_parts.EngineUpdates.StatusReady = Task.Delay(100);
+		};
+
+		EngineUpdateAnswer updated = await _runner.ReadAsync<EngineUpdateAnswer>(AgentCommandIds.UpdateProjectEngine, new UpdateEngineArguments(), cancellation.Token);
+
+		Assert.AreEqual("2.0.2.0", updated.To);
+		Assert.AreNotEqual(string.Empty, updated.BackupFolder);
+	}
+
+	[TestMethod]
 	public async Task TheLogsOfTheGameGoToTheRecycleBin()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
