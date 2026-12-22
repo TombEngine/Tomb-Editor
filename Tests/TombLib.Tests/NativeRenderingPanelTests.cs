@@ -45,7 +45,7 @@ public class NativeRenderingPanelTests
         {
             using var source = CreateSource();
             using var panel = new RenderingPanel();
-            var content = new Canvas { Width = 140.0, Height = 300.0, Children = { panel } };
+            var content = new Canvas { Width = 160.0, Height = 300.0, Children = { panel } };
             var scroller = new ScrollViewer { Content = content, Width = 160.0, Height = 100.0, VerticalAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
 
             // The names of the element hide the ones of the native window.
@@ -77,7 +77,8 @@ public class NativeRenderingPanelTests
 
             Rectangle Place()
             {
-                Assert.IsTrue(GetWindowRect(panel.Handle, out NativeRect window) && GetWindowRect(source.Handle, out NativeRect host));
+                Assert.IsTrue(GetWindowRect(panel.Handle, out NativeRect window));
+                Assert.IsTrue(GetWindowRect(source.Handle, out NativeRect host));
 
                 return Rectangle.FromLTRB(window.Left - host.Left, window.Top - host.Top, window.Right - host.Left, window.Bottom - host.Top);
             }
