@@ -288,7 +288,7 @@
 
     "RoomOptions": {
         "EmptyRoom": "--- Empty room ---",
-        "Tags": "Tags:",
+        "Tags": "Tags",
         "TagsTooltip": "Set room tags, separated by spaces",
         "EditRoomNameTooltip": "Edit room name",
         "AddNewRoomTooltip": "Add new room",
