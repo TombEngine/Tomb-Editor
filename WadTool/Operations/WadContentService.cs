@@ -386,7 +386,7 @@ public sealed class WadContentService
         string fullPath = AgentFilePaths.RequireWritablePath(path, "image");
 
         if (!ImageC.SaveFileFileExtensions.Matches(Path.GetExtension(fullPath)))
-            throw new ArgumentException("An image is written as .png, .bmp, .jpg or .gif; the path \"" + fullPath + "\" has another extension.");
+            throw new ArgumentException("An image is written as .png, .bmp or .jpg; the path \"" + fullPath + "\" has another extension.");
 
         AgentFilePaths.RequireFreeOrOverwrite(fullPath, overwrite);
 

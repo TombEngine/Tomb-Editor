@@ -30,11 +30,11 @@ the compilers rather than on them: its project does not reference `TombLib.Compi
 
 | Rank | Library | Project | Folders | What it is |
 |---:|---|---|---|---|
-| 0 | Core | `TombLib.Data` | `Types/`, `IO/`, `Utils/`, `Imaging/`, `Wad/Catalog/`, the cameras, `Spline`, `Material` and `Submesh` in `Graphics/` | primitives, chunk IO, math, the image buffer (`ImageC`) and the managed image decoders, textures, hashing, compression, packers, the engine catalogs |
+| 0 | Core | `TombLib.Data` | `Types/`, `IO/`, `Utils/`, `Imaging/`, `Wad/Catalog/`, the cameras, `Spline`, `Material` and `Submesh` in `Graphics/` | primitives, chunk IO, math, the image buffer (`ImageC`), its resizing (`ImageResampler`) and the managed image decoders and encoders, textures, hashing, compression, packers, the engine catalogs |
 | 1 | Wad | `TombLib.Data` | `Wad/`, `GeometryIO/`, `LuaProperties/`, `NG/NgEncryption.cs`, `LevelData/AnimatedTextureSet.cs` | the wad model, WAD2 IO, the WAD and level imports, geometry import and export, Lua properties |
 | 2 | LevelData | `TombLib.Data` | `LevelData/`, `NG/`, `ResourcesC/`, `GeometryIO/RoomGeometryExporter.cs` | the level model, sector geometry, PRJ2 and PRJ IO, NG triggers, visual scripting, the analysis over the level model, the embedded default pages |
 | 3 | Compilers | `TombLib.Compilers` | `LevelData/Compilers/` | the classic and TombEngine level compilers and the pathfinding generators |
-| 4 | TombLib | `TombLib` | the rest of `Graphics/`, `Imaging/SkiaImageDecoder.cs`, `Input/`, `Services/`, `UserData/`, `Wad/WadSoundPlayer.cs`, the application support files of `Utils/` | renderer support, the native image decoders, input events, user data, logging, configuration, undo, single instance |
+| 4 | TombLib | `TombLib` | the rest of `Graphics/`, `Imaging/Skia*.cs`, `Input/`, `Services/`, `UserData/`, `Wad/WadSoundPlayer.cs`, the application support files of `Utils/` | renderer support, the native image decoders and encoder, input events, user data, logging, configuration, undo, single instance |
 
 The rank is a total order for the source scan, so the scan alone would let a `TombLib` file name a compiler type. What
 keeps `TombLib` off the compilers is the project graph (next section): `TombLib.csproj` has no reference to
@@ -137,6 +137,11 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `SkiaImageDecoder` in `TombLib`, which adds itself to `ImageDecoders` with a module initializer when code of the
   `TombLib` assembly first runs. The applications use `TombLib` from the start of `Main`; a program or test that uses
   `TombLib.Data` alone, or `TombLib.Data` with `TombLib.Compilers`, reads neither format unless it adds that decoder.
+- **Image encoding.** `ImageC.SaveToFile` writes the format that the file extension names through `Imaging/ImageEncoders`.
+  PNG and 24-bit BMP are written in managed code; `SkiaJpegEncoder` in `TombLib` writes JPEG and adds itself the way the
+  decoder does. The formats that are only read, such as GIF and TGA, are refused with an error.
+- **Image resizing.** `Imaging/ImageResampler` resizes in managed code with a box or a bicubic filter. Texture atlases and
+  pixel comparisons depend on its exact bytes, which are the same on every machine, so stored checksums guard them.
 - **Catalogs.** The engine, sound, NG, material, node and property catalogs stay in `TombLib/TombLib/Catalogs`, which an
   external team curates (see `AGENTS.md`). `TombLib.Data` links them and copies them to `Catalogs/` next to the
   executable, where `DefaultPaths` finds them.

@@ -4,10 +4,6 @@ using bzPSD;
 using ColorThiefDotNet;
 using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.Imaging.Png;
-using SixLabors.ImageSharp.Formats.Bmp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.PixelFormats;
 using System;
 using System.Buffers;
 using System.Buffers.Binary;
@@ -579,8 +575,7 @@ namespace TombLib.Utils
         {
             new FileFormat("Portable Network Graphics", "png"),
             new FileFormat("Windows Bitmap", "bmp", "dib"),
-            new FileFormat("Jpeg Image", "jpg", "jpeg", "jpe", "jif", "jfif", "jfi"),
-            new FileFormat("Graphics Interchange Format", "gif")
+            new FileFormat("Jpeg Image", "jpg", "jpeg", "jpe", "jif", "jfif", "jfi")
         };
 
         private static ImageC FromSystemDrawingBitmapMatchingPixelFormat(Bitmap bitmap)
@@ -625,26 +620,11 @@ namespace TombLib.Utils
             return result;
         }
 
+        /// <summary>Writes the image to a file in the format that the extension names, as <see cref="ImageEncoders.Encode"/> does.</summary>
+        /// <param name="fileName">The file. An existing one is replaced, but not when the image cannot be written in the format.</param>
+        /// <exception cref="NotSupportedException">The extension names an image format that is read but not written, such as GIF.</exception>
         public void SaveToFile(string fileName)
-        {
-            SixLabors.ImageSharp.Formats.IImageEncoder? encoder = Path.GetExtension(fileName).ToLowerInvariant() switch
-            {
-                ".bmp" or ".dib" => new BmpEncoder { BitsPerPixel = BmpBitsPerPixel.Pixel24 },
-                ".jpg" or ".jpeg" or ".jpe" or ".jif" or ".jfif" or ".jfi" => new JpegEncoder { Quality = 95 },
-                ".gif" => new GifEncoder(),
-                _ => null
-            };
-
-            if (encoder is null)
-            {
-                File.WriteAllBytes(fileName, EncodePngFast());
-                return;
-            }
-
-            using var image = SixLabors.ImageSharp.Image.WrapMemory<Bgra32>(_data.AsMemory(), Width, Height);
-            using var stream = File.Create(fileName);
-            image.Save(stream, encoder);
-        }
+            => File.WriteAllBytes(fileName, ImageEncoders.Encode(this, Path.GetExtension(fileName)));
 
         public void SaveToStream(Stream stream, ImageFormat format) => SavePngToStreamFast(stream);
 
@@ -656,7 +636,7 @@ namespace TombLib.Utils
         public void SavePngToStreamFast(Stream stream)
             => stream.Write(EncodePngFast());
 
-        private byte[] EncodePngFast()
+        internal byte[] EncodePngFast()
             => PngCodec.EncodeBgra(_data.AsSpan(0, DataSize), Width, Height, s_fastPng);
 
         // The returned Bitmap must be Dispose()ed.

@@ -461,8 +461,8 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
 - G7 found no nondeterminism, but what the decoders read differs. `ImageC.FromStream` throws `NotImplementedException`
   for a gray TGA (Pfim's 8-bit gray format is not mapped); bzPSD returns before the pixels of a PSD whose image
   resource section or layer section is empty, so such a file throws `NullReferenceException` (wrapped by
-  `Parallel.For`); no current path reads PCX. Outside Windows `ImageC.FromStream` decodes PNG, BMP, JPEG and GIF with
-  ImageSharp, which ignores `gAMA`; on Windows GDI+ reads them, so those pixels have one golden per platform.
+  `Parallel.For`); no current path reads PCX. On Windows `ImageC.FromStream` reads a PNG that states its `gAMA`
+  through GDI+, which applies it; elsewhere the managed decoder ignores it, so those pixels have one golden per platform.
 - `PngWriter` output bytes come from the zlib inside the .NET runtime (level `Fastest`); a runtime with another zlib
   can change the compressed bytes while the filtered scanlines and the decoded pixels stay equal. The G7 golden
   records all three.

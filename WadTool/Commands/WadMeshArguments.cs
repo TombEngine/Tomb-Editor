@@ -65,7 +65,7 @@ public sealed record ReplaceTextureArguments(
 public sealed record ExportTextureArguments(
     [property: Description("The moveable or the static whose meshes use the texture.")] WadObjectIdArgument Id,
     [property: Description("The index of the texture in the list of textures.list for the object.")] int Index,
-    [property: Description("The full path of the image to write: .png, .bmp, .jpg or .gif.")] string Path,
+    [property: Description("The full path of the image to write: .png, .bmp or .jpg.")] string Path,
     [property: Description("The wad that holds the object: destination (the default) or source.")] string? Area = null,
     [property: Description("The fingerprint that textures.list answered for the object. With it the command is refused when the textures changed since.")] string? Fingerprint = null,
     [property: Description("Whether to replace an existing file. Without it an existing file refuses the command.")] bool Overwrite = false);

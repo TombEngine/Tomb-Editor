@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using TombLib.Imaging;
 using TombLib.Utils;
 
 namespace TombLib.Tests.Utils;
@@ -12,7 +13,6 @@ public sealed class ImageCTests
     [DataRow(".dib", "424D")]
     [DataRow(".jpg", "FFD8")]
     [DataRow(".jfif", "FFD8")]
-    [DataRow(".gif", "474946")]
     public void ExportedTexturesKeepFormatDimensionsAndChannelOrder(string extension, string signature)
     {
         var directory = Directory.CreateTempSubdirectory();
@@ -59,6 +59,26 @@ public sealed class ImageCTests
         Assert.AreEqual(0, (int)pixel.B);
         Assert.AreEqual(127.5, pixel.A, 0.5);
         CollectionAssert.AreEqual(original, source.ToByteArray());
+    }
+
+    // Saved pictures leave the program with their colors intact, also where the alpha, which JPEG does not hold, is zero.
+    [TestMethod]
+    public void AJpegFileKeepsTheColorsUnderATransparentAlpha()
+    {
+        ImageC source = ImageC.CreateNew(16, 16);
+
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+                source.SetPixel(x, y, 210, 80, 35, 0);
+        }
+
+        ColorC pixel = ImageC.DecodeTexture(new MemoryStream(SkiaJpegEncoder.Instance.Encode(source))).GetPixel(8, 8);
+
+        Assert.AreEqual(210.0, pixel.R, 2.0);
+        Assert.AreEqual(80.0, pixel.G, 2.0);
+        Assert.AreEqual(35.0, pixel.B, 2.0);
+        Assert.AreEqual((byte)255, pixel.A);
     }
 
     // The Toolkit reads grayscale, RGB and CMYK PSD files; a PSD file in another color mode that bzPSD read before, such as Lab, still loads.
