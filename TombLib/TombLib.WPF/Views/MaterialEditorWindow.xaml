@@ -21,7 +21,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="12" RowDefinitions="Auto,*,Auto">
+    <Grid Margin="{StaticResource Metric_MediumThickness}" RowDefinitions="Auto,*,Auto">
         <!-- Source texture. -->
         <spaced:SpacedStackPanel Grid.Row="0" Margin="0,0,0,8" Spacing="4">
             <TextBlock Text="{tomb:Localize Texture}"/>
@@ -80,12 +80,12 @@
             </StackPanel>
         </ScrollViewer>
 
-        <darkUI:DialogFooter Grid.Row="2" Margin="0,12,0,0">
+        <darkUI:DialogFooter Grid.Row="2">
             <darkUI:DialogFooter.LeadingContent>
                 <TextBlock Text="{Binding MaterialFileName}" TextTrimming="CharacterEllipsis"/>
             </darkUI:DialogFooter.LeadingContent>
-            <Button Content="{tomb:Localize OK}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
-            <Button Content="{tomb:Localize Cancel}" Command="{Binding CancelCommand}" IsCancel="True"/>
+            <Button MinWidth="80" Content="{tomb:Localize OK}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+            <Button MinWidth="80" Content="{tomb:Localize Cancel}" Command="{Binding CancelCommand}" IsCancel="True"/>
         </darkUI:DialogFooter>
     </Grid>
 </dialogs:DialogView>
