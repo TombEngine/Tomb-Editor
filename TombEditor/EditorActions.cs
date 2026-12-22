@@ -3504,7 +3504,7 @@ namespace TombEditor
                 .SelectMany(room => room.Objects)
                 .FindFirstAfterWithWrapAround(
                 obj => previousFind == obj,
-                obj => obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model.UniqueID == item.UniqueID);
+                obj => obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model?.UniqueID == item.UniqueID);
 
             // Show result
             if (instance == null)
