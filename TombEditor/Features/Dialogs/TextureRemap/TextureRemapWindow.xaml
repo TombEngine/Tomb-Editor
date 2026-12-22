@@ -94,6 +94,15 @@
                 <GroupBox Grid.Column="0" Header="{tombLib:Localize SourceHeader}">
                     <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
                         <DockPanel Grid.Row="0">
+                        <Button
+                            Margin="{StaticResource Metric_SmallThickness_Left}"
+                            Command="{x:Static tombLib:ComboSearch.OpenCommand}"
+                            CommandParameter="{Binding ElementName=sourceCombo}"
+                            DockPanel.Dock="Right"
+                            Style="{DynamicResource ButtonWithIconOnly}"
+                            ToolTip="{tombLib:Localize ~Common.Search}">
+                            <Image Source="{tomb:Icon General/search}" />
+                        </Button>
     <controls:SearchableComboBox
                             x:Name="sourceCombo"
                                                     ItemsSource="{Binding Textures}"
@@ -112,6 +121,15 @@
                     IsEnabled="{Binding IsDestinationPanelEnabled}">
                     <spaced:SpacedGrid RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*">
                         <DockPanel Grid.Row="0">
+                        <Button
+                            Margin="{StaticResource Metric_SmallThickness_Left}"
+                            Command="{x:Static tombLib:ComboSearch.OpenCommand}"
+                            CommandParameter="{Binding ElementName=destinationCombo}"
+                            DockPanel.Dock="Right"
+                            Style="{DynamicResource ButtonWithIconOnly}"
+                            ToolTip="{tombLib:Localize ~Common.Search}">
+                            <Image Source="{tomb:Icon General/search}" />
+                        </Button>
     <controls:SearchableComboBox
                             x:Name="destinationCombo"
                                                     ItemsSource="{Binding Textures}"
