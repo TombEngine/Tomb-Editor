@@ -19,7 +19,8 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </para>
 /// <para>
 /// Lara's moves follow the movement setting of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
-/// them. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that.
+/// them. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of
+/// <see cref="MissingObjectCheck"/>.
 /// </para>
 /// <para>
 /// What the play does not judge is no finding: a hole that the catalogs pair with no item, and everything that the play depends on when it stopped at its limit of places. Then the check
@@ -62,7 +63,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (LockReach hole in report.Locks)
         {
-            if (hole.Problem != PlayProblem.NotJudged && PlayabilityText.Of(hole, game) is { } text)
+            if (hole.Problem is not (PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(hole, game) is { } text)
                 yield return At(hole.Problem == PlayProblem.NoTrigger ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error, hole.Hole, text);
         }
 
@@ -71,7 +72,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (DoorReach door in report.Doors)
         {
-            if (door.Problem != PlayProblem.NotJudged && PlayabilityText.Of(door, game) is { } text)
+            if (door.Problem is not (PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(door, game) is { } text)
                 yield return At(door.Problem == PlayProblem.NoTrigger ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error, door.Door, text);
         }
 
@@ -100,7 +101,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (ItemReach item in report.Items)
         {
-            if (item.ReachedAt is null && item.Role is PlayRole.KeyItem or PlayRole.PuzzleItem)
+            if (item.ReachedAt is null && !item.Missing && item.Role is PlayRole.KeyItem or PlayRole.PuzzleItem)
                 yield return At(LevelFindingSeverity.Warning, item.Item, PlayabilityText.ItemNotReached(item, game));
         }
 
