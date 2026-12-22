@@ -58,12 +58,18 @@ namespace TombLib.LevelData.Compilers
         // Collected game limits
         private Dictionary<Limit, int> _limits;
 
+        // What the level file can hold, and how it holds it. What TRX adds to its game is not in the file.
+        private readonly EngineSpec _fileEngine;
+        private readonly ClassicFileFormat _format;
+
         public LevelCompilerClassicTR(Level level, string dest, IProgressReporter progressReporter)
             : base(level, dest, progressReporter)
         {
             _scriptingIdsTable = level.GlobalScriptingIdsTable.Clone();
 
             EngineSpec engine = level.Settings.Engine;
+            _fileEngine = engine.LevelFileEngine;
+            _format = ClassicFileFormat.Of(engine.Version);
 
             _limits = new Dictionary<Limit, int>();
             foreach (Limit limit in Enum.GetValues(typeof(Limit)))
@@ -74,7 +80,7 @@ namespace TombLib.LevelData.Compilers
         {
             string ngVersion = null;
 
-            if (_level.IsNG)
+            if (_format.IsTrng)
             {
                 ngVersion = NgHeaderVersion.Fixed(_level.Settings.GameVersion) ?? DetectTRNGVersion();
                 _supportsTRNGPlugins = NgHeaderVersion.SupportsPlugins(new Version(ngVersion));

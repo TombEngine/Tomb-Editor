@@ -392,11 +392,11 @@ namespace TombLib.LevelData.Compilers
 
             // Floor collision
             BuildFloorDataCollision(floorShape, ceilingShape.Max, false, outFloorData, ref lastFloorDataFunction,
-                room, pos, _level.Settings.GameVersion.Native());
+                room, pos, _fileEngine.Version);
 
             // Ceiling collision
             BuildFloorDataCollision(ceilingShape, floorShape.Min, true, outFloorData, ref lastFloorDataFunction,
-                room, pos, _level.Settings.GameVersion.Native());
+                room, pos, _fileEngine.Version);
 
             // If sector is Death
             if (sector.HasFlag(SectorFlags.DeathFire))
@@ -406,7 +406,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Climbable
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR2 &&
+            if (_fileEngine.Sectors.HasClimbing &&
                 (sector.Flags & SectorFlags.ClimbAny) != SectorFlags.None)
             {
                 ushort climb = 0x06;
@@ -424,7 +424,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Monkey
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasMonkeySwing &&
                 (sector.Flags & SectorFlags.Monkey) != SectorFlags.None)
             {
                 lastFloorDataFunction = outFloorData.Count;
@@ -432,7 +432,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Trigger triggerer
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasTriggerTriggerer &&
                 (sector.Flags & SectorFlags.TriggerTriggerer) != SectorFlags.None)
             {
                 lastFloorDataFunction = outFloorData.Count;
@@ -440,7 +440,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // If sector is Beetle
-            if (_level.Settings.GameVersion.Native() >= TRVersion.Game.TR3 &&
+            if (_fileEngine.Sectors.HasBeetle &&
                 (sector.Flags & SectorFlags.Beetle) != SectorFlags.None) {
                 lastFloorDataFunction = outFloorData.Count;
                 outFloorData.Add(0x15);
@@ -537,7 +537,7 @@ namespace TombLib.LevelData.Compilers
 
                 ushort triggerSetup;
 
-                if (_level.IsNG)
+                if (_format.IsTrng)
                 {
                     bool isNGFlipEffectRange = setupTrigger.Target is TriggerParameterUshort { Key: > 46 }; // 46 is the last original tomb4 flip effect
                     bool isPluginTrigger = setupTrigger.Plugin is TriggerParameterUshort { Key: > 0 }; // 0 is Tomb_NextGeneration
@@ -658,7 +658,7 @@ namespace TombLib.LevelData.Compilers
                             outFloorData.Add(trigger2);
 
                             // TRNG stores flipeffect timer as an extra ushort
-                            if (_level.IsNG)
+                            if (_format.IsTrng)
                             {
                                 trigger3 = GetTriggerRealTimer(trigger, 0xffff);
                                 outFloorData.Add(trigger3);
@@ -677,7 +677,7 @@ namespace TombLib.LevelData.Compilers
 
                         case TriggerTargetType.ActionNg:
                             // Trigger for action
-                            if (_level.IsNG)
+                            if (_format.IsTrng)
                             {
                                 trigger2 = (ushort)(TriggerParameters.Encode(trigger.Target, trigger, 0x3ff) | (11 << 10));
                                 outFloorData.Add(trigger2);

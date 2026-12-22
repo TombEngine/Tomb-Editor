@@ -44,6 +44,16 @@ public class EngineSpecTests
     }
 
     [TestMethod]
+    public void TrxReadsTheLevelFileOfTheGameThatItExtends_AndEveryOtherEngineItsOwn()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+            Assert.AreSame(engine.Version.IsTRX() ? EngineSpec.Of(engine.Version.Native()) : engine, engine.LevelFileEngine, engine.Name);
+
+        EngineSpec unknown = EngineSpec.OfOrUnknown((TRVersion.Game)99);
+        Assert.AreSame(unknown, unknown.LevelFileEngine);
+    }
+
+    [TestMethod]
     public void TheLevelSettingsAnswerForTheirGameVersion()
         => Assert.AreSame(EngineSpec.Of(TRVersion.Game.TR3X), new LevelSettings { GameVersion = TRVersion.Game.TR3X }.Engine);
 }

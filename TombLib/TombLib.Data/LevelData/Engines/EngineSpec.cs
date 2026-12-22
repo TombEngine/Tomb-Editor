@@ -50,6 +50,13 @@ public sealed record EngineSpec
     /// <summary>Gets how the enemies find their way.</summary>
     public required EnemyRules Enemies { get; init; }
 
+    /// <summary>
+    /// Gets the engine whose level file this one reads. TRX reads the file of the game that it extends, and what it adds to that game travels beside the file, so the code that writes a level file asks
+    /// this engine what the file can hold. Every other engine has a file of its own.
+    /// </summary>
+    public EngineSpec LevelFileEngine
+        => Version.IsTRX() ? Of(Version.Native()) : this;
+
     /// <summary>Gets the limits that a level is built against, read from the engine catalogs, which must be loaded. A limit that the engine does not have is <see langword="null"/>.</summary>
     public EngineLimits Limits
         => EngineLimits.Read(Version);

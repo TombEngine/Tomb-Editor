@@ -46,12 +46,13 @@ first version holds today's answers only. Reading `enforced_config`, or a list o
 fits in without changing a caller, because such questions take the level settings from the start.
 
 The spec says what an engine can do, not what its level file holds. Climbing in TR1X exists, but the level file is that of TR1, and the climbable
-walls travel in the file beside it. So the code that writes the floor data asks for the engine whose file it writes (`TRVersion.Native`),
-not for the engine of the level.
+walls travel in the file beside it. So the code that writes a level file asks the engine whose file it writes (`EngineSpec.LevelFileEngine`),
+not the engine of the level.
 
 ## What stays where it is
 
-- The layout of a file stays in the reader, the writer or the compiler of that engine. It is no rule.
+- The layout of a file stays in the reader, the writer or the compiler of that engine. It is no rule. Where the classic compilers share a
+  method, the differences between their files are in `ClassicFileFormat` in `TombLib.Compilers`, one entry for each file.
 - The choice of a compiler, a launcher or a script profile stays one `switch` at one place each.
 - The engines of TombIDE are data already.
 - The spec has the name of an engine for a text (`Name`), and a message that says which engines can do something lists them from the specs
