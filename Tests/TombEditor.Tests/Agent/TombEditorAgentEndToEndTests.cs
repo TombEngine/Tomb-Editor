@@ -7,6 +7,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData.IO;
@@ -52,14 +53,14 @@ public class TombEditorAgentEndToEndTests
 
             SwitchOn(agentSettingsFile);
 
-            using var editor = UndoTestSupport.CreateEditor();
+            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
             string levelFile = Path.Combine(_folder, "Hall.prj2");
 
             Prj2Writer.SaveToPrj2(levelFile, editor.Level);
             editor.Level.Settings.LevelFilePath = levelFile;
 
             var prompt = new RecordingAgentPrompt();
-            using ServiceProvider provider = Compose(editor, prompt, agentSettingsFile);
+            using ServiceProvider provider = Compose(editor, sessions, prompt, agentSettingsFile);
 
             // The startup of the main window, without the window.
             AgentToolController controller = TombEditorAgentStartup.StartBridge(provider);
@@ -149,13 +150,14 @@ public class TombEditorAgentEndToEndTests
         => (await agent.QueryAsync(RoomCommandIds.Get, """{"room":0}""", token)).Json().GetProperty("room").GetProperty("name").GetString();
 
     // The container of the editor as the program builds it, with the agent settings of the test, a prompt that records its questions and no file of the user. The language
-    // service is what WPFInitializer registers before the program adds the editor.
-    private ServiceProvider Compose(Editor editor, RecordingAgentPrompt prompt, string agentSettingsFile)
+    // service is what WPFInitializer registers before the program adds the editor. The program and its editor share the host of the level, so the container takes the one of the editor.
+    private ServiceProvider Compose(Editor editor, ILevelSessionHost sessions, RecordingAgentPrompt prompt, string agentSettingsFile)
     {
         var services = new ServiceCollection();
 
         services.AddSingleton<Func<IWindowOwner?>>(static () => null);
         services.AddSingleton<IAgentApprovalPrompt>(prompt);
+        services.AddSingleton(sessions);
         services.AddSingleton<IRecentLevelFiles>(new RecordedRecentLevelFiles());
         services.AddTransient<ILocalizationService, LocalizationService>();
         services.AddTombEditor(
