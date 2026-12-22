@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace TombLib.Utils;
 
@@ -18,58 +19,112 @@ public static class SingleInstanceManagement
     [DllImport("user32", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern int SendMessage(IntPtr hwnd, int wMsg, IntPtr wParam, IntPtr lParam);
 
-    public static bool Send(Process process, List<string> supportedExtensions, string filename)
+    /// <summary>Takes the single-instance mutex of the program.</summary>
+    /// <param name="mutex">The mutex.</param>
+    /// <param name="timeout">How long to wait for the copy that has it.</param>
+    /// <returns><see langword="true"/> when this copy has the mutex now, also when the copy that had it ended without releasing it.</returns>
+    public static bool TryOwn(Mutex mutex, TimeSpan timeout)
     {
-        Process[] existingProcesses = Process.GetProcessesByName(process.ProcessName);
-
-        if (existingProcesses.Length <= 1 || !File.Exists(filename))
-            return false;
-
-        var extension = Path.GetExtension(filename);
-        if (extension is null)
-            return false;
-
-        foreach (var ext in supportedExtensions)
+        try
         {
-            if (extension.EndsWith(ext, StringComparison.InvariantCultureIgnoreCase))
-                break;
-            return false;
+            return mutex.WaitOne(timeout);
         }
-
-        foreach (Process p in existingProcesses)
+        catch (AbandonedMutexException)
         {
-            if (p.Id != process.Id)
-            {
-                NativeCopyData cds;
-                cds.Data = IntPtr.Zero;
-                cds.Pointer = Marshal.StringToHGlobalAnsi(filename);
-                cds.ByteCount = filename.Length;
-
-                try
-                {
-                    SendMessage(p.MainWindowHandle, WM_COPYDATA, IntPtr.Zero, ref cds);
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(cds.Pointer);
-                }
-
-                return true; // Send only to first opened one
-            }
+            return true;
         }
-        return false; // Only current one is running
     }
 
-    public static void Bump(Process process)
+    /// <summary>
+    /// Hands the start to the copy that has the mutex. A copy that is still starting or already closing has no window that could take it, so this waits for the window or for the mutex,
+    /// whichever comes first.
+    /// </summary>
+    /// <param name="mutex">The mutex, which another copy has.</param>
+    /// <param name="handOver">Hands the start over; <see langword="false"/> when no copy has a window.</param>
+    /// <param name="patience">How long to wait.</param>
+    /// <param name="ownsMutex">Whether this copy has the mutex now and goes on itself.</param>
+    /// <returns><see langword="true"/> when the start was handed over or this copy has the mutex, <see langword="false"/> when nothing answered in time.</returns>
+    public static bool TryHandOver(Mutex mutex, Func<bool> handOver, TimeSpan patience, out bool ownsMutex)
     {
-        Process[] existingProcesses = Process.GetProcessesByName(process.ProcessName);
+        var waited = Stopwatch.StartNew();
+        ownsMutex = false;
 
-        if (existingProcesses.Length <= 1)
-            return;
+        do
+        {
+            if (handOver())
+                return true;
 
-        foreach (Process p in existingProcesses)
-            if (p.Id != process.Id) // Send only to first opened one
-                SendMessage(p.MainWindowHandle, WM_SHOWWINDOW, IntPtr.Zero, IntPtr.Zero);
+            ownsMutex = TryOwn(mutex, TimeSpan.FromMilliseconds(200));
+        }
+        while (!ownsMutex && waited.Elapsed < patience);
+
+        return ownsMutex;
+    }
+
+    /// <summary>Sends a file to the first other copy of a program that has a window.</summary>
+    /// <param name="process">This copy.</param>
+    /// <param name="supportedExtensions">The extensions that the program opens this way, each with its dot.</param>
+    /// <param name="filename">The file.</param>
+    /// <returns><see langword="true"/> when the file was sent; <see langword="false"/> when the file is missing or not supported, or no other copy has a window.</returns>
+    public static bool Send(Process process, List<string> supportedExtensions, string filename)
+    {
+        string extension = Path.GetExtension(filename);
+
+        if (!File.Exists(filename) || !supportedExtensions.Exists(supported => extension.Equals(supported, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        foreach (IntPtr window in FindOtherWindows(process))
+        {
+            SendFile(window, Path.GetFullPath(filename));
+
+            return true; // Send only to first opened one
+        }
+
+        return false;
+    }
+
+    /// <summary>Brings the other copies of a program to the front.</summary>
+    /// <param name="process">This copy.</param>
+    /// <returns><see langword="true"/> when another copy has a window.</returns>
+    public static bool Bump(Process process)
+    {
+        bool found = false;
+
+        foreach (IntPtr window in FindOtherWindows(process))
+        {
+            SendMessage(window, WM_SHOWWINDOW, IntPtr.Zero, IntPtr.Zero);
+            found = true;
+        }
+
+        return found;
+    }
+
+    // The relay of an agent and a batch build are processes of the same name without a window, so nothing can be sent to them.
+    private static IEnumerable<IntPtr> FindOtherWindows(Process process)
+    {
+        foreach (Process other in Process.GetProcessesByName(process.ProcessName))
+        {
+            if (other.Id != process.Id && other.MainWindowHandle is var window && window != IntPtr.Zero)
+                yield return window;
+        }
+    }
+
+    // The name goes as UTF-16, because a path can have characters that the code page of the system does not know.
+    internal static void SendFile(IntPtr window, string filename)
+    {
+        NativeCopyData cds;
+        cds.Data = IntPtr.Zero;
+        cds.Pointer = Marshal.StringToHGlobalUni(filename);
+        cds.ByteCount = filename.Length * sizeof(char);
+
+        try
+        {
+            SendMessage(window, WM_COPYDATA, IntPtr.Zero, ref cds);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(cds.Pointer);
+        }
     }
 
     /// <summary>Reads a file name from a native copy-data message.</summary>
@@ -78,10 +133,17 @@ public static class SingleInstanceManagement
         if (messageId != WM_COPYDATA || data == IntPtr.Zero)
             return null;
 
-        var payload = Marshal.PtrToStructure<NativeCopyData>(data);
-        string? fileName = Marshal.PtrToStringAnsi(payload.Pointer, payload.ByteCount);
+        string? fileName = ReadFileName(data);
         return fileName is not null && File.Exists(fileName) ? fileName : null;
     }
+
+    internal static string? ReadFileName(IntPtr data)
+    {
+        var payload = Marshal.PtrToStructure<NativeCopyData>(data);
+
+        return Marshal.PtrToStringUni(payload.Pointer, payload.ByteCount / sizeof(char));
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeCopyData
     {

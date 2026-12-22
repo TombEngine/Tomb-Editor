@@ -52,8 +52,6 @@ public static class Program
     private const bool ValidateServices = false;
 #endif
 
-    private static Mutex? s_instanceMutex;
-
     [DllImport("user32.dll")]
     private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
 
@@ -68,14 +66,17 @@ public static class Program
         if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
             return;
 
-        s_instanceMutex = new Mutex(true, InstanceMutexName);
-
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         string? startFile = GetStartFile(args);
         string? batchFile = BatchBuildCommand.FindListFile(args);
         bool doBatchCompile = batchFile is not null;
+
+        // A batch build has no window and takes no files, so it does not count as the running editor and never makes the mutex.
+        using Mutex? instanceMutex = doBatchCompile ? null : new Mutex(false, InstanceMutexName);
+        bool ownsInstance = instanceMutex is not null && SingleInstanceManagement.TryOwn(instanceMutex, TimeSpan.Zero);
+
         var batchReport = doBatchCompile ? BatchReport.ForStandardOutput() : null;
 
         // The standard output belongs to the report: the console log and the compiler's own console output go nowhere.
@@ -118,7 +119,16 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        if (settings.Get(GeneralSettings.AllowMultipleInstances) || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
+        bool runs = doBatchCompile || ownsInstance || settings.Get(GeneralSettings.AllowMultipleInstances);
+        bool answered = true;
+
+        if (!runs && instanceMutex is not null)
+        {
+            answered = SingleInstanceManagement.TryHandOver(instanceMutex, () => HandOver(startFile), TimeSpan.FromSeconds(10), out ownsInstance);
+            runs = ownsInstance;
+        }
+
+        if (runs)
         {
             using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents,
                 doBatchCompile ? BatchLogFileName : null);
@@ -150,20 +160,27 @@ public static class Program
             // The editor has stopped its watchers; the services end, the autosave among them, before the log says that the program exited.
             EndServices(provider);
         }
-        else if (startFile is not null)
+        else if (!answered)
         {
-            SingleInstanceManagement.Send(Process.GetCurrentProcess(), [".prj2"], startFile);
-        }
-        else
-        {
-            SingleInstanceManagement.Bump(Process.GetCurrentProcess());
+            MessageBox.Show("Tomb Editor is already running but does not answer.", "Tomb Editor", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // An update that Help, Check for Updates installs waits for this process to exit.
         SuiteUpdater.ApplyPendingUpdate();
 
+        if (ownsInstance)
+            instanceMutex?.ReleaseMutex();
+
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
+    }
+
+    // Gives the level to the running editor, or only brings that editor to the front.
+    private static bool HandOver(string? startFile)
+    {
+        using var current = Process.GetCurrentProcess();
+
+        return startFile is not null && SingleInstanceManagement.Send(current, [".prj2"], startFile) || SingleInstanceManagement.Bump(current);
     }
 
     // Runs an action on the thread of the application, later when the caller is on another thread, at once when there is no application yet or the caller is on its thread.
