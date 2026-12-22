@@ -406,6 +406,8 @@ public unsafe sealed partial class VkDevice
             RequestedHeight = previous.RequestedHeight
         };
 
+        // A failed upload must stop the drawing here; the wait alone would drop it.
+        FlushUploads();
         WaitIdle();
 
         try

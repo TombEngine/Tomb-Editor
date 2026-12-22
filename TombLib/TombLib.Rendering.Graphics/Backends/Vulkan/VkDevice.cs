@@ -793,7 +793,17 @@ public unsafe sealed partial class VkDevice : IRhiDevice
     {
         if (_disposed || Device.Handle == 0)
             return;
-        FlushUploads();
+
+        try
+        {
+            FlushUploads();
+        }
+        catch (InvalidOperationException exception)
+        {
+            // A lost device refuses the recorded uploads. The callers wait before they release resources, which must still work then.
+            DebugLog($"Uploads dropped before a wait: {exception.Message}");
+        }
+
         Api.DeviceWaitIdle(Device);
         CollectTiming();
     }
