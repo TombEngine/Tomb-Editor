@@ -200,8 +200,10 @@ From the open issues and from what is missing next to the ideas above.
 
 - **Linked rooms** (#1105): rooms that are always drawn together. Needs the engine too.
 - **Moving objects to another room** (#46) and **grouping objects** (#787).
-- **Play from here:** start the game at the selected sector. The engine needs a way to start a level directly; the same is
-  missing for agents ([agent-bridge-report-2.md](agent-bridge-report-2.md), 6). Large value for every test of a level.
+- **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor and `level.play` already start TombEngine
+  straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
+  selected sector needs no change of the engine. Large value for every test of a level. Medium. It does not have to wait for
+  the refactor.
 
 ## Recommended order
 
