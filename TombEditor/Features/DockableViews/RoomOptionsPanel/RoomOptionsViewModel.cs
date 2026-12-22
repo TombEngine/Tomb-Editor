@@ -111,8 +111,12 @@ public partial class RoomOptionsViewModel : ObservableObject
     private readonly CommandArgs _commandArgs;
     private UnsupportedRoomTypeWarningKey? _lastUnsupportedRoomTypeWarning;
 
-    private IReadOnlyList<string> _rooms = [];
-    public IReadOnlyList<string> Rooms => _rooms;
+    private bool _isReplacingRooms;
+
+    private IReadOnlyList<RoomListItem> _rooms = [];
+
+    /// <summary>Gets every slot of the level, the empty ones included, in the order of the slots.</summary>
+    public IReadOnlyList<RoomListItem> Rooms => _rooms;
 
     private IReadOnlyList<string> _roomTypes = [];
     public IReadOnlyList<string> RoomTypes => _roomTypes;
@@ -129,19 +133,28 @@ public partial class RoomOptionsViewModel : ObservableObject
     private IReadOnlyList<string> _tagsAutoCompleteData = [];
     public IReadOnlyList<string> TagsAutoCompleteData => _tagsAutoCompleteData;
 
-    public int SelectedRoom
+    /// <summary>
+    /// Gets or sets the item of the selected room. Setting the item of an empty slot makes a room there, so only a choice of the user may set it: what the list box writes while its
+    /// items are being replaced is ignored.
+    /// </summary>
+    public RoomListItem? SelectedRoom
     {
-        get => Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
+        get
+        {
+            int slot = Array.IndexOf(_editor.Level.Rooms, _editor.SelectedRoom);
+
+            return slot >= 0 && slot < _rooms.Count ? _rooms[slot] : null;
+        }
         set
         {
-            if (value < 0 || value >= _editor.Level.Rooms.Length)
+            if (_isReplacingRooms || value is null || value.Slot >= _editor.Level.Rooms.Length)
                 return;
 
-            var selectedRoom = _editor.Level.Rooms[value];
+            var selectedRoom = _editor.Level.Rooms[value.Slot];
 
             if (selectedRoom is null)
             {
-                EditorActions.MakeNewRoom(value);
+                EditorActions.MakeNewRoom(value.Slot);
                 return;
             }
 
@@ -502,7 +515,7 @@ public partial class RoomOptionsViewModel : ObservableObject
     }
 
     private void RefreshRooms()
-        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}")];
+        => _rooms = [.. _editor.Level.Rooms.Select((room, index) => new RoomListItem(index, $"{index}: {room?.Name ?? _localizationService["EmptyRoom"]}"))];
 
     private void RefreshSelectedRoomLockState()
     {
@@ -677,12 +690,18 @@ public partial class RoomOptionsViewModel : ObservableObject
         // Update the room list.
         if (obj is Editor.InitEvent or Editor.LevelChangedEvent or Editor.RoomListChangedEvent)
         {
-            int cachedRoomIndex = SelectedRoom;
-
             RefreshRooms();
-            OnPropertyChanged(nameof(Rooms));
+            _isReplacingRooms = true;
 
-            SelectedRoom = cachedRoomIndex;
+            try
+            {
+                OnPropertyChanged(nameof(Rooms));
+            }
+            finally
+            {
+                _isReplacingRooms = false;
+            }
+
             OnPropertyChanged(nameof(SelectedRoom));
         }
 

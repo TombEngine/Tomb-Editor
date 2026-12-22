@@ -109,6 +109,7 @@ public sealed record ResourceFileInfo(
 /// <param name="MoreWads">The number of wads left out.</param>
 /// <param name="SoundCatalogs">The sound catalogs.</param>
 /// <param name="MoreSoundCatalogs">The number of catalogs left out.</param>
+/// <param name="SampleFolders">The sound sample folders.</param>
 /// <param name="SelectedSounds">The number of selected sounds.</param>
 /// <param name="Textures">The number of level textures.</param>
 /// <param name="ImportedGeometries">The number of imported geometry models.</param>
@@ -122,6 +123,7 @@ public sealed record LevelSettingsResult(
     [property: Description("The number of wads after the 200 listed.")] int MoreWads,
     [property: Description("The sound catalogs, at most 200.")] IReadOnlyList<ResourceFileInfo> SoundCatalogs,
     [property: Description("The number of sound catalogs after the 200 listed.")] int MoreSoundCatalogs,
+    [property: Description("The folders in which the compiler looks for the samples of the sounds, subfolders included, in the order it looks; a folder that does not exist is skipped. sounds.list tells how many samples of each sound are found.")] IReadOnlyList<PathValue> SampleFolders,
     [property: Description("The number of sounds selected for the compiler.")] int SelectedSounds,
     [property: Description("The number of level textures; textures.list lists them.")] int Textures,
     [property: Description("The number of imported geometry models; importedGeometry.list lists them.")] int ImportedGeometries,

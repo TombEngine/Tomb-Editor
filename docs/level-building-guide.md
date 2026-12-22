@@ -30,7 +30,10 @@ heights.
    `pathfinding.summary`, `pathfinding.map` and `pathfinding.reach` show where each kind can walk and whether it
    reaches Lara, without a compile.
 7. Light: see Lighting. Then `level.check`, whose playability check plays the level from Lara's start through its
-   doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`.
+   doors, keys and puzzles (`level.playability` lists what she reaches and at which step), and `level.compile`. Its
+   untextured check finds the faces without a texture, which are holes in the game: run it again after every change of
+   the shape, because raised or split sectors get new faces. If the compile warns that sounds were left out, their samples
+   are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.

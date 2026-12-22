@@ -22,6 +22,7 @@ public static class LevelChecks
         new PortalCheck(),
         new ReachabilityCheck(),
         new SeamLevelCheck(),
+        new UntexturedCheck(),
         new PlayabilityCheck()
     ];
 

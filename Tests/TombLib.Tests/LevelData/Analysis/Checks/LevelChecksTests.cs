@@ -16,7 +16,7 @@ public class LevelChecksTests
     [TestMethod]
     public void ALevelWithoutLaraIsAnErrorOfTheLevel_AndTheReachabilityCheckThenFindsNothing()
     {
-        Level level = Connected(out _, out _).Build();
+        Level level = FaceTextures.Fill(Connected(out _, out _).Build());
 
         IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level);
 
@@ -48,7 +48,7 @@ public class LevelChecksTests
         InMemoryWad.AddLara(builder.Level.Settings);
         PlaceLara(first, 2, 3);
 
-        Assert.AreEqual(0, LevelChecks.Run(builder.Build()).Count, "One Lara, in the wads, in rooms joined by a portal that the editor made.");
+        Assert.AreEqual(0, LevelChecks.Run(FaceTextures.Fill(builder.Build())).Count, "One Lara, in the wads, in textured rooms joined by a portal that the editor made.");
 
         PlaceLara(second, 4, 1);
         LevelFinding[] findings = [.. new LaraCheck().Run(builder.Build())];

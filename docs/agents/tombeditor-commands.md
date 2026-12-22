@@ -805,7 +805,7 @@ Runs the checks of the level and lists what they find, each finding with its che
 
 | Argument | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `checks` | array of string or null | no |  | The ids of the checks to run, as the answer lists them (for example lara, portals, reachability, seams). Without it every check. |
+| `checks` | array of string or null | no |  | The ids of the checks to run, as the answer lists them (for example lara, portals, reachability, seams, untextured). Without it every check. |
 | `room` | integer or null | no |  | Only findings in the room of this slot, as rooms.list numbers them. Without it the findings of every room and those of the level as a whole. |
 | `severity` | one of: error, warning, null | no |  | Only findings of this severity: error (the level does not play as built) or warning (probably not as meant). Without it both. |
 | `offset` | integer | no | `0` | How many matching findings to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its findings. |
@@ -7686,6 +7686,9 @@ None.
 | `moreWads` | integer | The number of wads after the 200 listed. |
 | `soundCatalogs` | array of (same shape as wads[]) | The sound catalogs, at most 200. |
 | `moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
+| `sampleFolders` | array of object | The folders in which the compiler looks for the samples of the sounds, subfolders included, in the order it looks; a folder that does not exist is skipped. sounds.list tells how many samples of each sound are found. |
+| `sampleFolders[].stored` | string or null | The path as the level stores it, with variables such as $(GameDirectory); null for the default. |
+| `sampleFolders[].resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `selectedSounds` | integer | The number of sounds selected for the compiler. |
 | `textures` | integer | The number of level textures; textures.list lists them. |
 | `importedGeometries` | integer | The number of imported geometry models; importedGeometry.list lists them. |
@@ -7738,6 +7741,8 @@ Changes the game version (the compiled file extension follows it), the paths, th
 | `autoAssignSoundsIfNoSelection` | boolean or null | no |  | Whether the compiler picks the sounds that the level uses when none are selected. |
 | `selectSounds` | array of integer or null | no |  | The ids of sounds of the sound catalogs to select, so the compiler includes them. |
 | `deselectSounds` | array of integer or null | no |  | The ids of sounds to deselect. |
+| `addSampleFolders` | array of string or null | no |  | Folders to add after the sound sample folders of the level, in which the compiler looks for the samples of the sounds, subfolders included. Each must exist: a full path, a path relative to the folder of the level, or one that starts with a variable of the level settings window such as $(GameDirectory). |
+| `removeSampleFolders` | array of string or null | no |  | Sound sample folders to remove, as levelSettings.get lists them (the stored or the full path). |
 
 **Answer**
 
@@ -7813,6 +7818,9 @@ Changes the game version (the compiled file extension follows it), the paths, th
 | `settings.moreWads` | integer | The number of wads after the 200 listed. |
 | `settings.soundCatalogs` | array of (same shape as settings.wads[]) | The sound catalogs, at most 200. |
 | `settings.moreSoundCatalogs` | integer | The number of sound catalogs after the 200 listed. |
+| `settings.sampleFolders` | array of object | The folders in which the compiler looks for the samples of the sounds, subfolders included, in the order it looks; a folder that does not exist is skipped. sounds.list tells how many samples of each sound are found. |
+| `settings.sampleFolders[].stored` | string or null | The path as the level stores it, with variables such as $(GameDirectory); null for the default. |
+| `settings.sampleFolders[].resolved` | string or null | The full path with the variables replaced; null for the default. |
 | `settings.selectedSounds` | integer | The number of sounds selected for the compiler. |
 | `settings.textures` | integer | The number of level textures; textures.list lists them. |
 | `settings.importedGeometries` | integer | The number of imported geometry models; importedGeometry.list lists them. |

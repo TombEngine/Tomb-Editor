@@ -96,6 +96,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
             moreWads,
             catalogs,
             moreCatalogs,
+            [.. settings.WadSoundPaths.Select(folder => PathOf(folder.Path))],
             settings.SelectedSounds.Count,
             settings.Textures.Count,
             settings.ImportedGeometries.Count,
@@ -209,6 +210,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         Set("autoAssignSoundsIfNoSelection", arguments.AutoAssignSoundsIfNoSelection, settings.AutoAssignSoundsIfNoSelection, value => replacement.AutoAssignSoundsIfNoSelection = value);
 
         ChangeSounds(replacement, arguments.SelectSounds, arguments.DeselectSounds, changed, notes);
+
+        if (ChangeSampleFolders(replacement, arguments.AddSampleFolders ?? [], arguments.RemoveSampleFolders ?? []))
+            changed.Add("sampleFolders");
 
         if (changed.Count > 0)
         {
@@ -521,6 +525,60 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
 
         foreach (int id in catalog.Sounds.SoundInfos.Select(static sound => sound.Id).Where(id => !settings.SelectedSounds.Contains(id)))
             settings.SelectedSounds.Add(id);
+    }
+
+    private static bool ChangeSampleFolders(LevelSettings replacement, IReadOnlyList<string> add, IReadOnlyList<string> remove)
+    {
+        foreach (string folder in remove)
+        {
+            string? full = FullFolderOf(folder);
+
+            if (replacement.WadSoundPaths.RemoveAll(path => path.Path == folder || (full is not null && SameFolder(replacement.MakeAbsolute(path.Path), full))) == 0)
+                throw new CommandInvalidArgumentsException($"'{folder}' is no sound sample folder of the level; levelSettings.get lists them.");
+        }
+
+        bool changed = remove.Count > 0;
+
+        foreach (string folder in add)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                throw new CommandInvalidArgumentsException("A sound sample folder is empty.");
+
+            bool isVariable = folder.StartsWith("$(", StringComparison.Ordinal);
+            string? full = isVariable ? replacement.MakeAbsolute(folder) : FullFolderOf(folder);
+
+            if (full is null)
+                throw new CommandInvalidArgumentsException($"The folder '{folder}' cannot be resolved; give a full path, or save the level first and give a path relative to its folder.");
+
+            if (!Directory.Exists(full))
+                throw new CommandInvalidArgumentsException($"No folder is at '{full}'.");
+
+            if (replacement.WadSoundPaths.Any(path => SameFolder(replacement.MakeAbsolute(path.Path), full)))
+                continue;
+
+            replacement.WadSoundPaths.Add(new WadSoundPath(isVariable ? folder : replacement.MakeRelative(full, VariableType.LevelDirectory)));
+            changed = true;
+        }
+
+        return changed;
+
+        // The full path of a folder that is given as a full path or relative to a saved level; a path that depends on the current drive or folder of the editor has none.
+        string? FullFolderOf(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                return null;
+
+            if (Path.IsPathFullyQualified(folder))
+                return Path.GetFullPath(folder);
+
+            return Path.IsPathRooted(folder) || Path.GetDirectoryName(replacement.LevelFilePath) is not { Length: > 0 } levelFolder
+                ? null
+                : Path.GetFullPath(Path.Combine(levelFolder, folder));
+        }
+
+        static bool SameFolder(string? stored, string full)
+            => !string.IsNullOrEmpty(stored)
+                && string.Equals(Path.TrimEndingDirectorySeparator(stored), Path.TrimEndingDirectorySeparator(full), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void ChangeSounds(LevelSettings replacement, IReadOnlyList<int>? select, IReadOnlyList<int>? deselect, List<string> changed, List<string> notes)

@@ -329,7 +329,7 @@ the level. She walks from her start through the passage and up the ramp to the m
 ```
 
 `level.check` runs every level check: one Lara that a wad has, portals that lead somewhere and back, every room joined
-to Lara's start, the seams, and the play-through from her start (doors, keys and puzzles, secrets, the finish). It
+to Lara's start, the seams, no face without a texture, and the play-through from her start (doors, keys and puzzles, secrets, the finish). It
 finds nothing.
 
 ```json query_command
@@ -337,7 +337,7 @@ finds nothing.
 ```
 
 ```json answer
-{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
+{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}, {"id": "untextured", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
 ```
 
 `level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has
@@ -394,6 +394,11 @@ a warning that the executable was not found, which does not stop the compile.
 
 The level had no sounds of its own, so the compile filled in the default sound catalog and the sounds, as one undo step.
 The agent saves the level again to keep them.
+
+The editor has no samples for Tomb Engine levels. A sound whose samples are not found is left out, and the compile warns how
+many are; without any samples the game is silent but for its music. The compile looks in the sound sample folders of the
+level settings: `levelSettings.get` lists them, `sounds.list` tells how many samples of each sound are found, and
+`levelSettings.edit` with `addSampleFolders` adds a folder that the user names.
 
 ```json run_command asks
 {"id": "level.save"}

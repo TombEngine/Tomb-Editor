@@ -22,9 +22,8 @@
 				<controls:SearchableComboBox
 					x:Name="RoomSearchComboBox"
 					FilterIgnoredString="{tombLib:Localize EmptyRoom}"
-					IsSynchronizedWithCurrentItem="True"
 					ItemsSource="{Binding Rooms}"
-					SelectedIndex="{Binding SelectedRoom}"
+					SelectedItem="{Binding SelectedRoom}"
 					VirtualizingPanel.IsVirtualizing="True"
 					VirtualizingPanel.VirtualizationMode="Recycling">
 					<ComboBox.ItemsPanel>

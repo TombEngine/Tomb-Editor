@@ -87,14 +87,19 @@ public class LevelBuildCommandTests
     [TestMethod]
     public void TheChecksFindTheMissingLara_ThenLaraMissingFromTheWadsAndTheIslandThatNoPortalJoins_FilteredAndPaged()
     {
-        var (noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
+        var (untextured, noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
         {
+            LevelCheckResult untexturedResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"untextured\"]}");
+
+            FaceTextures.Fill(editor.Level);
+
             LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
 
             Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
             hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
 
             return (
+                untexturedResult,
                 noLaraResult,
                 Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}"),
                 Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"room\": " + FixtureLevel.IslandSlot + "}"),
@@ -103,6 +108,10 @@ public class LevelBuildCommandTests
                 Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"limit\": 1}"),
                 HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
         });
+
+        // Most faces of the fixture have no texture; with one on every face the check is quiet, as the other results show.
+        Assert.IsTrue(untextured.Total > 0);
+        Assert.IsTrue(untextured.Findings.All(static finding => finding is { Check: UntexturedCheck.CheckId, Severity: LevelFindingSeverity.Warning, Room: not null }));
 
         // The fixture's hall has a step beside a wall that splits the wall's edge, so the seams check finds it there and in the flip room of the hall: two warnings after the others.
         LevelFindingEntry start = noLara.Findings.Single(static finding => finding.Check != SeamLevelCheck.CheckId);
