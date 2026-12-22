@@ -1,4 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 4.5 L8 1.5 L14 4.5 L14 11.5 L8 14.5 L2 11.5 Z" fill="none" stroke="#FFFFFF" />
-    <path d="M2 4.5 L8 7.5 L14 4.5 M8 7.5 L8 14.5" fill="none" stroke="#1e1e1e" />
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <defs>
+    <radialGradient id="WT_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(440.3669,376.1468,423.1651,-495.4128,518.9669,451.2332)"><stop offset="0" stop-color="rgb(224,159,48)"/><stop offset="1" stop-color="rgb(174,79,32)"/></radialGradient>
+    <linearGradient id="WT_2" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0,426.6055,413.2743,0,739.166,24.5875)"><stop offset="0" stop-color="rgb(224,117,64)"/><stop offset="1" stop-color="rgb(230,179,116)"/></linearGradient>
+    <linearGradient id="WT_3" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(403.6697,-307.3394,-393.7789,-517.2018,194.9042,980.0701)"><stop offset="0" stop-color="rgb(64,18,2)"/><stop offset="1" stop-color="rgb(160,78,20)"/></linearGradient>
+    <linearGradient id="WT_4" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(440.3669,0,0,-802.7523,78.6322,425.9028)"><stop offset="0" stop-color="rgb(66,21,12)"/><stop offset="1" stop-color="rgb(104,48,24)"/></linearGradient>
+  </defs>
+  <g transform="translate(0.67 0.65) scale(0.01413)">
+    <path d="M519 24.6L959.4 263.1V827.3L519 1015.4L78.6 827.3Z" fill="url(#WT_1)"/>
+    <path d="M959.4 263.1L519 451.2V24.6Z" fill="url(#WT_2)"/>
+    <path d="M519 451.2V1015.4L78.6 827.3Z" fill="url(#WT_3)"/>
+    <path d="M519 451.2V24.6L78.6 827.3Z" fill="url(#WT_4)"/>
+  </g>
 </svg>

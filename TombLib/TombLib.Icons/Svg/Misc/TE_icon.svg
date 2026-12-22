@@ -1,6 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path d="M7.5 0.5L1 6L8 8.5Z" fill="#38c7c7"/>
-  <path d="M7.5 0.5L14 6L8 8.5Z" fill="#76ffff"/>
-  <path d="M1 6L8 8.5V15.5L1 13Z" fill="#007a61"/>
-  <path d="M14 6L8 8.5V15.5Z" fill="#54e94a"/>
+  <defs>
+    <radialGradient id="TE_icon_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-96,81,-99.5625,-118,128,122)"><stop offset="0" stop-color="rgb(0,192,160)"/><stop offset="1" stop-color="rgb(0,64,48)"/></radialGradient>
+    <linearGradient id="TE_icon_2" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(96,72,-72,96,128,9)"><stop offset="0" stop-color="rgb(96,240,240)"/><stop offset="1" stop-color="rgb(160,255,255)"/></linearGradient>
+    <linearGradient id="TE_icon_3" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(96,-15.5,18.2448,113,32,81)"><stop offset="0" stop-color="rgb(40,174,174)"/><stop offset="1" stop-color="rgb(64,212,212)"/></linearGradient>
+    <linearGradient id="TE_icon_4" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(48,41,-70.0417,82,128,122)"><stop offset="0" stop-color="rgb(80,224,80)"/><stop offset="1" stop-color="rgb(86,186,56)"/></linearGradient>
+  </defs>
+  <g transform="translate(0.41 0.47) scale(0.05932)">
+    <path d="M128 9L32 81V204L128 245L224 81Z" fill="url(#TE_icon_1)"/>
+    <path d="M224 81L128 122V9Z" fill="url(#TE_icon_2)"/>
+    <path d="M128 122L32 81L128 9Z" fill="url(#TE_icon_3)"/>
+    <path d="M128 122V245L224 81Z" fill="url(#TE_icon_4)"/>
+  </g>
 </svg>
