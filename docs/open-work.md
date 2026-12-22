@@ -1,0 +1,392 @@
+# Open work
+
+What is known to be unfinished, wrong or undecided in the suite, by application and area, so anyone can pick up an
+entry. The faults and the entries about code were checked against the code when they were written down; the limits of
+the agent commands and the Windows checks come from the work that found them. Check an entry again before starting.
+Remove it when it is done, and add one instead of leaving a note elsewhere.
+
+Not repeated here:
+
+- the planned refactors: [god-files.md](god-files.md) (`EditorActions.cs`), [editor-state.md](editor-state.md)
+  (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
+  [detail-geometry.md](detail-geometry.md);
+- the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
+- where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
+  where the two level compilers disagree with each other: section 8.1 of
+  [tomblib-architecture.md](tomblib-architecture.md).
+
+## Faults
+
+Wrong behavior that was found and not fixed. Paths are relative to the repository root.
+
+### Tomb Editor
+
+- **An undocked panel on a monitor with another scale than the primary one.** The title bar buttons do nothing and the
+  lowest rows of the bar do not drag (run 6, 2.3). A guess: the `WindowChrome` of AvalonDock counts with the scale of
+  the system. Also: a panel that was maximized at exit restores to the maximized size (2.5), a 1 pixel line of the panel
+  background stays beside the maximized bar at 125 percent (2.4, cosmetic).
+- **The main window opens smaller when the pointer is on a second monitor with a larger scale at the start**, and the
+  smaller size is then saved (run 6, 2.6).
+- **Paste can lose an object.** `Prj2Writer.SaveToPrj2OnlyObjects` gives each object an id of its room and 22 bits of
+  its hash code; when two objects of a room agree, `Prj2Loader.LoadFromPrj2OnlyObjects` keeps the first only. A counter
+  instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
+- **`Room.IsIllegalSlope`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
+  detached diagonal half it reads the wrong heights. Only the tint of illegal slopes in the 3D view reads it.
+- **A node of an event set beyond 256 units is not placed.** The setter of `TriggerNode.ScreenPosition` ignores a value
+  outside 0 to 256, while the option for the size of the node grid goes to 1024.
+- **Settings changed by another program while Tomb Editor writes them**: the change is taken over, but the views that
+  wait for the notice of a changed configuration do not follow it.
+- **The lighting ray test ignores diagonal steps** (`RoomGeometry`), so a step casts no shadow. Old behavior; a fix
+  changes the lighting of existing levels.
+- **Closing after the command palette**: `SC_CLOSE` did not reach the window. A hook in `MainWindow.Shell.cs` answers
+  it; why the message is lost is not known.
+
+### Level compilers
+
+- **A sprite that is too large still counts in its sequence** (`TexturePacking/SpriteSequences.cs`, both compilers). It
+  gets no texture, but the offset of every later sequence includes it, so they point past their own sprites. Left
+  because what the engines expect of the count was not proven.
+- **`TombEngineTexInfoManager.ParentTextureArea.Area`** moves the child areas when it grows but does not index them
+  again in the lookup grid of the parent.
+- **Texture equality falls back to `GetHashCode`** in both texture managers (`ParametersSimilar`), so two textures with
+  the same hash code count as one. It takes textures with neither a path nor a content hash.
+- **Warnings about the collision of a sector come twice in TR1X and TR2X** (the `Ceilings` golden shows it).
+
+### WadTool
+
+- **The sound preview of the animation editor can hang.** `AnimationSoundPreview.SwitchMaterial` draws an index below
+  `Count - 1`, so the last footstep sound is never chosen, and compares the index with a sound id. With exactly two
+  `FOOTSTEPS_` sounds in the reference level the index is always 0, which equals the starting value, so the loop never
+  ends.
+- **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
+  keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
+  should too.
+- **`WadStateChange.Clone` shares its dispatches** with the original and gives the originals a new `BlendCurve`, so an
+  edit of a cloned state change can change the first one.
+- **`Wad2Writer._filename` is static**: `SaveToStream` writes texture paths against the file that was saved last.
+- **The mesh export reads the live mesh on a worker** (`WadMeshFiles.ExportInBackground`). An edit during a long export
+  can give a broken file; export a copy.
+
+### TombIDE
+
+- **Script Catalog**: after a change of the category by key a cell has the focus but no row is selected, so Ctrl+C
+  copies nothing until an arrow key or a click selects one (run 6, 3.3).
+
+### Kept on purpose for now
+
+- `SetArbitaryRotationsYX` turns a stored X rotation of -90 degrees into -90 plus 180 degrees on Y at every load
+  (lights, flyby cameras, imported geometry): section 5.3 of [tomblib-architecture.md](tomblib-architecture.md).
+
+## Questions for the owner
+
+### Behavior to confirm or decide
+
+- **Arrows on split sectors.** The placed, unstretched arrows ([selection-mask.md](selection-mask.md), 5.3b) wait for a
+  look at the contact sheet (`SplitArrowRenderingTests` with `TOMBEDITOR_RENDER_DIR`). After that the triangle fit and
+  `LevelRenderer.SplitArrowFit` go. On a diagonal wall the open half under a corner arrow shows a plain fill.
+- **Selection gestures** built from the recommendations: Ctrl+Shift at the press always selects, for the Drag and shape
+  tools too (not for the Portal Digger and the Group tool inside the selection); the split flip and the rotation need
+  exactly Alt or exactly Shift; the 2D grid fills shapes only and outlines rectangles; the keys refuse a selection of
+  more than 256 rectangles; the smooth edit of a shape ignores the arrow.
+- **Smart raise** ([diagonal-halves.md](diagonal-halves.md), section 12). Should a main half that cannot move alone take
+  the whole sector with it, as the step half does? Should the hidden half of a diagonal wall rise with its floor?
+- **Y and H on a sector without a split** change nothing but record an empty undo step.
+- **Seam cracks**: the toggle shares the icon `Misc/wireframe`, and its tint was chosen without seeing it on a real
+  level.
+- **Taskbar**: after a compile in the background the button flashes until the window is brought forward; it used to
+  flash once.
+- **Old event sets with nodes outside the grid** (#882): is a command that resets their positions wanted?
+- **A default key for `game.openLog`** in TombIDE. It has none.
+- **Build level from the menu** fills in missing level settings without an undo step; the same change by an agent is
+  one.
+- **Editors of WadTool**: the questions of [wadtool-architecture.md](wadtool-architecture.md), 4.7.
+- **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
+  and EMF are offered but need GDI+, so they are read on Windows only.
+
+### Structure
+
+- The namespace of `TombLib/UserData` is `TombLib.Utils`; `TombLib.UserData` would fit (about 35 files).
+- Application support out of `TombLib`: `Configuration`, `RecentFileList`, `SingleInstanceManagement`, `ShellLauncher`,
+  `UserData`, `PopupEnums`. With `ShellLauncher` in `TombLib.Workbench`, `TombLib.Workbench.Wpf` needs `TombLib` less.
+- `TombLib.Compilers` still has the namespace `TombLib.LevelData.Compilers` and its folders `LevelData/Compilers`.
+
+## Tomb Editor
+
+### Diagonal halves and selection
+
+- `geometry.raise` follows the user's option for connected halves: no argument overrides it, and the answer does not
+  name the halves that the plan moved. Sectors connected through portals are not planned.
+- No command sets the four corners or the step half of a sector to given heights; an agent reaches them by raising.
+- `rooms.build` flattens a detached half of a wall that it writes again. `SurfaceShape` keeps a step half that is not
+  detached flat under a ghost block, while the compilers tilt it.
+- Dragging a single corner is not built ([diagonal-halves.md](diagonal-halves.md), section 8, item 6). Diagonal arrows
+  have no pictures of their own.
+- Wall faces take the arrow picture of the floor's split. The CPU path of `SectorTextures` (`SelectionArea`) has no use
+  since the Vulkan renderer.
+
+### Code
+
+- `CommandHandler` still opens seven windows of feature slices for the command families; they belong behind a prompt of
+  the slice. The keyboard layout dialog reads the service locator.
+- `FaceTexturing` takes the whole `Editor`. The pure part (fitting UVs) belongs in `TombEditor.Core`.
+- The settings behind the 3D view toggles are listed twice: `ViewInteractiveCommands` and `ToolbarButtonRegistry`.
+- `room.Rebuild(ShouldRelight, ...)` is written about 40 times; one method on the lighting service would do.
+- `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
+  `LevelAutoSave.cs` lies at the root of the project.
+- The guard on new uses of `EditorActions` counts its own lines and methods, not its callers.
+- The status and statistics bars take the `Editor`. `Editor.TakeSession` starts the services of a session; that is work
+  of the session host. Nothing checks in Debug that the state services are called on the UI thread.
+- `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
+  it, whose sectors always have one.
+- The options window is its own schema and not the shared options of the workbench.
+- A layer in the 3D view for the zones of `pathfinding.map` was left for the new renderer, which is here now.
+
+## Agent commands
+
+The rules for the commands are in [agents.md](agents.md). What each command cannot do is in its description, which [the
+references](agents) list; the entries below are wider than one command.
+
+### All tools
+
+- **WadTool and SoundTool have no session summary** and offer no undo to an agent. Their undo groups carry no author,
+  which the summary and an undo of own steps need; the rest waits for entry notifications of the undo library (below).
+- SoundTool has no `AgentRunGuard`, so its undo steps are not marked as an agent's and a run is not refused while the
+  user is busy.
+- An MCP client that ignores `tools/list_changed` keeps the relay's own two tools until it reconnects. A tool that runs
+  elevated is not in the list of instances. No window shows the name that an agent sees.
+
+### Tomb Editor
+
+- `level.open` and `level.compile` hold the UI thread until they end, since the loader and the compiler read the live
+  level; `level.open` cannot be cancelled.
+- `level.compile` answers warnings as text without room and sector, takes no output path, and `level.compile-log` does
+  not know the compiles of the menu. What the compiler checks on its own is not in `level.check` (`LevelChecks`).
+- `sounds.list` answers the number of samples of a sound but not their names (small).
+- Event set nodes are replaced as whole chains (large; probably not worth it).
+- `lights.check`, `textures.check` and `textures.tiles` use thresholds that were chosen by judgment
+  (`LightingThresholds`) and never tuned on a real level.
+- The spatial queries, `level.playability` and `pathfinding.*` do not model everything: monkey swings, ropes, poles,
+  pushables, bridges, flip maps, timed triggers, volumes and event sets, the step and drop of single enemies.
+- Textures are given as rectangles, so a triangle of a tile cannot be chosen. One texture cannot be reloaded alone, and
+  imported geometry not at all. An import setting of a geometry cannot be changed after the import.
+- `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
+- `view.look` draws no labels, light meshes, bounding boxes or slope tints, and shows no flyby camera.
+- 69 answer fields of the [reference](agents/tombeditor-commands.md) have no description.
+- The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
+  has some.
+
+### WadTool
+
+- Not covered: bones and skeletons, the skin mesh, normals, key frames, animation export, a batch import of numbered
+  `.anim` files, glTF animations. Fine editing is left to Blender on purpose.
+- `wad.validate` does not check the skin mesh or the slots of statics.
+
+### TombIDE
+
+- The agent commands of the projects bridge cannot be undone. There is no command for the project folders.
+- The status indicator follows the studio bridge only, not the projects bridge.
+- Scripting: no `files.delete` or folder commands, no compile check without writing the output; `files.rename` leaves
+  the bookmarks at the old name; the Scripting Studio bridge has no reference ([agents.md](agents.md), AG-51).
+- `ProjectAgentReference` passes a null shell to the contributors; a narrow interface of `ShellViewModel` would end
+  that.
+- No end-to-end test drives the projects bridge.
+
+## Compilers and TombLib
+
+- **Not covered by goldens**: import of `.prj`, `.wad` and `.tr4` files (no samples that may be shared), TR5 with
+  sounds, animated textures that move their UVs in the compiled level, interlaced PNG files, sound infos in a compiled
+  level.
+- `TombEngineVertex.IndexInPoly` is written and never read. Removing it changes the text of the compiled output golden.
+- `IRenderableObject` (one implementer, `WadTexture`) and `Submesh.MeshBaseIndex` have no reader.
+- `ChunkWriter` with `Compression.Zlib` writes an empty block. Nothing uses it.
+- `ShadeMatchSignature` lies in `Structs.cs`; `PortalShadeMatcher` in `Lighting/` is its only user.
+- Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
+  the same way up to the structures they write.
+- Portal and ghost block properties of `Sector` have no nullable annotations.
+- Room.cs and the level loaders are the next large files; no design is written.
+- An imported model without normals seems to get normals as long as its import scale. Seen in a test, not looked into.
+
+## WadTool
+
+- A wad whose external texture is gone uses the stored copy and says so only in the log. Tomb Editor shows a message on
+  the map.
+- About 50 messages are English text in the code instead of the localization (`Notify("...")`): the mesh, animation and
+  skeleton editors, `WadToolShell` and the file prompts.
+- Adding several images that are in the list already shows one message for each.
+- `AppThemeService` lives until the process ends; the container is disposed without it.
+
+## SoundTool
+
+- The context menu of the sound list has one entry, Change ID.
+
+## TombIDE
+
+- `GameStopper` and `GameProcessProbe` find the processes of a game each in its own way. `project.rename` of the agents
+  repeats how `ProjectRenameFlow` updates the recent projects.
+- `ApiReference.Read` and `TextPages.Read` cut a text into pages twice.
+
+## Tests
+
+- **Copies of helpers** (lane L36 of [work-plan.md](work-plan.md)): a temporary folder in several test classes beside
+  `TombLib.Theming.Wpf.Tests/Support/TempFolder.cs`; dispatcher pumps in about ten classes beside `StaUiThread.Wait`;
+  `ImmediateSynchronizationContext` in eight classes of TombEditor.Tests; `FakeAgentPrompt` in WadTool.Tests and
+  SoundTool.Tests beside `RecordingAgentPrompt`; readers of `ProjectReference` in four projects; the position of a
+  sector corner in three.
+- `CommandNames.CamelName` (WadTool) and `EnumNames.Of` (Tomb Editor) are the same rule.
+- The start of TombIDE is not checked by `FactoryCycleGuard`, as the other three tools are.
+- The rigs of TombEditor.Tests (`GroupHostRig`, `HostRuns`, `FixtureEditor`) pair the editor with a small container of
+  its own, so a command group cannot take a state service of the program's container yet.
+- Fail now and then under load: `WadToolAgentSwitchTests.TheWindowThatServesStopsAsSoonAsTheFileSaysOff...`, three
+  `LayoutTests` of the Scripting Studio (run 4, 5.2 and 5.3),
+  `ScriptCatalogViewTests.CtrlPageDownInTheCatalog_SwitchesTheCategory_AndLeavesTheTab` (run 6).
+- `renderer-tests.yml` runs only for a pull request with the label `test-renderer` or by hand; it was skipped for every
+  push of the renderer merge.
+
+## Library proposals (IDEKit)
+
+General-purpose features that the suite would use from the Nickelony packages. None is in 1.0.0-preview.83.13.
+
+### Commands and MCP
+
+- **Resources and prompts** (`Nickelony.Toolkit.Commands.Mcp`). The server answers tools only. Wanted:
+  - `CommandMcpServerOptions.Resources` (URI, name, title, description, MIME type, an async read `Func<Uri,
+    CancellationToken, Task<CommandMcpResourceContents>>`) and `ResourceTemplates` (a URI template with a list
+    callback);
+  - `Prompts` (name, title, description, described arguments, and `Func<IReadOnlyDictionary<string, string>,
+    CancellationToken, Task<CommandMcpPromptResult>>`);
+  - the capabilities with `listChanged` and an exposure predicate like the one of the commands. They only read, so no
+    approval.
+
+  `AgentBridgeOptions` would pass them on. The suite would serve `tombeditor://guide/level-building` (with a template
+  for a section) and a prompt `build-level` from `LevelGuideServices.Read`, and the TombEngine API as
+  `tombide://api/{module}` instead of `api.list` and `api.read`; `api.search` stays, since resources have no search.
+- **Apply a change at once** (`Nickelony.CodeKit.Editor.Commands`). `EditorCommandHooks.ApplyChangeAsync` would add
+  `editor.applyChange` with the arguments of `editor.proposeChange` and an answer per document (version, changed
+  ranges). The library builds the texts, the host applies them as one undo step. The suite would give it
+  `AgentDocumentWriter.WriteAsync` and delete `TextReplacements`.
+- **Wait for current diagnostics**: an optional time limit on `editor.getDiagnostics` and
+  `editor.getWorkspaceDiagnostics`, so an agent gets the problems of the text as it is now. `script.check` becomes a
+  filter over it.
+- **A relay for several instances** (`CommandMcpRelay.RunAsync` with a list of instances and a choice) and a public
+  `ConnectAsync(name)`; the suite has both in `TombLib.Workbench/AgentBridge`.
+- **Run options**: a mark on a command that keeps no undo step, a gate around each run, one approval for a batch.
+- **Answers**: a text attachment beside the JSON (text maps, compile logs), a shared type for paged answers, a
+  structured answer of `list_commands`, descriptions on `UndoCommandResult`.
+- **Schemas**: an outline of a schema and a Markdown catalog (`Tools/AgentReference` has both), `EditorCommandFactory`
+  able to describe its commands without a context, a mark that hides a member of an enum, and a refusal of comma lists
+  for enums that are not flags.
+- Helpers for arguments that are file paths (the suite has `AgentFilePaths`) and a pager for the lines of a text.
+
+### Undo
+
+- **Entry notifications** (`Nickelony.Toolkit.Undo`): `UndoHistory.EntryChanged` with the entry and what happened to it
+  (Recorded, Undone, Redone, Removed), raised also when entries leave the history (eviction, end of the redo list,
+  clear, barrier). It may replace `Changed`, which has no arguments. WadTool and SoundTool would feed
+  `AgentSessionJournal` from it, and `LegacyUndoBridge.StepChanged` could go.
+- **Who played a step**: the author of an undo or redo in `RunCompletedEventArgs` and in that event, instead of the
+  ambient `AgentRunOrigin.UndoAuthor`.
+
+### Settings, windows, files, images
+
+- From `TombLib.Workbench/Settings`: a snapshot of settings that follows changes, a store that writes behind, a cache, a
+  store in memory for tests, a store for window places.
+- A `SynchronizationContext` over `IUiDispatcher` (the watcher of the level files has its own).
+- The scale of each monitor in `ScreenDescriptor`, so `WindowFitRequest` fits a window at the scale of its monitor and
+  `RememberedWindowPosition.Place` needs no second fit.
+- A single flash in `WindowAttentionHandle` beside the one that lasts until the window is in front.
+- Start a program without waiting for it (`IProcessLauncher`), and show a file in the file manager.
+- A retry on sharing violations inside `AtomicFileWriter`, which would replace `HeldFileReplaceRetry` of TombIDE.Core.
+- Image decoding: options for the PNG gamma, for alpha in BMP and TGA, for the extra channel of a PSD and for incomplete
+  files, whether the file stores transparency, BGRA pixels, and an adapter for Skia.
+
+## Data from others
+
+- **The catalogs** (`TombLib/TombLib/Catalogs/Engines`):
+  - TR1 `Moveables.xml`, ids 114 to 125: the `ten` names of the puzzle items, holes and done slots have an underscore
+    (`PUZZLE_ITEM_1`) that no TombEngine slot has (`PUZZLE_ITEM1`), so they do not convert and `level.playability`
+    misses them;
+  - TR2 `Moveables.xml`, id 186 ("Slot 1 full") maps to `PUZZLE_DONE3`; it should be `PUZZLE_DONE1`;
+  - no entry has a `category`, which `TrCatalog` reads, so the list of what can be placed guesses the kind from the
+    name.
+- **TRNG Community Edition**: the makers have to give the Lua API stubs with a `.luarc.json`, the layout of the files,
+  whether the NG header is 1.3.0.7, whether a level has a Lua file of its own, the package (`engine.json` with the id
+  `trngce`), a launcher icon and a badge (`TombIDE/TombIDE/Resources/Badges/TRNGCE_LVL.png` is a placeholder), and what
+  NG_Scripter needs to build for it.
+
+## Windows checks still open
+
+[windows-checks.md](windows-checks.md) lists the checks of each piece of work; runs 1 to 6 (`windows-report*.md`)
+covered the builds, every test project, the goldens and the shaders. What no run covered needs a person, a game or a
+real agent.
+
+### By hand, all tools
+
+- A real keyboard, held keys too: the runs sent keys. On OpenGL, the keys with the list of the Items panel in front, a
+  command that opens a dialog, and the camera keys (arrows, PageUp, PageDown); how the 3D views feel on each graphics
+  API.
+- File dialogs of WadTool and SoundTool; folder pickers; message boxes (Yes/No/Cancel, Abort/Retry/Ignore) return the
+  right button.
+- A single monitor at 125 percent: the title bar buttons of an undocked panel; `ToolBarSeparatorTests` with the primary
+  monitor at 125 percent. A monitor that is unplugged while a window is on it. Two instances on monitors with other
+  scales: where the dialogs open.
+- Import of a real `TombEditorConfiguration.xml` from an older release, one with a space as separator too. Two running
+  instances take over each other's settings. Every page of the options.
+- Help > Check for Updates. The old install offer at the first start.
+
+### By hand, Tomb Editor
+
+- The toolbar, the menus and the keys of each command family, a sample per family. The order in the keyboard layout
+  window.
+- The exit: Cancel at the question to save, and Close window of the taskbar.
+- Portal, Texture sounds and Bump maps windows, with one undo each. Level Settings > Gameplay: the rows, the warning,
+  undo, save and open again. Room options, Resize room, Search and replace objects, Remap texture, the TRNG flags of a
+  static mesh, item properties.
+- Selection and halves: the lists in [diagonal-halves.md](diagonal-halves.md) (section 11) and under "Editing the
+  diagonal halves" and "P3 half selection" of windows-checks.md; smart raise with Q, A, W, S and the drag.
+- Textures in every format (PNG with and without gamma, TGA, BMP, JPEG, GIF, PSD, DDS, WMF); a missing file message in a
+  panel narrower than 286 pixels; imported geometry (add, move, relight, compile, reload when the file changes).
+- The taskbar shows the progress of a compile and flashes in the background.
+
+### By hand, WadTool and SoundTool
+
+- Copy between wads both ways, statics and sprites too, the same object twice; Convert to TombEngine.
+- The editors for state changes, animation commands and sprites; animated textures that follow the destination; a mesh
+  export to a file that is read-only or in use; FLAC playback; Change slot with nothing selected.
+- Import of `.anim`, `.trw`, `.fbx` and `.dae` animations. The scroll grid over a looping animation (#1307), the
+  automatic fit of a mesh with more than 256 vertices (#1244), an image that is in the list already (#906), an external
+  texture that was moved (#1324).
+- In the mesh editor, the heads of the sphere arrows are outside of the view at the default zoom (run 4, 6.5; look at it
+  once).
+- SoundTool: File and Reference menus, MAIN.SFX of TR2 and TR3, Change ID (#462), the message for too many samples
+  (#968).
+
+### By hand, TombIDE
+
+- Exit with a project and a changed script open. Rename Level. Launcher name, icon and splash picture. Open Game Log for
+  TEN, TRNG (after a crash) and TR1X (#755). A TRNG project with FLEP and a virus scanner.
+- TRNG Community Edition: the page in New Project, Install from File, a level whose NG header says 1.3.0.7, a launch
+  that patches nothing, Lua and IrisScript in the studio.
+
+### In a game
+
+- Compile one real level per engine with the last release and with this one, compare the files and play them. For TEN
+  leave out bytes 4 to 11 of the header, which differ in every run.
+- Portals: sloped and stepped floor and ceiling portals seen from both sides (TR3, TR4, TRX without a "portal normal"
+  line in the log, TEN); a TEN mirror on a slope; no seams; water, glow, sprites, sounds, cameras and flybys through
+  them.
+- Diagonal steps and walls that are tilted (#805) in TR2, TR4 and TEN; detached halves in each engine; triggers of
+  cameras in flip rooms; a door that `build.door` made closes the right side; a TEN level with Compress textures off and
+  one with Lua properties.
+
+### With an agent
+
+- Follow [the first-level walkthrough](first-level-walkthrough.md) with a real MCP client, with its play test.
+- The projects bridge: create, build, start and stop a game, plugins, two instances at once.
+- Two tools that ask for an approval at the same moment show one box after the other; refused paths (`C:tex.png`,
+  `\tex.png`).
+- Scripting: `files.create` undone while its tab is open; a new TR4 script with an accented letter is written as
+  Windows-1252, as New File does; whether the Lua server says which version its problems are for.
+- `rooms.build`, `pathfinding.*` against the compiled level, `lights.levels` against the Lighting mode, `textures.check`
+  and `seams.list` on real levels, the time of `view.look` on a large level.
+- WadTool: copy Lara from TR4 to TEN. TombIDE: the line endings of `splash.xml` after the first change; a 4:3 picture
+  for TR1X.
