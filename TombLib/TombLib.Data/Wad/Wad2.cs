@@ -113,7 +113,7 @@ namespace TombLib.Wad
 
         public WadStaticId GetFirstFreeStaticMesh()
         {
-            for (int i = 0; i < Statics.Count; i++)
+            for (int i = 0; i <= Statics.Count; i++)
                 if (!Statics.ContainsKey(new WadStaticId((uint)i)))
                     return new WadStaticId((uint)i);
             return new WadStaticId();
