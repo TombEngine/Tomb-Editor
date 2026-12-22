@@ -130,11 +130,28 @@ internal sealed class ProjectSetupCommands(ShellViewModel shell, IProjectImporte
 
 		s_logger.Info("An agent imported the project {0} in {1}.", result.Project.Name, result.Project.Root);
 
-		return new ImportProjectAnswer(
-			await ProjectCommands.OpenAsync(shell, result.Project.FilePath, cancellationToken).ConfigureAwait(true),
-			result.BackupFolder,
-			result.Prj2FilesUpdated,
-			[.. result.Failures.Select(static failure => failure.FilePath + ": " + failure.Message)]);
+		string[] failures = [.. result.Failures.Select(static failure => failure.FilePath + ": " + failure.Message)];
+
+		try
+		{
+			// The files are written: a cancellation that comes now does not hide the answer.
+			return new ImportProjectAnswer(await ProjectCommands.OpenAsync(shell, result.Project.FilePath, CancellationToken.None).ConfigureAwait(true), result.BackupFolder, result.Prj2FilesUpdated, failures);
+		}
+		catch (Exception exception) when (exception is CommandUnavailableException or IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The project {0}, which an agent imported, could not be opened.", result.Project.FilePath);
+
+			// A second import is refused, so the refusal says everything that the answer would have said.
+			throw new CommandUnavailableException(DescribeUnopened(result, failures, exception.Message), exception);
+		}
+	}
+
+	private static string DescribeUnopened(ProjectImportResult result, IReadOnlyCollection<string> failures, string reason)
+	{
+		string backup = result.BackupFolder is null ? "No backup of the levels was made." : $"The backup of the levels is in {result.BackupFolder}.";
+		string notChanged = failures.Count == 0 ? string.Empty : $" These .prj2 files were not changed: {string.Join("; ", failures)}";
+
+		return $"The project was imported as {result.Project.FilePath}, but it did not open: {reason} Open it with projects.open; do not import it again. {result.Prj2FilesUpdated} .prj2 files were changed. {backup}{notChanged}";
 	}
 
 	private async Task<SetProjectFolderResult> SetFolderAsync(SetProjectFolderArguments arguments, CommandContext context, CancellationToken cancellationToken)

@@ -70,6 +70,58 @@ public class ProjectSetupCommandsTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task AnImportThatIsDoneAnswersWithTheBackup_WhenItIsCanceledOrDoesNotOpen(bool opens)
+	{
+		FixtureProject game = _parts.Workspace.CreateProject(EngineIds.Trle, new FixtureOptions { WithExternalLevel = false }, "Classic Game");
+
+		File.Delete(game.TrprojPath);
+		Directory.Delete(game.Absolute("Levels"), recursive: true);
+
+		using var cancellation = new CancellationTokenSource();
+
+		var importer = new FinishedImporter(new ProjectImporter(EngineCatalog.BuiltIn), result =>
+		{
+			cancellation.Cancel();
+
+			if (!opens)
+				File.Delete(result.Project.FilePath);
+
+			return result with { BackupFolder = "The Backup", Prj2FilesUpdated = 3, Failures = [new Prj2UpdateFailure("Locked.prj2", "It is in use.")] };
+		});
+
+		using var runner = new AgentCommandRunner(new ProjectSetupCommands(_parts.Shell, importer, new ProjectFolderService(_parts.Documents), _parts.StatusBar, _parts.Text));
+
+		if (opens)
+		{
+			ImportProjectAnswer imported = await runner.ReadAsync<ImportProjectAnswer>(AgentCommandIds.ImportProject, new ImportProjectArguments(game.Root), cancellation.Token);
+
+			Assert.AreEqual("The Backup", imported.BackupFolder);
+			Assert.AreEqual(_parts.Shell.ActiveSession?.ProjectFile, imported.Project.ProjectFile);
+
+			return;
+		}
+
+		string refusal = await runner.RefusedAsync(AgentCommandIds.ImportProject, new ImportProjectArguments(game.Root));
+
+		StringAssert.Contains(refusal, "The Backup");
+		StringAssert.Contains(refusal, "3 .prj2 files were changed");
+		StringAssert.Contains(refusal, "Locked.prj2: It is in use.");
+		StringAssert.Contains(refusal, "projects.open");
+	}
+
+	/// <summary>Imports for real, and then lets the test act before the command goes on.</summary>
+	private sealed class FinishedImporter(IProjectImporter inner, Func<ProjectImportResult, ProjectImportResult> finished) : IProjectImporter
+	{
+		public ProjectImportPlan Plan(string projectFolder)
+			=> inner.Plan(projectFolder);
+
+		public async Task<ProjectImportResult> ImportAsync(ImportProjectRequest request, IProgress<ProjectImportProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> finished(await inner.ImportAsync(request, progress, cancellationToken));
+	}
+
+	[TestMethod]
 	public async Task ALevelsFolderChangesOnlyWhenTheLevelsThatLeaveAreAccepted()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Trng);

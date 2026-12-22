@@ -275,7 +275,8 @@ internal sealed class ProjectCommands(
 
 		s_logger.Info("An agent created the project {0} in {1}.", name, created.Project.Root);
 
-		return await OpenAsync(shell, created.Project.FilePath, cancellationToken).ConfigureAwait(true);
+		// The folder is made: a cancellation that comes now does not hide the answer.
+		return await OpenAsync(shell, created.Project.FilePath, CancellationToken.None).ConfigureAwait(true);
 	}
 
 	private static string? OptionalPath(string? path, string argument)
