@@ -120,6 +120,10 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 	private Project Current()
 		=> _session.Session.Project;
 
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
+
 	private List<LocationRowViewModel> CreateLocations()
 	{
 		Project project = Current();
@@ -179,13 +183,13 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 
 	private async Task RenameLauncherAsync()
 	{
-		if (Current().FindProjectLauncher() is not { } launcher)
+		if (Current().FindProjectLauncher() is not { } launcher || RefuseWhileBusy())
 			return;
 
 		string oldName = Path.GetFileNameWithoutExtension(launcher);
 		var dialog = new LauncherRenameDialogViewModel(_text, _services.LauncherNames, Current, oldName);
 
-		if (!await _services.Dialogs.ShowDialogAsync(_session.DialogOwner, dialog, DialogOptions.Default))
+		if (!await _services.Dialogs.ShowDialogAsync(_session.DialogOwner, dialog, DialogOptions.Default) || RefuseWhileBusy())
 			return;
 
 		LauncherRenameResult result;
@@ -253,7 +257,7 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 
 	private async Task ChangeFolderAsync(GameLocationKind kind)
 	{
-		if (_session.RefuseWhileBusy(_services.Status, _text))
+		if (RefuseWhileBusy())
 			return;
 
 		Project project = Current();
@@ -295,7 +299,7 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 			return;
 		}
 
-		if (!await _services.Prompts.ConfirmAsync(_text["TombIDE.Shell.Title"], Summarize(change), _text["TombIDE.Shell.Game.Folder.Accept"], _text["TombIDE.Shell.Game.Folder.Cancel"]))
+		if (!await _services.Prompts.ConfirmAsync(_text["TombIDE.Shell.Title"], Summarize(change), _text["TombIDE.Shell.Game.Folder.Accept"], _text["TombIDE.Shell.Game.Folder.Cancel"]) || RefuseWhileBusy())
 			return;
 
 		bool changed;

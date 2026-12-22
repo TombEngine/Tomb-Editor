@@ -656,6 +656,9 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 	private async Task UseOrWaitAsync(ImageCandidate candidate, ScreenShape? shape)
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		_pendingShape = shape;
 
 		// A file that is not a picture is refused with its reason; it is not a picture that waits, and not a problem of the project.
@@ -759,6 +762,9 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 	private async Task ChangeAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
 			Title = _text.Format("TombIDE.Shell.Game.Slot.PickerTitle", Label),
@@ -776,7 +782,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 	{
 		ScreenShape shape = _shape.Selected;
 
-		if (Slot.ShapeVersions is not { } rules || !rules.Offered.Contains(shape))
+		if (Slot.ShapeVersions is not { } rules || !rules.Offered.Contains(shape) || RefuseWhileBusy())
 			return;
 
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
@@ -848,8 +854,15 @@ public sealed class ImageSlotViewModel : ObservableObject
 		}
 	}
 
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
+
 	private async Task RunAsync(Func<Task<ImageChange?>> operation, string message)
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		ImageChange? change;
 
 		IsWorking = true;

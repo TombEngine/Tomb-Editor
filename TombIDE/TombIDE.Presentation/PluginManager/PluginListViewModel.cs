@@ -76,7 +76,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 		InstallArchiveCommand = new AsyncRelayCommand(InstallFromArchiveAsync, CanChangeProject);
 		InstallFolderCommand = new AsyncRelayCommand(InstallFromFolderAsync, CanChangeProject);
-		RefreshCommand = new AsyncRelayCommand(() => RunRefreshAsync(initialize: false, report: true), CanChangeProject);
+		RefreshCommand = new AsyncRelayCommand(() => RefuseWhileBusy() ? Task.CompletedTask : RunRefreshAsync(initialize: false, report: true), CanChangeProject);
 		OpenFolderCommand = new RelayCommand(OpenFolder, () => _selected is { Plugin: not null });
 		RemoveCommand = new AsyncRelayCommand(RemoveSelectedAsync, () => CanChangeProject() && _selected is { Plugin: not null });
 		DeployCommand = new AsyncRelayCommand(DeploySelectedAsync, () => CanChangeProject() && _selected is { NeedsDeploy: true });
@@ -233,6 +233,10 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	private bool CanChangeProject()
 		=> !_isBusy && _isSupported;
+
+	// An operation without a page (an engine update of an agent) works in the folders that this changes too.
+	private bool RefuseWhileBusy()
+		=> _session.RefuseWhileBusy(_services.Status, _text);
 
 	/// <summary>
 	/// Makes the plugins folder and takes the plugins of an older install (the first time the Plugin Manager of the project is shown), then does what Refresh Plugin List does: the plugins are
@@ -504,6 +508,9 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	private async Task InstallFromArchiveAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
 			Title = _text["TombIDE.Shell.PluginManager.Install.ArchiveTitle"],
@@ -519,6 +526,9 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	private async Task InstallFromFolderAsync()
 	{
+		if (RefuseWhileBusy())
+			return;
+
 		FolderPickerOptions options = FolderPickerOptions.Default with
 		{
 			Title = _text["TombIDE.Shell.PluginManager.Install.FolderTitle"],
@@ -537,7 +547,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 	/// <returns><see langword="true"/> when the plugin was installed; <see langword="false"/> when the install was refused, canceled or failed.</returns>
 	private async Task<bool> InstallAsync(PluginSource source)
 	{
-		if (!CanChangeProject())
+		if (!CanChangeProject() || RefuseWhileBusy())
 			return false;
 
 		string name = Path.GetFileNameWithoutExtension(source.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
@@ -663,7 +673,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	private async Task RemoveSelectedAsync()
 	{
-		if (_selected?.Plugin is not { } plugin || !CanChangeProject())
+		if (_selected?.Plugin is not { } plugin || !CanChangeProject() || RefuseWhileBusy())
 			return;
 
 		// A plugin whose files are gone is not removed: the list is read again, as the old list did.
@@ -678,7 +688,8 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 			_text["TombIDE.Shell.PluginManager.Remove.Title"],
 			_text.Format("TombIDE.Shell.PluginManager.Remove.Message", plugin.Name),
 			_text["TombIDE.Shell.PluginManager.Remove.ConfirmButton"],
-			_text["TombIDE.Shell.PluginManager.Remove.Cancel"]))
+			_text["TombIDE.Shell.PluginManager.Remove.Cancel"])
+			|| RefuseWhileBusy())
 		{
 			return;
 		}
@@ -715,7 +726,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 
 	private async Task DeploySelectedAsync()
 	{
-		if (_selected?.Plugin is not { } plugin || !CanChangeProject())
+		if (_selected?.Plugin is not { } plugin || !CanChangeProject() || RefuseWhileBusy())
 			return;
 
 		SetBusy(true);

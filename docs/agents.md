@@ -201,7 +201,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   `project.getEngineStatus` and `project.updateEngine`, `game.deleteLogs`, `levels.removeScript`,
   `levels.openInTombEditor`, `projects.getImportPlan` and `projects.import`, `project.setFolder`; Scripting Studio:
   `files.delete`. Every action of them is off by default in Auto. They run the operations of the pages: the project is
-  busy while one runs (it cannot be closed, and the pages refuse to start an operation of theirs), and an operation that a page would ask about is an argument or a refusal. A removed script entry is only what the
+  busy while one runs (it cannot be closed, and the pages refuse whatever writes into it), and an operation that a page would ask about is an argument or a refusal. A removed script entry is only what the
   integration of the engine is sure of; the answer reads the status back. Both bridges of TombIDE have a generated
   reference. `project.publish` takes the README and the path, which is all that the page offers: neither chooses files.
   Left out: starting Tomb Editor with its agents switched on, because that switch belongs to the user.
