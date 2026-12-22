@@ -62,6 +62,23 @@ public sealed class EditorSurfaceBindings
         return command;
     }
 
+    // The panels whose tab is not named as the command id reads.
+    private static readonly Dictionary<string, string> s_panelTabTitles = new(StringComparer.Ordinal)
+    {
+        ["ShowItemBrowser"] = "Items",
+        ["ShowImportedGeometryBrowser"] = "Imported Geometry",
+        ["ShowTriggerList"] = "Triggers",
+        ["ShowTexturePanel"] = "Texturing",
+        ["ShowObjectList"] = "Objects in Room",
+        ["ShowFlybyTimeline"] = "Flyby timeline"
+    };
+
+    /// <summary>Gets the name that the Window menu gives the panel of a command: the title of its tab.</summary>
+    /// <param name="commandId">The id of a command of the Window menu.</param>
+    /// <returns>The name.</returns>
+    public static string GetPanelName(string commandId)
+        => s_panelTabTitles.TryGetValue(commandId, out string? title) ? title : commandId.Replace("Show", string.Empty).SplitCamelcase();
+
     /// <summary>Gets the text of a menu header: the title of the command, and for the panels of the Window menu the name of the panel.</summary>
     /// <param name="commandId">The id of the command.</param>
     /// <returns>The header, or the id when the host does not know the command.</returns>
@@ -71,7 +88,7 @@ public sealed class EditorSurfaceBindings
             return commandId;
 
         // The Window menu names a panel, and the command says what it does to it ("Show room options").
-        return descriptor.Category == nameof(CommandType.Windows) ? commandId.Replace("Show", string.Empty).SplitCamelcase() : descriptor.Title ?? commandId;
+        return descriptor.Category == nameof(CommandType.Windows) ? GetPanelName(commandId) : descriptor.Title ?? commandId;
     }
 
     /// <summary>Binds a menu item to a command.</summary>

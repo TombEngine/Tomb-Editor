@@ -315,7 +315,7 @@ public class SurfaceParityTests
             Check(mismatches, step, "menu", item, "checked", old.IsChecked, real.IsChecked);
             Check(mismatches, step, "menu", item, "checkable", old.IsCheckable, real.IsCheckable);
 
-            string header = interactive.Type == CommandType.Windows ? interactive.Name.Replace("Show", string.Empty).SplitCamelcase() : interactive.FriendlyName;
+            string header = interactive.Type == CommandType.Windows ? EditorSurfaceBindings.GetPanelName(interactive.Name) : interactive.FriendlyName;
 
             Check(mismatches, step, "menu", item, "header", header, real.Header?.ToString());
             Check(mismatches, step, "menu", item, "shortcut", shortcuts[command], real.InputGestureText);
