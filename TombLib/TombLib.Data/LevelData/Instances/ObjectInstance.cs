@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 
@@ -484,7 +485,10 @@ namespace TombLib.LevelData
         {
             if (Room?.Level == null)
                 return false;
-            return Room.Level.IsTombEngine || (Room.Level.IsTRX && this is MoveableInstance);
+
+            ObjectRules rules = Room.Level.Settings.Engine.Objects;
+
+            return rules.HasLuaNamesOnEveryObject || (rules.HasMoveableLuaNames && this is MoveableInstance);
         }
 
         public bool CanSetLuaName(string newName)
@@ -500,14 +504,16 @@ namespace TombLib.LevelData
             if (Room == null)
                 return " <NO ROOM>";
 
-            if (Room.Level.IsNG && ScriptId.HasValue)
+            ObjectRules rules = Room.Level.Settings.Engine.Objects;
+
+            if (rules.HasScriptIds && ScriptId.HasValue)
             {
                 return shortened
                     ? $" <{ScriptId.Value}>"
                     : $", Script ID = {ScriptId.Value}";
             }
             
-            if ((Room.Level.IsTombEngine || Room.Level.IsTRX) && !string.IsNullOrEmpty(LuaName))
+            if (rules.HasMoveableLuaNames && !string.IsNullOrEmpty(LuaName))
             {
                 return shortened
                     ? $" [{LuaName}]"
@@ -531,18 +537,16 @@ namespace TombLib.LevelData
 
                 if (obj is MoveableInstance)
                 {
-                    // TEN moveables can be always colored
-                    if (obj.Room.Level.IsTombEngine)
+                    if (obj.Room.Level.Settings.Engine.Objects.HasTintOnEveryMesh)
                         return true;
 
                     var model = obj.Room.Level.Settings.WadTryGetMoveable((obj as MoveableInstance).WadObjectId);
                     if (model == null || !model.Meshes.Any(m => m.LightingType != Wad.WadMeshLightingType.Normals))
                         changeColor = false;
 
-                    // HACK: TR1-2 pickups can be colored because they are sprites.
-                    // Guess them by getting substitute ID.
+                    // HACK: Guess the pickups that are sprites by getting substitute ID.
 
-                    if (obj.Room.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR2)
+                    if (obj.Room.Level.Settings.Engine.Objects.HasSpritePickups)
                     {
                         var id = (obj as MoveableInstance).WadObjectId.TypeId;
                         var subId = TrCatalog.GetSubstituteID(obj.Room.Level.Settings.GameVersion, id);
@@ -552,15 +556,14 @@ namespace TombLib.LevelData
                 }
                 else if (obj is StaticInstance)
                 {
-                    // TEN statics can be always colored
-                    if (obj.Room.Level.IsTombEngine)
+                    if (obj.Room.Level.Settings.Engine.Objects.HasTintOnEveryMesh)
                         return true;
 
                     var mesh = obj.Room.Level.Settings.WadTryGetStatic((obj as StaticInstance).WadObjectId);
                     if (mesh == null || mesh.Mesh.LightingType == Wad.WadMeshLightingType.Normals)
                         changeColor = false;
                 }
-                else if (obj is LightInstance && (obj as LightInstance).Type == LightType.FogBulb && obj.Room.Level.Settings.GameVersion.Native() <= TRVersion.Game.TR4)
+                else if (obj is LightInstance && (obj as LightInstance).Type == LightType.FogBulb && !obj.Room.Level.Settings.Engine.Lights.HasFogBulbColor)
                 {
                     changeColor = false;
                 }

@@ -1,0 +1,52 @@
+#nullable enable
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>
+/// What the moveables, static meshes, room sprites and portals of an engine can have. The property windows offer it, the commands check it, and the level compilers write a property only where
+/// the engine reads it.
+/// </summary>
+public sealed record ObjectRules
+{
+    /// <summary>The highest activation code bits of a moveable, in every engine: five bits, one per switch.</summary>
+    public const int MaxCodeBits = 31;
+
+    /// <summary>The largest component of the tint of a moveable or a static mesh: 1 is the color of the model and 2 the brightest that the engines show.</summary>
+    public const float MaxTint = 2.0f;
+
+    /// <summary>Gets a value indicating whether a moveable has an OCB.</summary>
+    public required bool HasMoveableOcb { get; init; }
+
+    /// <summary>Gets a value indicating whether a static mesh has an OCB, which holds its flags (collision, glass, shatter) and its scale.</summary>
+    public required bool HasStaticOcb { get; init; }
+
+    /// <summary>Gets a value indicating whether a static mesh has a scale of its own, beside any scale in its OCB.</summary>
+    public required bool HasStaticScale { get; init; }
+
+    /// <summary>Gets a value indicating whether a moveable keeps a rotation about X and a roll. Without it a moveable turns about Y only.</summary>
+    public required bool HasMoveableTilt { get; init; }
+
+    /// <summary>Gets a value indicating whether every moveable and static mesh takes a tint. Without it only one that is lit by its vertex colors does.</summary>
+    public required bool HasTintOnEveryMesh { get; init; }
+
+    /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
+    public required bool HasSpritePickups { get; init; }
+
+    /// <summary>Gets a value indicating whether a room can have sprites.</summary>
+    public required bool HasRoomSprites { get; init; }
+
+    /// <summary>Gets a value indicating whether a portal can be a classic mirror.</summary>
+    public required bool HasPortalMirror { get; init; }
+
+    /// <summary>Gets a value indicating whether an object is named by a script ID.</summary>
+    public required bool HasScriptIds { get; init; }
+
+    /// <summary>Gets a value indicating whether a moveable is named by a Lua name.</summary>
+    public required bool HasMoveableLuaNames { get; init; }
+
+    /// <summary>Gets a value indicating whether the other objects, such as cameras and volumes, are named by a Lua name too.</summary>
+    public required bool HasLuaNamesOnEveryObject { get; init; }
+
+    /// <summary>Gets a value indicating whether moveables and static meshes have the Lua properties of a property catalog.</summary>
+    public required bool HasLuaProperties { get; init; }
+}

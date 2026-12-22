@@ -71,6 +71,22 @@ internal static class Tr1
                 LevelOption.RemapAnimatedTextures,
                 LevelOption.RearrangeVerticalRooms
             ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = false,
+            HasStaticOcb = false,
+            HasStaticScale = false,
+            HasMoveableTilt = false,
+            HasTintOnEveryMesh = false,
+            HasSpritePickups = true,
+            HasRoomSprites = true,
+            HasPortalMirror = false,
+            HasScriptIds = false,
+            HasMoveableLuaNames = false,
+            HasLuaNamesOnEveryObject = false,
+            HasLuaProperties = false
         }
     };
 }

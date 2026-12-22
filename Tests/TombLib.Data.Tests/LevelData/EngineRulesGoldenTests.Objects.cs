@@ -23,12 +23,12 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutObjects(EngineTable table)
     {
         table.Section("Objects");
-        table.Ask("does a moveable have an OCB", static game => ObjectPropertySupport.HasMoveableOcb(game));
-        table.Ask("does a static mesh have an OCB", static game => ObjectPropertySupport.HasStaticOcb(game));
-        table.Ask("can a static mesh be scaled", static game => ObjectPropertySupport.HasStaticScale(game));
-        table.Ask("are there room sprites", static game => ObjectPropertySupport.HasRoomSprites(game));
-        table.Ask("can a portal be a mirror", static game => ObjectPropertySupport.HasPortalMirror(game));
-        table.Ask("do objects have Lua properties", static game => ItemLuaProperties.IsSupported(game));
+        table.Ask("does a moveable have an OCB", static game => EngineSpec.Of(game).Objects.HasMoveableOcb);
+        table.Ask("does a static mesh have an OCB", static game => EngineSpec.Of(game).Objects.HasStaticOcb);
+        table.Ask("can a static mesh be scaled", static game => EngineSpec.Of(game).Objects.HasStaticScale);
+        table.Ask("are there room sprites", static game => EngineSpec.Of(game).Objects.HasRoomSprites);
+        table.Ask("can a portal be a mirror", static game => EngineSpec.Of(game).Objects.HasPortalMirror);
+        table.Ask("do objects have Lua properties", static game => EngineSpec.Of(game).Objects.HasLuaProperties);
         table.Ask("scale of a static mesh whose own scale is 2", static game => Placed(game, new StaticInstance { Scale = 2.0f }).Scale);
         table.Ask("scale of a static mesh whose OCB asks for 2", static game => Placed(game, new StaticInstance { Ocb = (short)((int)StaticMeshFlags.Scalable | 800) }).Scale);
         table.Ask("rotation about X that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { RotationX = 30.0f }).RotationX);

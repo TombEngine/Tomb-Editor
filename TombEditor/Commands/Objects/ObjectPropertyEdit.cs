@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData;
-using TombLib.LevelData.ObjectProperties;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -32,6 +32,9 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private TRVersion.Game Version
         => editor.Level.Settings.GameVersion;
+
+    private ObjectRules Rules
+        => editor.Level.Settings.Engine.Objects;
 
     /// <summary>Changes the values of an object that the arguments give.</summary>
     /// <param name="target">The object.</param>
@@ -124,10 +127,10 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private List<string> EditMoveable(MoveableInstance moveable, EditObjectArguments arguments)
     {
-        short? ocb = arguments.Ocb is { } value ? CheckOcb(value, ObjectPropertySupport.HasMoveableOcb(Version), "The OCB of a moveable is from TR4 on") : null;
+        short? ocb = arguments.Ocb is { } value ? CheckOcb(value, Rules.HasMoveableOcb, "The OCB of a moveable is from TR4 on") : null;
 
-        if (arguments.CodeBits is { } codeBits && (codeBits < 0 || codeBits > ObjectPropertySupport.MaxCodeBits))
-            throw new CommandInvalidArgumentsException($"The code bits {codeBits} are out of range; give from 0 to {ObjectPropertySupport.MaxCodeBits}.");
+        if (arguments.CodeBits is { } codeBits && (codeBits < 0 || codeBits > ObjectRules.MaxCodeBits))
+            throw new CommandInvalidArgumentsException($"The code bits {codeBits} are out of range; give from 0 to {ObjectRules.MaxCodeBits}.");
 
         Vector3? color = arguments.Color is { } tint ? CheckColor(moveable, tint) : null;
         var changed = new List<string>();
@@ -157,16 +160,16 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (arguments.Ocb is not null && arguments.NgFlags is not null)
             throw new CommandInvalidArgumentsException("Give ocb or ngFlags, not both: both write the OCB.");
 
-        short? ocb = arguments.Ocb is { } value ? CheckOcb(value, ObjectPropertySupport.HasStaticOcb(Version), OcbRefusal) : null;
+        short? ocb = arguments.Ocb is { } value ? CheckOcb(value, Rules.HasStaticOcb, OcbRefusal) : null;
 
         if (arguments.NgFlags is { } flags)
-            ocb = NgStaticFlagValues.Apply(CheckOcb(staticMesh.Ocb, ObjectPropertySupport.HasStaticOcb(Version), OcbRefusal), flags);
+            ocb = NgStaticFlagValues.Apply(CheckOcb(staticMesh.Ocb, Rules.HasStaticOcb, OcbRefusal), flags);
 
         Vector3? color = arguments.Color is { } tint ? CheckColor(staticMesh, tint) : null;
 
         if (arguments.Scale is { } scale)
         {
-            if (!ObjectPropertySupport.HasStaticScale(Version))
+            if (!Rules.HasStaticScale)
                 throw new CommandRefusedException($"A static mesh has a scale of its own in Tomb Engine only; the level is {Version} (TRNG keeps a scale in the OCB flags).", PopupType.Info);
 
             if (!float.IsFinite(scale) || scale <= 0.0f)
@@ -238,7 +241,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private List<string> EditSprite(SpriteInstance sprite, EditObjectArguments arguments)
     {
-        if (!ObjectPropertySupport.HasRoomSprites(Version))
+        if (!Rules.HasRoomSprites)
             throw new CommandRefusedException($"Room sprites are TR1 and TR2 only; the level is {Version}.", PopupType.Info);
 
         int sequence = arguments.SpriteSequence ?? sprite.Sequence;
@@ -287,7 +290,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (arguments.Opacity is { } opacity && !Enum.IsDefined(opacity))
             throw new CommandInvalidArgumentsException($"The opacity {opacity} is not known.");
 
-        if (arguments.Mirror is not null && !ObjectPropertySupport.HasPortalMirror(Version))
+        if (arguments.Mirror is not null && !Rules.HasPortalMirror)
             throw new CommandRefusedException($"A portal can be a classic mirror in Tomb Engine only; the level is {Version}.", PopupType.Info);
 
         (string Name, bool? Value, bool Current, Action<bool> Set)[] reflections =
@@ -299,7 +302,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             ("reflectLights", arguments.ReflectLights, portal.Properties.ReflectLights, value => portal.Properties.ReflectLights = value)
         ];
 
-        if (reflections.Any(static reflection => reflection.Value is not null) && !ObjectPropertySupport.HasPortalMirror(Version))
+        if (reflections.Any(static reflection => reflection.Value is not null) && !Rules.HasPortalMirror)
             throw new CommandRefusedException($"What the mirror of a portal reflects is set in Tomb Engine only; the level is {Version}.", PopupType.Info);
 
         PortalEffectType effect = arguments.Mirror is { } mirror ? (mirror ? PortalEffectType.ClassicMirror : PortalEffectType.None) : portal.Effect;
@@ -414,8 +417,8 @@ internal sealed class ObjectPropertyEdit(Editor editor)
     {
         foreach (float component in new[] { color.R, color.G, color.B })
         {
-            if (!float.IsFinite(component) || component < 0.0f || component > ObjectPropertySupport.MaxTint)
-                throw new CommandInvalidArgumentsException($"The tint component {component} is out of range; give from 0 to {ObjectPropertySupport.MaxTint}.");
+            if (!float.IsFinite(component) || component < 0.0f || component > ObjectRules.MaxTint)
+                throw new CommandInvalidArgumentsException($"The tint component {component} is out of range; give from 0 to {ObjectRules.MaxTint}.");
         }
 
         if (!instance.CanBeColored())

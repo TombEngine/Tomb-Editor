@@ -75,6 +75,22 @@ internal static class Tr5
                 LevelOption.Tr5LaraType,
                 LevelOption.Tr5WeatherType
             ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = true,
+            HasStaticOcb = false,
+            HasStaticScale = false,
+            HasMoveableTilt = false,
+            HasTintOnEveryMesh = false,
+            HasSpritePickups = false,
+            HasRoomSprites = false,
+            HasPortalMirror = false,
+            HasScriptIds = false,
+            HasMoveableLuaNames = false,
+            HasLuaNamesOnEveryObject = false,
+            HasLuaProperties = false
         }
     };
 }

@@ -35,6 +35,9 @@ public sealed record EngineSpec
     /// <summary>Gets which options of the level settings do anything.</summary>
     public required OptionRules Options { get; init; }
 
+    /// <summary>Gets what the moveables, static meshes, room sprites and portals can have.</summary>
+    public required ObjectRules Objects { get; init; }
+
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>
     /// <returns>The spec; the same object on every call.</returns>

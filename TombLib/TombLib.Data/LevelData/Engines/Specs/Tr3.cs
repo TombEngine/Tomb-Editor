@@ -72,6 +72,22 @@ internal static class Tr3
                 LevelOption.RearrangeVerticalRooms,
                 LevelOption.Dither16BitTextures
             ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = false,
+            HasStaticOcb = false,
+            HasStaticScale = false,
+            HasMoveableTilt = false,
+            HasTintOnEveryMesh = false,
+            HasSpritePickups = false,
+            HasRoomSprites = false,
+            HasPortalMirror = false,
+            HasScriptIds = false,
+            HasMoveableLuaNames = false,
+            HasLuaNamesOnEveryObject = false,
+            HasLuaProperties = false
         }
     };
 }

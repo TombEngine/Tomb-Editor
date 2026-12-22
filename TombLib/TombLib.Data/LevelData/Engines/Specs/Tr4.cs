@@ -76,6 +76,22 @@ internal static class Tr4
                 LevelOption.Dither16BitTextures,
                 LevelOption.FontAndSky
             ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = true,
+            HasStaticOcb = false,
+            HasStaticScale = false,
+            HasMoveableTilt = false,
+            HasTintOnEveryMesh = false,
+            HasSpritePickups = false,
+            HasRoomSprites = false,
+            HasPortalMirror = false,
+            HasScriptIds = false,
+            HasMoveableLuaNames = false,
+            HasLuaNamesOnEveryObject = false,
+            HasLuaProperties = false
         }
     };
 }

@@ -33,6 +33,12 @@ internal static class Tr3X
                 LevelOption.TrxConvertFlybysToCinematicFrames,
                 LevelOption.TrxUseAlternateGroups
             ]
+        },
+
+        Objects = Tr3.Spec.Objects with
+        {
+            HasMoveableLuaNames = true,
+            HasLuaProperties = true
         }
     };
 }

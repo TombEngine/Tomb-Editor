@@ -69,6 +69,22 @@ internal static class TombEngine
                 LevelOption.CompressTextures,
                 LevelOption.FontAndSky
             ]
+        },
+
+        Objects = new()
+        {
+            HasMoveableOcb = true,
+            HasStaticOcb = false,
+            HasStaticScale = true,
+            HasMoveableTilt = true,
+            HasTintOnEveryMesh = true,
+            HasSpritePickups = false,
+            HasRoomSprites = false,
+            HasPortalMirror = true,
+            HasScriptIds = false,
+            HasMoveableLuaNames = true,
+            HasLuaNamesOnEveryObject = true,
+            HasLuaProperties = true
         }
     };
 }

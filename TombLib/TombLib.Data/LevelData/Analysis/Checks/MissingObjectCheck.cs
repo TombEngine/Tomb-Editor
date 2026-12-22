@@ -46,8 +46,8 @@ public sealed class MissingObjectCheck : ILevelCheck
         {
             MoveableInstance moveable when moveable.WadObjectId == WadMoveableId.Lara => false,
 
-            // Later engines have no room sprites, so a sprite does nothing there, whatever the wads hold.
-            SpriteInstance sprite => settings.GameVersion.Native() <= TRVersion.Game.TR2 && !sprite.SpriteIsValid,
+            // A sprite does nothing in an engine without room sprites, whatever the wads hold.
+            SpriteInstance sprite => settings.Engine.Objects.HasRoomSprites && !sprite.SpriteIsValid,
             _ => MissingObjects.IsMissing(instance, settings)
         };
     }

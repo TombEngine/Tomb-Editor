@@ -35,6 +35,12 @@ internal static class Trng
                 .. Tr4.Spec.Options.Used,
                 LevelOption.Room32BitLighting
             ]
+        },
+
+        Objects = Tr4.Spec.Objects with
+        {
+            HasStaticOcb = true,
+            HasScriptIds = true
         }
     };
 }
