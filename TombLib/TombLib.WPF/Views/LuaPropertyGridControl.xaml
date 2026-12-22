@@ -228,7 +228,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="Margin" Value="2" />
+            <Setter Property="Margin" Value="4,4,4,0" />
             <Setter Property="Padding" Value="2" />
         </Style>
 
