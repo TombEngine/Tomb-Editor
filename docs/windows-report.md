@@ -132,7 +132,7 @@ difference to record. Their tests pass without the variable too. `RoomVertexGold
 `CompiledObjectTablesGoldenTests`, `Prj2GoldenTests`, `Wad2GoldenTests` and `TexturePackingGoldenTests` pass on
 Windows as written on Linux, so they were not regenerated.
 
-Not done: the `Delete.map-object` characterization case of #821 (NOTES-QW-TE1). It needs a new row in the test code
+Not done: the `Delete.map-object` characterization case of #821. It needs a new row in the test code
 (`CommandCases`), and this run changes no test code; the cloud session can add the row, then a Windows run writes its
 golden.
 
@@ -485,7 +485,7 @@ Item 16 has to be fixed before any check of WadTool or SoundTool. In order:
 13. Notifications: toasts (paste with an empty clipboard, Copy Script ID, the fly mode hint, the Room Properties
     "applied" toast), switching to the 2D map clears the toast, a broken key bindings file warns at start, Help >
     Check for Updates.
-14. Two monitors: window placement (#932). WadTool FLAC playback. The manual checks of each `NOTES-QW-*.md`.
+14. Two monitors: window placement (#932). WadTool FLAC playback. The manual checks of the quick wins ([open-work.md](open-work.md), "Windows checks still open").
 15. TombIDE Scripting Studio: if the bridge fails to start, it retries when the window gets the focus again.
 16. Release: the output check (1845 files plus TombLib.Data) and the Pack-Suite required-files check; let the new
     Linux workflow `tomblib-data-tests.yml` run on GitHub once.

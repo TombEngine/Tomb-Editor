@@ -14,7 +14,8 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
 - **Replacements by the Toolkit (TL-04) are taken wherever the functional end result is the same** (owner, evening of
   2026-12-20; this replaces "only where the Toolkit is truly better"). Differences in error reporting or logging do not
   count. Where IDEKit lacks something needed for the same end result, IDEKit gets a generic option or feature, never a
-  Tomb Editor flavor. Each lane states its behavior change in its notes, and existing user files stay readable.
+  Tomb Editor flavor. Each lane states its behavior change in its report and in the commit message, and existing
+  user files stay readable.
 - **Image decoding leaves TombLib by format:**
   - PNG, BMP, PCX, PSD and TGA: the IDEKit imaging decoders (the `.Tga` and `.Psd` packages get published for this).
   - DDS: stays on Pfim (MIT, already used). Pfim is used for DDS only: its TGA path goes away everywhere.
@@ -25,6 +26,9 @@ over `using` directives and identifiers, spot-checked by reading; a trial build 
     reader needs no native library: decoding sits in the image layer.
   - TombIDE follows the same split (owner, 2026-12-20): the Game page's BMP decoding moves from SkiaSharp and its TGA
     decoding from Pfim to the IDEKit decoders, so SkiaSharp there reads only JPEG and WEBP.
+  - A damaged or truncated image fails to load; it does not load as if it were whole (owner, 2026-12-21, about TGA files,
+    which Pfim read as far as they went). No fallback in the suite brings the partial picture back. `SkiaImageDecoder`
+    still takes a truncated JPEG or GIF as far as it goes.
   - G7 compares the decoded pixels of the old and new decoders on the same corpus; the GDI+ comparison runs on Windows.
   - Compiled TombEngine levels embed PNGs, so wherever the encoder changes the goldens compare decoded pixels, not bytes.
 - **AG-23 writes its PRJ2 chunk only when the movement profile differs from the default**, so existing files stay
@@ -549,7 +553,7 @@ agent waves; everything that moves or edits shared TombLib files waits until wav
   `Utils/Undo.cs` with the app undo ports.
 - Each is taken when the functional end result is the same (Decisions); WMF/EMF has no replacement yet and is listed
   for the owner if a caller needs it.
-- One lane per accepted item; each states its behavior change in its notes.
+- One lane per accepted item; each states its behavior change in its report and in the commit message.
 - Status: the dialog enums, `PngWriter` and the `ImageC` codecs are done; the other candidates are open.
 
 ### Goldens
@@ -775,7 +779,7 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
 formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are
 listed in the follow-up table of [pathfinding.md](pathfinding.md) and under "Left as they are" below; the places where
-the copies disagree are in the notes of each step, kept as they were for the owner.
+the two compilers disagree are in section 8.1, kept as they were for the owner.
 
 Left as they are:
 
@@ -784,6 +788,46 @@ Left as they are:
   the texture page writers), not the same job, and a shared layer would be a switch per engine in every method.
 - **The `tr_*` binary structs.** Their names mirror the engines' own structures and the names the community tools and
   documentation use, so a reader can match them field for field; they keep those names, outside the naming rules.
+
+### 8.1 Where the two compilers disagree
+
+Found while sharing the code and not changed, because each change alters compiled levels and is the owner's call. Those of
+the pathfinding are in [pathfinding.md](pathfinding.md).
+
+Floor data and collision:
+
+- **Split direction.** The classic compiler reads the direction of the split of a surface from its heights in clicks,
+  TombEngine from world units. With heights between two clicks the classic one can split along the other diagonal than the
+  editor draws.
+- **Ghost blocks** change the heights but not the split direction, in both.
+- **Full walls next to portals.** The two choose in different ways which neighbouring portal a full wall leads through; not
+  compared in depth.
+
+Rooms:
+
+- **Portal shading.** TombEngine compares vertices as floats but stores the matched color under the position cut to whole
+  units, so of two vertices less than a unit apart (merged statics, imported geometry) the later one decides both.
+
+Textures:
+
+- **Which quad belongs to an animation.** The classic lookup accepts each corner within 5 pixels on each axis; TombEngine adds
+  up the squared distances of the four corners, so a frame moved by 2 pixels both ways is found by the classic one only.
+- **Faces outside of the texture**, or spanning more than 256 pixels, are skipped by the classic compiler and not checked by
+  TombEngine.
+- **Wad textures that equal a frame of an animated level texture** get the animation in the classic compiler
+  (`TextureSimilar`, with `RemapAnimatedTextures`) and never in TombEngine.
+- **Padding of 0.** The atlas of an animated texture in TombEngine still reserves 1 pixel around each frame, but
+  `CreateAtlas` is called for it with `forceMinimumPadding` false and fills none, so that pixel stays empty. The
+  atlases of rooms, moveables and statics fill theirs. Textures that move their UVs have no padding at all.
+
+Objects:
+
+- **Sniper cameras.** The classic compiler marks them locked and leaves out their move timer; TombEngine has no flag for them
+  and compiles a plain camera.
+- **Flyby sequences and numbers above 255** wrap in a classic file, which stores them in a byte, while the trigger holds
+  ten bits: a trigger of sequence 256 finds nothing. The editor allows such numbers.
+- **AI objects in TR3 and TR3X.** The catalog marks them, but the classic compiler keeps them apart from TR4 on only. They
+  compile as items, and a trigger on one warns and names item 0.
 
 ## 9. Effort
 

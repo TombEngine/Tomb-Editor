@@ -348,9 +348,9 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
   for TombLib, `Tests/TombEditor.Core.Tests` for TombEditor.Core; run each of them and compare with the Linux
   baseline.
 - **Windows only**: the characterization tests, the group tests and the agent reference comparison of the program run
-  only on Windows (`Tools/CloudSession/linux-test-baseline.txt` lists them), so a lane built on Linux lists them in its
-  NOTES under "Check on Windows", with the UI it touched: the menu items and keys of the moved family, a dialog that
-  moved behind a prompt, the keyboard layout dialog (the order of its list).
+  only on Windows (`Tools/CloudSession/linux-test-baseline.txt` lists them), so a lane built on Linux reports them
+  as its Windows checks ([windows-checks.md](windows-checks.md)), with the UI it touched: the menu items and keys of
+  the moved family, a dialog that moved behind a prompt, the keyboard layout dialog (the order of its list).
 
 ## 7. Checklist for one lane
 
@@ -365,7 +365,8 @@ P35-H1, GF-09 follows slice D, and GF-10 and GF-37 close.
 5. Comments state behavior, not plans (RepositoryHygieneTests). Build the solution with 0 errors and no new warnings
    in the touched files; run TombLib.Data.Tests, TombLib.Tests, TombEditor.Core.Tests and TombEditor.Tests and
    compare with the Linux baseline.
-6. NOTES: the Windows tests of section 6 to run, the UI to open, and what the lane left.
+6. Report the Windows tests of section 6 to run and the UI to open; what the lane left goes into
+   [open-work.md](open-work.md).
 
 ## 8. EditorActions.cs, method by method
 

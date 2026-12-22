@@ -66,6 +66,20 @@ play-tests a small level only through agent commands, with tests that check ever
 - **Engine support stated.** A command or argument that the level's engine does not support (volumes before
   TombEngine, fog bulbs before TR4) refuses with an answer that says so, not a vague failure.
 
+### What stays with the user
+
+Commands of the menus that no agent command repeats, on purpose:
+
+- the toggles of the 3D view and its camera (an agent has `view.focus` and `view.look`), the windows and panels, the
+  options and the keyboard layout, starting the other tools and closing the editor;
+- modes, tools and everything that only changes the selection, bookmarks included;
+- cut, copy and paste (an agent has `objects.duplicate` and `rooms.duplicate`), the import of `.prj` files, the
+  conversion of a level to TombEngine, and the export and import of rooms;
+- the bulk deletes (`DeleteAllObjects`, `DeleteAllTriggers`, `DeleteMissingObjects`): an agent deletes one object at a
+  time.
+
+A window that sets values has an edit command instead, which refuses what the window would clamp or not offer.
+
 ### Turning it on
 
 - **One switch, then a mode.** Every tool shows the same settings control, with the same layout and words; each
@@ -103,6 +117,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   `EnableWindowsTargeting`) and add the smallest switch that lets a Linux session compile everything. Done:
   `dotnet build` of the solution succeeds on Linux with the switch, and Windows builds are unchanged; the new renderer
   ships precompiled SPIR-V shaders, so no shader compiler is needed. Tests that start WPF still need Windows (CI).
+  How to build and test there is in [linux-builds.md](linux-builds.md).
 - **AG-01. Agent settings and auto mode** (`TombLib/TombLib.Workbench*`, `TombLib.WPF`, each tool's options). The suite
   settings file, master switch per tool, recommended permissions, auto mode, the status indicator with Stop, the
   allow-all choice in the prompt, the TombIDE AI agents page, and one Copy agent setup for the suite.
@@ -172,21 +187,22 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   opacity and mirror of a portal, read back by `objects.get`), `objects.duplicate`, `objects.replace` (the replace of
   Search and replace objects, shared with its window), `level.play` (Build and play, off by default in Auto) and
   `textures.replace` (Remap texture, its logic shared with its window). The audit of the property windows and
-  panels, with the gaps left and their sizes, is in `NOTES-AG-GAPS.md`.
+  panels found every value covered; what is not exposed on purpose is under
+  [What stays with the user](#what-stays-with-the-user).
 - **AG-GAPS-2. The command gaps of Tomb Editor that were left.** Done: the corner offsets of a ghost block, the
   reflection flags of a TEN portal (one undo step with the mirror) and the TRNG flags of a static mesh by name
   (`ngFlags`, beside the raw `ocb`) in `objects.edit`, read back by `objects.get`; `rooms.resize` (the Resize room
   window, its rules shared through `RoomResize` of TombLib.Data); `objects.get-lua-properties` and
   `objects.set-lua-properties` (the item properties panel, with the property catalog and its value types);
   `textures.set-footstep` and `textures.set-bump` (the Texture sounds and Bump maps windows, as undo steps of the level
-  settings), read back by `textures.get-tile-maps`. Node-by-node editing of event sets stays out. `NOTES-AG-GAPS-2.md` has what is left.
+  settings), read back by `textures.get-tile-maps`. Node-by-node editing of event sets stays out.
 - **AG-GAPS-4. Sounds, reloads, the selection and the compile.** Done: `sounds.list` (the sounds of the loaded
   catalogs with their catalog, whether each is selected and its samples, and the selected sounds that no catalog
   holds; the rows of the sound list of the level settings window, shared through `LevelSounds` of TombLib.Data),
   `resources.reload` (Reload all wads, sound catalogs and textures without their dialogs, off by default in Auto; it
   lists the files that did not load), `view.selection` (the selected room, sectors, object or group of the user, in
   the shapes that the commands take). What `level.compile` and `level.play` fill in the level settings before the
-  compile is now one undo step. `NOTES-AG-GAPS-4.md` has what is left.
+  compile is now one undo step.
 - **AG-GAPS-5. The agent gaps of WadTool and TombIDE.** Done: `wad.validate` (WadTool), which checks the destination
   or the source wad against its game version and lists each problem with its severity, object and place: slots that the
   catalog lacks, broken animation links, end frames and state changes (the rules of the Animation Fixer, now shared with
@@ -196,15 +212,18 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   WadTool (`CommandNames`; `wad.new` no longer takes a number, a list or an engine variant as its game version);
   `files.read` (Scripting Studio), a page of a script file with the unsaved text of an open tab, without opening one;
   `levels.setStartupFile` (projects), the `.prj2` file that a level opens and builds, as the level details choose it,
-  off by default in Auto. `NOTES-AG-GAPS-5.md` has what is left.
+  off by default in Auto.
 - **AG-GAPS-6. The commands of TombIDE that were left.** Done (projects): `project.getPublishPlan` and `project.publish`,
   `project.getEngineStatus` and `project.updateEngine`, `game.deleteLogs`, `levels.removeScript`,
   `levels.openInTombEditor`, `projects.getImportPlan` and `projects.import`, `project.setFolder`; Scripting Studio:
   `files.delete`. Every action of them is off by default in Auto. They run the operations of the pages: the project is
-  busy while one runs (it cannot be closed, and the pages refuse whatever writes into it), and an operation that a page would ask about is an argument or a refusal. A removed script entry is only what the
+  busy while one runs (it cannot be closed, and the pages refuse whatever writes into it), and an
+  operation that a page would ask about is an argument or a refusal. A removed script entry is only what the
   integration of the engine is sure of; the answer reads the status back. Both bridges of TombIDE have a generated
   reference. `project.publish` takes the README and the path, which is all that the page offers: neither chooses files.
   Left out: starting Tomb Editor with its agents switched on, because that switch belongs to the user.
+
+What is left of all these items is in [open-work.md](open-work.md#agent-commands).
 
 ### Helpers that make an agent good at levels
 
@@ -235,7 +254,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   query `rules.guide`, with the movement limits of the level filled in, so every MCP client gets it, not only one
   vendor's skill format; the text lives in [level-building-guide.md](level-building-guide.md). The Toolkit server
   answers tools only; serving the guide as an MCP resource or prompt as well waits for the library proposal in
-  `NOTES-AG-24.md`. It covers lighting craft too: most rooms get a subtle sun light for
+  [open-work.md](open-work.md#commands-and-mcp). It covers lighting craft too: most rooms get a subtle sun light for
   depth, colored for the space (daylight outdoors, moonlight, the warm tone of a nearby lamp), and rooms meant to be
   dark get none; in TR1 and TR2 a sun light is baked into the rooms but lights no moveable (the compiler drops it from
   their lights). No engine limits sun lights per room (read in the TRX and TombEngine sources); the guide says to
@@ -286,7 +305,7 @@ Single-agent coverage first. Each item names its main folders, what "done" means
   run the script checks. For TombEngine levels the server also offers the TombEngine Lua API
   reference that `LuaApiBuilder` generates, as the queries `api.list`, `api.read` and `api.search`, so an agent writes
   level scripts against the real API. Serving it as an MCP resource as well waits for the library proposal in
-  `NOTES-AG-32.md`.
+  [open-work.md](open-work.md#commands-and-mcp).
 
 ### WadTool and SoundTool
 
@@ -332,7 +351,7 @@ their command. No conflict checks, claims or per-agent undo are built now.
 - **AG-62. Session summary.** A query that answers what the agent changed in this session, grouped by undo step,
   for the user to review. Tomb Editor has it (`edit.session-summary`; the id cannot start with `agent.`, which the
   bridge keeps for its own switches). WadTool and SoundTool wait for entry notifications of the Toolkit undo history
-  (the library proposal in `NOTES-AG-62.md`); the journal in `TombLib.Workbench` is ready for them.
+  (the library proposal in [open-work.md](open-work.md#undo)); the journal in `TombLib.Workbench` is ready for them.
 
 ## Not now
 
@@ -353,4 +372,4 @@ Editor), AG-30 to AG-32 (TombIDE), AG-40 (WadTool), AG-41 (SoundTool). The helpe
 Editor queries and commands they build on: AG-24 needs AG-23, AG-25 needs AG-13, AG-26 needs AG-12 and AG-16, AG-28 needs AG-13 and AG-29. AG-50
 to AG-52 close each tool's work, with AG-62.
 
-The waves, the session prompt and the rules for cloud sessions are in [work-plan.md](work-plan.md).
+The rules for cloud sessions are in [work-plan.md](work-plan.md).
