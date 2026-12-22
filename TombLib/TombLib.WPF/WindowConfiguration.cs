@@ -125,7 +125,7 @@ public static class WindowConfiguration
     {
         if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
         {
-            RestorePlacement(window, position, isMaximized);
+            _ = RestorePlacement(window, position, isMaximized);
             return;
         }
 
@@ -135,27 +135,55 @@ public static class WindowConfiguration
         void RestoreWhenCreated(object? sender, EventArgs e)
         {
             window.SourceInitialized -= RestoreWhenCreated;
-            RestorePlacement(window, position, isMaximized);
+
+            if (RestorePlacement(window, position, isMaximized) is { } fitAgain)
+                FitAgainWhenShownAtAnotherScale(window, fitAgain);
         }
 
         window.SourceInitialized += RestoreWhenCreated;
     }
 
-    // The position is kept in the pixels of the virtual desktop, which mean the same on every monitor whatever its scale.
-    private static void RestorePlacement(Window window, Point position, bool isMaximized)
+    // A hidden window that was moved onto a monitor of another scale may learn of the scale only when it is shown.
+    private static void FitAgainWhenShownAtAnotherScale(Window window, Action fitAgain)
     {
+        // WPF gives the window its size at the new scale after it raised the event, so the fit waits for that.
+        void HandleDpiChanged(object sender, DpiChangedEventArgs e)
+            => window.Dispatcher.BeginInvoke(() =>
+            {
+                if (window.WindowState == WindowState.Normal)
+                    fitAgain();
+            });
+
+        // From here on a change of the scale means that the user moved the window.
+        void HandleContentRendered(object? sender, EventArgs e)
+        {
+            window.DpiChanged -= HandleDpiChanged;
+            window.ContentRendered -= HandleContentRendered;
+        }
+
+        window.DpiChanged += HandleDpiChanged;
+        window.ContentRendered += HandleContentRendered;
+    }
+
+    // The position is kept in the pixels of the virtual desktop, which mean the same on every monitor whatever its scale. The answer fits the window there again, or is null when it was not placed.
+    private static Action? RestorePlacement(Window window, Point position, bool isMaximized)
+    {
+        Action? fitAgain = null;
+
         if (TryGetOwnerFrame(window, out var ownerFrame))
         {
             // For SizeToContent windows WPF applies CenterOwner/CenterScreen only once the final
             // size is known after Loaded, which would override the position restored here.
             window.WindowStartupLocation = WindowStartupLocation.Manual;
 
-            RememberedWindowPosition.Place(position, ownerFrame, window.GetBounds, () => VisualTreeHelper.GetDpi(window).PixelsPerDip, bounds => window.FitToScreens(bounds));
+            fitAgain = RememberedWindowPosition.Place(position, ownerFrame, window.GetBounds, () => VisualTreeHelper.GetDpi(window).PixelsPerDip, bounds => window.FitToScreens(bounds));
         }
 
         // A maximized window is maximized on the monitor it was moved to.
         if (isMaximized)
             window.WindowState = WindowState.Maximized;
+
+        return fitAgain;
     }
 
     // The frame of the owner that the position of an owned window is relative to, or null for a window without a visible owner.
