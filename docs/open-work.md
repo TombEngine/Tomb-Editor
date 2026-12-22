@@ -106,8 +106,13 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   takes its light.
 - **Editors of WadTool**: the questions of [wadtool-architecture.md](wadtool-architecture.md), 4.7.
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
-  and EMF are offered but need GDI+, so they are read on Windows only. GIF is offered for opening and saving, but the
-  owner has never heard of anyone who uses it for images in the editors (2026-12-22): should it stay?
+  and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
+  longer written, 2026-12-22.)
+- **Shift+Up and Shift+Down in the object list** extend the selection and also rotate the selected objects, because they are
+  the rotate keys of the editor. They did so before; now every selected object turns.
+- **The halves of two pull requests that were not ported.** #1124 also stops the editor from resetting the parent area when
+  a face is textured. #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
+  models; "Force sharp edges" does that already.
 
 ### Structure
 
@@ -183,16 +188,22 @@ references](agents) list; the entries below are wider than one command.
 
 ### WadTool
 
-- Not covered: bones and skeletons, the skin mesh, normals, key frames, animation export, a batch import of numbered
-  `.anim` files, glTF animations. Fine editing is left to Blender on purpose.
+- Not covered: the skin mesh, a batch import of numbered `.anim` files, glTF animations, moving vertices and posing with the
+  gizmo. Fine editing is left to Blender on purpose.
+- An image file cannot be the source of an animated frame, and bones that vertices are weighted to cannot change their number:
+  the save drops the first, and the skeleton editor has no code for the second.
+- The key frame tools of the animation editor do not move the animation commands, the state change ranges and the incoming
+  links; the agent commands do. Whether the editor should is a question for the owner.
+- Saving a wad2 keeps only the textures that a mesh uses, so an animated frame with another texture is lost with a warning in
+  the log. "Consolidate textures" does not update the animated sets.
 - `wad.validate` does not check the skin mesh or the slots of statics.
 
 ### TombIDE
 
-- The agent commands of the projects bridge cannot be undone. There is no command for the project folders.
+- The agent commands of the projects bridge cannot be undone.
 - The status indicator follows the studio bridge only, not the projects bridge.
-- Scripting: no `files.delete` or folder commands, no compile check without writing the output; `files.rename` leaves
-  the bookmarks at the old name; the Scripting Studio bridge has no reference ([agents.md](agents.md), AG-51).
+- Scripting: no folder commands, no compile check without writing the output; `files.rename` leaves
+  the bookmarks at the old name.
 - `ProjectAgentReference` passes a null shell to the contributors; a narrow interface of `ShellViewModel` would end
   that.
 - No end-to-end test drives the projects bridge.

@@ -1312,7 +1312,72 @@ in the arrangement of run 6, unless a step says otherwise.
 10. By hand, Tomb Editor, with the Room Options panel open: delete room 0 of a level with several rooms. The slot stays empty
     in the list of rooms, and the room that is selected afterwards is a real one. Picking the empty slot in the list makes a
     room there. Search for a room by a part of its name: the room that was found is selected.
-    Search for `1` with Enter pressed ten times: it steps through rooms only and makes none. With slot 0 empty, search for a text that no room has and close the list: slot 0 stays empty.
+    Search for `1` with Enter pressed ten times: it steps through rooms only and makes none. With slot 0
+    empty, search for a text that no room has and close the list: slot 0 stays empty.
 11. By hand, Tomb Editor: build a new Tomb Engine level that has no sample folder. The build window shows a warning with the
     number of sounds left out. Raise a floor corner in a textured room and run `level.check` through an agent: `untextured`
     names the new faces.
+
+The steps below belong to the work that came after the fixes of run 6. Start from a clean output folder.
+
+Images and the text of the 3D views, without ImageSharp:
+
+12. Start the four tools. The output has `runtimes\win-x64\native\libSkiaSharp.dll` and no `SixLabors*.dll`.
+13. Tomb Editor, 3D view: room names, object labels and the status text with the default font, at 100 and 125 percent. Then a
+    small font without bold, `Segoe UI Light`, and a room name with Chinese, Japanese, Korean and Cyrillic characters: no boxes.
+    Thin strokes of small text are a little lighter than before; that is known.
+14. WadTool: export a texture (mesh editor) and a sprite (sprite sequence editor) as PNG, BMP and JPG and open the files in
+    another program. GIF is not offered. Type `x.gif` and `x.dds`: an error or a changed name, never a file of that name, and
+    a file that has the name already stays as it is. A GIF still loads as a level texture.
+
+Selection and clipboard (issue #1337):
+
+15. Copy a flyby and paste it: the copy has the same sequence and the next number. Copy two flybys and a static together: all
+    arrive, and one undo removes them. Paste into another level in the same window, into a second editor window, and after the
+    first window was closed. Copy and paste a sector area, and rooms in the 2D map.
+16. Object list: select three rows with Ctrl or Shift. All three are highlighted in the 3D view. Move them with the arrow keys
+    while the focus is in the list, delete them with one confirmation, and bring them back with one undo. Ctrl+click two
+    objects in the 3D view: both rows are selected.
+17. Select two light rows and delete one light with the right-click menu of the 3D view: the other stays selected, and the
+    lighting panel shows its values at once. Delete two objects, undo, select both again, redo: nothing is selected, no error.
+18. Select two ghost block rows and press Ctrl+C, then Ctrl+X: a message each time, and both stay. One ghost block alone is
+    copied and cut as before.
+
+Ported pull requests:
+
+19. #1195: join two rooms with a wall portal, copy a raised sector and paste it beside the portal. The wall of the other room
+    follows at once, and undo and redo restore both rooms. Repeat with a floor portal.
+20. #1124: texture a wall with a group tool from an animated frame and compile for TR4 and Tomb Engine: all parts animate in step.
+21. #1197: import a model with hard vertex color edges, set its lighting to vertex colors and compile for TR4: the edge stays hard.
+22. #1332: "Copy internal name" in the properties of an item (Tomb Editor) and in the Lua properties window (WadTool), on a grey
+    row too.
+23. #1308: open the first of three flyby cameras of a saved level. The new buttons fit into the window, also for a TR3 level,
+    and are disabled at the ends. Change two cameras: OK is one undo step. Set another sequence and another field of view, step
+    on and back and cancel: the level, the timeline and the title are as before.
+
+WadTool:
+
+24. Animation editor, an animation of frame rate 2 or more with sounds and state changes: insert, delete, paste over a selection,
+    interpolate, delete every nth, both resamples, reverse, mirror and split. Check the end frame, the timeline and the places
+    of the sounds, with undo and redo (split has none).
+25. The same editor, `TombEngine.wad2`, Lara, animation 42: three key frames added at the end move the end frame from 55 to 58,
+    and they play. In animation 73 the end frame stays 8.
+26. Animation Fixer on an animation whose end frame is too high: one undo step. Skeleton editor: add, move and delete a bone; the
+    other bones keep their poses. Static editor: move and change a light; the shading is as before.
+27. By agent, in Auto: `wad.convertToTombEngine`, `reference.open` and `animation.export` ask, `mesh.setFaces` does not. The preview
+    follows `mesh.setFaces`, `mesh.setVertices` and `static.setLights` at once, and their undo.
+
+TombIDE, by agent in Auto, on copies of projects:
+
+28. `project.getPublishPlan` and `project.publish`: the zip holds what the plan says; a second run without `overwrite` is refused.
+29. `project.updateEngine` on a project with an older engine. While it runs, closing the project, a build of a level, F9 in the
+    studio and Create on an open New Level page are refused with a reason. Afterwards the backup folder is there and the version
+    is the new one. With the game running the update is refused.
+30. `levels.addScript`, then `levels.removeScript` on a TRNG, a TR2 or TR3, a TRX and a Tomb Engine project: the script is as it
+    was. On the TRNG project with a level named "Compass" too: the inventory string stays.
+31. `levels.openInTombEditor` with Tomb Editor closed, with the level open, with other unsaved work open, and with the agents of
+    Tomb Editor switched off.
+32. `projects.import` on a copy of a game folder without its `.trproj`: the project opens and the backup of the levels exists.
+    `project.setFolder`, `game.deleteLogs` and `files.delete`: deleted files are in the recycle bin.
+
+33. All test projects once.
