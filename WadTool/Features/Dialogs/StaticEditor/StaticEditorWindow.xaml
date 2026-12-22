@@ -117,8 +117,8 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding VisBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding VisBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding VisBoxMaxZ, Mode=TwoWay}" />
-                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" Margin="0,4" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsVisibilityBoxUpsideDown, Converter={StaticResource BoolToVis}}">
-                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBoxUpsideDown}" TextWrapping="Wrap" />
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsVisibilityBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBoxUpsideDown}" TextWrapping="Wrap" />
                             <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixVisibilityBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
                         </spaced:SpacedGrid>
                     </spaced:SpacedGrid>
@@ -154,8 +154,8 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding ColBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ColBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding ColBoxMaxZ, Mode=TwoWay}" />
-                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" Margin="0,4" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsCollisionBoxUpsideDown, Converter={StaticResource BoolToVis}}">
-                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.CollisionBoxUpsideDown}" TextWrapping="Wrap" />
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsCollisionBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.CollisionBoxUpsideDown}" TextWrapping="Wrap" />
                             <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixCollisionBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
                         </spaced:SpacedGrid>
                     </spaced:SpacedGrid>
