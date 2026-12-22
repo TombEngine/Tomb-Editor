@@ -1022,7 +1022,7 @@
 
     "ImportedGeometry": {
         "Title": "Imported geometry settings",
-        "Instructions": "Select a model from the following list or add a new one by pressing plus button.\nDouble-click on entry or press 'Assign' to assign the loaded file to this imported geometry object.",
+        "Instructions": "Select a model from the following list or add a new one with the 'Add...' button.\nDouble-click on entry or press 'Assign' to assign the loaded file to this imported geometry object.",
         "Add": "Add...",
         "Delete": "Delete",
         "ColumnName": "Name",
