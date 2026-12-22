@@ -220,11 +220,12 @@ public class PanelRenderingStaticEditor : RenderingPanel
         if (DrawGrid)
             viewport.Lines.AddGrid(Vector3.Zero, 8);
 
-        if (DrawVisibilityBox)
-            viewport.Lines.AddBox(Static.VisibilityBox, Matrix4x4.Identity, 0xFFFF0000);
-
+        // Lines do not write depth, so the last box wins where the two boxes share edges: the visibility box, as in the classic renderer.
         if (DrawCollisionBox)
             viewport.Lines.AddBox(Static.CollisionBox, Matrix4x4.Identity, 0xFF00FF00);
+
+        if (DrawVisibilityBox)
+            viewport.Lines.AddBox(Static.VisibilityBox, Matrix4x4.Identity, 0xFFFF0000);
 
         _displayedStaticPosition = DrawGizmo ? world.Translation : null;
         _displayedGizmoLight = DrawLights ? SelectedLight : null;
