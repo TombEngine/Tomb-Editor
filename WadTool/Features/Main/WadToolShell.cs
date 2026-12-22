@@ -245,6 +245,25 @@ public sealed class WadToolShell : IDisposable
             _referenceLevel.Load(path);
     }
 
+    /// <summary>
+    /// Loads the reference level of the last run again, when its file is still there. A file that cannot be read, for example a damaged one, is reported and stays remembered, so the program starts
+    /// without it.
+    /// </summary>
+    public void LoadRememberedReference()
+    {
+        try
+        {
+            _referenceLevel.LoadRememberedProject();
+        }
+        catch (Exception exception)
+        {
+            string path = _settings.Configuration.Tool_ReferenceProject;
+
+            s_logger.Warn(exception, "Unable to load the remembered reference project '" + path + "'.");
+            _notifications.Notify("Loading the reference project '" + Path.GetFileName(path) + "' failed!\n" + exception.Message, PopupType.Error);
+        }
+    }
+
     /// <summary>Unloads the reference level, so the next start loads none.</summary>
     public void UnloadReference()
         => _referenceLevel.Unload();

@@ -74,6 +74,33 @@ public sealed class ReferenceLevelServiceTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ARememberedProjectThatCannotBeReadIsReported_AndTheProgramStartsWithoutIt(bool locked)
+    {
+        using var scope = new ToolScope();
+        string path = Path.Combine(Path.GetTempPath(), "wadtool-reference-" + System.Guid.NewGuid().ToString("N") + ".prj2");
+
+        try
+        {
+            File.WriteAllText(path, "This is no project.");
+            scope.Configuration.Tool_ReferenceProject = path;
+
+            using (locked ? new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null)
+                scope.Shell.LoadRememberedReference();
+
+            Assert.IsNull(scope.Services.GetRequiredService<IReferenceLevelService>().Level);
+            Assert.AreEqual(1, scope.Messages.Count);
+            StringAssert.Contains(scope.Messages[0], Path.GetFileName(path));
+            Assert.AreEqual(path, scope.Configuration.Tool_ReferenceProject, "The project may be readable again at the next start.");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestMethod]
     public void ARememberedProjectWhoseFileIsGoneIsNotLoaded()
     {
         using var scope = new ToolScope();

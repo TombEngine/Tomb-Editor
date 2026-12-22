@@ -132,8 +132,8 @@ public partial class MainWindow : Window, IWadToolWindow
         // The key FormMain is kept so the window placement stored in existing user configs still applies.
         WindowConfiguration.ConfigureWindow(this, _configuration, key: "FormMain");
 
-        // The reference project of the last run is loaded again, when its file is still there.
-        _referenceLevel.LoadRememberedProject();
+        // The reference project of the last run is loaded again, once the window can show why it could not be.
+        ContentRendered += (_, _) => _shell.LoadRememberedReference();
 
         // The list of the recent wads follows the settings (a wad is loaded or saved, the list is cleared).
         RefreshRecentWadsList();
