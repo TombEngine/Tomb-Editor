@@ -201,11 +201,9 @@ public class DialogView : UserControl, IModalContent
         if (WindowResizeMode is { } resizeMode)
             host.ResizeMode = resizeMode;
 
-        // On a small screen, or one with a large scale, the smallest size of the options could put the buttons below the edge of the screen; the content scrolls or is cut off instead.
-        Rect screen = SystemParameters.WorkArea;
-
-        host.MinWidth = Math.Min(host.MinWidth, screen.Width);
-        host.MinHeight = Math.Min(host.MinHeight, screen.Height);
+        // On a small screen, or one with a large scale, the size of the dialog could put its buttons below the edge of the screen; the content scrolls or is cut off instead.
+        host.MinWidth = Math.Min(host.MinWidth, SystemParameters.WorkArea.Width);
+        host.MinHeight = Math.Min(host.MinHeight, SystemParameters.WorkArea.Height);
 
         host.MaxWidth = WindowMaxWidth;
         host.MaxHeight = WindowMaxHeight;
@@ -253,10 +251,10 @@ public class DialogView : UserControl, IModalContent
         double height = WindowHeight;
 
         host.SizeToContent = double.IsNaN(height) ? SizeToContent.Height : SizeToContent.Manual;
-        host.Width = width;
+        host.Width = Math.Min(width, SystemParameters.WorkArea.Width);
 
         if (!double.IsNaN(height))
-            host.Height = height;
+            host.Height = Math.Min(height, SystemParameters.WorkArea.Height);
 
         host.UpdateLayout();
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 
 namespace TestSupport;
@@ -13,6 +14,9 @@ internal sealed class ShownContent : IDisposable
     private readonly Window _source;
     private readonly Window _window;
 
+    // Windows keeps a window to the size of the screen, which is smaller than the content on some machines, so the content has a size of its own.
+    private readonly Border _frame;
+
     /// <summary>Moves the content of a window to a plain window and shows that.</summary>
     /// <param name="source">The window, which has not been shown.</param>
     /// <param name="width">The width of the content.</param>
@@ -25,9 +29,11 @@ internal sealed class ShownContent : IDisposable
 
         source.Content = null;
 
+        _frame = new Border { Width = width, Height = height, Child = (UIElement)content };
+
         _window = new Window
         {
-            Content = content,
+            Content = new Canvas { Children = { _frame } },
             DataContext = source.DataContext,
             Resources = source.Resources,
             WindowStyle = WindowStyle.None,
@@ -46,24 +52,24 @@ internal sealed class ShownContent : IDisposable
     }
 
     /// <summary>Gets the content.</summary>
-    public FrameworkElement Content => (FrameworkElement)_window.Content;
+    public FrameworkElement Content => (FrameworkElement)_frame.Child;
 
     /// <summary>Gives the content another size.</summary>
     /// <param name="width">The width.</param>
     /// <param name="height">The height.</param>
     public void Resize(double width, double height)
     {
-        _window.Width = width;
-        _window.Height = height;
+        _window.Width = _frame.Width = width;
+        _window.Height = _frame.Height = height;
         Settle();
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        object content = _window.Content;
+        UIElement content = _frame.Child;
 
-        _window.Content = null;
+        _frame.Child = null;
         _window.Close();
 
         // The parts hear that they left the window while what they read is still there.
