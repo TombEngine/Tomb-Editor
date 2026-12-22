@@ -184,6 +184,27 @@ public class ObjectListViewModelTests
     }
 
     [TestMethod]
+    public void SeveralGhostBlocksAreNeitherCopiedNorCut()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        GhostBlockInstance otherGhost = AddGhostBlock(scenario, 5);
+        var list = new ObjectListViewModel(scenario.Editor);
+        int messages = 0;
+
+        list.SelectRows(Rows(list, ghost, otherGhost));
+        scenario.Editor.EditorEventRaised += raised => messages += raised is Editor.MessageEvent ? 1 : 0;
+
+        CommandHandler.GetCommand("Copy").Execute(new CommandArgs(null, scenario.Editor));
+        CommandHandler.GetCommand("Cut").Execute(new CommandArgs(null, scenario.Editor));
+
+        Assert.AreEqual(2, messages, "Each command says why it does nothing.");
+        CollectionAssert.AreEquivalent(new[] { ghost, otherGhost }, scenario.Room1.GhostBlocks.ToArray());
+        CollectionAssert.AreEqual(new ObjectInstance[] { ghost, otherGhost }, Selected(list));
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
     public void TheRaiseCommandTakesEverySelectedGhostBlock_InOneUndoStep()
     {
         using var scenario = new RoomStructureScenario();

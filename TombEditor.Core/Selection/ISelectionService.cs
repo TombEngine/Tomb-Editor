@@ -80,7 +80,7 @@ public interface ISelectionService
     /// </summary>
     /// <remarks>
     /// What is done to <see cref="Object"/> (a move, a copy) leaves the objects beside it alone; a command that takes them too, such as a delete, reads <see cref="Objects"/>. The raise and lower
-    /// commands take every ghost block of <see cref="Objects"/> when nothing with a free position is selected.
+    /// commands take every ghost block of <see cref="Objects"/> when nothing with a free position is selected; a copy and a cut take one ghost block and refuse several.
     /// </remarks>
     /// <param name="instances">The objects, each inside a room and none of them a group.</param>
     /// <exception cref="System.ArgumentException">An object is not inside a room, or is a group.</exception>
