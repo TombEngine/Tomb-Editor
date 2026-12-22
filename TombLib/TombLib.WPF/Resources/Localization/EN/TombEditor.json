@@ -1206,7 +1206,7 @@
         "SamplesPromptNew": "Locations from which sound samples will be loaded.\nEach required sample will be searched in folders in top to bottom order. If not found, sound is not played.",
         "PixelsLabel": "pixels",
         "PlayerMovementGroup": "Player movement",
-        "PlayerMovementPrompt": "The movement limits of Lara that the editor judges this level by: the spatial checks, the routes and the jumps follow them, and AI agents read them. They are saved with the level. Heights are in world units (256 per click, 1024 per sector); jump gaps count the empty sectors between the take-off edge and the far edge.",
+        "PlayerMovementPrompt": "These are reference numbers for the editor. They do not change how Lara moves in the game. The level checks and AI agents use them to judge what she can reach. They are saved with the level.\n\nHeights are in world units (256 per click, 1024 per sector); jump gaps count the empty sectors between the take-off edge and the far edge.",
         "StepHeightLabel": "Step height:",
         "ClimbHeightLabel": "Climb height:",
         "CrawlHeightLabel": "Crawl height:",
