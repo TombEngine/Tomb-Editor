@@ -165,13 +165,15 @@ public interface ISelectionService
 {
     IReadOnlyList<Room> Rooms { get; }       // the selected room first; starts with the level's start room
     Room? Room { get; }
-    ObjectInstance? Object { get; }
+    ObjectInstance? Object { get; }          // a group for several objects
+    IReadOnlyList<ObjectInstance> Objects { get; } // Object, then the objects selected with it that no group can hold
     SectorSelection Sectors { get; }         // immutable value; gains Region with the mask work
     SectorSelection HighlightedSectors { get; }
     LastSelectionType LastKind { get; }      // was Editor.LastSelection
     void SelectRooms(IReadOnlyList<Room> rooms);   // another list also clears the sectors, in the same step
     void SelectStartRoom();                  // the level's LastSelectedRoom, else its first room
     void SelectObject(ObjectInstance? instance);   // a spatial object becomes LastKind even if equal (parity)
+    void SelectObjects(IReadOnlyList<ObjectInstance> instances); // the selection of several rows of the object list
     void Forget(ObjectInstance removed);     // a removed object leaves the selection (and an item a group)
     void NoteObjectSelected();               // a spatial object picked without selecting it
     void SelectSectors(SectorSelection selection); // LastKind = Sector when not None, even if equal (parity)

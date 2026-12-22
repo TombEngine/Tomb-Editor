@@ -33,8 +33,14 @@ public interface ISelectionService
     /// </summary>
     Room? PreviousRoom { get; }
 
-    /// <summary>Gets the selected object, or <see langword="null"/> for none.</summary>
+    /// <summary>Gets the selected object, which is an <see cref="ObjectGroup"/> for several objects, or <see langword="null"/> for none.</summary>
     ObjectInstance? Object { get; }
+
+    /// <summary>
+    /// Gets everything that is selected: <see cref="Object"/> first, as one entry also when it is a group, and after it the objects that were selected with it (<see cref="SelectObjects"/>)
+    /// and that no group can hold. The list is empty when nothing is selected.
+    /// </summary>
+    IReadOnlyList<ObjectInstance> Objects { get; }
 
     /// <summary>Gets the selected sectors of the selected room, or <see cref="SectorSelection.None"/>.</summary>
     SectorSelection Sectors { get; }
@@ -68,8 +74,18 @@ public interface ISelectionService
     void SelectObject(ObjectInstance? instance);
 
     /// <summary>
+    /// Selects several objects at once, or none. The objects with a free position become <see cref="Object"/>: one alone as itself, several as one <see cref="ObjectGroup"/> whose root is
+    /// the first of them, the same selection that picking them in the 3D view makes. The others (ghost blocks) cannot be in a group: they are selected beside it (<see cref="Objects"/>), and
+    /// with nothing but such objects the first of them is <see cref="Object"/>. Selecting the same objects again changes nothing, and a selected group stays the same instance.
+    /// </summary>
+    /// <remarks>What is done to <see cref="Object"/> (a move, a copy) leaves the objects beside it alone; a command that takes them too, such as a delete, reads <see cref="Objects"/>.</remarks>
+    /// <param name="instances">The objects, each inside a room and none of them a group.</param>
+    /// <exception cref="System.ArgumentException">An object is not inside a room, or is a group.</exception>
+    void SelectObjects(IReadOnlyList<ObjectInstance> instances);
+
+    /// <summary>
     /// Takes an object that was removed from the level out of the selection: the object itself is deselected, and an item is taken out of a selected group, which is deselected
-    /// when it ends up empty.
+    /// when it ends up empty. The objects that were selected with it stay selected.
     /// </summary>
     /// <param name="removed">The object that was removed.</param>
     void Forget(ObjectInstance removed);

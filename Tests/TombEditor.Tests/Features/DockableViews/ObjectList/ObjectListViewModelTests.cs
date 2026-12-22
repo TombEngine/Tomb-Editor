@@ -1,0 +1,157 @@
+using System.Numerics;
+using TombEditor.Commands;
+using TombEditor.Features.DockableViews.ObjectList;
+using TombEditor.Selection;
+using TombEditor.Tests.RoomStructureUndo;
+using TombLib;
+using TombLib.LevelData;
+
+namespace TombEditor.Tests.Features.DockableViews.ObjectList;
+
+/// <summary>
+/// The rows of the object list and the selection of the editor are one: several rows are the group that picking the objects in the 3D view makes, so the commands of the menus and the keys
+/// act on all of them in one undo step, and what is selected elsewhere shows in the list.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class ObjectListViewModelTests
+{
+    [TestMethod]
+    public void SeveralRowsAreTheGroupThatThe3DViewMakes_AndOneRowIsItsObject()
+    {
+        using var scenario = new RoomStructureScenario();
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, scenario.Camera, scenario.Light));
+
+        var group = (ObjectGroup)scenario.Editor.SelectedObject;
+        CollectionAssert.AreEquivalent(new PositionBasedObjectInstance[] { scenario.Camera, scenario.Light }, group.ToArray());
+        Assert.AreSame(scenario.Camera, group.RootObject);
+        Assert.IsFalse(list.EditObjectCommand.CanExecute(null));
+
+        list.SelectRows(Rows(list, scenario.Light));
+
+        Assert.AreSame(scenario.Light, scenario.Editor.SelectedObject);
+        Assert.IsTrue(list.EditObjectCommand.CanExecute(null));
+
+        list.SelectRows([]);
+
+        Assert.IsNull(scenario.Editor.SelectedObject);
+        Assert.IsFalse(list.DeleteObjectsCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void ASelectionMadeElsewhereShowsItsRowsOfTheRoom()
+    {
+        using var scenario = new RoomStructureScenario();
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        EditorActions.MultiSelect(scenario.Camera);
+        EditorActions.MultiSelect(scenario.Light);
+
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
+
+        // An object of another room joins the group: it has no row, and the group stays as it is.
+        EditorActions.MultiSelect(scenario.FarCamera);
+
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light }, Selected(list));
+        Assert.AreEqual(3, ((ObjectGroup)scenario.Editor.SelectedObject).Count());
+
+        scenario.Editor.SelectRoom(scenario.Room2);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { scenario.FarCamera }, Selected(list));
+
+        // Rows that the user selects replace everything that was selected.
+        list.SelectRows(Rows(list, scenario.FarCamera));
+
+        Assert.AreSame(scenario.FarCamera, scenario.Editor.SelectedObject);
+    }
+
+    [TestMethod]
+    public void TheDeleteCommandTakesEveryRow_AlsoThoseThatNoGroupHolds_InOneUndoStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, ghost, scenario.Camera, scenario.Light));
+        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("Delete").Execute(new CommandArgs(null, scenario.Editor)));
+
+        Assert.AreEqual(0, scenario.Room1.Objects.Count);
+        Assert.AreEqual(0, scenario.Room1.GhostBlocks.Count());
+        Assert.AreEqual(0, list.Objects.Count);
+        Assert.AreEqual(0, list.SelectedItems.Count);
+        Assert.IsNull(scenario.Editor.SelectedObject);
+    }
+
+    [TestMethod]
+    public void AMoveCommandTakesEveryRowThatCanMove_InOneUndoStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = new ObjectListViewModel(scenario.Editor);
+        Vector3 camera = scenario.Camera.Position;
+        Vector3 light = scenario.Light.Position;
+        var step = new Vector3(Level.SectorSizeUnit, 0, 0);
+
+        list.SelectRows(Rows(list, scenario.Camera, scenario.Light, ghost));
+        ObjectEntry[] rows = [.. list.Objects];
+
+        CommandHandler.GetCommand("MoveObjectRight").Execute(new CommandArgs(null, scenario.Editor));
+
+        Assert.AreEqual(camera + step, scenario.Camera.Position);
+        Assert.AreEqual(light + step, scenario.Light.Position);
+        CollectionAssert.AreEqual(rows, list.Objects, "A move keeps the rows, and with them the focus of the list.");
+        CollectionAssert.AreEquivalent(new ObjectInstance[] { scenario.Camera, scenario.Light, ghost }, Selected(list));
+
+        scenario.Editor.UndoManager.Undo();
+
+        Assert.AreEqual(camera, scenario.Camera.Position);
+        Assert.AreEqual(light, scenario.Light.Position);
+        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void AnObjectThatLeavesTheRoomLeavesTheOtherRowsSelected()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, ghost, scenario.Light));
+        EditorActions.DeleteObject(scenario.Light);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, Selected(list));
+        CollectionAssert.AreEqual(new ObjectInstance[] { ghost }, scenario.Editor.UndoManager.Selection.GetSingleObjects().ToArray());
+    }
+
+    [TestMethod]
+    public void OnlyObjectsAndGhostBlocksHaveARow()
+    {
+        using var scenario = new RoomStructureScenario();
+        var list = new ObjectListViewModel(scenario.Editor);
+        var trigger = new TriggerInstance(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Camera, Target = scenario.Camera };
+
+        scenario.Room1.AddObject(scenario.Level, trigger);
+        scenario.Editor.ObjectChange(trigger, ObjectChangeType.Add);
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        scenario.Editor.ObjectChange(ghost, ObjectChangeType.Add);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { scenario.Camera, scenario.Light, ghost }, list.Objects.Select(static row => row.Instance).ToArray());
+    }
+
+    private static GhostBlockInstance AddGhostBlock(RoomStructureScenario scenario)
+    {
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(4, 4) };
+
+        scenario.Room1.AddObject(scenario.Level, ghost);
+
+        return ghost;
+    }
+
+    private static ObjectEntry[] Rows(ObjectListViewModel list, params ObjectInstance[] instances)
+        => [.. instances.Select(instance => list.Objects.Single(row => row.Instance == instance))];
+
+    private static ObjectInstance[] Selected(ObjectListViewModel list)
+        => [.. list.SelectedItems.Select(static row => row.Instance)];
+}

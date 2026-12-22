@@ -4623,7 +4623,7 @@ Shows the user what you work on: selects a room (room), an area of its sectors (
 
 **Read the selection**. Query: it reads and never asks.
 
-Reads what the user has selected now, without changing it, so you can act on what the user means by this room, these sectors or this object: the selected room (the one the menus act on) with all the selected rooms, the selected sectors of that room as an area and its cells (as the sector commands take them, and whether only diagonal halves of some are selected), the selected object with its address and the fingerprint of the object list of its room, or the objects of a group selected with Ctrl, and whether the 3D view is showing. The commands never act on the selection by themselves: pass what it names to them. The answer has a fingerprint of its values. Changes nothing.
+Reads what the user has selected now, without changing it, so you can act on what the user means by this room, these sectors or this object: the selected room (the one the menus act on) with all the selected rooms, the selected sectors of that room as an area and its cells (as the sector commands take them, and whether only diagonal halves of some are selected), the selected object with its address and the fingerprint of the object list of its room, or the objects when several are selected, with Ctrl or in the object list, and whether the 3D view is showing. The commands never act on the selection by themselves: pass what it names to them. The answer has a fingerprint of its values. Changes nothing.
 
 **Arguments**
 
@@ -4666,7 +4666,7 @@ None.
 | `object.luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `object.missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
 | `objectFingerprint` | string or null | The fingerprint of the object list of the room of the selected object, as objects.list gives it: with the room and the index of the object it addresses the object in the objects commands. Null when no single object is selected. |
-| `group` | array of object or null | The objects of a group that the user selected with Ctrl (at most 200), by room and index, or null when the user selected no group. Address one with objects.list of its room. |
+| `group` | array of object or null | The selected objects (at most 200), by room and index, when the user selected several, with Ctrl or in the object list; null when no more than one is selected. Address one with objects.list of its room. |
 | `group[].room` | integer | The slot of the room of the object. |
 | `group[].index` | integer | The index of the object in the object list of the room, as objects.list gives it. |
 | `group[].kind` | string | The kind of the object: moveable, static, light, camera, flybyCamera, sink, soundSource, sprite, memo, importedGeometry, boxVolume, sphereVolume, portal, trigger or ghostBlock. |
@@ -4676,7 +4676,7 @@ None.
 | `group[].scriptId` | integer or null | The script id of the object, or null when it has none. |
 | `group[].luaName` | string or null | The Lua name of the object, or null when it has none. |
 | `group[].missing` | boolean | Whether the object is missing: a moveable or a static mesh that the wads of the level lack, or an imported geometry without a model. |
-| `moreGrouped` | integer | The number of objects of the group after the 200 listed. |
+| `moreGrouped` | integer | The number of selected objects after the 200 listed. |
 | `shownIn3D` | boolean | Whether the 3D view is showing. It is false while the user has the 2D map open, where the selected rooms are what the user works on. |
 | `fingerprint` | string | The fingerprint of the values of this answer; it changes when the selection of the user changes. |
 

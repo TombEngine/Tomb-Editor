@@ -325,13 +325,13 @@ internal static class ObjectInteractiveCommands
         args.Editor.SendMessage("Object statistics copied into clipboard!", PopupType.Info);
     }
 
-    /// <summary>Deletes the selected object, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
+    /// <summary>Deletes every selected object in one undo step, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
     /// <param name="args">The arguments of the command.</param>
     public static void Delete(CommandArgs args)
     {
         if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
         {
-            EditorActions.DeleteObject(args.Editor.SelectedObject, args.Window);
+            EditorActions.DeleteObjects(args.Editor.UndoManager.Selection.Objects, args.Window);
             return;
         }
 

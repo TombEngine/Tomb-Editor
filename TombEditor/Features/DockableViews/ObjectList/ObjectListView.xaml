@@ -15,9 +15,10 @@
 		<ListBox
 			x:Name="ObjectsList"
 			HorizontalContentAlignment="Stretch"
+			IsTextSearchEnabled="False"
 			ItemsSource="{Binding Objects}"
 			MouseDoubleClick="ObjectsList_MouseDoubleClick"
-			SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+			SelectionChanged="ObjectsList_SelectionChanged"
 			SelectionMode="Extended"
 			VirtualizingPanel.IsVirtualizing="True"
 			VirtualizingPanel.VirtualizationMode="Recycling">
@@ -42,7 +43,6 @@
 
 			<Button
 				Command="{Binding DeleteObjectsCommand}"
-				CommandParameter="{Binding ElementName=ObjectsList, Path=SelectedItems}"
 				Style="{DynamicResource ButtonWithIconOnly}"
 				ToolTip="Delete selected object(s)">
 				<Image Source="{tomb:Icon General/trash}" />
