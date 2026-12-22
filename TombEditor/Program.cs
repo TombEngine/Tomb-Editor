@@ -41,6 +41,9 @@ public static class Program
     // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
 
+    // A batch build writes a log of its own: TombIDE starts one for every build, and each would push the logs of the editor out of the few old ones that are kept.
+    private const string BatchLogFileName = "TombEditorBatchLog.txt";
+
     // A debug build checks the container when it is built (every service that is made by its constructor finds what the constructor takes) and when a service is resolved (no
     // state of a level session comes from the root of the container, where it would outlive its level).
 #if DEBUG
@@ -117,7 +120,8 @@ public static class Program
 
         if (settings.Get(GeneralSettings.AllowMultipleInstances) || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
-            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents);
+            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents,
+                doBatchCompile ? BatchLogFileName : null);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
             ConfigureExceptionHandling(application, log, messages, batchReport);

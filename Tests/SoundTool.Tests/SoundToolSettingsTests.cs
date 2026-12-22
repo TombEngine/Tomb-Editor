@@ -74,7 +74,7 @@ public class SoundToolSettingsTests
             Window_FormMain_Maximized = true,
             Log_MinLevel = NLog.LogLevel.Warn,
             Log_WriteToFile = false,
-            Log_ArchiveN = 3
+            Log_ArchiveN = 5
         };
 
         var settings = SoundToolSettingsMigration.FromLegacy(legacy, [@"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml"]);
@@ -88,7 +88,7 @@ public class SoundToolSettingsTests
         Assert.AreEqual(new SoundToolWindowPlacement(40, 60, 1000, 700, true), settings.Window);
         Assert.AreEqual("Warn", settings.LogMinLevel);
         Assert.IsFalse(settings.LogWriteToFile);
-        Assert.AreEqual(3, settings.LogArchiveCount);
+        Assert.AreEqual(5, settings.LogArchiveCount);
         CollectionAssert.AreEqual(new[] { @"C:\Sounds\catalog.xml", @"C:\Sounds\other.xml" }, RecentFileList.NewestFirst(settings.RecentFiles).ToArray());
     }
 
@@ -106,6 +106,10 @@ public class SoundToolSettingsTests
 
         Assert.AreEqual(10, SoundToolSettingsMigration.FromLegacy(new Configuration(), many).RecentFiles.Count);
     }
+
+    [TestMethod]
+    public void TheZeroThatTheEarlierVersionsWroteForTheOldLogs_IsTheNewDefault()
+        => Assert.AreEqual(3, SoundToolSettingsMigration.FromLegacy(new Configuration { Log_ArchiveN = 0 }, null).LogArchiveCount);
 
     [TestMethod]
     [DataRow("60", null, "darkui.black")]

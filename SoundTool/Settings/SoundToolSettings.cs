@@ -46,7 +46,7 @@ public sealed record SoundToolSettings
     public bool LogWriteToFile { get; init; } = true;
 
     /// <summary>Gets the number of old log files that are kept; zero keeps none.</summary>
-    public int LogArchiveCount { get; init; }
+    public int LogArchiveCount { get; init; } = Logging.DefaultArchiveCount;
 
     /// <summary>
     /// Gets the catalogs that were saved or opened last, each with the time of that opening, at most <see cref="MaxRecentFiles"/>. The list is a set for the merge of two instances, which

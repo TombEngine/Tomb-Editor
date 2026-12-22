@@ -2,7 +2,7 @@
 <Configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
 	<Log_MinLevel>Warn</Log_MinLevel>
 	<Log_WriteToFile>false</Log_WriteToFile>
-	<Log_ArchiveN>3</Log_ArchiveN>
+	<Log_ArchiveN>5</Log_ArchiveN>
 	<Editor_UndoDepth>23</Editor_UndoDepth>
 	<Editor_ReloadFilesAutomaticallyWhenChanged>false</Editor_ReloadFilesAutomaticallyWhenChanged>
 	<Editor_OpenLastProjectOnStartup>true</Editor_OpenLastProjectOnStartup>

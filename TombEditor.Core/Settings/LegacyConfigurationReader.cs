@@ -112,6 +112,10 @@ public static partial class LegacyConfigurationReader
 
         foreach ((string name, XElement element) in elements)
         {
+            // The earlier versions kept no old log by default and wrote the 0 into the file, so a 0 is no choice of the user and the new default applies.
+            if (name == "Log_ArchiveN" && element.Value.Trim() == "0")
+                continue;
+
             if (LegacyConfigurationMap.Find(name) is { } setting && !IsNil(element))
                 Add(values, problems, setting.Descriptor, name, () => ReadPlain(element, setting.Descriptor.ValueType));
         }

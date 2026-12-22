@@ -106,7 +106,7 @@ public static class GeneralSettings
         "Enable logging", "Writes the log to a file in the folder of the program. Applies at the next start.");
 
     public static SettingDescriptor<int> LogArchiveCount { get; } = Whole(
-        "log.archiveCount", Logging, 0, 0, 100,
+        "log.archiveCount", Logging, TombLib.Utils.Logging.DefaultArchiveCount, 0, 100,
         "Number of daily log files in history", "How many log files of earlier days are kept. Applies at the next start.", validMaximum: int.MaxValue);
 
     /// <summary>

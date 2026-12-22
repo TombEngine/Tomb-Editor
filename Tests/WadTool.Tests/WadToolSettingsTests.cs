@@ -209,6 +209,10 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
+    public void TheZeroThatTheEarlierVersionsWroteForTheOldLogs_IsTheNewDefault()
+        => Assert.AreEqual(3, WadToolSettingsMigration.FromLegacy(new Configuration { Log_ArchiveN = 0 }, null).LogArchiveCount);
+
+    [TestMethod]
     public void TheMigrationOfAFreshInstallIsTheDefaults_AndKeepsAtMostTenRecentFiles()
     {
         var settings = WadToolSettingsMigration.FromLegacy(new Configuration(), null);
