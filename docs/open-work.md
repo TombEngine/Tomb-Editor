@@ -21,6 +21,25 @@ Not repeated here:
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
 
+## First after the merge of #1339
+
+Agreed with the owner, in this order. They stay out of that pull request on purpose.
+
+1. **TR3X, more than 255 rooms: wrong pathfinding boxes**, and an enemy there can crash the game.
+   [engine-corrections.md](engine-corrections.md), 1.
+2. **TRNG, more than 2048 texture infos of animated textures** overrun a table while the level loads. New with the port of
+   [#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124): 128 different parts of a frame in a set of 16 frames are enough, and
+   nothing warns. Warn, and leave further parts still. engine-corrections.md, 8.
+3. **TRNG, more than 40 animated sequences** can play at a wrong speed, and flip effect 59 (second p-range) can find nothing. Write
+   one entry in the header for each set. engine-corrections.md, 8b.
+4. **The editor half of #1124**: `FaceTexturing.ApplyTexture` and `TexturizeAll` clear the parent area, so a part of an animated frame that
+   is painted with Brush or Fill stands still. The pull request keeps it. `TexturingServices.Texture` does the same for the agent
+   command.
+5. **What nobody checked for #1124**: a test for TRNG, the engine sources of TR1, TR2, TR3 and TR5 (read so far: TR4, TRX, TRNG, Tomb Engine),
+   and a look at it in a game ([windows-checks.md](windows-checks.md), the entry "#1124").
+
+The other wrong engine rules follow, see engine-corrections.md.
+
 ## Faults
 
 Wrong behavior that was found and not fixed. Paths are relative to the repository root.
@@ -135,8 +154,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **The image filters of the file dialogs** (`ImageC.FileExtensions`): PCX and DDS can be read but are not offered; WMF
   and EMF are offered but need GDI+, so they are read on Windows only. (GIF is settled: it can be opened and is no
   longer written, 2026-12-22.)
-- **The halves of two pull requests that were not ported.** #1124 also stops the editor from resetting the parent area when
-  a face is textured. #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
+- **The half of a pull request that was not ported.** #1197 also gives imported geometry a vertex for each normal, which adds vertices and hardens smooth
   models; "Force sharp edges" does that already.
 
 ### Structure
