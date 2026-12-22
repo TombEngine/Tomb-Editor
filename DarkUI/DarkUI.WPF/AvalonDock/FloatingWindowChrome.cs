@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -19,6 +20,8 @@ public static class FloatingWindowChrome
 
     private static readonly HwndSourceHook s_hook = HandleMessage;
 
+    private static readonly DependencyPropertyDescriptor s_chrome = DependencyPropertyDescriptor.FromProperty(WindowChrome.WindowChromeProperty, typeof(Window));
+
     /// <summary>Whether the window finds the part under the pointer with the scale of the monitor it is on.</summary>
     public static readonly DependencyProperty FollowsMonitorScaleProperty = DependencyProperty.RegisterAttached(
         "FollowsMonitorScale", typeof(bool), typeof(FloatingWindowChrome), new PropertyMetadata(false, OnFollowsMonitorScaleChanged));
@@ -36,27 +39,52 @@ public static class FloatingWindowChrome
         if (d is not Window window)
             return;
 
-        window.Loaded -= HandleLoaded;
+        window.SourceInitialized -= HandleSourceInitialized;
+        window.Closed -= HandleClosed;
+        s_chrome.RemoveValueChanged(window, HandleChromeChanged);
         RemoveHook(window);
 
         if (e.NewValue is not true)
             return;
 
-        window.Loaded += HandleLoaded;
-
-        if (window.IsLoaded)
-            AddHook(window);
+        window.SourceInitialized += HandleSourceInitialized;
+        window.Closed += HandleClosed;
+        s_chrome.AddValueChanged(window, HandleChromeChanged);
+        AddHook(window);
     }
 
-    private static void HandleLoaded(object sender, RoutedEventArgs e)
+    // The chrome adds its hook here or, when the window has its handle already, at the time the chrome is set. A window can be loaded before this event, so Loaded is too early.
+    private static void HandleSourceInitialized(object? sender, EventArgs e)
     {
-        var window = (Window)sender;
+        if (sender is Window window)
+            MoveHookToTheFront(window);
+    }
 
+    private static void HandleChromeChanged(object? sender, EventArgs e)
+    {
+        if (sender is not Window window)
+            return;
+
+        // The chrome waits for the same event from now on, so this handler goes behind that of the chrome.
+        window.SourceInitialized -= HandleSourceInitialized;
+        window.SourceInitialized += HandleSourceInitialized;
+        MoveHookToTheFront(window);
+    }
+
+    // The descriptor holds the window until its handler is removed.
+    private static void HandleClosed(object? sender, EventArgs e)
+    {
+        if (sender is Window window)
+            s_chrome.RemoveValueChanged(window, HandleChromeChanged);
+    }
+
+    // The hook that was added last gets a message first, and the hook of the chrome lets no hit test pass.
+    private static void MoveHookToTheFront(Window window)
+    {
         RemoveHook(window);
         AddHook(window);
     }
 
-    // The hook that was added last gets a message first, and the chrome adds its own when the window gets its handle, which is before the window is loaded.
     private static void AddHook(Window window)
         => (PresentationSource.FromVisual(window) as HwndSource)?.AddHook(s_hook);
 
