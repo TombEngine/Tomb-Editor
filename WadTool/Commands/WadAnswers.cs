@@ -224,7 +224,7 @@ internal static class WadAnswers
     /// <param name="box">The box, or <see langword="null"/>.</param>
     /// <returns>The box, or <see langword="null"/>.</returns>
     public static BoundingBox? ToBox(BoxValue? box)
-        => box is null ? null : new BoundingBox(new(box.MinX, box.MaxY, box.MinZ), new(box.MaxX, box.MinY, box.MaxZ));
+        => box is null ? null : StaticBox.SwapHeights(new BoundingBox(new(box.MinX, box.MinY, box.MinZ), new(box.MaxX, box.MaxY, box.MaxZ)));
 
     /// <summary>Turns a rectangle of the arguments into one of a texture.</summary>
     /// <param name="rectangle">The rectangle.</param>
@@ -284,10 +284,9 @@ internal static class WadAnswers
     // The box of a static holds the top in its minimum and the bounds of a mesh hold it in the maximum, so the two heights are put in order.
     private static BoxValue FromBox(BoundingBox box)
     {
-        float bottom = Math.Min(box.Minimum.Y, box.Maximum.Y);
-        float top = Math.Max(box.Minimum.Y, box.Maximum.Y);
+        BoundingBox ordered = StaticBox.IsUpsideDown(box) ? box : StaticBox.SwapHeights(box);
 
-        return new(box.Minimum.X, bottom, box.Minimum.Z, box.Maximum.X, top, box.Maximum.Z);
+        return new(ordered.Minimum.X, ordered.Minimum.Y, ordered.Minimum.Z, ordered.Maximum.X, ordered.Maximum.Y, ordered.Maximum.Z);
     }
 
     private static LuaPropertyInfo DescribeDefinition(LuaPropertyDefinition definition)

@@ -486,7 +486,7 @@ internal static class WadObjectEdits
         if (box is not { } value || value == current)
             return;
 
-        if (value.Minimum.X > value.Maximum.X || value.Minimum.Y < value.Maximum.Y || value.Minimum.Z > value.Maximum.Z)
+        if (value.Minimum.X > value.Maximum.X || StaticBox.IsUpsideDown(value) || value.Minimum.Z > value.Maximum.Z)
             throw new ArgumentException("The " + what + " has a minimum that is larger than its maximum.");
     }
 
