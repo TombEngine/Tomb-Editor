@@ -143,6 +143,44 @@ public sealed class WadObjectPreviewRendererTests
     }
 
     [TestMethod]
+    public void WireframeDrawsOnlyTheTexturedEdgesInTheTintAndSolidDrawingFillsAgain()
+    {
+        using var device = CreateDevice();
+
+        if (!device.Capabilities.SupportsWireframe)
+            Assert.Inconclusive("The device cannot rasterize wireframes.");
+
+        using var renderer = new WadObjectPreviewRenderer(device) { AlphaTest = false };
+        using var surface = new OffscreenSurface(device, 65, 65, antialias: false);
+        var mesh = CreateRedVertexMesh();
+        var model = Matrix4x4.CreateScale(0.5f, 0.5f, 1.0f);
+
+        byte[] Draw(bool wireframe)
+        {
+            renderer.Wireframe = wireframe;
+            return surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.BeginMeshBatch();
+                renderer.QueueMesh(mesh, model, new Vector4(0.5f, 0.5f, 0.5f, 1.0f));
+                renderer.FlushMeshBatch(commands, Matrix4x4.Identity);
+            });
+        }
+
+        static uint At(byte[] pixels, int x, int y)
+            => BitConverter.ToUInt32(pixels, (y * 65 + x) * 4) & 0xFFFFFF;
+
+        var wire = Draw(true);
+        Assert.AreEqual(0u, At(wire, 32, 32), "the inside of the face stays empty");
+
+        // The bottom edge lies on row 48 or 49, depending on the rasterization rules of the backend.
+        uint edge = At(wire, 32, 48) | At(wire, 32, 49);
+        Assert.IsTrue(edge is >= 0x7F7F7F and <= 0x808080 && (edge & 0xFF) == ((edge >> 16) & 0xFF), $"edge {edge:X6}");
+
+        Assert.AreNotEqual(0u, At(Draw(false), 32, 32), "solid drawing fills the face");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void FittingSinglePreviewUsesOnlyDrawableFacesWithoutPackingTextures()
     {
         using var device = CreateDevice();

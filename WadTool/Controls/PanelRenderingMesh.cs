@@ -359,7 +359,10 @@ public class PanelRenderingMesh : RenderingPanel
         bool faces = EditingMode == MeshEditingMode.FaceAttributes;
         bool sphere = EditingMode == MeshEditingMode.Sphere;
 
-        if (!WireframeMode && !weights && !(faces && DrawExtraInfo))
+        // The classic wireframe draws the edges of the textured mesh, darkened against the background.
+        bool wireframeMesh = WireframeMode && viewport.Objects.Device.Capabilities.SupportsWireframe;
+
+        if (wireframeMesh || (!WireframeMode && !weights && !(faces && DrawExtraInfo)))
         {
             viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
@@ -374,13 +377,16 @@ public class PanelRenderingMesh : RenderingPanel
                 _vertexColorsDirty = false;
             }
 
-            viewport.Objects.AlphaTest = AlphaTest;
-            viewport.Objects.QueueMesh(mesh, Matrix4x4.Identity, colors ? new Vector4(Vector3.One, 0.0f) : Vector4.One);
+            var tint = wireframeMesh ? new Vector4(new Vector3(GetWireframeShade()), 1.0f) : colors ? new Vector4(Vector3.One, 0.0f) : Vector4.One;
+            viewport.Objects.AlphaTest = AlphaTest && !wireframeMesh;
+            viewport.Objects.Wireframe = wireframeMesh;
+            viewport.Objects.QueueMesh(mesh, Matrix4x4.Identity, tint);
             viewport.Objects.FlushMeshBatch(commands, viewProjection);
+            viewport.Objects.Wireframe = false;
         }
 
         if (WireframeMode || weights || (faces && (DrawExtraInfo || _highlightFace)))
-            DrawFaces(viewport, mesh, weights, faces);
+            DrawFaces(viewport, mesh, weights, faces, WireframeMode && !wireframeMesh);
 
         if (EditingMode is MeshEditingMode.VertexRemap or MeshEditingMode.VertexEffects or
             MeshEditingMode.VertexWeights or MeshEditingMode.VertexColorsAndNormals)
@@ -389,7 +395,7 @@ public class PanelRenderingMesh : RenderingPanel
         }
 
         if (sphere)
-            viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
+            viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0xBFFFFFFF);
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
         var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
@@ -397,7 +403,7 @@ public class PanelRenderingMesh : RenderingPanel
         _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
     }
 
-    private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces)
+    private void DrawFaces(WadViewportRenderer viewport, WadMesh mesh, bool weights, bool faces, bool wireLines)
     {
         bool showShine = faces && DrawExtraInfo;
         bool highlightOnly = !WireframeMode && !weights && !showShine;
@@ -408,7 +414,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         int start = highlightOnly ? highlighted : 0;
         int end = highlightOnly ? highlighted + 1 : mesh.Polys.Count;
-        uint wire = WireframeMode ? Pack(new Vector3(1.0f - ClearColor.To3().GetLuma())) : 0;
+        uint wire = wireLines ? Pack(new Vector3(GetWireframeShade())) : 0;
         var positions = mesh.VertexPositions;
 
         for (int i = start; i < end; i++)
@@ -444,7 +450,7 @@ public class PanelRenderingMesh : RenderingPanel
                 if (weights || showShine)
                     viewport.Triangles.AddTriangle(positions[a], positions[b], positions[c], ColorAt(a), ColorAt(b), ColorAt(c));
 
-                if (!WireframeMode && !highlight)
+                if (!wireLines && !highlight)
                     return;
 
                 uint color = highlight ? 0xFF0000FF : wire;
@@ -454,6 +460,9 @@ public class PanelRenderingMesh : RenderingPanel
             }
         }
     }
+
+    private float GetWireframeShade()
+        => 1.0f - ClearColor.To3().GetLuma();
 
     private static uint Pack(Vector3 color)
     {

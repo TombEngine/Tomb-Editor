@@ -286,7 +286,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
     private readonly record struct DrawRange(int Material, int First, int Count);
 
     private readonly PipelineDesc _objectPipeline;
-    private readonly PipelineHandle[] _pipelines = new PipelineHandle[16];
+    private readonly PipelineHandle[] _pipelines = new PipelineHandle[32];
     private PipelineDesc? _skinPipeline;
     private BufferHandle _skinConstants;
 
@@ -323,6 +323,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     /// <summary>Blend ordinary faces after alpha testing. Additive materials retain their own blend mode.</summary>
     public bool BlendTransparentFaces { get; set; } = true;
+
+    /// <summary>Draw the edges of every face, opaque and unculled, instead of filling them. Needs <see cref="RhiCapabilities.SupportsWireframe"/>.</summary>
+    public bool Wireframe { get; set; }
 
     /// <summary>Classic engines shade vertices by luminance. Set before queuing any meshes.</summary>
     public bool UseVertexLuminance
@@ -586,7 +589,10 @@ public sealed class WadObjectPreviewRenderer : IDisposable
 
     private void BindMaterial(ICommandList commands, int index, ref int active)
     {
-        if (AlphaTest && (BlendTransparentFaces || (index & 2) != 0))
+        // Wireframe pipelines draw every edge with no culling and no blending.
+        if (Wireframe)
+            index = 16 | 1 | (index & 4);
+        else if (AlphaTest && (BlendTransparentFaces || (index & 2) != 0))
             index |= 8;
 
         if (index == active)
@@ -595,7 +601,7 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (!_pipelines[index].IsValid)
         {
             var description = (index & 4) == 0 ? _objectPipeline : _skinPipeline ??= CreateSkinPipeline();
-            description.Rasterizer = new RasterizerState((index & 1) == 0 ? CullMode.Back : CullMode.None);
+            description.Rasterizer = new RasterizerState((index & 1) == 0 ? CullMode.Back : CullMode.None, (index & 16) == 0 ? FillMode.Solid : FillMode.Wireframe);
             description.DepthStencil = (index & 2) != 0 ? DepthStencilState.DepthReadOnly : DepthStencilState.Default;
             description.BlendStates[0] = (index & 10) switch
             {
