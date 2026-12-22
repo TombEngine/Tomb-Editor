@@ -60,7 +60,7 @@
         <Grid Margin="10" ColumnDefinitions="300,8,*">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <Button DockPanel.Dock="Right" Command="{Binding Commands[sound.findNext], ElementName=Root}" ToolTip="{tomb:Localize Search}" Width="30" Margin="4,0,0,0"><Image Source="{icons:Icon General/search}" Width="16" /></Button>
+                    <Button DockPanel.Dock="Right" Command="{Binding Commands[sound.findNext], ElementName=Root}" ToolTip="{tomb:Localize Search}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/search}" Width="16" /></Button>
                     <controls:SearchBox IsSearchIconVisible="False" SubmitCommand="{Binding Commands[sound.findNext], ElementName=Root}" Text="{Binding SearchText}" />
                 </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
@@ -90,11 +90,11 @@
                 <!--  Name and sound actions  -->
                 <DockPanel Grid.Row="1" Margin="0,8,0,8">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                        <Button Command="{Binding Commands[sound.copy], ElementName=Root}" ToolTip="{tomb:Localize Copy}" Width="30"><Image Source="{icons:Icon General/copy}" Width="16" /></Button>
-                        <Button Command="{Binding Commands[sound.paste], ElementName=Root}" ToolTip="{tomb:Localize Paste}" Width="30" Margin="4,0,0,0"><Image Source="{icons:Icon General/paste}" Width="16" /></Button>
-                        <Button Command="{Binding Commands[sound.reset], ElementName=Root}" ToolTip="{tomb:Localize Reset}" Width="30" Margin="4,0,0,0"><Image Source="{icons:Icon General/undo}" Width="16" /></Button>
-                        <Button Command="{Binding Commands[sound.play], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Preview}" Width="30" Margin="12,0,0,0"><Image Source="{icons:Icon Actions/play}" Width="16" /></Button>
-                        <Button Command="{Binding Commands[sound.stop], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Stop}" Width="30" Margin="4,0,0,0"><Image Source="{icons:Icon Actions/Transport/Stop}" Width="16" /></Button>
+                        <Button Command="{Binding Commands[sound.copy], ElementName=Root}" ToolTip="{tomb:Localize Copy}" Width="24" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/copy}" Width="16" /></Button>
+                        <Button Command="{Binding Commands[sound.paste], ElementName=Root}" ToolTip="{tomb:Localize Paste}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/paste}" Width="16" /></Button>
+                        <Button Command="{Binding Commands[sound.reset], ElementName=Root}" ToolTip="{tomb:Localize Reset}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/undo}" Width="16" /></Button>
+                        <Button Command="{Binding Commands[sound.play], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Preview}" Width="24" Margin="12,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon Actions/play}" Width="16" /></Button>
+                        <Button Command="{Binding Commands[sound.stop], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Stop}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon Actions/Transport/Stop}" Width="16" /></Button>
                     </StackPanel>
                     <Label DockPanel.Dock="Left" Content="{tomb:Localize NameLabel}" />
                     <TextBox Margin="4,0,0,0" DataContext="{Binding SelectedSound}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />

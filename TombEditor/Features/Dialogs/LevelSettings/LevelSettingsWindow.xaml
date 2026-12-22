@@ -866,55 +866,36 @@
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
 
-                        <StackPanel Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
-                            <DockPanel Margin="0,3">
-                                <Label VerticalAlignment="Center" Content="{tombLib:Localize Tr5WeatherLabel}" />
-                                <ComboBox Width="119" HorizontalAlignment="Left" ItemsSource="{Binding Tr5WeatherTypes}" SelectedItem="{Binding Tr5WeatherType, Mode=TwoWay}" />
-                            </DockPanel>
-                            <DockPanel Margin="0,3">
-                                <Label VerticalAlignment="Center" Content="{tombLib:Localize LaraTypeLabel}" />
-                                <ComboBox Width="119" HorizontalAlignment="Left" ItemsSource="{Binding Tr5LaraTypes}" SelectedItem="{Binding Tr5LaraType, Mode=TwoWay}" />
-                            </DockPanel>
-                        </StackPanel>
-
-                        <DockPanel Margin="0,3">
-                            <Label
-                                VerticalAlignment="Center"
-                                Content="{tombLib:Localize DefaultAmbientLightLabel}">
-                            </Label>
-                            <Button Width="120"
-                        Height="20"
-                        HorizontalAlignment="Left"
-                        Command="{Binding PickAmbientLightCommand}">
+                        <spaced:SpacedGrid
+                            Margin="0,3"
+                            ColumnDefinitions="Auto,120,Auto"
+                            RowDefinitions="Auto,Auto,Auto"
+                            RowSpacing="6">
+                            <Label VerticalAlignment="Center" Content="{tombLib:Localize DefaultAmbientLightLabel}" />
+                            <Button Grid.Column="1" Height="20" Command="{Binding PickAmbientLightCommand}">
                                 <Button.Background>
                                     <SolidColorBrush Color="{Binding AmbientLightColor}" />
                                 </Button.Background>
                             </Button>
-                        </DockPanel>
 
-                        <DockPanel Margin="0,3">
-                            <Label VerticalAlignment="Center" Content="{tombLib:Localize DefaultLightQualityLabel}" />
-                            <ComboBox 
-                                Width="119"
-                                HorizontalAlignment="Left"
+                            <Label Grid.Row="1" VerticalAlignment="Center" Content="{tombLib:Localize DefaultLightQualityLabel}" />
+                            <ComboBox
+                                Grid.Row="1"
+                                Grid.Column="1"
                                 ItemsSource="{Binding LightQualities}"
-                                SelectedIndex="{Binding DefaultLightQualityIndex, Mode=TwoWay}" 
-                                ToolTip="{tombLib:Localize DefaultLightQualityTooltip}"
-                            />
-                        </DockPanel>
+                                SelectedIndex="{Binding DefaultLightQualityIndex, Mode=TwoWay}"
+                                ToolTip="{tombLib:Localize DefaultLightQualityTooltip}" />
 
-                        <DockPanel Margin="0,3">
-                            <Label VerticalAlignment="Center" Content="{tombLib:Localize TexturePaddingLabel}" />
+                            <Label Grid.Row="2" VerticalAlignment="Center" Content="{tombLib:Localize TexturePaddingLabel}" />
                             <controls:NumericUpDown
-                                Width="100"
-                                HorizontalAlignment="Left"
+                                Grid.Row="2"
+                                Grid.Column="1"
                                 Maximum="128"
                                 Minimum="0"
                                 Value="{Binding TexturePadding, Mode=TwoWay}"
-                                ToolTip="{tombLib:Localize TexturePaddingTooltip}"
-                            />
-                            <Label VerticalAlignment="Center" Content="{tombLib:Localize PixelsLabel}" />
-                        </DockPanel>
+                                ToolTip="{tombLib:Localize TexturePaddingTooltip}" />
+                            <Label Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize PixelsLabel}" />
+                        </spaced:SpacedGrid>
 
                         <CheckBox 
                             Margin="0,3"
@@ -1000,6 +981,18 @@
                             <Button DockPanel.Dock="Right" Width="80" Margin="4,0,0,0" Command="{Binding BrowseLevelFileCommand}" Content="{tombLib:Localize ~TombEditor.Generic.Browse}" />
                             <TextBox Style="{StaticResource LevelFileBox}" Text="{Binding LevelFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </DockPanel>
+
+                        <spaced:SpacedGrid
+                            Margin="0,12,0,3"
+                            ColumnDefinitions="Auto,120"
+                            RowDefinitions="Auto,Auto"
+                            RowSpacing="6"
+                            Visibility="{Binding IsTR5, Converter={StaticResource BoolToVis}}">
+                            <Label VerticalAlignment="Center" Content="{tombLib:Localize LaraTypeLabel}" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Tr5LaraTypes}" SelectedItem="{Binding Tr5LaraType, Mode=TwoWay}" />
+                            <Label Grid.Row="1" VerticalAlignment="Center" Content="{tombLib:Localize Tr5WeatherLabel}" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Tr5WeatherTypes}" SelectedItem="{Binding Tr5WeatherType, Mode=TwoWay}" />
+                        </spaced:SpacedGrid>
 
                     </StackPanel>
                 </ScrollViewer>

@@ -153,9 +153,8 @@
                 <Button
                     Grid.Column="2"
                     Width="{StaticResource Metric_InputControl_Height}"
-                    Height="{StaticResource Metric_InputControl_Height}"
                     Margin="8,0,0,0"
-                    Padding="0"
+                    Style="{DynamicResource ButtonWithIconOnly}"
                     VerticalAlignment="Top"
                     AutomationProperties.Name="{Binding DataContext.Labels.ResetTip, RelativeSource={RelativeSource AncestorType=Window}}"
                     Command="{Binding ResetCommand}"
