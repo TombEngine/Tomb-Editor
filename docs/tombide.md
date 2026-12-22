@@ -38,7 +38,7 @@ Everything is in vertical slices that appear as matching folders in Core and Pre
 
 An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `trngce`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
 names, folders, executables, script layout, plugin layout, release layout, install layout, update rules, image slots, level defaults,
-feature flags. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
+feature flags. `tr2main` and `tomb3` are not offered for new projects, because TR2X and TR3X replace them; existing projects stay supported. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
 engine in the `Engines` folder (`IEngineQuirks`). There are no community engine files.
 
 Engine files come from packages (`EnginePackages`): a zip with an engine id, a version, an optional SHA-256 and an "About this engine" text.

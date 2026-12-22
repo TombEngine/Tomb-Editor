@@ -323,6 +323,12 @@ references](agents) list; the entries below are wider than one command.
 - `GameStopper` and `GameProcessProbe` find the processes of a game each in its own way. `project.rename` of the agents
   repeats how `ProjectRenameFlow` updates the recent projects.
 - `ApiReference.Read` and `TextPages.Read` cut a text into pages twice.
+- **Idea for later, not planned: move a TR2Main or tomb3 project to TR2X or TR3X.** TombIDE does not offer the two old engines for new projects,
+  because TR2X and TR3X replace them; existing projects open and work as before, and nobody has to move. A one-way helper is possible, because the
+  old script is a list of facts, not a program, and most of its commands have a partner in the TRX game flow (`FMV`, `CUT`, `LOAD_PIC`, `STARTINV`,
+  `STARTANIM`, `SUNSET`, `NOFLOOR`, `REMOVE_WEAPONS`). It would make a new project beside the old one and list what it could not carry over, never
+  guess. Not covered: `KILLTOCOMPLETE`, `DEADLY_WATER` and `CUTANGLE` had no partner in a first look, changes to the exe, TR2Main settings, texts
+  that go to another file, and the levels, which are built again for the new engine and played through. Check it with the TRX team first.
 
 ## Tests
 
