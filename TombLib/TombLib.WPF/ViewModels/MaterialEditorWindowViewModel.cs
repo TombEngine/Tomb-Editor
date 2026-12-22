@@ -50,7 +50,7 @@ public partial class MaterialEditorWindowViewModel : DialogViewModel
     public ObservableCollection<MaterialMapViewModel> Maps { get; } = [];
 
     /// <summary>Gets the shared typed property editor.</summary>
-    public LuaPropertyGridViewModel PropertyGrid { get; } = new();
+    public LuaPropertyGridViewModel PropertyGrid { get; } = new() { FramesUncategorizedRows = false };
 
     /// <summary>Gets or changes the edited texture, asking about pending changes first.</summary>
     public MaterialTextureEntry? SelectedTexture

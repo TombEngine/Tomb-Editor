@@ -230,6 +230,17 @@
             <Setter Property="CornerRadius" Value="0" />
             <Setter Property="Margin" Value="4,4,4,0" />
             <Setter Property="Padding" Value="2" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Key}" Value="" />
+                        <Condition Binding="{Binding DataContext.FramesUncategorizedRows, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Margin" Value="0" />
+                    <Setter Property="Padding" Value="0" />
+                </MultiDataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Uniform height for all property value editors -->
