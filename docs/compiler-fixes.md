@@ -179,3 +179,22 @@ engines it affects and what changes in an existing level when it is compiled aga
   or higher (ceiling) if a triangle reaches further. With a connection that opens one triangle, the portal is moved,
   not added: it leaves the old plane, which may be the closed triangle's, for the open triangle's plane. Every other
   portal compiles to the same bytes. In the golden corpus one sector of `Portals` changes, in the classic versions.
+
+## The parts of an animated frame that a group texturing tool spread over several faces are animated
+
+- Issue: none; pull request [TombEngine/Tomb-Editor#1124](https://github.com/TombEngine/Tomb-Editor/pull/1124), "Fixed
+  animated group textures not animating".
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: the group texturing tools spread one texture over several faces, so each face shows a part of it and names the
+  whole texture as its parent area. The texture managers compared the corners of a face with the corners of whole
+  frames only, so a face that shows a part of a frame was no animation and showed that frame for ever.
+- Fix: when a face of a room matches no whole frame, its parent area is compared with the frames
+  (`AnimatedTexturePart`). When it is one, the same part is cut out of every frame, and the parts make a sequence with
+  the speed of the original set. The faces that show the same part share its sequence. All sequences of a set have the
+  same number of frames and start together, so the faces play in step. Sets that scroll (UVRotate, river, half) and
+  TombEngine videos have no parts, and an ordinary texture that shows the same pixels stays still.
+- What changes in existing levels: only levels with a frame of an animation spread by a group tool. Each different part
+  is one more animated sequence with its own texture infos, and in TombEngine one more small animated atlas, which holds
+  the parts and not the whole frames. The TRNG header has settings for 40 sequences; the parts come after all other
+  sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
+  changes.
