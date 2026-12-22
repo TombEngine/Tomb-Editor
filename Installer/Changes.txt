@@ -4,6 +4,7 @@ Version 2.0.3
 Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
+ * Added Previous and Next buttons to the flyby camera window, which step through the cameras of the sequence. OK and Cancel apply to all of them.
  * Added a right-click menu to the properties of an item that copies the internal name of a property.
  * Fixed flyby cameras with bit 15 set not working with the TEN target.
  * Added a Graphics API option (Vulkan, OpenGL or DirectX 11). It is used after a restart, and the title bar shows which one is running.

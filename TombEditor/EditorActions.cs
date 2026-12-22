@@ -26,7 +26,6 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
-using TombEditor.Features.Dialogs.FlybyCamera;
 using TombEditor.Features.Dialogs.ImportPrj;
 using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Features.Dialogs.Moveable;
@@ -732,25 +731,7 @@ namespace TombEditor
             }
             else if (instance is FlybyCameraInstance flybyCamera)
             {
-                var undoInstance = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, flybyCamera);
-                bool hasChanges = false;
-
-                {
-                    var flybyViewModel = new FlybyCameraWindowViewModel(flybyCamera);
-
-                    DialogHost.Show(flybyViewModel, owner);
-
-                    if (flybyViewModel.DialogResult != true)
-                        return;
-
-                    hasChanges = flybyViewModel.HasChanges;
-
-                    if (flybyViewModel.HasChanges)
-                        _editor.UndoManager.Push(undoInstance);
-                }
-
-                if (hasChanges)
-                    _editor.ObjectChange(instance, ObjectChangeType.Change);
+                FlybyCameraEditing.Edit(_editor, flybyCamera, owner);
             }
             else if (instance is CameraInstance cameraInstance)
             {

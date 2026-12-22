@@ -838,6 +838,8 @@
     "FlybyCamera": {
         "Title": "Flyby camera",
         "FlagsHeader": "Behavior flags",
+        "Previous": "Previous",
+        "Next": "Next",
         "Sequence": "Sequence:",
         "Number": "Number:",
         "Timer": "Timer:",

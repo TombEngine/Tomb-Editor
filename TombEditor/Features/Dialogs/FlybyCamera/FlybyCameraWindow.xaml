@@ -23,10 +23,11 @@
         Margin="{StaticResource Metric_MediumThickness}"
         ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowDefinitions="*,Auto"
+        RowDefinitions="*,Auto,Auto"
         ColumnDefinitions="200,*">
         <ItemsControl
             Grid.Row="0"
+            Grid.RowSpan="2"
             Grid.Column="1"
             ItemsSource="{Binding Flags}"
             Visibility="{Binding ShowFlags, Converter={StaticResource BoolToVis}}"
@@ -192,8 +193,17 @@
                 Visibility="{Binding IsTombEngine, Converter={StaticResource BoolToVis}}" />
         </spaced:SpacedGrid>
 
-        <spaced:SpacedStackPanel
+        <spaced:SpacedGrid
             Grid.Row="1"
+            Grid.Column="0"
+            ColumnDefinitions="*,*"
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button Grid.Column="0" Command="{Binding PreviousCommand}" Content="{tombLib:Localize Previous}" />
+            <Button Grid.Column="1" Command="{Binding NextCommand}" Content="{tombLib:Localize Next}" />
+        </spaced:SpacedGrid>
+
+        <spaced:SpacedStackPanel
+            Grid.Row="2"
             Grid.Column="0"
             Grid.ColumnSpan="2"
             HorizontalAlignment="Right"
