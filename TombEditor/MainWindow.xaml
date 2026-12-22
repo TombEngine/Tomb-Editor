@@ -76,7 +76,7 @@
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="Cut" />
                 <MenuItem editor:EditorMenu.Command="Copy" editor:EditorMenu.Icon="General/copy" />
-                <MenuItem editor:EditorMenu.Command="Paste" editor:EditorMenu.Icon="General/clipboard" />
+                <MenuItem editor:EditorMenu.Command="Paste" editor:EditorMenu.Icon="General/paste" />
                 <MenuItem editor:EditorMenu.Command="StampObject" editor:EditorMenu.Icon="Actions/rubber_stamp" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
@@ -207,7 +207,7 @@
                 <MenuItem editor:EditorMenu.Command="ClearAllTexturesInLevel" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="SearchTextures" editor:EditorMenu.Icon="General/search" />
-                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" editor:EditorMenu.Icon="Texture/anim_ranges" />
+                <MenuItem editor:EditorMenu.Command="EditAnimationRanges" editor:EditorMenu.Icon="Misc/animations" />
             </MenuItem>
 
             <MenuItem Header="Transform">
