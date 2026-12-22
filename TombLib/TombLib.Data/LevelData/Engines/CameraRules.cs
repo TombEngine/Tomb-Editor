@@ -1,0 +1,54 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+
+namespace TombLib.LevelData.Engines;
+
+/// <summary>What the cameras, the flyby cameras and the sinks of an engine can have.</summary>
+/// <remarks>
+/// The limits are the same for every engine. They are the widths that the level compilers write: the move timer takes 5 bits of the camera trigger (<c>LevelData/Compilers/FloorData.cs</c>, the
+/// camera target, <c>camera.MoveTimer &lt;&lt; 9</c>), and the classic compiler writes the sequence and the number of a flyby camera as bytes
+/// (<c>LevelData/Compilers/LevelCompilerClassicTR.cs</c>, <c>BuildCamerasAndSinks</c>).
+/// </remarks>
+public sealed record CameraRules
+{
+    /// <summary>The highest move timer of a camera.</summary>
+    public const int MaxMoveTimer = 31;
+
+    /// <summary>The highest sequence and number of a flyby camera.</summary>
+    public const int MaxFlybyNumber = byte.MaxValue;
+
+    /// <summary>The highest strength of a sink as it is stored; the editor shows the strength plus one, from 1 to 32.</summary>
+    public const int MaxSinkStrength = 31;
+
+    /// <summary>The number of flags of a flyby camera.</summary>
+    public const int FlybyFlagCount = 16;
+
+    /// <summary>
+    /// The highest field of view of a flyby camera, in degrees: the most that the flyby camera window takes (<c>TombEditor/Features/FlybyTimeline/FlybyConstants.cs</c>,
+    /// <c>MaxFlybyFieldOfViewDegrees</c>), just under the 180 degrees at which the view would have no depth.
+    /// </summary>
+    public const float MaxFlybyFov = 179.99f;
+
+    /// <summary>Gets the modes that a camera can be given, in the order they are offered.</summary>
+    public required IReadOnlyList<CameraInstanceMode> Modes { get; init; }
+
+    /// <summary>Gets a value indicating whether the move timer of a camera counts.</summary>
+    public required bool HasMoveTimer { get; init; }
+
+    /// <summary>Gets a value indicating whether a camera can glide out.</summary>
+    public required bool HasGlideOut { get; init; }
+
+    /// <summary>Gets whether a trigger of a level can start a flyby sequence.</summary>
+    public required Func<LevelSettings, bool> HasFlybys { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether four flags of a flyby camera are the vignette, hiding Lara, the fade-in and the fade-out. In the other engines two of them say what the camera looks at and
+    /// two are unused.
+    /// </summary>
+    public required bool HasFlybyFadesAndVignette { get; init; }
+
+    /// <summary>Gets a value indicating whether a flyby camera has the depth of field settings.</summary>
+    public required bool HasDepthOfField { get; init; }
+}

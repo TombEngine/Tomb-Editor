@@ -120,15 +120,15 @@ public partial class EngineRulesGoldenTests
     private static void AskAboutCameras(EngineTable table)
     {
         table.Section("Cameras");
-        table.AskEach("offered as the mode of a camera: {0}", Enum.GetValues<CameraInstanceMode>(), static (game, mode) => CameraEngineSupport.ModesOf(game).Contains(mode));
-        table.Ask("can a camera be locked, asked of the engine", static game => game.SupportsLockedCameras());
-        table.Ask("does a camera have a move timer", static game => CameraEngineSupport.HasMoveTimer(game));
-        table.Ask("can a camera glide out", static game => CameraEngineSupport.HasGlideOut(game));
-        table.Ask("are flyby cameras kept as flybys", static game => CameraEngineSupport.HasFlybys(SettingsOf(game)));
+        table.AskEach("offered as the mode of a camera: {0}", Enum.GetValues<CameraInstanceMode>(), static (game, mode) => EngineSpec.Of(game).Cameras.Modes.Contains(mode));
+        table.Ask("can a camera be locked, asked of the engine", static game => EngineSpec.Of(game).Cameras.Modes.Contains(CameraInstanceMode.Locked));
+        table.Ask("does a camera have a move timer", static game => EngineSpec.Of(game).Cameras.HasMoveTimer);
+        table.Ask("can a camera glide out", static game => EngineSpec.Of(game).Cameras.HasGlideOut);
+        table.Ask("are flyby cameras kept as flybys", static game => EngineSpec.Of(game).Cameras.HasFlybys(SettingsOf(game)));
         table.Ask("are flyby cameras kept as flybys, with flybys turned into cinematic frames",
-            static game => CameraEngineSupport.HasFlybys(SettingsOf(game, static settings => settings.TrxConvertFlybysToCinematicFrames = true)));
-        table.Ask("does a flyby camera have depth of field", static game => CameraEngineSupport.HasDepthOfField(game));
-        table.AskEach("name of the flag {0} of a flyby camera", Enumerable.Range(0, CameraEngineSupport.FlybyFlagCount), static (game, bit) => CameraEngineSupport.FlybyFlagName(bit, game));
+            static game => EngineSpec.Of(game).Cameras.HasFlybys(SettingsOf(game, static settings => settings.TrxConvertFlybysToCinematicFrames = true)));
+        table.Ask("does a flyby camera have depth of field", static game => EngineSpec.Of(game).Cameras.HasDepthOfField);
+        table.AskEach("name of the flag {0} of a flyby camera", Enumerable.Range(0, CameraRules.FlybyFlagCount), static (game, bit) => FlybyFlagNames.Of(bit, game));
     }
 
     private static void AskAboutLights(EngineTable table)

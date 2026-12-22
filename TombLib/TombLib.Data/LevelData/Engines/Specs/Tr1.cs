@@ -39,6 +39,16 @@ internal static class Tr1
             DynamicShadowCasters = [],
             HasColor = false,
             HasFogBulbColor = false
+        },
+
+        Cameras = new()
+        {
+            Modes = [CameraInstanceMode.Default],
+            HasMoveTimer = true,
+            HasGlideOut = false,
+            HasFlybys = static _ => false,
+            HasFlybyFadesAndVignette = false,
+            HasDepthOfField = false
         }
     };
 }

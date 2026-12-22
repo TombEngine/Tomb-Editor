@@ -22,6 +22,12 @@ internal static class Tr2X
             HasMonkeySwing = true,
             HasBeetleAndTriggerTriggerer = true,
             HasTriangles = true
+        },
+
+        Cameras = Tr2.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
         }
     };
 }

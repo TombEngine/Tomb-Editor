@@ -24,6 +24,12 @@ internal static class Tr1X
             HasMonkeySwing = true,
             HasBeetleAndTriggerTriggerer = true,
             HasTriangles = true
+        },
+
+        Cameras = Tr1.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
         }
     };
 }

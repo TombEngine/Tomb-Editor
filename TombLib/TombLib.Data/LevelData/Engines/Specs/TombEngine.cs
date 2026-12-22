@@ -39,6 +39,16 @@ internal static class TombEngine
             DynamicShadowCasters = [LightType.Point, LightType.Spot],
             HasColor = true,
             HasFogBulbColor = true
+        },
+
+        Cameras = new()
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasMoveTimer = true,
+            HasGlideOut = false,
+            HasFlybys = static _ => true,
+            HasFlybyFadesAndVignette = true,
+            HasDepthOfField = true
         }
     };
 }

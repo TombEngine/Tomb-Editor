@@ -13,6 +13,13 @@ internal static class Tr3X
         {
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasColdAndDamage = true
+        },
+
+        Cameras = Tr3.Spec.Cameras with
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],
+            HasMoveTimer = true,
+            HasFlybys = static settings => !settings.TrxConvertFlybysToCinematicFrames
         }
     };
 }

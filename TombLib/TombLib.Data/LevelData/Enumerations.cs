@@ -68,9 +68,6 @@ namespace TombLib.LevelData
         public static bool SupportsFontAndSkySettings(this Game ver)
             => ver.Native() >= Game.TR4;
 
-        public static bool SupportsLockedCameras(this Game ver)
-            => ver >= Game.TR4;
-
         public static bool IsTRX(this Game ver)
             => ver == Game.TR1X || ver == Game.TR2X || ver == Game.TR3X;
     }

@@ -13,6 +13,12 @@ internal static class Trng
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
             HasColdAndDamage = true
+        },
+
+        Cameras = Tr4.Spec.Cameras with
+        {
+            HasMoveTimer = true,
+            HasGlideOut = true
         }
     };
 }

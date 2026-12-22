@@ -39,6 +39,16 @@ internal static class Tr5
             DynamicShadowCasters = [],
             HasColor = true,
             HasFogBulbColor = true
+        },
+
+        Cameras = new()
+        {
+            Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked, CameraInstanceMode.Sniper],
+            HasMoveTimer = false,
+            HasGlideOut = false,
+            HasFlybys = static _ => true,
+            HasFlybyFadesAndVignette = true,
+            HasDepthOfField = false
         }
     };
 }

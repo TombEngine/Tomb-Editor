@@ -1,5 +1,5 @@
 using TombLib.LevelData;
-using TombLib.LevelData.Cameras;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Texturing;
 using TombLib.LevelData.Triggers;
@@ -35,7 +35,7 @@ public class TRVersionTests
 
         CollectionAssert.AreEqual(AnimatedTextureTypes.Supported(TRVersion.Game.TRNG).ToArray(), AnimatedTextureTypes.Supported(TRVersion.Game.TRNGCE).ToArray());
         CollectionAssert.AreEqual(LevelOptionSupport.UnusedIn(TRVersion.Game.TRNG).ToArray(), LevelOptionSupport.UnusedIn(TRVersion.Game.TRNGCE).ToArray());
-        Assert.IsTrue(CameraEngineSupport.HasGlideOut(TRVersion.Game.TRNGCE));
+        Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TRNGCE).Cameras.HasGlideOut);
         Assert.IsTrue(Level.CreateSimpleLevel(TRVersion.Game.TRNGCE).IsNG);
         Assert.AreEqual(".tr4", Path.GetExtension(LevelWithExtension(TRVersion.Game.TRNGCE)));
     }
