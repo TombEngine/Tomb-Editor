@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.SoundSource"
@@ -23,7 +24,6 @@
         RowDefinitions="*,Auto">
         <GroupBox Header="{tombLib:Localize SoundToPlay}">
             <spaced:SpacedGrid
-                Margin="{StaticResource Metric_SmallThickness}"
                 ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
                 RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
                 RowDefinitions="Auto,*,Auto"
@@ -36,6 +36,9 @@
                     <TextBox.InputBindings>
                         <KeyBinding Key="Return" Command="{Binding SearchCommand}" />
                     </TextBox.InputBindings>
+                    <b:Interaction.Behaviors>
+                        <behaviors:FocusOnLoadBehavior />
+                    </b:Interaction.Behaviors>
                 </TextBox>
                 <Button
                     Grid.Row="0"
@@ -76,7 +79,7 @@
                     <ComboBox
                         x:Name="playModeComboBox"
                         Grid.Column="1"
-                        Margin="{StaticResource Metric_SmallThickness}"
+                        Margin="{StaticResource Metric_SmallThickness_LeftRight}"
                         VerticalAlignment="Center"
                         DisplayMemberPath="DisplayName"
                         ItemsSource="{Binding PlayModes}"
@@ -103,7 +106,8 @@
             <Button
                 Width="80"
                 Command="{Binding ConfirmCommand}"
-                Content="{tombLib:Localize ~Common.OK}" />
+                Content="{tombLib:Localize ~Common.OK}"
+                IsDefault="True" />
             <Button
                 Width="80"
                 Command="{Binding CancelCommand}"
