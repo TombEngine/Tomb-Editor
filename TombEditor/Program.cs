@@ -200,7 +200,7 @@ public static class Program
             initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), "The settings folder could not be created: " + exception.Message));
         }
 
-        IReadOnlyList<string> legacyRecentFiles = [.. (Properties.Settings.Default.RecentProjects ?? []).Where(static file => !string.IsNullOrEmpty(file))];
+        IReadOnlyList<string> legacyRecentFiles = ReadLegacyRecentFiles(static () => Properties.Settings.Default.RecentProjects, initialEvents);
         var host = TombEditorSettingsHost.Start(files, LegacyThemeChoice.Resolve, post: PostToApplication, legacyRecentFiles: legacyRecentFiles);
 
         foreach (string problem in host.Import.Problems)
@@ -210,6 +210,21 @@ public static class Program
             initialEvents.Add(new LogEventInfo(LogLevel.Info, nameof(TombEditorSettingsHost), $"The old configuration \"{files.LegacyConfigurationFile}\" was imported: {host.Import.Imported} settings."));
 
         return host;
+    }
+
+    // A damaged user.config must not stop the program: the recent files are a convenience. The file is only read, so it stays as it is.
+    internal static IReadOnlyList<string> ReadLegacyRecentFiles(Func<IEnumerable<string>?> read, ICollection<LogEventInfo> initialEvents)
+    {
+        try
+        {
+            return [.. (read() ?? []).Where(static file => !string.IsNullOrEmpty(file))];
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), null, "The list of recent files of the earlier versions cannot be read.", null, exception));
+
+            return [];
+        }
     }
 
     // The settings are written behind the changes; what still waits is written before the program ends. A failure is logged, and the program ends with the values it had.
