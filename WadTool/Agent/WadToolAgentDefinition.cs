@@ -19,12 +19,18 @@ public static class WadToolAgentDefinition
         + "each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
         + "Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and "
         + "wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, "
-        + "object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, "
-        + "a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, "
+        + "object.assignId (move to a free slot), object.setLuaProperties, static.import, static.setProperties and static.setLights. wad.convertToTombEngine makes a Tomb Engine wad of the destination "
+        + "(it refuses unsaved changes as wad.open does). Skeletons: skeleton.setBones writes the names, links and offsets of bones, and skeleton.addBone, skeleton.removeBone and skeleton.moveBone "
+        + "change the list of the bones together with the rotations of all animations; pass the bonesFingerprint of object.get. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, "
+        + "a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. mesh.getFaces and mesh.getVertices page through one mesh, with filters to choose by; "
+        + "mesh.setFaces writes the texture, blend mode, shine and double-sided flag of the faces that you name, mesh.setVertices the shade, glow, move and bone weights of vertices, and "
+        + "mesh.setProperties the hidden flag, the bounding sphere and the normals; an index belongs to the fingerprint of its read. animatedSets.list, animatedSets.add, animatedSets.edit and "
+        + "animatedSets.remove work on the animated textures of the wad, which only Tomb Engine plays from a wad. Sprites: sprite.add, "
         + "sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, "
         + "animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a "
         + "list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the "
-        + "shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the "
+        + "shape that the two set commands take: read, change and send the whole list back. reference.sounds lists the sounds of the reference level (reference.open loads a level project), whose ids a playSound command takes; "
+        + "with a reference level the answers warn about a sound that it does not have. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the "
         + "animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick "
         + "the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. "
         + "Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a "
@@ -41,13 +47,16 @@ public static class WadToolAgentDefinition
     /// every other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
     /// </summary>
     /// <remarks>
-    /// <c>wad.save</c>, <c>mesh.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.
+    /// <c>wad.save</c>, <c>mesh.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c>, <c>wad.open</c> and
+    /// <c>wad.convertToTombEngine</c> replace the destination wad and end its undo history; <c>reference.open</c> changes the project that the settings remember.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
         WadToolCommandIds.WadSave,
+        WadToolCommandIds.WadConvertToTombEngine,
+        WadToolCommandIds.ReferenceOpen,
         WadToolCommandIds.MeshExport,
         WadToolCommandIds.TextureExport,
         WadToolCommandIds.AnimationExport

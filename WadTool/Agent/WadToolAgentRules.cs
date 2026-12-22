@@ -10,18 +10,21 @@ namespace WadTool.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The reads describe the open wads, one object in full, its textures, the animations of a moveable and those of an animation file, and check a wad against its game version. The actions name every object by kind and slot, and an
-/// animation or a texture by its index with the fingerprint of the list that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with
-/// the selected objects as its argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user.
+/// The reads describe the open wads, one object in full, its textures, the faces and vertices of a mesh, the animations of a moveable and those of an animation file, the animated texture
+/// sets and the sounds of the reference level, and check a wad against its game version. The actions name every object by kind and slot, and an animation, a texture, a bone, a face or a
+/// vertex by its index with the fingerprint of the read that gave the index; they never read what the user has selected: an action that the user starts from a menu is run with
+/// the selected objects as its argument, and a run without ids is invalid. Every change of the destination wad is one undo step of the user,
+/// except what replaces the whole wad.
 /// </para>
 /// <para>
-/// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c> and <c>wad.open</c> refuse while the destination has unsaved changes unless the agent
+/// The wad files are reached through the commands that take a full path and never ask: <c>wad.new</c>, <c>wad.open</c> and <c>wad.convertToTombEngine</c> refuse while the destination has unsaved changes unless the agent
 /// says to drop them, and <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> replace an existing file only when the agent says so. The mode of WadTool decides which of them ask the
-/// user first; Auto asks about the commands that write files (<see cref="WadToolAgentDefinition.OffByDefault"/>).
+/// user first; Auto asks about the commands that write files, replace the wad or change a setting (<see cref="WadToolAgentDefinition.OffByDefault"/>).
 /// </para>
 /// <para>
 /// Left out, with the reason: every Interactive command (the library refuses them as well: they open dialogs, and the agent would wait for a person), which includes New, Open and Save of the
-/// menus, the editors and the commands of the reference level that ask for a file; <c>file.clearRecent</c> and <c>reference.unload</c> (they change what the user set up, not the wad); and
+/// menus, the editors and <c>reference.load</c>, which asks for a file (<c>reference.open</c> takes it); <c>file.clearRecent</c> and <c>reference.unload</c> (they only take away what the
+/// user set up); the moving of vertices, which <c>mesh.import</c> does with a whole mesh; and
 /// Undo and Redo, because an agent that undid the newest step would take back the work of the user, and its next change would clear the redo list of the user. The user undoes what an agent
 /// did: every step of an agent is labeled with the name of the command and the word Agent.
 /// </para>
@@ -41,9 +44,15 @@ public static class WadToolAgentRules
         WadToolCommandIds.SpritesList,
         WadToolCommandIds.WadValidate,
         WadToolCommandIds.AnimationFileList,
+        WadToolCommandIds.MeshGetFaces,
+        WadToolCommandIds.MeshGetVertices,
+        WadToolCommandIds.AnimatedSetsList,
+        WadToolCommandIds.ReferenceSounds,
         WadToolCommandIds.WadNew,
         WadToolCommandIds.WadOpen,
         WadToolCommandIds.WadSave,
+        WadToolCommandIds.WadConvertToTombEngine,
+        WadToolCommandIds.ReferenceOpen,
         WadToolCommandIds.ObjectCreate,
         WadToolCommandIds.ObjectCopy,
         WadToolCommandIds.ObjectRemove,
@@ -51,8 +60,16 @@ public static class WadToolAgentRules
         WadToolCommandIds.ObjectSetLuaProperties,
         WadToolCommandIds.StaticImport,
         WadToolCommandIds.StaticSetProperties,
+        WadToolCommandIds.StaticSetLights,
+        WadToolCommandIds.SkeletonSetBones,
+        WadToolCommandIds.SkeletonAddBone,
+        WadToolCommandIds.SkeletonRemoveBone,
+        WadToolCommandIds.SkeletonMoveBone,
         WadToolCommandIds.MeshImport,
         WadToolCommandIds.MeshExport,
+        WadToolCommandIds.MeshSetFaces,
+        WadToolCommandIds.MeshSetVertices,
+        WadToolCommandIds.MeshSetProperties,
         WadToolCommandIds.LightingToVertexColors,
         WadToolCommandIds.LightingToNormals,
         WadToolCommandIds.UvToTiled,
@@ -60,6 +77,9 @@ public static class WadToolAgentRules
         WadToolCommandIds.TexturesConsolidate,
         WadToolCommandIds.TextureReplace,
         WadToolCommandIds.TextureExport,
+        WadToolCommandIds.AnimatedSetsAdd,
+        WadToolCommandIds.AnimatedSetsEdit,
+        WadToolCommandIds.AnimatedSetsRemove,
         WadToolCommandIds.SpriteAdd,
         WadToolCommandIds.SpriteReplace,
         WadToolCommandIds.SpriteRemove,

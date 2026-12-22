@@ -135,10 +135,12 @@ public sealed record AnimCommandInfo(
 /// <param name="Animation">The parameters of the animation.</param>
 /// <param name="StateChanges">The state changes.</param>
 /// <param name="Commands">The animation commands.</param>
+/// <param name="Warnings">The sounds of the commands that the reference level does not have.</param>
 public sealed record AnimationDetails(
     [property: Description("The wad of the moveable: destination or source.")] string Area,
     [property: Description("The moveable.")] WadObjectIdArgument Id,
     [property: Description("The fingerprint of the animation list of the moveable, for the next command.")] string Fingerprint,
     [property: Description("The parameters of the animation, as animations.list answers them.")] AnimationSummary Animation,
     [property: Description("The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape.")] IReadOnlyList<StateChangeInfo> StateChanges,
-    [property: Description("The animation commands, in their order; animation.setCommands takes them in this shape.")] IReadOnlyList<AnimCommandInfo> Commands);
+    [property: Description("The animation commands, in their order; animation.setCommands takes them in this shape.")] IReadOnlyList<AnimCommandInfo> Commands,
+    [property: Description("What to check: the playSound commands whose sound no sound catalog of the reference level holds. Empty when there are none, and always without a reference level (reference.open).")] IReadOnlyList<string> Warnings);

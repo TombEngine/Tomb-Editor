@@ -17,7 +17,7 @@ using WadTool.Sessions;
 namespace WadTool.Commands;
 
 /// <summary>
-/// The parts that the commands with ids share: the names of the two wads, the check of the arguments, and the answers that describe objects, textures and animations.
+/// The parts that the commands with ids share: the names of the two wads, the check of the arguments, and the answers that describe objects, meshes, textures and animations.
 /// </summary>
 internal static class WadAnswers
 {
@@ -226,18 +226,50 @@ internal static class WadAnswers
     public static BoundingBox? ToBox(BoxValue? box)
         => box is null ? null : new BoundingBox(new(box.MinX, box.MinY, box.MinZ), new(box.MaxX, box.MaxY, box.MaxZ));
 
-    private static MoveableDetails DescribeMoveable(WadMoveable moveable)
+    /// <summary>Turns a rectangle of the arguments into one of a texture.</summary>
+    /// <param name="rectangle">The rectangle.</param>
+    /// <returns>The rectangle; one without a size, or of a size that no texture has, is empty, so it lies in no texture.</returns>
+    public static RectangleInt2 ToPixels(PixelRectangle rectangle)
+    {
+        int width = Math.Clamp(rectangle.Width, 0, short.MaxValue);
+        int height = Math.Clamp(rectangle.Height, 0, short.MaxValue);
+        int x = Math.Clamp(rectangle.X, -1, short.MaxValue);
+        int y = Math.Clamp(rectangle.Y, -1, short.MaxValue);
+
+        return new RectangleInt2(x, y, x + width, y + height);
+    }
+
+    /// <summary>Describes a mesh.</summary>
+    /// <param name="mesh">The mesh.</param>
+    /// <returns>The answer.</returns>
+    public static MeshSummary DescribeMesh(WadMesh mesh)
         => new(
-            [.. moveable.Bones.Select(static (bone, index) => new BoneSummary(
+            mesh.Name ?? string.Empty,
+            mesh.VertexPositions.Count,
+            mesh.Polys.Count,
+            CommandNames.CamelName(mesh.LightingType),
+            mesh.Hidden,
+            mesh.VertexPositions.Count == 0 ? FromBox(new BoundingBox()) : FromBox(mesh.CalculateBoundingBox()),
+            new SphereValue(mesh.BoundingSphere.Center.X, mesh.BoundingSphere.Center.Y, mesh.BoundingSphere.Center.Z, mesh.BoundingSphere.Radius));
+
+    private static MoveableDetails DescribeMoveable(WadMoveable moveable)
+    {
+        var parents = WadSkeletonEdits.GetParents(moveable);
+
+        return new MoveableDetails(
+            [.. moveable.Bones.Select((bone, index) => new BoneSummary(
                 index,
                 bone.Name ?? string.Empty,
                 CommandNames.CamelName(bone.OpCode),
+                parents[index],
                 bone.Translation.X,
                 bone.Translation.Y,
                 bone.Translation.Z,
                 DescribeMesh(bone.Mesh)))],
+            WadSkeletonEdits.Fingerprint(moveable),
             moveable.Skin is null ? null : DescribeMesh(moveable.Skin),
             moveable.Animations.Count);
+    }
 
     private static StaticDetails DescribeStatic(WadStatic wadStatic)
         => new(
@@ -247,16 +279,7 @@ internal static class WadAnswers
             wadStatic.AmbientLight,
             wadStatic.Shatter,
             wadStatic.ShatterSoundID,
-            wadStatic.Lights.Count);
-
-    private static MeshSummary DescribeMesh(WadMesh mesh)
-        => new(
-            mesh.Name ?? string.Empty,
-            mesh.VertexPositions.Count,
-            mesh.Polys.Count,
-            CommandNames.CamelName(mesh.LightingType),
-            mesh.Hidden,
-            mesh.VertexPositions.Count == 0 ? FromBox(new BoundingBox()) : FromBox(mesh.CalculateBoundingBox()));
+            [.. wadStatic.Lights.Select(static light => new StaticLight(light.Position.X, light.Position.Y, light.Position.Z, light.Radius, light.Intensity))]);
 
     private static BoxValue FromBox(BoundingBox box)
         => new(box.Minimum.X, box.Minimum.Y, box.Minimum.Z, box.Maximum.X, box.Maximum.Y, box.Maximum.Z);

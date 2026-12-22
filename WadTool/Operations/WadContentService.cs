@@ -332,27 +332,11 @@ public sealed class WadContentService
     {
         var wadObject = RequireObject(WadArea.Destination, id);
         var texture = RequireTexture(wadObject, index, fingerprint);
-        string fullPath = AgentFilePaths.RequireExistingFile(path, "image");
-        ImageC image;
-
-        try
-        {
-            image = ImageC.FromFile(fullPath);
-        }
-        catch (Exception exception) when (exception is not OutOfMemoryException)
-        {
-            throw new InvalidOperationException("The image could not be read: " + exception.Message, exception);
-        }
+        var image = WadTextureFiles.Read(path, out string fullPath);
 
         WadObjectEdits.RequireReplacementFits(wadObject, texture, image);
 
-        // The mesh editor makes magenta transparent, and an embedded texture forgets the file it came from.
-        image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
-
-        if (!external)
-            image.FileName = string.Empty;
-
-        var replacement = new WadTexture(image) { AbsolutePath = external ? fullPath : null };
+        var replacement = WadTextureFiles.Create(image, external ? fullPath : null);
         var meshes = WadObjectEdits.GetMeshes(wadObject);
 
         return DestinationHistory.RunRecorded(
@@ -668,6 +652,25 @@ public sealed class WadContentService
     internal bool Commit(string step, Wad2 wad, IWadObject replacement)
     {
         Record(step, () => WadObjectEdits.Replace(wad, replacement));
+
+        return true;
+    }
+
+    /// <summary>Puts other animated texture sets in place of those of the destination wad as one step of the history.</summary>
+    /// <param name="step">The key of the name of the step.</param>
+    /// <param name="wad">The destination wad.</param>
+    /// <param name="sets">The new sets.</param>
+    /// <returns><see langword="true"/> when something changed.</returns>
+    internal bool Commit(string step, Wad2 wad, IReadOnlyList<AnimatedTextureSet> sets)
+    {
+        if (AnimatedTextureSet.AreSame(wad.AnimatedTextureSets, sets))
+            return false;
+
+        Record(step, () =>
+        {
+            wad.AnimatedTextureSets.Clear();
+            wad.AnimatedTextureSets.AddRange(sets);
+        });
 
         return true;
     }

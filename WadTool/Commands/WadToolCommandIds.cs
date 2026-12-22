@@ -65,6 +65,27 @@ public static class WadToolCommandIds
     public const string TextureReplace = "texture.replace";
     public const string TextureExport = "texture.export";
 
+    // Skeletons, the parts of a mesh and the lights of a static without their editors, for agents.
+    public const string SkeletonSetBones = "skeleton.setBones";
+    public const string SkeletonAddBone = "skeleton.addBone";
+    public const string SkeletonRemoveBone = "skeleton.removeBone";
+    public const string SkeletonMoveBone = "skeleton.moveBone";
+    public const string StaticSetLights = "static.setLights";
+    public const string MeshGetFaces = "mesh.getFaces";
+    public const string MeshGetVertices = "mesh.getVertices";
+    public const string MeshSetFaces = "mesh.setFaces";
+    public const string MeshSetVertices = "mesh.setVertices";
+    public const string MeshSetProperties = "mesh.setProperties";
+
+    // What belongs to a wad as a whole, without a dialog, for agents.
+    public const string WadConvertToTombEngine = "wad.convertToTombEngine";
+    public const string AnimatedSetsList = "animatedSets.list";
+    public const string AnimatedSetsAdd = "animatedSets.add";
+    public const string AnimatedSetsEdit = "animatedSets.edit";
+    public const string AnimatedSetsRemove = "animatedSets.remove";
+    public const string ReferenceSounds = "reference.sounds";
+    public const string ReferenceOpen = "reference.open";
+
     // Animations without the animation editor, for agents.
     public const string AnimationAdd = "animation.add";
     public const string AnimationDelete = "animation.delete";
