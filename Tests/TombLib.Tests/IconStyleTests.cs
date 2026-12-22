@@ -42,13 +42,15 @@ public class IconStyleTests
                       where !s_elements.Contains(element.Name.LocalName) || attribute is not null
                       select $"{icon.Id}: {element.Name.LocalName} {attribute}");
 
+    // An icon is shown at the size of its view box, and an icon of 16 units that is shown at 24 pixels has a line of 1.5 pixels, so an icon of 24 units has a line of 1.5 units.
     [TestMethod]
     public void EveryIcon_HasOneLineWidth()
         => AssertNone(from icon in ReadStyledIcons()
                       where !icon.Id.StartsWith(ChartFolder, StringComparison.Ordinal)
+                      let expected = ReadViewBoxWidth(icon.Svg) / 16.0
                       from width in ReadNumbers(icon.Svg, "stroke-width")
-                      where width != 1.0 && !(s_dotWidths.TryGetValue(icon.Id, out double dot) && width == dot)
-                      select $"{icon.Id}: a line of {width}");
+                      where width != expected && !(s_dotWidths.TryGetValue(icon.Id, out double dot) && width == dot)
+                      select $"{icon.Id}: a line of {width}, not {expected}");
 
     [TestMethod]
     public void EveryIcon_HasOneSecondTone_ForFilledAreasOnly()
@@ -81,10 +83,11 @@ public class IconStyleTests
             }
         }
 
-        double viewBoxWidth = double.Parse(icon.Svg.Attribute("viewBox")!.Value.Split(' ')[2], CultureInfo.InvariantCulture);
-
-        return margin * viewBoxWidth / bucket.Width;
+        return margin * ReadViewBoxWidth(icon.Svg) / bucket.Width;
     }
+
+    private static double ReadViewBoxWidth(XElement svg)
+        => double.Parse(svg.Attribute("viewBox")!.Value.Split(' ')[2], CultureInfo.InvariantCulture);
 
     private static IEnumerable<double> ReadNumbers(XElement svg, string attribute)
         => svg.DescendantsAndSelf().Attributes(attribute).Select(static value => double.Parse(value.Value, CultureInfo.InvariantCulture));
