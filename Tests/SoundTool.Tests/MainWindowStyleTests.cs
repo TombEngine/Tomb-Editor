@@ -15,6 +15,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.LevelData;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
 
@@ -71,6 +72,36 @@ public class MainWindowStyleTests
             Assert.AreEqual(StatusSeverity.None, Status.GetSeverity(row));
         });
     }
+
+    [TestMethod]
+    public void ADoubleClickPlaysTheSoundOnARowOnly()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var list = (DataGrid)window.FindName("SoundList");
+            var sound = host.ViewModel.CreateSound(1, "ONE");
+
+            sound.Samples.Add(new SampleViewModel("one.wav"));
+            host.ViewModel.SetReferenceLevel(new Level());
+            Flush();
+
+            DoubleClick(list, list);
+            Flush();
+
+            Assert.AreEqual(0, host.Player.Plays, "Outside the rows, as on a column header or the scroll bar, nothing plays.");
+
+            DoubleClick(list, new DataGridRow());
+            Flush();
+
+            Assert.AreEqual(1, host.Player.Plays);
+        });
+    }
+
+    // The event that WPF raises for a double-click: the element under the pointer is its original source.
+    private static void DoubleClick(Control control, object source)
+        => control.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = source });
 
     [TestMethod]
     public void EveryMenuItemAndButtonWithACommandRunsItThroughTheCommandHost()

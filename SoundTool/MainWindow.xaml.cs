@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF.Extensions;
 using SoundTool.Commands;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
@@ -94,7 +95,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SoundListDoubleClick(object sender, MouseButtonEventArgs e) => Commands[SoundToolCommandIds.SoundPlay].Execute(null);
+    // Only a row plays its sound: a double-click on a column header or on the scroll bar does not.
+    private void SoundListDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((e.OriginalSource as DependencyObject).FindAncestorOrSelf<DataGridRow>() is not null)
+            Commands[SoundToolCommandIds.SoundPlay].Execute(null);
+    }
 
     /// <summary>
     /// Asks to save unsaved changes before an update closes SoundTool.

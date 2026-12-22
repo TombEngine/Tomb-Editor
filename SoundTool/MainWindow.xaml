@@ -57,7 +57,7 @@
             <StatusBarItem DockPanel.Dock="Right"><agentBridge:AgentStatusIndicator DataContext="{Binding AgentStatus, ElementName=Root}" /></StatusBarItem>
             <TextBlock Text="{Binding Status}" />
         </StatusBar>
-        <Grid Margin="10" ColumnDefinitions="300,8,*">
+        <Grid Margin="{StaticResource Metric_MediumThickness}" ColumnDefinitions="300,8,*">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" Command="{Binding Commands[sound.findNext], ElementName=Root}" ToolTip="{tomb:Localize Search}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon General/search}" Width="16" /></Button>
@@ -78,10 +78,13 @@
                 </DataGrid>
             </DockPanel>
             <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" />
-            <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="8,0,0,0" IsEnabled="{Binding HasSelection}">
+            <Grid Grid.Column="2" Grid.IsSharedSizeScope="True" RowDefinitions="Auto,Auto,Auto,Auto,*" IsEnabled="{Binding HasSelection}">
                 <!--  Identification  -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" DataContext="{Binding SelectedSound}">
-                    <Label Content="{tomb:Localize Id}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="IdentificationLabel" /></Grid.ColumnDefinitions>
+                        <Label Content="{tomb:Localize Id}" />
+                    </Grid>
                     <TextBox Width="60" Text="{Binding Id, Mode=OneWay}" IsReadOnly="True" Margin="4,0,12,0" />
                     <CheckBox Content="{tomb:Localize Global}" IsChecked="{Binding Global}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <CheckBox Content="{tomb:Localize Indexed}" IsChecked="{Binding Indexed}" VerticalAlignment="Center" />
@@ -96,7 +99,10 @@
                         <Button Command="{Binding Commands[sound.play], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Preview}" Width="24" Margin="12,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon Actions/play}" Width="16" /></Button>
                         <Button Command="{Binding Commands[sound.stop], ElementName=Root}" Visibility="{Binding HasReferenceLevel, Converter={StaticResource BoolToVis}}" ToolTip="{tomb:Localize Stop}" Width="24" Margin="4,0,0,0" Style="{DynamicResource ButtonWithIconOnly}"><Image Source="{icons:Icon Actions/Transport/Stop}" Width="16" /></Button>
                     </StackPanel>
-                    <Label DockPanel.Dock="Left" Content="{tomb:Localize NameLabel}" />
+                    <Grid DockPanel.Dock="Left">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="IdentificationLabel" /></Grid.ColumnDefinitions>
+                        <Label Content="{tomb:Localize NameLabel}" />
+                    </Grid>
                     <TextBox Margin="4,0,0,0" DataContext="{Binding SelectedSound}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                 </DockPanel>
 
@@ -124,17 +130,17 @@
                         <CheckBox Grid.Row="1" Grid.Column="4" Content="{tomb:Localize DisablePanning}" IsChecked="{Binding DisablePanning}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         <DockPanel Grid.Row="2" Grid.Column="4" HorizontalAlignment="Right">
                             <Label Content="{tomb:Localize Loop}" />
-                            <ComboBox Width="120" Margin="4" ItemsSource="{Binding DataContext.LoopBehaviours, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding LoopBehaviour}" />
+                            <ComboBox Width="120" Margin="4,1,0,1" ItemsSource="{Binding DataContext.LoopBehaviours, RelativeSource={RelativeSource AncestorType=Window}}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding LoopBehaviour}" />
                         </DockPanel>
-                        <TextBlock Grid.Row="3" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Opacity="{DynamicResource Opacity_DisabledContent}" Text="{Binding LoopBehaviourHint}" />
+                        <TextBlock Grid.Row="3" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Opacity="{DynamicResource Opacity_DisabledContent}" Text="{Binding LoopBehaviourHint}" />
                     </Grid>
                 </GroupBox>
 
                 <!--  Samples  -->
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,8">
                     <Button Command="{Binding Commands[sample.add], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/plus_math}" /><TextBlock Text="{tomb:Localize AddSample}" /></StackPanel></Button>
-                    <Button Command="{Binding Commands[sample.browse], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}" Margin="4,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/folder}" /><TextBlock Text="{tomb:Localize Browse}" /></StackPanel></Button>
-                    <Button Command="{Binding Commands[sample.delete], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}" Margin="4,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/trash}" /><TextBlock Text="{tomb:Localize Delete}" /></StackPanel></Button>
+                    <Button Command="{Binding Commands[sample.browse], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}" Margin="8,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/folder}" /><TextBlock Text="{tomb:Localize Browse}" /></StackPanel></Button>
+                    <Button Command="{Binding Commands[sample.delete], ElementName=Root}" Style="{DynamicResource ButtonWithIconAndText}" Margin="8,0,0,0"><StackPanel Orientation="Horizontal"><Image Source="{icons:Icon General/trash}" /><TextBlock Text="{tomb:Localize Delete}" /></StackPanel></Button>
                 </StackPanel>
                             <DataGrid Grid.Row="4" ItemsSource="{Binding SelectedSound.Samples}" SelectedItem="{Binding SelectedSample}" AutoGenerateColumns="False" CanUserDeleteRows="False" CanUserAddRows="False" SelectionMode="Extended" SelectionChanged="SamplesSelectionChanged">
                                 <DataGrid.RowStyle>
@@ -145,7 +151,7 @@
                                 <DataGrid.Columns><DataGridTextColumn Header="{tomb:Localize Filename}" Binding="{Binding FileName, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Width="*" /><DataGridTextColumn Header="{tomb:Localize ResolvedPath}" Binding="{Binding ResolvedPath}" IsReadOnly="True" Width="2*" /></DataGrid.Columns>
                             </DataGrid>
             </Grid>
-            <Border Grid.Column="2" Margin="8,0,0,0" Background="{DynamicResource Brush_Surface}">
+            <Border Grid.Column="2" Background="{DynamicResource Brush_Surface}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
