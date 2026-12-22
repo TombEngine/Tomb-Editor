@@ -167,7 +167,10 @@ public sealed record SurfaceTriangles(
         return first.IsSteep != second.IsSteep || firstHeights.IsFlat != secondHeights.IsFlat ? TriangleDifference.Slope : TriangleDifference.None;
     }
 
-    private static SectorEdge Opposite(SectorEdge corner)
+    /// <summary>Gets the corner across a sector: the one that the triangle at <paramref name="corner"/> does not have.</summary>
+    /// <param name="corner">The corner.</param>
+    /// <returns>The opposite corner.</returns>
+    internal static SectorEdge Opposite(SectorEdge corner)
     {
         return corner switch
         {

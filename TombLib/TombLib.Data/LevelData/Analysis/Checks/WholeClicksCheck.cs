@@ -21,6 +21,8 @@ public sealed class WholeClicksCheck : ILevelCheck
 {
     private const int MaxListed = 16;
 
+    private static readonly SectorEdge[] s_corners = [SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "wholeClicks";
 
@@ -88,6 +90,14 @@ public sealed class WholeClicksCheck : ILevelCheck
 
         SectorSurface surface = floor ? room.Sectors[x, z].Floor : room.Sectors[x, z].Ceiling;
 
-        return Enum.GetValues<SurfaceHalf>().All(half => new[] { SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn }.All(corner => surface.GetHeight(corner, half) % grain == 0));
+        if (SurfaceTriangles.Of(room, x, z, floor) is not { } triangles)
+            return true;
+
+        // The solid half of a diagonal wall has no surface, whatever heights its corners hold.
+        return IsWholeTriangle(triangles.First) && IsWholeTriangle(triangles.Second);
+
+        bool IsWholeTriangle(SurfaceTriangle triangle)
+            => triangle.Kind == TriangleKind.Wall
+                || s_corners.Where(corner => corner != SurfaceTriangles.Opposite(triangle.Corner)).All(corner => surface.GetHeight(corner, surface.HalfOf(triangle.Face)) % grain == 0);
     }
 }

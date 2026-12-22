@@ -1,6 +1,7 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Tests.LevelData.Analysis.Checks;
@@ -44,6 +45,23 @@ public class WholeClicksCheckTests
         room.Room.Position = new VectorInt3(0, 128, 0);
 
         StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message, "y 128");
+    }
+
+    [TestMethod]
+    public void TheSolidHalfOfADiagonalWallHasNoSurface_SoItPasses_AndTheOpenHalfDoesNot()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        Room room = builder.AddRoom("Room", 6, 6).Room;
+        Sector sector = room.Sectors[2, 2];
+        sector.Type = SectorType.Wall;
+        sector.Floor.DiagonalSplit = DiagonalSplit.XpZp;
+        sector.Floor.XpZp = 100;
+
+        Assert.AreEqual(0, new WholeClicksCheck().Run(builder.Build()).Count());
+
+        sector.Floor.XnZn = 100;
+
+        StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message, "(2, 2)");
     }
 
     [TestMethod]

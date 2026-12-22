@@ -5,6 +5,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Blueprints;
 using TombEditor.Commands.Objects;
 using TombEditor.Tests.Characterization;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 
@@ -94,6 +95,25 @@ public class WholeClicksTests
 
             Completes(editor, ObjectsCommandIds.Edit, arguments + ", \"visualOffset\": true}");
             Assert.AreEqual(128, handles.Ghost.Floor.XnZn);
+        });
+    }
+
+    [TestMethod]
+    public void ARoomThatIsOffTheClicksCanBeMovedBackToThem()
+    {
+        WithEditor(FixtureKind.Tr2, static (editor, _) =>
+        {
+            Room room = editor.Level.Rooms[4];
+            int whole = room.Position.Y;
+
+            room.Position = new VectorInt3(room.Position.X, whole + 128, room.Position.Z);
+
+            CommandRunResult refused = HostRuns.Run(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -64}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome, refused.Message);
+
+            Completes(editor, RoomCommandIds.Move, "{\"rooms\": [4], \"y\": -128}");
+            Assert.AreEqual(whole, room.Position.Y);
         });
     }
 
