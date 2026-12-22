@@ -24,8 +24,8 @@ namespace TombEditor.Controls.Panel3D
 
         private static readonly Vector4 _textWhite = new(1f, 1f, 1f, 1f);
 
-        // Legacy object tags sit slightly above-right of the anchor.
-        private static readonly Vector2 _objectTagOffset = new(10f, -10f);
+        // Object tags sit 10 pixels right of and below the anchor, as in the classic renderer.
+        private static readonly Vector2 _objectTagOffset = new(10f, 10f);
         private static readonly Vector2 _alignTopLeft    = new(0f, 0f);
         private static readonly Vector2 _alignCenter     = new(0.5f, 0.5f);
 

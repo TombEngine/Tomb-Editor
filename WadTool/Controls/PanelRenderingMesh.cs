@@ -274,6 +274,10 @@ public class PanelRenderingMesh : RenderingPanel
     private readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private int _frameCount;
     private int[]? _effectPhases;
+
+    // Vertex labels sit two pixels right of and below the vertex, as in the classic renderer.
+    private static readonly Vector2 s_labelOffset = new(2.0f, 2.0f);
+
     private const int EffectPeriod = 64;
     private static readonly float[] s_effectWave = CreateEffectWave();
 
@@ -505,11 +509,11 @@ public class PanelRenderingMesh : RenderingPanel
             }
 
             if (!string.IsNullOrEmpty(label))
-                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero, s_labelOffset));
         }
 
         foreach (var (position, index) in _remapLabels)
-            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero, s_labelOffset));
     }
 
     private uint VertexColor(int index, int safe)
