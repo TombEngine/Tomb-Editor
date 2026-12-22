@@ -185,8 +185,10 @@ public class WadToolCommandTests
                 "StepSetKeyFrames", "StepInsertKeyFrames", "StepDeleteKeyFrames", "StepInterpolateKeyFrames", "StepResampleAnimation",
                 "StepMirrorAnimation", "StepReverseAnimation", "StepSplitAnimation", "StepFixAnimations", "StepSetBoundingBoxes",
                 "StepSetStateChanges", "StepSetAnimCommands", "StepAddSprites", "StepReplaceSprite", "StepRemoveSprites", "StepAlignSprites",
+                "StepSetBones", "StepAddBone", "StepRemoveBone", "StepMoveBone", "StepSetStaticLights", "StepSetFaces", "StepSetVertices", "StepSetMeshProperties",
+                "StepAddAnimatedSet", "StepEditAnimatedSet", "StepRemoveAnimatedSets",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
-                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh",
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
                 "AgentBusy", "AgentClosed"
             ];
 
