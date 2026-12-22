@@ -1381,3 +1381,47 @@ TombIDE, by agent in Auto, on copies of projects:
     `project.setFolder`, `game.deleteLogs` and `files.delete`: deleted files are in the recycle bin.
 
 33. All test projects once.
+
+## Run 8: before the testers get it
+
+[change-list.md](change-list.md) says what is new. This run comes together with run 7. Clean output folder. First copy the settings of
+the build that the testers have now, so that every tool starts with old settings and an old window layout.
+
+Start and look (100 and 125 percent, dark and light theme):
+
+1. All four tools start with the old settings: same shortcuts, same layout, no message. Compare each main window with
+   [interface-suggestions.md](interface-suggestions.md): nothing cut off, no button without an icon.
+2. Icons of toolbars, trees and menus are sharp and readable, in the light theme too. File icons in TombIDE (WAD, OBJ).
+3. 3D view text beside the classic editor: same weight and spacing; the box of a label covers no other text.
+4. The header of the sprite sequence list in WadTool ("Pr"), the buttons of Import PRJ and "New search" in Replace Object are whole.
+
+5. Tomb Editor: select the lower or upper half of a diagonal sector without a texture, with an arrow (click the selection again), once
+   in the geometry view and once in the texture view: the same half is highlighted.
+
+Panels and small windows:
+
+6. Tomb Editor at 1920 x 1080 and at 1280 x 720: panels scroll when they do not fit, and every control can be reached. The 3D
+   preview of the Items panel stays inside its panel while it scrolls.
+7. Drag every splitter in both directions: it follows the mouse, stops at the smallest size and does not jump or get stuck. The
+   same with a floating panel, a flyout of the side bar, after Window > Layouts > default, after a restart, and with the main
+   window half on each monitor.
+8. Every resizable window at its smallest size: nothing cut off. The static editor and the animation editor at 125 percent.
+
+Work as a person:
+
+9. Save as into another folder with wads, textures and a model beside the level: open the new file, nothing is missing. Then
+   replace the wad and the texture on the disk together while the level is open: both reload.
+10. Lighting mode in a large room: drag a light quickly, change a sector, undo and redo, switch the quality. The light follows and
+   looks the same after leaving and entering the mode.
+11. Compile an old level for TR4 and one for Tomb Engine and play both. New warnings name things that are really missing.
+12. WadTool, static editor: type a box the wrong way round and press OK; open an object with an upside-down box and press "Put in
+    order"; undo. The row of the player and the new line of jump heights in the level settings are readable.
+13. SoundTool: open, edit, save and compile a catalog. A French or German keyboard: the shortcuts with letters and digits.
+
+With an agent:
+
+14. The steps of the agent status: no bar moves or grows when an agent connects, a long command ends with "...", Stop works with the
+    keyboard, TombIDE shows one entry for the projects and one for the scripts.
+15. In Auto: change the game folder, compile and play. Each asks, with the program and the file. A preview with `level.save` is refused.
+
+16. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.

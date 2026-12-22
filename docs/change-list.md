@@ -1,0 +1,144 @@
+# Change list for testers
+
+What is different from a build of `wpf_new_renderer`, for people who test this branch. Every change that a person can notice
+is here; changes that only an AI agent sees are summed up at the end.
+
+- *New*: was not there. *Fix*: something was wrong. *Behaves differently*: it worked, and now it works another way. **Read
+  these first: a report about one of them may be no fault.** *Looks different*: the same use, another look.
+- The small layout changes (102 of them) have a list of their own with numbers: [interface-suggestions.md](interface-suggestions.md).
+- What nobody has tried on Windows yet: run 7 and run 8 of [windows-checks.md](windows-checks.md).
+
+## The ones people will notice first
+
+| Tool | Kind | Before | Now |
+| --- | --- | --- | --- |
+| All | looks different | The first set of new icons, in several styles | One set of 249 icons in one style, approved by the designer |
+| All | looks different | Icon-only buttons in many sizes | Square, 24 by 24. The tool palette is about 30 pixels taller |
+| Tomb Editor | behaves differently | Item Properties was a tab at the lower left | It is the second tab beside Texturing, as in the classic editor. Saved layouts keep their place |
+| Tomb Editor | behaves differently | Shift+Up and Shift+Down in the object list, trigger list and content browser also rotated the selected objects | They only extend the selection of rows. Elsewhere they rotate as before |
+| Tomb Editor | behaves differently | Panels could be made so small that their controls were cut off | A splitter stops at the smallest useful size. If the window is too small for all panels, a panel scrolls. The left column is 290 wide instead of 286 |
+| Tomb Editor | looks different | Text in the 3D view was heavier and spaced differently | Weight, spacing and line height as in the classic editor; labels no longer cover each other's text |
+| Tomb Editor | new (speed) | A light or sector edit in lighting mode lit the whole room again on one core | Only the part the light reaches, on all cores. The colors are the same |
+| Tomb Editor | new | - | Two compile warnings, see "Old levels" |
+| WadTool | behaves differently | In the static editor, "Y min" held the top of a box and "Y max" the bottom | "Y min" is always the lowest value, as for X and Z |
+| All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
+
+## Tomb Editor
+
+### Files and saving
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | "Save as" into another folder lost the wads, textures, sounds, models and the game folder that were stored relative to the old folder | The level still finds them. A level saved into a copy of its whole folder uses the files of that copy |
+| behaves differently | Files that were added before the first save were stored with their full path | They are stored relative to the level, as files that are added later. A path that you typed stays |
+| fix | A texture and a wad that changed on the disk at the same moment could close the editor | Both are loaded again |
+| fix | A model that changed on the disk while level settings were applied could freeze the editor | It is loaded again afterwards |
+| fix | A changed file that was still being written was given up after one try | It is tried a second time |
+| fix | Converting textures to PNG stored a full path | Stored relative to the level |
+
+### Rooms, objects and selection
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | Several rows selected in the object list: only one object was selected | All are selected, moved and deleted together, with one undo |
+| fix | Objects, sectors and rooms could not be pasted | They can, also in another window and after the first one was closed. A pasted flyby camera gets the next number |
+| behaves differently | - | Copy and paste between this build and an older one that is open beside it does not work: the clipboard holds another format |
+| behaves differently | Typing a letter in "Objects in Room" jumped to an object | It does not; several rows can be selected instead |
+| behaves differently | Copying several ghost blocks copied only one | A message says that it is not possible |
+| fix | A deleted room 0 came back as a new room | The slot stays empty |
+| fix | Raising several selected ghost blocks moved only the first one, without an undo step | All move, with one undo |
+| fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
+| new | - | Previous and Next in the flyby camera window |
+| new | - | "Copy internal name" in the menu of an item property (WadTool too) |
+| new | - | One line with the jump heights below the player movement values in the level settings |
+| looks different | "New room up" and "New room down" had no icon | They have one |
+| fix | The lists of event sets and functions were white in the dark theme | Dark |
+| looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
+
+### Small sizes
+
+| Window or panel | Smallest size before | Now |
+| --- | --- | --- |
+| Level Settings | 720 x 420 | 960 x 540 |
+| Options | 520 x 420 | 640 x 420 |
+| Replace Object | 540 x 270 | 600 x 270 |
+| Memo | 300 x 250 | 320 x 250 |
+| Animated Textures | 760 x 560 | 800 x 560 |
+| Material editor | 537 x 724 | 537 x 480 |
+| Texturing panel | 286 x 100 | 286 x 220 |
+| Sector Options and Room Options | 285 wide | 290 wide |
+| All other panels | none | between 140 x 100 and 360 x 120 |
+
+## Old levels
+
+A level compiles as before, with these exceptions:
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
+| fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix (classic engines) | Hard color edges of an imported model were lost | They stay hard |
+| fix (Tomb Engine) | Flyby cameras with bit 15 set did not work | They work |
+| new warning | A static object that is in no loaded wad was missing in the game and nothing said so | "Static mesh '...' is missing in the *.wad files, so the game will not show it" |
+| new warning | A trigger that the engine does not have was left out and nothing said so | "Trigger '...' was not included in the level because its type, target or values are not supported by ..." |
+| new warning | Sounds whose samples were not found were left out and nothing said so | A warning with their number and the names of the first ten |
+
+An old level can show these warnings for the first time. The level itself is the same as before.
+
+## WadTool
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| behaves differently | A box typed the wrong way round was stored that way, and Lara walked through the object | The values are put in order when you press OK |
+| new | Nothing showed that an object has an upside-down box | A line under the box says so, with the button "Put in order". Without a click, OK leaves the box alone |
+| fix | Animation editor: inserting, deleting, pasting or resampling frames left a wrong end frame or moved sounds | End frame, state changes and sounds follow the frames |
+| fix | Buttons at the end of a row were cut off in a narrow main window, mesh editor or animation editor | They go on in a second row |
+| behaves differently | The side columns of the main window could be 150 wide | At least 190 |
+| behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
+| fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
+
+## TombIDE
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| fix | A level imported as a copy lost the wads and textures beside the original | The copy uses them where they are. They are not copied |
+| fix | Giving a level another game folder lost the files that were stored relative to the old one | They are still found |
+| behaves differently | A level saved by a newer Tomb Editor was rewritten, and what TombIDE did not know was dropped | The file is left alone and reported |
+| behaves differently | Importing a project with a missing script folder went on | It is refused with the reason |
+| fix | The AI agents page of the options could not scroll | It scrolls |
+
+## All tools
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
+| fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
+
+## Undocked panels and several monitors
+
+Fixes of Windows run 6: the caption buttons work on a monitor with another scale, a maximized panel remembers its normal size
+and place, and a window keeps its size when it opens on a monitor with a higher scale.
+
+## AI agents
+
+Without a connected agent nothing here can be noticed.
+
+| Kind | Before | Now |
+| --- | --- | --- |
+| behaves differently | The status of an agent was in the menu row, which grew | It is at the bottom right of the window, in all four tools, with a small Stop button. The tooltip explains the mode |
+| new | TombIDE showed only the agents of the script editor | It shows every connection on every page, each with its own Stop |
+| fix | A backup was made of the level that was open when the agent connected | Each level gets one right before the first change of an agent. WadTool and SoundTool make none |
+| fix | Some agent changes had no undo step: renaming, script ids, flyby numbers | They have one |
+| fix | A preview or a batch could save or build | Refused |
+| behaves differently | Building and playing asked with the name of the command only | The question names the program and the file, and is asked again when they change. Changing the game paths asks as well |
+
+Agents also got: jump distances and rules for building with whole clicks, checks for pool edges, missing objects and
+triggers, a stricter check whether a level can be finished, and more commands for WadTool and TombIDE. The guides are
+[level-building-guide.md](level-building-guide.md) and the references in [agents](agents).
+
+## Known and not fixed
+
+- The panels of the Scripting Studio do not scroll when they are narrow.
+- Single wrong light spots beside a portal between two rooms (the idea of PR #1210) are as before.
+- Changing the level file inside the level settings (not with "Save as") does not adjust the other paths.
+- Everything else that is known: [open-work.md](open-work.md).

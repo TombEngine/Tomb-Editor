@@ -11,8 +11,9 @@ Not repeated here:
   (`Editor`), [wadtool-architecture.md](wadtool-architecture.md) (its row "later" and its questions),
   [detail-geometry.md](detail-geometry.md);
 - the formatters, the test sweep and the cleanup lanes: [work-plan.md](work-plan.md);
-- the review of the agent interface, not fixed yet: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
+- the open findings of the review of the agent interface: [agent-bridge-review.md](agent-bridge-review.md); and the scoped ideas
   for new features: [feature-proposals.md](feature-proposals.md);
+- what testers should know about this branch: [change-list.md](change-list.md);
 - the changes to the windows that the design team still looks at: [interface-suggestions.md](interface-suggestions.md);
 - the comparison of the old WinForms windows with the new ones, which needs Windows: [ui-comparison.md](ui-comparison.md);
 - where the compiled levels disagree with the engines: [pathfinding.md](pathfinding.md), [portals.md](portals.md); and
@@ -27,6 +28,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 - **A maximized undocked panel at 125 percent** has a 1 pixel line of the panel background beside its bar (run 6, 2.4,
   cosmetic). The other window faults of run 6 are fixed and wait for run 7 of [windows-checks.md](windows-checks.md).
+- **Invisible faces are drawn under the highlight of the grid paint tool** in the texture views: `RoomGeometry.hlsl` adds the light
+  of the highlight to a face that it had made invisible, so the face shows a light tint and hides the objects behind it. The highlight
+  must leave out faces with `InvisibleOut`. Not fixed yet, because the shaders for DirectX can be compiled on Windows only.
 - **A water portal is drawn without a surface** after `build.connect-rooms`, until the portal gets the opacity
   `traversableFaces` and its faces a texture. The answer of the command could say so, or the command could take the opacity
   ([agent-bridge-report.md](agent-bridge-report.md), 6).

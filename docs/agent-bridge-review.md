@@ -1,6 +1,7 @@
 # Review of the agent interface
 
-Status: review of 2026-12-22 of commit `a8cf9f188`, made on Linux. Nothing is fixed yet; the owner chooses first. The task is
+Status: review of 2026-12-22 of commit `a8cf9f188`, made on Linux. Findings 1 to 9, 14, 15, 17 and
+18 are fixed ([change-list.md](change-list.md)); 10 to 13, 16, 19 and 20 are open. The task is
 [agent-bridge-review-prompt.md](agent-bridge-review-prompt.md), the 11 known findings are in
 [agent-bridge-report-2.md](agent-bridge-report-2.md).
 
@@ -84,9 +85,9 @@ read in the code. The effort is small, medium or large.
 - **Correction of the known finding 3:** the static editor of WadTool is right. In a wad the *minimum* of Y holds the top. The agent
   commands write the usual order, and `RequireOrdered` even refuses the box of a game object given back unchanged.
 - **Cause:** `WadObjectEdits.cs:232-256` and `:477`, `WadContentService.cs:251`.
-- **Fix:** turn the height on the way in and out of the commands. Also order Y for statics in both compilers
-  (`Compilers/TombEngine/Wad.cs:444`, `Compilers/Wad.cs:522`), which repairs wads that exist already and probably answers issue #867.
-- **Test:** each command gives the same box as the static editor; both orders compile to the same level data.
+- **Fix:** turn the height on the way in and out of the commands. Decided otherwise for wads that exist already (issue #867):
+  the static editor of WadTool shows an upside-down box and puts it in order on request, and the compilers leave it as it is.
+- **Test:** each command gives the same box as the static editor.
 
 ### 5. Triggers on one sector share their type, timer and bits
 
