@@ -1,7 +1,7 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using TestSupport;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
@@ -9,14 +9,11 @@ namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 /// A key press raised on an element of the studio, so the key router and the handlers of the controls see it as they see a key of the user.
 /// </summary>
 /// <remarks>
-/// A test holds no real key, so the Control key is put into the keyboard state of the thread, which never reaches another application, and put back after the press.
+/// The modifiers belong to the keyboard device of the event, as they do for a key of the user. The key state of the thread is no place for them: Windows updates it from the real keyboard,
+/// so what a test writes there does not always hold until the key is read.
 /// </remarks>
 internal static class RoutedKey
 {
-	private const int ControlKey = 0x11;
-	private const int LeftControlKey = 0xA2;
-	private const byte KeyDownBit = 0x80;
-
 	/// <summary>
 	/// Raises the preview of a key down on an element.
 	/// </summary>
@@ -24,42 +21,15 @@ internal static class RoutedKey
 	/// <param name="key">The key.</param>
 	/// <param name="control">Whether Control is held.</param>
 	/// <returns><see langword="true"/> when something handled the key.</returns>
-	public static bool Preview(FrameworkElement target, Key key, bool control)
+	public static bool Preview(UIElement target, Key key, bool control)
 	{
-		byte[] saved = new byte[256];
+		PresentationSource? source = PresentationSource.FromVisual(target);
+		using var fallback = source is null ? new HwndSource(new HwndSourceParameters("key-press")) : null;
+		PresentationSource presentation = source ?? fallback ?? throw new InvalidOperationException("No presentation source.");
+		KeyEventArgs args = SyntheticKeyEvents.KeyDown(presentation, key, control ? ModifierKeys.Control : ModifierKeys.None);
 
-		_ = GetKeyboardState(saved);
+		target.RaiseEvent(args);
 
-		byte[] held = (byte[])saved.Clone();
-
-		if (control)
-		{
-			held[ControlKey] |= KeyDownBit;
-			held[LeftControlKey] |= KeyDownBit;
-		}
-
-		_ = SetKeyboardState(held);
-
-		try
-		{
-			PresentationSource? source = PresentationSource.FromVisual(target);
-			using var fallback = source is null ? new HwndSource(new HwndSourceParameters("key-press")) : null;
-			PresentationSource presentation = source ?? fallback ?? throw new InvalidOperationException("No presentation source.");
-			var args = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-
-			target.RaiseEvent(args);
-
-			return args.Handled;
-		}
-		finally
-		{
-			_ = SetKeyboardState(saved);
-		}
+		return args.Handled;
 	}
-
-	[DllImport("user32.dll")]
-	private static extern bool GetKeyboardState(byte[] keyStates);
-
-	[DllImport("user32.dll")]
-	private static extern bool SetKeyboardState(byte[] keyStates);
 }
