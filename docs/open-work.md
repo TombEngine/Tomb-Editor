@@ -21,9 +21,9 @@ Not repeated here:
   where the two level compilers disagree with each other: section 8.1 of
   [tomblib-architecture.md](tomblib-architecture.md).
 
-## First after the merge of #1339
+## First after the engine rules are moved
 
-Agreed with the owner, in this order. They stay out of that pull request on purpose. The entries that change a rule of an engine go into the pull
+Agreed with the owner, in this order. They stay out of #1339 and of the pull request that moves the engine rules, on purpose. The entries that change a rule of an engine go into the pull
 request for the corrections and pass its checks ([engine-corrections.md](engine-corrections.md)).
 
 1. **TR3X, more than 255 rooms: wrong pathfinding boxes**, and an enemy there can crash the game.
