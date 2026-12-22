@@ -15,7 +15,7 @@ public struct Glyph
 {
     /// <summary>Top-left of the glyph cell inside the atlas texture, in texels.</summary>
     public int AtlasX, AtlasY;
-    /// <summary>Glyph cell size in texels (includes a 1px transparent border).</summary>
+    /// <summary>Glyph cell size in texels (includes a 1px filter margin).</summary>
     public int Width, Height;
     /// <summary>Pixel offset from the pen origin / line top to the cell's top-left.</summary>
     public float OffsetX, OffsetY;
@@ -30,7 +30,7 @@ public struct Glyph
 /// rasterised on demand with SixLabors (fully managed -- no GDI, no native
 /// binaries) so non-Latin scripts work the same on every backend / OS.
 ///
-/// <para>Coverage is stored in the texture's ALPHA channel (RGB is white).
+/// <para>RGB stores filtered subpixel coverage. Alpha stores grayscale coverage.
 /// A 4x4 fully-opaque block sits at (0,0) so the text pipeline can draw the
 /// legacy "font overlay" background box by sampling <see cref="SolidUv"/>.</para>
 ///
@@ -48,7 +48,7 @@ public sealed class GlyphAtlas : IDisposable
     internal bool Overflowed { get; private set; }
     internal float Scale { get; private set; } = 1.0f;
 
-    private const int Pad        = 1;  // transparent border around each glyph
+    private const int Pad        = 1;  // filter margin around each glyph
     private const int SolidBlock = 4;  // size of the opaque texel block at (0,0)
 
     private readonly IRhiDevice _device;
@@ -292,28 +292,19 @@ public sealed class GlyphAtlas : IDisposable
         if (cw > Size || ch > Size)
             return new Glyph { Advance = adv, HasPixels = false };
 
-        // Rasterise the glyph into a transparent image; alpha = coverage.
-        byte[] coverage = new byte[cw * ch];
+        // Sample horizontal thirds without changing the layout or vertical hinting.
+        using var img = new Image<Rgba32>(cw * 3, ch);
+        var options = new DrawingOptions { Transform = Matrix3x2.CreateScale(3.0f, 1.0f) };
+        RichTextOptions draw = MakeOptions(new Vector2(Pad - left, Pad - top));
+
         try
         {
-            using var img = new Image<Rgba32>(cw, ch);
-            RichTextOptions draw = MakeOptions(new Vector2(Pad - left, Pad - top));
-            img.Mutate(ctx => ctx.DrawText(draw, s, Color.White));
-            img.ProcessPixelRows(acc =>
-            {
-                for (int y = 0; y < acc.Height; y++)
-                {
-                    Span<Rgba32> row = acc.GetRowSpan(y);
-                    for (int x = 0; x < row.Length; x++)
-                    {
-                        // Expand the middle 75% of coverage to full contrast, preserving half-covered edges.
-                        int alpha = row[x].A;
-                        coverage[y * cw + x] = (byte)Math.Clamp((alpha * 4 - 126) / 3, 0, 255);
-                    }
-                }
-            });
+            img.Mutate(ctx => ctx.DrawText(options, draw, s, new SolidBrush(Color.White), null));
         }
-        catch { return new Glyph { Advance = adv, HasPixels = false }; }
+        catch
+        {
+            return new Glyph { Advance = adv, HasPixels = false };
+        }
 
         if (!PlaceInShelf(cw, ch, out int ax, out int ay))
         {
@@ -321,16 +312,26 @@ public sealed class GlyphAtlas : IDisposable
             return new Glyph { Advance = adv, HasPixels = false };
         }
 
-        for (int y = 0; y < ch; y++)
+        img.ProcessPixelRows(rows =>
         {
-            int dst = ((ay + y) * Size + ax) * 4;
-            for (int x = 0; x < cw; x++)
+            for (int y = 0; y < ch; y++)
             {
-                int o = dst + x * 4;
-                _pixels[o] = _pixels[o + 1] = _pixels[o + 2] = 255;
-                _pixels[o + 3] = coverage[y * cw + x];
+                Span<Rgba32> row = rows.GetRowSpan(y);
+                int dst = ((ay + y) * Size + ax) * 4;
+                for (int x = 0; x < row.Length; x += 3)
+                {
+                    // A pixel-wide box filter limits colour fringes on vertical edges.
+                    int leftSample = x == 0 ? 0 : row[x - 1].A;
+                    int rightSample = x + 3 == row.Length ? 0 : row[x + 3].A;
+                    int center = row[x + 1].A;
+                    byte gray = (byte)((row[x].A + center + row[x + 2].A + 1) / 3);
+                    _pixels[dst++] = (byte)((leftSample + row[x].A + center + 1) / 3);
+                    _pixels[dst++] = gray;
+                    _pixels[dst++] = (byte)((center + row[x + 2].A + rightSample + 1) / 3);
+                    _pixels[dst++] = gray;
+                }
             }
-        }
+        });
         var region = new Rectangle(ax, ay, cw, ch);
         _dirty = _dirty.IsEmpty ? region : Rectangle.Union(_dirty, region);
 

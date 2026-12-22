@@ -13,6 +13,31 @@ namespace TombLib.Rendering.Graphics.Tests.Text;
 public class TextRendererTests
 {
     [TestMethod]
+    public void WhiteTextHasOppositeSubpixelCoverageOnVerticalEdges()
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 128, 48);
+        using var renderer = new TextRenderer(device);
+        TextLabel[] labels = [TextLabel.Screen("HIM", new Vector2(8, 8), Vector4.One, false, Vector2.Zero)];
+        var pixels = surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.Prepare(labels, new OverlayFont("Segoe UI", 24, false));
+            renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        bool firstStronger = false;
+        bool lastStronger = false;
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            firstStronger |= pixels[i] > pixels[i + 2];
+            lastStronger |= pixels[i] < pixels[i + 2];
+        }
+
+        Assert.IsTrue(firstStronger && lastStronger, "Both edges of a stem should show subpixel coverage.");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     [DataRow(16)]
     [DataRow(24)]
     [DataRow(32)]
