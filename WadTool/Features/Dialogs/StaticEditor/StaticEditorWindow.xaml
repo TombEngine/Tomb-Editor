@@ -17,6 +17,7 @@
     WindowHeight="765">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Minimum" Value="-65535" />
@@ -60,15 +61,15 @@
                 Content="{tombLib:Localize ~WadTool.StaticEditor.Cancel}" />
         </spaced:SpacedStackPanel>
 
-        <!--  Right column: editing controls  -->
-        <spaced:SpacedStackPanel
-            Width="260"
-            DockPanel.Dock="Right"
-            Orientation="Vertical"
-            Spacing="10">
-            <spaced:SpacedStackPanel.Margin>
-                <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
-            </spaced:SpacedStackPanel.Margin>
+        <!--  Right column: editing controls. It scrolls when the warnings of both boxes do not fit.  -->
+        <ScrollViewer DockPanel.Dock="Right" VerticalScrollBarVisibility="Auto">
+            <spaced:SpacedStackPanel
+                Width="260"
+                Orientation="Vertical"
+                Spacing="10">
+                <spaced:SpacedStackPanel.Margin>
+                    <Thickness Left="{StaticResource Metric_MediumThicknessWidth}" />
+                </spaced:SpacedStackPanel.Margin>
 
                 <!--  Transform  -->
                 <GroupBox>
@@ -88,7 +89,7 @@
 
                 <!--  Visibility Box  -->
                 <GroupBox>
-                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBox}" IsChecked="{Binding DrawVisibilityBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -116,12 +117,16 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding VisBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding VisBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding VisBoxMaxZ, Mode=TwoWay}" />
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsVisibilityBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.VisibilityBoxUpsideDown}" TextWrapping="Wrap" />
+                            <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixVisibilityBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
+                        </spaced:SpacedGrid>
                     </spaced:SpacedGrid>
                 </GroupBox>
 
                 <!--  Collision Box  -->
                 <GroupBox>
-                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                    <spaced:SpacedGrid ColumnSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*">
                         <CheckBox Grid.ColumnSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{tombLib:Localize ~WadTool.StaticEditor.CollisionBox}" IsChecked="{Binding DrawCollisionBox, Mode=TwoWay}" />
                         <StackPanel
                             Grid.ColumnSpan="3"
@@ -149,6 +154,10 @@
                         <controls:NumericUpDown Grid.Row="4" Value="{Binding ColBoxMaxX, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding ColBoxMaxY, Mode=TwoWay}" />
                         <controls:NumericUpDown Grid.Row="4" Grid.Column="2" Value="{Binding ColBoxMaxZ, Mode=TwoWay}" />
+                        <spaced:SpacedGrid Grid.Row="5" Grid.ColumnSpan="3" ColumnSpacing="6" ColumnDefinitions="*,Auto" Visibility="{Binding IsCollisionBoxUpsideDown, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Padding="0,4" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Warning}" Text="{tombLib:Localize ~WadTool.StaticEditor.CollisionBoxUpsideDown}" TextWrapping="Wrap" />
+                            <Button Grid.Column="1" VerticalAlignment="Center" Command="{Binding FixCollisionBoxCommand}" Content="{tombLib:Localize ~WadTool.StaticEditor.FixBox}" />
+                        </spaced:SpacedGrid>
                     </spaced:SpacedGrid>
                 </GroupBox>
 
@@ -268,7 +277,8 @@
                         </spaced:SpacedStackPanel>
                     </StackPanel>
                 </GroupBox>
-        </spaced:SpacedStackPanel>
+            </spaced:SpacedStackPanel>
+        </ScrollViewer>
 
         <!--  The 3D view is the PanelRenderingStaticEditor, hosted in renderingHost.  -->
         <Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1">

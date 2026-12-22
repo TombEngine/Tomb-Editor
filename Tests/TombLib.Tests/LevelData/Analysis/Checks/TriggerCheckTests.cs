@@ -1,0 +1,149 @@
+using TestSupport;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.Wad;
+
+namespace TombLib.Tests.LevelData.Analysis.Checks;
+
+/// <summary>
+/// The check of the triggers: those that the compiler leaves out, those whose event set is gone, and the values that the setup trigger of a sector overrides, with no warning for the usual
+/// ways to put several triggers on a sector.
+/// </summary>
+[TestClass]
+public class TriggerCheckTests
+{
+    private const byte AllBits = 0x1F;
+
+    [TestMethod]
+    public void ATriggerThatTheEngineDoesNotHaveIsOneError_HoweverManySectorsItCovers()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        rig.Add(TriggerTargetType.FinishLevel);
+        rig.Add(TriggerTargetType.FinishLevel, TriggerType.ConditionNg, area: new RectangleInt2(2, 2, 4, 4));
+
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
+        Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
+        StringAssert.Contains(finding.Message, "leaves out");
+    }
+
+    [TestMethod]
+    public void ATriggerWhoseEventSetIsGoneIsAnError_AndOneWithItsSetPasses()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TombEngine);
+        var set = new VolumeEventSet { Name = "Bell" };
+        rig.Level.Settings.VolumeEventSets.Add(set);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.VolumeEvent, target: new TriggerParameterString("Bell"));
+
+        Assert.AreEqual(0, rig.Run().Length);
+
+        set.Name = "Gong";
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
+        Assert.AreEqual(trigger.Area.Start, finding.Sector);
+        StringAssert.Contains(finding.Message, "event set");
+    }
+
+    [TestMethod]
+    [DataRow(TriggerType.Switch)]
+    [DataRow(TriggerType.Key)]
+    [DataRow(TriggerType.Pickup)]
+    [DataRow(TriggerType.Heavy)]
+    public void ASwitchKeyPickupOrHeavySectorWithPlainTriggersPasses_WhateverTheValuesOfTheLeadingTrigger(TriggerType type)
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        rig.Add(TriggerTargetType.Object);
+        rig.Add(TriggerTargetType.Object, type, timer: 5, oneShot: true, codeBits: 0b00111);
+        rig.Add(TriggerTargetType.Object);
+        rig.Add(TriggerTargetType.PlayAudio);
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    public void ValuesThatACameraAFlybyCameraAndAnEventStoreThemselvesPass()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TombEngine);
+        rig.Level.Settings.VolumeEventSets.Add(new VolumeEventSet { Name = "Bell" });
+        rig.Add(TriggerTargetType.Object);
+        rig.Add(TriggerTargetType.Camera, timer: 4, oneShot: true, target: rig.Room.Add(new CameraInstance()));
+        rig.Add(TriggerTargetType.FlyByCamera, oneShot: true, target: rig.Room.Add(new FlybyCameraInstance()));
+        rig.Add(TriggerTargetType.VolumeEvent, timer: 2, target: new TriggerParameterString("Bell"));
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    public void EveryValueThatIsDroppedIsNamedWithTheOneThatTheGameUses()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        rig.Add(TriggerTargetType.Object, timer: 3, codeBits: 0b00001);
+        rig.Add(TriggerTargetType.Object, TriggerType.Antitrigger, timer: 7, oneShot: true, codeBits: 0b00010);
+
+        LevelFinding finding = rig.Run().Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        StringAssert.Contains(finding.Message, "the type Antitrigger (the game uses Trigger)");
+        StringAssert.Contains(finding.Message, "the timer 7 (the game uses 3)");
+        StringAssert.Contains(finding.Message, "one-shot (the game uses no one-shot)");
+        StringAssert.Contains(finding.Message, "the code bits 2 (the game uses 1)");
+    }
+
+    [TestMethod]
+    public void TwoKeysWithBitsOfTheirOwnOnOneSectorWarnOnce_ThoughTheyMeetOnSeveralSectors()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        var area = new RectangleInt2(2, 2, 3, 2);
+        rig.Add(TriggerTargetType.Object, TriggerType.Key, codeBits: 0b00111, area: area);
+        rig.Add(TriggerTargetType.Object, TriggerType.Key, codeBits: 0b11000, area: area);
+        rig.Add(TriggerTargetType.Object, area: area);
+
+        LevelFinding finding = rig.Run().Single();
+
+        StringAssert.Contains(finding.Message, "only the first one waits for its object");
+        StringAssert.Contains(finding.Message, "the code bits 24 (the game uses 7)");
+    }
+
+    [TestMethod]
+    public void EqualTriggersOnOneSectorPass()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        rig.Add(TriggerTargetType.Object, TriggerType.Pad, timer: 3);
+        rig.Add(TriggerTargetType.Object, TriggerType.Pad, timer: 3);
+        rig.Add(TriggerTargetType.Secret, TriggerType.Pad);
+
+        Assert.AreEqual(0, rig.Run().Length, "A secret does not use the timer.");
+    }
+
+    // A level of one room whose triggers cover the sector (2, 2) unless a test says otherwise.
+    private sealed record Rig(Level Level, RoomBuilder Room, MoveableInstance Object)
+    {
+        public static Rig Create(TRVersion.Game version)
+        {
+            var builder = new LevelBuilder(version);
+            RoomBuilder room = builder.AddRoom("Hall", 8, 8);
+            MoveableInstance target = room.Add(new MoveableInstance { WadObjectId = new WadMoveableId(35) });
+
+            return new Rig(builder.Build(), room, target);
+        }
+
+        public LevelFinding[] Run()
+            => [.. new TriggerCheck().Run(Level)];
+
+        public TriggerInstance Add(TriggerTargetType targetType, TriggerType type = TriggerType.Trigger, ushort timer = 0, bool oneShot = false, byte codeBits = AllBits,
+            ITriggerParameter? target = null, RectangleInt2? area = null)
+        {
+            return Room.Add(new TriggerInstance(area ?? new RectangleInt2(2, 2, 2, 2))
+            {
+                TriggerType = type,
+                TargetType = targetType,
+                Target = target ?? (targetType == TriggerTargetType.Object ? Object : new TriggerParameterUshort(1)),
+                Timer = new TriggerParameterUshort(timer),
+                OneShot = oneShot,
+                CodeBits = codeBits
+            });
+        }
+    }
+}

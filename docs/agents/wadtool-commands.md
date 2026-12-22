@@ -176,10 +176,10 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -207,17 +207,17 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -381,10 +381,10 @@ Answers a page of the faces of one mesh of a moveable or static of either wad, o
 | `shiny` | boolean or null | no |  | Only the faces with a shine above 0 (true) or only the others (false). |
 | `within` | object or null | no |  | Only the faces whose corners all lie in this box, in world units of the mesh. |
 | `within.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
-| `within.minY` | number | yes |  | The smallest Y, in world units. |
+| `within.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `within.minZ` | number | yes |  | The smallest Z, in world units. |
 | `within.maxX` | number | yes |  | The largest X, in world units. |
-| `within.maxY` | number | yes |  | The largest Y, in world units. |
+| `within.maxY` | number | yes |  | The largest Y, in world units: the top. |
 | `within.maxZ` | number | yes |  | The largest Z, in world units. |
 | `offset` | integer | no | `0` | How many matching faces to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its faces. |
 | `limit` | integer | no | `50` | The most faces to answer, from 1 to 200; 50 by default. |
@@ -437,10 +437,10 @@ Answers a page of the vertices of one mesh of a moveable or static of either wad
 | `area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
 | `within` | object or null | no |  | Only the vertices in this box, in world units of the mesh. |
 | `within.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
-| `within.minY` | number | yes |  | The smallest Y, in world units. |
+| `within.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `within.minZ` | number | yes |  | The smallest Z, in world units. |
 | `within.maxX` | number | yes |  | The largest X, in world units. |
-| `within.maxY` | number | yes |  | The largest Y, in world units. |
+| `within.maxY` | number | yes |  | The largest Y, in world units: the top. |
 | `within.maxZ` | number | yes |  | The largest Z, in world units. |
 | `weightedTo` | integer or null | no |  | Only the vertices that have a weight of this bone. |
 | `offset` | integer | no | `0` | How many matching vertices to skip, from 0. For the next page, pass the offset of the previous answer plus the number of its vertices. |
@@ -564,10 +564,10 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -595,17 +595,17 @@ Replaces the mesh of a static, or of one bone of a moveable, of the destination 
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -711,10 +711,10 @@ Writes a texture, the blend mode, the shine or the double-sided flag on faces of
 | `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `mesh.bounds.maxX` | number | The largest X, in world units. |
-| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -765,10 +765,10 @@ Writes the shade, the glow and move effects or the bone weights of vertices of o
 | `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `mesh.bounds.maxX` | number | The largest X, in world units. |
-| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -817,10 +817,10 @@ Changes one mesh of the destination wad as a whole, as the mesh editor does: whe
 | `mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `mesh.bounds.maxX` | number | The largest X, in world units. |
-| `mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2224,10 +2224,10 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2255,17 +2255,17 @@ Creates an empty object in a free slot of the destination wad: a moveable with o
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -2424,10 +2424,10 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2455,17 +2455,17 @@ Sets or removes the Lua property values of a moveable or a static of the destina
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -2534,10 +2534,10 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2565,17 +2565,17 @@ Imports the meshes of a 3D file, merged into one, as a new static of the destina
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -2619,17 +2619,17 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `visibilityBox` | object or null | no |  | The new visibility box, in world units; without it the box stays. |
 | `visibilityBox.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
-| `visibilityBox.minY` | number | yes |  | The smallest Y, in world units. |
+| `visibilityBox.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `visibilityBox.minZ` | number | yes |  | The smallest Z, in world units. |
 | `visibilityBox.maxX` | number | yes |  | The largest X, in world units. |
-| `visibilityBox.maxY` | number | yes |  | The largest Y, in world units. |
+| `visibilityBox.maxY` | number | yes |  | The largest Y, in world units: the top. |
 | `visibilityBox.maxZ` | number | yes |  | The largest Z, in world units. |
 | `collisionBox` | object or null | no |  | The new collision box, in world units; without it the box stays. |
 | `collisionBox.minX` | number | yes |  | The smallest X, in world units (1024 per sector). |
-| `collisionBox.minY` | number | yes |  | The smallest Y, in world units. |
+| `collisionBox.minY` | number | yes |  | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `collisionBox.minZ` | number | yes |  | The smallest Z, in world units. |
 | `collisionBox.maxX` | number | yes |  | The largest X, in world units. |
-| `collisionBox.maxY` | number | yes |  | The largest Y, in world units. |
+| `collisionBox.maxY` | number | yes |  | The largest Y, in world units: the top. |
 | `collisionBox.maxZ` | number | yes |  | The largest Z, in world units. |
 | `fitVisibilityBoxToMesh` | boolean | no | `false` | Whether the visibility box becomes the bounds of the mesh; it cannot be combined with visibilityBox. |
 | `fitCollisionBoxToMesh` | boolean | no | `false` | Whether the collision box becomes the bounds of the mesh; it cannot be combined with collisionBox. |
@@ -2663,10 +2663,10 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2694,17 +2694,17 @@ Changes the visibility box, the collision box (in world units, or fitted to the 
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -2780,10 +2780,10 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2811,17 +2811,17 @@ Replaces the lights of a static of the destination wad and lights the vertices o
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -2898,10 +2898,10 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -2929,17 +2929,17 @@ Writes the names, the links and the offsets of bones of a moveable of the destin
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -3021,10 +3021,10 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -3052,17 +3052,17 @@ Adds a bone to a moveable of the destination wad right after another bone, with 
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -3133,10 +3133,10 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -3164,17 +3164,17 @@ Removes a bone with its mesh from a moveable of the destination wad, and its rot
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |
@@ -3246,10 +3246,10 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `moveable.bones[].mesh.hidden` | boolean | Whether the mesh is hidden in the game; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.bounds` | object | The bounds of the vertices, in world units. |
 | `moveable.bones[].mesh.bounds.minX` | number | The smallest X, in world units (1024 per sector). |
-| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units. |
+| `moveable.bones[].mesh.bounds.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `moveable.bones[].mesh.bounds.minZ` | number | The smallest Z, in world units. |
 | `moveable.bones[].mesh.bounds.maxX` | number | The largest X, in world units. |
-| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units. |
+| `moveable.bones[].mesh.bounds.maxY` | number | The largest Y, in world units: the top. |
 | `moveable.bones[].mesh.bounds.maxZ` | number | The largest Z, in world units. |
 | `moveable.bones[].mesh.sphere` | object | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `moveable.bones[].mesh.sphere.x` | number | The center on X, in world units (1024 per sector) from the origin of the mesh. |
@@ -3277,17 +3277,17 @@ Moves a bone of a moveable of the destination wad to another place in the list o
 | `static.mesh.sphere` | same shape as moveable.bones[].mesh.sphere | The bounding sphere, which the game hits and lights the mesh by; mesh.setProperties changes it. |
 | `static.visibilityBox` | object | The box that decides when the static is drawn, in world units. |
 | `static.visibilityBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.visibilityBox.minY` | number | The smallest Y, in world units. |
+| `static.visibilityBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.visibilityBox.minZ` | number | The smallest Z, in world units. |
 | `static.visibilityBox.maxX` | number | The largest X, in world units. |
-| `static.visibilityBox.maxY` | number | The largest Y, in world units. |
+| `static.visibilityBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.visibilityBox.maxZ` | number | The largest Z, in world units. |
 | `static.collisionBox` | object | The box that Lara collides with, in world units. |
 | `static.collisionBox.minX` | number | The smallest X, in world units (1024 per sector). |
-| `static.collisionBox.minY` | number | The smallest Y, in world units. |
+| `static.collisionBox.minY` | number | The smallest Y, in world units: the bottom, since a larger Y is higher. |
 | `static.collisionBox.minZ` | number | The smallest Z, in world units. |
 | `static.collisionBox.maxX` | number | The largest X, in world units. |
-| `static.collisionBox.maxY` | number | The largest Y, in world units. |
+| `static.collisionBox.maxY` | number | The largest Y, in world units: the top. |
 | `static.collisionBox.maxZ` | number | The largest Z, in world units. |
 | `static.ambientLight` | integer | The ambient light, from 0 (dark) to 255 (bright). |
 | `static.shatter` | boolean | Whether the static shatters when it is shot or hit. |

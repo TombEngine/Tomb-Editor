@@ -220,11 +220,11 @@ internal static class WadAnswers
             animation.AnimCommands.Count);
     }
 
-    /// <summary>Turns a box of the arguments into a box of the wad.</summary>
+    /// <summary>Turns a box of the arguments into a box of a static, whose minimum holds the top.</summary>
     /// <param name="box">The box, or <see langword="null"/>.</param>
     /// <returns>The box, or <see langword="null"/>.</returns>
     public static BoundingBox? ToBox(BoxValue? box)
-        => box is null ? null : new BoundingBox(new(box.MinX, box.MinY, box.MinZ), new(box.MaxX, box.MaxY, box.MaxZ));
+        => box is null ? null : StaticBox.SwapHeights(new BoundingBox(new(box.MinX, box.MinY, box.MinZ), new(box.MaxX, box.MaxY, box.MaxZ)));
 
     /// <summary>Turns a rectangle of the arguments into one of a texture.</summary>
     /// <param name="rectangle">The rectangle.</param>
@@ -281,8 +281,13 @@ internal static class WadAnswers
             wadStatic.ShatterSoundID,
             [.. wadStatic.Lights.Select(static light => new StaticLight(light.Position.X, light.Position.Y, light.Position.Z, light.Radius, light.Intensity))]);
 
+    // The box of a static holds the top in its minimum and the bounds of a mesh hold it in the maximum, so the two heights are put in order.
     private static BoxValue FromBox(BoundingBox box)
-        => new(box.Minimum.X, box.Minimum.Y, box.Minimum.Z, box.Maximum.X, box.Maximum.Y, box.Maximum.Z);
+    {
+        BoundingBox ordered = StaticBox.IsUpsideDown(box) ? box : StaticBox.SwapHeights(box);
+
+        return new(ordered.Minimum.X, ordered.Minimum.Y, ordered.Minimum.Z, ordered.Maximum.X, ordered.Maximum.Y, ordered.Maximum.Z);
+    }
 
     private static LuaPropertyInfo DescribeDefinition(LuaPropertyDefinition definition)
         => new(
