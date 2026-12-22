@@ -10,6 +10,7 @@ using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -143,6 +144,39 @@ public class TexturingCommandTests
             editor.UndoManager.Undo();
 
             Assert.AreEqual(before, hall.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), "One undo step takes the whole run back.");
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    public void ApplyNamesTheSectorsWhoseUnlikeTrianglesGotTheSameTexture_AndTheHalfFilterTexturesThemApart()
+    {
+        WithFixture(static editor =>
+        {
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot]!;
+            CommandRunResult all = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"faces\": {\"surfaces\": [\"floor\"]}, \"texture\": {\"texture\": 0, \"tile\": 1}}", asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, all.Outcome, all.Message);
+
+            // One half of the floor at (3, 2) rises to a corner and the other is flat.
+            AlikeTriangles slope = all.ReadValue<TexturingResult>()!.AlikeTriangles![0];
+
+            Assert.AreEqual((3, 2, TriangleDifference.Slope), (slope.X, slope.Z, slope.Triangles.Difference));
+
+            CommandRunResult top = HostRuns.Run(editor, TexturingCommandIds.Apply, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 3, \"z1\": 2}, \"faces\": {\"surfaces\": [\"floor\"], \"half\": \"higher\"}, \"texture\": {\"texture\": 0, \"tile\": 2}}", asAgent: true);
+            TexturingResult answer = top.ReadValue<TexturingResult>()!;
+
+            Assert.AreEqual((1, 1), (answer.FacesMatched, answer.FacesChanged));
+            Assert.IsNull(answer.AlikeTriangles, "Only one half took the texture.");
+            Assert.AreEqual(answer.Changed[0].Face, slope.Triangles.Higher);
+
+            CommandRunResult read = HostRuns.Run(editor, SectorCommandIds.Get, "{\"room\": 0, \"area\": {\"x0\": 3, \"z0\": 2, \"x1\": 4, \"z1\": 2}}", asAgent: true);
+            IReadOnlyList<SectorInfo> sectors = read.ReadValue<SectorsResult>()!.Sectors;
+
+            Assert.AreEqual(slope.Triangles, sectors[0].FloorTriangles);
+            Assert.IsNull(sectors[0].CeilingTriangles);
+            Assert.IsNull(sectors[1].FloorTriangles, "A level floor has two triangles that are alike.");
+            Assert.AreEqual(hall.Sectors[3, 2].Floor.Max, new[] { slope.Triangles.First, slope.Triangles.Second }.Max(static triangle => triangle.Highest));
             return 0;
         });
     }

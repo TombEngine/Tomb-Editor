@@ -130,6 +130,7 @@ public sealed record SectorEditResult(
 /// <param name="Arrow">The edge, the corner or the diagonal of the area to change, or <c>entireFace</c> for all of it. On a split surface it moves only the corners of the moving half that it names. Not used by a smooth edit of cells that do not fill the area: every cell moves whole.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
 /// <param name="Halves">The sectors of which only one diagonal half moves, or <see langword="null"/> when every sector moves whole. Only with the floor or the ceiling and no smoothing.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record RaiseArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
@@ -139,7 +140,8 @@ public sealed record RaiseArguments(
     [property: Description("Whether to move the other diagonal half: the step half of a split floor or ceiling held whole (the keys for the diagonal step), or the half across the diagonal from a half named in halves. A surface with no diagonal split has no step half and does not move.")] bool OppositeDiagonal = false,
     [property: Description("The corners of each sector to change: entireFace for all of it, an edge (edgeN, edgeE, edgeS, edgeW; north is the higher z, east the higher x), a corner (cornerNW, cornerNE, cornerSE, cornerSW) or a diagonal (diagonalNWSE: the corners xnZp and xpZn; diagonalNESW: xpZp and xnZn). On a split floor or ceiling the arrow moves only the corners that the moving half has, so the main half and the step half each move their own copy of a diagonal corner and a half is tilted by moving its corners; a step half that moves by an arrow gets heights of its own, which sectors.get answers as stepHalf, and a half never moves past the other half at a diagonal corner. With smooth a diagonal moves the whole area, and with smooth and cells that do not fill the area the arrow is not used: every cell moves whole.")] ArrowType Arrow = ArrowType.EntireFace,
     [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
-    [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step (the step half of a floor stays at or below its main half, of a ceiling at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null);
+    [property: Description("The sectors of which only one diagonal half moves, at most 256, each a sector of the area (and of the cells) whose surface has a diagonal split. Only with part qa or ws and smooth false: smoothing moves corners that both halves share. The arrow names the corners of the half that move. A half moves by the rules of a diagonal step (the step half of a floor stays at or below its main half, of a ceiling at or above); oppositeDiagonal moves the other half instead. Without it every sector moves whole.")] IReadOnlyList<SectorHalfArgument>? Halves = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>One diagonal half of a split floor or ceiling, in the halves of <c>geometry.raise</c>.</summary>
 /// <param name="X">The X of the sector in the room.</param>
@@ -183,6 +185,7 @@ public sealed record JoinHalvesArguments(
 /// <param name="Seed">The seed of the random numbers, or <see langword="null"/> for a different result every time.</param>
 /// <param name="StepHeight">The size of one random step in units, or <see langword="null"/> for 256 (one click). The commands of the user pass the step height of the toolbar.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record RandomizeArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
@@ -191,7 +194,8 @@ public sealed record RandomizeArguments(
     [property: Description("Whether every corner moves on its own (sharp) or the corners move together (smooth).")] bool Sharp = false,
     [property: Description("The seed of the random numbers; without it the result is different every time and cannot be repeated.")] int? Seed = null,
     [property: Description("The size of one random step in units; without it 256 (one click).")] int? StepHeight = null,
-    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The arguments of the commands that change a surface of an area with a step height: <c>geometry.realign</c>, <c>geometry.convert-to-quads</c>, <c>geometry.smooth</c> and <c>geometry.average</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -199,12 +203,14 @@ public sealed record RandomizeArguments(
 /// <param name="Surface">The surface to change.</param>
 /// <param name="StepHeight">The step height in units, or <see langword="null"/> for 256 (one click). The commands of the user pass the step height of the toolbar.</param>
 /// <param name="Cells">The sectors to change when they are not every sector of the area, as rectangles that may overlap, or <see langword="null"/> for every sector of the area. The area is their bounds.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record SurfaceStepArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors to change, in the coordinates of the room; with cells, the bounds of the cells.")] SectorRect Area,
     [property: Description("The surface to change: floor or ceiling.")] SectorLayer Surface,
     [property: Description("The step height in units; without it 256 (one click).")] int? StepHeight = null,
-    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null);
+    [property: Description("The sectors to change when they are not every sector of the area: rectangles in the coordinates of the room, which may overlap, at most 256; the area must be their bounds. Without it every sector of the area.")] IReadOnlyList<SectorRect>? Cells = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The arguments of <c>geometry.flip-split</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -366,6 +372,8 @@ public sealed record FaceTexture(
 /// <param name="Flags">The flags that are on: the flags that <c>sectors.set-flag</c> toggles, and the two death flags that a loaded level can hold.</param>
 /// <param name="ForceFloorSolid">Whether the floor is forced solid, which <c>sectors.toggle-force-floor-solid</c> toggles.</param>
 /// <param name="Faces">The textured faces, when they were asked for.</param>
+/// <param name="FloorTriangles">The two triangles of the floor, or <see langword="null"/> when they are alike.</param>
+/// <param name="CeilingTriangles">The two triangles of the ceiling, or <see langword="null"/> when they are alike.</param>
 public sealed record SectorInfo(
     [property: Description("The column of the sector in the room.")] int X,
     [property: Description("The row of the sector in the room.")] int Z,
@@ -376,7 +384,13 @@ public sealed record SectorInfo(
     [property: Description("The extra ceiling splits of the sector (the parts ceiling2, ceiling3 and so on of geometry.raise), in that order; empty when it has none.")] IReadOnlyList<SplitHeights> ExtraCeilingSplits,
     [property: Description("The flags that are on: the flags that sectors.set-flag toggles, and the two death flags deathLava and deathElectricity that a loaded level can hold.")] IReadOnlyList<SectorFlag> Flags,
     [property: Description("Whether the floor is forced solid, which sectors.toggle-force-floor-solid toggles.")] bool ForceFloorSolid,
-    [property: Description("The faces of the sector that have a texture stored, in the order of the face ids; a face without a texture is left out. A face keeps its texture when the geometry stops drawing it (a wall step that was flattened, for example), so a listed face is not always drawn. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces);
+    [property: Description("The faces of the sector that have a texture stored, in the order of the face ids; a face without a texture is left out. A face keeps its texture when the geometry stops drawing it (a wall step that was flattened, for example), so a listed face is not always drawn. Null unless faces was asked for.")] IReadOnlyList<FaceTexture>? Faces,
+    [property: Description("Given when the two triangles of the floor are not alike: one opens into the room below and the other is solid (the edge of a pool), one is higher (a triangular step), one is flat and the other a slope, or one is the solid half of a diagonal wall. Each triangle is a face of its own and wants a texture of its own; textures.apply takes one of them with opening or half. Left out when they are alike and for walls.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    SurfaceTriangles? FloorTriangles = null,
+    [property: Description("The same for the two triangles of the ceiling.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    SurfaceTriangles? CeilingTriangles = null);
 
 /// <summary>What <c>sectors.get</c> answers: the room, the rectangle that was read, its sectors by column, then by row, and the fingerprint of what was read.</summary>
 /// <param name="Room">The slot of the room in the level.</param>

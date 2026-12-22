@@ -165,11 +165,13 @@ public sealed record DeleteRoomsArguments(
 /// <param name="X">The distance on X, in sectors.</param>
 /// <param name="Y">The distance up, in units (256 is one click); negative moves down. At most 262144.</param>
 /// <param name="Z">The distance on Z, in sectors.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record MoveRoomsArguments(
     [property: Description("The slots of the rooms to move. Their flip rooms move with them.")] int[] Rooms,
     [property: Description("The distance on X, in sectors; at most 1024.")] int X = 0,
     [property: Description("The distance up, in units (256 is one click); negative moves down; at most 262144.")] int Y = 0,
-    [property: Description("The distance on Z, in sectors; at most 1024.")] int Z = 0);
+    [property: Description("The distance on Z, in sectors; at most 1024.")] int Z = 0,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The arguments of <c>rooms.transform</c>.</summary>
 /// <param name="Rooms">The slots of the rooms to rotate or mirror together.</param>

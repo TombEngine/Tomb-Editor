@@ -339,6 +339,9 @@ internal sealed class ObjectPropertyEdit(Editor editor)
 
     private List<string> EditGhostBlock(GhostBlockInstance ghostBlock, EditObjectArguments arguments)
     {
+        RequireWholeClicks(arguments.FloorCorners, "The floor corner offset", arguments.VisualOffset);
+        RequireWholeClicks(arguments.CeilingCorners, "The ceiling corner offset", arguments.VisualOffset);
+
         SectorSurface floor = WithCorners(ghostBlock.Floor, arguments.FloorCorners);
         SectorSurface ceiling = WithCorners(ghostBlock.Ceiling, arguments.CeilingCorners);
         var changed = new List<string>();
@@ -361,6 +364,12 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             editor.RoomSectorPropertiesChange(room);
 
         return changed;
+    }
+
+    private void RequireWholeClicks(GhostCornersEdit? corners, string what, bool visualOffset)
+    {
+        foreach (int offset in new[] { corners?.XnZn, corners?.XpZn, corners?.XpZp, corners?.XnZp }.OfType<int>())
+            WholeClicks.Require(editor.Level, offset, what, visualOffset);
     }
 
     private static SectorSurface WithCorners(SectorSurface surface, GhostCornersEdit? corners)

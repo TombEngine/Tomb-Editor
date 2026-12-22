@@ -9,8 +9,18 @@ movement rules are the same in every engine Tomb Editor builds for; the engines 
 their limits.
 
 Units: a sector is 1024 world units (about 2 meters), a click is 256 units, Y points up, angles are in degrees.
-Heights in the classic engines are whole clicks (the compiler rounds floor data to clicks); TombEngine keeps finer
-heights.
+
+**Whole clicks.** In every engine except TombEngine, build every floor, ceiling, split floor and room at a height
+divisible by 256. Those engines hold collision in clicks only: a floor at another height is drawn where you put it but
+Lara collides with it at a whole click, so she sinks into it or floats over it. The building commands refuse such a
+height and name the nearest whole clicks (`rules.get` `heightGrain` is 256; in TombEngine it is 1 and any height works).
+The one good reason for an offset is its look: deep snow or mud that her feet should sink into. Then, and only then,
+pass `visualOffset` true, on a surface where the drawn height is above the click she stands on, and keep the offset
+small. `geometry.realign` brings heights back to whole clicks, and the `wholeClicks` check of `level.check` lists the
+rooms with heights off the clicks. The extra splits of a wall are only drawn, so they may stand at any height.
+
+**A sector is two triangles.** Its floor and its ceiling each have two halves with a texture of their own; see
+Triangles before you texture diagonal steps, diagonal walls, uneven ground or the edge of a pool.
 
 ## How to work
 
@@ -102,14 +112,107 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
   at the edge of her sector, passes over the empty sectors and grabs the edge of the next one. She grabs only an
   edge with a wall below it to hang on (`M_TestHangJump`, TRX `game/lara/col/jump.c`), and pulls up only with
   standing room above it.
-- These are the builders' rules of thumb, which the movement setting of the level holds. The exact reach comes from
-  the jump animations of Lara in the wad and is slightly longer than 3 sectors with a grab; nothing in the editor
-  measures it. Build to the setting, and say when a jump relies on more.
-- A jump needs open sectors in between at the height of the take-off and room above the arc: a low ceiling stops
-  it. A lower target is easier.
-- `space.jump` judges a jump (lands, grab, out of reach, and the margins); `space.route` takes straight running
-  jumps into account. Change the setting only when the builder asks (`rules.set-movement`, for example
-  `grabGap` 3.2 for the measured reach).
+- These are the builders' rules of thumb, which the movement setting of the level holds. The table below has what
+  Lara can do at the most. Build to the setting, and say when a jump relies on more.
+- A jump needs open sectors in between at the height of the take-off and room above the arc: a low ceiling cuts it
+  short. A lower target is easier.
+- `space.jump` judges a jump (lands, grab, out of reach, and the margins), low ceilings included; `space.route`
+  takes straight running jumps into account in the same way. Change the setting only when the builder asks
+  (`rules.set-movement`, for example `grabGap` 3.2 for the measured reach).
+
+### How high she jumps and how low a ceiling may be
+
+Heights above the floor she jumps from. No setting changes them.
+
+| Jump | Her feet rise | She hits a ceiling lower than | Highest edge she grabs |
+| --- | --- | --- | --- |
+| Jump up | 954 units (3.7 clicks) | 1824 units (7.1 clicks) | 7 clicks; 8 is too high |
+| Running jump | 784 units (3.1 clicks) | 1551 units (6.1 clicks) | 6 clicks, at the top of the jump |
+| Standing jump forward | 784 units (3.1 clicks) | 1551 units (6.1 clicks) | 6 clicks, at the top of the jump |
+
+- Over a place where she jumps up, 8 clicks of room leave the jump alone; with 7 her head just meets the ceiling at the
+  top, and with less she drops back at once. The room over a ledge of 7 clicks starts above the ledge, so the ceiling
+  over the floor in front of it must be higher than the ledge too.
+- Over a running or a standing jump, 7 clicks of room leave the arc alone. 6 clicks cost little; 5 and 4 shorten it.
+- To start any of these jumps she needs 896 units (3.5 clicks) of room; with 3 clicks she walks, but jumps only forward
+  off an edge (`TestJumpSetup`, TombEngine `Game/Lara/PlayerContext.cpp`).
+
+### How far she jumps
+
+The longest gap in sectors that is possible at all, taking off at the very edge. A player takes off earlier, so build
+at least a quarter of a sector shorter, and in the open keep to the setting above ({{landingGap}} to land,
+{{grabGap}} to grab).
+
+| Target, compared with the take-off | Running: lands | Running: grabs | Standing: lands | Standing: grabs |
+| --- | --- | --- | --- | --- |
+| 4 clicks lower | 3.47 | - | 2.39 | - |
+| 2 clicks lower | 3.17 | - | 2.19 | - |
+| 1 click lower | 3.03 | 3.44 | 2.09 | 2.41 |
+| the same height | 2.88 | 3.29 | 2.00 | 2.31 |
+| 1 click higher | 2.73 | 3.14 | 1.90 | 2.21 |
+| 2 clicks higher | 2.51 | 3.00 | 1.75 | 2.11 |
+| 3 clicks higher | 2.29 | 2.85 | 1.61 | 2.02 |
+| 4 clicks higher | 2.00 | 2.63 | 1.41 | 1.87 |
+| 5 clicks higher | - | 2.34 | - | 1.67 |
+| 6 clicks higher | - | 1.75 | - | 1.28 |
+
+An edge 2 clicks lower or more goes by too fast to grab. With a low ceiling all the way, to a target at the same height:
+
+| Ceiling above the take-off | Running: lands | Running: grabs | Standing: lands | Standing: grabs |
+| --- | --- | --- | --- | --- |
+| 6 clicks | 2.66 | 3.07 | 1.85 | 2.16 |
+| 5 clicks | 2.00 | 2.41 | 1.41 | 1.72 |
+| 4 clicks | 1.49 | 1.97 | 1.07 | 1.43 |
+
+A running jump needs a run-up of about one sector (`PLAYER_RUN_JUMP_TIME`, 22 frames of running).
+
+Where the numbers come from: the speeds, the start of each jump and the height of her hands are measured from Lara's
+animations in `TombEngine.wad2`, the wad that ships with Tomb Editor (a test reads them again); the flight follows
+the TombEngine source frame by frame (`Game/Animation/Animation.cpp`, `Game/Lara/lara_jump.cpp`,
+`Game/Lara/lara_tests.cpp`, `Game/collision/collide_room.cpp`). The classic engines fly a jump by the same rules, and
+their own Lara usually has the same speeds, but that is not measured, and none of the numbers was measured in a running
+game. A changed Lara in the wad of the level can jump differently. The two gaps and the two rises of the setting are
+rules of thumb.
+
+## Triangles
+
+A floor or a ceiling is cut along a diagonal into two triangles. Each is a face of its own (`floor` and
+`floor_Triangle2`, `ceiling` and `ceiling_Triangle2`), and each can have its own height and slope, or open into another
+room alone. Never treat such a sector as one block:
+
+```
+ triangular step      diagonal wall       pool edge
+  +-------+            +-------+           +-------+
+  |high /_|            |wall /_|           |ice  /~|
+  |   /___|            |   /___|           |   /~~~|
+  | / low |            | / floor           | / water
+  +-------+            +-------+           +-------+
+```
+
+- **See them**: `sectors.get` gives `floorTriangles` and `ceilingTriangles` where the two halves are not alike: how they
+  differ (`portal`, `step`, `slope`, `wall`), and for each half its face, its corner, whether it is solid, a portal or a
+  wall, and its heights. `rooms.map` notes the sectors that a portal opens in only one half: their cell shows the
+  letter of the portal although the other half is solid.
+- **Texture them apart**: `textures.apply` takes both halves unless you filter. `opening` `portal` takes only the
+  faces of a portal (the water), `opening` `solid` only the rest; `half` `higher` or `lower` takes one half of a
+  triangular step; `slope` `flat` or `steep` separates a flat half from a slope. For single faces use
+  `textures.apply-faces`. The answer of `textures.apply` lists under `alikeTriangles` the sectors whose two halves got
+  the same texture although they are not alike: look at each of them.
+- **Triangular step**: `sectors.set-diagonal` with target `floorStep`, then `geometry.raise` for the main half (with
+  `oppositeDiagonal` true for the step half; both in whole clicks). Then texture the top (`half` `higher`), the foot
+  (`half` `lower`) and the step between them (`surfaces` `wall`, `wallParts` `floorStep`, `wallSides` `diagonal`).
+- **Diagonal wall**: only the open half has a floor and a ceiling, so one `textures.apply` with floor and ceiling is
+  enough; the wall itself is the wall side `diagonal`, part `middle`.
+- **Pool edge**: where the pool below has a diagonal wall, the surface above it is half water, half ground.
+  1. Texture the water with `opening` `portal` and the ground around it with `opening` `solid`.
+  2. Read `sectors.get`. Where `isOneFace` is true, the room draws the sector as one square, so the water covers the
+     solid half too. Note the corner of its solid half, then split it: `sectors.set-diagonal` with target `floorStep`
+     in the room above the water. The split changes no height, but it also decides which half is open. Read the sector
+     again: until `floorTriangles` says `portal` with the solid half at the same corner as before, call
+     `sectors.set-diagonal` again; each call turns the split by a quarter.
+  3. Texture the solid half again with `opening` `solid`, and the water with `opening` `portal`.
+  4. `level.check` with the check `poolEdges` finds solid halves that still show the water. Do the same for the
+     ceiling of the pool, which is seen from under water.
 
 ## Slopes
 
@@ -149,7 +252,7 @@ Gaps are counted as empty sectors between the edge Lara runs off and the edge sh
 - Leave room to hang: more than 850 units from floor to ceiling (`LARA_HEIGHT_MONKEY` in `CanGrabMonkeySwing`,
   TombEngine `Game/Lara/PlayerContext.cpp`; TRX hangs in 600, `M_MONKEY_HEIGHT`): 4 clicks are enough.
 - She grabs the ceiling when her head meets it in a jump (`M_TryMonkeyGrab`, TRX `game/lara/col/jump.c`), so it
-  must be within the reach of a jump up; that reach comes from the animations, so check a new height in the game.
+  must be within the reach of a jump up: at most 1824 units above the floor she jumps from, so 7 clicks (see Jumps).
 - `space.route` does not follow monkey swings.
 
 ## Water
