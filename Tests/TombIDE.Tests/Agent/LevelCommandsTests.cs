@@ -27,7 +27,7 @@ public class LevelCommandsTests
 		_parts = new ShellParts(static self => self.StandardPages());
 		_parts.Studios.Configure = studio => studio.ScriptRequests = _scripts;
 		_host = new CommandHost();
-		_ = _host.Register(new LevelCommands(_parts.Shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), _parts.LevelServices.Levels, _parts.LevelServices.Renamer));
+		_ = _host.Register(new LevelCommands(_parts.Shell, DescribeOnlyService.For<ILevelCreator>(), DescribeOnlyService.For<ILevelImporter>(), _parts.LevelServices.Levels, _parts.LevelServices.Renamer, _parts.Text));
 	}
 
 	[TestCleanup]

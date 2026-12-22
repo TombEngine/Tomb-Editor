@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ namespace TombIDE.Agent;
 /// changed level is in the list of the Level Manager before the command answers, as after the pages. The level files and the project file are written at once and have no undo step; the script entry is one change of
 /// the Scripting Studio, which the studio can undo in an open document.
 /// </remarks>
-internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator, ILevelImporter importer, ILevelList levels, ILevelRenamer renamer) : ICommandContributor
+internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator, ILevelImporter importer, ILevelList levels, ILevelRenamer renamer, Localizer text) : ICommandContributor
 {
 	/// <summary>The description of the argument that names a level, the same for every command.</summary>
 	public const string LevelArgument = "The level: its name as levels.list lists it (the case does not count), or the full path of its folder.";
@@ -171,6 +172,9 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		AgentProjects.RequireIdle(session);
 
+		// Until the answer the project is busy, as on the page: it is not closed, renamed or built, and no other command changes it.
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.LevelManager.New.Title"]);
+
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
 		var request = new NewLevelRequest
 		{
@@ -198,7 +202,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		s_logger.Info("An agent created the level {0} in {1}.", result.Level.Name, session.Name);
 
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, [], cancellationToken).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, []).ConfigureAwait(true);
 	}
 
 	private async Task<LevelChangeResult> ImportAsync(ImportLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -206,6 +210,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.LevelManager.Import.Title"]);
 
 		string source = AgentProjects.RequireFullPath(arguments.Prj2File, "prj2File");
 		string name = string.IsNullOrWhiteSpace(arguments.Name) ? Path.GetFileNameWithoutExtension(source) : arguments.Name;
@@ -244,12 +250,13 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		string[] failures = [.. result.Failures.Select(static failure => Path.GetFileName(failure.FilePath) + ": " + failure.Message)];
 
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures, cancellationToken).ConfigureAwait(true);
+		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures).ConfigureAwait(true);
 	}
 
-	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level.
+	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level. For the same reason a cancellation that
+	// comes now neither leaves the scripts out nor hides the answer.
 	// The Level Manager lists it before the answer, as after the pages, so that a command that follows (levels.build) finds its row.
-	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures, CancellationToken cancellationToken)
+	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures)
 	{
 		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
 			await page.List.ReloadFromAsync(project, level.Directory).ConfigureAwait(true);
@@ -266,7 +273,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			{
 				try
 				{
-					await session.ScriptRequests.RegisterLevelAsync(registration, cancellationToken).ConfigureAwait(true);
+					await session.ScriptRequests.RegisterLevelAsync(registration, CancellationToken.None).ConfigureAwait(true);
 				}
 				catch (Exception exception) when (exception is not OperationCanceledException)
 				{
@@ -277,7 +284,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			}
 		}
 
-		LevelScriptResult script = await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
+		LevelScriptResult script = await ReadScriptOrNothingAsync(session, level.Name, CancellationToken.None).ConfigureAwait(true);
 
 		return new LevelChangeResult(DescribeIn(project, level), script, problem, failures, AgentProjects.Fingerprint(project));
 	}
@@ -287,6 +294,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Rename.Level.Title"]);
 
 		Project project = session.Session.Project;
 		ProjectLevel level = FindLevel(project, arguments.Level);
@@ -331,12 +340,12 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
 				await page.List.ReloadFromAsync(result.Project, result.Level.Directory).ConfigureAwait(true);
 
-			// The level keeps its new name when the studio fails, as after the dialog; the answer says so instead of a message box.
+			// The level keeps its new name when the studio fails, as after the dialog; the answer says so instead of a message box. A cancellation comes too late here.
 			if (result.ScriptRenameNeeded)
 			{
 				try
 				{
-					await session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName, cancellationToken).ConfigureAwait(true);
+					await session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName, CancellationToken.None).ConfigureAwait(true);
 				}
 				catch (Exception exception) when (exception is not OperationCanceledException)
 				{
@@ -347,7 +356,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			}
 		}
 
-		LevelScriptResult script = await ReadScriptOrNothingAsync(session, result.Level.Name, cancellationToken).ConfigureAwait(true);
+		LevelScriptResult script = await ReadScriptOrNothingAsync(session, result.Level.Name, CancellationToken.None).ConfigureAwait(true);
 		bool folderRenamed = !FolderPaths.IsSame(level.Directory, result.Level.Directory);
 
 		return new LevelRenameAnswer(DescribeIn(result.Project, result.Level), result.OldName, folderRenamed, result.ScriptRenameNeeded && problem is null, problem, script, AgentProjects.Fingerprint(result.Project));
@@ -358,6 +367,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Levels.Title"]);
 
 		Project project = session.Session.Project;
 		ProjectLevel level = FindLevel(project, arguments.Level);
@@ -385,7 +396,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
 			await page.List.ReloadFromAsync(moved, level.Directory).ConfigureAwait(true);
 
-		LevelInfo[] list = await Task.Run(() => moved.ListLevels().Select(Describe).ToArray(), cancellationToken).ConfigureAwait(true);
+		LevelInfo[] list = await Task.Run(() => moved.ListLevels().Select(Describe).ToArray(), CancellationToken.None).ConfigureAwait(true);
 
 		return new LevelListResult(moved.FilePath, moved.LevelsDirectory, AgentProjects.Fingerprint(moved), list);
 	}
@@ -395,6 +406,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Levels.Title"]);
 
 		Project project = session.Session.Project;
 		ProjectLevel level = FindLevel(project, arguments.Level);
@@ -438,6 +451,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.LevelManager.Delete.Title"]);
 
 		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
 

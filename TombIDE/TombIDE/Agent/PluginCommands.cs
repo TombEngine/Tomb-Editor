@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ namespace TombIDE.Agent;
 /// They do what the Plugin Manager does, through the same service: an install is staged first, so a source that is no plugin changes nothing; the plugin gets its <c>Plugin=</c> entry and string in the
 /// scripts; a removed plugin goes into the recycle bin, and its entries in the scripts stay. The list of the Plugin Manager is read again after a change.
 /// </remarks>
-internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugins) : ICommandContributor
+internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugins, Localizer text) : ICommandContributor
 {
 	private const string Category = "Plugins";
 
@@ -88,6 +89,8 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 
 		AgentProjects.RequireIdle(session);
 
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
+
 		string path = AgentProjects.RequireFullPath(arguments.Source, "source");
 		PluginSource source = Directory.Exists(path)
 			? new PluginSource(path, PluginSourceKind.Folder)
@@ -110,6 +113,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 			throw new CommandUnavailableException($"The plugin was not installed: {exception.Message}", exception);
 		}
 
+		// The project is changed: a cancellation that comes now neither leaves the scripts out nor hides the answer.
 		s_logger.Info("An agent installed the plugin {0} into {1}.", result.Plugin.Name, session.Name);
 
 		string? scriptProblem = null;
@@ -123,7 +127,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 		{
 			try
 			{
-				await session.ScriptRequests.AddPluginAsync(result.Script, cancellationToken).ConfigureAwait(true);
+				await session.ScriptRequests.AddPluginAsync(result.Script, CancellationToken.None).ConfigureAwait(true);
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
@@ -133,9 +137,9 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 			}
 		}
 
-		await FollowAsync(session, result.Plugin.FolderPath, cancellationToken).ConfigureAwait(true);
+		await FollowAsync(session, result.Plugin.FolderPath, CancellationToken.None).ConfigureAwait(true);
 
-		return new PluginChangeResult(Describe(result.Plugin), result.DeployWarning, scriptProblem, await ReadAsync(session, cancellationToken).ConfigureAwait(true));
+		return new PluginChangeResult(Describe(result.Plugin), result.DeployWarning, scriptProblem, await ReadAsync(session, CancellationToken.None).ConfigureAwait(true));
 	}
 
 	private async Task<PluginChangeResult> UninstallAsync(UninstallPluginArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -145,6 +149,8 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
 
 		if (string.IsNullOrWhiteSpace(arguments.Plugin))
 			throw new CommandInvalidArgumentsException("The argument plugin is empty.");
@@ -169,11 +175,12 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 			throw new CommandUnavailableException($"The plugin was not removed: {exception.Message}", exception);
 		}
 
+		// The project is changed: a cancellation that comes now does not hide the answer.
 		s_logger.Info("An agent removed the plugin {0} from {1}.", removed.RemovedName, session.Name);
 
-		await FollowAsync(session, select: null, cancellationToken).ConfigureAwait(true);
+		await FollowAsync(session, select: null, CancellationToken.None).ConfigureAwait(true);
 
-		return new PluginChangeResult(Describe(plugin), removed.DeployWarning, ScriptProblem: null, await ReadAsync(session, cancellationToken).ConfigureAwait(true));
+		return new PluginChangeResult(Describe(plugin), removed.DeployWarning, ScriptProblem: null, await ReadAsync(session, CancellationToken.None).ConfigureAwait(true));
 	}
 
 	private static bool Matches(PluginInfo plugin, string wanted)
