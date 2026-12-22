@@ -300,6 +300,25 @@ public class RoomTextMapTests
     }
 
     [TestMethod]
+    public void ASectorThatAPortalOpensInOneTriangleOnlyIsNoted_WithItsSolidHalf()
+    {
+        (_, Room deck, Room pool) = PoolFixture.Build();
+        RoomMapView above = RoomTextMap.Render(deck, null, [RoomMapLayer.Plan, RoomMapLayer.Floor, RoomMapLayer.Ceiling]);
+        RoomMapView below = RoomTextMap.Render(pool, null, [RoomMapLayer.Ceiling]);
+
+        foreach (string name in new[] { "plan", "floor" })
+        {
+            string note = above.Layers.Single(layer => layer.Name == name).Notes!.Single();
+
+            StringAssert.StartsWith(note, "x 2, z 2: portal A opens only the north-west (xnZp) half; the south-east (xpZn) half is solid at 0");
+            StringAssert.Contains(note, "drawn as one face");
+        }
+
+        Assert.IsNull(above.Layers.Single(static layer => layer.Name == "ceiling").Notes);
+        Assert.IsNull(below.Layers.Single().Notes, "In the pool the other half is a diagonal wall, which the plan draws.");
+    }
+
+    [TestMethod]
     public void AWindowOutsideTheRoomIsRefused()
     {
         (_, Room hall) = TextViewFixture.Build();

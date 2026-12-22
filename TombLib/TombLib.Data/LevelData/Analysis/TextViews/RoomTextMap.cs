@@ -179,7 +179,14 @@ public static class RoomTextMap
         public TextLayer Plan()
         {
             var used = new HashSet<string>(StringComparer.Ordinal);
-            IReadOnlyList<string> rows = Draw(used, (_, x, z) => MapCells.Plan(_room, _letters, x, z));
+            var notes = new List<string>();
+            IReadOnlyList<string> rows = Draw(used, (_, x, z) =>
+            {
+                if (MapCells.HalfOpeningNote(_room, _letters, x, z, floor: true) is { } note)
+                    notes.Add(note);
+
+                return MapCells.Plan(_room, _letters, x, z);
+            });
 
             List<LegendEntry> legend = Legend(used,
             [
@@ -191,7 +198,7 @@ public static class RoomTextMap
                 ("J", "diagonal wall in the south-east half (the corner of the highest x and the lowest z); the other half is floor")
             ]);
 
-            return new TextLayer("plan", rows, [.. legend, .. PortalLetters.Legend(_portals, used)]);
+            return new TextLayer("plan", rows, [.. legend, .. PortalLetters.Legend(_portals, used)], notes.Count == 0 ? null : notes);
         }
 
         public TextLayer Heights(bool floor)
@@ -201,7 +208,7 @@ public static class RoomTextMap
             var notes = new List<string>();
             IReadOnlyList<string> rows = Draw(used, (_, x, z) =>
             {
-                if (MapCells.StepHalfNote(_room, x, z, floor) is { } note)
+                if ((MapCells.HalfOpeningNote(_room, _letters, x, z, floor) ?? MapCells.StepHalfNote(_room, x, z, floor)) is { } note)
                     notes.Add(note);
 
                 return MapCells.Height(_room, _letters, x, z, floor);

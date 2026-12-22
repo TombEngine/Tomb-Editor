@@ -21,6 +21,7 @@ public static class LevelChecks
         new LaraCheck(),
         new PortalCheck(),
         new ReachabilityCheck(),
+        new PoolEdgeCheck(),
         new SeamLevelCheck(),
         new UntexturedCheck(),
         new PlayabilityCheck()
