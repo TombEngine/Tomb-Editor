@@ -18,7 +18,8 @@ original game.
 | 5 | TR2, TR3, TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 | 6 | TR4 | Flip groups 10 to 14 are outside a table | Offer 0 to 9 | read |
 | 7 | TR4, TR5 | Flyby sequences above 7 (TR4) or 15 (TR5), or more than 128 or 256 cameras | Limits and a warning | read |
-| 8 | TRNG, TRNG CE | More than 40 animated sequences: the counts pass the tables | Write one entry for each set, clamp the counts | file |
+| 8 | TRNG | More than 2048 texture infos of animated textures overrun a table when the level loads. A group texturing tool gets there fast: each part of a frame is a sequence of its own, so 128 parts of 16 frames are enough. Nothing warns | Warn above 2048, and leave further parts still | read |
+| 8b | TRNG, TRNG CE | More than 40 animated sequences: a texture set without an entry among the first 40 plays at a wrong speed. "Second p-range" (flip effect 59) finds nothing when the first set only has parts or variants | One entry in the header for each set, as NGLE writes it | read |
 | 9 | TRNG, TRNG CE | More than 512 rooms overrun a table | A warning | read |
 
 ## 2. The level does something else than the editor shows
