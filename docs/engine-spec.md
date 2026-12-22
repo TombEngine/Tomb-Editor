@@ -69,7 +69,8 @@ Both answers are in the spec, and the name says who asks:
 5. **A guard test** counts the comparisons of versions outside the spec and the file formats. The count can only go down
    (`EngineComparisonRatchetTests`).
 
-Wrong answers are corrected afterward, each in a commit of its own that changes the golden table on purpose. The list is in
+Wrong answers are corrected afterward in a pull request of their own, each in a commit that changes the golden table on purpose. The list, and
+what must be checked before an entry is corrected, is in
 [engine-corrections.md](engine-corrections.md).
 
 ## Alternatives that were not taken

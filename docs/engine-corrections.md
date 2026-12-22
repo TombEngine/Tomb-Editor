@@ -4,6 +4,17 @@ Found by comparing the rules of the editor with the sources of the engines: TRX,
 Community Edition and TombEngine. Nothing on this page is corrected yet, and nothing was tried in a game. Every correction changes what
 the suite does, so each one is a commit of its own. The reports with file and line are in [engine-checks](engine-checks/).
 
+The corrections get a pull request of their own, after the one that only moves the rules. An entry goes in when all of this is done:
+
+1. It was read again in the source of the engine by someone who did not write the entry, and that person tried to prove it wrong.
+2. Where more than one source exists, they agree, or the entry says which one counts and why.
+3. A small level shows the fault before the correction and not after it, in the real game. If that is not possible, the entry says so and the
+   owner decides.
+4. The change of the golden table holds the lines of this entry and no others.
+5. It is known what happens to levels that exist: which of them compile differently, and whether a builder could count on the old behavior.
+
+An entry that fails one of these stays on this page.
+
 How sure: **read** = both sides were read in the source; **file** = seen in a compiled level; **doubt** = the source at hand may differ from the
 original game.
 
