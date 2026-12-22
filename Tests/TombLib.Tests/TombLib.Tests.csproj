@@ -56,6 +56,8 @@
     <Compile Include="..\Shared\Characterization\CompiledPathfinding.cs" Link="Shared\Characterization\CompiledPathfinding.cs" />
     <Compile Include="..\Shared\Characterization\CompileLevels.cs" Link="Shared\Characterization\CompileLevels.cs" />
     <Compile Include="..\Shared\Characterization\CompilerStateText.cs" Link="Shared\Characterization\CompilerStateText.cs" />
+    <Compile Include="..\Shared\Characterization\EngineTable.cs" Link="Shared\Characterization\EngineTable.cs" />
+    <Compile Include="..\Shared\Characterization\EngineTableExtensions.cs" Link="Shared\Characterization\EngineTableExtensions.cs" />
     <Compile Include="..\Shared\Characterization\FixtureLevel.cs" Link="Shared\Characterization\FixtureLevel.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\ImageCorpus.cs" Link="Shared\Characterization\ImageCorpus.cs" />

@@ -16,6 +16,9 @@
   <ItemGroup>
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\ChunkTreeDump.cs" Link="Shared\Characterization\ChunkTreeDump.cs" />
+    <Compile Include="..\Shared\Characterization\CollectingProgressReporter.cs" Link="Shared\Characterization\CollectingProgressReporter.cs" />
+    <Compile Include="..\Shared\Characterization\EngineTable.cs" Link="Shared\Characterization\EngineTable.cs" />
+    <Compile Include="..\Shared\Characterization\EngineTableExtensions.cs" Link="Shared\Characterization\EngineTableExtensions.cs" />
     <Compile Include="..\Shared\Characterization\FixtureLevel.cs" Link="Shared\Characterization\FixtureLevel.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\ImageCorpus.cs" Link="Shared\Characterization\ImageCorpus.cs" />
@@ -31,6 +34,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\InMemoryWad.cs" Link="Shared\InMemoryWad.cs" />
+    <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\TexturePictures.cs" Link="Shared\TexturePictures.cs" />
   </ItemGroup>

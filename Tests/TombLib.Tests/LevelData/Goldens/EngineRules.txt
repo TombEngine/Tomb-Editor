@@ -1,0 +1,729 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== Compiled level: does the file change with ==                   | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+nothing (the control)                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the options QuickStart, ExtraBlendingModes and ExtraReverbPresets | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+the option AggressiveTexturePacking                               | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+the option AggressiveFloordataPacking                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+the option Room32BitLighting                                      | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+the options Tr5LaraType and Tr5WeatherType                        | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+a font texture                                                    | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | no
+a sky texture                                                     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+a texture of extra TR5 sprites                                    | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+the option Dither16BitTextures                                    | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no
+the option CompressTextures, for the original games               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | none
+
+== Compiled rooms ==                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+flags of a plain room, in hex                                                            | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040
+flags of a water room, in hex                                                            | 0141      | 0041      | 0141      | 0141      | 0141      | 0141      | 0041      | 0141      | 0141      | 0141      | 0141
+flags of a quicksand room, in hex                                                        | 00C0      | 00C0      | 00C0      | 0044      | 0044      | 00C0      | 00C0      | 00C0      | 0044      | 0044      | 0044
+flags of a rain room, in hex                                                             | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0840      | 0840      | 0040
+flags of a snow room, in hex                                                             | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0440      | 0440      | 0040
+flags of a room with horizon, in hex                                                     | 0048      | 0048      | 0048      | 0048      | 0048      | 0048      | 0048      | 0048      | 0048      | 0048      | 0008
+flags of a room with wind, in hex                                                        | 0060      | 0060      | 0060      | 0060      | 0060      | 0060      | 0060      | 0060      | 0060      | 0060      | 0060
+flags of a room with damage, in hex                                                      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0050      | 0050      | 0840
+flags of a cold room, in hex                                                             | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 1040      | 1040      | 1040
+flags of a room without lens flare, in hex                                               | 0040      | 0040      | 0040      | 00C0      | 00C0      | 0040      | 0040      | 0040      | 00C0      | 00C0      | 00C0
+flags of a room without caustics, in hex                                                 | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0240
+flags of a room with reflection, in hex                                                  | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240      | 0240
+flags of a room with glow, in hex                                                        | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140
+flags of a room with movement or flicker, in hex                                         | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040      | 0040
+flags of a room with glow and movement or sunset, in hex                                 | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140
+flags of a room with mist, in hex                                                        | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140      | 0140
+flags that TRX gets beside the level for a plain room, in hex                            | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a water room, in hex                            | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a quicksand room, in hex                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a rain room, in hex                             | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a snow room, in hex                             | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with horizon, in hex                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with wind, in hex                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with damage, in hex                      | none      | none      | none      | none      | none      | 0042      | 0042      | 0042      | none      | none      | none
+flags that TRX gets beside the level for a cold room, in hex                             | none      | none      | none      | none      | none      | 0044      | 0044      | 0044      | none      | none      | none
+flags that TRX gets beside the level for a room without lens flare, in hex               | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room without caustics, in hex                 | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with reflection, in hex                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with glow, in hex                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with movement or flicker, in hex         | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with glow and movement or sunset, in hex | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+flags that TRX gets beside the level for a room with mist, in hex                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+light mode of a room with horizon                                                        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | none
+light mode of a room with wind                                                           | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | none
+light mode of a room with damage                                                         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | none
+light mode of a room with reflection                                                     | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | none
+light mode of a room with glow                                                           | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | none
+light mode of a room with movement or flicker                                            | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | none
+light mode of a room with glow and movement or sunset                                    | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | none
+light mode of a room with mist                                                           | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | none
+effects on the vertices of a plain room                                                  | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a water room                                                  | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 4000
+    b = 0010
+    c = glow 0.5 move 0
+effects on the vertices of a quicksand room                                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 2000
+    b = 000A
+    c = glow 0 move 0.5
+effects on the vertices of a rain room                                                   | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a snow room                                                   | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room with horizon                                           | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room with wind                                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room with damage                                            | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a cold room                                                   | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room without lens flare                                     | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room without caustics                                       | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room with reflection                                        | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+effects on the vertices of a room with glow                                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 4000
+    b = 000A
+    c = glow 0.5 move 0
+effects on the vertices of a room with movement or flicker                               | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 2000
+    b = 000A
+    c = glow 0 move 0.5
+effects on the vertices of a room with glow and movement or sunset                       | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 6000
+    b = 0017
+    c = glow 0.5 move 0.5
+effects on the vertices of a room with mist                                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | c
+    a = 0000
+    b = 0010
+    c = glow 0 move 0
+water scheme of a plain room                                                             | 10        | 10        | 10        | 10        | 10        | 10        | 10        | 10        | 10        | 10        | 10
+water scheme of a water room                                                             | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+offered reverb (3 is offered, 40 is extra) as the compiler keeps it                      | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3
+extra reverb (3 is offered, 40 is extra) as the compiler keeps it                        | 40        | 40        | 40        | 40        | 40        | 40        | 40        | 40        | 40        | 40        | 40
+offered reverb that TRX gets beside the level                                            | none      | none      | none      | none      | none      | 3         | 3         | none      | none      | none      | none
+extra reverb that TRX gets beside the level                                              | none      | none      | none      | none      | none      | 40        | 40        | none      | none      | none      | none
+low flip group (2 is low, 12 is high) as the compiler keeps it                           | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2
+high flip group (2 is low, 12 is high) as the compiler keeps it                          | 12        | 12        | 12        | 12        | 12        | 12        | 12        | 12        | 12        | 12        | 12
+low flip group that TRX gets beside the level                                            | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+high flip group that TRX gets beside the level                                           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+low flip group that TRX gets beside the level, with the option for flip groups           | none      | none      | none      | none      | none      | 2         | 2         | 2         | none      | none      | none
+high flip group that TRX gets beside the level, with the option for flip groups          | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
+last bytes that the level has for a plain room                                           | a         | a         | b         | b         | c         | a         | a         | b         | b         | b         | d
+    a = 000000FFFF4000
+    b = FFFF40000A0000
+    c = 0080BF202020FF
+    d = none
+last bytes that the level has for a water room                                           | a         | b         | c         | c         | d         | a         | b         | c         | c         | c         | e
+    a = 000000FFFF4101
+    b = 000000FFFF4100
+    c = FFFF4101000000
+    d = 0080BF202020FF
+    e = none
+last bytes that the level has for offered reverb                                         | a         | a         | b         | b         | c         | a         | a         | b         | b         | b         | d
+    a = 000000FFFF4000
+    b = FFFF4000050300
+    c = 0080BF202020FF
+    d = none
+last bytes that the level has for extra reverb                                           | a         | a         | b         | b         | c         | a         | a         | b         | b         | b         | d
+    a = 000000FFFF4000
+    b = FFFF4000052800
+    c = 0080BF202020FF
+    d = none
+last bytes that the level has for low flip group                                         | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
+    a = 00000013004000
+    b = 13004000050000
+    c = 13004000050002
+    d = 0080BF202020FF
+    e = none
+last bytes that the level has for high flip group                                        | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
+    a = 00000015004000
+    b = 15004000050000
+    c = 1500400005000C
+    d = 0080BF202020FF
+    e = none
+
+== Compiled lights ==                                                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+number of the type of a light, or nothing if it is left out: Point   | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1
+number of the type of a light, or nothing if it is left out: Shadow  | nothing   | nothing   | nothing   | 3         | 3         | nothing   | nothing   | nothing   | 3         | 3         | 3
+number of the type of a light, or nothing if it is left out: Spot    | nothing   | nothing   | nothing   | 2         | 2         | nothing   | nothing   | nothing   | 2         | 2         | 2
+number of the type of a light, or nothing if it is left out: Effect  | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+number of the type of a light, or nothing if it is left out: Sun     | nothing   | nothing   | 0         | 0         | 0         | nothing   | nothing   | 0         | 0         | 0         | 0
+number of the type of a light, or nothing if it is left out: FogBulb | nothing   | nothing   | nothing   | 4         | 4         | nothing   | nothing   | nothing   | 4         | 4         | 4
+color and intensity of a light: Point                                | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = {Red=128 Green=77 Blue=26} at 6552
+    b = {X=0.5000 Y=0.3000 Z=0.1000} at 0.8000
+color and intensity of a light: FogBulb                              | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | d
+    a = nothing
+    b = {Red=102 Green=102 Blue=102} at 8191
+    c = {Red=128 Green=77 Blue=26} at 8191
+    d = {X=0.5000 Y=0.3000 Z=0.1000} at 0.8000
+does a light that casts dynamic shadows say so                       | nothing   | nothing   | nothing   | no        | no        | nothing   | nothing   | nothing   | no        | no        | yes
+one light color as the classic compiler packs it                     | 1560 1560 | 1560 1560 | 4143 4143 | 4143 4143 | 4143 4143 | 1560 1560 | 1560 1560 | 4143 4143 | 4143 4143 | 4143 4143 | none
+the same with the option for 32 bit light                            | 1560 1560 | 1560 1560 | 4143 4143 | 4143 4143 | 4143 4143 | 1560 1560 | 1560 1560 | 4143 4143 | 002A 4123 | 002A 4123 | none
+one light color as the classic compiler matches it at portals        | a         | a         | b         | b         | c         | a         | a         | b         | b         | b         | d
+    a = 00001560, mixed with 0 00000AB0
+    b = 00004143, mixed with 0 000020A1
+    c = FF336699, mixed with 0 FF19334C
+    d = none
+the same with the option for 32 bit light, at portals                | a         | a         | b         | b         | c         | a         | a         | b         | d         | d         | e
+    a = 00001560, mixed with 0 00000AB0
+    b = 00004143, mixed with 0 000020A1
+    c = FF336699, mixed with 0 FF19334C
+    d = 00804D1A, mixed with 0 FF40260D
+    e = none
+
+== Compiled sectors ==                                                   | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+what the level has for a climbable wall                                  | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | c
+    a = nothing
+    b = 8206
+    c = ClimbEast planes: 1 and 1
+what the level has for a monkey swing                                    | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = nothing
+    b = 8013
+    c = Monkeyswing planes: 1 and 1
+what the level has for a climbable wall and a monkey swing               | a         | b         | c         | c         | c         | a         | b         | c         | c         | c         | d
+    a = nothing
+    b = 8206
+    c = 0206 8013
+    d = Monkeyswing ClimbEast planes: 1 and 1
+what the level has for a trigger triggerer                               | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = nothing
+    b = 8014
+    c = MarkTriggerer planes: 1 and 1
+what the level has for a beetle flag                                     | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = nothing
+    b = 8015
+    c = MarkBeetle planes: 1 and 1
+what the level has for a trigger triggerer and a beetle flag             | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = nothing
+    b = 0014 8015
+    c = MarkTriggerer MarkBeetle planes: 1 and 1
+what the level has for a death flag                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8005
+    b = Death planes: 1 and 1
+what the level has for a split floor                                     | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = 8002 0100
+    b = 8028 0100
+    c = planes: 2 and 1
+what the level has for a split ceiling                                   | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = 8003 0100
+    b = 83EA 0010
+    c = planes: 1 and 2
+what TRX gets beside the level for a climbable wall                      | a         | a         | a         | a         | a         | b         | a         | a         | a         | a         | a
+    a = nothing
+    b = climb ClimbPositiveX
+what TRX gets beside the level for a monkey swing                        | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = climb Monkey
+what TRX gets beside the level for a climbable wall and a monkey swing   | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = climb Monkey, ClimbPositiveX
+what TRX gets beside the level for a trigger triggerer                   | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = mine cart Left
+what TRX gets beside the level for a beetle flag                         | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = mine cart Right
+what TRX gets beside the level for a trigger triggerer and a beetle flag | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = mine cart Stop
+what TRX gets beside the level for a death flag                          | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+what TRX gets beside the level for a split floor                         | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = split floor
+what TRX gets beside the level for a split ceiling                       | a         | a         | a         | a         | a         | b         | b         | a         | a         | a         | a
+    a = nothing
+    b = split ceiling
+footstep sound of a sector                                               | 0         | 0         | 6         | 6         | 6         | 0         | 0         | 6         | 6         | 6         | 6
+
+== Compiled triggers: the words of a one shot trigger with a timer of 5 == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+type Trigger, with a second trigger                                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 1001 9402
+    b = 0000 3F05 1001 9402 planes: 1 and 1
+type Pad, with a second trigger                                            | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8104 3F05 1001 9402
+    b = 0100 3F05 1001 9402 planes: 1 and 1
+type Switch, with a second trigger                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8204 3F05 1001 9402
+    b = 0200 3F05 1001 9402 planes: 1 and 1
+type Key, with a second trigger                                            | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8304 3F05 1001 9402
+    b = 0300 3F05 1001 9402 planes: 1 and 1
+type Pickup, with a second trigger                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8404 3F05 1001 9402
+    b = 0400 3F05 1001 9402 planes: 1 and 1
+type Heavy, with a second trigger                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8504 3F05 1001 9402
+    b = 0500 3F05 1001 9402 planes: 1 and 1
+type Antipad, with a second trigger                                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8604 3F05 1001 9402
+    b = 0600 3F05 1001 9402 planes: 1 and 1
+type Combat, with a second trigger                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8704 3F05 1001 9402
+    b = 0700 3F05 1001 9402 planes: 1 and 1
+type Dummy, with a second trigger                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8804 3F05 1001 9402
+    b = 0800 3F05 1001 9402 planes: 1 and 1
+type Antitrigger, with a second trigger                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8904 3F05 1001 9402
+    b = 0900 3F05 1001 9402 planes: 1 and 1
+type HeavySwitch, with a second trigger                                    | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | c
+    a = 8004 3F05 9402
+    b = 8A04 3F05 1001 9402
+    c = 0A00 3F05 1001 9402 planes: 1 and 1
+type HeavyAntitrigger, with a second trigger                               | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | c
+    a = 8004 3F05 9402
+    b = 8B04 3F05 1001 9402
+    c = 0B00 3F05 1001 9402 planes: 1 and 1
+type ConditionNg, with a second trigger                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 9402
+    b = 0000 3F05 9402 planes: 1 and 1
+type Skeleton, with a second trigger                                       | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = 8004 3F05 9402
+    b = 8D04 3F05 1001 9402
+    c = 0000 3F05 9402 planes: 1 and 1
+type TightRope, with a second trigger                                      | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | c
+    a = 8004 3F05 9402
+    b = 8E04 3F05 1001 9402
+    c = 0D00 3F05 1001 9402 planes: 1 and 1
+type Crawl, with a second trigger                                          | a         | a         | a         | a         | b         | b         | b         | b         | a         | a         | c
+    a = 8004 3F05 9402
+    b = 8F04 3F05 1001 9402
+    c = 0E00 3F05 1001 9402 planes: 1 and 1
+type Climb, with a second trigger                                          | a         | a         | a         | a         | b         | b         | b         | b         | a         | a         | c
+    a = 8004 3F05 9402
+    b = 9004 3F05 1001 9402
+    c = 0F00 3F05 1001 9402 planes: 1 and 1
+type Monkey, with a second trigger                                         | a         | a         | a         | b         | b         | b         | b         | b         | a         | a         | c
+    a = 8004 3F05 9402
+    b = 8C04 3F05 1001 9402
+    c = 0C00 3F05 1001 9402 planes: 1 and 1
+target type Object                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 8001
+    b = 0000 3F05 8001 planes: 1 and 1
+target type Camera                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0400 8105
+    b = 0000 3F05 0400 8105 planes: 1 and 1
+target type Sink                                                           | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 8809
+    b = 0000 3F05 8800 planes: 1 and 1
+target type FlipMap                                                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 8C01
+    b = 0000 3F05 8C01 planes: 1 and 1
+target type FlipOn                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 9001
+    b = 0000 3F05 9001 planes: 1 and 1
+target type FlipOff                                                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 9401
+    b = 0000 3F05 9401 planes: 1 and 1
+target type Target                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+target type FinishLevel                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 9C01
+    b = 0000 3F05 9C01 planes: 1 and 1
+target type PlayAudio                                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 A001
+    b = 0000 3F05 A001 planes: 1 and 1
+target type FlipEffect                                                     | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = 8004 3F05 A401
+    b = nothing
+    c = 0000 3F05 A401 planes: 1 and 1
+target type Secret                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 A801
+    b = 0000 3F05 A801 planes: 1 and 1
+target type ActionNg                                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+target type FlyByCamera                                                    | a         | a         | a         | b         | b         | b         | b         | b         | b         | b         | c
+    a = nothing
+    b = 8004 3F05 3004 8100
+    c = 0000 3F05 3004 8100 planes: 1 and 1
+target type ParameterNg                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+target type FmvNg                                                          | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = nothing
+    b = 8004 3F05 B801
+    c = planes: 1 and 1
+target type TimerfieldNg                                                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+target type VolumeEvent                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+target type GlobalEvent                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = planes: 1 and 1
+a flip effect of the extended trigger set, whose timer is a room           | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | d
+    a = nothing
+    b = 8004 3F26 A4B0
+    c = 8004 3F00 24B0 8026
+    d = planes: 1 and 1
+
+== Compiled objects ==                                                                        | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+what the level has for a moveable with a color, where it differs from a plain one             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = Color {X=0.5000 Y=0.3000 Z=0.1000 W=1.0000}
+what the level has for a moveable with an OCB of 7, where it differs from a plain one         | nothing   | nothing   | nothing   | Ocb 7     | Ocb 7     | nothing   | nothing   | nothing   | Ocb 7     | Ocb 7     | OCB 7
+what the level has for a moveable with code bits of 5, where it differs from a plain one      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Flags 2560
+what the level has for a moveable with the invisible flag, where it differs from a plain one  | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256 | Flags 256
+what the level has for a moveable with the clear body flag, where it differs from a plain one | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128 | Flags 128
+what the level has for a moveable with a tilt, where it differs from a plain one              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = Pitch 16384
+what the level has for a moveable with a roll, where it differs from a plain one              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = Roll -16384
+what the level has for a moveable with a Lua name, where it differs from a plain one          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = LuaName "named"
+what the level has for a static mesh with a color, where it differs from a plain one          | a         | b         | c         | c         | c         | a         | b         | c         | c         | c         | d
+    a = Intensity1 5920
+    b = Intensity1 5920, Intensity2 5920
+    c = Intensity1 3408
+    d = Color {X=0.5000 Y=0.3000 Z=0.1000 W=1.0000}
+what the level has for a static mesh with an OCB of 7, where it differs from a plain one      | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = Intensity2 7
+what the level has for a static mesh with a scale of 2, where it differs from a plain one     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = Scale 2.0000
+what the level has for a static mesh with a Lua name, where it differs from a plain one       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = nothing
+    b = LuaName "named mesh"
+light of a plain moveable                                                                     | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | c
+    a = FFFF, OCB -1
+    b = FFFF, OCB 0
+    c = {X=0.5000 Y=0.5000 Z=0.5000 W=1.0000}, OCB 0
+lights of a plain static mesh                                                                 | a         | b         | c         | c         | d         | a         | b         | c         | c         | c         | e
+    a = 0FE0 0000
+    b = 0FE0 0FE0
+    c = 4210 0000
+    d = 4210 0001
+    e = {X=0.5000 Y=0.5000 Z=0.5000 W=1.0000}
+slot that the level has for a moveable in slot 99                                             | 84        | 99        | 99        | 99        | 99        | 84        | 99        | 99        | 99        | 99        | 99
+slots of the AI objects, which are no items                                                   | nothing   | nothing   | nothing   | 398       | 378       | nothing   | nothing   | nothing   | 398       | 398       | 1040
+flags of the static meshes of the wad                                                         | 2, 2      | 2, 2      | 2, 2      | 3, 3      | 3, 3      | 2, 2      | 2, 2      | 2, 2      | 3, 3      | 3, 3      | 3, 3
+sprites of a room with one sprite                                                             | 1         | 1         | 0         | 0         | 0         | 1         | 1         | 0         | 0         | 0         | none
+slots of the moveables that the level gets                                                    | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
+    a = 0, 35, 84, 99
+    b = 0, 35, 74, 84, 99
+    c = 0, 35, 84, 99, 398
+    d = 0, 35, 84, 99, 378, 434, 446
+    e = 0, 35, 84, 99, 1040
+does bone 14 of slot 0 take the mesh of the skin                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | none
+does bone 14 of slot 1 take the mesh of the skin                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | none
+does bone 14 of slot 2 take the mesh of the skin                                              | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | none
+does bone 14 of slot 3 take the mesh of the skin                                              | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | none
+does bone 14 of slot 4 take the mesh of the skin                                              | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | none
+does bone 14 of slot 5 take the mesh of the skin                                              | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | none
+does bone 14 of slot 6 take the mesh of the skin                                              | yes       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | none
+does bone 14 of slot 7 take the mesh of the skin                                              | yes       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | none
+does bone 14 of slot 8 take the mesh of the skin                                              | yes       | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | none
+does bone 14 of slot 9 take the mesh of the skin                                              | yes       | yes       | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | none
+
+== Compiled cameras ==                                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+flags of a plain camera                                                         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+flags of a locked camera                                                        | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1
+flags of a sniper camera                                                        | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 0
+flags of a camera that glides out                                               | 4         | 4         | 4         | 4         | 4         | 4         | 4         | 4         | 4         | 4         | 2
+flags of a locked camera that glides out                                        | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 3
+flags of a sniper camera that glides out                                        | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 2
+flags of a camera with a move timer of 3                                        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+flags of a sniper camera with a move timer of 3                                 | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 3         | 0
+speed of a camera with a move timer of 3                                        | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 3
+speed of a sniper camera with a move timer of 3                                 | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 3
+words of a trigger for a plain camera                                           | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0401 8105
+    b = 0000 3F05 0401 8105 planes: 1 and 1
+words of a trigger for a locked camera                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0402 8105
+    b = 0000 3F05 0402 8105 planes: 1 and 1
+words of a trigger for a sniper camera                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0403 8105
+    b = 0000 3F05 0403 8105 planes: 1 and 1
+words of a trigger for a camera that glides out                                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0404 8105
+    b = 0000 3F05 0404 8105 planes: 1 and 1
+words of a trigger for a locked camera that glides out                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0405 8105
+    b = 0000 3F05 0405 8105 planes: 1 and 1
+words of a trigger for a sniper camera that glides out                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0406 8105
+    b = 0000 3F05 0406 8105 planes: 1 and 1
+words of a trigger for a camera with a move timer of 3                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0407 8705
+    b = 0000 3F05 0407 8105 planes: 1 and 1
+words of a trigger for a sniper camera with a move timer of 3                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8004 3F05 0408 8105
+    b = 0000 3F05 0408 8105 planes: 1 and 1
+flags of the flyby cameras, in hex                                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 8001, 0000, 0000
+    b = 0001, 0000, 0000
+flyby cameras that TRX gets beside the level                                    | 0         | 0         | 0         | 0         | 0         | 3         | 3         | 3         | 0         | 0         | 0
+flyby cameras that TRX gets beside the level, with the option for frames        | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+has the level frames that are made of flyby cameras                             | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | none
+has the level frames that are made of flyby cameras, with the option for frames | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | none
+
+== Compiled Lua properties and names of objects in the slots 99 and 84; the TR1 engine takes the first for the second == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+properties of the objects in the wad, beside the level of TRX                                                            | a         | a         | a         | a         | a         | b         | c         | d         | a         | a         | a
+    a = nothing
+    b = pickup_mode show_pickup_aid snap_to_sector keep_simulated rotation glow_color
+    c = damage
+    d = requires_heavy_trigger
+properties of the placed objects, beside the level of TRX                                                                | a         | a         | a         | a         | a         | b         | c         | d         | a         | a         | a
+    a = nothing
+    b = pickup_mode show_pickup_aid snap_to_sector keep_simulated rotation glow_color; pickup_mode show_pickup_aid snap_to_sector keep_simulated rotation glow_color
+    c = damage
+    d = requires_heavy_trigger
+Lua names, beside the level of TRX                                                                                       | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | a
+    a = nothing
+    b = named, substituted, native
+does the Lua script of the properties hold those of a placed object                                                      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | yes
+
+== Compiled level: warnings about everything above, each once and without its place ==                                                                                                                            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+All samples are missing. This may cause crashes. Make sure you have specified correct sample path.                                                                                                                | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+Stray shiny effect found on .... Ignoring data.                                                                                                                                                                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+The trigger at ... in room ... target GlobalEvent refers to the missing event set 'event'.                                                                                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+The trigger at ... in room ... target VolumeEvent refers to the missing event set 'event'.                                                                                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Tomb Engine executable was not found in game directory.                                                                                                                                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?                                                                                                    | no        | no        | no        | no        | no        | no        | no        | no        | yes       | no        | no
+Trigger 'Climb [FlipOn] #1 (Timer: 5) in 'trigger type Climb'' at ... was not included in the level because its type, target or values are not supported by the engine.                                           | yes       | yes       | yes       | yes       | no        | no        | no        | no        | yes       | yes       | no
+Trigger 'ConditionNg [ParameterNg] #1 (Timer: 5) in 'trigger type ConditionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+Trigger 'Crawl [FlipOn] #1 (Timer: 5) in 'trigger type Crawl'' at ... was not included in the level because its type, target or values are not supported by the engine.                                           | yes       | yes       | yes       | yes       | no        | no        | no        | no        | yes       | yes       | no
+Trigger 'HeavyAntitrigger [FlipOn] #1 (Timer: 5) in 'trigger type HeavyAntitrigger'' at ... was not included in the level because its type, target or values are not supported by the engine.                     | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+Trigger 'HeavySwitch [FlipOn] #1 (Timer: 5) in 'trigger type HeavySwitch'' at ... was not included in the level because its type, target or values are not supported by the engine.                               | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+Trigger 'Monkey [FlipOn] #1 (Timer: 5) in 'trigger type Monkey'' at ... was not included in the level because its type, target or values are not supported by the engine.                                         | yes       | yes       | yes       | no        | no        | no        | no        | no        | yes       | yes       | no
+Trigger 'Skeleton [FlipOn] #1 (Timer: 5) in 'trigger type Skeleton'' at ... was not included in the level because its type, target or values are not supported by the engine.                                     | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+Trigger 'TightRope [FlipOn] #1 (Timer: 5) in 'trigger type TightRope'' at ... was not included in the level because its type, target or values are not supported by the engine.                                   | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | no
+Trigger 'Trigger [ActionNg] for Collapsible floor (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.     | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no
+Trigger 'Trigger [ActionNg] for Guard 3 (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.               | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+Trigger 'Trigger [ActionNg] for LARA_CROWBAR_ANIM (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Trigger 'Trigger [ActionNg] for Lizard thing (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.          | no        | no        | yes       | no        | no        | no        | no        | yes       | no        | no        | no
+Trigger 'Trigger [ActionNg] for Moveable #35 (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.          | no        | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no
+Trigger 'Trigger [ActionNg] for SKELETON (targets) (Timer: 5) in 'trigger target ActionNg'' at ... was not included in the level because its type, target or values are not supported by the engine.              | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+Trigger 'Trigger [FlipEffect] #1 (Timer: 5) in 'trigger target FlipEffect'' at ... was not included in the level because its type, target or values are not supported by the engine.                              | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+Trigger 'Trigger [FlipEffect] #176 (Timer: targets) in 'extended flip effect'' at ... was not included in the level because its type, target or values are not supported by the engine.                           | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | no        | no        | yes
+Trigger 'Trigger [FlyByCamera] for Flyby cam (4:0) (targets) (Timer: 5) in 'trigger target FlyByCamera'' at ... was not included in the level because its type, target or values are not supported by the engine. | yes       | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+Trigger 'Trigger [FmvNg] #1 (Timer: 5) in 'trigger target FmvNg'' at ... was not included in the level because its type, target or values are not supported by the engine.                                        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+Trigger 'Trigger [GlobalEvent] for event (Timer: 5) in 'trigger target GlobalEvent'' at ... was not included in the level because its type, target or values are not supported by the engine.                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+Trigger 'Trigger [ParameterNg] #1 (Timer: 5) in 'trigger target ParameterNg'' at ... was not included in the level because its type, target or values are not supported by the engine.                            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+Trigger 'Trigger [Target] #1 (Timer: 5) in 'trigger target Target'' at ... was not included in the level because its type, target or values are not supported by the engine.                                      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+Trigger 'Trigger [TimerfieldNg] #1 (Timer: 5) in 'trigger target TimerfieldNg'' at ... was not included in the level because its type, target or values are not supported by the engine.                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+Trigger 'Trigger [VolumeEvent] for event (Timer: 5) in 'trigger target VolumeEvent'' at ... was not included in the level because its type, target or values are not supported by the engine.                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+
+== Compiled textures ==                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+blend mode of a face that is stored as Normal                                                               | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
+blend mode of a face that is stored as AlphaTest                                                            | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1         | 1
+blend mode of a face that is stored as Additive                                                             | 1         | 1         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2         | 2
+blend mode of a face that is stored as Distortion                                                           | 1         | 1         | 2         | 3         | 2         | 2         | 2         | 2         | 3         | 3         | 3
+blend mode of a face that is stored as NoZTest                                                              | 1         | 1         | 2         | 4         | 2         | 2         | 2         | 2         | 4         | 4         | 4
+blend mode of a face that is stored as Subtract                                                             | 1         | 1         | 2         | 5         | 2         | 2         | 2         | 2         | 5         | 5         | 5
+blend mode of a face that is stored as Wireframe                                                            | 1         | 1         | 2         | 6         | 2         | 2         | 2         | 2         | 6         | 6         | 6
+blend mode of a face that is stored as Exclude                                                              | 1         | 1         | 2         | 8         | 2         | 2         | 2         | 2         | 8         | 8         | 8
+blend mode of a face that is stored as Screen                                                               | 1         | 1         | 2         | 9         | 2         | 2         | 2         | 2         | 9         | 9         | 9
+blend mode of a face that is stored as Lighten                                                              | 1         | 1         | 2         | 10        | 2         | 2         | 2         | 2         | 10        | 10        | 10
+blend mode of a face that is stored as AlphaBlend                                                           | 1         | 1         | 2         | 11        | 2         | 2         | 2         | 2         | 11        | 11        | 11
+flags of a face with a bump map of level 2, in hex                                                          | none      | none      | none      | 8400      | 8400      | none      | none      | none      | 8400      | 8400      | none
+faces of a room of one sector                                                                               | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6         | 6
+faces of a room of one sector whose faces have two sides                                                    | 12        | 12        | 6         | 6         | 6         | 12        | 12        | 6         | 6         | 6         | 12
+faces of it that are marked as having two sides                                                             | 0         | 0         | 6         | 6         | 6         | 0         | 0         | 6         | 6         | 6         | none
+faces of a room with a split floor whose faces scroll                                                       | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | a
+    a = 5 with 4 corners, 2 with 3
+    b = 7 with 4 corners, 0 with 3
+does TRX get texture pages beside the level, for the depth Default                                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+does TRX get texture pages beside the level, for the depth Bit8                                             | no        | no        | no        | no        | no        | no        | yes       | yes       | no        | no        | no
+does TRX get texture pages beside the level, for the depth Bit16                                            | no        | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no
+does TRX get texture pages beside the level, for the depth Bit32                                            | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+areas that two pieces of one picture of 128 pixels take in it, on imported geometry with mapped coordinates | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | a
+    a = <0, 0> to <127, 128>, <0, 0> to <128, 127>
+    b = <0, 96> to <32, 128>, <96, 0> to <128, 32>
+
+== Compiled sounds ==                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+entries of the sound map                                  | 256       | 370       | 370       | 370       | 450       | 256       | 370       | 370       | 2048      | 2048      | 4096
+entries of the sound map with a sound of the number 600   | 256       | 370       | 370       | 370       | none      | 601       | 601       | 601       | 2048      | 2048      | 4096
+sounds of a level with two sounds                         | 2         | 2         | 2         | 2         | none      | 2         | 2         | 2         | 2         | 2         | 2
+samples that go into a level with two sounds              | 2         | none      | none      | 2         | none      | 2         | 2         | 2         | 2         | 2         | 2
+places in the sound file of the game that the level names | 2         | 2         | 2         | 2         | none      | 2         | 2         | 2         | 2         | 2         | none
+sounds that TRX gets beside the level                     | 0         | 0         | 0         | 0         | none      | 2         | 2         | 2         | 0         | 0         | 0
+warnings with a sound of the number 600 and two catalogs  | a         | b         | b         | c         | d         | e         | e         | e         | e         | e         | e
+    a = Sound info #600 wasn't included because max. ID for this game version is 256.
+    b = Sound info #600 wasn't included because max. ID for this game version is 370., Multiple sound catalogs can't be used with TR2 and TR3. Results are unpredictable. Remove all sound catalogs but one.
+    c = Sound info #600 wasn't included because max. ID for this game version is 370.
+    d = none
+    e = nothing
+warnings with 260 samples                                 | a         | a         | a         | a         | b         | c         | c         | c         | a         | a         | c
+    a = Level contains 260 samples, while maximum is 256. Level may crash. Turn off some sounds to prevent that.
+    b = none
+    c = nothing
+warnings with 1000 samples                                | a         | a         | a         | a         | b         | c         | c         | c         | a         | a         | c
+    a = Level contains 1000 samples, while maximum is 256. Level may crash. Turn off some sounds to prevent that.
+    b = none
+    c = nothing
+warnings with 1004 samples                                | a         | a         | a         | a         | b         | c         | c         | c         | a         | a         | d
+    a = Level contains 1004 samples, while maximum is 256. Level may crash. Turn off some sounds to prevent that.
+    b = none
+    c = 1004 samples included - limit is 1000. This may lead to crashes.
+    d = nothing
+
+== Compiled files ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+first four bytes of the file              | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 20000000  | 2D000000  | 380018FF  | 54523400  | 54523400  | 54454E00
+does the file end with the header of TRNG | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+fixed version in the header of TRNG       | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1.3.0.7   | none
+warnings about a plain level              | a         | b         | b         | a         | a         | a         | a         | a         | c         | a         | d
+    a = Stray shiny effect found on .... Ignoring data., All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+    b = Stray shiny effect found on .... Ignoring data.
+    c = Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?, Stray shiny effect found on .... Ignoring data., All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+    d = Tomb Engine executable was not found in game directory.
+
+== Compiled level: limits ==                                   | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+warnings with 255 moveables                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+warnings with 256 moveables                                    | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
+    b = Moveable count is beyond 256, which may lead to savegame handling issues.
+    c = nothing
+warnings with 1023 moveables                                   | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
+    b = Moveable count is beyond 256, which may lead to savegame handling issues.
+    c = nothing
+warnings with 1024 moveables                                   | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = Level has more than 256 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
+    b = Level has more than 1024 moveables. This may lead to crash., Moveable count is beyond 256, which may lead to savegame handling issues.
+    c = nothing
+warnings with 20 lights in a room                              | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+warnings with 21 lights in a room                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Room '21 lights' has more than 20 dynamic lights (count is 21). This may cause crashes.
+    b = nothing
+warnings with a room of 31 sectors                             | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+warnings with a room of 32 sectors                             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Room '32 sectors' is very big! Rooms bigger than 32 sectors per side may cause trouble with rendering.
+    b = nothing
+warnings with a floor portal between the last two of 258 rooms | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Ceiling) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added., Passable floor and ceiling portals are only possible in the first 255 rooms. Portal Portal (On Floor) in room ... on sectors [1, 1 to 1, 1] to Room ... can't be added.
+    b = nothing
+room below the last one, in the level                          | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 255       | 256
+room below the last one, beside the level of TRX               | nothing   | nothing   | nothing   | nothing   | nothing   | 256       | 256       | 256       | nothing   | nothing   | nothing
+
+== Faces and vertices of a room with a merged static mesh with two sides and a sprite == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+faces, as the editor counts them                                                         | 20        | 20        | 19        | 19        | 19        | 20        | 20        | 19        | 19        | 19        | 19
+faces, as the compiler writes them                                                       | 23        | 23        | 19        | 19        | 19        | 23        | 23        | 19        | 19        | 19        | 23
+vertices, as the editor counts them                                                      | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24        | 24
+vertices, as the compiler writes them                                                    | 25        | 25        | 24        | 24        | 24        | 25        | 25        | 24        | 24        | 24        | 24
+
+== Ways of the enemies ==                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+kinds of enemies that the view of the ways knows                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Skeleton, Basic, Crocodile, Human, Flyer
+    b = Skeleton, Basic, Water, Amphibious, Human, Flyer
+does a monkey swing join boxes, asked by the compiler               | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+does a jump join boxes, asked by the compiler                       | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+do the text about humans and the compiler agree about monkey swings | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+what a steep floor is in a dry room                                 | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
+what a steep floor is in a water room, above the water              | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
+what a steep floor is under water                                   | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
+most boxes                                                          | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | c
+    a = 32768
+    b = 2048
+    c = 2147483647
+most overlaps of boxes                                              | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | c
+    a = 16382
+    b = 1073741822
+    c = 2147483647
+how the engine searches: Skeleton                                   | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Basic                                      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Crocodile                                  | NoEnemy   | NoEnemy   | NoEnemy   | Zone      | Zone      | NoEnemy   | NoEnemy   | NoEnemy   | Zone      | Zone      | NoEnemy
+how the engine searches: Water                                      | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | Zone
+how the engine searches: Amphibious                                 | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | Zone
+how the engine searches: Human                                      | NoEnemy   | Zone      | Zone      | Zone      | Zone      | NoEnemy   | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Flyer                                      | Zone      | Zone      | EveryBox  | EveryBox  | EveryBox  | Zone      | Zone      | EveryBox  | EveryBox  | EveryBox  | EveryBox
+text about the rule: Skeleton                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Boxes join when their floors are at most 256 units (one click) apart, up or down, and both are in water rooms or both are not; never into a slope box. A jump joins boxes of the same floor.
+    b = Boxes join when their floors are at most 256 units (one click) apart, up or down, or over a jump; never into a slope box, and not between water and dry boxes except to wade through shallow water.
+text about the rule: Basic                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Boxes join when their floors are at most 256 units (one click) apart, up or down, and both are in water rooms or both are not; never into a slope box. A jump joins boxes of the same floor.
+    b = Boxes join when their floors are at most 256 units (one click) apart, up or down (a jump joins too, its boxes have the same floor); never into a slope box, and not between water and dry boxes except to wade through shallow water.
+text about the rule: Crocodile                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = As the basic zone, and any box in a water room joins as well.
+    b = Boxes join at any height, slopes included, but not between water and dry boxes.
+text about the rule: Water                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Every overlap joins: any height, slopes and water included.
+    b = Boxes join at any height, slopes included, when they are in water as the box the zone starts from is, or dry as it is.
+text about the rule: Amphibious                                     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Every overlap joins: any height, slopes and water included.
+    b = Boxes join between water and dry; in water at any height, on dry floors, slopes included, at most 256 units (one click) apart.
+text about the rule: Human                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Boxes join when their floors are at most 1024 units (one sector) apart, up or down, or the box entered has a monkey swing, and both are in water rooms or both are not; never into a slope box. A jump joins boxes of the same floor.
+    b = Boxes join when their floors are at most 1024 units (one sector) apart, up or down, over a jump or along a monkey swing; never into a slope box; only a monkey swing crosses between water and dry boxes, apart from wading through shallow water.
+text about the rule: Flyer                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Every overlap joins: any height, slopes and water included.
+    b = Boxes join at any height, slopes included, but not between water and dry boxes.
+text about the engine: Skeleton                                     | a         | b         | b         | c         | c         | a         | b         | b         | c         | c         | d
+    a = Before TR4 the engine picks a ground zone by the step of the enemy, not by its kind: this zone serves every enemy that steps one click, which is most of them. They step up 256 units and drop 256 units (a quadruped drops 1024).
+    b = Before TR4 the engine picks a ground zone by the step of the enemy, not by its kind: this zone serves every enemy that steps one click, which is most of them. They step up 256 units and drop 512 units (a quadruped drops 1024).
+    c = Skeletons search this zone, and also check each step against their own step and drop and take jumps.
+    d = Skeletons search this zone: they step up 256 units, drop 512 and take jumps.
+text about the engine: Basic                                        | a         | b         | b         | c         | c         | a         | b         | b         | c         | c         | d
+    a = Before TR4 this zone serves the enemies that step two clicks (apes, spiders, the armed snowmobile), which drop 1024 units; the generator builds it with a one-click step, so they never path up or down a two-click step. TR1 also uses this zone for climbers.
+    b = Before TR4 this zone serves the enemies that step two clicks (apes, spiders, the armed snowmobile), which drop 1024 units; the generator builds it with a one-click step, so they never path up or down a two-click step.
+    c = Small enemies (dogs, mummies, scorpions and the like) search this zone, and also check each step against their own step and drop; they take no jumps.
+    d = Basic and blockable enemies search this zone: they step up 256 units and drop 512, and take no jumps.
+text about the engine: Crocodile                                    | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | c
+    a = Before TR4 this zone would serve enemies that step three clicks, and none does: no enemy reads it.
+    b = Crocodiles search this zone.
+    c = The engine does not read this zone: it gives flyers every box of the level, skips the zone test and takes no jumps; a flyer keeps above the surface of water.
+text about the engine: Water                                        | a         | a         | b         | c         | c         | a         | a         | b         | c         | c         | d
+    a = Flyers and the enemies that swim (sharks, barracudas) search this zone.
+    b = From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    c = The engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    d = Enemies that swim search this zone, at any height; the engine keeps them below the surface.
+text about the engine: Amphibious                                   | a         | a         | b         | c         | c         | a         | a         | b         | c         | c         | d
+    a = Flyers and the enemies that swim (sharks, barracudas) search this zone.
+    b = From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    c = The engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    d = Amphibious enemies search this zone, at any height, but only over the overlaps the compiler marks as amphibious.
+text about the engine: Human                                        | a         | b         | b         | c         | c         | a         | b         | b         | c         | c         | d
+    a = TR1 does not read this zone: it gives climbers the basic zone.
+    b = Before TR4 this zone serves the climbers, which step up and drop 1024 units.
+    c = Humans search this zone, and also check each step against their own step and drop; only the enemies that can jump or swing take jumps and monkey swings.
+    d = Humans search this zone: they step up and drop 1024 units, and some jump and swing on monkey bars; spiders and apes step up 512 units and drop 1024, the armed snowmobile steps up 256 and drops 1024.
+text about the engine: Flyer                                        | a         | a         | b         | c         | c         | a         | a         | b         | c         | c         | d
+    a = Flyers and the enemies that swim (sharks, barracudas) search this zone.
+    b = From TR3 on the engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    c = The engine does not read this zone: flyers and the enemies that swim search every box, over the overlaps that are not jumps.
+    d = The engine does not read this zone: it gives flyers every box of the level, skips the zone test and takes no jumps; a flyer keeps above the surface of water.
+
+== Views ==                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+smallest rise over one sector, in units, that gets the arrow of a slide                         | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 744
+smallest rise over one sector, in units, against a wall, that gets the mark of an illegal slope | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592       | 592
+does a portal that is a mirror get its own color on the map                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+slots that are drawn with the meshes of another slot                                            | a         | b         | c         | d         | e         | a         | b         | c         | d         | d         | f
+    a = 1, 2, 3, 4, 5
+    b = 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 120, 121, 133, 225, 263
+    c = 0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 123, 124
+    d = 0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 33
+    e = 0, 1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 28, 29
+    f = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 29, 32, 33, 34, 35, 36, 39, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 125, 222
