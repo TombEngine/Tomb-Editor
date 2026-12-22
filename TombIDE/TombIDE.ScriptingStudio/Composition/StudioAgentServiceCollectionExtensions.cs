@@ -1,16 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.StatusBar;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Dialogs;
-using TombLib.Workbench.Wpf.AgentBridge;
-using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Wpf.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -66,22 +62,13 @@ public static class StudioAgentServiceCollectionExtensions
 		services.AddScoped<AgentApiCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentApiCommands>());
 
-		services.AddSingleton<AgentBridgeUserRequest>();
-		services.AddScoped(static provider => new AgentToolController(
-			provider.GetRequiredService<AgentBridgeHost>(),
-			provider.GetRequiredService<SuiteAgentSettingsStore>(),
-			provider.GetRequiredService<AgentToolSwitch>(),
-			provider.GetRequiredService<IAgentApprovalPrompt>(),
-			provider.GetRequiredService<ILocalizationService>(),
-			provider.GetRequiredService<IUiDispatcher>(),
-			provider.GetRequiredService<AgentBridgeUserRequest>(),
-			provider.GetRequiredService<IMessageBoxService>(),
-			provider.GetService<ILogger<AgentToolController>>()));
+		services.AddAgentToolController(ServiceLifetime.Scoped);
 
+		// The host with a window of its own gives the list that its status bar shows.
+		services.TryAddSingleton<AgentStatusList>();
 		services.AddScoped<AgentBridgeController>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentBridgeController>());
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<AgentBridgeController>());
-		services.AddScoped<IStatusBarContributor, AgentStatusContributor>();
 
 		return services;
 	}

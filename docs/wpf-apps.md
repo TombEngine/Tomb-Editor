@@ -37,7 +37,9 @@ selection are stored there too. The user's key changes are kept in a JSON file o
 **Commands and keys.** Commands are declared in the workbench command catalog (TombLib.Workbench) and bound to keys by the key
 binding service with user overrides; the key router of the window feeds it, and a key falls through to the focused control when the
 command cannot run or the focus is in a text box. Tomb Editor, WadTool and SoundTool each have an agent bridge (an MCP relay) that
-exposes their commands to an agent.
+exposes their commands to an agent. `AddAgentToolController` registers what the window needs for it, and one `AgentStatusIndicator`
+element in the status bar shows the connected agent and its Stop. Its height, gaps and visibility live in that control and nowhere
+else. WadTool has no other use for a status bar, so its bar is there only while an agent is connected.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette

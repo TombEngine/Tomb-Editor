@@ -11,10 +11,9 @@ using TombEditor.Notifications;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Composition;
@@ -62,17 +61,7 @@ public static class TombEditorAgentServiceCollectionExtensions
         // library does not know. The rule allows nothing until the controller reads the settings.
         services.AddSingleton(provider => CreateBridge(provider, bridgeName, agentSettingsFile));
 
-        services.AddSingleton<AgentBridgeUserRequest>();
-        services.AddSingleton(static provider => new AgentToolController(
-            provider.GetRequiredService<AgentBridgeHost>(),
-            provider.GetRequiredService<SuiteAgentSettingsStore>(),
-            provider.GetRequiredService<AgentToolSwitch>(),
-            provider.GetRequiredService<IAgentApprovalPrompt>(),
-            provider.GetRequiredService<ILocalizationService>(),
-            provider.GetRequiredService<IUiDispatcher>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            provider.GetService<ILogger<AgentToolController>>()));
+        services.AddAgentToolController();
 
         services.AddSingleton(static provider => new TombEditorAgentSession(provider.GetRequiredService<AgentBridgeHost>(), provider.GetRequiredService<IUiDispatcher>()));
 
@@ -89,18 +78,6 @@ public static class TombEditorAgentServiceCollectionExtensions
             provider.GetRequiredService<LevelAgentBackup>(),
             provider.GetRequiredService<INotificationService>(),
             provider.GetRequiredService<ILocalizationService>()));
-
-        // The models of the menu switch and of the status indicator keep a localization service of their own: keying it to a model changes the instance.
-        services.AddSingleton(static provider => new AgentSwitchViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            provider.GetRequiredService<AgentBridgeUserRequest>(),
-            provider.GetRequiredService<IMessageBoxService>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
-        services.AddSingleton(static provider => new AgentStatusViewModel(
-            provider.GetRequiredService<AgentToolController>(),
-            new LocalizationService(),
-            provider.GetRequiredService<IUiDispatcher>()));
 
         return services;
     }

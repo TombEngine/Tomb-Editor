@@ -1,4 +1,5 @@
 using DarkUI.WPF.CustomControls;
+using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -9,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using TestSupport;
 using TombIDE.Controls;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Fixtures;
@@ -19,8 +21,10 @@ using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
+using TombLib.Workbench.Wpf.AgentBridge;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 using Path = System.IO.Path;
 
@@ -116,6 +120,42 @@ public class ShellViewsTests
 			Assert.AreEqual("Tomb Engine 1.7.2.0", parts.StatusBar.EngineText);
 			Assert.IsTrue(Find<TextBlock>(engine, static block => block.Text == "Tomb Engine 1.7.2.0") is not null, "The item shows the engine and its installed version.");
 		});
+	}
+
+	[TestMethod]
+	public void TheStatusBarOfTheWindowHasTheAgentsOfEveryBridge_EachWithItsStop_AtTheSmallestWidth()
+	{
+		using ShellParts parts = CreateParts();
+		string folder = Path.Combine(Path.GetTempPath(), "tombide-agent-status-" + Guid.NewGuid().ToString("N"));
+
+		_ = Directory.CreateDirectory(folder);
+
+		try
+		{
+			WpfTestHost.Run(() =>
+			{
+				_ = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+				using ServiceProvider projects = AgentStatusChecks.CreateTool(folder);
+				using ServiceProvider scripts = AgentStatusChecks.CreateTool(folder);
+				var projectAgents = projects.GetRequiredService<AgentStatusViewModel>();
+				var scriptAgents = scripts.GetRequiredService<AgentStatusViewModel>();
+				var statuses = new AgentStatusList();
+
+				statuses.Add(projectAgents, static () => "Projects");
+				statuses.Add(scriptAgents, static () => "Scripts of Verdant Temple");
+
+				var window = new ShellWindow(parts.Shell, statuses);
+				StatusBar bar = LogicalTreeHelper.GetChildren(window.StatusBarRegion).OfType<StatusBar>().Single();
+
+				AgentStatusChecks.FitTheBar((FrameworkElement)window.Content, bar, window.MinWidth, projectAgents);
+				AgentStatusChecks.FitTheBar((FrameworkElement)window.Content, bar, window.MinWidth, projectAgents, scriptAgents);
+			});
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
 	}
 
 	[TestMethod]

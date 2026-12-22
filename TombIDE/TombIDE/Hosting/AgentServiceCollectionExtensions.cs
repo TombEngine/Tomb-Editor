@@ -1,6 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombIDE.Agent;
 using TombIDE.Core.Launching;
@@ -11,9 +9,8 @@ using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.AgentBridge;
-using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Wpf.DependencyInjection;
 
 namespace TombIDE.Hosting;
 
@@ -77,17 +74,7 @@ public static class AgentServiceCollectionExtensions
 				};
 			});
 
-		services.AddSingleton<AgentBridgeUserRequest>();
-		services.AddSingleton(static provider => new AgentToolController(
-			provider.GetRequiredService<AgentBridgeHost>(),
-			provider.GetRequiredService<StudioContainers>().AgentSettings,
-			provider.GetRequiredService<AgentToolSwitch>(),
-			provider.GetRequiredService<IAgentApprovalPrompt>(),
-			provider.GetRequiredService<ILocalizationService>(),
-			provider.GetRequiredService<IUiDispatcher>(),
-			provider.GetRequiredService<AgentBridgeUserRequest>(),
-			provider.GetRequiredService<IMessageBoxService>(),
-			provider.GetService<ILogger<AgentToolController>>()));
+		services.AddAgentToolController();
 		services.AddSingleton<ProjectAgentController>();
 
 		// The AI agents page of every studio lists the commands of this bridge beside those of the studio.

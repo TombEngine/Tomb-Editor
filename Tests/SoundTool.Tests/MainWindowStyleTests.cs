@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -92,6 +93,19 @@ public class MainWindowStyleTests
             Assert.IsTrue(buttonCommands.Length >= 8, "The buttons have their commands.");
             CollectionAssert.Contains(menuCommands, window.AgentSwitch.CopySetupCommand, "The Tools menu copies the agent setup.");
             Assert.IsTrue(menuCommands.Concat(buttonCommands).Except(sharedAgentCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
+        });
+    }
+
+    [TestMethod]
+    public void TheStatusOfAnAgentFitsTheStatusBar()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            var content = (FrameworkElement)window.Content;
+
+            AgentStatusChecks.FitTheBar(content, LogicalTreeHelper.GetChildren(content).OfType<StatusBar>().Single(), 800.0, window.AgentStatus);
         });
     }
 

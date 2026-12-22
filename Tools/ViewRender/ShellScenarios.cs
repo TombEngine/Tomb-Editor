@@ -7,6 +7,7 @@ using TombIDE.Presentation.Game;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -93,7 +94,7 @@ internal static class ShellScenarios
 
             WaitForShell(parts, session);
 
-            DockPanel host = CreateHost(new ShellWindow(parts.Shell));
+            DockPanel host = CreateHost(new ShellWindow(parts.Shell, new AgentStatusList()));
 
             foreach ((string name, string pageId) in s_pages)
                 rows.Add(DrawPage(options, folder, entry, host, "page-" + name, () =>
@@ -151,7 +152,7 @@ internal static class ShellScenarios
             Await(reach(parts));
             WaitForShell(parts, null);
 
-            return DrawPage(options, folder, entry, CreateHost(new ShellWindow(parts.Shell)), scenario, () => true);
+            return DrawPage(options, folder, entry, CreateHost(new ShellWindow(parts.Shell, new AgentStatusList())), scenario, () => true);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

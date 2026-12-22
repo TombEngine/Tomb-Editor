@@ -42,9 +42,10 @@ The switch, the mode and the choices are kept for every tool in one settings fil
 (`%AppData%\TombEditor\Shared\AgentSettings.json`), so every window of a tool and the AI agents page of TombIDE show the
 same settings, and a change in one takes effect in all of them at once.
 
-While an agent is connected, the status indicator of the tool says so and names the command that runs: at the right of
-the main menu in Tomb Editor and WadTool, and in the status bar in SoundTool and in the Scripting Studio of TombIDE.
-Its **Stop** button disconnects the agent, cancels the command it runs and sets the tool to Ask before every edit, so the
+While an agent is connected, the status bar at the bottom of the main window says so at its right side and names the
+command that runs. WadTool shows a status bar only for this. In TombIDE each connection has a status of its own; when
+there is more than one, each says whether it is the one of the projects or of the scripts of a project. A long text is
+cut off in the bar and complete in its tooltip. The **Stop** button disconnects the agent, cancels the command it runs and sets the tool to Ask before every edit, so the
 agent asks before its next change.
 
 ## Set up the agent
