@@ -202,6 +202,45 @@ public class LevelRemovalTests
 		Assert.AreEqual(IrisLanguage, project.Language);
 	}
 
+	// The first strings of the language file that ships: the title load screen, 38 slots, and then the texts of the engine, which it reads by position.
+	private static string StockLanguage(bool hasFreeSlots)
+		=> "[Strings]\r\nTitle Load Screen\r\n"
+			+ string.Concat(Enumerable.Range(1, 38).Select(number => hasFreeSlots ? $"EMPTY STRING SLOT {number:00}\r\n" : $"Level {number}\r\n"))
+			+ "\r\n; Inventory Strings\r\n\r\nCompass\r\nLoad\r\n[PSXStrings]\r\nPress\r\n[ExtraNG]\r\n0: First\r\n";
+
+	[TestMethod]
+	[DataRow("tr4", true)]
+	[DataRow("trng", true)]
+	[DataRow("trng", false)]
+	public async Task Iris_AnEngineStringWithTheNameOfTheLevel_Stays(string integration, bool hasFreeSlots)
+	{
+		string language = StockLanguage(hasFreeSlots);
+		var project = new Project(integration, Iris, language);
+
+		await project.RegisterAsync(s_level with { LevelName = "Compass" });
+
+		Assert.IsTrue(await project.RemoveAsync("Compass"));
+		AssertSameLines(Iris, project.Script);
+		AssertSameLines(language.Replace("SLOT 01", "SLOT 1", StringComparison.Ordinal), project.Language);
+
+		// The status still finds the string of the engine, so an agent may ask again.
+		Assert.IsFalse(await project.RemoveAsync("Compass"));
+		AssertSameLines(language.Replace("SLOT 01", "SLOT 1", StringComparison.Ordinal), project.Language);
+	}
+
+	[TestMethod]
+	[DataRow("tr4", Iris, IrisLanguage, "Other")]
+	[DataRow("trng", Iris, IrisLanguage, "First")]
+	[DataRow("ten", Ten, "local strings =\r\n{\r\n\tcrowbar = { \"Crowbar\" },\r\n}\r\n", "Crowbar")]
+	public async Task AStringWithoutAScriptEntry_Stays(string integration, string script, string language, string level)
+	{
+		var project = new Project(integration, script, language);
+
+		Assert.IsFalse(await project.RemoveAsync(level), "Nothing ties the string to a level.");
+		Assert.AreEqual(script, project.Script);
+		Assert.AreEqual(language, project.Language);
+	}
+
 	[TestMethod]
 	public async Task Iris_AStringThatOnlyTheLevelItselfUses_Goes()
 	{

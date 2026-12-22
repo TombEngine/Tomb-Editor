@@ -15,6 +15,12 @@ namespace TombLib.Scripting.IrisScript.Writers;
 /// </summary>
 public sealed class IrisScriptLanguageFileWriter
 {
+	/// <summary>
+	/// How many strings at the start of <c>[Strings]</c> are free for the names of a game: the title load screen and the string slots of the language file that ships. The engine reads the strings by
+	/// their position, and those after the free ones are its own texts (the inventory, the menus).
+	/// </summary>
+	private const int FreeStringCount = 39;
+
 	private static readonly Regex s_numberedLineRegex = new(@"^(\d+):");
 
 	private readonly IIrisScriptCommandService _commandService;
@@ -98,28 +104,56 @@ public sealed class IrisScriptLanguageFileWriter
 	}
 
 	/// <summary>
-	/// Takes a level name out of the language file. The line of an NG string has its index in it, so it is deleted; every other string is read by its position, so its line becomes a free
-	/// <c>EMPTY STRING SLOT</c>. Only the first line that holds the name changes.
+	/// Takes a level name out of the place where <see cref="AddLevelName"/> puts one: one of the first strings of <c>[Strings]</c>, or a numbered line of <c>[ExtraNG]</c>. The line of an NG string has
+	/// its index in it, so it is deleted; every other string is read by its position, so its line becomes a free <c>EMPTY STRING SLOT</c>. Only the first such line that holds the name changes, and a text
+	/// of the engine that reads the same (an item of the inventory) stays.
 	/// </summary>
 	/// <param name="documentUri">The language file.</param>
 	/// <param name="languageFile">The text of the language file.</param>
 	/// <param name="levelName">The level name.</param>
-	/// <returns>The edit, or <see langword="null"/> when no line holds the name.</returns>
+	/// <returns>The edit, or <see langword="null"/> when no such line holds the name.</returns>
 	public WorkspaceEdit? RemoveLevelName(DocumentUri documentUri, ITextSnapshot languageFile, string levelName)
 	{
+		string? section = null;
+		int position = 0;
+
 		foreach (ITextLine line in languageFile.Lines)
 		{
 			string lineText = languageFile.GetText(line.Offset, line.Length);
 
-			if (_lineService.RemoveComments(_lineService.RemoveNGStringIndex(lineText)).Trim() != levelName)
+			if (_lineService.IsSectionHeaderLine(lineText))
+			{
+				section = _lineService.GetSectionHeaderText(lineText);
+				position = 0;
+
+				continue;
+			}
+
+			string text = _lineService.RemoveComments(lineText).Trim();
+
+			// Only a line with a string counts for the position.
+			if (text.Length == 0)
 				continue;
 
-			return s_numberedLineRegex.IsMatch(lineText.TrimStart())
-				? SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteLines(languageFile, line.LineNumber, line.LineNumber))
-				: RenameLanguageString(documentUri, languageFile, levelName, StockLevelNameWriter.CreateFreeSlot(languageFile));
+			position++;
+
+			if (IsSection("Strings") && position <= FreeStringCount && text == levelName)
+			{
+				int lineIndex = line.LineNumber - 1;
+				var range = new TextPositionRange(new TextPosition(lineIndex, 0), new TextPosition(lineIndex, line.Length));
+				string slot = IrisScriptCodeValue.Replace(lineText, levelName, StockLevelNameWriter.CreateFreeSlot(languageFile));
+
+				return WorkspaceEdit.ForDocument(documentUri, [new TextEdit(range, slot)]);
+			}
+
+			if (IsSection("ExtraNG") && s_numberedLineRegex.IsMatch(text) && _lineService.RemoveNGStringIndex(text).Trim() == levelName)
+				return WorkspaceEdit.ForDocument(documentUri, [SnapshotEdits.DeleteLines(languageFile, line.LineNumber, line.LineNumber)]);
 		}
 
 		return null;
+
+		bool IsSection(string name)
+			=> string.Equals(section, name, StringComparison.OrdinalIgnoreCase);
 	}
 
 	private static WorkspaceEdit CreateNgStringEdit(DocumentUri documentUri, ITextSnapshot languageFile, ITextLine line, int index, string ngString)

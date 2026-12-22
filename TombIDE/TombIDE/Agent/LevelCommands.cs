@@ -100,7 +100,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<RemoveLevelScriptArguments, LevelScriptResult>(AgentCommandIds.RemoveLevelScript, CommandKind.Action, RemoveScriptAsync)
 			.WithTitle("Remove Level Script")
 			.WithCategory(Category)
-			.WithDescription("Removes the script entry and the string of a level, the reverse of levels.addScript, for a level of the project or for one that levels.delete removed already. The Scripting Studio changes the scripts as one change; an open document shows it unsaved, a closed file is written. Only what surely belongs to the level is removed: when other code of the script uses the level, or several levels have the name, it stays and the answer or the refusal says so. The Lua file of a Tomb Engine level (Levels folder of the scripts) stays; files.delete of the scripting bridge deletes it. The engines number the levels by their order in the script, so check what names a later level by its number (a finish trigger, a level jump).");
+			.WithDescription("Removes the script entry and the string of a level, the reverse of levels.addScript, for a level of the project or for one that levels.delete removed already. The Scripting Studio changes the scripts as one change; an open document shows it unsaved, a closed file is written. Only what surely belongs to the level is removed: when other code of the script uses the level, or several levels have the name, it stays and the answer or the refusal says so. A string without a script entry stays too, because it can be a text of the engine (an item called like the level). The Lua file of a Tomb Engine level (Levels folder of the scripts) stays; files.delete of the scripting bridge deletes it. The engines number the levels by their order in the script, so check what names a later level by its number (a finish trigger, a level jump).");
 	}
 
 	/// <summary>
@@ -524,7 +524,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		// The status does not tell whether something was removed: it stays the same when other code of the scripts has the name too.
 		if (!await session.ScriptRequests.RemoveLevelAsync(name, cancellationToken).ConfigureAwait(true))
-			throw new CommandUnavailableException($"Nothing was removed: the entry of '{name}' cannot be told apart from the rest of the scripts, because other code uses it or several levels have the name. Edit the scripts with the scripting bridge of the project.");
+			throw new CommandUnavailableException($"Nothing was removed: the entry of '{name}' cannot be told apart from the rest of the scripts, because it has only a string, other code uses it, or several levels have the name. Edit the scripts with the scripting bridge of the project.");
 
 		s_logger.Info("An agent removed the script entry of the level {0} of {1}.", name, session.Name);
 

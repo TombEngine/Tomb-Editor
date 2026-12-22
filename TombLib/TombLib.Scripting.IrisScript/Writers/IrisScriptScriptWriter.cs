@@ -115,21 +115,18 @@ public sealed class IrisScriptScriptWriter
 	/// <param name="documentUri">The script file.</param>
 	/// <param name="script">The text of the script.</param>
 	/// <param name="levelName">The level name.</param>
-	/// <returns>The edit, and whether the rest of the script still uses the name.</returns>
-	public IrisScriptLevelBlockRemoval RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
+	/// <returns>The edit, and whether the rest of the script still uses the name; <see langword="null"/> when no <c>[Level]</c> block has the name, or several have it.</returns>
+	public IrisScriptLevelBlockRemoval? RemoveLevelBlock(DocumentUri documentUri, ITextSnapshot script, string levelName)
 	{
 		List<(int First, int Last)> blocks = FindLevelBlocks(script, levelName);
 
-		if (blocks.Count > 1)
-			return new IrisScriptLevelBlockRemoval(null, IsNameStillUsed: true);
-
-		if (blocks.Count == 0)
-			return new IrisScriptLevelBlockRemoval(null, script.Lines.Any(line => UsesName(script.GetText(line.Offset, line.Length), levelName)));
+		if (blocks.Count != 1)
+			return null;
 
 		(int first, int last) = blocks[0];
 
 		return new IrisScriptLevelBlockRemoval(
-			SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.DeleteBlock(script, first, last)),
+			WorkspaceEdit.ForDocument(documentUri, [SnapshotEdits.DeleteBlock(script, first, last)]),
 			script.Lines.Any(line => (line.LineNumber < first || line.LineNumber > last) && UsesName(script.GetText(line.Offset, line.Length), levelName)));
 	}
 
@@ -200,6 +197,6 @@ public sealed class IrisScriptScriptWriter
 /// <summary>
 /// What taking the block of a level out of a script gives.
 /// </summary>
-/// <param name="Edit">The edit, or <see langword="null"/> when no <c>[Level]</c> block has the name, or several have it.</param>
+/// <param name="Edit">The edit that deletes the block.</param>
 /// <param name="IsNameStillUsed">Whether a command that stays uses the name, so its string of the language file has to stay too.</param>
-public sealed record IrisScriptLevelBlockRemoval(WorkspaceEdit? Edit, bool IsNameStillUsed);
+public sealed record IrisScriptLevelBlockRemoval(WorkspaceEdit Edit, bool IsNameStillUsed);

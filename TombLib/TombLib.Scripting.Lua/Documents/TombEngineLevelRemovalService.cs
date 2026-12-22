@@ -40,22 +40,20 @@ public sealed class TombEngineLevelRemovalService
 			return LevelRemoval.Refused(keys.Count == 0 ? "No entry of the strings table has the name." : "Several entries of the strings table have the name.");
 
 		string key = keys[0];
+		List<CodeLine> lines = scriptDocument is null ? [] : ReadLines(scriptDocument);
 
-		IReadOnlyList<TextEdit> scriptEdits = [];
+		if (FindStatements(lines, key, out string failure) is not { } owned)
+			return LevelRemoval.Refused(failure);
 
-		if (scriptDocument is not null)
-		{
-			List<CodeLine> lines = ReadLines(scriptDocument);
+		// The strings of the engine are in the same table: without a statement of the level, nothing tells that the entry is not one of them.
+		if (scriptDocument is null || !owned.Contains(true))
+			return LevelRemoval.Refused("The flow script has no statement of the level.");
 
-			if (FindStatements(lines, key, out string failure) is not { } owned)
-				return LevelRemoval.Refused(failure);
+		IReadOnlyList<TextEdit> scriptEdits = DeleteStatements(scriptDocument, lines, owned, key);
 
-			scriptEdits = DeleteStatements(scriptDocument, lines, owned, key);
-
-			// The key in quotes is what looks the string up; another level may use it for its own title.
-			if (lines.Where((_, index) => !owned[index]).Any(line => line.Text.Contains("\"" + key + "\"", StringComparison.Ordinal)))
-				return new LevelRemoval(scriptEdits, [], null);
-		}
+		// The key in quotes is what looks the string up; another level may use it for its own title.
+		if (lines.Where((_, index) => !owned[index]).Any(line => line.Text.Contains("\"" + key + "\"", StringComparison.Ordinal)))
+			return new LevelRemoval(scriptEdits, [], null);
 
 		return RemoveEntry(languageDocument, key) is { } entry
 			? new LevelRemoval(scriptEdits, [entry], null)
@@ -102,10 +100,6 @@ public sealed class TombEngineLevelRemovalService
 	private static List<TextEdit> DeleteStatements(ITextSnapshot document, List<CodeLine> lines, bool[] owned, string key)
 	{
 		int first = Array.IndexOf(owned, true);
-
-		if (first < 0)
-			return [];
-
 		int last = Array.LastIndexOf(owned, true);
 
 		// The comment that names the level, as the generated definition has it, goes with the first statement.
