@@ -73,6 +73,21 @@ public class IconLoadingTests
     }
 
     [TestMethod]
+    [DataRow("Sectortype/Floor_1")]
+    [DataRow("Sectortype/Roof")]
+    [DataRow("Sectortype/Box")]
+    [DataRow("Sectortype/NotWalkable")]
+    [DataRow("Sectortype/Monkey")]
+    [DataRow("Sectortype/Death")]
+    [DataRow("Sectortype/Portal")]
+    [DataRow("Sectortype/Wall_1")]
+    public void AGlyphOfASectorTile_IsWhiteOrBlack_FromOneFile(string path)
+    {
+        CollectionAssert.AreEquivalent(new[] { Colors.White }, ColorsOf(IconSources.LoadUninverted(path).Drawing).ToArray(), "the glyph for a dark tile");
+        CollectionAssert.AreEquivalent(new[] { Colors.Black }, ColorsOf(IconSources.LoadInverted(path).Drawing).ToArray(), "the glyph for a bright tile");
+    }
+
+    [TestMethod]
     public void ALiveImage_IsTheSameImageForTheSameIcon_AndHoldsTheDrawingOfTheLoad() => RunOnOwnThread(() =>
     {
         var live = IconSources.LoadLive("General/undo");
