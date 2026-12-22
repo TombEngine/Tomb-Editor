@@ -115,8 +115,9 @@ minimum. WadTool's Animation Editor is a docked window of its own: its panels (a
 transform, root motion, bounding box, timeline) are `LayoutAnchorable`s around the 3D view, the layout is stored with a version
 number so that a layout saved for an older arrangement is dropped, and minimum sizes are applied after a load.
 
-Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the floating tool palette of the old
-editor is not reproduced, the docked toolbox is the design; hiding and showing a panel from the Window menu restores a usable size.
+Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the tool palette only
+floats over the 3D view (WinForms could also dock it, which nobody used by default); the item properties are a tab next to the textures, as
+in WinForms; hiding and showing a panel from the Window menu restores a usable size.
 
 The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
