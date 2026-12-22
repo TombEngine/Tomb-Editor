@@ -72,7 +72,8 @@ public interface IObjectServices
     /// <summary>Sets the Lua name of an object.</summary>
     /// <param name="target">The object.</param>
     /// <param name="name">The name; empty clears it.</param>
-    void Rename(ObjectInstance target, string name);
+    /// <param name="withUndoStep">Whether the change is an undo step. The commands of an agent make one, so a batch can take the name back; the rename of the editor makes none.</param>
+    void Rename(ObjectInstance target, string name, bool withUndoStep = false);
 
     /// <summary>Refuses a kind of object that the game version of the level does not have.</summary>
     /// <param name="kind">The kind.</param>
@@ -89,7 +90,7 @@ public interface IObjectServices
     /// <returns>The item.</returns>
     ItemType GetChosenItem();
 
-    /// <summary>Adds an object of a kind to a sector of a room.</summary>
+    /// <summary>Adds an object of a kind to a sector of a room, as one undo step with the flyby cameras that a new one renumbers.</summary>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector.</param>
     /// <param name="kind">The kind.</param>
@@ -118,8 +119,9 @@ public interface IObjectServices
 
     /// <summary>Gives an object a script id when it has none.</summary>
     /// <param name="target">The object, or <see langword="null"/> when nothing is selected (a refusal).</param>
+    /// <param name="withUndoStep">Whether the change is an undo step. The commands of an agent make one, so a batch can take the id back; the command of the editor makes none.</param>
     /// <returns>The script id of the object.</returns>
-    uint AssignScriptId(ObjectInstance? target);
+    uint AssignScriptId(ObjectInstance? target, bool withUndoStep = false);
 
     /// <summary>Gives every object that supports a Lua name and has none a generated name, as one undo step.</summary>
     /// <returns>The number of objects that were offered a name.</returns>

@@ -230,6 +230,19 @@ public static class ObjectStateCaptures
         };
     }
 
+    /// <summary>Captures the script id of an object.</summary>
+    /// <param name="scripted">The object.</param>
+    /// <returns>The capture; it leaves the id as it is when another object took the captured one since.</returns>
+    public static Func<Action> ScriptId(IHasScriptID scripted)
+    {
+        return () =>
+        {
+            uint? id = scripted.ScriptId;
+
+            return () => scripted.TrySetScriptId(id);
+        };
+    }
+
     /// <summary>Captures the Lua properties that a moveable or a static mesh sets.</summary>
     /// <param name="item">The moveable or static mesh.</param>
     /// <returns>The capture; it writes the values back into the same container of the object.</returns>
