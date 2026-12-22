@@ -10,6 +10,7 @@ internal static class Trng
     public static EngineSpec Spec { get; } = Tr4.Spec with
     {
         Version = TRVersion.Game.TRNG,
+        Name = "TRNG",
 
         Rooms = Tr4.Spec.Rooms with
         {

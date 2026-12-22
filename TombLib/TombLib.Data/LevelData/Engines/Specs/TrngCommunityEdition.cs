@@ -7,6 +7,7 @@ internal static class TrngCommunityEdition
 {
     public static EngineSpec Spec { get; } = Trng.Spec with
     {
-        Version = TRVersion.Game.TRNGCE
+        Version = TRVersion.Game.TRNGCE,
+        Name = "TRNG Community Edition"
     };
 }

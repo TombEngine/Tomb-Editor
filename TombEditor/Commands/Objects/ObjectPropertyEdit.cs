@@ -170,7 +170,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         if (arguments.Scale is { } scale)
         {
             if (!Rules.HasStaticScale)
-                throw new CommandRefusedException($"A static mesh has a scale of its own in Tomb Engine only; the level is {Version} (TRNG keeps a scale in the OCB flags).", PopupType.Info);
+                throw new CommandRefusedException($"A static mesh has a scale of its own in {EngineNames.Where(static engine => engine.Objects.HasStaticScale)} only; the level is {Version} (TRNG keeps a scale in the OCB flags).", PopupType.Info);
 
             if (!float.IsFinite(scale) || scale <= 0.0f)
                 throw new CommandInvalidArgumentsException($"The scale {scale} must be a finite number greater than 0.");
@@ -291,7 +291,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
             throw new CommandInvalidArgumentsException($"The opacity {opacity} is not known.");
 
         if (arguments.Mirror is not null && !Rules.HasPortalMirror)
-            throw new CommandRefusedException($"A portal can be a classic mirror in Tomb Engine only; the level is {Version}.", PopupType.Info);
+            throw new CommandRefusedException($"A portal can be a classic mirror in {EngineNames.Where(static engine => engine.Objects.HasPortalMirror)} only; the level is {Version}.", PopupType.Info);
 
         (string Name, bool? Value, bool Current, Action<bool> Set)[] reflections =
         [
@@ -303,7 +303,7 @@ internal sealed class ObjectPropertyEdit(Editor editor)
         ];
 
         if (reflections.Any(static reflection => reflection.Value is not null) && !Rules.HasPortalMirror)
-            throw new CommandRefusedException($"What the mirror of a portal reflects is set in Tomb Engine only; the level is {Version}.", PopupType.Info);
+            throw new CommandRefusedException($"What the mirror of a portal reflects is set in {EngineNames.Where(static engine => engine.Objects.HasPortalMirror)} only; the level is {Version}.", PopupType.Info);
 
         PortalEffectType effect = arguments.Mirror is { } mirror ? (mirror ? PortalEffectType.ClassicMirror : PortalEffectType.None) : portal.Effect;
         var changed = new List<string>();

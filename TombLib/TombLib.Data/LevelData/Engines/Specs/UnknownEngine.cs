@@ -14,6 +14,7 @@ internal static class UnknownEngine
     public static EngineSpec SpecOf(TRVersion.Game version) => Tr1.Spec with
     {
         Version = version,
+        Name = version.ToString(),
 
         Rooms = Tr1.Spec.Rooms with
         {

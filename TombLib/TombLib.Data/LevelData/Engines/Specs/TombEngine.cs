@@ -10,6 +10,7 @@ internal static class TombEngine
     public static EngineSpec Spec { get; } = new()
     {
         Version = TRVersion.Game.TombEngine,
+        Name = "Tomb Engine",
 
         Rooms = new()
         {

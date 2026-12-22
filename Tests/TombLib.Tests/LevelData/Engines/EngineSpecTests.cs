@@ -1,3 +1,4 @@
+using System.Globalization;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 
@@ -12,6 +13,9 @@ public class EngineSpecTests
     {
         foreach (TRVersion.Game game in Enum.GetValues<TRVersion.Game>())
             Assert.AreEqual(game, EngineSpec.Of(game).Version);
+
+        CollectionAssert.AreEqual(TRVersion.AllVersions, EngineSpec.All.Select(static engine => engine.Version).ToList());
+        CollectionAssert.AllItemsAreUnique(EngineSpec.All.Select(static engine => engine.Name).ToList(), "An engine that builds on another one has a name of its own.");
     }
 
     [TestMethod]
@@ -29,6 +33,7 @@ public class EngineSpecTests
             var settings = new LevelSettings { GameVersion = (TRVersion.Game)number };
 
             Assert.AreEqual(settings.GameVersion, settings.Engine.Version, "The spec keeps the number, by which the catalogs are asked.");
+            Assert.AreEqual(number.ToString(CultureInfo.InvariantCulture), settings.Engine.Name);
             Assert.IsTrue(settings.Engine.Rooms.HasLightEffect);
             Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutsideInRoomPanel);
             Assert.IsTrue(settings.Engine.Sectors.HasClimbing);

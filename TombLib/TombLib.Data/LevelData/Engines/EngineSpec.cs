@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Engines.Specs;
 using TombLib.Wad.Catalog;
 
@@ -17,6 +19,9 @@ public sealed record EngineSpec
 {
     /// <summary>Gets the engine that this is the spec of.</summary>
     public required TRVersion.Game Version { get; init; }
+
+    /// <summary>Gets the name of the engine in a text for the user.</summary>
+    public required string Name { get; init; }
 
     /// <summary>Gets what the rooms can have.</summary>
     public required RoomRules Rooms { get; init; }
@@ -51,6 +56,10 @@ public sealed record EngineSpec
     /// <returns>The number; <see cref="int.MaxValue"/> where the catalog of the engine writes that there is none.</returns>
     public int LimitOf(Limit limit)
         => TrCatalog.GetLimit(Version, limit);
+
+    /// <summary>Gets the specs of all engines, in the order of their numbers.</summary>
+    public static IEnumerable<EngineSpec> All
+        => TRVersion.AllVersions.Select(Of);
 
     /// <summary>Gives the spec of an engine.</summary>
     /// <param name="version">The engine.</param>

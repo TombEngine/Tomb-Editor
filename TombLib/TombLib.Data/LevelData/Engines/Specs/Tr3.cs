@@ -10,6 +10,7 @@ internal static class Tr3
     public static EngineSpec Spec { get; } = new()
     {
         Version = TRVersion.Game.TR3,
+        Name = "TR3",
 
         Rooms = new()
         {
