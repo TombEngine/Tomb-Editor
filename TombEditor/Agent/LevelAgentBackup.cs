@@ -12,8 +12,8 @@ using TombLib.Workbench.AgentBridge;
 namespace TombEditor.Agent;
 
 /// <summary>
-/// Saves a backup copy of the level when an agent session starts, so no agent session can lose the work of the user: whatever the agent changes, saves over or replaces, the level as it
-/// was when the agent came is in the backup.
+/// Saves a backup copy of a level before the first action of an agent on it, so no agent session can lose the work of the user: whatever the agent changes, saves over or replaces, the level as
+/// it was before that is in the backup.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -39,9 +39,9 @@ public sealed class LevelAgentBackup(EditorAccessor editor, AgentSessionBackup b
         => new(LevelFileServices.Extension, UntitledFolder);
 
     /// <summary>
-    /// Writes a backup of the level, unless it has nothing to lose. Call it on the UI thread, which owns the level, when an agent session starts.
+    /// Writes a backup of the level, unless it has nothing to lose. Call it on the UI thread, which owns the level, before an agent changes the level.
     /// </summary>
-    /// <returns>The full path of the backup, or <see langword="null"/> when the level has nothing to lose.</returns>
+    /// <returns>The full path of the backup, which is an older one when the level did not change since, or <see langword="null"/> when the level has nothing to lose.</returns>
     /// <exception cref="IOException">The backup could not be written; the message says why.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder of the level cannot be written.</exception>
     public string? BackUp()

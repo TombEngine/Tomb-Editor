@@ -26,9 +26,14 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// When the main window of TombIDE comes to the front, the controller reads the file again and retries a start that failed (<see cref="AgentToolController.NotifyActivated"/>), as the
 /// other tools do.
 /// </para>
+/// <para>
+/// The status of the agents of the studio shows in the status bar of the window of TombIDE, beside the one of the projects (<see cref="AgentStatusList"/>), from the start of the studio to its end.
+/// </para>
 /// </remarks>
 internal sealed class AgentBridgeController(
 	AgentToolController controller,
+	AgentStatusViewModel status,
+	AgentStatusList statuses,
 	AgentBridgeUserRequest request,
 	CommandHost host,
 	IStudioClipboard clipboard,
@@ -55,6 +60,7 @@ internal sealed class AgentBridgeController(
 		controller.Settings.Changed += HandleSettingsChanged;
 		controller.Settings.StartWatching();
 		controller.Start();
+		statuses.Add(status, () => localization.Format("~TombIDE.Agent.StatusScripts", project.DisplayName));
 		scope.MainWindowFocusChanged += HandleMainWindowFocusChanged;
 		_isStarted = true;
 
@@ -76,6 +82,7 @@ internal sealed class AgentBridgeController(
 	{
 		controller.Settings.Changed -= HandleSettingsChanged;
 		scope.MainWindowFocusChanged -= HandleMainWindowFocusChanged;
+		statuses.Remove(status);
 		controller.Dispose();
 		_registration?.Dispose();
 	}

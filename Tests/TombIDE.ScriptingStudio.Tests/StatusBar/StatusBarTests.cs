@@ -66,7 +66,7 @@ public class StatusBarTests
 
 		CollectionAssert.AreEqual(new[] { "position", "stringTableRow", "selection", "problems" }, bar.Left.Select(static segment => segment.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { "argumentHint" }, bar.Center.Select(static segment => segment.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { "agent.status", "build.state", "indentation", "encoding", "lineEnding", "language", "zoom", "stringTableZoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "build.state", "indentation", "encoding", "lineEnding", "language", "zoom", "stringTableZoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
 	});
 
 	[TestMethod]

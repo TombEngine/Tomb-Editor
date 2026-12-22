@@ -12,6 +12,7 @@ using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -110,7 +111,7 @@ internal static class ShellDataScenarios
                     ShellScenarios.WaitForShell(parts, session);
                 }
 
-                return ShellScenarios.DrawPage(options, folder, entry, ShellScenarios.CreateHost(new ShellWindow(parts.Shell), height), scenario, () => true);
+                return ShellScenarios.DrawPage(options, folder, entry, ShellScenarios.CreateHost(new ShellWindow(parts.Shell, new AgentStatusList()), height), scenario, () => true);
             }
             finally
             {
@@ -136,7 +137,7 @@ internal static class ShellDataScenarios
             ShellScenarios.Await(OnDispatcher(() => arrange(parts)));
             ShellScenarios.WaitForShell(parts, null);
 
-            return ShellScenarios.DrawPage(options, folder, entry, ShellScenarios.CreateHost(new ShellWindow(parts.Shell)), scenario, () => true);
+            return ShellScenarios.DrawPage(options, folder, entry, ShellScenarios.CreateHost(new ShellWindow(parts.Shell, new AgentStatusList())), scenario, () => true);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {

@@ -12,6 +12,8 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.Analysis.TextViews;
 using TombLib.LevelData.Blueprints;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 
@@ -47,6 +49,8 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         RoomBlueprint blueprint = Read(() => RoomBlueprint.Parse(arguments.Blueprint));
         RoomBlueprintPlan plan = Read(() => RoomBlueprintPlanner.Plan(blueprint, room));
         Dictionary<char, Room> chosen = ChosenRooms(arguments, level, plan);
+
+        RequireWholeClicks(arguments, level, room, plan);
 
         if (plan.IsNew || plan.Resizes)
             CheckSize(level, plan);
@@ -118,6 +122,35 @@ public sealed class BlueprintServices(EditorAccessor editor) : IBlueprintService
         {
             throw new CommandInvalidArgumentsException(
                 "x, y, z, name and slot are for a new room, and room names a room to reshape. Move a room with rooms.move and rename it with rooms.rename.");
+        }
+    }
+
+    // Checks the y of a new room and the heights that the blueprint changes. A height that the room has already is not a mistake of the blueprint, so it passes.
+    private static void RequireWholeClicks(BuildRoomArguments arguments, Level level, Room? room, RoomBlueprintPlan plan)
+    {
+        WholeClicks.Require(level, arguments.Y ?? 0, "y", arguments.VisualOffset);
+
+        foreach (BlueprintSector change in plan.Sectors)
+        {
+            (int x, int z) = (change.X - plan.Offset.X, change.Z - plan.Offset.Y);
+            Sector? current = room is not null && room.LocalArea.Contains(new VectorInt2(x, z)) ? room.Sectors[x, z] : null;
+
+            Require(change.Floor, current?.Floor, $"The floor of the sector at x {x}, z {z}");
+            Require(change.Ceiling, current?.Ceiling, $"The ceiling of the sector at x {x}, z {z}");
+        }
+
+        void Require(SectorSurface? planned, SectorSurface? now, string what)
+        {
+            if (planned is not { } surface)
+                return;
+
+            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+            {
+                int height = surface.GetHeight(corner);
+
+                if (height != now?.GetHeight(corner))
+                    WholeClicks.Require(level, height, what, arguments.VisualOffset);
+            }
         }
     }
 

@@ -65,6 +65,37 @@ public class JumpReachTests
     }
 
     [TestMethod]
+    [DataRow(4, 1, JumpOutcome.Lands)]
+    [DataRow(4, 2, JumpOutcome.CannotReach)]
+    [DataRow(5, 2, JumpOutcome.Lands)]
+    [DataRow(5, 3, JumpOutcome.CannotReach)]
+    [DataRow(6, 2, JumpOutcome.Lands)]
+    [DataRow(6, 3, JumpOutcome.NeedsGrab)]
+    public void ACeilingThatLaraHitsAsSheRisesCutsTheJumpShort(int ceilingClicks, int gap, JumpOutcome expected)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + gap, Row), -2048)
+            .Ceiling(new RectangleInt2(1, Row, 10, Row), ceilingClicks * 256));
+
+        JumpResult jump = Judge(rules, corridor, gap);
+
+        Assert.AreEqual(expected, jump.Outcome);
+        Assert.AreEqual(expected == JumpOutcome.CannotReach ? JumpObstacle.LowCeiling : JumpObstacle.None, jump.Obstacle);
+        Assert.AreEqual(expected == JumpOutcome.CannotReach, jump.BlockedAt is not null);
+        Assert.IsNotNull(jump.Target, "The jump comes to the gap; it only falls short.");
+    }
+
+    [TestMethod]
+    public void ALowCeilingOverTheFarSideOnlyLeavesTheJumpAsItIs()
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + 2, Row), -2048)
+            .Ceiling(new RectangleInt2(TakeOffX + 3, Row, 10, Row), 1024));
+
+        Assert.AreEqual(JumpOutcome.Lands, Judge(rules, corridor, 2).Outcome);
+    }
+
+    [TestMethod]
     public void TheGapOfADiagonalJumpIsMeasuredAlongItsLine()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);

@@ -354,7 +354,8 @@ no door, so she reaches the medipack at step 0, and with no finish trigger `fini
 ## Save and compile
 
 The compile writes the level file that the level settings name. `levelSettings.edit` points the game folder at the
-game and the level file into its `Data` folder (`$(GameDirectory)` is the variable of the level settings window).
+game and the level file into its `Data` folder (`$(GameDirectory)` is the variable of the level settings window). The
+user is asked about it first, since it decides which file a compile overwrites.
 
 ```json run_command
 {"id": "levelSettings.edit", "arguments": {"gameDirectory": "<game folder>", "gameLevelFilePath": "$(GameDirectory)/Data/FirstLevel.ten"}}

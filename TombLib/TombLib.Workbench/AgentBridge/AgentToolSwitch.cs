@@ -91,4 +91,12 @@ public sealed class AgentToolSwitch
 
         return _settings.ReadFresh(Tool.Id) is { } fresh && Permissions.RunsWithoutAsking(fresh, command.Id);
     }
+
+    /// <summary>Tells whether the user chose the mode that asks about nothing.</summary>
+    /// <returns><see langword="true"/> only when the copy of this process and the file on the disk both say that the switch is on and the mode is Full control.</returns>
+    public bool IsFullControl()
+    {
+        return _settings.Get(Tool.Id) is { Enabled: true, Mode: AgentMode.FullControl }
+            && _settings.ReadFresh(Tool.Id) is { Enabled: true, Mode: AgentMode.FullControl };
+    }
 }

@@ -42,6 +42,32 @@ public enum FaceSlope
     Steep
 }
 
+/// <summary>Which floor and ceiling faces a rule takes by the portal under or over them.</summary>
+public enum FaceOpening
+{
+    /// <summary>Every face.</summary>
+    Any,
+
+    /// <summary>The faces that open into another room: the water surface of a pool, for example.</summary>
+    Portal,
+
+    /// <summary>The faces that do not, the solid triangle beside a portal that covers only half a sector among them.</summary>
+    Solid
+}
+
+/// <summary>Which of the two triangles of a floor or a ceiling a rule takes.</summary>
+public enum FaceHalf
+{
+    /// <summary>Both.</summary>
+    Any,
+
+    /// <summary>The higher one, only where one is higher: the top of a triangular step on a floor.</summary>
+    Higher,
+
+    /// <summary>The lower one, only where one is lower.</summary>
+    Lower
+}
+
 /// <summary>The parts of a wall, from the floor up.</summary>
 [Flags]
 public enum WallParts
@@ -89,10 +115,18 @@ public enum WallSides
 }
 
 /// <summary>
-/// A rule that picks faces of the sectors of a room for texturing: the kinds of faces, and for the floors and the ceilings their slope, for the walls their parts and sides.
+/// A rule that picks faces of the sectors of a room for texturing: the kinds of faces, and for the floors and the ceilings their slope, their portals and their halves, for the walls their parts and sides.
 /// </summary>
 /// <param name="Surfaces">The kinds of faces.</param>
 /// <param name="Slope">Which floor and ceiling faces to take by their slope.</param>
 /// <param name="Parts">Which parts of the walls to take.</param>
 /// <param name="Sides">Which sides of the walls to take.</param>
-public sealed record FaceRule(FaceSurfaces Surfaces, FaceSlope Slope = FaceSlope.Any, WallParts Parts = WallParts.All, WallSides Sides = WallSides.All);
+/// <param name="Opening">Which floor and ceiling faces to take by their portal.</param>
+/// <param name="Half">Which triangles of the floors and the ceilings to take.</param>
+public sealed record FaceRule(
+    FaceSurfaces Surfaces,
+    FaceSlope Slope = FaceSlope.Any,
+    WallParts Parts = WallParts.All,
+    WallSides Sides = WallSides.All,
+    FaceOpening Opening = FaceOpening.Any,
+    FaceHalf Half = FaceHalf.Any);

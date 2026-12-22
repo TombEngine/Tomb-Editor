@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -17,7 +18,8 @@ namespace TombLib.LevelData.Texturing;
 /// The floor and the ceiling of a sector are two faces, one for each triangle; a flat or evenly sloped surface is drawn as one quad by the first face, and the second face is
 /// not drawn. Without a slope filter both faces of every sector that is not a full wall are taken, drawn or not, as the Texture floor and Texture ceiling commands of the editor
 /// do, so a texture stays in place when a quad is split later. With a slope filter a face is taken by the slope that it is drawn with; the second face of a quad goes with the
-/// first. A wall face is taken only when the room draws it.
+/// first. A wall face is taken only when the room draws it. The filters by portal and by half look at each triangle (<see cref="SurfaceTriangles"/>); a square that is open only in
+/// one triangle but drawn as one face counts as open, because it shows the surface of the portal.
 /// </remarks>
 public static class FaceSelector
 {
@@ -49,10 +51,10 @@ public static class FaceSelector
                 Sector sector = room.Sectors[x, z];
 
                 if (rule.Surfaces.HasFlag(FaceSurfaces.Floor) && !sector.IsFullWall)
-                    AddSurface(faces, room, x, z, SectorFace.Floor, SectorFace.Floor_Triangle2, rule.Slope);
+                    AddSurface(faces, room, x, z, floor: true, rule);
 
                 if (rule.Surfaces.HasFlag(FaceSurfaces.Ceiling) && !sector.IsFullWall)
-                    AddSurface(faces, room, x, z, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2, rule.Slope);
+                    AddSurface(faces, room, x, z, floor: false, rule);
 
                 if (rule.Surfaces.HasFlag(FaceSurfaces.Wall))
                     faces.AddRange(s_walls.Where(face => IsTaken(face, rule) && room.IsFaceDefined(x, z, face)).Select(face => new SectorFaceIdentity(x, z, face)));
@@ -106,23 +108,43 @@ public static class FaceSelector
         };
     }
 
-    private static void AddSurface(List<SectorFaceIdentity> faces, Room room, int x, int z, SectorFace first, SectorFace second, FaceSlope filter)
+    private static void AddSurface(List<SectorFaceIdentity> faces, Room room, int x, int z, bool floor, FaceRule rule)
     {
-        if (filter == FaceSlope.Any)
+        SectorFace first = floor ? SectorFace.Floor : SectorFace.Ceiling;
+        SectorFace second = floor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
+        SurfaceTriangles? triangles = rule.Opening == FaceOpening.Any && rule.Half == FaceHalf.Any ? null : SurfaceTriangles.Of(room, x, z, floor);
+
+        FaceSlope? firstSlope = rule.Slope == FaceSlope.Any ? FaceSlope.Any : ClassifyDrawn(room, x, z, first);
+        FaceSlope? secondSlope = rule.Slope == FaceSlope.Any ? FaceSlope.Any : ClassifyDrawn(room, x, z, second) ?? firstSlope;
+
+        if (firstSlope is { } slope && Matches(slope, rule.Slope) && IsTaken(triangles, triangles?.First, rule))
+            faces.Add(new SectorFaceIdentity(x, z, first));
+
+        if (secondSlope is { } otherSlope && Matches(otherSlope, rule.Slope) && IsTaken(triangles, triangles?.Second, rule))
+            faces.Add(new SectorFaceIdentity(x, z, second));
+    }
+
+    // Whether the portal and half filters of a rule take a triangle. Without them the triangles are not read, and every triangle is taken.
+    private static bool IsTaken(SurfaceTriangles? triangles, SurfaceTriangle? triangle, FaceRule rule)
+    {
+        if (triangles is null || triangle is null)
+            return true;
+
+        bool isOpen = triangle.Kind == TriangleKind.Portal || (triangles.IsOneFace && triangles.Difference == TriangleDifference.Portal);
+
+        bool matchesOpening = rule.Opening switch
         {
-            faces.Add(new SectorFaceIdentity(x, z, first));
-            faces.Add(new SectorFaceIdentity(x, z, second));
-            return;
-        }
+            FaceOpening.Portal => isOpen,
+            FaceOpening.Solid => !isOpen && triangle.Kind == TriangleKind.Solid,
+            _ => true
+        };
 
-        FaceSlope? firstSlope = ClassifyDrawn(room, x, z, first);
-        FaceSlope? secondSlope = ClassifyDrawn(room, x, z, second) ?? firstSlope;
-
-        if (firstSlope is { } slope && Matches(slope, filter))
-            faces.Add(new SectorFaceIdentity(x, z, first));
-
-        if (secondSlope is { } otherSlope && Matches(otherSlope, filter))
-            faces.Add(new SectorFaceIdentity(x, z, second));
+        return matchesOpening && rule.Half switch
+        {
+            FaceHalf.Higher => triangles.Higher == triangle.Face,
+            FaceHalf.Lower => triangles.Higher is { } higher && higher != triangle.Face,
+            _ => true
+        };
     }
 
     private static FaceSlope? ClassifyDrawn(Room room, int x, int z, SectorFace face)

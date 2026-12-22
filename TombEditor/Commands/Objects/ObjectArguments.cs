@@ -203,6 +203,7 @@ public sealed record ColorStaticMeshesArguments(
 /// <param name="NgFlags">The flags of a static mesh in TRNG, by name.</param>
 /// <param name="FloorCorners">The offsets of the floor corners of a ghost block.</param>
 /// <param name="CeilingCorners">The offsets of the ceiling corners of a ghost block.</param>
+/// <param name="VisualOffset">Whether a height that is not whole clicks is wanted for its looks in an engine that collides at whole clicks.</param>
 public sealed record EditObjectArguments(
     [property: Description("The object: its room, index and fingerprint from objects.list, or its script id, or its Lua name.")] ObjectTarget Target,
     [property: Description("Moveable (TR4 and later) or static mesh (TRNG only, where it holds the flags of the static mesh): the OCB, from -32768 to 32767. Its meaning depends on the object.")] int? Ocb = null,
@@ -227,7 +228,8 @@ public sealed record EditObjectArguments(
     [property: Description("Portal in Tomb Engine: whether its mirror reflects the lights.")] bool? ReflectLights = null,
     [property: Description("Static mesh in TRNG (and TRNG Community Edition): its flags by name, which the OCB holds, as the check boxes of the static mesh window set them; a flag that is left out stays. Give ngFlags or ocb, not both.")] NgStaticFlagsEdit? NgFlags = null,
     [property: Description("Ghost block: the offsets of its floor corners from the floor of its sector, in world units (256 units are a click, positive is up); a corner that is left out stays.")] GhostCornersEdit? FloorCorners = null,
-    [property: Description("Ghost block: the offsets of its ceiling corners from the ceiling of its sector, in world units (positive is up); a corner that is left out stays.")] GhostCornersEdit? CeilingCorners = null);
+    [property: Description("Ghost block: the offsets of its ceiling corners from the ceiling of its sector, in world units (positive is up); a corner that is left out stays.")] GhostCornersEdit? CeilingCorners = null,
+    [property: Description(WholeClicks.OffsetDescription)] bool VisualOffset = false);
 
 /// <summary>The offsets of the corners of a surface of a ghost block that <c>objects.edit</c> sets; a corner that is left out stays.</summary>
 /// <param name="XnZn">The corner of the lower X and the lower Z.</param>

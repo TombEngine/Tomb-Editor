@@ -42,8 +42,24 @@ public static class BuildSite
     /// <exception cref="BuildRefusedException">The value is not a whole number of the unit.</exception>
     public static void RequireGrain(int value, int grain, string what)
     {
-        if (grain > 1 && value % grain != 0)
-            throw new BuildRefusedException($"{what} is {value} units, which is not a whole number of clicks ({grain} units): the engine of the level holds heights in clicks.");
+        if (GrainProblem(value, grain, what) is { } problem)
+            throw new BuildRefusedException(problem);
+    }
+
+    /// <summary>Gets what is wrong with a height that is not a whole number of the height unit of the level, with the nearest heights that are.</summary>
+    /// <param name="value">The height or the rise, in world units.</param>
+    /// <param name="grain">The unit (<see cref="HeightGrainOf"/>).</param>
+    /// <param name="what">What the value is, for the message.</param>
+    /// <returns>The message, or <see langword="null"/> when the value is fine.</returns>
+    public static string? GrainProblem(int value, int grain, string what)
+    {
+        if (value % grain == 0)
+            return null;
+
+        int below = (int)Math.Floor((double)value / grain) * grain;
+
+        return $"{what} is {value} units, which is not a whole number of clicks ({grain} units): the engine of the level holds heights in clicks, so what is drawn at another height collides "
+            + $"at a whole click, and Lara sinks into it or floats over it. The nearest whole clicks are {below} and {below + grain} units.";
     }
 
     /// <summary>

@@ -2,20 +2,22 @@
 
 using NLog;
 using System;
+using TombEditor.Composition;
 using TombEditor.Notifications;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Agent;
 
 /// <summary>
-/// Saves the backup copy of the level once per agent session (<see cref="LevelAgentBackup"/>), before the first edit of an agent.
+/// Saves a backup copy of each level that an agent works on in a session (<see cref="LevelAgentBackup"/>), before the first action of an agent on that level.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The backup is written when the session starts (<see cref="TombEditorAgentSession.Started"/>) and, at the latest, by the gate of the first action of an agent
-/// (<see cref="EnsureBackedUp"/>), whichever comes first: the start of a session is posted to the UI thread, so the gate is what guarantees that no edit of an agent comes before the
-/// backup. Both run on the UI thread, which owns the level. The next session, after the last agent left, writes a new backup.
+/// The gate of every action of an agent asks for the backup (<see cref="EnsureBackedUp"/>) on the UI thread, which owns the level, so no edit and no save of an agent comes before it. A level that
+/// is opened or created during the session, by the agent or by the user, is another level and gets a backup of its own. Connecting alone writes nothing, and the next session, after the last agent
+/// left, begins anew.
 /// </para>
 /// <para>
 /// A backup that cannot be written (a level folder that is gone or read-only, or a level that the writer refuses) is logged, and the user is told with a warning; the agent goes on, and its steps can still be undone.
@@ -26,35 +28,40 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly TombEditorAgentSession _session;
+    private readonly EditorAccessor _editor;
     private readonly LevelAgentBackup _backup;
     private readonly INotificationService _notifications;
     private readonly ILocalizationService _text;
 
-    private bool _isBackedUp;
+    // The level that this session backed up last. The reference is weak, so a level that the user closed is not kept in memory until the agent leaves.
+    private WeakReference<Level>? _backedUp;
 
     /// <summary>Initializes a new instance of the <see cref="TombEditorAgentSessionBackup"/> class.</summary>
-    /// <param name="session">Tells when an agent session starts and ends.</param>
+    /// <param name="session">Tells when an agent session ends.</param>
+    /// <param name="editor">Gives the editor whose level the agent works on.</param>
     /// <param name="backup">Writes the backup of the level.</param>
     /// <param name="notifications">Tells the user of a failed backup.</param>
     /// <param name="text">The texts of the program.</param>
-    public TombEditorAgentSessionBackup(TombEditorAgentSession session, LevelAgentBackup backup, INotificationService notifications, ILocalizationService text)
+    public TombEditorAgentSessionBackup(TombEditorAgentSession session, EditorAccessor editor, LevelAgentBackup backup, INotificationService notifications, ILocalizationService text)
     {
         _session = session;
+        _editor = editor;
         _backup = backup;
         _notifications = notifications;
         _text = text;
 
-        _session.Started += HandleStarted;
         _session.Ended += HandleEnded;
     }
 
-    /// <summary>Writes the backup of this session unless it was written already. Call it on the UI thread before an action of an agent runs.</summary>
+    /// <summary>Writes a backup of the open level unless this session has one. Call it on the UI thread before an action of an agent runs.</summary>
     public void EnsureBackedUp()
     {
-        if (_isBackedUp)
+        Level level = _editor.Current.Level;
+
+        if (_backedUp is not null && _backedUp.TryGetTarget(out Level? backedUp) && ReferenceEquals(backedUp, level))
             return;
 
-        _isBackedUp = true;
+        _backedUp = new WeakReference<Level>(level);
 
         try
         {
@@ -72,13 +79,9 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        _session.Started -= HandleStarted;
         _session.Ended -= HandleEnded;
     }
 
-    private void HandleStarted(object? sender, EventArgs e)
-        => EnsureBackedUp();
-
     private void HandleEnded(object? sender, EventArgs e)
-        => _isBackedUp = false;
+        => _backedUp = null;
 }
