@@ -33,7 +33,7 @@ public sealed class ObjectEntry : ObservableObject
 /// </summary>
 /// <remarks>
 /// What the user selects in the list replaces the selection of the editor, also the members of a group that are in another room and so have no row. Rows whose objects cannot be in a group (ghost
-/// blocks) are selected beside the others: the delete takes them too, a move or a copy leaves them out.
+/// blocks) are selected beside the others: the delete takes them too, a move or a copy leaves them out. With nothing but ghost blocks selected, the raise and lower keys reshape all of them.
 /// </remarks>
 public partial class ObjectListViewModel : ObservableObject
 {

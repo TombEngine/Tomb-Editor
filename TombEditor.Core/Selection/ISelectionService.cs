@@ -78,7 +78,10 @@ public interface ISelectionService
     /// the first of them, the same selection that picking them in the 3D view makes. The others (ghost blocks) cannot be in a group: they are selected beside it (<see cref="Objects"/>), and
     /// with nothing but such objects the first of them is <see cref="Object"/>. Selecting the same objects again changes nothing, and a selected group stays the same instance.
     /// </summary>
-    /// <remarks>What is done to <see cref="Object"/> (a move, a copy) leaves the objects beside it alone; a command that takes them too, such as a delete, reads <see cref="Objects"/>.</remarks>
+    /// <remarks>
+    /// What is done to <see cref="Object"/> (a move, a copy) leaves the objects beside it alone; a command that takes them too, such as a delete, reads <see cref="Objects"/>. The raise and lower
+    /// commands take every ghost block of <see cref="Objects"/> when nothing with a free position is selected.
+    /// </remarks>
     /// <param name="instances">The objects, each inside a room and none of them a group.</param>
     /// <exception cref="System.ArgumentException">An object is not inside a room, or is a group.</exception>
     void SelectObjects(IReadOnlyList<ObjectInstance> instances);

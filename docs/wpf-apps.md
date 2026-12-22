@@ -121,7 +121,9 @@ editor is not reproduced, the docked toolbox is the design; hiding and showing a
 The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
 cannot be in a group; they are selected beside it (`ISelectionService.Objects`), and the delete takes them while a move or a copy leaves
-them. Selecting rows drops what was selected in other rooms. In WinForms only the delete button of the panel took several rows.
+them. With nothing but ghost blocks selected, the raise and lower keys reshape all of them in one undo step (the selected corner of a ghost
+block, else the whole surface). Selecting rows drops what was selected in other rooms, and a plain click in the 3D view selects the clicked
+object alone. In WinForms only the delete button of the panel took several rows.
 
 ## Checking a window against the WinForms original
 

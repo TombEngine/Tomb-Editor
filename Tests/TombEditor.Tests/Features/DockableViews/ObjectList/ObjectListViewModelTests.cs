@@ -151,6 +151,31 @@ public class ObjectListViewModelTests
     }
 
     [TestMethod]
+    public void TheRaiseCommandTakesEverySelectedGhostBlock_InOneUndoStep()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        GhostBlockInstance otherGhost = AddGhostBlock(scenario, 5);
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, ghost, otherGhost));
+        scenario.AssertRoundTrip(() => CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor)));
+
+        Assert.AreEqual(scenario.Editor.IncrementReference, ghost.Floor.XnZn);
+        Assert.AreEqual(scenario.Editor.IncrementReference, otherGhost.Floor.XnZn);
+        CollectionAssert.AreEqual(new ObjectInstance[] { ghost, otherGhost }, Selected(list));
+
+        // Beside an object that can move, the ghost blocks stay as they are.
+        float height = scenario.Light.Position.Y;
+
+        list.SelectRows(Rows(list, scenario.Light, ghost));
+        CommandHandler.GetCommand("RaiseQA1Click").Execute(new CommandArgs(null, scenario.Editor));
+
+        Assert.AreEqual(height + scenario.Editor.IncrementReference, scenario.Light.Position.Y);
+        Assert.AreEqual(scenario.Editor.IncrementReference, ghost.Floor.XnZn);
+    }
+
+    [TestMethod]
     public void OnlyObjectsAndGhostBlocksHaveARow()
     {
         using var scenario = new RoomStructureScenario();
@@ -165,9 +190,9 @@ public class ObjectListViewModelTests
         CollectionAssert.AreEqual(new ObjectInstance[] { scenario.Camera, scenario.Light, ghost }, list.Objects.Select(static row => row.Instance).ToArray());
     }
 
-    private static GhostBlockInstance AddGhostBlock(RoomStructureScenario scenario)
+    private static GhostBlockInstance AddGhostBlock(RoomStructureScenario scenario, int x = 4)
     {
-        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(4, 4) };
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, 4) };
 
         scenario.Room1.AddObject(scenario.Level, ghost);
 
