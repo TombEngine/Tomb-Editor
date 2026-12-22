@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
@@ -9,14 +10,14 @@ namespace TombLib.Data.Tests.LevelData.Analysis;
 [TestClass]
 public sealed class WadAnimationFixerTests
 {
-    private const WadAnimationFixes All = (WadAnimationFixes)0x7F;
+    private static readonly WadAnimationFix[] s_links = [.. Enum.GetValues<WadAnimationFix>().Where(static fix => fix is not WadAnimationFix.Name)];
 
     [TestMethod]
     public void EveryBrokenLinkAndRangeIsRepaired()
     {
         var animations = Animations(out var dispatch);
 
-        var changed = WadAnimationFixer.Fix(animations, [0, 1], All & ~WadAnimationFixes.Name, TRVersion.Game.TR4, uint.MaxValue);
+        var changed = WadAnimationFixer.Fix(animations, [0, 1], s_links, TRVersion.Game.TR4, uint.MaxValue);
 
         CollectionAssert.AreEqual(new[] { 0, 1 }, changed.ToArray());
         Assert.AreEqual(4, animations[1].EndFrame);
@@ -24,7 +25,7 @@ public sealed class WadAnimationFixerTests
         Assert.AreEqual((2, 2), (dispatch.InFrame, dispatch.OutFrame));
         Assert.AreEqual((1, 4), (dispatch.NextAnimation, dispatch.NextLowFrame));
 
-        Assert.AreEqual(0, WadAnimationFixer.Fix(animations, [0, 1], All & ~WadAnimationFixes.Name, TRVersion.Game.TR4, uint.MaxValue).Count, "Nothing is left to repair.");
+        Assert.AreEqual(0, WadAnimationFixer.Fix(animations, [0, 1], s_links, TRVersion.Game.TR4, uint.MaxValue).Count, "Nothing is left to repair.");
     }
 
     [TestMethod]
@@ -32,13 +33,13 @@ public sealed class WadAnimationFixerTests
     {
         var animations = Animations(out var dispatch);
 
-        var changed = WadAnimationFixer.Fix(animations, [0], WadAnimationFixes.EndFrame | WadAnimationFixes.StateChangeRanges, TRVersion.Game.TR4, uint.MaxValue);
+        var changed = WadAnimationFixer.Fix(animations, [0], [WadAnimationFix.EndFrame, WadAnimationFix.StateChangeRanges], TRVersion.Game.TR4, uint.MaxValue);
 
         CollectionAssert.AreEqual(new[] { 0 }, changed.ToArray());
         Assert.AreEqual((2, 2), (dispatch.InFrame, dispatch.OutFrame));
         Assert.AreEqual(9, dispatch.NextAnimation);
         Assert.AreEqual(50, animations[1].EndFrame);
-        Assert.AreEqual(0, WadAnimationFixer.Fix(animations, [0, 1], WadAnimationFixes.None, TRVersion.Game.TR4, uint.MaxValue).Count);
+        Assert.AreEqual(0, WadAnimationFixer.Fix(animations, [0, 1], [], TRVersion.Game.TR4, uint.MaxValue).Count);
     }
 
     [TestMethod]
@@ -46,10 +47,10 @@ public sealed class WadAnimationFixerTests
     {
         var animation = new WadAnimation { EndFrame = 3 };
 
-        _ = WadAnimationFixer.Fix([animation], [0], WadAnimationFixes.EndFrame, TRVersion.Game.TR4, uint.MaxValue);
+        _ = WadAnimationFixer.Fix([animation], [0], [WadAnimationFix.EndFrame], TRVersion.Game.TR4, uint.MaxValue);
 
         Assert.AreEqual(0, animation.EndFrame);
-        Assert.AreEqual(0, WadAnimationFixer.Fix([animation], [0], WadAnimationFixes.EndFrame, TRVersion.Game.TR4, uint.MaxValue).Count);
+        Assert.AreEqual(0, WadAnimationFixer.Fix([animation], [0], [WadAnimationFix.EndFrame], TRVersion.Game.TR4, uint.MaxValue).Count);
     }
 
     // The first animation has three frames and links that lead past the second one; the second has five frames and an end frame past them.

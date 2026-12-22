@@ -8,6 +8,7 @@ using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.AnimationEditing;
 using TombLib.WPF;
 using WadTool.Operations;
 
@@ -42,18 +43,14 @@ public partial class AnimationEditorWindowViewModel
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         int start = _timeline.Selection.X;
         int end = (_timeline.SelectionSize == 1 && _timeline.Selection.Y == _timeline.Maximum) ? _timeline.Minimum : _timeline.Selection.Y;
-        InterpolateFrames(start, end, numFrames);
+        InterpolateFrames(start, end, Math.Max(numFrames, 0));
     }
 
-    private void InterpolateFrames(int frameIndex1, int frameIndex2, int numFrames, bool updateGui = true)
+    private void InterpolateFrames(int frameIndex1, int frameIndex2, int numFrames)
     {
         if (_timeline is null || _panel is null) return;
 
-        KeyFrameEdits.Interpolate(_editor.CurrentAnim.DirectXAnimation.KeyFrames, _editor.Moveable.Bones, frameIndex1, frameIndex2, numFrames);
-        FixEndFrame(numFrames);
-
-        if (!updateGui)
-            return;
+        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Interpolate(animation, frameIndex1, frameIndex2, numFrames));
 
         OnKeyframesListChanged();
         _timeline.Highlight(frameIndex1, frameIndex1 + numFrames + 1);
@@ -68,10 +65,10 @@ public partial class AnimationEditorWindowViewModel
         if (_timeline is null || _panel is null || !_editor.ValidAnimationAndFrames) return;
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
-        int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count;
+        int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
 
-        KeyFrameEdits.Reverse(_editor.CurrentAnim.DirectXAnimation.KeyFrames, _editor.CurrentAnim.WadAnimation, start, end);
+        _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Reverse(animation, start, end)));
 
         _timeline.Highlight(start, end);
         SelectFrame();
@@ -86,7 +83,8 @@ public partial class AnimationEditorWindowViewModel
         int start = 0, end = _editor.CurrentAnim.DirectXAnimation.KeyFrames.Count - 1;
         if (!_editor.SelectionIsEmpty) { start = _editor.Selection.X; end = _editor.Selection.Y; }
 
-        bool flipZ = KeyFrameEdits.MirrorFlipsDepth(_editor.CurrentAnim.DirectXAnimation.KeyFrames);
+        _editor.CurrentAnim.StoreKeyFrames();
+        bool flipZ = KeyFrameEdits.MirrorFlipsDepth(_editor.CurrentAnim.WadAnimation.KeyFrames);
 
         var bonePairs = _panel.Model.GetBonePairs(flipZ);
         if (bonePairs is null || bonePairs.Count == 0) { ShowPopup(L("MsgNoBonesMirror"), PopupType.Error); return; }
@@ -94,7 +92,7 @@ public partial class AnimationEditorWindowViewModel
 
         _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
-        KeyFrameEdits.Mirror(_editor.CurrentAnim.DirectXAnimation.KeyFrames, bonePairs, start, end);
+        _editor.CurrentAnim.EditKeyFrames(animation => KeyFrameEdits.Mirror(animation, bonePairs, start, end));
 
         // HACK: bounce undo so bounding box and translation update correctly.
         _editor.UndoManager.Undo();

@@ -69,6 +69,10 @@ public sealed class GameFrameMap
     /// <returns>The map.</returns>
     internal static GameFrameMap FromPlaces(double[] places, int frameRate, int newFrameRate, int newKeyFrameCount, double[]? lastPlaces = null)
     {
+        // A broken wad can have a frame rate of zero; every key frame counts as one game frame then.
+        frameRate = Math.Max(frameRate, 1);
+        newFrameRate = Math.Max(newFrameRate, 1);
+
         return new GameFrameMap(
             LastFrame(places.Length, frameRate),
             LastFrame(newKeyFrameCount, newFrameRate),
@@ -99,6 +103,8 @@ public sealed class GameFrameMap
     /// <returns>The map.</returns>
     internal static GameFrameMap FromReversal(int keyFrameCount, int frameRate, int first, int last)
     {
+        frameRate = Math.Max(frameRate, 1);
+
         int lastFrame = LastFrame(keyFrameCount, frameRate);
         int start = first * frameRate;
         int end = last * frameRate;

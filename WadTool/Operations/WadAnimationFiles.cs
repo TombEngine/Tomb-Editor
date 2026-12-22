@@ -4,7 +4,10 @@ using Nickelony.Toolkit.Commands;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Serialization;
 using TombLib.GeometryIO;
@@ -95,6 +98,29 @@ internal static class WadAnimationFiles
             s_logger.Warn(exc, "Writing an animation to '" + fileName + "' failed.");
             return false;
         }
+    }
+
+    /// <summary>Gets the name of the file that a batch export writes an animation to, which <see cref="FindNumbered"/> finds again.</summary>
+    /// <param name="index">The index of the animation in its moveable.</param>
+    /// <param name="name">The name of the animation.</param>
+    /// <returns>The index with four digits, the name without the characters that a file name cannot have, and the extension.</returns>
+    public static string GetExportName(int index, string name)
+        => index.ToString("D4", CultureInfo.InvariantCulture) + "_" + string.Concat(name.Select(static letter => letter < ' ' || "<>:\"/\\|?*".Contains(letter) ? '_' : letter)) + ".anim";
+
+    /// <summary>Finds the animation files of a folder that a batch import reads: the XML files with a number in their name, which is the index of the animation that they replace.</summary>
+    /// <param name="folder">The folder.</param>
+    /// <returns>The files by index, and by name for one index.</returns>
+    public static IReadOnlyList<(int Index, string File)> FindNumbered(string folder)
+    {
+        List<(int Index, string File)> files = [];
+
+        foreach (string file in Directory.EnumerateFiles(folder).Where(static file => Path.GetExtension(file).Equals(".anim", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (int.TryParse(Regex.Match(Path.GetFileName(file), @"[0-9]+").Value, CultureInfo.InvariantCulture, out int index))
+                files.Add((index, file));
+        }
+
+        return [.. files.OrderBy(static file => file.Index).ThenBy(static file => file.File, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Reads the animation of an XML file of the animation editor.</summary>

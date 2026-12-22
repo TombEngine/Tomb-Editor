@@ -14,6 +14,9 @@ public static class AnimationSplit
     /// <summary>The fewest key frames of an animation that can be split: one before and one after the key frame of the split.</summary>
     public const int MinKeyFrames = 3;
 
+    /// <summary>What the name of the second part has after the name of the animation, unless the user names it.</summary>
+    public const string SecondNameSuffix = " - splitted";
+
     /// <summary>Splits an animation at a key frame.</summary>
     /// <param name="animation">The animation, with commands and dispatches of its own; it becomes the first part.</param>
     /// <param name="keyFrame">The key frame of the split, neither the first nor the last one.</param>

@@ -145,7 +145,7 @@ public static class KeyFrameEdits
     /// <param name="animation">The animation.</param>
     /// <returns>Where the game frames went: each stays.</returns>
     public static GameFrameMap ResampleToGameFrames(WadAnimation animation)
-        => Resample(animation, animation.FrameRate, 1);
+        => Resample(animation, Math.Max((int)animation.FrameRate, 1), 1);
 
     /// <summary>Turns a range of key frames around.</summary>
     /// <param name="animation">The animation.</param>

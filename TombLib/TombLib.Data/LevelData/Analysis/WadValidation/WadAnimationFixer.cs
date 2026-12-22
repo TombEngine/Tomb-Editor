@@ -9,32 +9,28 @@ using TombLib.Wad.Catalog;
 namespace TombLib.LevelData.Analysis.WadValidation;
 
 /// <summary>What <see cref="WadAnimationFixer"/> repairs in an animation.</summary>
-[Flags]
-public enum WadAnimationFixes
+public enum WadAnimationFix
 {
-    /// <summary>Nothing.</summary>
-    None = 0,
-
     /// <summary>An end frame past the frames of the key frames moves to the last frame.</summary>
-    EndFrame = 1 << 0,
+    EndFrame,
 
     /// <summary>A next animation that the moveable does not have becomes one that it has.</summary>
-    NextAnimation = 1 << 1,
+    NextAnimation,
 
     /// <summary>A next frame past the end of the next animation moves to its end frame.</summary>
-    NextFrame = 1 << 2,
+    NextFrame,
 
     /// <summary>A range of a state change past the frames of the animation is cut at the last frame, and a low frame after the high frame moves to it.</summary>
-    StateChangeRanges = 1 << 3,
+    StateChangeRanges,
 
     /// <summary>A next animation of a state change that the moveable does not have becomes its last animation.</summary>
-    StateChangeNextAnimation = 1 << 4,
+    StateChangeNextAnimation,
 
     /// <summary>A next frame of a state change past the end of its next animation moves to the end frame.</summary>
-    StateChangeNextFrame = 1 << 5,
+    StateChangeNextFrame,
 
     /// <summary>The name becomes the name of the animation in the catalog of the game version.</summary>
-    Name = 1 << 6
+    Name
 }
 
 /// <summary>
@@ -51,13 +47,13 @@ public static class WadAnimationFixer
     /// <param name="moveableId">The slot of the moveable.</param>
     /// <returns>The indices of the animations that changed, in the order of <paramref name="indices"/>.</returns>
     /// <remarks>The end frames are repaired before the links, because a link may lead to an animation whose end frame moves.</remarks>
-    public static IReadOnlyList<int> Fix(IReadOnlyList<WadAnimation> animations, IReadOnlyList<int> indices, WadAnimationFixes fixes, TRVersion.Game gameVersion, uint moveableId)
+    public static IReadOnlyList<int> Fix(IReadOnlyList<WadAnimation> animations, IReadOnlyList<int> indices, IReadOnlyCollection<WadAnimationFix> fixes, TRVersion.Game gameVersion, uint moveableId)
     {
         var changed = new HashSet<int>();
 
         foreach (int index in indices)
         {
-            if (fixes.HasFlag(WadAnimationFixes.EndFrame) && FixEndFrame(animations[index]))
+            if (fixes.Contains(WadAnimationFix.EndFrame) && FixEndFrame(animations[index]))
                 _ = changed.Add(index);
         }
 
@@ -66,7 +62,7 @@ public static class WadAnimationFixer
             var animation = animations[index];
             bool fixedLinks = FixLinks(animation, animations, fixes);
             bool fixedStateChanges = FixStateChanges(animation, animations, fixes);
-            bool fixedName = fixes.HasFlag(WadAnimationFixes.Name) && FixName(animation, TrCatalog.GetAnimationName(gameVersion, moveableId, (uint)index));
+            bool fixedName = fixes.Contains(WadAnimationFix.Name) && FixName(animation, TrCatalog.GetAnimationName(gameVersion, moveableId, (uint)index));
 
             if (fixedLinks || fixedStateChanges || fixedName)
                 _ = changed.Add(index);
@@ -87,17 +83,17 @@ public static class WadAnimationFixer
         return true;
     }
 
-    private static bool FixLinks(WadAnimation animation, IReadOnlyList<WadAnimation> animations, WadAnimationFixes fixes)
+    private static bool FixLinks(WadAnimation animation, IReadOnlyList<WadAnimation> animations, IReadOnlyCollection<WadAnimationFix> fixes)
     {
         bool changed = false;
 
-        if (fixes.HasFlag(WadAnimationFixes.NextAnimation) && WadAnimationRules.IsNextAnimationMissing(animation, animations.Count))
+        if (fixes.Contains(WadAnimationFix.NextAnimation) && WadAnimationRules.IsNextAnimationMissing(animation, animations.Count))
         {
             animation.NextAnimation = (ushort)(animation.NextAnimation % animations.Count);
             changed = true;
         }
 
-        if (fixes.HasFlag(WadAnimationFixes.NextFrame)
+        if (fixes.Contains(WadAnimationFix.NextFrame)
             && !WadAnimationRules.IsNextAnimationMissing(animation, animations.Count)
             && WadAnimationRules.IsNextFramePastEnd(animation, animations[animation.NextAnimation]))
         {
@@ -108,14 +104,14 @@ public static class WadAnimationFixer
         return changed;
     }
 
-    private static bool FixStateChanges(WadAnimation animation, IReadOnlyList<WadAnimation> animations, WadAnimationFixes fixes)
+    private static bool FixStateChanges(WadAnimation animation, IReadOnlyList<WadAnimation> animations, IReadOnlyCollection<WadAnimationFix> fixes)
     {
         int frames = animation.GetRealNumberOfFrames();
         bool changed = false;
 
         foreach (var dispatch in animation.StateChanges.SelectMany(static change => change.Dispatches))
         {
-            if (fixes.HasFlag(WadAnimationFixes.StateChangeRanges))
+            if (fixes.Contains(WadAnimationFix.StateChangeRanges))
             {
                 if (WadAnimationRules.IsHighFramePastFrames(dispatch, animation))
                 {
@@ -130,13 +126,13 @@ public static class WadAnimationFixer
                 }
             }
 
-            if (fixes.HasFlag(WadAnimationFixes.StateChangeNextAnimation) && WadAnimationRules.IsNextAnimationMissing(dispatch, animations.Count))
+            if (fixes.Contains(WadAnimationFix.StateChangeNextAnimation) && WadAnimationRules.IsNextAnimationMissing(dispatch, animations.Count))
             {
                 dispatch.NextAnimation = (ushort)(animations.Count - 1);
                 changed = true;
             }
 
-            if (fixes.HasFlag(WadAnimationFixes.StateChangeNextFrame)
+            if (fixes.Contains(WadAnimationFix.StateChangeNextFrame)
                 && !WadAnimationRules.IsNextAnimationMissing(dispatch, animations.Count)
                 && WadAnimationRules.IsNextFramePastEnd(dispatch, animations[dispatch.NextAnimation]))
             {
