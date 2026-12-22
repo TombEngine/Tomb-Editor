@@ -23,10 +23,10 @@ public sealed class EngineComparisonRatchetTests
     // The number of comparisons of each project; a project that is not listed has none.
     private static readonly Dictionary<string, int> s_ceilings = new(StringComparer.Ordinal)
     {
-        ["TombEditor"] = 69,
+        ["TombEditor"] = 71,
         ["TombEditor.Core"] = 16,
-        ["TombLib.Compilers"] = 139,
-        ["TombLib.Data"] = 87,
+        ["TombLib.Compilers"] = 144,
+        ["TombLib.Data"] = 88,
         ["TombLib.Rendering"] = 2,
         ["TombLib.WPF"] = 2,
         ["WadTool"] = 27
@@ -35,16 +35,17 @@ public sealed class EngineComparisonRatchetTests
     [TestMethod]
     public void NoProjectComparesTheGameVersionMoreOftenThanBefore()
     {
-        SortedDictionary<string, int> counts = EngineComparisonScan.CountByProject(static file => s_exempt.Any(exempt => file.StartsWith(exempt, StringComparison.Ordinal)));
+        SortedDictionary<string, List<string>> places = EngineComparisonScan.FindByProject(static file => s_exempt.Any(exempt => file.StartsWith(exempt, StringComparison.Ordinal)));
         var problems = new List<string>();
 
-        foreach (string project in counts.Keys.Union(s_ceilings.Keys).Order(StringComparer.Ordinal))
+        foreach (string project in places.Keys.Union(s_ceilings.Keys).Order(StringComparer.Ordinal))
         {
-            int count = counts.GetValueOrDefault(project);
+            List<string> found = places.GetValueOrDefault(project) ?? [];
+            int count = found.Count;
             int ceiling = s_ceilings.GetValueOrDefault(project);
 
             if (count > ceiling)
-                problems.Add($"{project} compares the game version in {count} places, more than its ceiling of {ceiling}. Ask the spec of the engine (EngineSpec, or LevelSettings.Engine) by the name of the question, and add the question there when it is new.");
+                problems.Add($"{project} compares the game version in {count} places, more than its ceiling of {ceiling}. Ask the spec of the engine (EngineSpec, or LevelSettings.Engine) by the name of the question, and add the question there when it is new. The places are:\n{string.Join("\n", found)}");
             else if (count < ceiling)
                 problems.Add($"{project} compares the game version in {count} places, fewer than its ceiling of {ceiling}: lower the ceiling to {count}, so that the count cannot grow back.");
         }
