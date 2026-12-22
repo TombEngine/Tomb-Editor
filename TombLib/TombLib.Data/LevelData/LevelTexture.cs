@@ -67,8 +67,23 @@ namespace TombLib.LevelData
             _bumpMappingLevel = other._bumpMappingLevel;
         }
 
+        /// <summary>
+        /// Takes over the picture that a copy of this texture read from the file. The settings of the texture stay, also those that were changed since the copy was made.
+        /// </summary>
+        public void AssignContent(LevelTexture other)
+        {
+            Image = other.Image;
+            AbsolutePath = other.AbsolutePath;
+            LoadException = other.LoadException;
+
+            if (LoadException is null)
+                ResizeGridsToImage();
+        }
+
         public bool Equals(LevelTexture other)
         {
+            if (other is null)
+                return false;
             if ((Path == null) != (other.Path == null))
                 return false;
             if (!(Path == null && other.Path == null) && !Path.Equals(other?.Path, StringComparison.InvariantCultureIgnoreCase))
@@ -139,16 +154,7 @@ namespace TombLib.LevelData
 
                 image.CalculatePalette();
                 Image = image;
-
-                // Resize sound array
-                ResizeFootStepSounds(
-                    (int)Math.Ceiling(Image.Width / FootStepSoundGranularity),
-                    (int)Math.Ceiling(Image.Height / FootStepSoundGranularity));
-
-                // Resize bump maps
-                 ResizeBumpMappingInfos(
-                    (int)Math.Ceiling(Image.Width / BumpMappingGranularity),
-                    (int)Math.Ceiling(Image.Height / BumpMappingGranularity));
+                ResizeGridsToImage();
             }
             catch (Exception exc)
             {
@@ -156,6 +162,18 @@ namespace TombLib.LevelData
                 Image = UnloadedPlaceholder;
                 LoadException = exc;
             }
+        }
+
+        // The footstep sounds and the bump levels are grids over the picture.
+        private void ResizeGridsToImage()
+        {
+            ResizeFootStepSounds(
+                (int)Math.Ceiling(Image.Width / FootStepSoundGranularity),
+                (int)Math.Ceiling(Image.Height / FootStepSoundGranularity));
+
+            ResizeBumpMappingInfos(
+                (int)Math.Ceiling(Image.Width / BumpMappingGranularity),
+                (int)Math.Ceiling(Image.Height / BumpMappingGranularity));
         }
 
         public ReloadableResourceType ResourceType { get { return ReloadableResourceType.Texture; } }

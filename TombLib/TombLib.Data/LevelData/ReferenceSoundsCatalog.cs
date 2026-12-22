@@ -80,6 +80,15 @@ namespace TombLib.LevelData
             LoadException = other.LoadException;
         }
 
+        /// <summary>
+        /// Takes over what a copy of this object read from the file, and keeps the path.
+        /// </summary>
+        public void AssignContent(ReferencedSoundCatalog other)
+        {
+            Sounds = other.Sounds;
+            LoadException = other.LoadException;
+        }
+
         public ReferencedSoundCatalog Clone() => (ReferencedSoundCatalog)MemberwiseClone(); // Don't copy the data pointer
         object ICloneable.Clone() => Clone();
 

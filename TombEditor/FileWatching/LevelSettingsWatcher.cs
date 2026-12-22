@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -12,6 +11,8 @@ namespace TombEditor.FileWatching
     {
         private readonly FileSystemWatcherManager _watcher = new FileSystemWatcherManager();
         private readonly WeakReference<LevelSettings> _settings = new WeakReference<LevelSettings>(null);
+        private readonly Action<Action> _post;
+        private volatile bool _isDisposed;
 
         public class ChangedEventArgs<T> : EventArgs
         {
@@ -23,31 +24,26 @@ namespace TombEditor.FileWatching
         public EventHandler<ChangedEventArgs<ReferencedSoundCatalog>> SoundsCatalogChanged { get; }
         public EventHandler<ChangedEventArgs<ImportedGeometry>> ImportedGeometryChanged { get; }
         public EventHandler<ChangedEventArgs<ImportedGeometryTexture>> ImportedGeometryTexturesChanged { get; }
-        public SynchronizationContext SynchronizationContext { get; }
 
+        /// <param name="post">Runs an action on the UI thread later, without waiting for it; without it an action runs at once, on the thread of the watcher.</param>
         public LevelSettingsWatcher(
             EventHandler<ChangedEventArgs<LevelTexture>> textureChanged,
             EventHandler<ChangedEventArgs<ReferencedWad>> wadChanged,
             EventHandler<ChangedEventArgs<ReferencedSoundCatalog>> soundsCatalogChanged,
             EventHandler<ChangedEventArgs<ImportedGeometry>> importedGeometryChanged,
-            SynchronizationContext synchronizationContext = null)
+            Action<Action> post = null)
         {
             TextureChanged = textureChanged;
             WadChanged = wadChanged;
             SoundsCatalogChanged = soundsCatalogChanged;
             ImportedGeometryChanged = importedGeometryChanged;
             ImportedGeometryTexturesChanged = (sender, e) => importedGeometryChanged(sender, new ChangedEventArgs<ImportedGeometry>());
-            SynchronizationContext = synchronizationContext ?? new NullSynchronizationContext();
-        }
-
-        private class NullSynchronizationContext : SynchronizationContext
-        {
-            public override void Post(SendOrPostCallback d, object state) => d(state);
-            public override void Send(SendOrPostCallback d, object state) => d(state);
+            _post = post ?? (action => action());
         }
 
         public void Dispose()
         {
+            _isDisposed = true;
             _watcher.Dispose();
         }
 
@@ -60,6 +56,18 @@ namespace TombEditor.FileWatching
                 return result;
             }
         }
+
+        // Takes over a reload on the UI thread. The watcher thread never waits for the UI thread, because the UI thread waits for a reload to end when the list of files changes.
+        // So the reload can arrive when the watching ended with its level, or when the resource left the level or got another file: then it is dropped.
+        private void TakeOver(Func<LevelSettings, bool> isWanted, Action<LevelSettings> apply)
+            => _post(() =>
+            {
+                if (!_isDisposed && Settings is { } settings && isWanted(settings))
+                    apply(settings);
+            });
+
+        private static bool IsInList<T>(IEnumerable<T> list, T item) where T : class
+            => list.Any(other => ReferenceEquals(other, item));
 
         private class WatchedTexture : FileSystemWatcherManager.WatchedObj
         {
@@ -75,13 +83,20 @@ namespace TombEditor.FileWatching
                 if (settings == null)
                     return;
 
+                string file = settings.MakeAbsolute(Texture.Path);
                 var textureTemp = (LevelTexture)(Texture.Clone());
                 textureTemp.Reload(settings);
-                Parent.SynchronizationContext.Post(unused =>
+
+                if (textureTemp.LoadException != null && !e.IsLastAttempt)
+                    throw textureTemp.LoadException;
+
+                Parent.TakeOver(live => IsInList(live.Textures, Texture) && live.MakeAbsolute(Texture.Path) == file &&
+                    Texture.Convert512PixelsToDoubleRows == textureTemp.Convert512PixelsToDoubleRows &&
+                    Texture.ReplaceMagentaWithTransparency == textureTemp.ReplaceMagentaWithTransparency, live =>
                 {
-                    Texture.Assign(textureTemp);
+                    Texture.AssignContent(textureTemp);
                     Parent.TextureChanged(null, new ChangedEventArgs<LevelTexture> { Object = Texture });
-                }, null);
+                });
             }
         }
 
@@ -99,17 +114,18 @@ namespace TombEditor.FileWatching
                 if (settings == null)
                     return;
 
+                string file = settings.MakeAbsolute(Wad.Path);
                 ReferencedWad newWad = Wad.Clone();
                 newWad.Reload(settings);
 
                 if (newWad.LoadException != null)
                     throw newWad.LoadException;
 
-                Parent.SynchronizationContext.Post(unused =>
+                Parent.TakeOver(live => IsInList(live.Wads, Wad) && live.MakeAbsolute(Wad.Path) == file, live =>
                 {
-                    Wad.Assign(newWad);
-                    Parent?.WadChanged(null, new ChangedEventArgs<ReferencedWad> { Object = newWad });
-                }, null);
+                    Wad.AssignContent(newWad);
+                    Parent.WadChanged(null, new ChangedEventArgs<ReferencedWad> { Object = Wad });
+                });
             }
 
             private List<string> GetAllAssociatedFiles()
@@ -141,16 +157,16 @@ namespace TombEditor.FileWatching
                 if (settings == null)
                     return;
 
-                Parent.SynchronizationContext.Send(unused =>
+                Parent.TakeOver(live => IsInList(live.ImportedGeometries, ImportedGeometry), live =>
                 {
                     // It would be very nice if we could do this concurrently.
                     // However we can't because reloading depends on the entire level settings :(
-                    settings.ImportedGeometryUpdate(ImportedGeometry, ImportedGeometry.Info);
-                }, null);
-                Parent.SynchronizationContext.Post(unused =>
-                {
-                    Parent?.ImportedGeometryChanged(null, new ChangedEventArgs<ImportedGeometry> { Object = ImportedGeometry });
-                }, null);
+                    live.ImportedGeometryUpdate(ImportedGeometry, ImportedGeometry.Info);
+                    Parent.ImportedGeometryChanged(null, new ChangedEventArgs<ImportedGeometry> { Object = ImportedGeometry });
+
+                    if (ImportedGeometry.LoadException != null)
+                        sender.Retry(e);
+                });
             }
 
             private List<string> GetAllAssociatedFiles()
@@ -181,11 +197,11 @@ namespace TombEditor.FileWatching
                     return;
 
                 ImportedGeometryTexture importedGeometryTextureReloaded = new ImportedGeometryTexture(ImportedGeometryTexture.AbsolutePath);
-                Parent.SynchronizationContext.Post(unused =>
+                Parent.TakeOver(live => IsInList(live.ImportedGeometries.SelectMany(geometry => geometry.Textures), ImportedGeometryTexture), live =>
                 {
                     ImportedGeometryTexture.Assign(importedGeometryTextureReloaded);
-                    Parent?.ImportedGeometryTexturesChanged(null, new ChangedEventArgs<ImportedGeometryTexture> { Object = ImportedGeometryTexture });
-                }, null);
+                    Parent.ImportedGeometryTexturesChanged(null, new ChangedEventArgs<ImportedGeometryTexture> { Object = ImportedGeometryTexture });
+                });
             }
         }
 
@@ -219,13 +235,18 @@ namespace TombEditor.FileWatching
                 if (settings == null)
                     return;
 
+                string file = settings.MakeAbsolute(SoundsCatalog.Path);
                 ReferencedSoundCatalog newCatalog = SoundsCatalog.Clone();
                 newCatalog.Reload(settings);
-                Parent.SynchronizationContext.Post(unused =>
+
+                if (newCatalog.LoadException != null && !e.IsLastAttempt)
+                    throw newCatalog.LoadException;
+
+                Parent.TakeOver(live => IsInList(live.SoundCatalogs, SoundsCatalog) && live.MakeAbsolute(SoundsCatalog.Path) == file, live =>
                 {
-                    SoundsCatalog.Assign(newCatalog);
-                    Parent?.SoundsCatalogChanged(null, new ChangedEventArgs<ReferencedSoundCatalog> { Object = newCatalog });
-                }, null);
+                    SoundsCatalog.AssignContent(newCatalog);
+                    Parent.SoundsCatalogChanged(null, new ChangedEventArgs<ReferencedSoundCatalog> { Object = SoundsCatalog });
+                });
             }
         }
 

@@ -3,7 +3,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
-using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -25,7 +24,7 @@ public sealed class LevelFileWatcher : IDisposable
 {
     private readonly LevelSession _session;
     private readonly IMessenger _messenger;
-    private readonly SynchronizationContext? _uiThread;
+    private readonly Action<Action>? _post;
     private readonly IDisposable _settingSubscription;
 
     private LevelSettingsWatcher? _watcher;
@@ -42,7 +41,7 @@ public sealed class LevelFileWatcher : IDisposable
     {
         _session = session;
         _messenger = messenger;
-        _uiThread = dispatcher is null ? null : new UiDispatcherContext(dispatcher);
+        _post = dispatcher is null ? null : action => dispatcher.Post(action);
 
         _messenger.Register<LevelFileWatcher, LevelSettingsAppliedMessage>(this, static (watcher, message) => watcher.FollowAppliedSettings(message));
         _messenger.RegisterInSession<LevelFileWatcher, LoadedTexturesChangedMessage>(this, session, static (watcher, message) => watcher.FollowList(message.WatchFiles));
@@ -88,7 +87,7 @@ public sealed class LevelFileWatcher : IDisposable
             (_, _) => Reloaded(LevelFileKind.Wad),
             (_, _) => Reloaded(LevelFileKind.SoundCatalog),
             (_, _) => Reloaded(LevelFileKind.ImportedGeometry),
-            _uiThread);
+            _post);
         Watch();
     }
 
@@ -112,15 +111,5 @@ public sealed class LevelFileWatcher : IDisposable
     {
         if (!_isDisposed)
             _messenger.Send(new LevelFileReloadedMessage(kind));
-    }
-
-    // Passes the reloads of the watcher to the UI thread: a reload is posted, and the update of the settings that the reload of imported geometry needs waits for the UI thread.
-    private sealed class UiDispatcherContext(IUiDispatcher dispatcher) : SynchronizationContext
-    {
-        public override void Post(SendOrPostCallback d, object? state)
-            => dispatcher.Post(() => d(state));
-
-        public override void Send(SendOrPostCallback d, object? state)
-            => dispatcher.Invoke(() => d(state));
     }
 }

@@ -19,6 +19,11 @@ namespace TombEditor.FileWatching
             public WatchedObj Obj { get; set; }
             public TimeSpan ElapsedTime { get; set; }
             public int AttemptIndex { get; set; }
+
+            /// <summary>Whether the object is not tried again when this attempt fails, so what the attempt found counts.</summary>
+            public bool IsLastAttempt => AttemptIndex >= _maxAttempts;
+
+            internal object QueueEntry { get; set; }
         }
 
         public abstract class WatchedObj
@@ -41,8 +46,13 @@ namespace TombEditor.FileWatching
             public void NotificationReceivedRenamed(object sender, RenamedEventArgs e)
             {
                 _parent.NotificationReceived(this, e);
-                _parent.NotificationReceived(this, new FileSystemEventArgs(e.ChangeType,
-                    e.OldFullPath.Substring(0, e.OldFullPath.Length - e.OldName.Length), e.OldName));
+
+                // Windows can lose the old name of a file.
+                if (!string.IsNullOrEmpty(e.OldName))
+                {
+                    _parent.NotificationReceived(this, new FileSystemEventArgs(e.ChangeType,
+                        e.OldFullPath.Substring(0, e.OldFullPath.Length - e.OldName.Length), e.OldName));
+                }
             }
         }
 
@@ -55,7 +65,7 @@ namespace TombEditor.FileWatching
 
         private const int _maxWaitTimeInMilliseconds = 2000;
         private const int _minWaitTimeInMilliseconds = 40;
-        private const int _minAttempts = 2;
+        private const int _maxAttempts = 2;
         private const int _threadCheckInternalInMilliseconds = 40;
 
         private readonly AutoResetEvent _threadWorkEvent = new AutoResetEvent(false);
@@ -273,6 +283,31 @@ namespace TombEditor.FileWatching
             }
         }
 
+        /// <summary>
+        /// Queues an object again whose reload failed after <see cref="WatchedObj.TryReload"/> returned (on the UI thread). It counts as the same attempts as before.
+        /// </summary>
+        public void Retry(ReloadArgs failed)
+        {
+            if (failed.IsLastAttempt || _threadShouldExit)
+                return;
+
+            lock (_objsToReloadQueue)
+            {
+                // An object that changed again meanwhile is in the queue already. The entry of the failed attempt itself does not count: it leaves the queue with its round.
+                if (_objsToReloadQueue.Any(queued => queued.Value != failed.QueueEntry && queued.Key.IsRepresentingSameObject(failed.Obj)))
+                    return;
+
+                _objsToReloadQueue.Add(new KeyValuePair<WatchedObj, ReloadingObjInfo>(failed.Obj,
+                    new ReloadingObjInfo { ChangeTimestamp = Stopwatch.GetTimestamp(), ReloadAttemptCount = failed.AttemptIndex }));
+            }
+
+            try
+            {
+                _threadWorkEvent.Set();
+            }
+            catch (ObjectDisposedException) { }
+        }
+
         private void ThreadRun()
         {
             try
@@ -285,100 +320,122 @@ namespace TombEditor.FileWatching
                         break;
 
                     // Inner loop we are in as long as there is something to check for reloading.
-                    do
-                    {
-                        _restartReloadingBecauseListOfFilesChanged = false; // No need to interrupt later.
-
-                        // Wait a fixed time (we don't want a busy loop here)
-                        // Also reloading immediately is pointless, most likely the file will still be locked because it's written still.
-                        Thread.Sleep(_threadCheckInternalInMilliseconds);
-                        if (_threadShouldExit || _temporarilyStoppedReload)
-                            break;
-
-                        // Figure out which object may need to be reloaded
-                        List<KeyValuePair<WatchedObj, ReloadingObjInfo>> objsToReloadQueue;
-                        lock (_objsToReloadQueue)
-                            objsToReloadQueue = _objsToReloadQueue.ToList();
-                        if (objsToReloadQueue.Count == 0)
-                            break;
-
-                        // Try reloading
-                        long timestamp = Stopwatch.GetTimestamp();
-                        var objsDone = new List<KeyValuePair<WatchedObj, ReloadingObjInfo>>();
-                        foreach (var objToReload in objsToReloadQueue)
-                        {
-                            long elapsedTicks = timestamp - Interlocked.Read(ref objToReload.Value.ChangeTimestamp);
-                            TimeSpan elapsedTime = new TimeSpan(unchecked((long)(elapsedTicks * _toDataTimeTicks)));
-                            if (elapsedTime.TotalMilliseconds < _minWaitTimeInMilliseconds)
-                                continue; // Let's skip the file for now, most likely the file will be locked anyway.
-
-                            // Take the lock
-                            lock (_reloadLock)
-                            {
-                                // If we are supposed to finish, stop immediately
-                                // We check this inside the lock.
-                                if (_threadShouldExit || _temporarilyStoppedReload)
-                                    break;
-                                if (_restartReloadingBecauseListOfFilesChanged)
-                                {
-                                    _restartReloadingBecauseListOfFilesChanged = false;
-                                    objsDone.Clear();
-                                    break;
-                                }
-
-                                // Don't waste reload attempts while the file is still being written to.
-                                // Keep checking until the file is released, but don't wait longer than the maximum wait time.
-                                if (IsFileLocked(objToReload.Value._lastChangedFile))
-                                {
-                                    if (elapsedTime.TotalMilliseconds < _maxWaitTimeInMilliseconds)
-                                        continue;
-                                    objsDone.Add(objToReload);
-                                    continue;
-                                }
-
-                                int attemptIndex = Interlocked.Increment(ref objToReload.Value.ReloadAttemptCount);
-                                if (attemptIndex > _minAttempts || elapsedTime.TotalMilliseconds >= _maxWaitTimeInMilliseconds)
-                                {
-                                    // We have tried it enough times, let's give up.
-                                    objsDone.Add(objToReload);
-                                    continue;
-                                }
-
-                                // Attempt to actually reload (Likely to fail because files may still be locked!)
-                                if(objToReload.Key != null)
-                                try
-                                {
-                                    objToReload.Key.TryReload(this, new ReloadArgs { Obj = objToReload.Key, ElapsedTime = elapsedTime, AttemptIndex = attemptIndex });
-                                }
-                                catch (Exception exc)
-                                {
-                                    logger.Info(exc, "Reloading of object " + (objToReload.Key.Name == null ? "" : "'" + objToReload.Key.Name + "' ") +
-                                        "failed " + elapsedTime.TotalMilliseconds + "ms (" + (attemptIndex + 1) + "th attempt) after it changed. " +
-                                        "Perhaps the file is still locked.");
-                                }
-                            }
-                            objsDone.Add(objToReload);
-                        }
-
-                        // Remove objects from the list that have been processed.
-                        lock (_objsToReloadQueue)
-                            foreach (var objDone in objsDone)
-                                if (objDone.Value.ChangeTimestamp <= timestamp)
-                                    for (int i = _objsToReloadQueue.Count - 1; i >= 0; --i)
-                                        if(objDone.Key != null)
-                                        {
-                                            if (objDone.Key.IsRepresentingSameObject(_objsToReloadQueue[i].Key))
-                                                _objsToReloadQueue.RemoveAt(i);
-                                        }
-                                        else
-                                            _objsToReloadQueue.RemoveAt(i);
-                    } while (true);
+                    while (RunReloadRound()) { }
                 } while (true);
             }
             finally
             {
                 _threadWorkEvent.Dispose();
             }
+        }
+
+        // Returns false when there is nothing to check for now.
+        private bool RunReloadRound()
+        {
+            _restartReloadingBecauseListOfFilesChanged = false; // No need to interrupt later.
+
+            // Wait a fixed time (we don't want a busy loop here)
+            // Also reloading immediately is pointless, most likely the file will still be locked because it's written still.
+            Thread.Sleep(_threadCheckInternalInMilliseconds);
+            if (_threadShouldExit || _temporarilyStoppedReload)
+                return false;
+
+            // Figure out which object may need to be reloaded
+            List<KeyValuePair<WatchedObj, ReloadingObjInfo>> objsToReloadQueue;
+            lock (_objsToReloadQueue)
+                objsToReloadQueue = _objsToReloadQueue.ToList();
+            if (objsToReloadQueue.Count == 0)
+                return false;
+
+            long timestamp = Stopwatch.GetTimestamp();
+
+            try
+            {
+                RemoveFromQueue(ReloadObjs(objsToReloadQueue, timestamp), timestamp);
+            }
+            catch (Exception exc)
+            {
+                // An exception that leaves the thread would end the program. The objects are given up, because the next round would fail the same way.
+                logger.Error(exc, "Reloading changed files failed.");
+                RemoveFromQueue(objsToReloadQueue, timestamp);
+            }
+
+            return true;
+        }
+
+        // Returns the objects that need no other attempt.
+        private List<KeyValuePair<WatchedObj, ReloadingObjInfo>> ReloadObjs(List<KeyValuePair<WatchedObj, ReloadingObjInfo>> objsToReloadQueue, long timestamp)
+        {
+            var objsDone = new List<KeyValuePair<WatchedObj, ReloadingObjInfo>>();
+            foreach (var objToReload in objsToReloadQueue)
+            {
+                long elapsedTicks = timestamp - Interlocked.Read(ref objToReload.Value.ChangeTimestamp);
+                TimeSpan elapsedTime = new TimeSpan(unchecked((long)(elapsedTicks * _toDataTimeTicks)));
+                if (elapsedTime.TotalMilliseconds < _minWaitTimeInMilliseconds)
+                    continue; // Let's skip the file for now, most likely the file will be locked anyway.
+
+                // Take the lock
+                lock (_reloadLock)
+                {
+                    // If we are supposed to finish, stop immediately
+                    // We check this inside the lock.
+                    if (_threadShouldExit || _temporarilyStoppedReload)
+                        break;
+                    if (_restartReloadingBecauseListOfFilesChanged)
+                    {
+                        _restartReloadingBecauseListOfFilesChanged = false;
+                        objsDone.Clear();
+                        break;
+                    }
+
+                    // Don't waste reload attempts while the file is still being written to.
+                    // Keep checking until the file is released, but don't wait longer than the maximum wait time.
+                    if (IsFileLocked(objToReload.Value._lastChangedFile))
+                    {
+                        if (elapsedTime.TotalMilliseconds >= _maxWaitTimeInMilliseconds)
+                            objsDone.Add(objToReload);
+                        continue;
+                    }
+
+                    // A reload that failed (the file may be written only half) is tried again in the next round.
+                    var args = new ReloadArgs
+                    {
+                        Obj = objToReload.Key,
+                        ElapsedTime = elapsedTime,
+                        AttemptIndex = Interlocked.Increment(ref objToReload.Value.ReloadAttemptCount),
+                        QueueEntry = objToReload.Value
+                    };
+                    if (TryReload(args) || args.IsLastAttempt)
+                        objsDone.Add(objToReload);
+                }
+            }
+
+            return objsDone;
+        }
+
+        private bool TryReload(ReloadArgs args)
+        {
+            try
+            {
+                args.Obj.TryReload(this, args);
+                return true;
+            }
+            catch (Exception exc)
+            {
+                logger.Info(exc, "Reloading of object " + (args.Obj.Name == null ? "" : "'" + args.Obj.Name + "' ") +
+                    "failed " + args.ElapsedTime.TotalMilliseconds + "ms (attempt " + args.AttemptIndex + ") after it changed. " +
+                    "Perhaps the file is still locked.");
+                return false;
+            }
+        }
+
+        // Keeps an object that changed again after the timestamp. The info of an object stays the same while the object is in the queue.
+        private void RemoveFromQueue(List<KeyValuePair<WatchedObj, ReloadingObjInfo>> objs, long timestamp)
+        {
+            lock (_objsToReloadQueue)
+                foreach (var obj in objs)
+                    if (Interlocked.Read(ref obj.Value.ChangeTimestamp) <= timestamp)
+                        _objsToReloadQueue.RemoveAll(queued => queued.Value == obj.Value);
         }
 
         private static bool IsFileLocked(string filePath)
