@@ -221,6 +221,15 @@ public sealed class WadAnimationCommandTests
         Assert.AreEqual((13, 23), (result.Animation.KeyFrames, result.Animation.EndFrame));
         Assert.AreEqual(0, result.Warnings.Count);
 
+        // Walk has six key frames at rate 1, so an end one game frame early is the key frame before the last one.
+        Moveable.Animations[Walk].EndFrame = 4;
+        result = Edit(WadToolCommandIds.AnimationInsertFrames, new InsertKeyFramesArguments(s_lara, Walk, Count: 3));
+
+        Assert.AreEqual((9, 7), (result.Animation.KeyFrames, result.Animation.EndFrame));
+        Assert.AreEqual(0, result.Warnings.Count);
+
+        Undo();
+
         Moveable.Animations[Walk].EndFrame = 3;
         result = Edit(WadToolCommandIds.AnimationInsertFrames, new InsertKeyFramesArguments(s_lara, Walk, Count: 1));
 

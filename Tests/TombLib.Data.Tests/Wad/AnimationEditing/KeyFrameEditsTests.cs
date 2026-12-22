@@ -80,6 +80,45 @@ public sealed class KeyFrameEditsTests
     }
 
     [TestMethod]
+    public void AtFrameRateOne_AnAnimationThatEndsOneKeyFrameBeforeTheLast_PlaysToItsEndToo()
+    {
+        // Eight key frames at rate 1 end at game frame 7.
+        AssertEnd(9, static animation => KeyFrameEdits.Insert(animation, 8, RestPoses(3)));
+        AssertEnd(9, static animation => KeyFrameEdits.Insert(animation, 7, RestPoses(3)));
+        AssertEnd(9, static animation => KeyFrameEdits.Insert(animation, 2, RestPoses(3)));
+        AssertEnd(9, static animation => KeyFrameEdits.Replace(animation, 6, 7, RestPoses(5)));
+        AssertEnd(6, static animation => KeyFrameEdits.Replace(animation, 6, 7, RestPoses(2)));
+        AssertEnd(10, static animation => KeyFrameEdits.Interpolate(animation, 7, 0, 4));
+        AssertEnd(9, static animation => KeyFrameEdits.Interpolate(animation, 6, 7, 3));
+        AssertEnd(13, static animation => KeyFrameEdits.Resample(animation, 2));
+        AssertEnd(4, static animation => KeyFrameEdits.Delete(animation, 2, 3));
+        AssertEnd(6, static animation => KeyFrameEdits.Delete(animation, 7, 7));
+
+        static void AssertEnd(int expected, Func<WadAnimation, GameFrameMap> edit)
+        {
+            var animation = Animation(keyFrames: 8, frameRate: 1);
+            animation.EndFrame = 6;
+
+            _ = edit(animation);
+
+            Assert.AreEqual(expected, animation.EndFrame);
+            Assert.IsTrue(KeyFrameEdits.PlaysToEnd(animation));
+        }
+    }
+
+    [TestMethod]
+    public void KeyFramesAddedAfterAResampleToGameFrames_ArePlayed()
+    {
+        var animation = Animation(keyFrames: 8, frameRate: 2);
+        animation.EndFrame = 13;
+
+        _ = KeyFrameEdits.ResampleToGameFrames(animation);
+        _ = KeyFrameEdits.Insert(animation, 15, RestPoses(3));
+
+        Assert.AreEqual((18, 16), (animation.KeyFrames.Count, animation.EndFrame));
+    }
+
+    [TestMethod]
     public void ReplacedKeyFramesGiveTheirFramesToTheNewOnes_AndTheEndStaysWhereItWas()
     {
         var animation = Animation(keyFrames: 8, frameRate: 2);

@@ -56,11 +56,11 @@ public sealed class GameFrameMap
     public bool IsDeleted(int first, int last)
         => !IsReversed && Apply(_move, first) > Apply(_moveLast, last);
 
-    /// <summary>Gets the end frame of the animation after the edit: an animation that played into its last key frame still does, and one that ended earlier ends at the same pose.</summary>
+    /// <summary>Gets the end frame of the animation after the edit: an animation that played to its end still does (<see cref="PlaysToEnd"/>), and one that ended earlier ends at the same pose.</summary>
     /// <param name="endFrame">The end frame before the edit.</param>
     /// <returns>The end frame after the edit.</returns>
     /// <remarks>
-    /// Many animations end a game frame or so before their last key frame, so that a loop does not show the same pose twice. Such an end keeps its distance to the last key frame, unless the pose
+    /// Many animations end a game frame before their last key frame, so that a loop does not show the same pose twice. Such an end keeps its distance to the last key frame, unless the pose
     /// that it showed is later.
     /// </remarks>
     internal int MoveEnd(int endFrame)
@@ -68,8 +68,19 @@ public sealed class GameFrameMap
         int distance = Math.Max(OldLast - endFrame, 0);
         int end = MoveLast(Math.Min(endFrame, OldLast));
 
-        return distance < _frameRate ? Math.Max(end, NewLast - distance) : end;
+        return PlaysToEnd(endFrame, OldLast, _frameRate) ? Math.Max(end, NewLast - distance) : end;
     }
+
+    /// <summary>
+    /// Gets a value indicating whether an end frame counts as the end of the key frames: it lies in the blend to the last key frame, or one game frame before that key frame, which at a frame
+    /// rate of one is the key frame before the last one.
+    /// </summary>
+    /// <param name="endFrame">The end frame.</param>
+    /// <param name="lastFrame">The game frame of the last key frame.</param>
+    /// <param name="frameRate">The game frames per key frame.</param>
+    /// <returns><see langword="false"/> when the animation ends earlier.</returns>
+    internal static bool PlaysToEnd(int endFrame, int lastFrame, int frameRate)
+        => lastFrame - endFrame < Math.Max(frameRate, 2);
 
     /// <summary>Makes the map of an edit that puts every key frame at a place of the new animation, and the game frames between two key frames evenly between their places.</summary>
     /// <param name="places">The place of each old key frame, counted in new key frames and not falling; a place may lie between two new key frames.</param>

@@ -18,7 +18,7 @@ namespace TombLib.Wad.AnimationEditing;
 /// map tells where every game frame went, and <see cref="AnimationFrameLinks"/> makes them follow.
 /// </para>
 /// <para>
-/// The caller checks the indices and the counts. An animation that played into its last key frame still does after an edit, and one that ended earlier ends at the same pose.
+/// The caller checks the indices and the counts. An animation that played to its end (<see cref="PlaysToEnd"/>) still does after an edit, and one that ended earlier ends at the same pose.
 /// </para>
 /// </remarks>
 public static class KeyFrameEdits
@@ -42,6 +42,15 @@ public static class KeyFrameEdits
 
         return keyFrame;
     }
+
+    /// <summary>
+    /// Gets a value indicating whether an animation plays its key frames to the end. One that stops a game frame before its last key frame does too: many do, so that a loop does not show the
+    /// same pose twice.
+    /// </summary>
+    /// <param name="animation">The animation.</param>
+    /// <returns><see langword="false"/> when the animation ends earlier.</returns>
+    public static bool PlaysToEnd(WadAnimation animation)
+        => GameFrameMap.PlaysToEnd(animation.EndFrame, GameFrameMap.LastFrame(animation.KeyFrames.Count, animation.FrameRate), animation.FrameRate);
 
     /// <summary>Inserts key frames.</summary>
     /// <param name="animation">The animation.</param>

@@ -514,7 +514,7 @@ public sealed class WadAnimationService(WadContentService content, Configuration
         int frameRate = Math.Max((int)animation.FrameRate, 1);
 
         // An end between the last added key frame and the one before it still plays the blend to the last one.
-        if (!outcome.Changed || animation.EndFrame > (lastAdded - 1) * frameRate)
+        if (!outcome.Changed || KeyFrameEdits.PlaysToEnd(animation) || animation.EndFrame > (lastAdded - 1) * frameRate)
             return outcome;
 
         string warning = "The animation ends at game frame " + animation.EndFrame + ", as it did before its last key frame, and the last new key frame is at game frame " + (lastAdded * frameRate)
