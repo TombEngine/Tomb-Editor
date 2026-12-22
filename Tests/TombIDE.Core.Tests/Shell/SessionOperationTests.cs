@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using TombIDE.Core.Tests.GamePage;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
@@ -107,6 +109,55 @@ public class SessionOperationTests
 		await page.List.DeleteCommand.ExecuteAsync(null);
 
 		Assert.AreEqual(1, parts.Prompts.Confirmations.Count, "The page works again when the operation has ended.");
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task ThePagesThatAddALevelAddNoneDuringAnOperation_AndDoItAfterwards(bool isImport)
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+		int before = session.Session.Project.ListLevels().Count;
+
+		if (isImport)
+			Assert.IsTrue(session.NavigateTo(ShellPageIds.ImportLevel, Prj2Fixtures.Write(parts.Workspace.PathOf("downloads/Glass Observatory.prj2"))));
+		else
+			Assert.IsTrue(session.NavigateTo(ShellPageIds.NewLevel));
+
+		ShellPageViewModel page = session.CurrentPage ?? throw new AssertFailedException("No page.");
+		IAsyncRelayCommand submit = page is ImportLevelPageViewModel import ? import.ImportCommand : ((NewLevelPageViewModel)page).CreateCommand;
+
+		using (session.BeginOperation("Publish Project"))
+		{
+			await submit.ExecuteAsync(null);
+
+			Assert.AreEqual(s_refusal, parts.StatusBar.Message);
+			Assert.AreEqual(before, session.Session.Project.ListLevels().Count);
+			Assert.AreSame(page, session.CurrentPage, "The form stays as it was filled in.");
+		}
+
+		await submit.ExecuteAsync(null);
+
+		Assert.AreEqual(before + 1, session.Session.Project.ListLevels().Count);
+	}
+
+	[TestMethod]
+	public async Task TheSessionSaysWhatKeepsItsProjectBusy_WhenItIsAsked()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		ProjectSessionViewModel other = await parts.OpenAsync("Salt Cellar");
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+
+		using (session.BeginOperation("Publish Project"))
+		{
+			Assert.AreEqual("Publish Project", parts.Messenger.Send(new SessionBusyRequest(session.Session)).Response);
+			Assert.IsFalse(parts.Messenger.Send(new SessionBusyRequest(other.Session)).HasReceivedResponse, "Another project is free.");
+		}
+
+		Assert.IsFalse(parts.Messenger.Send(new SessionBusyRequest(session.Session)).HasReceivedResponse);
 	}
 
 	[TestMethod]

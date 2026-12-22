@@ -25,7 +25,7 @@ namespace TombIDE.Presentation.Shell;
 /// One open project in the shell: the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
 /// navigation history and its pages. The shell holds the pointer to the session in front; a background session is one that is open and not in front.
 /// </summary>
-public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<StudioContentChangedMessage>
+public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<StudioContentChangedMessage>, IRecipient<SessionBusyRequest>
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -92,9 +92,10 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		_listed = (Name, ProjectFile, Root, null, 0);
 		LauncherReady = RefreshLauncherAsync();
 
-		// The studio tells the session what changed in its files through the messenger; the session ends the registration when it stops. It is the last statement, so that a constructor that
-		// throws leaves nothing registered.
-		messenger.Register(this);
+		// The studio tells the session what changed in its files through the messenger, and asks it whether something runs; the session ends the registrations when it stops. They are the last
+		// statements, so that a constructor that throws leaves nothing registered.
+		messenger.Register<StudioContentChangedMessage>(this);
+		messenger.Register<SessionBusyRequest>(this);
 	}
 
 	/// <summary>Gets the session of Core.</summary>
@@ -780,6 +781,16 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 			// Raised for each piece of new content, also when the dot is on already: the tile pulses again.
 			OnPropertyChanged(nameof(ScriptPulsePending));
 		});
+	}
+
+	/// <summary>
+	/// Answers what keeps this project busy, when something does.
+	/// </summary>
+	/// <param name="message">The question; another session has its own view model.</param>
+	public void Receive(SessionBusyRequest message)
+	{
+		if (ReferenceEquals(message.Session, Session) && !CanLeaveCurrentPage)
+			message.Reply(BusyTitle);
 	}
 
 	private bool IsScriptPageOnScreen

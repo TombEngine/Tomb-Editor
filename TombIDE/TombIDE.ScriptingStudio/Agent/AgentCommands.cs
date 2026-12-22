@@ -316,6 +316,9 @@ internal sealed class AgentCommands(
 		if (!build.HasBuilders)
 			throw new CommandUnavailableException("The engine of this project has no script build.");
 
+		if (build.GetRefusal() is { } refusal)
+			throw new CommandUnavailableException(refusal);
+
 		BuildOutcome? outcome = await build.BuildAsync(cancellationToken).ConfigureAwait(true);
 
 		if (outcome is null)

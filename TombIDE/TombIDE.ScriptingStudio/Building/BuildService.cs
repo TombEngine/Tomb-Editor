@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.Building;
@@ -55,11 +56,12 @@ internal enum BuildState
 /// file), merges their problems into the one list of the Problems pane and their lines into the Compiler Output pane, and stops at the first builder that
 /// fails, because a later builder may need what the failed one should have written. The Build command saves every modified document first, as WinForms did.
 /// A new run cancels the one in progress (a build on save that a later save supersedes). Nothing here shows a dialog or takes the focus: a failed
-/// run opens the output pane and leaves the editor where it was. The service belongs to the UI thread.
+/// run opens the output pane and leaves the editor where it was. No run starts while the host works in the folders of the project (<see cref="GetRefusal"/>). The service belongs to the UI thread.
 /// </para>
 /// </remarks>
 internal sealed class BuildService : IDisposable
 {
+	private readonly ProjectScope _scope;
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _bindings;
 	private readonly ScriptBuilderRegistry _builders;
@@ -76,6 +78,7 @@ internal sealed class BuildService : IDisposable
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BuildService"/> class.
 	/// </summary>
+	/// <param name="scope">The project scope, whose host can refuse a build.</param>
 	/// <param name="workspace">The workspace of the project.</param>
 	/// <param name="bindings">The language bindings, whose matcher tells which builders a file triggers.</param>
 	/// <param name="builders">The builders by id.</param>
@@ -85,6 +88,7 @@ internal sealed class BuildService : IDisposable
 	/// <param name="localization">The texts of the output and of the Problems source.</param>
 	/// <param name="logger">The logger.</param>
 	public BuildService(
+		ProjectScope scope,
 		ScriptWorkspace workspace,
 		LanguageBindingRegistry bindings,
 		ScriptBuilderRegistry builders,
@@ -94,6 +98,7 @@ internal sealed class BuildService : IDisposable
 		ILocalizationService localization,
 		ILogger<BuildService> logger)
 	{
+		_scope = scope;
 		_workspace = workspace;
 		_bindings = bindings;
 		_builders = builders;
@@ -130,6 +135,13 @@ internal sealed class BuildService : IDisposable
 	public bool HasBuilders => _workspace.Profile.Builders.Count > 0;
 
 	/// <summary>
+	/// Asks the host whether a build may start now; the host tells the user when it may not.
+	/// </summary>
+	/// <returns><see langword="null"/> when it may, as for a studio that stands alone; otherwise, what the host told the user.</returns>
+	public string? GetRefusal()
+		=> _scope.ShellLink?.RefuseBuild();
+
+	/// <summary>
 	/// Gets the builders that saving a file triggers, with the compiler of each as the settings select it.
 	/// </summary>
 	/// <param name="filePath">The saved file.</param>
@@ -146,10 +158,11 @@ internal sealed class BuildService : IDisposable
 	/// Runs every builder of the profile (the Build command), after saving the modified documents.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the run.</param>
-	/// <returns>The outcome, or <see langword="null"/> when there is no builder or a newer run took over.</returns>
+	/// <returns>The outcome, or <see langword="null"/> when there is no builder, the host refused the build, or a newer run took over.</returns>
 	public async Task<BuildOutcome?> BuildAsync(CancellationToken cancellationToken = default)
 	{
-		if (!HasBuilders)
+		// A build that is refused saves nothing either.
+		if (!HasBuilders || GetRefusal() is not null)
 			return null;
 
 		// WinForms saved everything before it compiled. These saves are part of the build, so build on save ignores them.
@@ -186,7 +199,7 @@ internal sealed class BuildService : IDisposable
 	/// </summary>
 	/// <param name="builders">The builders, from <see cref="GetBuildOnSaveBuilders"/>.</param>
 	/// <param name="savedFilePath">The file that was saved.</param>
-	/// <returns>The outcome, or <see langword="null"/> when a newer run took over.</returns>
+	/// <returns>The outcome, or <see langword="null"/> when the host refused the build or a newer run took over.</returns>
 	public Task<BuildOutcome?> BuildOnSaveAsync(IReadOnlyList<BuilderBinding> builders, string savedFilePath)
 		=> RunAsync(builders, ScriptBuildTrigger.Save, savedFilePath, CancellationToken.None);
 
@@ -212,6 +225,10 @@ internal sealed class BuildService : IDisposable
 	private async Task<BuildOutcome?> RunAsync(IReadOnlyList<BuilderBinding> builders, ScriptBuildTrigger trigger, string? savedFilePath, CancellationToken cancellationToken, IReadOnlyList<string>? warnings = null)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+		// Asked here for a build on save, and again after the saves of the Build command, during which an operation can have started.
+		if (GetRefusal() is not null)
+			return null;
 
 		// A newer run supersedes the one in progress.
 		_current?.Cancel();

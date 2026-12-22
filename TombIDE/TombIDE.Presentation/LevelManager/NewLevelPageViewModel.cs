@@ -103,7 +103,7 @@ public sealed class NewLevelPageViewModel : LevelFormViewModelBase
 
 	private async Task CreateAsync()
 	{
-		if (!CanSubmit)
+		if (!CanSubmit || Session.RefuseWhileBusy(Services.Status, Text))
 			return;
 
 		ScriptChoice script = Script.GetChoice();

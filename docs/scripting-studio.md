@@ -129,6 +129,8 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   `ScriptBuildReport`, for a host that builds without the user (the agent bridge of the shell);
 - **shares** its quick pick and navigation history with `AttachShell`, so the studio adds its modes (files, commands, symbols, go to line, open editors,
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
+- **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
+  the agent's `build.start` then write nothing, and the host tells the user why;
 - listens to `ExitRequested` and `ExternalContentChanged`.
 
 The studio reads the project model only at one boundary (the host's `IScriptingStudioProjectSource` adapter and the workspace factory).

@@ -148,7 +148,9 @@ the two comes last (`DeferredStudioMount`).
   the engine state and update (`SessionEngineStatus`), the change of a folder (`ProjectFolderService.Plan`, `ProjectSessionViewModel.ChangeFolderAsync`) and the
   start of Tomb Editor for a level (`LevelEditorLauncher`). An operation that runs without a page holds the project with `ProjectSessionViewModel.BeginOperation`:
   the project cannot be closed or renamed under it, and an action of a page that writes into the project asks `RefuseWhileBusy` first (again after a dialog),
-  so that no build, plugin, level, launcher or picture changes until it ends.
+  so that no level build, plugin, level, launcher or picture changes until it ends. The studio asks through its shell link before it builds the script
+  (`IScriptingStudioShellLink.RefuseBuild`, answered by the session through `SessionBusyRequest`), also while a page runs an operation. Not covered: a script
+  build that runs already when an operation starts, and a game that the user starts by hand meanwhile.
   `levels.openInTombEditor` finds the editor window that has the level through the list of running instances (`AgentInstanceLookup`) and names it for the
   `tombeditor` entry of the agent; it reads the agent switch of Tomb Editor and never changes it.
 

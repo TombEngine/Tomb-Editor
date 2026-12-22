@@ -213,6 +213,26 @@ public class ScriptingSessionStudioTests
 	});
 
 	[TestMethod]
+	public void ABuildOfTheStudio_IsRefusedWhileAnOperationWorksInTheProject() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts();
+		Fixture fixture = CreateFixture(parts);
+		ProjectSessionViewModel session = parts.Shell.ActiveSession ?? throw new AssertFailedException("No project.");
+
+		Assert.IsNull(fixture.Host.ShellLink?.RefuseBuild());
+
+		using (session.BeginOperation("Update Engine"))
+		{
+			string expected = $"TombIDE.Shell.Busy.Message({session.Name}|Update Engine)";
+
+			Assert.AreEqual(expected, fixture.Host.ShellLink?.RefuseBuild());
+			Assert.AreEqual(expected, parts.StatusBar.Message, "The user reads why nothing was built.");
+		}
+
+		Assert.IsNull(fixture.Host.ShellLink?.RefuseBuild());
+	});
+
+	[TestMethod]
 	public void ThePaletteCommandsOfTheStudio_OpenTheQuickPickOfTheShell() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts();
