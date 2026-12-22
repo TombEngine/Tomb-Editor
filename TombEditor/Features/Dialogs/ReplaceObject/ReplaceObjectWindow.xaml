@@ -93,6 +93,7 @@
 				Grid.Row="3"
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
+				Margin="0,8,0,0"
 				Content="{tombLib:Localize DestLabel}" />
 
 			<TextBox
@@ -146,7 +147,7 @@
 				Grid.Column="0"
 				Grid.ColumnSpan="3"
 				ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
-				ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
 				<CheckBox
 					Grid.Column="0"
 					VerticalAlignment="Center"
@@ -155,7 +156,7 @@
 					KeyboardNavigation.TabIndex="4" />
 				<Button
 					Grid.Column="2"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding NewSearchCommand}"
 					Content="{tombLib:Localize NewSearch}"
 					IsDefault="True"
@@ -168,14 +169,14 @@
 					KeyboardNavigation.TabIndex="6" />
 				<Button
 					Grid.Column="4"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding ReplaceCommand}"
 					Content="{tombLib:Localize Replace}"
 					IsEnabled="{Binding IsReplaceEnabled}"
 					KeyboardNavigation.TabIndex="7" />
 				<Button
 					Grid.Column="5"
-					Width="{StaticResource Metric_StandardButtonWidth}"
+					Width="80"
 					Command="{Binding CloseCommand}"
 					Content="{tombLib:Localize ~Common.Close}"
 					IsCancel="True"
