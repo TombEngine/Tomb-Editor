@@ -30,6 +30,11 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A water portal is drawn without a surface** after `build.connect-rooms`, until the portal gets the opacity
   `traversableFaces` and its faces a texture. The answer of the command could say so, or the command could take the opacity
   ([agent-bridge-report.md](agent-bridge-report.md), 6).
+- **Another level file in the level settings** (typed or chosen there, not with Save as) leaves the other paths as they are, so files
+  that are stored relative to the level are missing at the next open, and an existing file at a typed path is replaced without a
+  question. `LevelFileMove` could run when the settings are applied. The owner decides.
+- **After Save as into a copy of the level folder** the watcher of changed files stays on the files of the old folder until the settings
+  or a resource list change (`LevelFileWatcher`).
 - **`geometry.raise` on a diagonal wall without `halves`** moves the half inside the wall and answers success, although
   nothing visible changes (the same report, 7).
 - **Paste can lose an object.** `Prj2Writer.SaveToPrj2OnlyObjects` gives each object an id of its room and 22 bits of
