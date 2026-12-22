@@ -26,7 +26,11 @@ public static class WadToolAgentDefinition
         + "list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the "
         + "shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the "
         + "animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick "
-        + "the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import "
+        + "the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. "
+        + "Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a "
+        + "framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, "
+        + "animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, "
+        + "so do not correct these afterwards. animation.setBoundingBoxes calculates the collision boxes from the meshes after a pose or a mesh changed, and animation.fix repairs broken links. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import "
         + "its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
         + "write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are "
         + "refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the "
@@ -37,7 +41,7 @@ public static class WadToolAgentDefinition
     /// every other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
     /// </summary>
     /// <remarks>
-    /// <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.
+    /// <c>wad.save</c>, <c>mesh.export</c>, <c>texture.export</c> and <c>animation.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.
     /// </remarks>
     public static IReadOnlyList<string> OffByDefault { get; } =
     [
@@ -45,7 +49,8 @@ public static class WadToolAgentDefinition
         WadToolCommandIds.WadOpen,
         WadToolCommandIds.WadSave,
         WadToolCommandIds.MeshExport,
-        WadToolCommandIds.TextureExport
+        WadToolCommandIds.TextureExport,
+        WadToolCommandIds.AnimationExport
     ];
 
     /// <summary>

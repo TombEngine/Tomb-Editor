@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
@@ -474,22 +473,8 @@ public sealed class WadContentCommandContributor : ICommandContributor
         => new(WadObjectIdArgument.From(id), id.ToString(wad.GameVersion));
 
     private CommandDescriptor Query<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => Create(id, CommandKind.Query, titleKey, categoryKey, run);
+        => WadAnswers.CreateCommand(_text, id, CommandKind.Query, titleKey, categoryKey, run);
 
     private CommandDescriptor Action<TArguments, TResult>(string id, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-        => Create(id, CommandKind.Action, titleKey, categoryKey, run);
-
-    private CommandDescriptor Create<TArguments, TResult>(string id, CommandKind kind, string titleKey, string categoryKey, Func<TArguments, TResult> run)
-    {
-        return CommandDescriptor.Create<TArguments, TResult>(
-                id,
-                kind,
-                (arguments, _, _) => Task.FromResult(WadAnswers.Guarded(() => run(arguments))))
-            .WithTitle(Text(titleKey))
-            .WithCategory(Text(categoryKey))
-            .WithDescription(Text(titleKey + "Description"));
-    }
-
-    private string Text(string key)
-        => _text["~WadToolCommands." + key];
+        => WadAnswers.CreateCommand(_text, id, CommandKind.Action, titleKey, categoryKey, run);
 }

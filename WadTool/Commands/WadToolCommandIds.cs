@@ -78,9 +78,24 @@ public static class WadToolCommandIds
     public const string SpriteRemove = "sprite.remove";
     public const string SpriteAlign = "sprite.align";
 
+    // Key frames and the tools of the animation editor without the editor, for agents.
+    public const string AnimationGetFrames = "animation.getFrames";
+    public const string AnimationSetFrames = "animation.setFrames";
+    public const string AnimationInsertFrames = "animation.insertFrames";
+    public const string AnimationDeleteFrames = "animation.deleteFrames";
+    public const string AnimationInterpolateFrames = "animation.interpolateFrames";
+    public const string AnimationResample = "animation.resample";
+    public const string AnimationMirror = "animation.mirror";
+    public const string AnimationReverse = "animation.reverse";
+    public const string AnimationSplit = "animation.split";
+    public const string AnimationFix = "animation.fix";
+    public const string AnimationSetBoundingBoxes = "animation.setBoundingBoxes";
+
     // Animations from files without the animation editor, for agents.
     public const string AnimationFileList = "animationFile.list";
     public const string AnimationImport = "animation.import";
+    public const string AnimationImportBatch = "animation.importBatch";
+    public const string AnimationExport = "animation.export";
 
     // Tools and help.
     public const string ToolsAnimatedTextures = "tools.animatedTextures";

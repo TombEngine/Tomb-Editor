@@ -37,6 +37,7 @@ public static class WadToolAgentRules
         WadToolCommandIds.TexturesList,
         WadToolCommandIds.AnimationsList,
         WadToolCommandIds.AnimationGet,
+        WadToolCommandIds.AnimationGetFrames,
         WadToolCommandIds.SpritesList,
         WadToolCommandIds.WadValidate,
         WadToolCommandIds.AnimationFileList,
@@ -68,6 +69,18 @@ public static class WadToolAgentRules
         WadToolCommandIds.AnimationSetProperties,
         WadToolCommandIds.AnimationSetStateChanges,
         WadToolCommandIds.AnimationSetCommands,
-        WadToolCommandIds.AnimationImport
+        WadToolCommandIds.AnimationSetFrames,
+        WadToolCommandIds.AnimationInsertFrames,
+        WadToolCommandIds.AnimationDeleteFrames,
+        WadToolCommandIds.AnimationInterpolateFrames,
+        WadToolCommandIds.AnimationResample,
+        WadToolCommandIds.AnimationMirror,
+        WadToolCommandIds.AnimationReverse,
+        WadToolCommandIds.AnimationSplit,
+        WadToolCommandIds.AnimationFix,
+        WadToolCommandIds.AnimationSetBoundingBoxes,
+        WadToolCommandIds.AnimationImport,
+        WadToolCommandIds.AnimationImportBatch,
+        WadToolCommandIds.AnimationExport
     ];
 }

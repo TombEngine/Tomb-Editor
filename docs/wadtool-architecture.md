@@ -124,6 +124,10 @@ Every command is a workbench descriptor; there is no legacy table to retire:
   `objects.list`; it follows the hub once for the availability of the surfaces (`:82-113`).
 - `WadContentCommandContributor` (365 lines): the dialog-free commands of the agents over `WadFileService` and
   `WadContentService`.
+- `WadAnimationCommandContributor`: the commands over key frames and whole animations (`animation.getFrames` to
+  `animation.importBatch`) over `WadAnimationService`, which shares its edits with the animation editor: they are in
+  `TombLib.Wad.AnimationEditing` and `WadAnimationFixer` of TombLib.Data. What names a game frame (animation commands,
+  state changes, links of other animations) follows an edit in `WadKeyFrameEdits`, not yet in the editor.
 - `WadToolUndoContributor`: `edit.undo` and `edit.redo` over the Toolkit `UndoTracker`; every command run is one
   group, a `run_batch` one step.
 - `WadToolShell` (`WadTool/Features/Main/WadToolShell.cs`): the operations of the main window. Its interactive half

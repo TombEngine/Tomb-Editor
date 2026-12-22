@@ -10,7 +10,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 
 ## What the bridge tells the agent
 
-> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
+> This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick the animation by its index or name there. animation.export writes .anim files, and animation.importBatch reads a folder of numbered ones back. Key frames: animation.getFrames pages through the poses of an animation (the root position and the bounding box in world units, the rotations of the bones in degrees) with a framesFingerprint, and animation.setFrames, animation.insertFrames, animation.deleteFrames and animation.interpolateFrames edit them; animation.resample, animation.mirror, animation.reverse and animation.split work on a whole animation. Each of them moves the end frame, the animation commands, the state changes and the links of other animations along, so do not correct these afterwards. animation.setBoundingBoxes calculates the collision boxes from the meshes after a pose or a mesh changed, and animation.fix repairs broken links. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.
 
 ## Commands
 
@@ -22,6 +22,7 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`textures.list`](#textureslist) | Query | runs | List the textures of an object |
 | [`animations.list`](#animationslist) | Query | runs | List the animations of a moveable |
 | [`animation.get`](#animationget) | Query | runs | Get an animation with its state changes and commands |
+| [`animation.getFrames`](#animationgetframes) | Query | runs | Get the key frames of an animation |
 | [`sprites.list`](#spriteslist) | Query | runs | List the sprites of a sprite sequence |
 | [`wad.validate`](#wadvalidate) | Query | runs | Check a wad against its game version |
 | [`animationFile.list`](#animationfilelist) | Query | runs | List the animations of an animation file |
@@ -53,7 +54,19 @@ A **Query** reads and never asks. An **Action** changes something: in Auto it ru
 | [`animation.setProperties`](#animationsetproperties) | Action | runs | Set the parameters of an animation |
 | [`animation.setStateChanges`](#animationsetstatechanges) | Action | runs | Set the state changes of an animation |
 | [`animation.setCommands`](#animationsetcommands) | Action | runs | Set the commands of an animation |
+| [`animation.setFrames`](#animationsetframes) | Action | runs | Set values of key frames |
+| [`animation.insertFrames`](#animationinsertframes) | Action | runs | Insert key frames |
+| [`animation.deleteFrames`](#animationdeleteframes) | Action | runs | Delete key frames |
+| [`animation.interpolateFrames`](#animationinterpolateframes) | Action | runs | Interpolate key frames |
+| [`animation.resample`](#animationresample) | Action | runs | Resample an animation |
+| [`animation.mirror`](#animationmirror) | Action | runs | Mirror an animation |
+| [`animation.reverse`](#animationreverse) | Action | runs | Reverse an animation |
+| [`animation.split`](#animationsplit) | Action | runs | Split an animation |
+| [`animation.fix`](#animationfix) | Action | runs | Fix animations |
+| [`animation.setBoundingBoxes`](#animationsetboundingboxes) | Action | runs | Set the bounding boxes of animations |
 | [`animation.import`](#animationimport) | Action | runs | Import an animation from a file |
+| [`animation.importBatch`](#animationimportbatch) | Action | runs | Import a folder of animations |
+| [`animation.export`](#animationexport) | Action | asks | Export animations to files |
 
 ## Wad
 
@@ -206,7 +219,7 @@ Describes one object of a wad in full: for a moveable its bones with their meshe
 
 **Check a wad against its game version**. Query: it reads and never asks.
 
-Checks the objects of a wad against its game version and lists what the game would not get as the wad holds it, each problem with its severity, its object, what is wrong and where (animation, state change, command, bone, key frames, faces, sprite). The checks are the ones that WadTool and the level compilers make: moveable and sprite sequence slots that the catalog of the game version lists; for each animation its key frames, its end frame against the game frames of its key frames, its next animation and next frame, and the frames, next animation and next frame of each state change (what the Animation Fixer repairs); the bones that each key frame rotates against the bones of the moveable; for the classic games the frame size of the level format and the animation commands that only TombEngine has; the normals and vertex colors of each mesh; for the classic games shiny faces of meshes lit by vertex colors and faces whose texture spans more than a 256 pixel texture page; and sprites larger than the compiler packs. Statics are not checked against slots. Fix animations with animation.setProperties and animation.setStateChanges, and lighting with lighting.toNormals or lighting.toVertexColors. The answer is paged; the area is destination (the default) or source.
+Checks the objects of a wad against its game version and lists what the game would not get as the wad holds it, each problem with its severity, its object, what is wrong and where (animation, state change, command, bone, key frames, faces, sprite). The checks are the ones that WadTool and the level compilers make: moveable and sprite sequence slots that the catalog of the game version lists; for each animation its key frames, its end frame against the game frames of its key frames, its next animation and next frame, and the frames, next animation and next frame of each state change (what the Animation Fixer repairs); the bones that each key frame rotates against the bones of the moveable; for the classic games the frame size of the level format and the animation commands that only TombEngine has; the normals and vertex colors of each mesh; for the classic games shiny faces of meshes lit by vertex colors and faces whose texture spans more than a 256 pixel texture page; and sprites larger than the compiler packs. Statics are not checked against slots. Fix animations with animation.fix, animation.setProperties and animation.setStateChanges, and lighting with lighting.toNormals or lighting.toVertexColors. The answer is paged; the area is destination (the default) or source.
 
 **Arguments**
 
@@ -497,7 +510,7 @@ Lists the animations of a moveable with their parameters (frame rate, frames, st
 | `animations[].index` | integer | The index of the animation, which the animation commands take. |
 | `animations[].name` | string | The name of the animation. |
 | `animations[].frameRate` | integer | The number of game frames per key frame. |
-| `animations[].keyFrames` | integer | The number of key frames. |
+| `animations[].keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animations[].frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animations[].endFrame` | integer | The number of the last game frame of the animation. |
 | `animations[].stateId` | integer | The state id of the animation. |
@@ -509,8 +522,8 @@ Lists the animations of a moveable with their parameters (frame rate, frames, st
 | `animations[].startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animations[].endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animations[].blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animations[].stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animations[].commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animations[].stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animations[].commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 
 ### `animation.get`
 
@@ -541,7 +554,7 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -553,8 +566,8 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -582,6 +595,59 @@ Answers one animation of a moveable of either wad with its parameters, its state
 | `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+
+### `animation.getFrames`
+
+**Get the key frames of an animation**. Query: it reads and never asks.
+
+Reads key frames of an animation of a moveable of either wad: for each the position of the root and the bounding box in world units, and the rotations of its bones in degrees (yaw, then pitch, then roll, relative to the parent bone). The answer is a page of at most 100 key frames and 1000 rotations, with offset, total and remaining; bones chooses the bones. The key frames have the shape that animation.setFrames takes, and a value that is sent back unchanged is stored exactly as it was.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable that has the animation. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation, as animations.list gave it. |
+| `area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `offset` | integer | no | `0` | The index of the first key frame to answer. 0 by default. |
+| `limit` | integer | no | `10` | The most key frames to answer, from 1 to 100. 10 by default. An answer also holds at most 1000 bone rotations, so with many bones it has fewer key frames; remaining says how many are left. |
+| `bones` | array of integer or null | no |  | The bones whose rotations are answered, by index. Left out, every bone; an empty list answers the offsets and the boxes alone. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `area` | string | The wad of the moveable: destination or source. |
+| `id` | object | The moveable. |
+| `id.kind` | string | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | The index of the animation. |
+| `frameRate` | integer | The number of game frames per key frame: key frame n shows at game frame n * frameRate. |
+| `total` | integer | The number of key frames of the animation. |
+| `offset` | integer | The index of the first key frame of this page. |
+| `remaining` | integer | The number of key frames after this page; ask again with offset set to offset plus the number of key frames answered to read them. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, as animations.list answers it. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `frames` | array of object | The key frames of this page, in the shape that animation.setFrames takes. |
+| `frames[].frame` | integer or null | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
 
 ### `animationFile.list`
 
@@ -640,7 +706,7 @@ Adds an animation at the end of the list of a moveable of the destination wad: o
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -652,8 +718,8 @@ Adds an animation at the end of the list of a moveable of the destination wad: o
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
 
@@ -685,7 +751,7 @@ Deletes an animation of a moveable of the destination wad. The animations after 
 
 **Set the parameters of an animation**. Action, recommended: Auto runs it without asking.
 
-Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. State changes and animation commands have animation.setStateChanges and animation.setCommands; key frames are edited in the animation editor.
+Changes the name, frame rate, end frame, state, next animation and frame, velocities (world units per game frame) and blend frames of an animation of a moveable of the destination wad; what is not given stays. State changes and animation commands have animation.setStateChanges and animation.setCommands; key frames have animation.getFrames and the commands that edit them.
 
 **Arguments**
 
@@ -716,7 +782,7 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -728,8 +794,8 @@ Changes the name, frame rate, end frame, state, next animation and frame, veloci
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
 | `count` | integer | The number of animations of the moveable after the change. |
 
@@ -775,7 +841,7 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -787,8 +853,8 @@ Replaces all state changes of an animation of a moveable of the destination wad,
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -857,7 +923,7 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -869,8 +935,8 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `stateChanges` | array of object | The state changes, one per dispatch, in the order of the state changes editor; animation.setStateChanges takes them in this shape. |
 | `stateChanges[].stateId` | integer | The state id that the object must be asked to go to for the change to happen. |
 | `stateChanges[].stateName` | string | The name of the state in the catalog of the game version of the wad. |
@@ -898,6 +964,507 @@ Replaces all animation commands of an animation of a moveable of the destination
 | `commands[].soundId` | integer or null | playSound: the sound id; null for the other types. |
 | `commands[].effect` | integer or null | flipEffect: the number of the effect; null for the other types. |
 | `commands[].condition` | string or null | playSound: always, land, water, quicksand or underwater. flipEffect: always, leftFoot or rightFoot. Null for the other types. |
+
+### `animation.setFrames`
+
+**Set values of key frames**. Action, recommended: Auto runs it without asking.
+
+Changes key frames of an animation of a moveable of the destination wad: the position of the root, the bounding box and the rotations of the bones that are named; what is not given stays, and the exact values with it. The number of key frames stays. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `frames` | array of object | yes |  | The key frames to change, each with its index (frame) and the values that change. |
+| `frames[].frame` | integer or null | no |  | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | no |  | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | yes |  | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | no |  | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | yes |  | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | yes |  | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | yes |  | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | yes |  | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | no |  | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | yes |  | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | yes |  | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | yes |  | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.insertFrames`
+
+**Insert key frames**. Action, recommended: Auto runs it without asking.
+
+Inserts key frames into an animation of a moveable of the destination wad: copies of the key frame before the place, key frames with given values, or copies of key frames of this or another animation of either wad with the same number of bones. Its animation commands, its state change ranges and the links of other animations to its frames follow. An animation that played to its end still does. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `at` | integer or null | no |  | The index that the first new key frame gets; the key frames from there on move back. Left out, the new key frames go to the end. |
+| `count` | integer or null | no |  | Insert this number of copies of the key frame before the place (the one after it at the start). Give exactly one of count, frames and copyFrom. |
+| `frames` | array of object or null | no |  | Insert key frames with these values, in the order of the list. What a key frame leaves out is copied from the key frame before the place (the one after it at the start), or is the rest pose in an animation without key frames. |
+| `frames[].frame` | integer or null | no |  | The index of the key frame, from 0. animation.setFrames needs it; animation.insertFrames ignores it, because the new key frames go to their place in the order of the list. |
+| `frames[].offset` | object or null | no |  | The position of the root bone. Left out in an edit, it stays. |
+| `frames[].offset.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `frames[].offset.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `frames[].offset.z` | number | yes |  | The position along the depth, in world units. |
+| `frames[].boundingBox` | object or null | no |  | The bounding box. Left out in an edit, it stays; animation.setBoundingBoxes calculates boxes from the meshes. |
+| `frames[].boundingBox.minX` | number | yes |  | The smallest X, in world units. |
+| `frames[].boundingBox.maxX` | number | yes |  | The largest X, in world units. |
+| `frames[].boundingBox.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `frames[].boundingBox.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `frames[].boundingBox.minZ` | number | yes |  | The smallest Z, in world units. |
+| `frames[].boundingBox.maxZ` | number | yes |  | The largest Z, in world units. |
+| `frames[].rotations` | array of object or null | no |  | The rotations of the bones. An edit names only the bones to turn; the others stay. A rotation is stored from 0 up to 360 degrees, and a value in that range is stored exactly. |
+| `frames[].rotations[].bone` | integer | yes |  | The index of the bone, as object.get lists the bones. |
+| `frames[].rotations[].x` | number | yes |  | The rotation around the X axis (pitch), in degrees. |
+| `frames[].rotations[].y` | number | yes |  | The rotation around the Y axis (yaw), in degrees. |
+| `frames[].rotations[].z` | number | yes |  | The rotation around the Z axis (roll), in degrees. The bone turns by yaw, then pitch, then roll, relative to its parent bone. |
+| `copyFrom` | object or null | no |  | Insert copies of key frames of this or another animation, of either wad. |
+| `copyFrom.id` | object | yes |  | The moveable that has the animation, which has as many bones as the moveable that gets the key frames. |
+| `copyFrom.id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `copyFrom.id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `copyFrom.index` | integer | yes |  | The index of the animation. |
+| `copyFrom.first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `copyFrom.last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `copyFrom.area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.deleteFrames`
+
+**Delete key frames**. Action, recommended: Auto runs it without asking.
+
+Deletes a range of key frames of an animation of a moveable of the destination wad, or its last key frame and every nth before it. Its animation commands, its state change ranges and the links of other animations to its frames follow. What named a deleted frame goes to the frame that took its place. At least one key frame stays. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame to delete. Give either first or everyNth. |
+| `last` | integer or null | no |  | The index of the last key frame to delete. Left out, only first is deleted. |
+| `everyNth` | integer or null | no |  | Delete the last key frame and every nth key frame before it (2 or more), as Delete every nth frame of the animation editor does; the frame rate stays, so the animation plays faster. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.interpolateFrames`
+
+**Interpolate key frames**. Action, recommended: Auto runs it without asking.
+
+Replaces the key frames between two key frames of an animation of a moveable of the destination wad with blended ones, as Interpolate of the animation editor does: the root and the bounding box move in a straight line and every bone turns the short way. From the last key frame to the first it closes a loop. Its animation commands, its state change ranges and the links of other animations to its frames follow. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer | yes |  | The index of the key frame that the blend starts from; it stays. |
+| `last` | integer | yes |  | The index of the key frame that the blend ends at; it stays, and the key frames between the two are replaced. To close a loop, give the last key frame as first and 0 here: the blended key frames go to the end. |
+| `count` | integer | yes |  | The number of blended key frames between the two; 0 only removes the ones between. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.resample`
+
+**Resample an animation**. Action, recommended: Auto runs it without asking.
+
+Makes more key frames for the same movement of an animation of a moveable of the destination wad, as the two Resample commands of the animation editor do: stretch makes it longer by a factor, everyGameFrame gives it a key frame for every game frame at frame rate 1. Its animation commands, its state change ranges and the links of other animations to its frames follow. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `mode` | one of: stretch, everyGameFrame | yes |  | stretch: multiplier - 1 blended key frames go between every two key frames and the frame rate stays, so the animation plays slower. everyGameFrame: the frame rate becomes 1 with a blended key frame for every game frame, so the animation plays as before. |
+| `multiplier` | integer or null | no |  | The factor of the length for stretch, 2 or more; not for everyGameFrame. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.mirror`
+
+**Mirror an animation**. Action, recommended: Auto runs it without asking.
+
+Mirrors key frames of an animation of a moveable of the destination wad from left to right, as Mirror of the animation editor does: the left and right bones, which are found by the shape of the skeleton, swap their rotations, and the root position and the bounding box change sides. The lateral velocity, the position commands and the conditions of footstep effects stay; change them with animation.setProperties and animation.setCommands. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.reverse`
+
+**Reverse an animation**. Action, recommended: Auto runs it without asking.
+
+Turns key frames of an animation of a moveable of the destination wad around, as Reverse of the animation editor does. The sounds and effects on its frames and the state changes that lie in the range turn with it; the velocities and the links of other animations stay. Answers the animation, the new fingerprints and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `animation` | object | The animation after the change, with its numbers of key frames and game frames and its end frame. |
+| `animation.index` | integer | The index of the animation, which the animation commands take. |
+| `animation.name` | string | The name of the animation. |
+| `animation.frameRate` | integer | The number of game frames per key frame. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `animation.endFrame` | integer | The number of the last game frame of the animation. |
+| `animation.stateId` | integer | The state id of the animation. |
+| `animation.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `animation.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `animation.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `animation.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `animation.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `framesFingerprint` | string | The fingerprint of the key frames of the animation and its frame rate, which the edits of the key frames take to check that nothing changed since. |
+| `changed` | boolean | Whether something changed; false means that the wad already was as asked, and there is no undo step. |
+| `warnings` | array of string | What may need a look or a fix, in words; empty when nothing does. |
+
+### `animation.split`
+
+**Split an animation**. Action, recommended: Auto runs it without asking.
+
+Splits an animation of a moveable of the destination wad in two at a key frame, which both parts have; the second part goes to the end of the list. Each part gets its end frame, its velocities, its animation commands (the ones without a frame go to the second part) and its part of the state changes, and what led past the split leads to the second part. The first part leads to the second one unless link is false. Answers both parts.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `index` | integer | yes |  | The index of the animation, which becomes the first part. |
+| `frame` | integer | yes |  | The index of the key frame of the split, neither the first nor the last one: the first part ends with it and the second part starts with it. |
+| `name` | string or null | no |  | The name of the second part. Left out, the name of the animation with " - splitted" after it, as the animation editor names it. |
+| `link` | boolean | no | `true` | Whether the first part gets the second one as its next animation, so the two play as the animation did. true by default; false keeps the next animation of the first part, as the animation editor does. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since, because the index may name another animation. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `first` | object | The first part, at the index of the animation. |
+| `first.index` | integer | The index of the animation, which the animation commands take. |
+| `first.name` | string | The name of the animation. |
+| `first.frameRate` | integer | The number of game frames per key frame. |
+| `first.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `first.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `first.endFrame` | integer | The number of the last game frame of the animation. |
+| `first.stateId` | integer | The state id of the animation. |
+| `first.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `first.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `first.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `first.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `first.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `first.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `first.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `first.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `first.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `first.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `second` | object | The second part, at the end of the list. |
+| `second.index` | integer | The index of the animation, which the animation commands take. |
+| `second.name` | string | The name of the animation. |
+| `second.frameRate` | integer | The number of game frames per key frame. |
+| `second.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
+| `second.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
+| `second.endFrame` | integer | The number of the last game frame of the animation. |
+| `second.stateId` | integer | The state id of the animation. |
+| `second.stateName` | string | The name of the state in the catalog of the game version of the wad. |
+| `second.nextAnimation` | integer | The index of the animation that follows this one when it ends. |
+| `second.nextFrame` | integer | The game frame of the next animation where it starts. |
+| `second.startVelocity` | number | The forward velocity (along the facing direction) at the start, in world units per game frame. |
+| `second.endVelocity` | number | The forward velocity (along the facing direction) at the end, in world units per game frame. |
+| `second.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
+| `second.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
+| `second.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
+| `second.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `second.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+| `count` | integer | The number of animations of the moveable after the change. |
+
+### `animation.fix`
+
+**Fix animations**. Action, recommended: Auto runs it without asking.
+
+Repairs broken links and frame ranges of the animations of a moveable of the destination wad, as the Animation Fixer of the animation editor does: end frames past the key frames, next animations that do not exist and next frames past their end, and the same for state changes. wad.validate lists these problems. Answers the animations that changed.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer or null | no |  | The indices of the animations to repair. Left out, every animation of the moveable. |
+| `fixes` | array of (one of: endFrame, nextAnimation, nextFrame, stateChangeRanges, stateChangeNextAnimation, stateChangeNextFrame, name) or null | no |  | What to repair. endFrame: an end frame past the key frames moves to the last game frame. nextAnimation: a next animation that does not exist becomes one that does. nextFrame: a next frame past the end of the next animation moves to its end frame. stateChangeRanges: the frames of a state change past the animation are cut at its last frame. stateChangeNextAnimation: a next animation of a state change that does not exist becomes the last one. stateChangeNextFrame: a next frame of a state change past the end of its next animation moves to the end frame. name: the name becomes the one of the catalog of the game version, broken or not. Left out, everything but name. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | array of integer | The indices of the animations that were repaired; empty when nothing was broken, and there is no undo step then. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the change, for the next command. |
+
+### `animation.setBoundingBoxes`
+
+**Set the bounding boxes of animations**. Action, recommended: Auto runs it without asking.
+
+Calculates, sets, grows or clears the bounding boxes of key frames of one animation or of all animations of a moveable of the destination wad, as the Bounding box section of the animation editor does. Do it after the meshes, the skeleton or the poses changed, because the game collides with these boxes. Answers the box around all of them.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `action` | one of: calculate, set, grow, clear | yes |  | calculate: the smallest box around the meshes in the pose of each key frame, as the animation editor calculates it (with the meshes of the skin object where the moveable has one, as Lara). set: the box of the argument box for every key frame. grow: every side moves out by growBy, or in when it is negative. clear: an empty box, without collision. |
+| `index` | integer or null | no |  | The index of the animation. Left out, every animation of the moveable. |
+| `first` | integer or null | no |  | The index of the first key frame. Left out, the first one of the animation. Only with index. |
+| `last` | integer or null | no |  | The index of the last key frame, which is included. Left out, the last one of the animation. Only with index. |
+| `bones` | array of integer or null | no |  | For calculate, the bones whose meshes the box encloses, by index (for example without the weapon in a hand). Left out, every bone. |
+| `box` | object or null | no |  | For set, the box. |
+| `box.minX` | number | yes |  | The smallest X, in world units. |
+| `box.maxX` | number | yes |  | The largest X, in world units. |
+| `box.top` | number | yes |  | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `box.bottom` | number | yes |  | The height of the bottom, in world units. |
+| `box.minZ` | number | yes |  | The smallest Z, in world units. |
+| `box.maxZ` | number | yes |  | The largest Z, in world units. |
+| `growBy` | object or null | no |  | For grow, the distance that the two sides of each axis move out, in world units; negative numbers shrink. A box that would turn inside out stays as it is. |
+| `growBy.x` | number | yes |  | The position across the width, in world units (1024 per sector). |
+| `growBy.y` | number | yes |  | The height, in world units; a larger number is higher. |
+| `growBy.z` | number | yes |  | The position along the depth, in world units. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+| `framesFingerprint` | string or null | no |  | The framesFingerprint that animation.getFrames or an edit answered for the animation. With it the command is refused when the key frames changed since. Only with index. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `changed` | boolean | Whether a box changed; false means that every box already was as asked, and there is no undo step. |
+| `animations` | integer | The number of animations that the command went over. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable, for the next command. |
+| `framesFingerprint` | string or null | The fingerprint of the key frames after the change when index named one animation, or null. |
+| `enclosing` | object or null | The box around the boxes of all key frames of the animations after the change, to check the size; animation.getFrames answers the box of each key frame. null without key frames. |
+| `enclosing.minX` | number | The smallest X, in world units. |
+| `enclosing.maxX` | number | The largest X, in world units. |
+| `enclosing.top` | number | The height of the top, in world units; a larger number is higher, so it is not below bottom. |
+| `enclosing.bottom` | number | The height of the bottom, in world units. |
+| `enclosing.minZ` | number | The smallest Z, in world units. |
+| `enclosing.maxZ` | number | The largest Z, in world units. |
 
 ### `animation.import`
 
@@ -928,7 +1495,7 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `animation.index` | integer | The index of the animation, which the animation commands take. |
 | `animation.name` | string | The name of the animation. |
 | `animation.frameRate` | integer | The number of game frames per key frame. |
-| `animation.keyFrames` | integer | The number of key frames. |
+| `animation.keyFrames` | integer | The number of key frames, which animation.getFrames answers. |
 | `animation.frames` | integer | The number of game frames that the key frames span: (keyFrames - 1) * frameRate + 1, or 0 without key frames. |
 | `animation.endFrame` | integer | The number of the last game frame of the animation. |
 | `animation.stateId` | integer | The state id of the animation. |
@@ -940,8 +1507,8 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `animation.startLateralVelocity` | number | The lateral (sideways) velocity at the start, in world units per game frame. |
 | `animation.endLateralVelocity` | number | The lateral (sideways) velocity at the end, in world units per game frame. |
 | `animation.blendFrameCount` | integer | The number of game frames over which the animation blends into the next one (TombEngine). |
-| `animation.stateChanges` | integer | The number of state changes, which the animation editor edits. |
-| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which the animation editor edits. |
+| `animation.stateChanges` | integer | The number of state changes, which animation.get answers. |
+| `animation.commands` | integer | The number of animation commands (sounds, effects, jumps), which animation.get answers. |
 | `fingerprint` | string | The fingerprint of the animation list of the moveable after the import, for the next command. |
 | `count` | integer | The number of animations of the moveable after the import. |
 | `replaced` | boolean | Whether the import replaced an animation (true) or added one at the end (false). |
@@ -953,6 +1520,67 @@ Imports an animation into a moveable of the destination wad from a .fbx or .dae 
 | `source.keyFrames` | integer | The number of key frames. |
 | `source.bones` | integer | The number of bones that each key frame rotates. The animation fits only a moveable with this number of bones (object.get lists them). |
 | `warnings` | array of string | What may need a fix, in words: a next animation, a state change or a next frame that names an animation or a frame the moveable does not have (set them with animation.setProperties or in the animation editor), and what could not be read from the file. Empty when nothing needs a fix. |
+
+### `animation.importBatch`
+
+**Import a folder of animations**. Action, recommended: Auto runs it without asking.
+
+Imports the .anim files of a folder that have a number in their name in place of the animations of a moveable of the destination wad with these indices, as the batch import of the animation editor does and as animation.export names the files, as one undo step. A file that cannot be read or that is for another skeleton is skipped with the reason, and the others are imported. Answers what was imported and skipped, the new fingerprint and what may need a fix.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable of the destination wad. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `folder` | string | yes |  | The full path of the folder. Its .anim files with a number in their name are read; the first number is the index of the animation that the file replaces. |
+| `fillMissing` | boolean | no | `false` | Whether a file whose number is past the animations of the moveable is imported at its number, with animations of one key frame in the rest pose for the numbers between that have no file. Without it such a file is skipped. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `imported` | array of object | The files that were imported, with the index of the animation that each replaced or became. When it is empty, nothing changed and there is no undo step. |
+| `imported[].index` | integer | The index of the animation. |
+| `imported[].file` | string | The full path of the file. |
+| `skipped` | array of object | The files that were not imported, with the reason of each. |
+| `skipped[].file` | string | The full path of the file. |
+| `skipped[].reason` | string | Why the file was not imported, in words. |
+| `filled` | integer | The number of animations in the rest pose that were added for numbers without a file. |
+| `fingerprint` | string | The fingerprint of the animation list of the moveable after the import, for the next command. |
+| `count` | integer | The number of animations of the moveable after the import. |
+| `warnings` | array of string | What may need a fix, in words: next animations, state changes and next frames that name an animation or a frame that the moveable does not have. At most 100; animation.fix repairs them all. |
+| `moreWarnings` | integer | The number of further warnings that this answer leaves out. |
+
+### `animation.export`
+
+**Export animations to files**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
+
+Writes animations of a moveable of either wad as .anim files, the XML of the animation editor with the key frames, parameters, state changes and animation commands: one animation to a path, or some or all to numbered files of a folder, which animation.importBatch reads back. It refuses to replace a file unless overwrite is given.
+
+**Arguments**
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | object | yes |  | The moveable that has the animations. |
+| `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
+| `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
+| `indices` | array of integer or null | no |  | The indices of the animations to write. Left out, every animation, into folder. |
+| `path` | string or null | no |  | The full path of the .anim file for exactly one animation. Give either path or folder. |
+| `folder` | string or null | no |  | The full path of an existing folder, which gets one file per animation, named by the index with four digits and the name of the animation (0004_Walk.anim), as animation.importBatch reads them. |
+| `area` | string or null | no |  | The wad that holds the moveable: destination (the default) or source. |
+| `overwrite` | boolean | no | `false` | Whether files that exist are replaced. Without it the command is refused when one exists, and no file is written. |
+| `fingerprint` | string or null | no |  | The fingerprint that animations.list answered for the moveable. With it the command is refused when the animations changed since. |
+
+**Answer**
+
+| Field | Type | Description |
+|---|---|---|
+| `files` | array of object | The files that were written, one per animation. |
+| `files[].index` | integer | The index of the animation. |
+| `files[].file` | string | The full path of the file. |
 
 ## Object
 

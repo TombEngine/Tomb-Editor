@@ -660,8 +660,12 @@ public sealed class WadContentService
         }
     }
 
-    // Puts a new instance of an object into its slot as one step.
-    private bool Commit(string step, Wad2 wad, IWadObject replacement)
+    /// <summary>Puts a new instance of an object into its slot of the destination wad as one step of the history.</summary>
+    /// <param name="step">The key of the name of the step.</param>
+    /// <param name="wad">The destination wad.</param>
+    /// <param name="replacement">The new instance.</param>
+    /// <returns><see langword="true"/>: something changed.</returns>
+    internal bool Commit(string step, Wad2 wad, IWadObject replacement)
     {
         Record(step, () => WadObjectEdits.Replace(wad, replacement));
 

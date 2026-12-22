@@ -4,10 +4,12 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF.Services.Abstract;
 using WadTool.Documents;
 using WadTool.Operations;
 using WadTool.Sessions;
@@ -78,6 +80,36 @@ internal static class WadAnswers
         {
             throw new CommandInvalidArgumentsException(exception.Message, exception);
         }
+    }
+
+    /// <summary>Makes a command that works on the open wads by id.</summary>
+    /// <typeparam name="TArguments">The arguments.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="text">The texts of the program.</param>
+    /// <param name="id">The id of the command.</param>
+    /// <param name="kind">Whether it only reads.</param>
+    /// <param name="titleKey">The key of its title; its description has the same key with Description after it.</param>
+    /// <param name="categoryKey">The key of its category.</param>
+    /// <param name="run">Runs the command; an <see cref="ArgumentException"/> means that the arguments cannot be used (<see cref="Guarded"/>).</param>
+    /// <returns>The command.</returns>
+    public static CommandDescriptor CreateCommand<TArguments, TResult>(
+        ILocalizationService text,
+        string id,
+        CommandKind kind,
+        string titleKey,
+        string categoryKey,
+        Func<TArguments, TResult> run)
+    {
+        return CommandDescriptor.Create<TArguments, TResult>(
+                id,
+                kind,
+                (arguments, _, _) => Task.FromResult(Guarded(() => run(arguments))))
+            .WithTitle(Text(titleKey))
+            .WithCategory(Text(categoryKey))
+            .WithDescription(Text(titleKey + "Description"));
+
+        string Text(string key)
+            => text["~WadToolCommands." + key];
     }
 
     /// <summary>Checks that an argument that the schema requires was given: a run may leave it out, or give <see langword="null"/>.</summary>
