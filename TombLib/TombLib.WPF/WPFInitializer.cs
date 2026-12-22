@@ -72,8 +72,9 @@ public static class WPFInitializer
         MessageBoxEscapeHandler.Install();
         ApplyMessageBoxIcons();
 
-        if (wpfApp.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
-            CMessageBox.DefaultButtonsPanelBackground = brush;
+        // A theme switch replaces the brushes of the palette, so the brush of the button strip is read again after each one.
+        ApplyMessageBoxButtonsBackground(ThemeManager.Current);
+        ThemeManager.ThemeDefinitionChanged += ApplyMessageBoxButtonsBackground;
 
         // Set up dependency injection.
         var services = new ServiceCollection();
@@ -112,6 +113,12 @@ public static class WPFInitializer
         CMessageBox.InformationIconOverride = IconSources.LoadLive("General/severity-info");
         CMessageBox.QuestionIconOverride = IconSources.LoadLive("General/severity-question");
         CMessageBox.WarningIconOverride = IconSources.LoadLive("General/severity-warning");
+    }
+
+    private static void ApplyMessageBoxButtonsBackground(ThemeDefinition definition)
+    {
+        if (Application.Current is { } application && application.Dispatcher.CheckAccess() && application.TryFindResource("Brush_Surface_Header") is SolidColorBrush brush)
+            CMessageBox.DefaultButtonsPanelBackground = brush;
     }
 
     // It subscribes first, and ThemeDefinitionChanged calls its handlers in subscription order: the subscribers that reload icons read the flag after it is set.
