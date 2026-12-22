@@ -84,7 +84,7 @@ public partial class MainWindow
         if (messageId == SingleInstanceManagement.WM_COPYDATA)
         {
             var fileName = SingleInstanceManagement.Catch(messageId, lParam);
-            if (fileName is not null && Path.GetExtension(fileName) == ".prj2")
+            if (fileName is not null && fileName.EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase))
             {
                 RestoreWindowState();
                 Dispatcher.BeginInvoke(new Action(() => OpenLevelFromOtherInstance(fileName)));
