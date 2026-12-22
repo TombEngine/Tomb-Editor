@@ -547,8 +547,8 @@ public partial class RoomOptionsViewModel : ObservableObject
 
         SupportsHorizon = rules.HasSkyAndOutsideInRoomPanel;
         SupportsFlagOutside = rules.HasSkyAndOutsideInRoomPanel;
-        SupportsFlagCold = rules.HasColdAndDamage;
-        SupportsFlagDamage = rules.HasColdAndDamage;
+        SupportsFlagCold = rules.HasCold;
+        SupportsFlagDamage = rules.HasDamage;
         SupportsNoLensflare = rules.HasLensFlareSwitch;
         SupportsNoCaustics = rules.HasCausticsSwitch;
         SupportsReverb = rules.HasReverb;

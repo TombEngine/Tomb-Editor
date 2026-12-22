@@ -21,7 +21,8 @@ internal static class TombEngine
             MaxFlipGroupInRoomPanel = 254,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,
-            HasColdAndDamage = true,
+            HasCold = true,
+            HasDamage = true,
             HasCausticsSwitch = true
         },
 
@@ -29,10 +30,15 @@ internal static class TombEngine
         {
             HasClimbing = true,
             HasMonkeySwing = true,
-            HasBeetleAndTriggerTriggerer = true,
-            HasCrawling = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
             HasTriangles = true,
             HeightGrain = 1
+        },
+
+        Lara = new()
+        {
+            CanCrawl = true
         },
 
         Lights = new()
@@ -86,7 +92,7 @@ internal static class TombEngine
             GivesNewObjectsScriptIds = false,
             GivesPastedRoomsScriptIds = false,
             GivesScriptIdsOnRequest = true,
-            HasMoveableLuaNames = true,
+            HasLuaNames = true,
             HasLuaNamesOnEveryObject = true,
             HasLuaProperties = true
         }

@@ -386,9 +386,9 @@ public sealed class RoomServices : IRoomServices
             RoomFlag.Skybox => (true, string.Empty, state => properties.FlagHorizon = state),
             RoomFlag.NoLensflare => (rules.HasLensFlareSwitch, "NL flag", state => properties.FlagNoLensflare = state),
             RoomFlag.NoPathfinding => (true, string.Empty, state => properties.FlagExcludeFromPathFinding = state),
-            RoomFlag.Cold => (rules.HasColdAndDamage, "Cold flag", state => properties.FlagCold = state),
+            RoomFlag.Cold => (rules.HasCold, "Cold flag", state => properties.FlagCold = state),
             RoomFlag.NoCaustics => (rules.HasCausticsSwitch, "No caustics", state => properties.FlagNoCaustics = state),
-            RoomFlag.Damage => (rules.HasColdAndDamage, "Damage flag", state => properties.FlagDamage = state),
+            RoomFlag.Damage => (rules.HasDamage, "Damage flag", state => properties.FlagDamage = state),
             RoomFlag.Locked => (true, string.Empty, state => properties.Locked = state),
             RoomFlag.Hidden => (true, string.Empty, state => properties.Hidden = state),
             _ => throw new CommandInvalidArgumentsException($"The flag {arguments.Flag} is not known.")

@@ -23,8 +23,12 @@ internal static class UnknownEngine
 
         Sectors = Tr1.Spec.Sectors with
         {
-            HasClimbing = true,
-            HasCrawling = true
+            HasClimbing = true
+        },
+
+        Lara = Tr1.Spec.Lara with
+        {
+            CanCrawl = true
         }
     };
 }

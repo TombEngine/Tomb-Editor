@@ -21,7 +21,8 @@ internal static class Tr3
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = false,
-            HasColdAndDamage = false,
+            HasCold = false,
+            HasDamage = false,
             HasCausticsSwitch = false
         },
 
@@ -29,10 +30,15 @@ internal static class Tr3
         {
             HasClimbing = true,
             HasMonkeySwing = true,
-            HasBeetleAndTriggerTriggerer = true,
-            HasCrawling = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
             HasTriangles = true,
             HeightGrain = Level.FullClickHeight
+        },
+
+        Lara = new()
+        {
+            CanCrawl = true
         },
 
         Lights = new()
@@ -89,7 +95,7 @@ internal static class Tr3
             GivesNewObjectsScriptIds = false,
             GivesPastedRoomsScriptIds = false,
             GivesScriptIdsOnRequest = false,
-            HasMoveableLuaNames = false,
+            HasLuaNames = false,
             HasLuaNamesOnEveryObject = false,
             HasLuaProperties = false
         }

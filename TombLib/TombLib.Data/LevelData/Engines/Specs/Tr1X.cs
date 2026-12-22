@@ -17,14 +17,16 @@ internal static class Tr1X
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             HasSkyAndOutsideInRoomPanel = true,
-            HasColdAndDamage = true
+            HasCold = true,
+            HasDamage = true
         },
 
         Sectors = Tr1.Spec.Sectors with
         {
             HasClimbing = true,
             HasMonkeySwing = true,
-            HasBeetleAndTriggerTriggerer = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
             HasTriangles = true
         },
 
@@ -48,7 +50,7 @@ internal static class Tr1X
 
         Objects = Tr1.Spec.Objects with
         {
-            HasMoveableLuaNames = true,
+            HasLuaNames = true,
             HasLuaProperties = true
         }
     };

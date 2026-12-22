@@ -24,6 +24,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the sectors can have, and how the collision holds them.</summary>
     public required SectorRules Sectors { get; init; }
 
+    /// <summary>Gets what Lara can do by herself.</summary>
+    public required LaraRules Lara { get; init; }
+
     /// <summary>Gets what the lights do.</summary>
     public required LightRules Lights { get; init; }
 

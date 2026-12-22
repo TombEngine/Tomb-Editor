@@ -240,7 +240,7 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasRoomSprites, s_versionEvents, "AddSprite");
         Add(RuleKind.Visible, static editor => editor.Level.IsNG, s_versionEvents, "MakeQuickItemGroup");
         Add(RuleKind.Visible, static editor => editor.Level.IsTombEngine, s_versionEvents, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
-        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasMoveableLuaNames, s_versionEvents, "GenerateObjectNames");
+        Add(RuleKind.Visible, static editor => editor.Level.Settings.Engine.Objects.HasLuaNames, s_versionEvents, "GenerateObjectNames");
         Add(RuleKind.Visible, static editor => ShowsStepHeight(editor), s_versionEvents, "IncreaseStepHeight", "DecreaseStepHeight");
     }
 

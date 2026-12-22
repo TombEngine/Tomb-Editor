@@ -488,8 +488,8 @@ public sealed class SectorServices : ISectorServices
             SectorFlag.ClimbSouth => (SectorFlags.ClimbNegativeZ, rules.HasClimbing, "Climbing"),
             SectorFlag.ClimbWest => (SectorFlags.ClimbNegativeX, rules.HasClimbing, "Climbing"),
             SectorFlag.NotWalkable => (SectorFlags.NotWalkableFloor, true, string.Empty),
-            SectorFlag.Beetle => (SectorFlags.Beetle, rules.HasBeetleAndTriggerTriggerer, "This flag"),
-            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, rules.HasBeetleAndTriggerTriggerer, "This flag"),
+            SectorFlag.Beetle => (SectorFlags.Beetle, rules.HasBeetle, "This flag"),
+            SectorFlag.TriggerTriggerer => (SectorFlags.TriggerTriggerer, rules.HasTriggerTriggerer, "This flag"),
             _ => throw new CommandInvalidArgumentsException($"The flag {flag} is not known.")
         };
 

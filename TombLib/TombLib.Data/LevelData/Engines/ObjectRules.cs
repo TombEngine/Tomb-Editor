@@ -50,10 +50,13 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether a command gives an object a script ID on request. Tomb Engine allows it, although nothing shows the ID there (<see cref="ShowsScriptIds"/>).</summary>
     public required bool GivesScriptIdsOnRequest { get; init; }
 
-    /// <summary>Gets a value indicating whether a moveable is named by a Lua name.</summary>
-    public required bool HasMoveableLuaNames { get; init; }
+    /// <summary>
+    /// Gets a value indicating whether objects have Lua names. A moveable can be given one, and every object that has one shows it; whether the other objects can be given one too is
+    /// <see cref="HasLuaNamesOnEveryObject"/>.
+    /// </summary>
+    public required bool HasLuaNames { get; init; }
 
-    /// <summary>Gets a value indicating whether the other objects, such as cameras and volumes, are named by a Lua name too.</summary>
+    /// <summary>Gets a value indicating whether the other objects, such as cameras and volumes, can be given a Lua name too.</summary>
     public required bool HasLuaNamesOnEveryObject { get; init; }
 
     /// <summary>Gets a value indicating whether moveables and static meshes have the Lua properties of a property catalog.</summary>

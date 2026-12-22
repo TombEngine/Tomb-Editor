@@ -32,7 +32,7 @@ public class EngineSpecTests
             Assert.IsTrue(settings.Engine.Rooms.HasLightEffect);
             Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutsideInRoomPanel);
             Assert.IsTrue(settings.Engine.Sectors.HasClimbing);
-            Assert.IsTrue(settings.Engine.Sectors.HasCrawling);
+            Assert.IsTrue(settings.Engine.Lara.CanCrawl);
             Assert.IsFalse(settings.Engine.Sectors.HasTriangles);
             Assert.IsFalse(settings.Engine.Lights.HasColor);
         }

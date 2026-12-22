@@ -46,7 +46,7 @@ public sealed class RulesServices(EditorAccessor editor) : IRulesServices
 
         LevelSettings settings = Current.Level.Settings;
 
-        if (arguments.CrawlHeight is not null && !settings.Engine.Sectors.HasCrawling)
+        if (arguments.CrawlHeight is not null && !settings.Engine.Lara.CanCrawl)
             throw new CommandRefusedException($"The engine of {settings.GameVersion} has no crawling, so the level has no crawl height. Leave crawlHeight out.", PopupType.Info);
 
         // The values are judged as the engine uses them, so the crawl height that a game without crawling ignores does not count.

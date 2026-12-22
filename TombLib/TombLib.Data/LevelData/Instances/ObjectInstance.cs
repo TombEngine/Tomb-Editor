@@ -488,7 +488,7 @@ namespace TombLib.LevelData
 
             ObjectRules rules = Room.Level.Settings.Engine.Objects;
 
-            return rules.HasLuaNamesOnEveryObject || (rules.HasMoveableLuaNames && this is MoveableInstance);
+            return rules.HasLuaNamesOnEveryObject || (rules.HasLuaNames && this is MoveableInstance);
         }
 
         public bool CanSetLuaName(string newName)
@@ -513,7 +513,7 @@ namespace TombLib.LevelData
                     : $", Script ID = {ScriptId.Value}";
             }
             
-            if (rules.HasMoveableLuaNames && !string.IsNullOrEmpty(LuaName))
+            if (rules.HasLuaNames && !string.IsNullOrEmpty(LuaName))
             {
                 return shortened
                     ? $" [{LuaName}]"

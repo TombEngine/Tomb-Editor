@@ -42,9 +42,9 @@ public sealed record EngineMoves(
     /// <returns>The moves.</returns>
     internal static EngineMoves Of(TRVersion.Game game)
     {
-        SectorRules rules = EngineSpec.OfOrUnknown(game).Sectors;
+        EngineSpec engine = EngineSpec.OfOrUnknown(game);
 
-        return new EngineMoves(rules.HasCrawling, rules.HasClimbing, rules.HasMonkeySwing);
+        return new EngineMoves(engine.Lara.CanCrawl, engine.Sectors.HasClimbing, engine.Sectors.HasMonkeySwing);
     }
 }
 

@@ -667,7 +667,7 @@ namespace TombEditor
                 return;
             }
 
-            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasMoveableLuaNames, "Object name"))
+            if (!VersionCheck(_editor.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
                 return;
 
             if (instance is not PositionAndScriptBasedObjectInstance luaInstance || !luaInstance.SupportsLuaName())
@@ -1252,7 +1252,7 @@ namespace TombEditor
         // Batch-optimized version that allocates script IDs in bulk.
         public static void AllocateScriptIds(IEnumerable<PositionBasedObjectInstance> instances)
         {
-            if (_editor.Level.Settings.Engine.Objects.HasMoveableLuaNames)
+            if (_editor.Level.Settings.Engine.Objects.HasLuaNames)
             {
                 var existingNames = _editor.Level.GetAllLuaNames();
                 foreach (var instance in instances)

@@ -13,14 +13,11 @@ public sealed record SectorRules
     /// <summary>Gets a value indicating whether a ceiling can be a monkey swing.</summary>
     public required bool HasMonkeySwing { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether a sector has the flags <see cref="SectorFlags.Beetle"/> and <see cref="SectorFlags.TriggerTriggerer"/>, which steer the minecart in TR3 and mark the
-    /// checkpoints of the mechanical beetle and the trigger triggerers from TR4 on.
-    /// </summary>
-    public required bool HasBeetleAndTriggerTriggerer { get; init; }
+    /// <summary>Gets a value indicating whether a sector has the flag <see cref="SectorFlags.Beetle"/>, which steers the minecart in TR3 and marks a checkpoint of the mechanical beetle from TR4 on.</summary>
+    public required bool HasBeetle { get; init; }
 
-    /// <summary>Gets a value indicating whether Lara can crawl through a low passage.</summary>
-    public required bool HasCrawling { get; init; }
+    /// <summary>Gets a value indicating whether a sector has the flag <see cref="SectorFlags.TriggerTriggerer"/>, which steers the minecart in TR3 and marks a trigger triggerer from TR4 on.</summary>
+    public required bool HasTriggerTriggerer { get; init; }
 
     /// <summary>Gets a value indicating whether the floor data can hold a floor or a ceiling as two triangles. An engine without them gets one slope for the whole surface.</summary>
     public required bool HasTriangles { get; init; }

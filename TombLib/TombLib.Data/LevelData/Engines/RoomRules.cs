@@ -46,8 +46,11 @@ public sealed record RoomRules
     /// <summary>Gets a value indicating whether a room can turn the lens flare off.</summary>
     public required bool HasLensFlareSwitch { get; init; }
 
-    /// <summary>Gets a value indicating whether a room can be cold and can hurt Lara.</summary>
-    public required bool HasColdAndDamage { get; init; }
+    /// <summary>Gets a value indicating whether a room can be cold.</summary>
+    public required bool HasCold { get; init; }
+
+    /// <summary>Gets a value indicating whether a room can hurt Lara.</summary>
+    public required bool HasDamage { get; init; }
 
     /// <summary>Gets a value indicating whether a room can turn its caustics off.</summary>
     public required bool HasCausticsSwitch { get; init; }

@@ -16,13 +16,15 @@ internal static class Tr2X
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            HasColdAndDamage = true
+            HasCold = true,
+            HasDamage = true
         },
 
         Sectors = Tr2.Spec.Sectors with
         {
             HasMonkeySwing = true,
-            HasBeetleAndTriggerTriggerer = true,
+            HasBeetle = true,
+            HasTriggerTriggerer = true,
             HasTriangles = true
         },
 
@@ -45,7 +47,7 @@ internal static class Tr2X
 
         Objects = Tr2.Spec.Objects with
         {
-            HasMoveableLuaNames = true,
+            HasLuaNames = true,
             HasLuaProperties = true
         }
     };

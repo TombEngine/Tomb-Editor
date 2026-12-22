@@ -175,7 +175,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public void Rename(ObjectInstance target, string name, bool withUndoStep = false)
     {
-        RequireVersion(Level.Settings.Engine.Objects.HasMoveableLuaNames, "Object name");
+        RequireVersion(Level.Settings.Engine.Objects.HasLuaNames, "Object name");
 
         if (target is not PositionAndScriptBasedObjectInstance named || !named.SupportsLuaName())
             throw new CommandRefusedException("The object has no Lua name in this game version.", PopupType.Warning);
@@ -400,7 +400,7 @@ public sealed class ObjectServices : IObjectServices
     {
         Editor editor = Current;
 
-        RequireVersion(editor.Level.Settings.Engine.Objects.HasMoveableLuaNames, "Object naming");
+        RequireVersion(editor.Level.Settings.Engine.Objects.HasLuaNames, "Object naming");
 
         int count = LuaNamesUndoInstance.GenerateMissing(editor.UndoManager);
 

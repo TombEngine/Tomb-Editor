@@ -14,7 +14,8 @@ internal static class Tr3X
         Rooms = Tr3.Spec.Rooms with
         {
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            HasColdAndDamage = true
+            HasCold = true,
+            HasDamage = true
         },
 
         Cameras = Tr3.Spec.Cameras with
@@ -37,7 +38,7 @@ internal static class Tr3X
 
         Objects = Tr3.Spec.Objects with
         {
-            HasMoveableLuaNames = true,
+            HasLuaNames = true,
             HasLuaProperties = true
         }
     };

@@ -159,8 +159,8 @@ public partial class SectorOptionsViewModel : ObservableObject
 
         SupportsClimbing = rules.HasClimbing;
         SupportsMonkeySwing = rules.HasMonkeySwing;
-        SupportsBeetleCheckpoint = rules.HasBeetleAndTriggerTriggerer;
-        SupportsTriggerTriggerer = rules.HasBeetleAndTriggerTriggerer;
+        SupportsBeetleCheckpoint = rules.HasBeetle;
+        SupportsTriggerTriggerer = rules.HasTriggerTriggerer;
 
         if (settings.GameVersion.Native() >= TRVersion.Game.TR4)
         {

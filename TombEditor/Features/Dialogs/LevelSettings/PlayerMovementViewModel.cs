@@ -139,7 +139,7 @@ public partial class PlayerMovementViewModel : ObservableObject
 
     /// <summary>Gets whether the engine of the game version has crawling; the crawl row is off without it.</summary>
     public bool CanCrawl
-        => _settings.Engine.Sectors.HasCrawling;
+        => _settings.Engine.Lara.CanCrawl;
 
     /// <summary>Gets whether the values do not fit together, which <see cref="Problems"/> explains.</summary>
     public bool HasProblems
