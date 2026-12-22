@@ -9,7 +9,7 @@
         "SearchKeyword": "Search keyword:"
     },
     "LuaProperties": {
-        "Title": "Item Properties",
+        "Title": "Item properties",
         "ResetAll": "Reset All",
         "NoProperties": "No item properties defined for this object type."
     },

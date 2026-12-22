@@ -579,7 +579,7 @@
     },
 
     "ToolBarLayout": {
-        "Title": "Toolbar Layout",
+        "Title": "Toolbar layout",
         "AvailableHeader": "Available buttons",
         "CurrentHeader": "Buttons in toolbar",
         "AddTooltip": "Add selected button to toolbar",
@@ -635,7 +635,7 @@
     },
 
     "SelectRoomByTags": {
-        "Title": "Select Rooms by Tags",
+        "Title": "Select rooms by tags",
         "Tags": "Tags:",
         "AllTags": "All tags instead of any",
         "AllTagsTooltip": "Only select rooms that contain all specified tags instead of any of them."
@@ -879,14 +879,14 @@
     },
 
     "Transform": {
-        "Title": "Transform Edit",
+        "Title": "Transform edit",
         "Translation": "Position:",
         "Rotation": "Rotation:",
         "Scale": "Scale:"
     },
 
     "ResizeRoom": {
-        "Title": "Crop Room",
+        "Title": "Crop room",
         "PreviewGroup": "Preview",
         "NewDimensionsGroup": "New dimensions",
         "XNegative": "West (-X):",
@@ -961,7 +961,7 @@
     },
 
     "ImportPrjWindow": {
-        "ImportPrjTitle": "Import Prj",
+        "ImportPrjTitle": "Import PRJ",
         "ImportSettings": "Import settings",
         "BaseSound": "Base sound catalog (optional)",
         "T4Larson": "Respect T4Larson's mousepatch flyby handling",
@@ -973,7 +973,7 @@
     },
 
     "KeyboardLayout": {
-        "Title": "Keyboard Layout",
+        "Title": "Keyboard layout",
         "SearchCommand": "Search for command:",
         "TypeCommand": "Type",
         "Command": "Command",
@@ -1021,7 +1021,7 @@
     },
 
     "ImportedGeometry": {
-        "Title": "Imported Geometry Settings",
+        "Title": "Imported geometry settings",
         "Instructions": "Select a model from the following list or add a new one by pressing plus button.\nDouble-click on entry or press 'Assign' to assign the loaded file to this imported geometry object.",
         "Add": "Add...",
         "Delete": "Delete",
@@ -1050,7 +1050,7 @@
 
     "LevelSettings": {
         "ColumnShow": "Show",
-        "Title": "Level Settings",
+        "Title": "Level settings",
         "TabGame": "Game",
         "TabTextureFiles": "Texture Files",
         "TabObjectFiles": "Object Files",

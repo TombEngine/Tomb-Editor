@@ -60,9 +60,9 @@
         "Cancel": "Cancel"
     },
     "GeometryIOSettings": {
-        "Title": "Geometry I/O Settings",
-        "TitleImport": "Import Settings",
-        "TitleExport": "Export Settings",
+        "Title": "Geometry I/O settings",
+        "TitleImport": "Import settings",
+        "TitleExport": "Export settings",
 
         "Axis": "Axis",
         "Size": "Size",
@@ -91,12 +91,12 @@
 
         "CustomPresetName": "-- Custom Preset --",
 
-        "SavePresetTitle": "Save Preset",
+        "SavePresetTitle": "Save preset",
         "SavePresetTooltip": "Save preset",
         "EnterPresetName": "Enter a name for the preset:",
         "PresetNameAlreadyExists": "A preset with this name already exists.",
 
-        "DeletePresetTitle": "Delete Preset?",
+        "DeletePresetTitle": "Delete preset?",
         "DeletePresetTooltip": "Delete preset",
         "DeletePresetMessage": "Are you sure you want to delete the \"{0}\" preset?"
     },
