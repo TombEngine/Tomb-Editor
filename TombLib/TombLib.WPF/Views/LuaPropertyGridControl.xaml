@@ -14,11 +14,9 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!-- Compact NumericUpDown for multi-component fields (no spinner arrows) -->
+        <!-- Text boxes for the four fields of a time -->
         <Style x:Key="CompactNumericStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Height" Value="Auto" />
             <Setter Property="MinWidth" Value="36" />
-            <Setter Property="Padding" Value="2,1" />
         </Style>
 
         <!-- Shared style for component labels (X, Y, Z, etc.) -->
