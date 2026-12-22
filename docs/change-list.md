@@ -21,6 +21,9 @@ is here; changes that only an AI agent sees are summed up at the end.
 | Tomb Editor | new (speed) | A light or sector edit in lighting mode lit the whole room again on one core | Only the part the light reaches, on all cores. The colors are the same |
 | Tomb Editor | new | - | New compile warnings, see "Old levels" |
 | WadTool | behaves differently | In the static editor, "Y min" held the top of a box and "Y max" the bottom | "Y min" is always the lowest value, as for X and Z |
+| All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
+| Tomb Editor | behaves differently | After an unexpected error the question was whether to go on | The question is "Do you want to close Tomb Editor?". No, or X, keeps it running |
+| All | new | A damaged part of a level or wad was left out with only a line in the log | A message says so. The file still opens; save it only under another name |
 | All | behaves differently | Pictures could be saved as GIF | GIF can still be opened, but no longer saved |
 
 ## Tomb Editor
@@ -35,6 +38,15 @@ is here; changes that only an AI agent sees are summed up at the end.
 | fix | A model that changed on the disk while level settings were applied could freeze the editor | It is loaded again afterwards |
 | fix | A changed file that was still being written was given up after one try | It is tried a second time |
 | fix | Converting textures to PNG stored a full path | Stored relative to the level |
+
+| fix | A Tomb Engine level with a very long Lua name or event set name could not be saved, autosaved or copied | It can |
+| fix | Autosaves of a level named "Palace" deleted the backups of "Lost Palace" | Only its own backups are cleaned up, and at least one stays. After a change of the date format in the options, the older backups stay for good |
+| fix | Importing rooms did not mark the level as changed, so closing lost them without a question | Closing asks |
+| fix | Exporting a room to a file that cannot be written closed the editor, or reported success without a file (glTF, X3D) | An error message |
+| fix | A sound catalog (`sounds.txt`) that another program had open stopped the level settings and the compile | It is read, or the message names the file |
+| fix | Files in folders whose names repeat in the path were not found | They are found |
+| fix | An animated texture with a high negative scroll speed, from an imported .prj, was damaged by saving | It is saved right |
+| fix | Tomb Editor did not start while TombIDE compiled a level, after a crashed copy, or with a damaged `user.config` | It starts. If a running copy does not answer, a message says so |
 
 ### Rooms, objects and selection
 
@@ -54,6 +66,17 @@ is here; changes that only an AI agent sees are summed up at the end.
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | fix | The lists of event sets and functions were white in the dark theme | Dark |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
+
+| fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
+| fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
+| fix | OK in the window of a static set its OCB to 0 | The OCB is shown and kept |
+| fix | In the event set editor, a click on a folder took the event set from the volume, and deleting a folder gave it another one | The volume keeps its set. Only picking a set or "Unassign" changes it |
+| fix | Cancel in the event set editor could switch a volume off | Every volume is as before |
+| behaves differently | The options of a volume and the activators showed only when the editor was opened from a volume | The activators show for every volume event set. The options show as soon as a volume is selected |
+| fix | Undo after dragging a room in the depth bar put it at a wrong height | At the old height |
+| fix | A single drawing failure switched the 3D view to low quality for good | Only a lack of memory does. The switch is under Options > 3D window: **a tester whose editor is stuck in low quality turns it off there once** |
+| fix | After a failure of the graphics driver the message asked to report an error, and closing could fail | The message says to save and start again, and closing works |
+| fix | Changing the game version left old sprites and overlays in the 3D view | It is drawn again |
 
 ### Small sizes
 
@@ -99,6 +122,14 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | The static editor and the animation editor could not be made lower than a small screen | 700 x 500 and 906 x 600; what does not fit scrolls |
 | fix | Mesh editor: button widths changed with the mode, and "all textures of the wad" was hidden | Fixed places, all visible |
 
+| fix | Skeleton editor: OK after the warning about an unbalanced mesh tree dropped every edit | OK saves, Cancel goes back to the editor |
+| behaves differently | The static, sprite and skeleton editors dropped edits on Cancel or X | They ask first, if something was changed |
+| fix | Animation editor: undo after animations were deleted could overwrite another animation | Deleting an animation clears the undo steps. If a filter hides all that are left, it is cleared |
+| fix | Animation editor: with the state changes or the commands window open, picking another animation wrote old values back | The windows show the new values. Rows that were not saved there are dropped when the list of animations changes |
+| behaves differently | "Convert to Tomb Engine" left out objects without a slot, animated texture sets and notes without a word, and replaced a wad with unsaved changes | It names what will be missing and asks. It also asks about unsaved changes |
+| fix | WadTool did not start when the remembered reference project was damaged or in use | It starts and names the file |
+| fix | The mesh search selected nothing in a closed branch | It opens the branch |
+
 ## TombIDE
 
 | Kind | Before | Now |
@@ -108,6 +139,9 @@ An old level can show these warnings for the first time. The level itself is the
 | behaves differently | A level saved by a newer Tomb Editor was rewritten, and what TombIDE did not know was dropped | The file is left alone and reported |
 | behaves differently | Importing a project with a missing script folder went on | It is refused with the reason |
 | fix | The AI agents page of the options could not scroll | It scrolls |
+| fix | Two TR2 or TR3 projects that built at the same time could get the script of the other | One build waits for the other. If that takes longer than two seconds, the output says so: close the compiler window of the other project |
+| fix | A level that got another file during a build stayed on "Building" | It shows the right state |
+| behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
 
 ## All tools
 
@@ -115,6 +149,12 @@ An old level can show these warnings for the first time. The level itself is the
 | --- | --- | --- |
 | looks different | Titles and menu entries in mixed spelling | Many are in sentence case, and "..." marks an entry that opens a window |
 | fix | A double-click on the empty part or the scroll bar of some lists chose the selected row (SoundTool, WadTool) | Only a double-click on a row does |
+
+| fix | Moving through a number box with Tab rounded its value to the digits shown | The value stays exact |
+| behaves differently | The next start deleted the log of a crash | The logs of the last three starts are kept. A batch build has a log of its own, `TombEditorBatchLog.txt` |
+| looks different | Boxes without a title had a gap in their upper line (static editor of WadTool, main window of SoundTool) | The line is closed |
+| new | Setup did not check the Visual C++ runtime | It installs it when it is missing, and Windows asks for administrator rights for that. The portable package does not |
+| fix | An update always downloaded the whole program | It downloads the difference to the release before |
 
 ## Undocked panels and several monitors
 

@@ -22,8 +22,16 @@ entry again before starting, and remove it here when it is done.
 
 ## 1. Fixed before the merge
 
-In work while this page is written: the errors that lose work, crash, or that a tester would meet at once.
-[all-findings.md](all-findings.md) shows which of them are done.
+The errors that lose work, crash, or that a tester would meet at once. [change-list.md](../change-list.md) says for each what was
+different before, [all-findings.md](all-findings.md) has the state of every finding, and new reviewers read the fixes again.
+
+- Whole suite: a question closed with X counted as yes (across-structure 1 and 2); number boxes rounded (soundtool 1); starting beside a
+  running copy, and a damaged `user.config` (across-shipping 4 to 6, soundtool 2); the log of a crash (across-shipping 14).
+- Setup and updates: the Visual C++ runtime and the previous release (across-shipping 2 and 3).
+- Files: long names, damaged parts, catalogs in use, paths, paste, the size of a room (tomblib-data 1 to 5, 8, 16); a late cancel (compilers 1, 2).
+- Tomb Editor: autosaves, export and import of rooms, Cut (across-shipping 1 and 11, tombeditor-commands 1, 2, 4); drawing failures
+  (core-and-rendering 1 to 3, 6); static objects, the depth bar and the event set editor (tombeditor-views 1 to 4 and 8).
+- WadTool: wadtool 1 to 7 and 10. TombIDE and the Studio: tombide 1, studio 1.
 
 ## 2. Errors for after the merge
 
@@ -47,7 +55,6 @@ Most of them are as old as the WinForms programs. In each group the first is the
 | The windows of camera, sink, sound source, memo, sprite and trigger, and the item properties panel, make no undo step. Ctrl+Z then undoes the step before | tombeditor-commands 3, tombeditor-views 7 | M |
 | Pasting or dropping rooms, "delete all" and Delete in the Search window make no undo step | tombeditor-commands 5 and 6 | M |
 | Some actions leave an undo step although nothing happened, which also empties the redo list | tombeditor-commands 8, 13, 14, tombeditor-views 5, wadtool 15 | S |
-| Cancel in the event set editor restores the options of the wrong volume | tombeditor-views 8 | S |
 
 ### A wrong result
 

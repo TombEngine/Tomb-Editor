@@ -1427,4 +1427,27 @@ With an agent:
     While an agent imports a level in TombIDE, the project does not close.
 15. In Auto: change the game folder, compile and play. Each asks, with the program and the file. A preview with `level.save` is refused.
 
-16. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.
+The fixes of the final review ([review](review/README.md)):
+
+16. Close with X, and once with Alt+F4: the question about unsaved changes in Tomb Editor and WadTool, delete all lights, delete an
+    animation. Nothing is lost and nothing is deleted.
+17. Release build: open five or more levels and wads that were made with old versions. No message about damaged parts for a file that
+    opens fully in the classic editor. If one shows it, keep the file and note its version.
+18. Tomb Editor starts while TombIDE compiles a level, and a double-click on a `.prj2` opens it in the running editor. The same with
+    a released Tomb Editor (1.x or 2.0) running and this one started, and the other way round.
+    Run Tomb Editor as administrator, then double-click a `.prj2`: note what happens (known to be weak, not new).
+19. Event set editor, opened from the menu: select a volume in the 3D view, change its options, Cancel: the volume is as before. Open it
+    from a volume: delete a folder, drag the set of the volume into a folder: the volume keeps its set.
+20. Static object with an OCB: open its window, OK: the OCB stays. Drag a room in the depth bar of the 2D map and undo.
+21. Options > 3D window: the switch for the safe mode is there and the page looks right. Change the game version of a level: sprites and
+    overlays of the 3D view follow at once.
+22. Export a room as `.obj`, `.gltf` and `.dae` over a file that another program has open: an error message, the editor stays. The same
+    with a mesh of WadTool: the message names the file, not the mesh.
+23. WadTool: static, sprite and skeleton editor closed with X, once with a change (it asks) and once without (it does not). Animation
+    editor: filter to one animation, delete it, edit another and undo. Convert an old wad to Tomb Engine.
+24. TombIDE, two TR3 projects with "Keep the compiler window open": build both. The second says that it waits, and goes on when the
+    window of the first is closed.
+25. Setup on a clean Windows, if a virtual machine or Windows Sandbox is at hand: "Checking Setup on a clean Windows" in
+    `Installer/Velopack/VELOPACK.md`. Leave it out and say so if there is none.
+
+26. All test projects once. The tests that fail on Linux only are in `Tools/CloudSession/linux-test-baseline.txt`; here they pass.

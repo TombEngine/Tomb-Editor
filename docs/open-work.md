@@ -38,6 +38,8 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **Another level file in the level settings** (typed or chosen there, not with Save as) leaves the other paths as they are, so files
   that are stored relative to the level are missing at the next open, and an existing file at a typed path is replaced without a
   question. `LevelFileMove` could run when the settings are applied. The owner decides.
+- **A running Tomb Editor or SoundTool with administrator rights.** A normal start beside it probably fails without a message, and a
+  file that it hands over is blocked by Windows. Old; not tried yet (`Program.cs`, `SingleInstanceManagement`).
 - **"Import rooms" never places the rooms that the editor exported.** The export names a mesh `TeRoom_<slot>_<x>_<y>_<z>`
   (`RoomGeometryExporter`), and the import takes only a number after `TeRoom_` (`RoomGeometryFiles`), so the geometry lands in
   the level settings and in no room. Old, the same in `develop`.
