@@ -68,13 +68,13 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="X" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
-                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0"
+                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0" ShowButtons="False"
                     FormatString="F2" Increment="0.1"
                     Minimum="{Binding MinimumValue}" Maximum="{Binding MaximumValue}"
                     TextAlignment="Left"
                     Value="{Binding Vec2X, Mode=TwoWay}" />
                 <TextBlock Grid.Column="2" Text="Y" Style="{StaticResource FieldLabelStyle}" />
-                <controls:NumericUpDown Grid.Column="3"
+                <controls:NumericUpDown Grid.Column="3" ShowButtons="False"
                     FormatString="F2" Increment="0.1"
                     Minimum="{Binding MinimumValue}" Maximum="{Binding MaximumValue}"
                     TextAlignment="Left"
@@ -94,19 +94,19 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="X" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
-                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0"
+                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0" ShowButtons="False"
                     FormatString="F2" Increment="0.1"
                     Minimum="{Binding MinimumValue}" Maximum="{Binding MaximumValue}"
                     TextAlignment="Left"
                     Value="{Binding Vec3X, Mode=TwoWay}" />
                 <TextBlock Grid.Column="2" Text="Y" Style="{StaticResource FieldLabelStyle}" />
-                <controls:NumericUpDown Grid.Column="3" Margin="0,0,2,0"
+                <controls:NumericUpDown Grid.Column="3" Margin="0,0,2,0" ShowButtons="False"
                     FormatString="F2" Increment="0.1"
                     Minimum="{Binding MinimumValue}" Maximum="{Binding MaximumValue}"
                     TextAlignment="Left"
                     Value="{Binding Vec3Y, Mode=TwoWay}" />
                 <TextBlock Grid.Column="4" Text="Z" Style="{StaticResource FieldLabelStyle}" />
-                <controls:NumericUpDown Grid.Column="5"
+                <controls:NumericUpDown Grid.Column="5" ShowButtons="False"
                     FormatString="F2" Increment="0.1"
                     Minimum="{Binding MinimumValue}" Maximum="{Binding MaximumValue}"
                     TextAlignment="Left"
@@ -126,19 +126,19 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="X" Style="{StaticResource FieldLabelStyle}" Margin="0,0,4,0" />
-                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0"
+                <controls:NumericUpDown Grid.Column="1" Margin="0,0,2,0" ShowButtons="False"
                     FormatString="F1" Increment="1"
                     Minimum="0" Maximum="360"
                     TextAlignment="Left"
                     Value="{Binding RotationX, Mode=TwoWay}" />
                 <TextBlock Grid.Column="2" Text="Y" Style="{StaticResource FieldLabelStyle}" />
-                <controls:NumericUpDown Grid.Column="3" Margin="0,0,2,0"
+                <controls:NumericUpDown Grid.Column="3" Margin="0,0,2,0" ShowButtons="False"
                     FormatString="F1" Increment="1"
                     Minimum="0" Maximum="360"
                     TextAlignment="Left"
                     Value="{Binding RotationY, Mode=TwoWay}" />
                 <TextBlock Grid.Column="4" Text="Z" Style="{StaticResource FieldLabelStyle}" />
-                <controls:NumericUpDown Grid.Column="5"
+                <controls:NumericUpDown Grid.Column="5" ShowButtons="False"
                     FormatString="F1" Increment="1"
                     Minimum="0" Maximum="360"
                     TextAlignment="Left"

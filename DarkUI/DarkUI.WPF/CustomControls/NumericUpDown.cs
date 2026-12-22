@@ -33,6 +33,7 @@ public class NumericUpDown : Control
 	public static readonly DependencyProperty RequireFocusForMouseWheelProperty;
 	public static readonly DependencyProperty RepeatDelayProperty;
 	public static readonly DependencyProperty RepeatIntervalProperty;
+	public static readonly DependencyProperty ShowButtonsProperty;
 
 	public event EventHandler? ValueChanged;
 
@@ -124,6 +125,12 @@ public class NumericUpDown : Control
 			typeof(NumericUpDown),
 			new FrameworkPropertyMetadata(60),
 			IsValidPositiveInteger);
+
+		ShowButtonsProperty = DependencyProperty.Register(
+			nameof(ShowButtons),
+			typeof(bool),
+			typeof(NumericUpDown),
+			new FrameworkPropertyMetadata(true));
 	}
 
 	public double Value
@@ -206,6 +213,15 @@ public class NumericUpDown : Control
 	{
 		get => (int)GetValue(RepeatIntervalProperty);
 		set => SetValue(RepeatIntervalProperty, value);
+	}
+
+	/// <summary>
+	/// Gets or sets whether the up and down buttons are shown. A narrow box hides them to leave the room to its number; the arrow keys and the wheel still change the value.
+	/// </summary>
+	public bool ShowButtons
+	{
+		get => (bool)GetValue(ShowButtonsProperty);
+		set => SetValue(ShowButtonsProperty, value);
 	}
 
 	public TextBox? TextBox { get; private set; }
