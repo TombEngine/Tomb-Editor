@@ -38,7 +38,7 @@ internal sealed record VertexChange(Vector3? Shade, int? Glow, int? Move, IReadO
 /// <param name="Sphere">The bounding sphere.</param>
 /// <param name="FitSphere">Whether the bounding sphere is calculated from the vertices.</param>
 /// <param name="WeightedNormals">Whether the normals are calculated again: weighted by the faces, or as their average.</param>
-/// <param name="ShadesToEffects">Whether the shades of the legacy engines become vertex effects.</param>
+/// <param name="ShadesToEffects">Whether the shades of the legacy engines become vertex effects; a mesh without shades keeps its effects.</param>
 internal sealed record MeshChange(bool? Hidden, BoundingSphere? Sphere, bool FitSphere, bool? WeightedNormals, bool ShadesToEffects);
 
 /// <summary>
@@ -245,7 +245,8 @@ internal static class WadMeshEdits
         if (change.WeightedNormals is { } weighted)
             copy.CalculateNormals(weighted);
 
-        if (change.ShadesToEffects)
+        // The conversion drops the shades, so a second one would only wipe the effects that the first one made.
+        if (change.ShadesToEffects && copy.HasColors)
             MeshVertexEdits.ConvertShadesToEffects(copy);
 
         return copy.Hidden == mesh.Hidden && copy.Hash == mesh.Hash ? null : copy;

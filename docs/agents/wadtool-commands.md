@@ -458,7 +458,7 @@ Answers a page of the vertices of one mesh of a moveable or static of either wad
 | `vertices[].position.x` | number | The X coordinate. |
 | `vertices[].position.y` | number | The Y coordinate; a larger number is higher. |
 | `vertices[].position.z` | number | The Z coordinate. |
-| `vertices[].normal` | object or null | Its normal, the direction that it faces for the light, or null when the mesh has none. |
+| `vertices[].normal` | object or null | Its normal, the direction that it faces for the light, or null when the mesh has none or the wad holds no valid number for it; zero when no face with an area uses the vertex. |
 | `vertices[].normal.x` | number | The X coordinate. |
 | `vertices[].normal.y` | number | The Y coordinate; a larger number is higher. |
 | `vertices[].normal.z` | number | The Z coordinate. |
@@ -799,7 +799,7 @@ Changes one mesh of the destination wad as a whole, as the mesh editor does: whe
 | `sphere.radius` | number | yes |  | The radius, in world units. |
 | `fitSphere` | boolean | no | `false` | Whether the bounding sphere is calculated from the vertices; it cannot be combined with sphere. |
 | `normals` | one of: average, weighted, null | no |  | Calculates the normals of the vertices again from the faces: average or weighted (a face counts by its size and angle). Without it the normals stay. |
-| `shadesToEffects` | boolean | no | `false` | Whether the shades that the older engines read as effects become the glow and move effects of the vertices, as Convert legacy shades of the mesh editor does; the shades are reset. |
+| `shadesToEffects` | boolean | no | `false` | Whether the shades that the older engines read as effects become the glow and move effects of the vertices, as Convert legacy shades of the mesh editor does; the shades are reset, and the effects that the vertices had are replaced. A mesh without shades keeps its effects. |
 | `fingerprint` | string or null | no |  | The fingerprint that mesh.getFaces or mesh.getVertices answered. With it the command is refused when the mesh changed since. |
 
 **Answer**

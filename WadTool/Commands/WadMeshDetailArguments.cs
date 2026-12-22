@@ -209,7 +209,7 @@ public sealed record BoneWeight(
 public sealed record VertexInfo(
     [property: Description("The index of the vertex, which mesh.setVertices takes.")] int Index,
     [property: Description("Its position, in world units from the origin of the mesh.")] PointValue Position,
-    [property: Description("Its normal, the direction that it faces for the light, or null when the mesh has none.")] PointValue? Normal,
+    [property: Description("Its normal, the direction that it faces for the light, or null when the mesh has none or the wad holds no valid number for it; zero when no face with an area uses the vertex.")] PointValue? Normal,
     [property: Description("Its shade, or null when the mesh has none.")] ShadeValue? Shade,
     [property: Description("The strength of its glow effect, from 0 to 63.")] int Glow,
     [property: Description("The strength of its move effect, from 0 to 63.")] int Move,
@@ -283,7 +283,7 @@ public sealed record SetMeshPropertiesArguments(
     [property: Description("The bounding sphere, which the game hits and lights the mesh by; without it the sphere stays.")] SphereValue? Sphere = null,
     [property: Description("Whether the bounding sphere is calculated from the vertices; it cannot be combined with sphere.")] bool FitSphere = false,
     [property: Description("Calculates the normals of the vertices again from the faces: average or weighted (a face counts by its size and angle). Without it the normals stay.")] NormalCalculation? Normals = null,
-    [property: Description("Whether the shades that the older engines read as effects become the glow and move effects of the vertices, as Convert legacy shades of the mesh editor does; the shades are reset.")] bool ShadesToEffects = false,
+    [property: Description("Whether the shades that the older engines read as effects become the glow and move effects of the vertices, as Convert legacy shades of the mesh editor does; the shades are reset, and the effects that the vertices had are replaced. A mesh without shades keeps its effects.")] bool ShadesToEffects = false,
     [property: Description("The fingerprint that mesh.getFaces or mesh.getVertices answered. With it the command is refused when the mesh changed since.")] string? Fingerprint = null);
 
 /// <summary>A light that the static editor lights a static with.</summary>

@@ -222,6 +222,25 @@ public sealed class WadMeshCommandTests : WadCommandTestBase
         _ = Edit(WadToolCommandIds.MeshSetProperties, new SetMeshPropertiesArguments(s_static, ShadesToEffects: true));
 
         Assert.IsTrue(GetVertices(new(s_static)).Vertices.All(static vertex => vertex is { Move: > 0, Glow: 0, Shade: null }));
+        Assert.IsFalse(Edit(WadToolCommandIds.MeshSetProperties, new SetMeshPropertiesArguments(s_static, ShadesToEffects: true)).Changed, "The shades are gone, and the effects stay.");
+    }
+
+    [TestMethod]
+    public void AVertexWithoutAUsableNormalIsStillRead()
+    {
+        var mesh = Wad.Statics[new WadStaticId(5)].Mesh;
+        mesh.VertexPositions.Add(new Vector3(5, 5, 5));
+        mesh.VertexNormals.Add(new Vector3(float.NaN));
+        mesh.VertexColors.Add(Vector3.One);
+
+        Assert.IsNull(GetVertices(new(s_static)).Vertices[^1].Normal);
+
+        _ = Edit(WadToolCommandIds.MeshSetProperties, new SetMeshPropertiesArguments(s_static, Normals: NormalCalculation.Weighted));
+
+        var vertices = GetVertices(new(s_static)).Vertices;
+
+        Assert.AreEqual(new PointValue(0, 0, 0), vertices[^1].Normal, "No face uses the vertex.");
+        Assert.AreNotEqual(new PointValue(0, 0, 0), vertices[0].Normal);
     }
 
     [TestMethod]

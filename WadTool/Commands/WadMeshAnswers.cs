@@ -101,7 +101,7 @@ internal static class WadMeshAnswers
         => new(
             index,
             ToPoint(mesh.VertexPositions[index]),
-            mesh.HasNormals ? ToPoint(mesh.VertexNormals[index]) : null,
+            mesh.HasNormals && float.IsFinite(mesh.VertexNormals[index].LengthSquared()) ? ToPoint(mesh.VertexNormals[index]) : null,
             mesh.HasColors ? new ShadeValue(mesh.VertexColors[index].X, mesh.VertexColors[index].Y, mesh.VertexColors[index].Z) : null,
             mesh.HasAttributes ? mesh.VertexAttributes[index].Glow : 0,
             mesh.HasAttributes ? mesh.VertexAttributes[index].Move : 0,

@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -49,22 +51,26 @@ namespace TombLib.Utils
             var a2 = (p2 - p1).Angle(p0 - p1);
             var a3 = (p0 - p2).Angle(p1 - p2);
 
-            _normals[index1] += weighted ? Vector3.Multiply(a1, n) : n;
-            _counts[index1]++;
-
-            _normals[index2] += weighted ? Vector3.Multiply(a2, n) : n;
-            _counts[index2]++;
-
-            _normals[index3] += weighted ? Vector3.Multiply(a3, n) : n;
-            _counts[index3]++;
+            Add(index1, weighted ? Vector3.Multiply(a1, n) : n);
+            Add(index2, weighted ? Vector3.Multiply(a2, n) : n);
+            Add(index3, weighted ? Vector3.Multiply(a3, n) : n);
 
             if (index4 >= 0)
-            {
-                _normals[index4] += weighted ? Vector3.Multiply(a3, n) : n;
-                _counts[index4]++;
-            }
+                Add(index4, weighted ? Vector3.Multiply(a3, n) : n);
         }
 
+        // A face without an area has no direction, so it must not spoil the normals that the other faces give its vertices.
+        private void Add(int index, Vector3 normal)
+        {
+            if (!float.IsFinite(normal.LengthSquared()))
+                return;
+
+            _normals[index] += normal;
+            _counts[index]++;
+        }
+
+        /// <summary>Calculates the normals of the vertices.</summary>
+        /// <returns>The normals, one unit long; a vertex that no face with an area uses gets a normal of zero.</returns>
         public List<Vector3> CalculateNormals()
         {
             var result = new List<Vector3>();
@@ -72,8 +78,7 @@ namespace TombLib.Utils
             for (int i = 0; i < _normals.Count; i++)
             {
                 var normal = _normals[i] / Math.Max(1, _counts[i]);
-                normal = Vector3.Normalize(normal);
-                result.Add(normal);
+                result.Add(normal.LengthSquared() > 0.0f ? Vector3.Normalize(normal) : Vector3.Zero);
             }
 
             return result;
