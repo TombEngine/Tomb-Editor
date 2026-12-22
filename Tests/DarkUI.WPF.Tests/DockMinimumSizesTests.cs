@@ -175,6 +175,17 @@ public class DockMinimumSizesTests
         });
 
     [TestMethod]
+    public void APanelWithOneRow_NeedsNoMoreThanItsViewStates()
+        => DarkUiTestHost.Run(() =>
+        {
+            var row = new LayoutAnchorable { Content = new Border { MinWidth = 90, MinHeight = 24 } };
+            var silent = new LayoutAnchorable { Content = new Border() };
+
+            Assert.AreEqual(new Size(90, 24 + DockMinimumSizes.CaptionHeight), DockMinimumSizes.GetPanelMinimum(row));
+            Assert.AreEqual(DockMinimumSizes.Floor, DockMinimumSizes.GetPanelMinimum(silent));
+        });
+
+    [TestMethod]
     public void TheFlyoutOfAPanel_IsNotSmallerThanItsPanel()
         => DarkUiTestHost.Run(() =>
         {

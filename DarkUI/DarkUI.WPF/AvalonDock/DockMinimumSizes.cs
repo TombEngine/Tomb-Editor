@@ -49,7 +49,7 @@ public static class DockMinimumSizes
         Size view = GetViewMinimum(content.Content);
         Size least = content is LayoutDocument ? s_document : Floor;
 
-        return new Size(Math.Max(view.Width, least.Width), Math.Max(view.Height + CaptionHeight, least.Height));
+        return new Size(view.Width > 0.0 ? view.Width : least.Width, view.Height > 0.0 ? view.Height + CaptionHeight : least.Height);
     }
 
     /// <summary>Gets the smallest size of the flyout of a panel that is collapsed to the side bar, for <see cref="DockFlyoutSizing.Attach"/>.</summary>
