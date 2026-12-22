@@ -11,7 +11,7 @@
     </UserControl.Resources>
 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Border Padding="2">
-                    <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6">
+                    <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,2,0,0">
                         <TextBlock VerticalAlignment="Center" Style="{StaticResource Val}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Pos}" />
                         <CheckBox Content="X" IsChecked="{Binding RootPosX, Mode=TwoWay}" />
                         <CheckBox Content="Y" IsChecked="{Binding RootPosY, Mode=TwoWay}" />
