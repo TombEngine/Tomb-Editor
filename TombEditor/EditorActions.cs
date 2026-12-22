@@ -3571,39 +3571,8 @@ namespace TombEditor
             };
 
             BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
-            new Thread(() =>
-            {
-                bool exportInWorldCoordinates = rooms.Count() > 1;
-                var result = RoomGeometryExporter.ExportRooms(rooms, saveFileDialog.FileName, _editor.Level, exportInWorldCoordinates);
-
-                if (result.Errors.Count < 1)
-                {
-                    IOModel resultModel = result.Model;
-                    if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
-                    {
-                        if (result.Warnings.Count > 0)
-                        {
-                            if (result.Warnings.Count < 5)
-                            {
-                                string warningmessage = "";
-                                result.Warnings.ForEach(warning => warningmessage += warning + "\n");
-                                _editor.SendMessage("Room export successful with warnings: \n" + warningmessage, PopupType.Warning);
-                            }
-                            else
-                                _editor.SendMessage("Room export successful with multiple warnings.", PopupType.Warning);
-                        }
-                        else
-                            _editor.SendMessage("Room export successful.", PopupType.Info);
-                    }
-                }
-                else
-                {
-                    string errorMessage = "";
-                    result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
-                    _editor.SendMessage("There was an error exporting room(s): \n" + errorMessage, PopupType.Error);
-                }
-            }).Start();
-
+            string fileName = saveFileDialog.FileName;
+            new Thread(() => new RoomGeometryFiles(_editor).Export(rooms, exporter, fileName)).Start();
         }
 
         public static void ImportRooms(IWindowOwner owner)
