@@ -427,7 +427,7 @@ public sealed class WadContentService
             var sourceMoveable = RequireMoveable(source.Area, source.Id);
 
             WadAnimationEdits.RequireIndex(sourceMoveable, source.Index);
-            animation = WadAnimationEdits.Clone(sourceMoveable.Animations[source.Index]);
+            animation = sourceMoveable.Animations[source.Index].Clone();
             animation.Name = name?.Trim() ?? animation.Name;
         }
         else

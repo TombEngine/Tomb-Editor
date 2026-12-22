@@ -57,7 +57,7 @@ internal static class WadAnimCommandRules
         if (original.AnimCommands.Count == commands.Count && original.AnimCommands.Select((command, i) => Same(command, commands[i])).All(static same => same))
             return null;
 
-        var animation = WadAnimationEdits.Clone(original);
+        var animation = original.Clone();
         animation.AnimCommands.Clear();
         animation.AnimCommands.AddRange(commands.Select(static command => command.Clone()));
 
