@@ -290,7 +290,7 @@
             </MenuItem>
 
             <MenuItem Header="Help">
-                <MenuItem Header="Check for Updates..." Click="CheckForUpdatesMenu_Click" />
+                <MenuItem Header="Check for updates..." Click="CheckForUpdatesMenu_Click" />
                 <Separator />
                 <MenuItem Header="About Tomb Editor..." Click="AboutMenu_Click">
                     <MenuItem.Icon>
