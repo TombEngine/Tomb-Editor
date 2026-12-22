@@ -370,7 +370,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         bool selected = highlighted?.Contains(sphere) == true;
                         var center = room.WorldPos + sphere.Position;
                         float radius = sphere.Size * 0.5f;
-                        EmitWireSphere(lines, ref n, center, radius, VolumeWireColor(scene.VolumeColor, sphere.Enabled, selected));
+                        // The classic renderer drew the sphere as the wireframe of its triangles: every edge twice at half opacity.
+                        uint wire = VolumeWireColor(scene.VolumeColor, sphere.Enabled, selected);
+                        EmitWireSphere(lines, ref n, center, radius, (wire & 0x00FFFFFFu) | 0xBF000000u);
                         EmitSolidSphere(triangles, ref tn, center, radius, VolumeFillColor(scene.VolumeColor, sphere.Enabled, selected), eye);
                         break;
                     }
