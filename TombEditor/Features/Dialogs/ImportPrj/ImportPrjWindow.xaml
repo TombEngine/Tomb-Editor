@@ -42,7 +42,7 @@
             <StackPanel>
                 <DockPanel>
                     <Button
-                        Width="80"
+                        Width="88"
                         Margin="4,0,0,0"
                         VerticalAlignment="Center"
                         Command="{Binding BrowseSoundsCatalogCommand}"

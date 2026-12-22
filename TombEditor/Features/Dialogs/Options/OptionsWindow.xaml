@@ -18,7 +18,7 @@
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
     WindowWidth="642"
-    WindowHeight="605"
+    WindowHeight="615"
     darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <UserControl.Resources>
