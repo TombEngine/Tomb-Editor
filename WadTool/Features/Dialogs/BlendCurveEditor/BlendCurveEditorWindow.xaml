@@ -24,7 +24,7 @@
 			Grid.Row="0"
 			Grid.Column="0"
 			Grid.ColumnSpan="2"
-			Width="248"
+			MinWidth="248"
 			Height="230" />
 
 		<Label
