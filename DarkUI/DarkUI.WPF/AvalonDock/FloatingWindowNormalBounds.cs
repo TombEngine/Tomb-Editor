@@ -15,6 +15,7 @@ namespace DarkUI.WPF.AvalonDock;
 /// </remarks>
 public static class FloatingWindowNormalBounds
 {
+    private const int WmMove = 0x0003;
     private const int WmExitSizeMove = 0x0232;
 
     private static readonly HwndSourceHook s_hook = HandleMessage;
@@ -111,10 +112,11 @@ public static class FloatingWindowNormalBounds
     private static void RemoveHook(Window window)
         => (PresentationSource.FromVisual(window) as HwndSource)?.RemoveHook(s_hook);
 
-    // A drag to the top edge of the screen maximizes the window before the drag ends, and AvalonDock writes the size again at the end of the drag, after this hook.
+    // A drag to the top edge of the screen maximizes the window before the drag ends, and AvalonDock writes the size again at the end of the drag, after this hook. A maximized window
+    // that a shortcut of the system moves to a monitor of the same size and scale changes neither its state nor its size, so only the move tells of its new normal position.
     private static nint HandleMessage(nint handle, int message, nint wParam, nint lParam, ref bool handled)
     {
-        if (message == WmExitSizeMove && HwndSource.FromHwnd(handle)?.RootVisual is LayoutFloatingWindowControl window)
+        if (message is WmExitSizeMove or WmMove && HwndSource.FromHwnd(handle)?.RootVisual is LayoutFloatingWindowControl { WindowState: WindowState.Maximized } window)
             window.Dispatcher.BeginInvoke(() => KeepNormalBounds(window));
 
         return 0;
