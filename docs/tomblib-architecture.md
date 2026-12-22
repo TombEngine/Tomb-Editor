@@ -775,7 +775,7 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 Status of section 8: done. Each step shared what the two compilers do alike, with the differences as named rules and the
 formats per engine; every golden stayed byte for byte the same at every sharing commit. The copies that are left are
 listed in the follow-up table of [pathfinding.md](pathfinding.md) and under "Left as they are" below; the places where
-the copies disagree are in the notes of each step, kept as they were for the owner.
+the two compilers disagree are in section 8.1, kept as they were for the owner.
 
 Left as they are:
 
@@ -784,6 +784,43 @@ Left as they are:
   the texture page writers), not the same job, and a shared layer would be a switch per engine in every method.
 - **The `tr_*` binary structs.** Their names mirror the engines' own structures and the names the community tools and
   documentation use, so a reader can match them field for field; they keep those names, outside the naming rules.
+
+### 8.1 Where the two compilers disagree
+
+Found while sharing the code and not changed, because each change alters compiled levels and is the owner's call. Those of
+the pathfinding are in [pathfinding.md](pathfinding.md).
+
+Floor data and collision:
+
+- **Split direction.** The classic compiler reads the direction of the split of a surface from its heights in clicks,
+  TombEngine from world units. With heights between two clicks the classic one can split along the other diagonal than the
+  editor draws.
+- **Ghost blocks** change the heights but not the split direction, in both.
+- **Full walls next to portals.** The two choose in different ways which neighbouring portal a full wall leads through; not
+  compared in depth.
+
+Rooms:
+
+- **Portal shading.** TombEngine compares vertices as floats but stores the matched color under the position cut to whole
+  units, so of two vertices less than a unit apart (merged statics, imported geometry) the later one decides both.
+
+Textures:
+
+- **Which quad belongs to an animation.** The classic lookup accepts each corner within 5 pixels on each axis; TombEngine adds
+  up the squared distances of the four corners, so a frame moved by 2 pixels both ways is found by the classic one only.
+- **Faces outside of the texture**, or spanning more than 256 pixels, are skipped by the classic compiler and not checked by
+  TombEngine.
+- **Wad textures that equal a frame of an animated level texture** get the animation in the classic compiler
+  (`TextureSimilar`, with `RemapAnimatedTextures`) and never in TombEngine.
+
+Objects:
+
+- **Sniper cameras.** The classic compiler marks them locked and leaves out their move timer; TombEngine has no flag for them
+  and compiles a plain camera.
+- **Flyby sequences and numbers above 255** wrap in a classic file, which stores them in a byte, while the trigger holds
+  ten bits: a trigger of sequence 256 finds nothing. The editor allows such numbers.
+- **AI objects in TR3 and TR3X.** The catalog marks them, but the classic compiler keeps them apart from TR4 on only. They
+  compile as items, and a trigger on one warns and names item 0.
 
 ## 9. Effort
 
