@@ -3248,30 +3248,27 @@ namespace TombEditor
             _editor.SelectRooms(selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room).ToList());
         }
 
-        public static void TryCopyObject(ObjectInstance instance, IWindowOwner owner)
+        /// <summary>Copies an object to the clipboard, or tells the user why it cannot be copied.</summary>
+        /// <returns><see langword="true"/> when the clipboard holds the object; only then may a cut delete it.</returns>
+        public static bool TryCopyObject(ObjectInstance instance, IWindowOwner owner)
         {
             if (!(instance is ICopyable))
             {
                 _editor.SendMessage("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
-                return;
+                return false;
             }
 
             if (_editor.SelectedObject == null && instance == null)
-                return;
+                return false;
 
             // HACK: Thanks to TRTomb, copying empty imported geometry crashes TE.
-            // To prevent that, we block copying of such entries.
-            if (instance is ImportedGeometryInstance && (instance as ImportedGeometryInstance)?.Model == null)
-                return;
+            // To prevent that, we block copying of such entries, also inside a multi-selection.
+            IEnumerable<ObjectInstance> copiedObjects = instance is ObjectGroup group ? group : [instance];
 
-            if (instance is ObjectGroup)
+            if (copiedObjects.Any(obj => obj is ImportedGeometryInstance { Model: null }))
             {
-                // HACK: Same thing for each object in multi-selection
-                foreach (var groupedObject in instance as ObjectGroup)
-                {
-                    if (groupedObject is ImportedGeometryInstance && (groupedObject as ImportedGeometryInstance)?.Model == null)
-                        return;
-                }
+                _editor.SendMessage("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
+                return false;
             }
 
             if (_editor.SelectedObject == null && instance != null)
@@ -3281,14 +3278,18 @@ namespace TombEditor
             }
 
             ClipboardHelper.Copy(new ObjectClipboardData(_editor));
+            return true;
         }
 
-        public static void TryCopySectors(SectorSelection selection, IWindowOwner owner)
+        /// <summary>Copies sectors of the selected room to the clipboard, or tells the user why they cannot be copied.</summary>
+        /// <returns><see langword="true"/> when the clipboard holds the sectors; only then may a cut flatten them.</returns>
+        public static bool TryCopySectors(SectorSelection selection, IWindowOwner owner)
         {
             if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
-                return;
+                return false;
 
             ClipboardHelper.Copy(new SectorsClipboardData(_editor.SelectedRoom, area));
+            return true;
         }
 
         public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)
