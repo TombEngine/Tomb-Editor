@@ -1,0 +1,118 @@
+#nullable enable
+
+using System;
+
+namespace TombLib.Wad.AnimationEditing;
+
+/// <summary>
+/// Where the game frames of an animation went in an edit of its key frames, so that what names a frame can follow: the end frame, the animation commands, the ranges of the state changes and
+/// the links of other animations. <see cref="KeyFrameEdits"/> makes one per edit, and <see cref="AnimationFrameLinks"/> applies it.
+/// </summary>
+/// <remarks>
+/// A game frame follows the pose that it shows. A frame that the edit deleted goes to the pose that took its place: the pose after it for a frame that starts something
+/// (<see cref="Move"/>) and the pose before it for a frame that ends something (<see cref="MoveLast"/>). A frame past the last one keeps its distance to the last one.
+/// </remarks>
+public sealed class GameFrameMap
+{
+    private readonly Func<int, int> _move;
+    private readonly Func<int, int> _moveLast;
+
+    private GameFrameMap(int oldLast, int newLast, Func<int, int> move, Func<int, int>? moveLast = null, bool isReversed = false)
+    {
+        OldLast = oldLast;
+        NewLast = newLast;
+        IsReversed = isReversed;
+        _move = move;
+        _moveLast = moveLast ?? move;
+    }
+
+    /// <summary>Gets the last game frame of the key frames before the edit, or 0 without key frames.</summary>
+    public int OldLast { get; }
+
+    /// <summary>Gets the last game frame of the key frames after the edit, or 0 without key frames.</summary>
+    public int NewLast { get; }
+
+    /// <summary>Gets a value indicating whether the edit turned a range around, so the first frame of the range is its last one now.</summary>
+    public bool IsReversed { get; }
+
+    /// <summary>Gets the frame that a frame moved to; a deleted frame goes to the frame after it.</summary>
+    /// <param name="frame">The game frame before the edit, not negative.</param>
+    /// <returns>The game frame after the edit.</returns>
+    public int Move(int frame)
+        => frame > OldLast ? Apply(_move, frame) : Math.Min(Apply(_move, frame), NewLast);
+
+    /// <summary>Gets the frame that the last frame of a range moved to; a deleted frame goes to the frame before it.</summary>
+    /// <param name="frame">The game frame before the edit, not negative.</param>
+    /// <returns>The game frame after the edit.</returns>
+    public int MoveLast(int frame)
+        => Apply(_moveLast, frame);
+
+    /// <summary>Gets a value indicating whether the edit deleted every frame of a range.</summary>
+    /// <param name="first">The first game frame of the range before the edit.</param>
+    /// <param name="last">The last game frame of the range before the edit, not below <paramref name="first"/>.</param>
+    /// <returns><see langword="true"/> when no frame of the range is left.</returns>
+    public bool IsDeleted(int first, int last)
+        => !IsReversed && Apply(_move, first) > Apply(_moveLast, last);
+
+    /// <summary>Gets the end frame of the animation after the edit: an animation that played all of its frames still does, and one that ended earlier ends at the same pose.</summary>
+    /// <param name="endFrame">The end frame before the edit.</param>
+    /// <returns>The end frame after the edit.</returns>
+    internal int MoveEnd(int endFrame)
+        => endFrame >= OldLast ? NewLast : MoveLast(endFrame);
+
+    /// <summary>Makes the map of an edit that puts every key frame at a place of the new animation, and the game frames between two key frames evenly between their places.</summary>
+    /// <param name="places">The place of each old key frame, counted in new key frames and not falling; a place may lie between two new key frames.</param>
+    /// <param name="frameRate">The game frames per key frame before the edit.</param>
+    /// <param name="newFrameRate">The game frames per key frame after the edit.</param>
+    /// <param name="newKeyFrameCount">The number of key frames after the edit.</param>
+    /// <param name="lastPlaces">The places for the frames that end something, or <see langword="null"/> when they are the same.</param>
+    /// <returns>The map.</returns>
+    internal static GameFrameMap FromPlaces(double[] places, int frameRate, int newFrameRate, int newKeyFrameCount, double[]? lastPlaces = null)
+    {
+        return new GameFrameMap(
+            LastFrame(places.Length, frameRate),
+            LastFrame(newKeyFrameCount, newFrameRate),
+            MoveBy(places),
+            lastPlaces is null ? null : MoveBy(lastPlaces));
+
+        Func<int, int> MoveBy(double[] keyFramePlaces) => frame =>
+        {
+            int keyFrame = frame / frameRate;
+
+            if (keyFrame >= keyFramePlaces.Length)
+                return 0;
+
+            double place = keyFramePlaces[keyFrame];
+
+            if (keyFrame + 1 < keyFramePlaces.Length)
+                place += (keyFramePlaces[keyFrame + 1] - place) * (frame % frameRate) / frameRate;
+
+            return (int)Math.Round(place * newFrameRate, MidpointRounding.AwayFromZero);
+        };
+    }
+
+    /// <summary>Makes the map of an edit that turned a range of key frames around.</summary>
+    /// <param name="keyFrameCount">The number of key frames.</param>
+    /// <param name="frameRate">The game frames per key frame.</param>
+    /// <param name="first">The first key frame of the range.</param>
+    /// <param name="last">The last key frame of the range.</param>
+    /// <returns>The map.</returns>
+    internal static GameFrameMap FromReversal(int keyFrameCount, int frameRate, int first, int last)
+    {
+        int lastFrame = LastFrame(keyFrameCount, frameRate);
+        int start = first * frameRate;
+        int end = last * frameRate;
+
+        return new GameFrameMap(lastFrame, lastFrame, frame => frame < start || frame > end ? frame : start + end - frame, isReversed: true);
+    }
+
+    /// <summary>Gets the last game frame of an animation.</summary>
+    /// <param name="keyFrameCount">The number of key frames.</param>
+    /// <param name="frameRate">The game frames per key frame.</param>
+    /// <returns>The frame of the last key frame, or 0 without key frames.</returns>
+    internal static int LastFrame(int keyFrameCount, int frameRate)
+        => Math.Max(keyFrameCount - 1, 0) * frameRate;
+
+    private int Apply(Func<int, int> move, int frame)
+        => frame > OldLast ? NewLast + frame - OldLast : move(Math.Max(frame, 0));
+}
