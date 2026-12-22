@@ -19,6 +19,15 @@ public readonly record struct FlybyCameraValues(ushort Sequence, ushort Number, 
         => new(camera.Sequence, camera.Number, camera.Timer, camera.Flags, camera.Speed, camera.Fov, camera.Roll, camera.RotationX, camera.RotationY,
             camera.DofMode, camera.DofDistance, camera.DofRange, camera.DofStrength);
 
+    /// <summary>Gets the values brought into the ranges of a camera.</summary>
+    public FlybyCameraValues WithinRanges()
+    {
+        var camera = new FlybyCameraInstance();
+        ApplyTo(camera);
+
+        return Of(camera);
+    }
+
     /// <summary>Writes the values to a camera, which brings them into its ranges.</summary>
     /// <param name="camera">The camera.</param>
     public void ApplyTo(FlybyCameraInstance camera)
@@ -28,6 +37,13 @@ public readonly record struct FlybyCameraValues(ushort Sequence, ushort Number, 
         camera.Timer = Timer;
         camera.Flags = Flags;
         camera.Speed = Speed;
+        ApplyViewTo(camera);
+    }
+
+    /// <summary>Writes only the values that the view through the camera shows. They do not change the place of the camera in a sequence or the timing.</summary>
+    /// <param name="camera">The camera.</param>
+    public void ApplyViewTo(FlybyCameraInstance camera)
+    {
         camera.Fov = Fov;
         camera.Roll = Roll;
         camera.RotationX = RotationX;

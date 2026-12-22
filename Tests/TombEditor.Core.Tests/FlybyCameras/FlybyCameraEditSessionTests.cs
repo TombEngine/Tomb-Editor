@@ -5,12 +5,14 @@ using TombLib.LevelData;
 namespace TombEditor.Tests.FlybyCameras;
 
 /// <summary>
-/// The dialog of a flyby camera steps through the cameras of its sequence. It counts the cameras that really changed, brings all of them back on Cancel, and keeps the order of the
-/// start while numbers and sequences change.
+/// The dialog of a flyby camera steps through the cameras of its sequence. It counts the cameras that really changed, writes the edits only when they are accepted, and keeps the
+/// order of the start while numbers and sequences change.
 /// </summary>
 [TestClass]
 public sealed class FlybyCameraEditSessionTests
 {
+    private static readonly FlybyCameraValues s_edited = new(4, 5, -6, 0x8001, 7.5f, 30.0f, 20.0f, -10.0f, 300.0f, DofMode.Back, 1000.0f, 2000.0f, 0.5f);
+
     [TestMethod]
     public void ItStepsThroughTheSequenceInTheOrderOfTheNumbers()
     {
@@ -42,7 +44,7 @@ public sealed class FlybyCameraEditSessionTests
         (Level level, FlybyCameraInstance[] cameras) = CreateSequence();
         var session = new FlybyCameraEditSession(level, cameras[0]);
 
-        session.Apply(FlybyCameraValues.Of(cameras[0]) with { Number = 200, Sequence = 9 });
+        session.Edit(FlybyCameraValues.Of(cameras[0]) with { Number = 200, Sequence = 9 });
         session.MoveNext();
         Assert.AreSame(cameras[1], session.Current);
 
@@ -52,25 +54,46 @@ public sealed class FlybyCameraEditSessionTests
     }
 
     [TestMethod]
-    public void RestoreBringsEveryEditedCameraBack()
+    public void TheEditsReachTheCamerasWhenTheyAreAccepted()
     {
         (Level level, FlybyCameraInstance[] cameras) = CreateSequence();
-        FlybyCameraValues[] before = [.. cameras.Select(FlybyCameraValues.Of)];
-        var session = new FlybyCameraEditSession(level, cameras[0]);
-        var edited = new FlybyCameraValues(4, 5, -6, 0x8001, 7.5f, 30.0f, 20.0f, -10.0f, 300.0f, DofMode.Back, 1000.0f, 2000.0f, 0.5f);
+        FlybyCameraValues[] before = ReadValues(cameras);
+        FlybyCameraEditSession session = EditTheFirstAndTheLast(level, cameras);
 
-        session.Apply(edited);
-        session.MoveNext();
-        session.MoveNext();
-        session.Apply(edited);
+        CollectionAssert.AreEqual(before, ReadValues(cameras), "The level has the old values until then.");
 
-        Assert.AreEqual(edited, FlybyCameraValues.Of(cameras[0]), "Every value is written while the dialog is open.");
+        session.MovePrevious();
+        session.MovePrevious();
+        Assert.AreEqual(s_edited, session.CurrentValues, "The edits are there when the dialog comes back to the camera.");
+
+        session.Accept();
+
+        CollectionAssert.AreEqual(new[] { s_edited, before[1], s_edited }, ReadValues(cameras));
         CollectionAssert.AreEqual(new[] { cameras[0], cameras[2] }, session.ChangedCameras.ToArray(), "A camera that was only passed is not changed.");
+    }
+
+    [TestMethod]
+    public void OnlyTheCurrentCameraShowsItsEditedView_UntilTheDialogLeavesIt()
+    {
+        (Level level, FlybyCameraInstance[] cameras) = CreateSequence();
+        FlybyCameraValues[] before = ReadValues(cameras);
+        var session = new FlybyCameraEditSession(level, cameras[0]);
+
+        session.Edit(s_edited);
+        session.ShowEditedView();
+
+        FlybyCameraValues shown = s_edited with { Sequence = before[0].Sequence, Number = before[0].Number, Timer = before[0].Timer, Flags = before[0].Flags, Speed = before[0].Speed };
+        Assert.AreEqual(shown, FlybyCameraValues.Of(cameras[0]), "The preview does not move the camera in the sequence.");
+
+        session.MoveNext();
+        CollectionAssert.AreEqual(before, ReadValues(cameras));
+
+        session.MovePrevious();
+        session.ShowEditedView();
+        Assert.AreEqual(shown, FlybyCameraValues.Of(cameras[0]));
 
         session.Restore();
-
-        CollectionAssert.AreEqual(before, cameras.Select(FlybyCameraValues.Of).ToArray());
-        Assert.AreEqual(0, session.ChangedCameras.Count);
+        CollectionAssert.AreEqual(before, ReadValues(cameras));
     }
 
     [TestMethod]
@@ -83,9 +106,11 @@ public sealed class FlybyCameraEditSessionTests
         FlybyCameraValues before = FlybyCameraValues.Of(camera);
         var session = new FlybyCameraEditSession(level, camera);
 
-        session.Apply(before with { DofDistance = (float)(decimal)before.DofDistance, RotationY = (float)(decimal)before.RotationY });
+        session.Edit(before with { DofDistance = (float)(decimal)before.DofDistance, RotationY = (float)(decimal)before.RotationY });
 
         Assert.AreNotEqual(before.DofDistance, (float)(decimal)before.DofDistance, "The value is one that a number box rounds.");
+        session.Accept();
+
         Assert.AreEqual(0, session.ChangedCameras.Count);
         Assert.AreEqual(before, FlybyCameraValues.Of(camera));
     }
@@ -100,6 +125,21 @@ public sealed class FlybyCameraEditSessionTests
         Assert.AreSame(camera, session.Current);
         Assert.AreEqual(1, session.Cameras.Count);
     }
+
+    private static FlybyCameraEditSession EditTheFirstAndTheLast(Level level, FlybyCameraInstance[] cameras)
+    {
+        var session = new FlybyCameraEditSession(level, cameras[0]);
+
+        session.Edit(s_edited);
+        session.MoveNext();
+        session.MoveNext();
+        session.Edit(s_edited);
+
+        return session;
+    }
+
+    private static FlybyCameraValues[] ReadValues(FlybyCameraInstance[] cameras)
+        => [.. cameras.Select(FlybyCameraValues.Of)];
 
     // Three cameras of sequence 1 over two rooms, placed out of order, and one of sequence 2.
     private static (Level Level, FlybyCameraInstance[] Cameras) CreateSequence()

@@ -23,7 +23,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     private readonly Editor _editor;
     private readonly ILocalizationService _localizationService;
 
-    // Keeps the values that every visited camera had, for Cancel and for the undo step.
+    // Keeps the edits of every visited camera out of the level until OK.
     private readonly FlybyCameraEditSession _session;
 
     private bool _loading = true;
@@ -93,28 +93,28 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         LoadCurrentCamera();
     }
 
-    // Shows the values of the current camera, which is not an edit of it.
+    // Shows the edited values of the current camera, which is not an edit of it.
     private void LoadCurrentCamera()
     {
         _loading = true;
 
-        FlybyCameraInstance camera = _session.Current;
+        FlybyCameraValues values = _session.CurrentValues;
 
-        Sequence = camera.Sequence;
-        Number = camera.Number;
-        Timer = camera.Timer;
-        Speed = (decimal)camera.Speed;
-        Fov = (decimal)camera.Fov;
-        Roll = (decimal)camera.Roll;
-        RotationX = (decimal)camera.RotationX;
-        RotationY = (decimal)camera.RotationY;
-        DofDistance = (decimal)camera.DofDistance;
-        DofRange = (decimal)camera.DofRange;
-        DofStrength = (decimal)camera.DofStrength;
-        SelectedDofMode = FindDofMode(camera.DofMode);
+        Sequence = values.Sequence;
+        Number = values.Number;
+        Timer = values.Timer;
+        Speed = (decimal)values.Speed;
+        Fov = (decimal)values.Fov;
+        Roll = (decimal)values.Roll;
+        RotationX = (decimal)values.RotationX;
+        RotationY = (decimal)values.RotationY;
+        DofDistance = (decimal)values.DofDistance;
+        DofRange = (decimal)values.DofRange;
+        DofStrength = (decimal)values.DofStrength;
+        SelectedDofMode = FindDofMode(values.DofMode);
 
         foreach (FlybyFlagBitViewModel bit in Flags)
-            bit.IsChecked = FlybySequenceHelper.GetFlagBit(camera.Flags, bit.Index);
+            bit.IsChecked = FlybySequenceHelper.GetFlagBit(values.Flags, bit.Index);
 
         _loading = false;
     }
@@ -164,7 +164,8 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         if (_loading)
             return;
 
-        ApplyPendingValues();
+        KeepPendingValues();
+        _session.ShowEditedView();
         _editor.CameraPreviewUpdated(_session.Current);
     }
 
@@ -187,7 +188,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Drops preview ownership and (if requested) rolls back every camera that was edited.
+    /// Drops preview ownership and (if requested) gives every camera the values it had when the dialog opened.
     /// </summary>
     public void EndPreview()
     {
@@ -220,12 +221,13 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
 
     private void AcceptPendingChanges()
     {
-        ApplyPendingValues();
+        KeepPendingValues();
+        _session.Accept();
         ChangedCameras = _session.ChangedCameras;
     }
 
-    private void ApplyPendingValues()
-        => _session.Apply(new FlybyCameraValues
+    private void KeepPendingValues()
+        => _session.Edit(new FlybyCameraValues
         {
             Sequence = (ushort)Sequence,
             Number = (ushort)Number,
@@ -260,7 +262,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(HasPrevious))]
     private void Previous()
     {
-        ApplyPendingValues();
+        KeepPendingValues();
         _session.MovePrevious();
         ShowCurrentCamera();
     }
@@ -269,7 +271,7 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
     [RelayCommand(CanExecute = nameof(HasNext))]
     private void Next()
     {
-        ApplyPendingValues();
+        KeepPendingValues();
         _session.MoveNext();
         ShowCurrentCamera();
     }
@@ -280,8 +282,9 @@ public partial class FlybyCameraWindowViewModel : DialogViewModel
         PreviousCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
 
-        // The flyby timeline follows the selection. It may preview its own playhead, so the camera comes after it.
+        // The flyby timeline follows the selection and reads the level, so the edited view comes after it. The timeline may also preview its own playhead.
         _editor.SelectedObject = _session.Current;
+        _session.ShowEditedView();
 
         if (!_editor.FlyMode && _editor.CameraPreviewMode != CameraPreviewType.None)
             _editor.CameraPreviewUpdated(_session.Current);

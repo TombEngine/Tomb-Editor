@@ -1,5 +1,7 @@
+using System.Windows.Threading;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.Dialogs.FlybyCamera;
+using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 
@@ -103,6 +105,58 @@ public class FlybyCameraWindowViewModelTests
 
         Assert.AreEqual(0, viewModel.ChangedCameras.Count);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void TheFlybyTimelineKeepsItsCamerasOnCancel_AndFollowsOk()
+    {
+        using var services = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        FlybyCameraInstance[] cameras = AddSequence(editor);
+        editor.SelectedRoom.AddObject(editor.Level, new FlybyCameraInstance { Sequence = 1 });
+        var timeline = new FlybyTimelineViewModel(editor, Dispatcher.CurrentDispatcher);
+
+        try
+        {
+            editor.SelectedObject = cameras[0];
+            editor.HasUnsavedChanges = false;
+
+            MoveTheFirstCameraToTheOtherSequence(editor, cameras[0], viewModel => viewModel.CancelCommand.Execute(null));
+
+            Assert.AreEqual((ushort)0, timeline.SelectedSequence);
+            CollectionAssert.AreEqual(cameras, timeline.CameraList.Select(item => item.Camera).ToArray());
+            Assert.AreEqual(cameras[0].Fov, timeline.CameraFov);
+            Assert.IsFalse(editor.HasUnsavedChanges, "A cancelled edit leaves nothing to save.");
+
+            MoveTheFirstCameraToTheOtherSequence(editor, cameras[0], viewModel => viewModel.ConfirmCommand.Execute(null));
+
+            timeline.SelectedSequence = 0;
+            CollectionAssert.AreEqual(new[] { cameras[1], cameras[2] }, timeline.CameraList.Select(item => item.Camera).ToArray());
+        }
+        finally
+        {
+            timeline.Cleanup();
+        }
+    }
+
+    // Steps away from the camera and back, so that the timeline reads the level again while the edits are pending.
+    private static void MoveTheFirstCameraToTheOtherSequence(Editor editor, FlybyCameraInstance camera, Action<FlybyCameraWindowViewModel> close)
+    {
+        var viewModel = new FlybyCameraWindowViewModel(camera, editor);
+
+        FlybyCameraEditing.Edit(editor, viewModel, () =>
+        {
+            viewModel.Sequence = 1m;
+            viewModel.Fov = 40m;
+            viewModel.NextCommand.Execute(null);
+            viewModel.PreviousCommand.Execute(null);
+
+            Assert.AreEqual(1m, viewModel.Sequence);
+            Assert.AreEqual(40m, viewModel.Fov);
+
+            close(viewModel);
+            viewModel.EndPreview();
+        });
     }
 
     private static void EditTheFirstAndTheLastCamera(FlybyCameraWindowViewModel viewModel)
