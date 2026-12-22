@@ -446,7 +446,7 @@ Replaces one texture of a moveable or a static of the destination wad, by its in
 
 **Export a texture of an object**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Writes one texture of a moveable or a static, by its index in textures.list, to an image file (.png, .bmp, .jpg or .gif). An existing file is replaced only with overwrite.
+Writes one texture of a moveable or a static, by its index in textures.list, to an image file (.png, .bmp or .jpg). An existing file is replaced only with overwrite.
 
 **Arguments**
 
@@ -456,7 +456,7 @@ Writes one texture of a moveable or a static, by its index in textures.list, to 
 | `id.kind` | string | yes |  | The kind of the object: moveable, static or spriteSequence. |
 | `id.typeId` | integer | yes |  | The slot of the object: the number of its type in the catalog of the game version, as objects.list names it. |
 | `index` | integer | yes |  | The index of the texture in the list of textures.list for the object. |
-| `path` | string | yes |  | The full path of the image to write: .png, .bmp, .jpg or .gif. |
+| `path` | string | yes |  | The full path of the image to write: .png, .bmp or .jpg. |
 | `area` | string or null | no |  | The wad that holds the object: destination (the default) or source. |
 | `fingerprint` | string or null | no |  | The fingerprint that textures.list answered for the object. With it the command is refused when the textures changed since. |
 | `overwrite` | boolean | no | `false` | Whether to replace an existing file. Without it an existing file refuses the command. |

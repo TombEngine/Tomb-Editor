@@ -16,8 +16,8 @@
   <ItemGroup>
     <!-- Version anchor for the shared output folder; see SystemIoPipelinesVersion in Directory.Build.props. -->
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
-    <!-- Reads JPEG and GIF files (Imaging/SkiaImageDecoder.cs) through its native library, of which only the x64 Windows build ships (Directory.Build.targets). The decoder adds
-         itself to the image decoders of TombLib.Data, so reading level and wad files needs no native library. -->
+    <!-- Reads JPEG and GIF files (Imaging/SkiaImageDecoder.cs) and writes JPEG files (Imaging/SkiaJpegEncoder.cs) through its native library, of which only the x64 Windows build ships
+         (Directory.Build.targets). Both add themselves to the lists of TombLib.Data, so reading level and wad files needs no native library. -->
     <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
   </ItemGroup>
 </Project>

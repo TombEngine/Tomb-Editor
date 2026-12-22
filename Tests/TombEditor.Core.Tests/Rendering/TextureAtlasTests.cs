@@ -1,5 +1,3 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using System.Numerics;
 using TombEditor.Rendering;
 using TombLib.LevelData;
@@ -215,10 +213,10 @@ public sealed class TextureAtlasTests
             var mapped = atlas.MapFace(texture, Vector2.Zero, new Vector2(64, 64));
             var origin = mapped.Map(Vector2.Zero) * 1024.0f;
             atlas.Dump(directory.FullName);
-            using var layer = Image.Load<Rgba32>(Path.Combine(directory.FullName, $"LevelAtlas{mapped.Layer}.png"));
-            var expected = new Rgba32(23, 150, 77);
-            Assert.AreEqual(expected, layer[(int)origin.X + 32, (int)origin.Y + 32]);
-            Assert.AreEqual(expected, layer[(int)origin.X - 1, (int)origin.Y - 1]);
+            var layer = ImageC.FromFile(Path.Combine(directory.FullName, $"LevelAtlas{mapped.Layer}.png"));
+            var expected = new ColorC(23, 150, 77);
+            Assert.AreEqual(expected, layer.GetPixel((int)origin.X + 32, (int)origin.Y + 32));
+            Assert.AreEqual(expected, layer.GetPixel((int)origin.X - 1, (int)origin.Y - 1));
             Assert.AreEqual(atlas.LayerCount, directory.GetFiles("*.png").Length);
         }
         finally
