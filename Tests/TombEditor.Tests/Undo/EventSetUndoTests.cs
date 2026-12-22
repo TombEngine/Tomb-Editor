@@ -517,7 +517,7 @@ public class EventSetUndoTests
 
         EditorActions.DeleteEventSet(second);
 
-        // Cancel replaces the lists with copies, so the instances of the older entry are no longer the live ones.
+        // Cancel puts the sets of the session back into the same lists, which the older entry refers to.
         var viewModel = new EventSetEditorWindowViewModel(editor, false);
 
         viewModel.SelectedSet = first;
@@ -526,7 +526,6 @@ public class EventSetUndoTests
 
         editor.UndoManager.Undo();
 
-        // Cancel replaced the list, so read it again.
         Assert.AreEqual(before, EventSetFingerprint.Of(editor.Level));
         CollectionAssert.AreEqual(new[] { first, second }, editor.Level.Settings.VolumeEventSets, ReferenceComparer.Instance);
         Assert.AreSame(second, volume.EventSet);

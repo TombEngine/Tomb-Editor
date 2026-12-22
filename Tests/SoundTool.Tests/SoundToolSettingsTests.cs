@@ -211,6 +211,23 @@ public class SoundToolSettingsTests
     }
 
     [TestMethod]
+    public void TheCountOfLogsThatAnEarlierBuildStoredIsNoChoiceOfTheUser()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "SoundToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"logArchiveCount\": 0 }");
+
+        var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+        Assert.AreEqual(3, store.Current.LogArchiveCount);
+
+        store.Update(static settings => settings with { LogArchiveCount = 0 });
+
+        Assert.AreEqual(0, SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.LogArchiveCount, "A 0 that is set now stays.");
+    }
+
+    [TestMethod]
     public void AFileThatIsNotSettingsIsSetAsideUnderANameOfItsOwn_AndTheDefaultsApplyWithoutMigrating()
     {
         using var folder = new TemporaryFolder();

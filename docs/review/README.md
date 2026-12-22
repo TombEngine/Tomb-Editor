@@ -47,6 +47,7 @@ Most of them are as old as the WinForms programs. In each group the first is the
 | A default texture, a palette or a favorite is stored in the level, but closing does not ask to save it | tombeditor-views 6 | S |
 | Two open projects in TombIDE share the active layout, so choosing a layout in one can overwrite a named layout of the other | studio 2 | S |
 | The backup is written while the user goes on editing, so it can fail or hold half of an edit | across-shipping 12 and 13 | M |
+| A volume that is pasted while the event set window is open loses its event set after OK, when the set was changed in the window before. After the next open it has the first set of the level | found in the second review: `EventSetEditorWindowViewModel.SyncFoldersFromTree` drops sets that the tree does not show | S |
 
 ### Undo is missing or wrong
 

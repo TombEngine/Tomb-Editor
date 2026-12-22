@@ -483,6 +483,23 @@ public class WadToolSettingsTests
     }
 
     [TestMethod]
+    public void TheCountOfLogsThatAnEarlierBuildStoredIsNoChoiceOfTheUser()
+    {
+        using var folder = new TemporaryFolder();
+        string file = Path.Combine(folder.Path, "WadToolSettings.json");
+
+        File.WriteAllText(file, "{ \"version\": 1, \"logArchiveCount\": 0 }");
+
+        var store = WadToolSettingsStore.Open(file, static () => new WadToolSettings());
+
+        Assert.AreEqual(3, store.Current.LogArchiveCount);
+
+        store.Update(static settings => settings with { LogArchiveCount = 0 });
+
+        Assert.AreEqual(0, WadToolSettingsStore.Open(file, static () => new WadToolSettings()).Current.LogArchiveCount, "A 0 that is set now stays.");
+    }
+
+    [TestMethod]
     public void AFileThatIsNotSettingsIsSetAsideUnderANameOfItsOwn_AndTheDefaultsApplyWithoutMigrating()
     {
         using var folder = new TemporaryFolder();
