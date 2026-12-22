@@ -5,7 +5,6 @@ using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -133,9 +132,9 @@ public class TreeSearchBoxTests
 		pane.Box.Text = "text";
 		pane.FocusTree();
 
-		KeyEventArgs e = pane.PressControlF(pane.View.Tree);
+		bool isHandled = RoutedKey.Preview(pane.View.Tree, Key.F, control: true);
 
-		Assert.IsTrue(e.Handled, "The key is the pane's, so the window does not take it for another command.");
+		Assert.IsTrue(isHandled, "The key is the pane's, so the window does not take it for another command.");
 		Assert.IsTrue(pane.IsFocusInBox, "The focus is in the search box.");
 		Assert.AreEqual("text", pane.Box.SelectedText, "The text is selected, so typing replaces it.");
 	});
@@ -150,9 +149,9 @@ public class TreeSearchBoxTests
 		pane.Box.Text = "text";
 		pane.FocusTree();
 
-		KeyEventArgs e = pane.PressControlF(rename);
+		bool isHandled = RoutedKey.Preview(rename, Key.F, control: true);
 
-		Assert.IsFalse(e.Handled, "The text in the rename box keeps the key.");
+		Assert.IsFalse(isHandled, "The text in the rename box keeps the key.");
 		Assert.IsFalse(pane.IsFocusInBox);
 	});
 
@@ -161,9 +160,9 @@ public class TreeSearchBoxTests
 	{
 		using Pane pane = new();
 
-		KeyEventArgs e = pane.PressControlF(pane.Neighbor);
+		bool isHandled = RoutedKey.Preview(pane.Neighbor, Key.F, control: true);
 
-		Assert.IsFalse(e.Handled, "A key of another part of the window is not the pane's.");
+		Assert.IsFalse(isHandled, "A key of another part of the window is not the pane's.");
 		Assert.IsFalse(pane.IsFocusInBox);
 	});
 
@@ -181,12 +180,9 @@ public class TreeSearchBoxTests
 		Assert.AreEqual("text", pane.Box.SelectedText);
 	});
 
-	// An Outline pane in a window beside a button, and the key that the tests press.
+	// An Outline pane in a window beside a button.
 	private sealed class Pane : IDisposable
 	{
-		private const int VkControl = 0x11;
-		private const int VkLeftControl = 0xA2;
-
 		public Pane()
 		{
 			Model = new ResultTreeModel(UiDispatcher.FromCurrent(), static _ => { });
@@ -226,48 +222,11 @@ public class TreeSearchBoxTests
 		public void FocusTree()
 			=> FocusManager.SetFocusedElement(FocusManager.GetFocusScope(View.Tree), View.Tree);
 
-		// Raises Control+F as a preview key press on an element, with the Control key held in the state of the thread (the pane reads the modifiers from the keyboard device).
-		public KeyEventArgs PressControlF(UIElement source)
-		{
-			byte[] state = new byte[256];
-
-			_ = GetKeyboardState(state);
-
-			byte[] saved = (byte[])state.Clone();
-
-			// WPF asks for the left key, and the generic one is what the state of an application keeps.
-			state[VkControl] = 0x80;
-			state[VkLeftControl] = 0x80;
-			_ = SetKeyboardState(state);
-
-			try
-			{
-				var e = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(source)!, 0, Key.F)
-				{
-					RoutedEvent = Keyboard.PreviewKeyDownEvent
-				};
-
-				source.RaiseEvent(e);
-
-				return e;
-			}
-			finally
-			{
-				_ = SetKeyboardState(saved);
-			}
-		}
-
 		public void Dispose()
 		{
 			Window.Content = null;
 			Window.Close();
 			Model.Dispose();
 		}
-
-		[DllImport("user32.dll")]
-		private static extern bool GetKeyboardState(byte[] keyState);
-
-		[DllImport("user32.dll")]
-		private static extern bool SetKeyboardState(byte[] keyState);
 	}
 }

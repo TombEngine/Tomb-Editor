@@ -44,20 +44,51 @@ public static class RememberedWindowPosition
     /// A window that the move takes onto a monitor of another scale gets the size it has there from the window system, but it was
     /// fitted with its size on the monitor it came from: on a monitor of a lower scale that size is too tall and pushes the window up,
     /// on one of a higher scale it is too short to keep the window in the work area. So it is fitted again with its size on the
-    /// monitor it opens on.
+    /// monitor it opens on. That size is made from the size before the first fit when the first fit cut it to the work area: a window
+    /// made on a monitor of a higher scale can be too large there and yet fit at the scale it opens at.
     /// </remarks>
     /// <param name="remembered">The position that <see cref="Remember"/> returned.</param>
     /// <param name="owner">The frame of the owner on screen, or <see langword="null"/> when the window has no visible owner.</param>
     /// <param name="readBounds">Reads the bounds of the window now.</param>
     /// <param name="readScale">Reads the display scale of the window now.</param>
-    /// <param name="fit">Fits the given bounds to the monitors and moves the window there.</param>
-    public static void Place(Point remembered, WindowBounds? owner, Func<WindowBounds> readBounds, Func<double> readScale, Action<WindowBounds> fit)
+    /// <param name="fit">Fits the given bounds to the monitors, moves the window there and returns the plan it followed.</param>
+    /// <returns>
+    /// The action that fits the window again at the scale it has when the action runs, for a window whose display scale changes only
+    /// after the move, when it is shown. Only its first run does anything: at its new size a window that straddles two monitors can
+    /// belong to the other one, whose scale gives it the old size back, and the two would take turns for ever.
+    /// </returns>
+    public static Action Place(Point remembered, WindowBounds? owner, Func<WindowBounds> readBounds, Func<double> readScale, Func<WindowBounds, WindowFitPlan> fit)
     {
-        double scale = readScale();
+        WindowBounds made = readBounds();
+        double madeScale = readScale();
+        WindowFitPlan first = fit(Restore(remembered, made, owner));
+        bool isCut = first.Bounds.Width < made.Width || first.Bounds.Height < made.Height;
 
-        fit(Restore(remembered, readBounds(), owner));
+        void FitAgain()
+        {
+            WindowBounds bounds = readBounds();
 
-        if (readScale() != scale)
-            fit(Restore(remembered, readBounds(), owner));
+            if (isCut)
+            {
+                double ratio = readScale() / madeScale;
+                bounds = bounds with { Width = (int)Math.Round(made.Width * ratio), Height = (int)Math.Round(made.Height * ratio) };
+            }
+
+            _ = fit(Restore(remembered, bounds, owner));
+        }
+
+        if (readScale() != madeScale)
+            FitAgain();
+
+        bool isFittedAgain = false;
+
+        return () =>
+        {
+            if (isFittedAgain)
+                return;
+
+            isFittedAgain = true;
+            FitAgain();
+        };
     }
 }

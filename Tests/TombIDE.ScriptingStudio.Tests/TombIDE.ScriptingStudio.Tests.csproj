@@ -21,6 +21,7 @@
     <Compile Include="../Shared/RecordingAgentPrompt.cs" Link="Shared/RecordingAgentPrompt.cs" />
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
     <Compile Include="../Shared/XamlLocalizationKeys.cs" Link="Shared/XamlLocalizationKeys.cs" />
   </ItemGroup>

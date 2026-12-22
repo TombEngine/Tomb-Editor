@@ -1270,3 +1270,42 @@ docs/windows-report-5.md. Short run: only what the fixes touch.
    the new name.
 6. `DockCaptionTests`, `ThreadWindowsBlockTests`, `ItemBrowserViewTests`, `WpfTextureMapViewTests` and
    `ScriptCatalogViewTests`, each class once.
+
+## Run 7: the fixes of run 6
+
+docs/windows-report-6.md. Short run: only what the fixes touch. Primary monitor at 100 percent, second monitor at 125 percent,
+in the arrangement of run 6, unless a step says otherwise.
+
+1. By hand, Tomb Editor: undock a panel and put it on the 125 percent monitor. The menu, maximize and close buttons work with
+   one click each, and so does restore after maximize. Every row of the title bar drags the window, the lowest rows too, both
+   normal and maximized, and the first row of the content below it does not. The only exception is the resize border at the top
+   of a window that is not maximized: its first 5 rows (6 or 7 at 125 percent) resize it. All four edges and corners resize the
+   window. The same on the 100 percent monitor, and once more after the panel was dragged from one monitor to the other and back.
+2. The same buttons and drags on the 125 percent monitor in the other windows with the dock theme: the 2D map or the 3D view
+   of Tomb Editor floated as a document, a panel of the animation editor of WadTool, and a panel and a script tab of
+   TombIDE. The resize border of a floated document or script tab is 10 rows high (12 or 13 at 125 percent).
+3. By hand, Tomb Editor: note the size of an undocked panel, maximize it, close Tomb Editor with the panel maximized and start
+   it again. The panel opens maximized; restore gives the noted size and place. Do it on each monitor. Then maximize a panel
+   by a drag to the top edge of the screen and repeat, and move a maximized panel to the other monitor with Win+Shift+Left or
+   Right and repeat: after the restore it is on the monitor it was on last. Repeat the first case with TombIDE. If the owner
+   agrees to change the scale: the move with Win+Shift once more with both monitors at 100 percent.
+4. By hand, Tomb Editor: make the main window 1600 by 940 pixels on the 100 percent monitor and close it. Start it with the
+   pointer on the 125 percent monitor: it opens with that size at that place. Close and start three times that way; the size
+   stays. Then once with the pointer on the 100 percent monitor, and once closed on the 125 percent monitor and started with
+   the pointer on the 100 percent one. Then close it maximized on the 100 percent monitor and start it with the pointer on the
+   125 percent one: it opens maximized on the 100 percent monitor, and restore gives 1600 by 940. Note the place after the
+   restore too. Last, leave the window half on each monitor, close it and start it with the pointer on either monitor: it opens
+   on one of them, at once and without jumping between them.
+5. The same start with the pointer on the 125 percent monitor in WadTool, whose main window shares the code, and in TombIDE
+   and SoundTool, which have code of their own. A saved place on the monitor left of the primary one is not taken by
+   SoundTool; that is known.
+6. By hand, Tomb Editor: a dialog that remembers its place, such as the options, closed over a main window on one monitor and
+   opened over the main window on the other, keeps its size (a quarter more pixels on the 125 percent monitor) and stands at
+   the same place over the main window.
+7. `ScriptCatalogViewTests` and `TreeSearchBoxTests` ten times each, and the whole `TombIDE.ScriptingStudio.Tests` project
+   three times: no failure. Keep the hands off the keyboard for these, because other tests of the project read the real keys.
+   Then run the four `CtrlPageDown` tests of `ScriptCatalogViewTests` five times while Shift is held down, which is what the
+   old tests could not take: no failure. By hand, TombIDE: Ctrl+PageDown and Ctrl+PageUp in the Script Catalog and Ctrl+F in
+   the Outline work as before.
+8. `FloatingWindowChromeTests`, `FloatingWindowNormalBoundsTests`, `WindowChromeLayoutTests`, `DockCaptionTests`,
+   `RememberedWindowPositionTests` and `WorkbenchKeyRouterTests`, each class once.

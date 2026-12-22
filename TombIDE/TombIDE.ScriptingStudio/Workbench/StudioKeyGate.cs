@@ -42,7 +42,7 @@ internal sealed class StudioKeyGate : IWorkbenchKeyGate
 	/// <inheritdoc/>
 	public KeyGateDecision Check(KeyEventArgs e)
 	{
-		if (e.Key is not (Key.PageUp or Key.PageDown) || Keyboard.Modifiers != ModifierKeys.Control)
+		if (e.Key is not (Key.PageUp or Key.PageDown) || e.KeyboardDevice.Modifiers != ModifierKeys.Control)
 			return KeyGateDecision.Dispatch;
 
 		return KeepsPageKeys(e.OriginalSource) || KeepsPageKeys(Keyboard.FocusedElement) ? KeyGateDecision.Ignore : KeyGateDecision.Dispatch;
