@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelSetup;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services.Abstract;
@@ -23,9 +23,9 @@ namespace TombEditor.Agent;
 /// The game paths of the level settings decide which program the editor starts and which file it overwrites, so Auto asks about an edit that changes one of them, whatever it says about
 /// the other edits of the settings.
 /// </remarks>
-/// <param name="editor">Gives the editor whose level settings are read.</param>
+/// <param name="sessions">Gives the open level, whose settings are read.</param>
 /// <param name="text">The texts of the question.</param>
-public sealed class TombEditorAgentCallEffects(EditorAccessor editor, ILocalizationService text)
+public sealed class TombEditorAgentCallEffects(ILevelSessionHost sessions, ILocalizationService text)
 {
     // The names and the values bind as the commands bind their arguments; the other arguments of the edit are not read.
     private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web)
@@ -41,13 +41,19 @@ public sealed class TombEditorAgentCallEffects(EditorAccessor editor, ILocalizat
     /// <param name="arguments">The arguments of the call.</param>
     /// <returns>The description, or <see langword="null"/> for a command that touches no file outside the level that its arguments do not name.</returns>
     public AgentCallEffect? Describe(CommandDescriptor command, JsonElement? arguments)
-        => command.Id switch
+    {
+        // Without a level these commands change nothing.
+        if (sessions.Current?.Level.Settings is not { } settings)
+            return null;
+
+        return command.Id switch
         {
-            LevelBuildCommandIds.Play => DescribePlay(editor.Current.Level.Settings),
-            LevelBuildCommandIds.Compile => new AgentCallEffect(DescribeLevelFile(editor.Current.Level.Settings)),
-            LevelSetupCommandIds.Edit => DescribeEdit(editor.Current.Level.Settings, arguments),
+            LevelBuildCommandIds.Play => DescribePlay(settings),
+            LevelBuildCommandIds.Compile => new AgentCallEffect(DescribeLevelFile(settings)),
+            LevelSetupCommandIds.Edit => DescribeEdit(settings, arguments),
             _ => null
         };
+    }
 
     private AgentCallEffect DescribePlay(LevelSettings settings)
     {

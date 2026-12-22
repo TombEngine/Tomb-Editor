@@ -8,6 +8,7 @@ using System;
 using System.Windows.Interop;
 using TombEditor.Agent;
 using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.Commands;
@@ -57,7 +58,7 @@ public static class TombEditorAgentServiceCollectionExtensions
                 static () => ComponentDispatcher.IsThreadModal);
         });
 
-        services.AddSingleton(static provider => new TombEditorAgentCallEffects(provider.GetRequiredService<EditorAccessor>(), provider.GetRequiredService<ILocalizationService>()));
+        services.AddSingleton(static provider => new TombEditorAgentCallEffects(provider.GetRequiredService<ILevelSessionHost>(), provider.GetRequiredService<ILocalizationService>()));
 
         // The host is registered here and not by AddAgentBridge, which only adds one when there is none: the question that asks the user is wrapped by the checks of the guard, which the
         // library does not know. The rule allows nothing until the controller reads the settings.
@@ -77,7 +78,7 @@ public static class TombEditorAgentServiceCollectionExtensions
         services.AddSingleton(static provider => new LevelAgentBackup(provider.GetRequiredService<EditorAccessor>(), LevelAgentBackup.CreateBackups()));
         services.AddSingleton(static provider => new TombEditorAgentSessionBackup(
             provider.GetRequiredService<TombEditorAgentSession>(),
-            provider.GetRequiredService<EditorAccessor>(),
+            provider.GetRequiredService<ILevelSessionHost>(),
             provider.GetRequiredService<LevelAgentBackup>(),
             provider.GetRequiredService<INotificationService>(),
             provider.GetRequiredService<ILocalizationService>()));

@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Agent;
 using TombEditor.Composition;
 using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -97,8 +98,8 @@ public class LevelAgentBackupTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using TombEditorAgentSessionBackup session = CreateSession(editor);
+            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
+            using TombEditorAgentSessionBackup session = CreateSession(editor, sessions);
 
             Level cellar = SaveAs(editor.Level, "Cellar", "Old cellar");
 
@@ -124,34 +125,34 @@ public class LevelAgentBackupTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
 
             SaveAs(editor.Level, "Cellar", "First");
-            RunSession(editor);
+            RunSession(editor, sessions);
             editor.Level.Rooms[0].Name = "Second";
 
             for (int i = 0; i < 6; i++)
-                RunSession(editor);
+                RunSession(editor, sessions);
 
             CollectionAssert.AreEqual(new[] { "First", "Second" }, Backups("Cellar").Order(StringComparer.Ordinal).Select(static path => Load(path).Rooms[0].Name).ToArray());
         });
     }
 
     // A session whose agent connects and runs one action.
-    private void RunSession(Editor editor)
+    private void RunSession(Editor editor, ILevelSessionHost sessions)
     {
-        using TombEditorAgentSessionBackup session = CreateSession(editor);
+        using TombEditorAgentSessionBackup session = CreateSession(editor, sessions);
 
         session.EnsureBackedUp();
     }
 
-    private TombEditorAgentSessionBackup CreateSession(Editor editor)
+    private TombEditorAgentSessionBackup CreateSession(Editor editor, ILevelSessionHost sessions)
     {
         var bridge = new AgentBridgeHost(new CommandHost(), AgentAllowRule.None, prompt: null);
 
         return new TombEditorAgentSessionBackup(
             new TombEditorAgentSession(bridge, DescribeOnlyService.For<IUiDispatcher>()),
-            new EditorAccessor(() => editor),
+            sessions,
             Create(editor),
             DescribeOnlyService.For<INotificationService>(),
             DescribeOnlyService.For<ILocalizationService>());

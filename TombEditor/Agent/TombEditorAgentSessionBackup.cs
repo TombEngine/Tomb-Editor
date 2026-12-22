@@ -2,8 +2,8 @@
 
 using NLog;
 using System;
-using TombEditor.Composition;
 using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Services.Abstract;
@@ -28,7 +28,7 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly TombEditorAgentSession _session;
-    private readonly EditorAccessor _editor;
+    private readonly ILevelSessionHost _sessions;
     private readonly LevelAgentBackup _backup;
     private readonly INotificationService _notifications;
     private readonly ILocalizationService _text;
@@ -38,14 +38,14 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="TombEditorAgentSessionBackup"/> class.</summary>
     /// <param name="session">Tells when an agent session ends.</param>
-    /// <param name="editor">Gives the editor whose level the agent works on.</param>
+    /// <param name="sessions">Gives the open level, which the agent works on.</param>
     /// <param name="backup">Writes the backup of the level.</param>
     /// <param name="notifications">Tells the user of a failed backup.</param>
     /// <param name="text">The texts of the program.</param>
-    public TombEditorAgentSessionBackup(TombEditorAgentSession session, EditorAccessor editor, LevelAgentBackup backup, INotificationService notifications, ILocalizationService text)
+    public TombEditorAgentSessionBackup(TombEditorAgentSession session, ILevelSessionHost sessions, LevelAgentBackup backup, INotificationService notifications, ILocalizationService text)
     {
         _session = session;
-        _editor = editor;
+        _sessions = sessions;
         _backup = backup;
         _notifications = notifications;
         _text = text;
@@ -56,7 +56,8 @@ public sealed class TombEditorAgentSessionBackup : IDisposable
     /// <summary>Writes a backup of the open level unless this session has one. Call it on the UI thread before an action of an agent runs.</summary>
     public void EnsureBackedUp()
     {
-        Level level = _editor.Current.Level;
+        if (_sessions.Current?.Level is not { } level)
+            return;
 
         if (_backedUp is not null && _backedUp.TryGetTarget(out Level? backedUp) && ReferenceEquals(backedUp, level))
             return;

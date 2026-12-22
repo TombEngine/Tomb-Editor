@@ -6,7 +6,7 @@ using TombEditor.Agent;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelBuild;
 using TombEditor.Commands.LevelSetup;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
@@ -100,7 +100,7 @@ public class TombEditorAgentCallEffectsTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var editor = UndoTestSupport.CreateEditor(out ILevelSessionHost sessions);
             LevelSettings settings = editor.Level.Settings;
 
             settings.GameVersion = TRVersion.Game.TR4;
@@ -108,7 +108,7 @@ public class TombEditorAgentCallEffectsTests
             settings.GameLevelFilePath = "$(GameDirectory)/data/cave.tr4";
             settings.GameExecutableFilePath = "$(GameDirectory)/Tomb4.exe";
 
-            test(editor, new TombEditorAgentCallEffects(new EditorAccessor(() => editor), new LocalizationService(AppLocalization.CreateEnglish())));
+            test(editor, new TombEditorAgentCallEffects(sessions, new LocalizationService(AppLocalization.CreateEnglish())));
         });
     }
 }
