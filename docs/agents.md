@@ -333,7 +333,8 @@ What is left of all these items is in [open-work.md](open-work.md#agent-commands
 - **AG-51. Generated reference.** A command reference per tool generated from the catalog (ids, descriptions,
   arguments, answers) and a "Connect an agent" guide in `docs/`. Tomb Editor, WadTool, SoundTool and both
   bridges of TombIDE have theirs; what remains:
-  - The Tomb Editor reference shows answer fields with no description (`rooms`, `room`, `triggersRemoved` and others),
+  - The references of Tomb Editor (`rooms`, `room`, `triggersRemoved` and others) and of the Scripting Studio (mostly the
+    `editor.*` commands of CodeKit) show answer fields with no description,
     against the "Described for the model" rule: describe them in the answer records of the commands and regenerate.
   - `ProjectAgentReference` passes no shell to the TombIDE project contributors, which take the concrete
     `ShellViewModel` and read it only when a command runs; a narrow interface of the shell would let a describe-only

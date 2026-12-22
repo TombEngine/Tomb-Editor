@@ -21,12 +21,13 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 
 ### Tomb Editor
 
-- **An undocked panel on a monitor with another scale than the primary one.** The title bar buttons do nothing and the
-  lowest rows of the bar do not drag (run 6, 2.3). A guess: the `WindowChrome` of AvalonDock counts with the scale of
-  the system. Also: a panel that was maximized at exit restores to the maximized size (2.5), a 1 pixel line of the panel
-  background stays beside the maximized bar at 125 percent (2.4, cosmetic).
-- **The main window opens smaller when the pointer is on a second monitor with a larger scale at the start**, and the
-  smaller size is then saved (run 6, 2.6).
+- **A maximized undocked panel at 125 percent** has a 1 pixel line of the panel background beside its bar (run 6, 2.4,
+  cosmetic). The other window faults of run 6 are fixed and wait for run 7 of [windows-checks.md](windows-checks.md).
+- **A water portal is drawn without a surface** after `build.connect-rooms`, until the portal gets the opacity
+  `traversableFaces` and its faces a texture. The answer of the command could say so, or the command could take the opacity
+  ([agent-bridge-report.md](agent-bridge-report.md), 6).
+- **`geometry.raise` on a diagonal wall without `halves`** moves the half inside the wall and answers success, although
+  nothing visible changes (the same report, 7).
 - **Paste can lose an object.** `Prj2Writer.SaveToPrj2OnlyObjects` gives each object an id of its room and 22 bits of
   its hash code; when two objects of a room agree, `Prj2Loader.LoadFromPrj2OnlyObjects` keeps the first only. A counter
   instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
@@ -50,6 +51,10 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   again in the lookup grid of the parent.
 - **Texture equality falls back to `GetHashCode`** in both texture managers (`ParametersSimilar`), so two textures with
   the same hash code count as one. It takes textures with neither a path nor a content hash.
+- **Two batch builds at the same time** can fail with "A generic error occurred in GDI+": both write the same
+  `OutputDebug\*.png` files in the current folder ([agent-bridge-report.md](agent-bridge-report.md), 8; seen once, Debug).
+- **"Compiled TexInfo 905 is broken"** and the same for 906 are logged at every compile of a debug build, probably for textures
+  of `TombEngine.wad2` (the same report, 8).
 - **Warnings about the collision of a sector come twice in TR1X and TR2X** (the `Ceilings` golden shows it).
 
 ### WadTool
@@ -61,8 +66,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **An embedded texture is saved as an external one.** `MeshEditorTextureList.AddTextureFiles` with `isExternal` false
   keeps `image.FileName`, and `Wad2Writer` writes a relative path from it. `ReplaceTexture` clears the name; adding
   should too.
-- **`WadStateChange.Clone` shares its dispatches** with the original and gives the originals a new `BlendCurve`, so an
-  edit of a cloned state change can change the first one.
 - **`Wad2Writer._filename` is static**: `SaveToStream` writes texture paths against the file that was saved last.
 - **The mesh export reads the live mesh on a worker** (`WadMeshFiles.ExportInBackground`). An edit during a long export
   can give a broken file; export a copy.
@@ -182,7 +185,11 @@ references](agents) list; the entries below are wider than one command.
   imported geometry not at all. An import setting of a geometry cannot be changed after the import.
 - `objects.add` cannot choose the sequence of a room sprite (`objects.edit` can). `rooms.list` has no fingerprint.
 - `view.look` draws no labels, light meshes, bounding boxes or slope tints, and shows no flyby camera.
-- 69 answer fields of the [reference](agents/tombeditor-commands.md) have no description.
+- Answer fields without a description: about 60 in the [reference](agents/tombeditor-commands.md) of Tomb Editor and about 140
+  in that of the [Scripting Studio](agents/tombide-commands.md), most of them of the `editor.*` commands of CodeKit.
+- From [agent-bridge-report.md](agent-bridge-report.md), 7 and 8: `sectors.set-diagonal` takes no corner, `rooms.delete` takes
+  `rooms` where others take `room`, the relay lost its selected window after a `levels.build` of TombIDE (seen once), and the seam
+  findings of `level.check` have no order by the size of the gap.
 - The Gameplay page of the level settings shows the findings of `MovementProfile` in English and saves a profile that
   has some.
 
@@ -201,6 +208,10 @@ references](agents) list; the entries below are wider than one command.
 ### TombIDE
 
 - The agent commands of the projects bridge cannot be undone.
+- The AI agents page is in the options of the Scripting Studio, so somebody without a project cannot turn `tombide-projects` on,
+  although [connect-an-agent.md](connect-an-agent.md) says that it works without one. "TombIDE" and "TombIDE projects" are easy
+  to mix up ([agent-bridge-report.md](agent-bridge-report.md), 4).
+- A new Tomb Engine project has no `title.ten`, and the walkthrough does not say so (the same report, 5).
 - The status indicator follows the studio bridge only, not the projects bridge.
 - Scripting: no folder commands, no compile check without writing the output; `files.rename` leaves
   the bookmarks at the old name.
@@ -256,8 +267,7 @@ references](agents) list; the entries below are wider than one command.
 - The rigs of TombEditor.Tests (`GroupHostRig`, `HostRuns`, `FixtureEditor`) pair the editor with a small container of
   its own, so a command group cannot take a state service of the program's container yet.
 - Fail now and then under load: `WadToolAgentSwitchTests.TheWindowThatServesStopsAsSoonAsTheFileSaysOff...`, three
-  `LayoutTests` of the Scripting Studio (run 4, 5.2 and 5.3),
-  `ScriptCatalogViewTests.CtrlPageDownInTheCatalog_SwitchesTheCategory_AndLeavesTheTab` (run 6).
+  `LayoutTests` of the Scripting Studio (run 4, 5.2 and 5.3).
 - `renderer-tests.yml` runs only for a pull request with the label `test-renderer` or by hand; it was skipped for every
   push of the renderer merge.
 

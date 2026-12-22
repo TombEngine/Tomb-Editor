@@ -1335,7 +1335,7 @@ Selection and clipboard (issue #1337):
 15. Copy a flyby and paste it: the copy has the same sequence and the next number. Copy two flybys and a static together: all
     arrive, and one undo removes them. Paste into another level in the same window, into a second editor window, and after the
     first window was closed. Copy and paste a sector area, and rooms in the 2D map.
-16. Object list: select three rows with Ctrl or Shift. All three are highlighted in the 3D view. Move them with the arrow keys
+16. Object list: select three rows with Ctrl or Shift. All three are highlighted in the 3D view. Move them with Ctrl+arrow keys
     while the focus is in the list, delete them with one confirmation, and bring them back with one undo. Ctrl+click two
     objects in the 3D view: both rows are selected.
 17. Select two light rows and delete one light with the right-click menu of the 3D view: the other stays selected, and the
