@@ -1274,7 +1274,7 @@
         "ComboNodeEditor": "Node editor",
         "Opt_Editor_EnableStepHeightControlsForUnsupportedEngines": "Enable step height controls for unsupported engines",
         "Opt_Log_WriteToFile": "Enable logging",
-        "Opt_Log_ArchiveN": "Number of daily log files in history:",
+        "Opt_Log_ArchiveN": "Number of old log files to keep (one for each start):",
         "Opt_Editor_GridNewRoom": "Grid border walls in new rooms",
         "Opt_Editor_DefaultNewRoomSize": "Default new room size (with border walls):",
         "Opt_Editor_DefaultProjectGameVersion": "Default game version for new projects:",
