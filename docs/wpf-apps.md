@@ -122,8 +122,9 @@ The rows selected in the object list are the selection of the editor (`ISelectio
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
 cannot be in a group; they are selected beside it (`ISelectionService.Objects`), and the delete takes them while a move or a copy leaves
 them. With nothing but ghost blocks selected, the raise and lower keys reshape all of them in one undo step (the selected corner of a ghost
-block, else the whole surface). Selecting rows drops what was selected in other rooms, and a plain click in the 3D view selects the clicked
-object alone. In WinForms only the delete button of the panel took several rows.
+block, else the whole surface). When a delete
+leaves one member of the group, that object itself is selected, no group of one. Selecting rows drops what was selected in other rooms, and
+a plain click in the 3D view selects the clicked object alone. In WinForms only the delete button of the panel took several rows.
 
 ## Checking a window against the WinForms original
 

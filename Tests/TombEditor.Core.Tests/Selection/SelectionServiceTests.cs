@@ -186,7 +186,7 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
-    public void ARemovedObjectLeavesTheSelectedGroup_WhichIsDeselectedWhenItIsEmpty()
+    public void ARemovedObjectLeavesTheSelectedGroup_AndTheLastMemberIsSelectedAsItself()
     {
         using var rig = new Rig();
         MoveableInstance first = rig.AddMoveable();
@@ -196,17 +196,54 @@ public sealed class SelectionServiceTests
         List<ObjectSelectionChangedMessage> changes = rig.Record<ObjectSelectionChangedMessage>();
 
         rig.Selection.SelectObject(group);
-        rig.Selection.Forget(sink);
+        rig.Selection.SelectSectors(s_area);
         rig.Selection.Forget(first);
 
         Assert.AreSame(group, rig.Selection.Object);
-        CollectionAssert.AreEqual(new PositionBasedObjectInstance[] { second }, group.ToArray());
-        Assert.AreSame(second, group.RootObject);
+        CollectionAssert.AreEquivalent(new PositionBasedObjectInstance[] { second, sink }, group.ToArray());
+
+        rig.Selection.Forget(sink);
+
+        Assert.AreSame(second, rig.Selection.Object, "One object is selected as itself, not as a group of one.");
+        Assert.AreEqual(LastSelectionType.Sector, rig.Selection.LastKind, "Nothing was picked, so the sectors stay the target of the next raise.");
 
         rig.Selection.Forget(second);
 
         Assert.IsNull(rig.Selection.Object);
-        Assert.AreEqual(2, changes.Count, "The group was selected and deselected; it stays selected while it has a member.");
+        CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(null, group), new(group, second), new(second, null) }, changes);
+    }
+
+    [TestMethod]
+    public void TheLastMemberOfAGroupKeepsTheObjectsBesideIt()
+    {
+        using var rig = new Rig();
+        SinkInstance first = rig.AddSink();
+        SinkInstance second = rig.AddSink();
+        GhostBlockInstance ghost = rig.AddGhostBlock(2);
+
+        rig.Selection.SelectObjects([first, second, ghost]);
+        rig.Selection.Forget(first);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { second, ghost }, rig.Selection.Objects.ToArray());
+    }
+
+    [TestMethod]
+    public void AMemberThatLeftItsRoomBeforeItsRemovalIsAnnouncedIsNotSelected()
+    {
+        using var rig = new Rig();
+        SinkInstance first = rig.AddSink();
+        SinkInstance second = rig.AddSink();
+        var group = new ObjectGroup([first, second]);
+        List<ObjectSelectionChangedMessage> changes = rig.Record<ObjectSelectionChangedMessage>();
+
+        rig.Selection.SelectObject(group);
+        first.Room!.RemoveObject(rig.Level, first);
+        second.Room!.RemoveObject(rig.Level, second);
+        rig.Selection.Forget(first);
+        rig.Selection.Forget(second);
+
+        Assert.IsNull(rig.Selection.Object);
+        CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(null, group), new(group, null) }, changes);
     }
 
     [TestMethod]

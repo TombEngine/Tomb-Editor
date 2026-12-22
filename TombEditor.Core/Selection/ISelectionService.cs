@@ -87,8 +87,9 @@ public interface ISelectionService
     void SelectObjects(IReadOnlyList<ObjectInstance> instances);
 
     /// <summary>
-    /// Takes an object that was removed from the level out of the selection: the object itself is deselected, and a member of a selected group is taken out of the group, which is
-    /// deselected when it ends up empty. The objects that were selected with it stay selected.
+    /// Takes an object that was removed from the level out of the selection: the object itself is deselected, and a member of a selected group is taken out of the group. The
+    /// objects that were selected with it stay selected: a member that is left alone is selected as itself, as <see cref="SelectObjects"/> selects one object. <see cref="LastKind"/> stays as
+    /// it is, because nothing was picked.
     /// </summary>
     /// <param name="removed">The object that was removed.</param>
     void Forget(ObjectInstance removed);

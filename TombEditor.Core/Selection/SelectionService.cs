@@ -115,7 +115,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
         if (instance is { Room: null })
             throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
 
-        SelectObject(instance, s_noObjects);
+        PickObject(instance, s_noObjects);
     }
 
     /// <inheritdoc/>
@@ -128,9 +128,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
         ObjectInstance[] ungrouped = [.. instances.Where(static instance => instance is not PositionBasedObjectInstance).Distinct()];
 
         if (positioned.Length > 0)
-            SelectObject(Combine(positioned), ungrouped);
+            PickObject(Combine(positioned), ungrouped);
         else
-            SelectObject(ungrouped.FirstOrDefault(), [.. ungrouped.Skip(1)]);
+            PickObject(ungrouped.FirstOrDefault(), [.. ungrouped.Skip(1)]);
     }
 
     /// <inheritdoc/>
@@ -141,18 +141,23 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         if (state.UngroupedObjects.Contains(removed))
         {
-            SelectObject(selected, [.. state.UngroupedObjects.Where(instance => !ReferenceEquals(instance, removed))]);
+            ReplaceObject(selected, [.. state.UngroupedObjects.Where(instance => !ReferenceEquals(instance, removed))], state.LastKind);
         }
         else if (ReferenceEquals(removed, selected))
         {
             SelectUngroupedObjects();
         }
-        else if (selected is ObjectGroup group && removed is PositionBasedObjectInstance member && !_isDisposed)
+        else if (selected is ObjectGroup group && removed is PositionBasedObjectInstance member && group.Contains(member) && !_isDisposed)
         {
             group.Remove(member);
 
-            if (!group.Any())
+            // A deletion of several objects can take all of them out of their rooms before it announces the first one, so only a member that is still in a room can be selected.
+            PositionBasedObjectInstance[] left = [.. group.Where(static instance => instance.Room is not null)];
+
+            if (left.Length == 0)
                 SelectUngroupedObjects();
+            else if (left.Length == 1)
+                ReplaceObject(left[0], state.UngroupedObjects, state.LastKind);
         }
     }
 
@@ -211,15 +216,18 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     // Selects the objects that are left when the object that they were selected with is gone.
     private void SelectUngroupedObjects()
-        => SelectObject(_state.UngroupedObjects.FirstOrDefault(), [.. _state.UngroupedObjects.Skip(1)]);
+        => ReplaceObject(_state.UngroupedObjects.FirstOrDefault(), [.. _state.UngroupedObjects.Skip(1)], _state.LastKind);
 
-    private void SelectObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped)
+    // Selects objects that were picked: a spatial one becomes the target of the next raise.
+    private void PickObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped)
+        => ReplaceObject(instance, ungrouped, instance is ISpatial ? LastSelectionType.SpatialObject : _state.LastKind);
+
+    private void ReplaceObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped, LastSelectionType lastKind)
     {
         if (_isDisposed)
             return;
 
         State previous = _state;
-        LastSelectionType lastKind = instance is ISpatial ? LastSelectionType.SpatialObject : previous.LastKind;
         bool isSameSelection = ReferenceEquals(instance, previous.Object) && ungrouped.SequenceEqual(previous.UngroupedObjects);
 
         if (isSameSelection && lastKind == previous.LastKind)

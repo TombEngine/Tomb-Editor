@@ -940,11 +940,11 @@ namespace TombEditor
             // Delete objects
             foreach (var instance in objects)
             {
-                if (instance is ObjectGroup)
+                if (instance is ObjectGroup group)
                 {
-                    ((ObjectGroup)instance).ToList().ForEach(o => DeleteObjectWithoutUpdate(o));
-                    if (_editor.SelectedObject == instance)
-                        _editor.SelectedObject = null;
+                    // Deselect the group as a whole, so that no member is selected on the way.
+                    _editor.UndoManager.Selection.Forget(group);
+                    group.ToList().ForEach(DeleteObjectWithoutUpdate);
                 }
                 else if (instance.Room is not null) // A trigger has no room when the delete of its target object removed it already.
                 {

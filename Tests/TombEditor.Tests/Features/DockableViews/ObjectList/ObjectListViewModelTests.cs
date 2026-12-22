@@ -151,6 +151,39 @@ public class ObjectListViewModelTests
     }
 
     [TestMethod]
+    public void ALightThatIsLeftAloneIsSelectedAsItself()
+    {
+        using var scenario = new RoomStructureScenario();
+        var otherLight = new LightInstance(LightType.Point) { Position = new Vector3(7168.0f, 512.0f, 7168.0f) };
+        scenario.Room1.AddObject(scenario.Level, otherLight);
+        var list = new ObjectListViewModel(scenario.Editor);
+
+        list.SelectRows(Rows(list, scenario.Light, otherLight));
+        EditorActions.DeleteObject(scenario.Light);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { otherLight }, Selected(list));
+        Assert.AreSame(otherLight, scenario.Editor.SelectedObject, "The lighting panel shows the light only when it is selected as itself.");
+    }
+
+    [TestMethod]
+    public void TheDeleteOfAGroupSelectsNoMemberOnTheWay()
+    {
+        using var scenario = new RoomStructureScenario();
+        var list = new ObjectListViewModel(scenario.Editor);
+        var selected = new List<ObjectInstance>();
+
+        list.SelectRows(Rows(list, scenario.Camera, scenario.Light));
+        scenario.Editor.EditorEventRaised += raised =>
+        {
+            if (raised is Editor.SelectedObjectChangedEvent change)
+                selected.Add(change.Current);
+        };
+        EditorActions.DeleteObjects(scenario.Editor.UndoManager.Selection.Objects);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { null }, selected);
+    }
+
+    [TestMethod]
     public void TheRaiseCommandTakesEverySelectedGhostBlock_InOneUndoStep()
     {
         using var scenario = new RoomStructureScenario();
