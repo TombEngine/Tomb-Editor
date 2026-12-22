@@ -255,6 +255,69 @@ public class EventSetUndoTests
     }
 
     [TestMethod]
+    public void AFolderRowLeavesTheSetOfTheVolumeAlone_AndUnassignTakesIt()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var inFolder = AddVolumeSet(editor, "In folder");
+        var used = AddVolumeSet(editor, "Used");
+        var volume = AddVolume(editor, used);
+
+        inFolder.Folder = "Folder";
+
+        var viewModel = new EventSetEditorWindowViewModel(editor, false, volume);
+
+        viewModel.SelectedNode = viewModel.TreeRoots.First(node => node.IsFolder);
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.AreSame(used, volume.EventSet);
+
+        viewModel.SelectedSet = used;
+        Assert.IsTrue(viewModel.UnassignSetCommand.CanExecute(null));
+        viewModel.UnassignSetCommand.Execute(null);
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.IsNull(volume.EventSet);
+
+        viewModel.SelectedSet = inFolder;
+
+        Assert.AreSame(inFolder, volume.EventSet);
+        Close(viewModel, accept: true);
+    }
+
+    [TestMethod]
+    public void AVolumeThatIsSelectedLaterShowsItsOptions_AndKeepsItsOwnSet()
+    {
+        using var scope = new DialogServiceScope();
+        using var editor = UndoTestSupport.CreateEditor();
+        var set = AddVolumeSet(editor, "Only");
+        var withSet = AddVolume(editor, set);
+        var withoutSet = AddVolume(editor, null);
+        var viewModel = new EventSetEditorWindowViewModel(editor, false);
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.IsTrue(viewModel.ShowActivators);
+        Assert.IsFalse(viewModel.ShowVolumeOptions);
+
+        editor.SelectedObject = withSet;
+
+        Assert.IsTrue(viewModel.ShowVolumeOptions);
+        CollectionAssert.Contains(changed, nameof(viewModel.ShowVolumeOptions));
+        Assert.AreSame(set, viewModel.SelectedSet);
+
+        editor.SelectedObject = withoutSet;
+
+        Assert.IsNull(viewModel.SelectedSet);
+        Assert.IsNull(withoutSet.EventSet);
+
+        viewModel.SelectedSet = set;
+
+        Assert.AreSame(set, withoutSet.EventSet);
+        Close(viewModel, accept: true);
+    }
+
+    [TestMethod]
     public void ASessionWithoutChangesPushesNothing()
     {
         using var scope = new DialogServiceScope();

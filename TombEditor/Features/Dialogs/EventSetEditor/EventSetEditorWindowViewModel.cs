@@ -51,6 +51,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public bool GenericMode => GlobalMode || _instance == null;
         public bool ShowVolumeOptions => !GenericMode;
 
+        /// <summary>Activators belong to a volume event set, whether or not a volume is selected.</summary>
+        public bool ShowActivators => !GlobalMode;
+
         public List<NodeFunction> NodeFunctions => ScriptingUtils.NodeFunctions;
         public List<string> ScriptFunctions { get; }
 
@@ -175,10 +178,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             _instance = instance;
             OnPropertyChanged(nameof(GenericMode));
+            OnPropertyChanged(nameof(ShowVolumeOptions));
             UpdateTitle();
             OnPropertyChanged(nameof(EnableVolume));
             OnPropertyChanged(nameof(DetectInAdjacentRooms));
-            SelectedSet = _instance?.EventSet ?? SelectedSet;
+
+            if (!GenericMode)
+                SelectedSet = _instance!.EventSet;
         }
 
         /// <summary>Rebuilds the set list after an external change (EventSetsChangedEvent).</summary>
@@ -457,8 +463,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         partial void OnSelectedSetChanged(EventSet? value)
         {
-            // Assigning null (Unassign) clears the volume's event set too.
-            if (!GenericMode)
+            // The volume takes the set that is picked. It keeps its set when none is selected, as on a folder row.
+            if (!GenericMode && value != null)
                 _instance!.EventSet = value;
 
             SelectNodeFor(value);
@@ -743,7 +749,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 (node.Parent?.Children ?? TreeRoots).Remove(node);
                 SyncFoldersFromTree();
-                SelectedSet = FirstAvailableSet();
+
+                // Selecting a set gives it to the volume, so the volume stays with its own.
+                SelectedSet = GenericMode ? FirstAvailableSet() : _instance!.EventSet;
                 return;
             }
 
@@ -773,8 +781,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         [RelayCommand(CanExecute = nameof(HasSelectedSet))]
         private void UnassignSet()
         {
-            if (!GenericMode)
-                SelectedSet = null;
+            if (GenericMode)
+                return;
+
+            _instance!.EventSet = null;
+            SelectedSet = null;
         }
 
         [RelayCommand]
@@ -884,6 +895,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             OnPropertyChanged(nameof(HasDeletableSelection));
             CloneSetCommand.NotifyCanExecuteChanged();
             DeleteSetCommand.NotifyCanExecuteChanged();
+            UnassignSetCommand.NotifyCanExecuteChanged();
         }
     }
 }

@@ -24,7 +24,7 @@ public partial class StaticWindowViewModel : DialogViewModel
     private short _newOcb;
     private bool _isApplying;
 
-    [ObservableProperty] private string _ocbText = "0";
+    [ObservableProperty] private string _ocbText;
 
     // Standard flag bits (non-scalable mode).
     [ObservableProperty] private bool _burnLaraOnCollision;
@@ -63,6 +63,7 @@ public partial class StaticWindowViewModel : DialogViewModel
         _staticMesh = staticMesh;
         _editor = editor ?? Editor.Instance;
         _newOcb = staticMesh.Ocb;
+        _ocbText = staticMesh.Ocb.ToString();
         _originalColor = staticMesh.Color;
         CanBeColored = staticMesh.CanBeColored();
 
@@ -131,7 +132,7 @@ public partial class StaticWindowViewModel : DialogViewModel
         _newOcb = NgStaticMeshOcb.Encode(_newOcb, flags, ScalableValue);
 
         _isApplying = true;
-        OcbText = ((ushort)_newOcb).ToString();
+        OcbText = _newOcb.ToString();
         _isApplying = false;
     }
 

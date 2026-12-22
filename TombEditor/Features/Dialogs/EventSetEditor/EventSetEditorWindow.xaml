@@ -157,8 +157,8 @@
                     </ComboBox>
                 </Grid>
 
-                <!--  Volume options  -->
-                <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowVolumeOptions, Converter={StaticResource BoolToVis}}">
+                <!--  Activators  -->
+                <Border DockPanel.Dock="Bottom" Margin="0,6,0,0" Visibility="{Binding ShowActivators, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
                         <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
                             <TextBlock VerticalAlignment="Center" Text="{tombLib:Localize Activators}" />

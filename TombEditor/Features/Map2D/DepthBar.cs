@@ -416,7 +416,7 @@ namespace TombEditor.Features.Map2D
             _selectionMode = SelectionMode.None;
             if (_roomsToMove != null)
             {
-                _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), new VectorInt3(0, _overallDelta, 0));
+                _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), new VectorInt3(0, Clicks.ToWorld(_overallDelta), 0));
                 InvalidateParent?.Invoke();
                 _roomsToMove = null;
             }
