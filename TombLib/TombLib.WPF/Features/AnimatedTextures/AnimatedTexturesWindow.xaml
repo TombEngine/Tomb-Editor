@@ -29,8 +29,8 @@
 
 		<!--  OK / Cancel  -->
 		<controls:DialogFooter Margin="0" DockPanel.Dock="Bottom">
-			<Button Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
-			<Button Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
+			<Button MinWidth="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" IsDefault="True" />
+			<Button MinWidth="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" IsCancel="True" />
 		</controls:DialogFooter>
 
 		<Grid>
@@ -241,7 +241,7 @@
 									Width="60"
 									Binding="{Binding Repeat, Mode=TwoWay}"
 									Header="{tombLib:Localize ColumnRepeat}" />
-								<DataGridTemplateColumn Width="*" Header="{tombLib:Localize ColumnTexture}">
+								<DataGridTemplateColumn Width="*" MinWidth="100" Header="{tombLib:Localize ColumnTexture}">
 									<DataGridTemplateColumn.CellTemplate>
 										<DataTemplate>
 											<TextBlock Margin="4,0" VerticalAlignment="Center" Text="{Binding Texture}" TextTrimming="CharacterEllipsis" />
@@ -300,7 +300,7 @@
 
 			<!--  ========================  RIGHT: texture map  ========================  -->
 			<spaced:SpacedDockPanel Grid.Column="2" VerticalSpacing="4">
-				<spaced:SpacedDockPanel DockPanel.Dock="Top" HorizontalSpacing="2">
+				<spaced:SpacedDockPanel DockPanel.Dock="Top" HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Button Style="{DynamicResource ButtonWithIconOnly}"
 						DockPanel.Dock="Right"
 						Width="24"
