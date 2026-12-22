@@ -26,7 +26,6 @@ using TombEditor.Commands.Objects;
 using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
-using TombEditor.Features.Dialogs.FlybyCamera;
 using TombEditor.Features.Dialogs.ImportPrj;
 using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Features.Dialogs.Moveable;
@@ -732,25 +731,7 @@ namespace TombEditor
             }
             else if (instance is FlybyCameraInstance flybyCamera)
             {
-                var undoInstance = new ChangeObjectPropertyUndoInstance(_editor.UndoManager, flybyCamera);
-                bool hasChanges = false;
-
-                {
-                    var flybyViewModel = new FlybyCameraWindowViewModel(flybyCamera);
-
-                    DialogHost.Show(flybyViewModel, owner);
-
-                    if (flybyViewModel.DialogResult != true)
-                        return;
-
-                    hasChanges = flybyViewModel.HasChanges;
-
-                    if (flybyViewModel.HasChanges)
-                        _editor.UndoManager.Push(undoInstance);
-                }
-
-                if (hasChanges)
-                    _editor.ObjectChange(instance, ObjectChangeType.Change);
+                FlybyCameraEditing.Edit(_editor, flybyCamera, owner);
             }
             else if (instance is CameraInstance cameraInstance)
             {
@@ -3332,41 +3313,20 @@ namespace TombEditor
 
         public static void TryPasteSectors(SectorsClipboardData data, IWindowOwner owner)
         {
-            _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
+            Room room = _editor.SelectedRoom;
+            SectorSelection selection = _editor.SelectedSectors;
 
-            int x0 = _editor.SelectedSectors.Bounds.X0;
-            int z0 = _editor.SelectedSectors.Bounds.Y0;
-            int x1 = Math.Min(_editor.SelectedRoom.NumXSectors - 1, x0 + data.Width);
-            int z1 = Math.Min(_editor.SelectedRoom.NumZSectors - 1, z0 + data.Height);
+            if (SectorPaste.GetArea(room, selection.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
+                return;
 
-            var sectors = data.GetSectors();
-            var portals = new List<PortalInstance>();
+            _editor.UndoManager.PushGeometryChanged(room);
+            SectorPaste.Apply(_editor.Level, room, area, selection.Empty || selection.Single ? null : selection.Region, data.GetSectors());
+            SmartBuildGeometry(room, area);
 
-            for (int x = x0; x < x1; x++)
-                for (int z = z0; z < z1; z++)
-                {
-                    var currentSector = sectors[x - x0, z - z0];
-                    if (currentSector.Type == SectorType.BorderWall && _editor.SelectedRoom.Sectors[x, z].Type != SectorType.BorderWall)
-                        continue;
+            foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))
+                _editor.RoomGeometryChange(neighbor);
 
-                    if (_editor.SelectedSectors.Empty ||
-                        _editor.SelectedSectors.Single ||
-                        _editor.SelectedSectors.Region.Contains(x, z))
-                    {
-                        portals.AddRange(_editor.SelectedRoom.Sectors[x, z].Portals);
-                        _editor.SelectedRoom.Sectors[x, z].ReplaceGeometry(_editor.Level, currentSector);
-                    }
-                }
-
-            // Redraw rooms in portals
-            portals.Select(p => p.AdjoiningRoom).ToList().ForEach(room =>
-            {
-                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-                _editor.RoomGeometryChange(room);
-            });
-
-            _editor.SelectedRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
-            _editor.RoomSectorPropertiesChange(_editor.SelectedRoom);
+            _editor.RoomSectorPropertiesChange(room);
         }
 
         public static bool DragDropFileSupported(DragEventArgs e, bool allow3DImport = false)

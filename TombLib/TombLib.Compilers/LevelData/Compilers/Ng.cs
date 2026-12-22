@@ -10,6 +10,9 @@ namespace TombLib.LevelData.Compilers
 {
     public sealed partial class LevelCompilerClassicTR
     {
+        // The number of animated texture sequences that the header has settings for
+        private const int _ngAnimatedRangeCount = 40;
+
         private Dictionary<ushort, ushort> _remappedTiles;
 
         private void WriteNgHeader(BinaryWriterEx writer, string ngVersion)
@@ -65,6 +68,12 @@ namespace TombLib.LevelData.Compilers
         {
             var startOfChunk = writer.BaseStream.Position;
 
+            if (_textureInfoManager.AnimatedTextures.Count > _ngAnimatedRangeCount)
+            {
+                _progressReporter.ReportWarn("Level has " + _textureInfoManager.AnimatedTextures.Count + " animated texture sequences, but TRNG has settings for " + _ngAnimatedRangeCount
+                    + " only. The others may not play at their own speed. Every part of an animated texture that a group texturing tool made counts as a sequence.");
+            }
+
             writer.Write((ushort)0);
             writer.Write((ushort)0x8002);
 
@@ -74,7 +83,7 @@ namespace TombLib.LevelData.Compilers
             writer.Write((short)_textureInfoManager.AnimatedTextures.Count);
 
             // Array VetInfoRangeAnim
-            for (var i = 0; i < 40; i++)
+            for (var i = 0; i < _ngAnimatedRangeCount; i++)
             {
                 if (i >= _textureInfoManager.AnimatedTextures.Count)
                     writer.Write((short)0);
@@ -115,7 +124,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Array VetFromTex
-            for (var i = 0; i < 40; i++)
+            for (var i = 0; i < _ngAnimatedRangeCount; i++)
             {
                 if (i >= _textureInfoManager.AnimatedTextures.Count)
                     writer.Write((short)0);
@@ -127,7 +136,7 @@ namespace TombLib.LevelData.Compilers
             }
 
             // Array VetToTex
-            for (var i = 0; i < 40; i++)
+            for (var i = 0; i < _ngAnimatedRangeCount; i++)
             {
                 if (i >= _textureInfoManager.AnimatedTextures.Count)
                     writer.Write((short)0);

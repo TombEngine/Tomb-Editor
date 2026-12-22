@@ -4,12 +4,15 @@ Version 2.0.3
 Tomb Editor:
  * Added sound radius for sound sources when selected.
  * Fixed slowdowns when copypasting lights.
+ * Added Previous and Next buttons to the flyby camera window, which step through the cameras of the sequence. OK and Cancel apply to all of them.
+ * Added a right-click menu to the properties of an item that copies the internal name of a property.
  * Fixed flyby cameras with bit 15 set not working with the TEN target.
  * Added a Graphics API option (Vulkan, OpenGL or DirectX 11). It is used after a restart, and the title bar shows which one is running.
  * The command palette (Ctrl+Shift+P, the View menu, or the box at the right of the menu bar) replaces the menu search box. A shortcut that you set for the old menu search moves to the palette, and Tomb Editor writes a small "TombEditorKeyBindings.json.migrations" file beside the shortcut file that lists the one-time shortcut updates it has applied.
 
 WadTool:
  * Added a Graphics API option, as in Tomb Editor.
+ * Added a right-click menu to the properties of an object that copies the internal name of a property.
 
 TombIDE:
  * TR4 scripts are now compiled by IrisScript instead of SCRIPT.EXE in DOSBox, and DOSBox is no longer shipped.

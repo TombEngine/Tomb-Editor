@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:TombLib.WPF.Views"
+    xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:vm="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=vm:LuaPropertyGridViewModel}"
     Background="{DynamicResource Brush_Surface}"
@@ -269,7 +270,14 @@
                                 <ItemsControl ItemsSource="{Binding}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:LuaPropertyRowViewModel}">
-                                            <Grid Margin="2" Opacity="{Binding IsEnabled, Converter={StaticResource BoolToOpacityConverter}}">
+                                            <Grid Margin="2" Background="Transparent"
+                                                  Opacity="{Binding IsEnabled, Converter={StaticResource BoolToOpacityConverter}}">
+                                                <Grid.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Command="{Binding PlacementTarget.DataContext.CopyInternalNameCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  Header="{tombLib:Localize ~TombLib.LuaPropertyGrid.CopyInternalName}" />
+                                                    </ContextMenu>
+                                                </Grid.ContextMenu>
                                                 <Grid.ToolTip>
                                                     <ToolTip Content="{Binding ToolTip}" />
                                                 </Grid.ToolTip>
