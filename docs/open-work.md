@@ -213,7 +213,6 @@ references](agents) list; the entries below are wider than one command.
   although [connect-an-agent.md](connect-an-agent.md) says that it works without one. "TombIDE" and "TombIDE projects" are easy
   to mix up ([agent-bridge-report.md](agent-bridge-report.md), 4).
 - A new Tomb Engine project has no `title.ten`, and the walkthrough does not say so (the same report, 5).
-- The status indicator follows the studio bridge only, not the projects bridge.
 - Scripting: no folder commands, no compile check without writing the output; `files.rename` leaves
   the bookmarks at the old name.
 - `ProjectAgentReference` passes a null shell to the contributors; a narrow interface of `ShellViewModel` would end
