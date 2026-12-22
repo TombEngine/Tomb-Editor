@@ -30,7 +30,7 @@ public static class EditorDialogCatalog
             .Add<Options.OptionsWindowViewModel, Options.OptionsWindow>(new DialogOptions { CanResize = true, MinWidth = 640.0, MinHeight = 420.0 })
             .Add<Portal.PortalWindowViewModel, Portal.PortalWindow>()
             .Add<QuickItemGroup.QuickItemGroupWindowViewModel, QuickItemGroup.QuickItemGroupWindow>()
-            .Add<ReplaceObject.ReplaceObjectWindowViewModel, ReplaceObject.ReplaceObjectWindow>(new DialogOptions { CanResize = true, MinWidth = 570.0, MinHeight = 270.0 })
+            .Add<ReplaceObject.ReplaceObjectWindowViewModel, ReplaceObject.ReplaceObjectWindow>(new DialogOptions { CanResize = true, MinWidth = 600.0, MinHeight = 270.0 })
             .Add<ResizeRoom.ResizeRoomWindowViewModel, ResizeRoom.ResizeRoomWindow>(new DialogOptions { CanResize = true, MinWidth = 540.0, MinHeight = 355.0 })
             .Add<RoomProperties.RoomPropertiesWindowViewModel, RoomProperties.RoomPropertiesWindow>(new DialogOptions { CanResize = true, MinWidth = 320.0, MinHeight = 450.0 })
             .Add<Search.SearchWindowViewModel, Search.SearchWindow>(new DialogOptions { CanResize = true, MinWidth = 420.0, MinHeight = 260.0 })
