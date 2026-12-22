@@ -31,6 +31,7 @@ public class PlayTestWalkthroughTests
 		// Making the descriptors reads none of the services, as in the test of the list of the projects.
 		_ = host.Register(new ProjectCommands(null!, null!, null!, null!, null!, null!, null!, null!));
 		_ = host.Register(new LevelCommands(null!, null!, null!, null!, null!));
+		_ = host.Register(new LevelEditorCommands(null!, null!, null!));
 		_ = host.Register(new PluginCommands(null!, null!));
 		_ = host.Register(new PlayCommands(null!, null!, null!, null!, null!, null!, null!, TimeProvider.System));
 

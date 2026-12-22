@@ -34,6 +34,8 @@ heights.
    untextured check finds the faces without a texture, which are holes in the game: run it again after every change of
    the shape, because raised or split sectors get new faces. If the compile warns that sounds were left out, their samples
    are missing: ask the user for a sample folder and add it with `levelSettings.edit`.
+8. Play test through TombIDE: save with `level.save` first, because `levels.build` builds the saved file and leaves
+   unsaved changes out.
 
 Every edit is one undo step, and a `run_batch` is one step for all its edits; `edit.undo-own` takes back your own
 steps, and `edit.session-summary` lists the steps you made in this session.

@@ -52,7 +52,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<CreateLevelArguments, LevelChangeResult>(AgentCommandIds.CreateLevel, CommandKind.Action, CreateAsync)
 			.WithTitle("Create Level")
 			.WithCategory(Category)
-			.WithDescription("Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made. Open the .prj2 file in Tomb Editor to build the rooms.");
+			.WithDescription("Creates a level as the New Level page does: a folder of the levels folder named after the level, a .prj2 file from the template of the engine (with the game settings of the project), and the entry of the project file; with addToScript, the script entry and the string of the level are added too. A failed creation removes what it made. Open the level in Tomb Editor with levels.openInTombEditor to build the rooms.");
 
 		yield return CommandDescriptor
 			.Create<ImportLevelArguments, LevelChangeResult>(AgentCommandIds.ImportLevel, CommandKind.Action, ImportAsync)
