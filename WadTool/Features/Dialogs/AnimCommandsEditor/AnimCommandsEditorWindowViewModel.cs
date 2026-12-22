@@ -68,6 +68,13 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         _editor.Messenger.UnregisterAll(this);
     }
 
+    /// <summary>Reads the commands of the animation again, after the editor changed them itself. What the window previews then stays.</summary>
+    public void Reload()
+    {
+        Initialize(_animation);
+        SelectedRow = Rows.FirstOrDefault();
+    }
+
     private void Initialize(AnimationNode animation)
     {
         if (_initializing)

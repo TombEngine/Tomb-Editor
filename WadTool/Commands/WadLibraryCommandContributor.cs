@@ -69,8 +69,6 @@ public sealed class WadLibraryCommandContributor(
     {
         var (older, objects) = files.ConvertToTombEngine(referenceWad.Path, arguments.DiscardUnsavedChanges);
 
-        // The last object that goes to a slot stays in it.
-        var overwritten = objects.Where(static item => item.To is not null).GroupBy(static item => item.To).SelectMany(static same => same.SkipLast(1));
         List<string> warnings = [];
 
         if (older.AnimatedTextureSets.Count > 0)
@@ -82,7 +80,7 @@ public sealed class WadLibraryCommandContributor(
         return new ConvertWadResult(
             WadAnswers.Summarize(workspace, WadArea.Destination),
             [.. objects.Where(static item => item.To is null).Select(item => Summarize(older, item.From))],
-            [.. overwritten.Select(item => Summarize(older, item.From))],
+            [.. WadEngineConversion.FindOverwritten(objects).Select(id => Summarize(older, id))],
             warnings);
     }
 

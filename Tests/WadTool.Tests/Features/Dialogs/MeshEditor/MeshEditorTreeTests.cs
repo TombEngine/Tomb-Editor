@@ -48,6 +48,7 @@ public sealed class MeshEditorTreeTests
         tree.SearchCommand.Execute(null);
 
         Assert.AreEqual("S5", first.Text);
+        Assert.IsTrue(tree.RootNodes[1].IsExpanded && tree.RootNodes[1].Children[0].IsExpanded, "The way to the match is open.");
         Assert.IsTrue(first.IsSelected, "The only match is found again after the end of the list.");
     }
 

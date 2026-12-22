@@ -9,6 +9,7 @@ using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.StaticEditor;
 using WadTool.Services;
+using WadTool.Tests.Infrastructure;
 
 namespace WadTool.Tests;
 
@@ -212,9 +213,50 @@ public class WadToolStaticEditorTests
         {
             editor.FixCollisionBoxCommand.Execute(null);
             editor.VisBoxMinY = 5000;
+
+            using var answer = new MessageBoxAnswer("No");
             editor.CancelCommand.Execute(null);
 
+            StringAssert.Contains(answer.Text, "unsaved changes");
+            Assert.AreEqual(false, editor.DialogResult);
             Assert.AreEqual((s_upsideDown, s_inGameOrder), (saved().CollisionBox, saved().VisibilityBox));
+        });
+    }
+
+    [TestMethod]
+    public void ClosingWithAnEditSavesWhenTheUserSaysYes_AndStaysOpenOnCancel()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, saved) =>
+        {
+            Edit(editor.WorkingStatic);
+
+            using (new MessageBoxAnswer("Cancel"))
+                Assert.IsFalse(editor.CanClose());
+
+            Assert.IsNull(editor.DialogResult);
+            Assert.AreEqual(0.5f, saved().Lights[0].Intensity);
+
+            using (new MessageBoxAnswer("Yes"))
+                Assert.IsTrue(editor.CanClose());
+
+            Assert.AreEqual(true, editor.DialogResult);
+            Assert.AreEqual(0.9f, saved().Lights[0].Intensity);
+        });
+    }
+
+    [TestMethod]
+    public void ClosingWithoutAnEdit_OrWithOneThatWasTakenBack_AsksNothing()
+    {
+        WithBoxes(s_inGameOrder, s_inGameOrder, (editor, _) =>
+        {
+            editor.ColBoxMinY = 256;
+            editor.ColBoxMinY = 0;
+
+            // A box would stay open and wait for an answer; Cancel would keep the editor open.
+            using var answer = new MessageBoxAnswer("Cancel");
+
+            Assert.IsTrue(editor.CanClose());
+            Assert.IsNull(answer.Text);
         });
     }
 

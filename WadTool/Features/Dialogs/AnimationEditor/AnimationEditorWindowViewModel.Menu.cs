@@ -119,6 +119,7 @@ public partial class AnimationEditorWindowViewModel
         }
 
         _editor.CurrentAnim.EditKeyFrames(animation => AnimationFrameLinks.MoveCommands(animation, KeyFrameEdits.Resample(animation, multiplier)));
+        ReloadAnimCommandsWindow();
         RefreshAfterResample();
     }
 
@@ -194,7 +195,10 @@ public partial class AnimationEditorWindowViewModel
         DialogHost.Show(vm, Owner);
 
         if (vm.EditingWasDone)
+        {
+            ReloadAnimCommandsWindow();
             SetSaved(false);
+        }
 
         _timeline?.Invalidate();
     }
@@ -258,6 +262,8 @@ public partial class AnimationEditorWindowViewModel
         }
 
         _editor.UndoManager.Push(undoList);
+        ReloadStateChangesWindow();
+        ReloadAnimCommandsWindow();
 
         if (errorCount > 0)
             ShowPopup((importCount == 0 ? "No animations were imported.\n" : "Successfully imported " + importCount + " animations.\n") +

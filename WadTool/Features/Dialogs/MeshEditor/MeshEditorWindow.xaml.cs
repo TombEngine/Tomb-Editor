@@ -3,6 +3,7 @@
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
@@ -111,9 +112,29 @@ public partial class MeshEditorWindow : DialogView
         // Best-effort: bring the selected tree item into view once the container exists.
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            if (meshTree.ItemContainerGenerator.ContainerFromItem(meshTree.SelectedItem) is FrameworkElement fe)
-                fe.BringIntoView();
+            meshTree.UpdateLayout();
+
+            if (meshTree.SelectedItem is not null)
+                FindContainer(meshTree, meshTree.SelectedItem)?.BringIntoView();
         }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    // Each open node makes the containers of its own children, so the way goes down through the open ones.
+    private static TreeViewItem? FindContainer(ItemsControl parent, object node)
+    {
+        foreach (object child in parent.Items)
+        {
+            if (parent.ItemContainerGenerator.ContainerFromItem(child) is not TreeViewItem container)
+                continue;
+
+            if (ReferenceEquals(child, node))
+                return container;
+
+            if (container.IsExpanded && FindContainer(container, node) is { } found)
+                return found;
+        }
+
+        return null;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

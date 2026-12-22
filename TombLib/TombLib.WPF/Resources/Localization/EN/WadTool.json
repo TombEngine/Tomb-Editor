@@ -92,7 +92,8 @@
         "UnableToLoadSpriteTitle": "Unable to load sprite.",
         "UnableToLoadSpriteMessage": "Unable to load sprite from file '{0}'. {1}",
         "UnableToSaveSpriteTitle": "Saving sprite failed.",
-        "UnableToSaveSpriteMessage": "Unable to save sprite. {0}"
+        "UnableToSaveSpriteMessage": "Unable to save sprite. {0}",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to the sprite sequence?"
     },
     "StateChangesEditor": {
         "Title": "State changes",
@@ -516,7 +517,8 @@
         "Lights": "Lights",
         "Gizmo": "Gizmo",
         "Grid": "Grid",
-        "Normals": "Normals"
+        "Normals": "Normals",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to the static?"
     },
     "SkeletonEditor": {
         "OK": "OK",
@@ -548,6 +550,7 @@
         "AddChildBoneFromFile": "Add child bone from file",
         "ReplaceFromFile": "Replace from file",
         "AddChildBoneFromWad2": "Add child bone from Wad2",
-        "ReplaceFromWad2": "Replace from Wad2"
+        "ReplaceFromWad2": "Replace from Wad2",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to the skeleton?"
     }
 }

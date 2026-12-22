@@ -45,6 +45,9 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private WadMeshBoneNode? _lastBone;
     private bool _initializing = true;
 
+    // What the user can change, as it was when the editor opened.
+    private List<object?> _openedState = [];
+
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
     [ObservableProperty] private double _translationZ;
@@ -115,7 +118,11 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
         _initializing = false;
         UpdateUI();
+        _openedState = GetState();
     }
+
+    private List<object?> GetState()
+        => [_moveable.Skin, .. _bones.Select(static node => (object)(node.Bone, node.Bone.Name, node.Bone.OpCode, node.Bone.Translation, node.Bone.Mesh, node.Bone.Mesh.LightingType, node.Bone.Mesh.Hidden))];
 
     public void Detach()
     {
@@ -615,7 +622,29 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void Cancel() => RequestClose(false);
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
+
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || GetState().SequenceEqual(_openedState))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
+            return false;
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
 
     private bool SaveChanges()
     {
@@ -623,13 +652,13 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         int numPush = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Push);
 
         // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
-        if (numPop > numPush)
-            return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you have added more POP than PUSH.",
-                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
+        string? problem = numPop > numPush ? "you have added more POP than PUSH" : RootNodes.Count > 1 ? "you must have a single bone as root" : null;
 
-        if (RootNodes.Count > 1)
-            return UserDialogs.Show(Owner, "Your mesh tree is unbalanced, you must have a single bone as root.",
-                "Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Error) == MessageBoxOutcome.OK;
+        if (problem is not null && UserDialogs.Show(Owner, "Your mesh tree is unbalanced, " + problem + ".\nDo you want to save it anyway?",
+                "Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != MessageBoxOutcome.OK)
+        {
+            return false;
+        }
 
         _moveable.Bones.Clear();
         foreach (var bone in _bones)

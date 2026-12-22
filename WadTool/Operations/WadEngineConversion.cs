@@ -23,6 +23,11 @@ internal static class WadEngineConversion
             .. src.Statics.Keys.Select(static id => ((IWadObjectId)id, (IWadObjectId?)id))
         ];
 
+    /// <summary>Finds the objects of a plan that a later one replaces, because both go to the same slot.</summary>
+    /// <param name="plan">The plan of <see cref="Plan"/>.</param>
+    public static IEnumerable<IWadObjectId> FindOverwritten(IReadOnlyList<(IWadObjectId From, IWadObjectId? To)> plan)
+        => plan.Where(static item => item.To is not null).GroupBy(static item => item.To).SelectMany(static same => same.SkipLast(1)).Select(static item => item.From);
+
     /// <summary>Makes a wad of the newer engine from a wad of an older game; the wad that is converted does not change.</summary>
     /// <param name="src">The wad to convert.</param>
     /// <param name="referenceWadPath">The reference wad of the newer engine, whose character object replaces the one of the older game.</param>

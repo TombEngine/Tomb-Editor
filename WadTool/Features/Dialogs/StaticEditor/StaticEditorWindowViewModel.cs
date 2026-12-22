@@ -2,8 +2,10 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
@@ -43,6 +45,9 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private PanelRenderingStaticEditor? _panel;
     private bool _initializing = true;
     private bool _suppressLightSelectionSync;
+
+    // What the user can change, as it was when the editor opened.
+    private List<object?>? _openedState;
 
     // Transform
     [ObservableProperty] private double _positionX;
@@ -147,7 +152,23 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         UpdateShatterUI();
         Ambient = _static.AmbientLight;
         _initializing = false;
+        _openedState = GetState();
     }
+
+    private List<object?> GetState()
+        =>
+        [
+            _static.VisibilityBox,
+            _static.CollisionBox,
+            _static.AmbientLight,
+            _static.Shatter,
+            _static.ShatterSoundID,
+            _static.Mesh,
+            _static.Mesh?.LightingType,
+            _panel?.GizmoTransform,
+            .. _static.Lights.Select(static light => (object)(light.Position, light.Radius, light.Intensity)),
+            .. _static.Mesh?.VertexNormals.Cast<object>() ?? []
+        ];
 
     public void Detach()
     {
@@ -518,9 +539,14 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        var transform = _panel.GizmoTransform;
+        ApplyTransform();
+        CommitToWad();
+    }
 
-        if (transform != Matrix4x4.Identity)
+    // Moves, turns and scales the mesh as the 3D view shows it.
+    private void ApplyTransform()
+    {
+        if (_panel?.GizmoTransform is { } transform && transform != Matrix4x4.Identity)
         {
             var mesh = _static.Mesh;
             var rotation = _panel.NormalTransform;
@@ -537,8 +563,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             var sphere = mesh.BoundingSphere;
             mesh.BoundingSphere = new BoundingSphere(Vector3.Transform(sphere.Center, transform), sphere.Radius * _panel.StaticScale);
         }
-
-        CommitToWad();
     }
 
     /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
@@ -546,6 +570,12 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     // The part of Save that needs no viewport: the edited copy replaces the object of the wad.
     internal void CommitToWad()
+    {
+        PutIntoWad();
+        RequestClose(true);
+    }
+
+    private void PutIntoWad()
     {
         if (_visibilityBoxEdited)
             _static.VisibilityBox = StaticBox.InGameOrder(_static.VisibilityBox);
@@ -558,12 +588,38 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.Version = DataVersion.GetNext();
 
         _session.Target.Document.MarkUnsaved();
-
-        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => RequestClose(false);
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
+
+    /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
+    {
+        if (DialogResult == true || _openedState is null || GetState().SequenceEqual(_openedState))
+            return true;
+
+        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"],
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
+            return false;
+
+        if (answer == MessageBoxOutcome.Yes)
+        {
+            ApplyTransform();
+            PutIntoWad();
+        }
+
+        RecordResult(answer == MessageBoxOutcome.Yes);
+
+        return true;
+    }
 
     [RelayCommand]
     private void CalculateVisibilityBox() => SetVisibilityBox(BoxAroundMesh());

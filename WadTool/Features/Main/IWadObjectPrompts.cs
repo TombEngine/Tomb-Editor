@@ -29,6 +29,11 @@ public interface IWadObjectPrompts
     /// <returns><see cref="MessageBoxOutcome.Yes"/> to replace, <see cref="MessageBoxOutcome.No"/> to choose another slot and <see cref="MessageBoxOutcome.Cancel"/> to stop.</returns>
     MessageBoxOutcome AskReplaceOccupiedSlot(string question);
 
+    /// <summary>Asks whether a wad should be converted to the newer engine although some of its content is lost.</summary>
+    /// <param name="question">The text of the question, which names what is lost.</param>
+    /// <returns><see langword="true"/> to convert it.</returns>
+    bool ConfirmConversionLosses(string question);
+
     /// <summary>
     /// Tells the user why a copy cannot use a slot: the slot window gave a slot that an earlier object of the same copy took, or an object has no allowed slot left.
     /// </summary>

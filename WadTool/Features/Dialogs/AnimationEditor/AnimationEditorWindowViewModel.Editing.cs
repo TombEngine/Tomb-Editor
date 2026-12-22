@@ -237,6 +237,11 @@ public partial class AnimationEditorWindowViewModel
         _toolWindows.Show(vm, Owner);
     }
 
+    // The windows of the state changes and the commands hold copies, which they would write back over what the editor changed itself.
+    private void ReloadStateChangesWindow() => _toolWindows.Find<StateChangesEditorWindowViewModel>()?.Reload();
+
+    private void ReloadAnimCommandsWindow() => _toolWindows.Find<AnimCommandsEditorWindowViewModel>()?.Reload();
+
     [RelayCommand]
     private void FixAnimation() => FixAnimations(AnimationFixScope.Current);
 
@@ -252,7 +257,7 @@ public partial class AnimationEditorWindowViewModel
         DeleteAnimationCore(_editor.CurrentAnim);
     }
 
-    private void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
+    internal void DeleteAnimationCore(AnimationNode animToDelete, bool updateUi = true)
     {
         if (animToDelete is null || !_editor.Animations.Contains(animToDelete)) return;
 
@@ -270,9 +275,14 @@ public partial class AnimationEditorWindowViewModel
 
         _editor.Animations.Remove(animToDelete);
 
+        // An undo step puts an animation back by its index, which means another animation now.
+        _editor.UndoManager.ClearAll();
+        _editor.MadeChanges = false;
+
         if (!updateUi)
             return;
 
+        ReloadStateChangesWindow();
         RebuildAnimationsList();
         _panel?.Invalidate();
         SetSaved(false);
@@ -347,6 +357,8 @@ public partial class AnimationEditorWindowViewModel
         foreach (var animation in _editor.Animations)
             _ = AnimationSplit.MoveLinks(animation.WadAnimation, node.Index, secondIndex, cut);
 
+        ReloadStateChangesWindow();
+        ReloadAnimCommandsWindow();
         RebuildAnimationsList();
         SelectAnimByIndex(_editor.Animations.Count - 1);
         SetSaved(false);
