@@ -705,7 +705,7 @@ textures.set-footstep Custom8                                            | refus
     TR3 TR4 TR5 TR3X TRNG TRNGCE: The footstep sound custom8 is for Tomb Engine levels only; {engine} levels have the sounds up to custom2.
 textures.set-bump                                                        | refused   | refused   | refused   | accepted  | refused   | refused   | refused   | refused   | accepted  | accepted  | accepted
     TR1 TR2 TR3 TR5 TR1X TR2X TR3X: {engine} levels have no bump maps; only TR4, TRNG and Tomb Engine levels have them.
-textures.get-tile-maps: tells the footstep sounds, the bump levels       | no, no    | no, no    | no, no    | no, yes   | no, no    | no, no    | no, no    | no, no    | no, yes   | no, yes   | no, yes
+textures.get-tile-maps: tells the footstep sounds, the bump levels       | no, no    | no, no    | yes, no   | yes, yes  | yes, no   | no, no    | no, no    | yes, no   | yes, yes  | yes, yes  | yes, yes
 search for broken textures finds a face of 256 texels                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 search for broken textures finds a face of 300 texels                    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 search for broken textures finds a face of 1100 texels                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes

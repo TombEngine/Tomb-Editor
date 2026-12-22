@@ -65,7 +65,7 @@ public partial class EngineAnswersTests
 
         table.Ask("textures.set-bump", engine => bench.Open(engine).Command("textures.set-bump", new { area = new { texture = 0, area = FirstTile }, level = "level2" }));
         table.Ask("textures.get-tile-maps: tells the footstep sounds, the bump levels", engine => bench.Open(engine).Result("textures.get-tile-maps", new { texture = 0 },
-            static result => new[] { "footstepSounds", "bumpLevels" }.Select(name => result.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.Array)));
+            static result => new[] { "sounds", "bumpLevels" }.Select(name => result.GetProperty(name).ValueKind == System.Text.Json.JsonValueKind.Array)));
 
         foreach (float width in new[] { 256.0f, 300.0f, 1100.0f })
         {
