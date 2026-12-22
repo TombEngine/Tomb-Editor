@@ -637,25 +637,25 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (_selected is not { } row)
 			return;
 
-		string? editor = _services.Tools.FindProgram("TombEditor.exe");
-		string? file = row.HasProblem ? null : LevelFiles.ResolveMain(row.Level);
+		var launcher = new LevelEditorLauncher(_services.Tools, _services.Starter);
+		LevelEditorStart start = launcher.Prepare(row.Level);
 
-		if (file is null || editor is null)
+		if (!start.IsReady)
 		{
-			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], editor is null ? _text["TombIDE.Shell.LevelManager.Open.NoEditor"] : _text.Format("TombIDE.Shell.LevelManager.Open.Invalid", row.Name, row.HasProblem ? row.ProblemText : _text["TombIDE.Shell.LevelManager.Health.NoLevelFile"]));
+			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], start.Program is null ? _text["TombIDE.Shell.LevelManager.Open.NoEditor"] : _text.Format("TombIDE.Shell.LevelManager.Open.Invalid", row.Name, _text["TombIDE.Shell.LevelManager.Health." + start.Health]));
 
 			return;
 		}
 
 		try
 		{
-			_services.Starter.Start(editor, [file], Path.GetDirectoryName(editor));
+			_ = launcher.Start(start);
 
 			_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Open.Status", row.Name));
 		}
 		catch (ProcessStartException exception)
 		{
-			s_logger.Warn(exception, "The level editor could not open {0}.", file);
+			s_logger.Warn(exception, "The level editor could not open {0}.", start.File);
 
 			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.LevelManager.Open.Failed", row.Name, exception.Message));
 		}

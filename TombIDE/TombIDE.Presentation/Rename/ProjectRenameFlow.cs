@@ -77,7 +77,7 @@ public sealed class ProjectRenameFlow
 		// An operation of a page (an engine update, an archive) works in the folders of the project: the project is not renamed under it.
 		if (open is { CanLeaveCurrentPage: false })
 		{
-			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", open.Name, open.CurrentPage?.Title ?? string.Empty));
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", open.Name, open.BusyTitle));
 
 			return false;
 		}

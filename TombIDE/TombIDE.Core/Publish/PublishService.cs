@@ -21,7 +21,7 @@ namespace TombIDE.Core.Publish;
 /// </summary>
 public sealed class PublishService : IPublishService
 {
-	private const string EnginePrefix = "Engine/";
+	private const string EnginePrefix = PublishPlan.EnginePrefix;
 	private const string ReadmeName = "README.txt";
 	private const string SavesPlaceholder = EnginePrefix + "saves/keep.me";
 
@@ -92,7 +92,7 @@ public sealed class PublishService : IPublishService
 		List<PublishEntry> entries = Plan(project, output, cancellationToken);
 
 		// A launcher and a README are not a game: the archive needs a file of the engine.
-		if (!entries.Any(static entry => entry.SourcePath is not null && entry.ArchivePath.StartsWith(EnginePrefix, StringComparison.Ordinal)))
+		if (!new PublishPlan(entries).HasEngineFiles)
 			throw new PublishException(PublishProblem.NothingToPublish, project.EngineRoot, "The project has no file that the engine ships.");
 
 		byte[]? readmeBytes = readme is null ? null : new UTF8Encoding(false).GetBytes(readme);

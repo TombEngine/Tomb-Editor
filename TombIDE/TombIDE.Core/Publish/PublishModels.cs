@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
+using TombIDE.Core.Projects;
 
 namespace TombIDE.Core.Publish;
 
@@ -26,6 +28,20 @@ public sealed record PublishPlan(IReadOnlyList<PublishEntry> Entries)
 
 	/// <summary>Whether the archive has a file at its root that launches the game (the launcher of the project, or else the engine executable).</summary>
 	public bool HasLauncher => Entries.Any(static entry => !entry.ArchivePath.Contains('/', StringComparison.Ordinal) && entry.SourcePath is not null);
+
+	/// <summary>The folder of the archive that the files of the engine go to, with its slash.</summary>
+	internal const string EnginePrefix = "Engine/";
+
+	/// <summary>Whether the archive has a file of the engine: a launcher and an empty saves folder are not a game, and such an archive is not written.</summary>
+	public bool HasEngineFiles => Entries.Any(static entry => entry.SourcePath is not null && entry.ArchivePath.StartsWith(EnginePrefix, StringComparison.Ordinal));
+
+	/// <summary>
+	/// Lists the compiled levels of the archive.
+	/// </summary>
+	/// <param name="project">The project, whose engine names the extension of a compiled level.</param>
+	/// <returns>The files with that extension, in the order of the archive.</returns>
+	public IEnumerable<PublishEntry> CompiledLevels(Project project)
+		=> Entries.Where(entry => entry.ArchivePath.EndsWith(project.Engine.DataFileExtension, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>
@@ -33,7 +49,16 @@ public sealed record PublishPlan(IReadOnlyList<PublishEntry> Entries)
 /// </summary>
 /// <param name="OutputPath">The zip file to write. A file that is there is replaced when the archive is done; until then it is not touched.</param>
 /// <param name="ReadmeText">The text of the <c>README.txt</c> at the archive root, or <see langword="null"/> (or white space) for an archive without one.</param>
-public sealed record PublishRequest(string OutputPath, string? ReadmeText = null);
+public sealed record PublishRequest(string OutputPath, string? ReadmeText = null)
+{
+	/// <summary>
+	/// Gets the size that the README adds to the archive, before it is compressed.
+	/// </summary>
+	/// <param name="readmeText">The text, or <see langword="null"/>.</param>
+	/// <returns>The size in bytes; 0 for a text of white space alone, which gives an archive without a README.</returns>
+	public static long ReadmeSize(string? readmeText)
+		=> string.IsNullOrWhiteSpace(readmeText) ? 0 : Encoding.UTF8.GetByteCount(readmeText);
+}
 
 /// <summary>
 /// What a published archive is.

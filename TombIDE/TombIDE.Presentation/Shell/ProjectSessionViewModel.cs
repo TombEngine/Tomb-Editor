@@ -48,6 +48,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	private ISessionStudio? _studio;
 	private ShellPageViewModel? _currentPage;
 	private CancellationTokenSource? _showCancellation;
+	private string? _operation;
 
 	/// <summary>
 	/// Creates the view model.
@@ -259,10 +260,57 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	}
 
 	/// <summary>
-	/// Gets a value indicating whether the session can leave the page in front: no operation of the page runs (<see cref="ShellPageViewModel.CanLeave"/>). While it is <see langword="false"/> the
-	/// session goes to no other page and the project does not close.
+	/// Gets a value indicating whether the session can leave the page in front: no operation of the page runs (<see cref="ShellPageViewModel.CanLeave"/>), and none without a page
+	/// (<see cref="BeginOperation"/>). While it is <see langword="false"/> the session goes to no other page and the project does not close.
 	/// </summary>
-	public bool CanLeaveCurrentPage => _currentPage is not { CanLeave: false };
+	public bool CanLeaveCurrentPage => _operation is null && _currentPage is not { CanLeave: false };
+
+	/// <summary>Gets a value indicating whether an operation without a page works in the folders of the project (<see cref="BeginOperation"/>).</summary>
+	public bool HasOperation => _operation is not null;
+
+	/// <summary>Gets what keeps the project busy, for a message: the title of the operation that runs without a page, or of the page in front.</summary>
+	public string BusyTitle => _operation ?? CurrentPage?.Title ?? string.Empty;
+
+	/// <summary>
+	/// Marks the project as busy with an operation that works in its folders without a page of its own (an engine update that an agent asked for), as a page that is busy does: until it ends the project is
+	/// not closed or renamed, and the session goes to no other page.
+	/// </summary>
+	/// <param name="title">What the operation is called in a message: the title of the page that does the same.</param>
+	/// <returns>Ends the operation when it is disposed.</returns>
+	/// <exception cref="InvalidOperationException">The project is busy already (<see cref="CanLeaveCurrentPage"/>).</exception>
+	public IDisposable BeginOperation(string title)
+	{
+		if (!CanLeaveCurrentPage)
+			throw new InvalidOperationException($"The project '{Name}' is busy already ({BusyTitle}).");
+
+		SetOperation(title);
+
+		return new SessionOperation(this);
+	}
+
+	private void SetOperation(string? title)
+	{
+		_operation = title;
+
+		OnPropertyChanged(nameof(HasOperation));
+		OnPropertyChanged(nameof(BusyTitle));
+		OnPropertyChanged(nameof(CanLeaveCurrentPage));
+	}
+
+	private sealed class SessionOperation(ProjectSessionViewModel session) : IDisposable
+	{
+		private bool _isEnded;
+
+		public void Dispose()
+		{
+			if (_isEnded)
+				return;
+
+			_isEnded = true;
+
+			session.SetOperation(null);
+		}
+	}
 
 	/// <summary>
 	/// Gets a page of the session that its factory keeps (a mode page), made when it is first asked for.
@@ -379,6 +427,17 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 
 		return true;
 	}
+
+	/// <summary>
+	/// Applies a change of a folder of the project that was planned and confirmed, with the studio stopped (<see cref="RunWithStudioRestartAsync"/>): what Change of the Game page and the command of an
+	/// agent do.
+	/// </summary>
+	/// <param name="folders">The service that writes the change.</param>
+	/// <param name="change">The change.</param>
+	/// <returns><see langword="true"/> when the folder changed; <see langword="false"/> when the user canceled the question of the studio about its unsaved documents.</returns>
+	/// <exception cref="ProjectChangeException">The project file cannot take the change.</exception>
+	public Task<bool> ChangeFolderAsync(ProjectFolderService folders, ProjectFolderChange change)
+		=> RunWithStudioRestartAsync(() => folders.ApplyAsync(Session.Project, change));
 
 	/// <summary>
 	/// Offers the container that the studio of the session is shown in. The view calls it when the region of the studio is loaded, every time it is loaded: the studio moves to the newest

@@ -386,7 +386,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 
 	private async Task UpdateAsync()
 	{
-		if (_engine.Status is not { CanApply: true } status)
+		if (_engine.Status is not { CanApply: true } status || _session.RefuseWhileBusy(_services.Status, _services.Text))
 			return;
 
 		// A build that started after the checks were shown is a blocker too: the checks are shown again with it.
@@ -414,12 +414,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 
 		try
 		{
-			EngineUpdateResult result = await _services.EngineStatus.Updates.UpdateAsync(
-				_session.Session.Project,
-				status,
-				_services.EngineStatus.Source,
-				new DispatchedProgress<EngineUpdateProgress>(_services.Dispatcher, ReportProgress),
-				token);
+			EngineUpdateResult result = await _engine.UpdateAsync(status, new DispatchedProgress<EngineUpdateProgress>(_services.Dispatcher, ReportProgress), token);
 
 			ShowDone(status, result);
 		}
@@ -445,10 +440,6 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 
 			EndOperation();
 		}
-
-		_engine.NotifyInstalledChanged();
-
-		_ = _engine.RefreshAsync();
 	}
 
 	private void ReportProgress(EngineUpdateProgress progress)
