@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
@@ -47,7 +48,7 @@ public sealed class PanelRenderingSkeletonTests
             var first = new WadMeshBoneNode(mesh, new WadBone { Name = "Root", Mesh = mesh });
             var second = new WadMeshBoneNode(mesh, new WadBone { Name = "Child", Mesh = mesh });
             using var panel = new PanelRenderingSkeleton();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(scope.Configuration, TRVersion.Game.TombEngine);
             first.GlobalTransform = Matrix4x4.CreateTranslation(-128, 0, 0);
             panel.Skeleton = [first, second];
             panel.SelectedNode = first;
@@ -71,7 +72,7 @@ public sealed class PanelRenderingSkeletonTests
                 window.UpdateLayout();
                 Assert.IsNull(panel.RenderingError);
                 var size = panel.ClientSize;
-                float offset = first.GlobalTransform.Translation.X + scope.Tool.Configuration.GizmoSkeleton_Size * 1.13f;
+                float offset = first.GlobalTransform.Translation.X + scope.Configuration.GizmoSkeleton_Size * 1.13f;
                 var projected = Vector4.Transform(new Vector4(offset, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int y = size.Height / 2;

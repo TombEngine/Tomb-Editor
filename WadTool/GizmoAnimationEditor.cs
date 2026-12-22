@@ -18,7 +18,7 @@ namespace WadTool
         internal GizmoAnimationEditor(AnimationEditor editor, PanelRenderingAnimationEditor control)
         {
             _editor = editor;
-            _configuration = editor.Tool.Configuration;
+            _configuration = control.Configuration;
             _control = control;
         }
 

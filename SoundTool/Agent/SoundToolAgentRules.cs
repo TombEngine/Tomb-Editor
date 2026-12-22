@@ -15,12 +15,12 @@ namespace SoundTool.Agent;
 /// <remarks>
 /// <para>
 /// An agent reaches the commands of the kinds <see cref="CommandKind.Query"/> and <see cref="CommandKind.Action"/>, which read the catalog or change it without a user. A command of the kind
-/// <see cref="CommandKind.Interactive"/> needs the user and is never offered (the library refuses it as well, whatever the rule says). The user is asked before the first run of each
-/// command in a session, and every change that an agent makes is an undo step like any other, which the user can take back.
+/// <see cref="CommandKind.Interactive"/> needs the user and is never offered (the library refuses it as well, whatever the rule says). The mode of SoundTool decides which actions ask the
+/// user first, and every change that an agent makes is an undo step like any other, which the user can take back.
 /// </para>
 /// <para>
 /// Four commands are left out. Copy and Paste of a sound use the clipboard of the user, which belongs to the whole desktop and not to the catalog; an agent creates and changes sounds with
-/// <c>sound.create</c> instead. Undo and Redo act on the newest step of the history, which can be a step of the user: an agent that undid it would take back the work of the user, and its next
+/// <c>sound.create</c>, <c>sound.edit</c> and <c>sound.setSamples</c> instead. Undo and Redo act on the newest step of the history, which can be a step of the user: an agent that undid it would take back the work of the user, and its next
 /// change would clear the redo list of the user. The user undoes what an agent did.
 /// </para>
 /// <para>
@@ -29,9 +29,6 @@ namespace SoundTool.Agent;
 /// </remarks>
 public static class SoundToolAgentRules
 {
-    /// <summary>The name of the bridge, which the pipe and the relay of an agent derive from.</summary>
-    public const string BridgeName = "soundtool";
-
     private static readonly string[] s_withheld =
     [
         SoundToolCommandIds.SoundCopy,

@@ -48,6 +48,17 @@ internal static class SelectedGeometryWpfContextMenu
 
         menu.Items.Add(Sep());
 
+        menu.Items.Add(Item("Detach floor halves", null,
+            () => HostedCommands.GetCommand("DetachFloorHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Join floor halves", null,
+            () => HostedCommands.GetCommand("JoinFloorHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Detach ceiling halves", null,
+            () => HostedCommands.GetCommand("DetachCeilingHalves", editor).Execute(null)));
+        menu.Items.Add(Item("Join ceiling halves", null,
+            () => HostedCommands.GetCommand("JoinCeilingHalves", editor).Execute(null)));
+
+        menu.Items.Add(Sep());
+
         menu.Items.Add(Item("Add camera",            "Objects/Camera",          () => EditorActions.PlaceObject(targetRoom, targetSector, new CameraInstance())));
         menu.Items.Add(Item("Add flyby camera",      "Objects/movie_projector", () => EditorActions.PlaceObject(targetRoom, targetSector, new FlybyCameraInstance(editor.SelectedObject))));
         menu.Items.Add(Item("Add sink",              "Objects/tornado",         () => EditorActions.PlaceObject(targetRoom, targetSector, new SinkInstance())));

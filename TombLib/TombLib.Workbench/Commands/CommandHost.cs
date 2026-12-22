@@ -24,6 +24,10 @@ namespace TombLib.Workbench.Commands;
 /// A run opens the undo groups of every source added with <see cref="AddUndoGroupSource"/>, in the order they were added, and
 /// closes them in reverse order, so a command that edits a document and the explorer is one step in each history.
 /// </para>
+/// <para>
+/// A batch (<see cref="CommandRunner.RunBatchAsync(CommandBatchRequest, CancellationToken)"/>) opens the steps of every source added with
+/// <see cref="AddBatchUndoSource"/> in the same way, and the runs of the batch join them, so the batch is one step that the runner keeps or takes back.
+/// </para>
 /// </remarks>
 public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 {
@@ -31,8 +35,13 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     private readonly CommandHostOptions _options;
     private readonly object _undoGate = new();
     private readonly List<Func<CommandDescriptor, IDisposable?>> _undoSources = [];
+    private readonly List<Func<string, ICommandUndoHandle?>> _batchSources = [];
+
+    // Set in the flow of a batch that this host opened, so the gate of a run can tell the runner that the command keeps no undo step.
+    private readonly AsyncLocal<bool> _isInBatch = new();
 
     private Func<CommandDescriptor, IDisposable?>[] _undoSnapshot = [];
+    private Func<string, ICommandUndoHandle?>[] _batchSnapshot = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandHost"/> class.
@@ -97,18 +106,30 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     /// gate after the groups, whatever the outcome. A gate that throws ends the run as failed, so it can refuse a run, and one that sets an ambient value (who started the run)
     /// is seen by the undo group sources and by the handler.
     /// </param>
+    /// <param name="beginBatch">
+    /// Opens the gate of a batch before the batch steps of the host open, or <see langword="null"/> for none. It receives the title of the batch, and the runner disposes it after
+    /// the steps, when the batch is kept or taken back. A gate that throws ends the batch as failed before any run, and an ambient value that it sets is seen by the batch sources
+    /// and by every run of the batch.
+    /// </param>
     /// <returns>The runner, which raises its own <c>CommandRunCompleted</c> for the runs it starts.</returns>
     /// <remarks>
+    /// <para>
     /// A surface that wants a trail of its own, such as the agent bridge, runs through a runner of its own, so its runs are not mixed
     /// with the keys and the menus. The host does not log the failed runs of such a runner; its owner does.
+    /// </para>
+    /// <para>
+    /// The runner runs batches when a batch source was added before it was created (<see cref="AddBatchUndoSource"/>), so a tool whose history cannot take a batch back
+    /// offers none. The runner of the host (<see cref="Runner"/>) is created before any source and runs no batch: the keys and the menus run one command at a time.
+    /// </para>
     /// </remarks>
-    public CommandRunner CreateRunner(Func<CommandDescriptor, IDisposable?>? beginRun = null)
+    public CommandRunner CreateRunner(Func<CommandDescriptor, IDisposable?>? beginRun = null, Func<string, IDisposable?>? beginBatch = null)
         => new(
             Catalog,
             new CommandRunnerOptions
             {
                 Dispatcher = _options.Dispatcher,
                 BeginUndoGroup = beginRun is null ? OpenUndoGroups : descriptor => OpenGatedGroups(beginRun, descriptor),
+                BeginBatchUndo = _batchSnapshot.Length == 0 ? null : title => OpenBatch(beginBatch, title),
                 OperationTracker = OperationTracker,
                 ReportFault = _options.ReportFault
             });
@@ -138,6 +159,25 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         }
 
         return new UndoSourceHandle(this, source);
+    }
+
+    /// <summary>
+    /// Adds a source of batch steps, so every batch of a runner that the host creates afterwards opens a step in it (<see cref="CreateRunner"/>).
+    /// </summary>
+    /// <param name="source">
+    /// Opens the step of a batch, named by the title it receives, and returns it; or returns <see langword="null"/> when its history cannot hold the batch now, which refuses the batch.
+    /// The runs of the batch open their undo groups through the sources of <see cref="AddUndoGroupSource"/>, which must join the open step, so the batch is one step in that history.
+    /// </param>
+    /// <returns>The handle that removes the source when it is disposed.</returns>
+    public IDisposable AddBatchUndoSource(Func<string, ICommandUndoHandle?> source)
+    {
+        lock (_undoGate)
+        {
+            _batchSources.Add(source);
+            _batchSnapshot = [.. _batchSources];
+        }
+
+        return new BatchSourceHandle(this, source);
     }
 
     /// <summary>Tells whether a command can start now with no arguments, the question a key, a menu item and the palette ask.</summary>
@@ -213,25 +253,35 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
         return getIcon is null ? commands : [.. commands.Select(command => command.IconKey is null && getIcon(command.Id) is { } icon ? command.WithIcon(icon) : command)];
     }
 
-    // The gate opens first and closes last, so the undo groups see what the gate set up and the gate outlives them.
+    // The gate opens first and closes last, so the undo groups see what the gate set up and the gate outlives them. In a batch, a command for which no source opens a group
+    // keeps no undo step, such as an undo: the gate closes and the runner sees no group, so it refuses the run instead of letting a change escape the step of the batch.
     private IDisposable? OpenGatedGroups(Func<CommandDescriptor, IDisposable?> beginRun, CommandDescriptor descriptor)
     {
         IDisposable? gate = beginRun(descriptor);
+        IDisposable? groups;
 
         try
         {
-            IDisposable? groups = OpenUndoGroups(descriptor);
-
-            if (gate is null)
-                return groups;
-
-            return groups is null ? gate : new UndoGroupSet([gate, groups]);
+            groups = OpenUndoGroups(descriptor);
         }
         catch
         {
             gate?.Dispose();
             throw;
         }
+
+        if (gate is null)
+            return groups;
+
+        if (groups is not null)
+            return new UndoGroupSet([gate, groups]);
+
+        if (!_isInBatch.Value)
+            return gate;
+
+        gate.Dispose();
+
+        return null;
     }
 
     private IDisposable? OpenUndoGroups(CommandDescriptor descriptor)
@@ -273,6 +323,21 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
             if (_undoSources.Remove(source))
                 _undoSnapshot = [.. _undoSources];
         }
+    }
+
+    private void RemoveBatchSource(Func<string, ICommandUndoHandle?> source)
+    {
+        lock (_undoGate)
+        {
+            if (_batchSources.Remove(source))
+                _batchSnapshot = [.. _batchSources];
+        }
+    }
+
+    private sealed class BatchSourceHandle(CommandHost host, Func<string, ICommandUndoHandle?> source) : IDisposable
+    {
+        public void Dispose()
+            => host.RemoveBatchSource(source);
     }
 
     private sealed class UndoSourceHandle(CommandHost host, Func<CommandDescriptor, IDisposable?> source) : IDisposable

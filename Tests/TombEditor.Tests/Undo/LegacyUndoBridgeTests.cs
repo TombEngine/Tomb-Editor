@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Localization;
 using System.Reflection;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -381,7 +382,7 @@ public class LegacyUndoBridgeTests
             return raised;
         }
 
-        int depth = editor.Configuration.Editor_UndoDepth;
+        int depth = editor.Settings.Get(GeneralSettings.UndoDepth);
 
         Assert.AreEqual(0, Count(() => editor.UndoManager.Resize(depth)), "The depth did not change.");
 
@@ -478,7 +479,7 @@ public class LegacyUndoBridgeTests
 
         editor.UndoManager.Redo();
         editor.UndoManager.Undo();
-        editor.UndoManager.Resize(editor.Configuration.Editor_UndoDepth + 1);
+        editor.UndoManager.Resize(editor.Settings.Get(GeneralSettings.UndoDepth) + 1);
         editor.UndoManager.ClearAll();
 
         Assert.IsTrue(editor.HasUnsavedChanges, "Neither a new depth nor a clear of the history clears the mark.");

@@ -3,37 +3,34 @@
 using System;
 using System.Collections.Generic;
 using NLog;
-using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor;
 
 /// <summary>
 /// One user action that changes the resources of the level (wads, sound catalogs, textures, imported geometry) in place. Begin it with
-/// <see cref="Editor.BeginResourceChange"/> before the change and dispose it after the change: the disposal pushes the single undo
+/// <see cref="EditorUndoManager.BeginResourceChange"/> before the change and dispose it after the change: the disposal pushes the single undo
 /// step of the action, together with the companion steps that were added, and pushes nothing if the settings did not change and there
-/// is no companion. A scope that was begun without a level does nothing.
+/// is no companion. A scope that ends after the session of its level ended pushes nothing, because the history ended with it.
 /// </summary>
 public sealed class ResourceChangeScope : IDisposable
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private readonly Editor _editor;
-    private readonly Level? _level;
-    private readonly LevelSettingsSnapshot? _before;
+    private readonly EditorUndoManager _undo;
+    private readonly LevelSettingsSnapshot _before;
     private readonly IDisposable? _undoBlock;
     private readonly LegacyRunMark _runMark;
     private readonly List<UndoRedoInstance> _companions = [];
     private bool _disposed;
     private bool _failed;
 
-    internal ResourceChangeScope(Editor editor, LevelSettingsSnapshot? before, IDisposable? undoBlock = null)
+    internal ResourceChangeScope(EditorUndoManager undo, LevelSettingsSnapshot before, IDisposable? undoBlock = null)
     {
-        _editor = editor;
-        _level = editor.Level;
+        _undo = undo;
         _before = before;
         _undoBlock = undoBlock;
-        _runMark = editor.UndoManager.CaptureRun();
+        _runMark = undo.CaptureRun();
     }
 
     /// <summary>
@@ -67,22 +64,21 @@ public sealed class ResourceChangeScope : IDisposable
 
         try
         {
-            if (_before is not null && ReferenceEquals(_editor.Level, _level))
-                _editor.UndoManager.PushLevelSettingsChanged(_before, _companions, _runMark);
+            _undo.PushLevelSettingsChanged(_before, _companions, _runMark);
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "The undo step of a change of the level resources could not be recorded.");
 
             if (!_failed)
-                _editor.SendMessage("The action could not be added to the undo history.", PopupType.Warning);
+                _undo.Notifications.Notify("The action could not be added to the undo history.", PopupType.Warning);
         }
         finally
         {
             if (_undoBlock is not null)
             {
                 _undoBlock.Dispose();
-                _editor.EndBackgroundResourceChange();
+                _undo.EndBackgroundResourceChange();
             }
         }
     }

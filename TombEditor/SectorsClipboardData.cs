@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +8,7 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor
@@ -18,24 +21,22 @@ namespace TombEditor
         public int Width { get; set; }
         public int Height { get; set; }
 
-        public SectorsClipboardData(Editor editor)
+        public SectorsClipboardData(Room room, RectangleInt2 area)
         {
-            var selection = editor.SelectedSectors;
-
-            Width = selection.Area.Width + 1;
-            Height = selection.Area.Height + 1;
+            Width = area.Width + 1;
+            Height = area.Height + 1;
 
             using (var ms = new MemoryStream())
             {
                 using (var writer = new BinaryWriter(ms))
                 {
-                    Sector[,] sectors = new Sector[selection.Area.Width, selection.Area.Height];
+                    Sector[,] sectors = new Sector[area.Width, area.Height];
                     for (int x = 0; x < Width; x++)
                         for (int z = 0; z < Height; z++)
                         {
-                            var currX = selection.Area.X0 + x;
-                            var currZ = selection.Area.Y0 + z;
-                            var b = editor.SelectedRoom.Sectors[currX, currZ];
+                            var currX = area.X0 + x;
+                            var currZ = area.Y0 + z;
+                            var b = room.Sectors[currX, currZ];
 
                             SectorVerticalPart[] verticals = b.GetVerticals().ToArray();
                             writer.Write(verticals.Length);
@@ -57,6 +58,8 @@ namespace TombEditor
                             writer.Write(b.Ceiling.SplitDirectionIsXEqualsZ);
                             writer.Write((byte)b.Ceiling.DiagonalSplit);
                             writer.Write((short)b.Flags);
+                            WriteStepHalf(writer, b.Floor);
+                            WriteStepHalf(writer, b.Ceiling);
 
                             Dictionary<SectorFace, TextureArea> textures = b.GetFaceTextures();
                             writer.Write(textures.Count);
@@ -65,7 +68,7 @@ namespace TombEditor
                             {
                                 writer.Write((byte)texturePair.Key);
 
-                                writer.Write(texturePair.Value.Texture.Image.FileName);
+                                writer.Write(texturePair.Value.Texture.Image.FileName ?? string.Empty);
                                 writer.Write(texturePair.Value.TextureIsInvisible);
 
                                 if (string.IsNullOrEmpty(texturePair.Value.Texture.Image.FileName))
@@ -97,9 +100,6 @@ namespace TombEditor
 
         public Sector[,] GetSectors()
         {
-            if (_data == null)
-                return null;
-
             var sectors = new Sector[Width, Height];
 
             using (var ms = new MemoryStream(_data))
@@ -130,6 +130,8 @@ namespace TombEditor
                             b.Ceiling.SplitDirectionIsXEqualsZ = reader.ReadBoolean();
                             b.Ceiling.DiagonalSplit = (DiagonalSplit)reader.ReadByte();
                             b.Flags = (SectorFlags)reader.ReadInt16();
+                            ReadStepHalf(reader, ref b.Floor);
+                            ReadStepHalf(reader, ref b.Ceiling);
 
                             int texturesCount = reader.ReadInt32();
 
@@ -174,6 +176,28 @@ namespace TombEditor
             }
 
             return sectors;
+        }
+
+        // The step half's own heights at the two diagonal corners, the corner with the lower X first, after a flag that says whether it has them.
+        private static void WriteStepHalf(BinaryWriter writer, SectorSurface surface)
+        {
+            writer.Write(surface.StepHalfDetached);
+
+            if (!surface.StepHalfDetached)
+                return;
+
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+            writer.Write(atLowXEnd);
+            writer.Write(atHighXEnd);
+        }
+
+        private static void ReadStepHalf(BinaryReader reader, ref SectorSurface surface)
+        {
+            if (!reader.ReadBoolean())
+                return;
+
+            int atLowXEnd = reader.ReadInt32();
+            surface.SetStepDiagonal(atLowXEnd, reader.ReadInt32());
         }
     }
 }

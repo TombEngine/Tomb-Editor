@@ -42,15 +42,28 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="bridge">The bridge that holds the history of the entry.</param>
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps)
+    /// <param name="author">Who made the step: the user or an agent (<see cref="IUndoEntry.Author"/>).</param>
+    /// <param name="commandId">The id of the command whose run made the step, or <see langword="null"/> for a step that no command run made.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, string author, string? commandId = null)
     {
         _bridge = bridge;
         Description = description;
         _steps = steps;
+        Author = author;
+        CommandId = commandId;
     }
 
     /// <inheritdoc />
     public string Description { get; }
+
+    /// <inheritdoc />
+    public string? Author { get; }
+
+    /// <summary>Gets the id of the command whose run made the step, or <see langword="null"/> for a step that no command run made (a gesture, a dialog, a panel).</summary>
+    public string? CommandId { get; }
+
+    /// <summary>Gets the steps that the entry holds now, oldest first: the instances of the undo while the entry is on the undo list, of the redo while it is on the redo list.</summary>
+    public IReadOnlyList<IReadOnlyList<UndoRedoInstance>> Steps => _steps;
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;
@@ -213,4 +226,23 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     private static bool IsValid(List<UndoRedoInstance> step)
         => step.All(static item => item.Valid is null || item.Valid());
+
+    /// <summary>
+    /// Tells whether a step still fits the level, for a play outside an entry (the revert of a batch); a check that throws is logged and answers that the step does not fit.
+    /// </summary>
+    /// <param name="step">The instances of the step.</param>
+    /// <returns><see langword="true"/> when every instance of the step can be played.</returns>
+    internal static bool IsStillValid(List<UndoRedoInstance> step)
+    {
+        try
+        {
+            return IsValid(step);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            s_logger.Error(exception, "The check of a step against the level failed.");
+
+            return false;
+        }
+    }
 }

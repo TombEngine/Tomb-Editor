@@ -109,7 +109,7 @@ namespace TombEditor.Controls.Panel3D
                         if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
                             continue;
 
-                        if (geometry.Hidden || geometry.Model?.DirectXModel is not { Meshes.Count: > 0 } model)
+                        if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
                         {
                             result = TryPickServiceObject(instance, ray, result, projection);
                             continue;
@@ -158,11 +158,11 @@ namespace TombEditor.Controls.Panel3D
                                 }
                             }
                         }
-                        else if (_editor.CameraPreviewMode == CameraPreviewType.None)
+                        else if (_viewport.CameraPreview == CameraPreviewType.None)
                         {
                             var center = ghost.Center(true);
                             var radius = new Vector3(_littleCubeRadius);
-                            bool hit = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects
+                            bool hit = View.UseSpritesForServiceObjects
                                 ? projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance, out _)
                                 : Collision.RayIntersectsBox(ray, new BoundingBox(center - radius, center + radius), out distance);
 
@@ -229,9 +229,9 @@ namespace TombEditor.Controls.Panel3D
                     return new PickingResultObject(distance, sprite);
                 }
             }
-            else if (_editor.CameraPreviewMode == CameraPreviewType.None)
+            else if (_viewport.CameraPreview == CameraPreviewType.None)
             {
-                bool icon = _editor.Configuration.Rendering3D_UseSpritesForServiceObjects;
+                bool icon = View.UseSpritesForServiceObjects;
                 bool hit = icon
                     ? TryPickIcon(instance, projection, ray, out distance)
                     : ServiceMarker.TryPick(ray, instance, out distance);

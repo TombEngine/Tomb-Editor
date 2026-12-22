@@ -54,6 +54,10 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tests/TombLib.Data.Tests/TombLib.Data.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tests/TombLib.Rendering.Graphics.Tests/TombLib.Rendering.Graphics.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -75,6 +79,10 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
     <Project Path="Tests/TombLib.Workbench.Tests/TombLib.Workbench.Tests.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="Tests/WadTool.Core.Tests/WadTool.Core.Tests.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
@@ -110,6 +118,14 @@
     </Project>
   </Folder>
   <Folder Name="/TombLib/">
+    <Project Path="TombLib/TombLib.Compilers/TombLib.Compilers.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+    <Project Path="TombLib/TombLib.Data/TombLib.Data.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="TombLib/TombLib.Icons/TombLib.Icons.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -197,6 +213,11 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tools/AgentReference/AgentReference.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tools/DarkUiAbRender/DarkUiAbRender.csproj">
       <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
@@ -239,6 +260,10 @@
     <Platform Solution="*|x86" Project="x86" />
   </Project>
   <Project Path="WadTool/WadTool.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="WadTool.Core/WadTool.Core.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>

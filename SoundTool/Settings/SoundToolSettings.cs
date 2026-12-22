@@ -53,9 +53,6 @@ public sealed record SoundToolSettings
     /// keeps no order, so the time in each entry carries it (see <see cref="RecentFileList"/>); the program shows the newest first.
     /// </summary>
     public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
-
-    /// <summary>Gets a value indicating whether the agent bridge starts with the program. It is off until the user turns it on.</summary>
-    public bool AgentBridgeEnabled { get; init; }
 }
 
 /// <summary>

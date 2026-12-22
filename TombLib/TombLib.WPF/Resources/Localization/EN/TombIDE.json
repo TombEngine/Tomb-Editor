@@ -571,25 +571,10 @@
 		"View": "V"
 	},
 	"Agent": {
-		"Approval": {
-			"AllowForSession": "Allow for this session",
-			"AllowOnce": "Allow once",
-			"Arguments": "Arguments: {0}",
-			"Caption": "Agent request",
-			"Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
-			"Command": "Command: {0} ({1})",
-			"Intro": "An AI agent wants to run a command in this application.",
-			"Refuse": "Refuse",
-			"WhatItDoes": "What it does: {0}"
-		},
-		"NameInUse": "Another TombIDE already serves the agent bridge of this Windows account, so this one did not start it. Close the other TombIDE, or turn the agent bridge off there.",
-		"NotReady": "The agent bridge cannot start yet: the window is not ready.",
-		"StartFailed": "The agent bridge did not start: {0}",
-		"StartFailedCaption": "Agent bridge",
+		"Caption": "AI agents",
 		"CopySetup": "Copy Agent Setup",
-		"CopySetupFailed": "The setup text could not be copied.",
-		"NotRunning": "The agent bridge is off. Turn it on in Options > Agent bridge.",
-		"SetupCopied": "The setup of the agent bridge is on the clipboard.",
+		"NotSaved": "The switch of TombIDE was not saved, so the agents stay as they were: {0}",
+		"Toggle": "Let AI Agents Work in TombIDE",
 		"Review": {
 			"Accept": "Apply the selected changes",
 			"Caption": "Review the change of an agent",
@@ -607,45 +592,15 @@
 			"SelectNone": "Select none",
 			"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
 			"UndoName": "Change by an agent"
+		},
+		"Steps": {
+			"ApplyChange": "Agent: Apply Change",
+			"CreateFile": "Agent: Create {0}",
+			"RenameFile": "Agent: Rename {0} to {1}",
+			"WriteFile": "Agent: Write {0}"
 		}
 	},
 	"Settings": {
-		"agent": {
-			"allow": {
-				"build": {
-					"Description": "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
-					"Title": "Agent: build the script"
-				},
-				"findInFiles": {
-					"Description": "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
-					"Title": "Agent: find in files"
-				},
-				"goTo": {
-					"Description": "Lets an agent move the caret to a line and character, select a range and scroll a line into view. Going to a place in a file opens the file and makes it the active document, so together with reading the active document it reaches every file of the script folder.",
-					"Title": "Agent: go to a place in a document"
-				},
-				"listProblems": {
-					"Description": "Lets an agent read the problems of the open documents and of the whole project.",
-					"Title": "Agent: list the problems"
-				},
-				"openFile": {
-					"Description": "Lets an agent open a file of the project in a tab. It cannot open a file outside the script folder.",
-					"Title": "Agent: open a file"
-				},
-				"proposeChange": {
-					"Description": "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step.",
-					"Title": "Agent: propose a change (you review it)"
-				},
-				"readDocument": {
-					"Description": "Lets an agent read the active document, its selection, the visible lines and the list of open documents.",
-					"Title": "Agent: read the active document"
-				}
-			},
-			"enabled": {
-				"Description": "Starts the agent bridge: a local AI agent (an MCP client) can then ask TombIDE to run the commands that you allow below. It is off until you turn it on, it listens on a pipe of your Windows account only (no network), and TombIDE asks you before an agent runs each command for the first time in a session. Use the command Copy Agent Setup for the entry that goes into the configuration of the agent.",
-				"Title": "Allow AI agents to connect (agent bridge)"
-			}
-		},
 		"irisScript": {
 			"build": {
 				"onSave": {
@@ -955,7 +910,7 @@
 			"OnlyWithOldCompiler": "Used by the NG_Center compiler only."
 		},
 		"Page": {
-			"Agent": "Agent bridge",
+			"Agents": "AI agents",
 			"Build": "Build",
 			"IrisScript": "IrisScript",
 			"Documents": "Documents",
@@ -968,6 +923,9 @@
 			"Theme": "Theme",
 			"TRX": "TRX",
 			"Workbench": "Window"
+		},
+		"Agents": {
+			"Keywords": "ai agents agent bridge mcp claude codex copilot assistant allow permissions auto ask full control mode advanced setup"
 		},
 		"FileTypes": {
 			"Keywords": "file types associations associate open with program default prj2 wad2 trproj use this copy"
@@ -1607,7 +1565,8 @@
 				"Installed": "Installed",
 				"Download": "Download",
 				"Offline": "Unavailable offline",
-				"NotAvailable": "Not available"
+				"NotAvailable": "Not available",
+				"DownloadSeparately": "Download separately"
 			},
 			"Name": {
 				"Reserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project."
@@ -1665,6 +1624,7 @@
 			},
 			"Summary": {
 				"WillCreate": "Will create {0} with the latest {1}.",
+				"DownloadSeparately": "{0} does not ship with TombIDE. Download its engine package from its makers, then select Install from File... to add it here.",
 				"WillCreateDownload": "Will create {0} with the latest {1}. The {1} package ({2}) downloads when you select Create.",
 				"DownloadsThenCreates": "Downloads the {0} package ({1}), then creates {2}",
 				"LevelsIn": "Levels in {0}",
@@ -1695,6 +1655,10 @@
 				"trle": {
 					"Tagline": "The classic engine",
 					"About": "#### Tomb Raider 4 (Original TRLE)\n\nby: Core Design\n\nThis is the original, unmodified Tomb Raider 4 engine, exactly as it was released with the original TRLE editor. Perfect for creators seeking to build custom levels within the classic, traditional framework.\n\n**Warning:** This engine has never received any updates since its original release. It may not function correctly on modern systems."
+				},
+				"trngce": {
+					"Tagline": "TRNG, community maintained",
+					"About": "#### Tomb Raider Next-Generation (Community Edition)\n\nby: the TRNG community\n\nThis is a community-made edition of the Tomb Raider Next-Generation engine. It shares the level format, the script and the plugin system of TRNG, and adds community-created enhancements and fixes. Its script folder can also hold Lua files.\n\n**Note:** The engine package does not ship with TombIDE. Download it from its makers, then select **Install from File...** to add it."
 				},
 				"trng": {
 					"Tagline": "TRLE plus plugins",
@@ -1941,6 +1905,7 @@
 			"GameOpenEngineFolder": "Open Engine Folder",
 			"GameOpenScriptFolder": "Open Script Folder",
 			"GameOpenLevelsFolder": "Open Levels Folder",
+			"GameOpenLog": "Open Game Log",
 			"GameNextProblem": "Go to the Next Problem",
 			"GamePreviousProblem": "Go to the Previous Problem",
 			"GameChangeLoadingScreen": "Change Loading Screen...",
@@ -2660,13 +2625,16 @@
 				"CopyFullPath": "Copy Full Path",
 				"RenameProject": "Rename Project...",
 				"RenameLauncher": "Rename Launcher...",
+				"OpenLog": "Open Log",
 				"Project": {
 					"Name": "Project name",
 					"NameDescription": "As the project list and the title bar show it.",
 					"Launcher": "Launcher",
 					"LauncherDescription": "The program that starts the game.",
 					"Locations": "Locations",
-					"LocationsDescription": "Where the folders of the project are."
+					"LocationsDescription": "Where the folders of the project are.",
+					"Log": "Game log",
+					"LogDescription": "The log that the game wrote when it ran last. It tells why a level does not load or the game stops."
 				},
 				"Icon": {
 					"Change": "Change Icon...",
@@ -2723,6 +2691,11 @@
 			"ChangeReferenceDescription": "Change the name of a picture in {0}",
 			"UndoFailed": "The change to {0} could not be taken back. A file may be open in another program, or a script may have been changed since.",
 			"ShowFailed": "{0} could not be shown in Explorer. The details are in the log.",
+			"Log": {
+				"None": "The game has written no log yet. It writes one in the engine folder when it runs.",
+				"OpenFailed": "{0} could not be opened. The details are in the log.",
+				"ReadFailed": "The logs of the game could not be read. The details are in the log."
+			},
 			"Cancel": "Cancel",
 			"Dismiss": "Dismiss",
 			"FixAndUse": "Fix and Use",

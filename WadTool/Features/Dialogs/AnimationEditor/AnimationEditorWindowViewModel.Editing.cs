@@ -1,9 +1,9 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
@@ -57,9 +57,9 @@ public partial class AnimationEditorWindowViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
-    private void Undo() => _editor.Tool.UndoManager.Undo();
+    private void Undo() => _editor.UndoManager.Undo();
     [RelayCommand(CanExecute = nameof(CanRedo))]
-    private void Redo() => _editor.Tool.UndoManager.Redo();
+    private void Redo() => _editor.UndoManager.Redo();
     [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
@@ -107,7 +107,7 @@ public partial class AnimationEditorWindowViewModel
     private void AddNewFrame(int index, bool undo)
     {
         if (_editor.CurrentAnim is null || _timeline is null) return;
-        if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         KeyFrame keyFrame;
         if (_editor.CurrentAnim.DirectXAnimation.KeyFrames.Count == 0)
@@ -140,10 +140,10 @@ public partial class AnimationEditorWindowViewModel
         if (prompt &&
             UserDialogs.Show(Owner, "Do you really want to delete frame" +
                 (_timeline.SelectionSize == 1 ? " " + _timeline.Value : "s " + _timeline.Selection.X + "-" + _timeline.Selection.Y) + "?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
 
-        if (undo) _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        if (undo) _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int selectionStart = _timeline.Selection.X;
         int selectionEnd = _timeline.Selection.Y;
@@ -200,7 +200,7 @@ public partial class AnimationEditorWindowViewModel
             return;
         }
 
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
 
         int startIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.X;
         int endIndex = _timeline.SelectionIsEmpty ? _timeline.Value : _timeline.Selection.Y;
@@ -235,16 +235,14 @@ public partial class AnimationEditorWindowViewModel
         if (_editor.CurrentAnim is null) return;
 
         // The window is modeless and follows the current animation live, so reuse an open one.
-        var dialogs = DialogHost.Current;
-
-        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+        if (_toolWindows.Find<AnimCommandsEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
         {
             open.SelectCommandOrAdd(command);
             return;
         }
 
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        dialogs.ShowTool(vm, Owner, () => _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false));
+        _toolWindows.Show(vm, Owner);
     }
 
     [RelayCommand]
@@ -254,13 +252,11 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
 
-        var dialogs = DialogHost.Current;
-
-        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } open && dialogs.ActivateTool(open))
+        if (_toolWindows.Find<StateChangesEditorWindowViewModel>() is { } open && _toolWindows.Activate(open))
             return;
 
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        dialogs.ShowTool(vm, Owner);
+        _toolWindows.Show(vm, Owner);
     }
 
     [RelayCommand]
@@ -273,7 +269,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
         if (UserDialogs.Show(Owner, "Do you really want to delete '" + _editor.CurrentAnim.WadAnimation.Name + "'?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                "Confirm", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
             return;
         DeleteAnimationCore(_editor.CurrentAnim);
     }
@@ -337,7 +333,7 @@ public partial class AnimationEditorWindowViewModel
     private void ReplaceAnimation()
     {
         if (_editor.ClipboardNode is null || _editor.CurrentAnim is null) { ShowPopup(L("MsgNoAnimationToReplace"), PopupType.Warning); return; }
-        _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+        _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
         int animationIndex = _editor.CurrentAnim.Index;
         var pastedAnim = _editor.ClipboardNode.Clone(animationIndex);
         _editor.Animations[animationIndex] = pastedAnim;

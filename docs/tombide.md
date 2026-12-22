@@ -36,14 +36,19 @@ Everything is in vertical slices that appear as matching folders in Core and Pre
 
 ## Engines and packages
 
-An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
+An engine is a plain-data `EngineDefinition` in `EngineCatalog` (ids `ten`, `trle`, `trng`, `trngce`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`):
 names, folders, executables, script layout, plugin layout, release layout, install layout, update rules, image slots, level defaults,
 feature flags. The few true quirks (Tomb Engine fixups and API stubs, TRX identification and version mapping) are small services keyed by
 engine in the `Engines` folder (`IEngineQuirks`). There are no community engine files.
 
 Engine files come from packages (`EnginePackages`): a zip with an engine id, a version, an optional SHA-256 and an "About this engine" text.
 Sources are the packages bundled with the IDE, an "Install from file" source (a zip with an `engine.json` manifest at its root) and the installed
-copy of a project; the verifier checks hashes. Extraction always stays inside its target folder (`ConfinedPathResolver`).
+copy of a project; the verifier checks hashes. Extraction always stays inside its target folder (`ConfinedPathResolver`). An engine whose
+`InstallLayout` is `DownloadedSeparately` (TRNG Community Edition) has no bundled package: New Project shows it as "Download separately" and says that
+its package comes from its makers and is added with Install from File.
+
+Two engines can share an executable: `tomb4.exe` is TRLE, TRNG or TRNG Community Edition. The companion file next to it decides (`Tomb_NextGeneration.dll`,
+`TRNGCE.dll`), and an engine that `Extends` another wins when the companion files of both are there.
 
 TR1 and TR1X are one engine: `tr1x`. A project whose layout has no `Engine` folder and no `PLAY.exe` or `launch.exe` launcher has a legacy
 project structure, which is a layout notice and has nothing to do with an old engine version.
@@ -90,7 +95,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
-**Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, which creates no window and loads no UI type), then resolves the
+**Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the
 configuration folder, takes the single-instance lock (a later start hands its command line over and exits), builds the services and shows the window.
 The command line takes a project file to open, `--config-dir` and `--wait-for-exit` (a relaunch waits for the old process). The configuration folder is,
 in order, `--config-dir`, the `TOMBIDE_CONFIG_DIR` environment variable (its earlier name `TOMBIDE_WPF_CONFIG_DIR` is still read), and the TombIDE folder in the
@@ -130,6 +135,15 @@ the two comes last (`DeferredStudioMount`).
 - **Game page.** One scrolling page with four sections (Project, Launcher icon, Splash screen, In-game images) and a jump bar that counts the problems of each.
   The sections and image slots come from engine data. The page cannot be left while it writes something, reads project files again when shown, and steps through
   problems with F8.
+- **Agent bridge of the shell.** A second agent bridge (`tombide-projects`, relayed by `TombIDE.exe --mcp-relay projects`) serves the commands of the
+  projects, levels, plugins, builds and game (`TombIDE/Agent`) over the command host of the shell, with or without an open project. It is a tool of its own in
+  the agent settings of the suite (`AgentTools.TombIdeProjects`, read through the store that `StudioContainers.AgentSettings` shares), with its own switch,
+  mode and command list (`ProjectAgentDefinition`), which the AI agents page of every studio shows beside the studio's (`HostAgentTools`), and is off until the
+  user turns it on.
+  A command names a project by its `.trproj` path or open name (the project in front by default). A command that acts on an open project does not bring it to the
+  front; `projects.open` and `projects.create` bring the project they open to the front, as opening one in the UI does. A command refuses while the project has
+  unsaved work or a page is busy instead of asking. Levels are built through the Output pane of the Level Manager, queued with the user's builds; the script
+  is built by the project's own studio (`project.buildScript`), so a named project can be built whichever studio serves the scripts bridge.
 
 ## The studio in TombIDE
 

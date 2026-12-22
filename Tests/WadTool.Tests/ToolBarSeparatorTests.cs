@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using TestSupport;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -37,8 +38,10 @@ public class ToolBarSeparatorTests
         {
             separator.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 
-            // One pixel of line between a margin of three on each side.
-            Assert.AreEqual(expectedWidth, separator.DesiredSize.Width);
+            // One pixel of line between a margin of three on each side. At a fractional display scale the layout rounds the parts to whole device pixels, which moves the width by less than one.
+            double scale = VisualTreeHelper.GetDpi(separator).DpiScaleX;
+
+            Assert.AreEqual(expectedWidth, separator.DesiredSize.Width, scale == 1.0 ? 0.0 : 1.0 / scale);
         }
     }
 }

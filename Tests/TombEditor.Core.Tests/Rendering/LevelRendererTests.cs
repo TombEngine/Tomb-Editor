@@ -685,7 +685,7 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
-    public void OnlyDoubleSidedRoomFacesAreVisibleFromBelowAfterPainting()
+    public void OnlyDoubleSidedRoomFacesAreVisibleFromBelowAfterPainting_AndNeverInTheGeometryView()
     {
         var (level, camera, _) = CreateRedFloor();
         var room = level.Rooms[0];
@@ -722,13 +722,11 @@ public sealed class LevelRendererTests
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
         Paint(true, BlendMode.Normal);
         Assert.AreEqual(0xFF0000u, Sample(EditorMode.FaceEdit));
-        Assert.AreEqual(0x00FF00u, Sample(EditorMode.Geometry));
-        colors.SectorColorScheme.ColorSelection = new Vector4(1, 1, 0, 1);
-        renderer.InvalidateSectorColors();
-        Assert.AreEqual(0xFFFF00u, Sample(EditorMode.Geometry));
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
 
         Paint(true, BlendMode.Additive);
         Assert.AreEqual(0xFF00FFu, Sample(EditorMode.FaceEdit));
+        Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
         Paint(false, BlendMode.Additive);
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.FaceEdit));
         Assert.AreEqual(0x0000FFu, Sample(EditorMode.Geometry));
@@ -1295,13 +1293,13 @@ public sealed class LevelRendererTests
             Assert.AreEqual(testLeft ? expected : blended, BitConverter.ToUInt32(pixels, (32 * 65 + 16) * 4) & 0xFFFFFF);
             Assert.AreEqual(testLeft ? blended : expected, BitConverter.ToUInt32(pixels, (32 * 65 + 48) * 4) & 0xFFFFFF);
 
-            Assert.IsNotNull(geometry.DirectXModel);
+            Assert.IsNotNull(geometry.LoadedModel);
 
             foreach (var instance in new[] { left, right })
             {
                 var ray = new Ray(instance.WorldPosition - Vector3.UnitZ, Vector3.UnitZ);
                 float nearest = float.PositiveInfinity;
-                bool picked = geometry.DirectXModel.TryPick(instance.ObjectMatrix, ray, ref nearest, instance.UseAlphaTestInsteadOfAlphaBlend,
+                bool picked = geometry.LoadedModel.TryPick(instance.ObjectMatrix, ray, ref nearest, instance.UseAlphaTestInsteadOfAlphaBlend,
                     hideTransparentFaces: scene.HideTransparentFaces);
                 int x = instance == left ? 16 : 48;
                 uint pixel = BitConverter.ToUInt32(pixels, (32 * 65 + x) * 4) & 0xFFFFFF;
@@ -1808,7 +1806,7 @@ public sealed class LevelRendererTests
             directory.Delete(true);
         }
 
-        Assert.IsNotNull(geometry.DirectXModel);
+        Assert.IsNotNull(geometry.LoadedModel);
         return geometry;
     }
 
@@ -1933,8 +1931,8 @@ public sealed class LevelRendererTests
         mesh.VertexColors = [Vector3.UnitY, Vector3.UnitY, Vector3.UnitY];
         var item = new WadStatic(new WadStaticId(1)) { Mesh = mesh };
         var geometry = ImportTriangle(Level.CreateSimpleLevel(), ImageC.Red);
-        Assert.IsNotNull(geometry.DirectXModel);
-        var importedMesh = geometry.DirectXModel.Meshes.Single();
+        Assert.IsNotNull(geometry.LoadedModel);
+        var importedMesh = geometry.LoadedModel.Meshes.Single();
         importedMesh.HasVertexColors = true;
 
         for (int i = 0; i < importedMesh.Vertices.Count; i++)

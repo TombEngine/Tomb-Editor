@@ -8,7 +8,7 @@ outcome: completed
 level: unchanged
 messages: none
 events: 
-  ConfigurationChangedEvent keys=False layout=False save=False
+  ConfigurationChangedEvent keys=False layout=False
 configuration changes: 
   Rendering3D_ShowImportedGeometry: True -> False
 editor before: mode=Geometry room=0 rooms=[0] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

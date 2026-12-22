@@ -1,20 +1,16 @@
 #nullable enable
 
-using System;
 using System.Collections.Generic;
 using TombLib.LevelData;
-using TombLib.Utils;
 
 namespace TombEditor.Services;
 
 /// <summary>
-/// The side of the editor that tells the views what changed: the editor events and the methods that raise them after a command changed the level.
+/// The side of the editor that tells the views what changed: the methods that raise the editor events after a command changed the level. The subscribers hear the events on the
+/// hub of the legacy events (<c>IEditorEvents</c>).
 /// </summary>
 public interface IEditorChanges
 {
-    /// <summary>Occurs when the editor raises an event; the views listen to it.</summary>
-    event Action<IEditorEvent> EditorEventRaised;
-
     /// <summary>Raises an event now, on the thread of the editor.</summary>
     /// <param name="eventObj">The event.</param>
     void RaiseEvent(IEditorEvent eventObj);
@@ -60,17 +56,15 @@ public interface IEditorChanges
     /// <summary>Tells the views that a room was added, removed or moved in the list of rooms.</summary>
     void RoomListChange();
 
+    /// <summary>Tells the views that the event sets of the level changed.</summary>
+    void EventSetsChange();
+
+    /// <summary>Tells the views that the animated texture sets of the level changed.</summary>
+    void AnimatedTexturesChange();
+
     /// <summary>Tells the views that a room moved.</summary>
     /// <param name="room">The room.</param>
     void RoomPositionChange(Room room);
-
-    /// <summary>Marks the lighting of a room as outdated and computes it at once in the lighting mode.</summary>
-    /// <param name="room">The room.</param>
-    void UpdateRoomLighting(Room room);
-
-    /// <summary>Marks the lighting of rooms as outdated and computes it at once in the lighting mode.</summary>
-    /// <param name="rooms">The rooms.</param>
-    void UpdateRoomsLighting(IEnumerable<Room> rooms);
 
     /// <summary>Tells the views that the list of wads of the level changed.</summary>
     /// <param name="updateLevelSettingsFileWatcher">Whether the watcher of the level files follows the new list.</param>
@@ -99,12 +93,5 @@ public interface IEditorChanges
     /// <param name="updateKeyboardShortcuts">Whether the views read the keyboard shortcuts again.</param>
     /// <param name="updateLayout">Whether the layout of the windows is applied again.</param>
     /// <param name="updateToolbarLayout">Whether the buttons of the toolbar are laid out again.</param>
-    /// <param name="save">Whether the configuration is written to its file.</param>
-    void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false, bool save = false);
-
-    /// <summary>Shows the user a message in a popup, which is no dialog.</summary>
-    /// <param name="message">The text.</param>
-    /// <param name="type">The kind of the message.</param>
-    /// <param name="force">Whether the message is shown in the main window even when another window is active.</param>
-    void SendMessage(string message = "", PopupType type = PopupType.None, bool force = false);
+    void ConfigurationChange(bool updateKeyboardShortcuts = false, bool updateLayout = false, bool updateToolbarLayout = false);
 }

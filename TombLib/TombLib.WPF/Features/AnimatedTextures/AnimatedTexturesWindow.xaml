@@ -201,7 +201,7 @@
 
 				</spaced:SpacedGrid>
 
-				<!--  TRNG too-many-frames warning  -->
+				<!--  NG too-many-frames warning  -->
 				<TextBlock
 					DockPanel.Dock="Bottom"
 					Foreground="{DynamicResource Brush_Text_Warning}"

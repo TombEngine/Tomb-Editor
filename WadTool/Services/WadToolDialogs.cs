@@ -1,96 +1,66 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Services;
 using TombLib.Wad;
-using TombLib.WPF;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
-using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using WadTool.Agent;
-using WadTool.Controls;
-using WadTool.Features.Dialogs.MeshEditor;
 using WadTool.Features.Dialogs.Options;
-using WadTool.Features.Dialogs.SelectSlot;
+using WadTool.Sessions;
+using WadTool.Settings;
 
 namespace WadTool.Services;
 
 /// <summary>The dialogs of WadTool over the main window and the dialog host of TombLib.WPF.</summary>
 public sealed class WadToolDialogs : IWadToolDialogs
 {
-    private readonly WadToolClass _tool;
+    private readonly IWadWorkspace _workspace;
+    private readonly IMessenger _messenger;
+    private readonly WadToolSettingsSession _settings;
     private readonly WadToolWindowSlot _slot;
+    private readonly Func<AgentToolController> _agents;
     private readonly AgentBridgeUserRequest _agentRequest;
     private readonly IMessageService _messages;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
-    /// <param name="tool">The tool object that the dialogs read and write.</param>
+    /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
+    /// <param name="messenger">The messenger of WadTool, on which the animated texture editor follows the changes of the destination.</param>
+    /// <param name="settings">The settings session, which Options shows and writes and whose configuration the windows read.</param>
     /// <param name="slot">The holder of the main window.</param>
-    /// <param name="agentRequest">Marks the write of the settings in which the user changed the agent bridge in Options.</param>
+    /// <param name="agents">
+    /// Gets the agent bridge of WadTool, whose settings and commands the AI agents tab of Options shows. It is read when Options opens, not here: the bridge needs the
+    /// command host, whose contributors need these dialogs.
+    /// </param>
+    /// <param name="agentRequest">Marks the write of the agent settings that the user made in Options.</param>
     /// <param name="messages">Tells the user that a setting could not be saved.</param>
-    public WadToolDialogs(WadToolClass tool, WadToolWindowSlot slot, AgentBridgeUserRequest agentRequest, IMessageService messages)
+    public WadToolDialogs(
+        IWadWorkspace workspace,
+        IMessenger messenger,
+        WadToolSettingsSession settings,
+        WadToolWindowSlot slot,
+        Func<AgentToolController> agents,
+        AgentBridgeUserRequest agentRequest,
+        IMessageService messages)
     {
         _messages = messages;
+        _agents = agents;
         _agentRequest = agentRequest;
-        _tool = tool;
+        _workspace = workspace;
+        _messenger = messenger;
+        _settings = settings;
         _slot = slot;
     }
 
     /// <inheritdoc />
     public IWindowOwner Owner
-        => _slot.Window?.Window.GetWin32Window() ?? NoOwner.Instance;
-
-    /// <inheritdoc />
-    public DialogChoice AskToSaveChanges()
-        => UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes?", "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
-
-    /// <inheritdoc />
-    public bool ConfirmDeleteObjects()
-        => UserDialogs.Show(Owner, "Do you really want to delete selected objects?", "Delete objects", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes;
-
-    /// <inheritdoc />
-    public string? PickWadToOpen(string? previousPath, bool destination)
-        => WadFilePicker.PickWadToOpen(Owner, previousPath, destination);
-
-    /// <inheritdoc />
-    public string? PickWadToSave(string? currentPath)
-        => WadFilePicker.PickWadToSave(Owner, currentPath);
-
-    /// <inheritdoc />
-    public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
-    {
-        var viewModel = new SelectSlotWindowViewModel(wad, currentId, alreadyChosen, allowedIds);
-
-        DialogHost.Show(viewModel, Owner);
-
-        return viewModel.DialogResult == true ? viewModel.NewId : null;
-    }
-
-    /// <inheritdoc />
-    public DialogChoice AskReplaceOccupiedSlot(string question)
-        => UserDialogs.Show(Owner, question, "Occupied slot", DialogButtons.YesNoCancel, DialogIcon.Question);
-
-    /// <inheritdoc />
-    public bool AskReplaceIncompatibleLara()
-        => UserDialogs.Show(
-            Owner,
-            "You are trying to copy incompatible Lara object from legacy wad to TEN wad. \nReplace it with compatible Lara object from reference wad?",
-            "Incompatible Lara object",
-            DialogButtons.YesNo,
-            DialogIcon.Question) == DialogChoice.Yes;
-
-    /// <inheritdoc />
-    public void WarnReferenceWadMissing()
-        => UserDialogs.Show(
-            Owner,
-            "Reference wad can't be loaded.\nCopying original Lara object which is incompatible with TEN.",
-            "Incompatible Lara object",
-            DialogButtons.OK,
-            DialogIcon.Warning);
+        => _slot.Owner;
 
     /// <inheritdoc />
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
@@ -103,7 +73,11 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowOptions()
     {
-        DialogHost.Show(new OptionsWindowViewModel(_tool, agentRequest: _agentRequest, messages: _messages), _slot.Window?.Window);
+        // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
+        AgentToolController controller = _agents();
+        var agents = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), _agentRequest);
+
+        DialogHost.Show(new OptionsWindowViewModel(_settings, agents: agents, messages: _messages), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
     }
 
@@ -121,31 +95,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowAnimatedTextures()
     {
-        if (_tool.DestinationWad is null)
-            return;
-
-        var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
-        var textureMap = new WpfAnimatedTextureMapView(_tool);
-        var viewModel = new AnimatedTexturesWindowViewModel(context, textureMap);
-
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, _slot.Window?.Window, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
-    }
-
-    /// <inheritdoc />
-    public void ShowMeshEditor(IWadObjectId? focusObjectId)
-    {
-        if (_tool.DestinationWad is null)
-            return;
-
-        var viewModel = new MeshEditorWindowViewModel(_tool, _tool.DestinationWad, focusObjectId: focusObjectId);
-
-        DialogHost.Show(viewModel, _slot.Window?.Window);
-    }
-
-    private sealed class NoOwner : IWindowOwner
-    {
-        public static NoOwner Instance { get; } = new();
-
-        public nint Handle => 0;
+        if (_workspace.Destination is { } destination)
+            AnimatedTextureChanges.Edit(destination, _messenger, _settings.Configuration, [], _slot.Window?.Window);
     }
 }

@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections;
@@ -20,20 +21,23 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Documents;
+using WadTool.Operations;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
 /// <summary>
 /// Edits the sprites of a <see cref="WadSpriteSequence"/>
 /// (add/remove/reorder/replace/export, alignment fields). All edits happen on a working copy;
-/// on OK they are written back to <see cref="SpriteSequence"/> and unsaved changes are flagged
-/// on the tool. The caller raises <c>WadChanged</c> afterwards.
+/// on OK they are written back to <see cref="SpriteSequence"/> and the wad is marked unsaved.
+/// The caller reports the change of the wad afterwards.
 /// </summary>
 public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
-    private readonly WadToolClass _tool;
+    private readonly WadDocumentState _document;
     private readonly ILocalizationService _localization;
     private string _currentPath;
 
@@ -67,18 +71,22 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
     public bool HasSelection => SelectedSprite is not null;
 
-    public SpriteSequenceEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadSpriteSequence spriteSequence,
+    /// <summary>Initializes a new instance of the <see cref="SpriteSequenceEditorWindowViewModel"/> class.</summary>
+    /// <param name="target">The sprite sequence of a wad, whose wad is marked unsaved when the editor is accepted.</param>
+    /// <param name="spriteSequence">The sprite sequence of the target.</param>
+    /// <param name="localizationService">The language service, or <see langword="null"/> for the one of the program.</param>
+    public SpriteSequenceEditorWindowViewModel(WadObjectTarget target, WadSpriteSequence spriteSequence,
         ILocalizationService? localizationService = null)
     {
         _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         SpriteSequence = spriteSequence;
-        Wad = wad;
+        Wad = target.Wad;
 
-        _tool = tool;
-        _currentPath = wad.FileName;
+        _document = target.Document;
+        _currentPath = Wad.FileName;
 
-        Title = string.Format(_localization["Title"], spriteSequence.Id.ToString(wad.GameVersion));
+        Title = string.Format(_localization["Title"], spriteSequence.Id.ToString(Wad.GameVersion));
 
         foreach (WadSprite sprite in spriteSequence.Sprites)
             Sprites.Add(new SpriteRowViewModel(sprite, Sprites.Count, GetImage));
@@ -167,10 +175,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 
         try
         {
-            var sprite = new WadSprite { Texture = new WadTexture(ImageC.FromFile(fileDialog.FileName)) };
-            sprite.RecalculateAlignment();
-            sprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
-            SelectedSprite.Replace(sprite);
+            SelectedSprite.Replace(WadSpriteEdits.Load(fileDialog.FileName, SpriteAlignment.New));
 
             // The adjustment controls are reset after a replace.
             Scale = 1.0;
@@ -183,7 +188,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             UserDialogs.Show(Owner,
                 string.Format(_localization["UnableToLoadSpriteMessage"], fileDialog.FileName, exc),
                 _localization["UnableToLoadSpriteTitle"],
-                DialogButtons.OK, DialogIcon.Error);
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -228,13 +233,13 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             UserDialogs.Show(Owner,
                 string.Format(_localization["UnableToSaveSpriteMessage"], exc),
                 _localization["UnableToSaveSpriteTitle"],
-                DialogIcon.Error);
+                MessageBoxIcon.Error);
         }
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RecalculateAlignment()
-        => SelectedSprite?.RecalculateAlignment(SelectedHorizontalAlignment, SelectedVerticalAlignment, (float)Scale);
+        => SelectedSprite?.Align(new SpriteAlignment(SelectedHorizontalAlignment, SelectedVerticalAlignment, (float)Scale));
 
     [RelayCommand]
     private void Confirm()
@@ -243,7 +248,7 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         SpriteSequence.Sprites.Clear();
         SpriteSequence.Sprites.AddRange(Sprites.Select(row => row.Sprite));
 
-        _tool.ToggleUnsavedChanges();
+        _document.MarkUnsaved();
 
         RequestClose(true);
     }
@@ -273,25 +278,22 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
             {
                 try
                 {
-                    var newSprite = new WadSprite { Texture = new WadTexture(ImageC.FromFile(fileName)) };
-                    newSprite.RecalculateAlignment();
-                    newSprite.Texture.Image.SetColorDataForTransparentPixels(new ColorC(0, 0, 0));
-                    sprites.Add(newSprite);
+                    sprites.Add(WadSpriteEdits.Load(fileName, SpriteAlignment.New));
                     break;
                 }
                 catch (Exception exc)
                 {
                     logger.Error(exc, "Unable to open file '" + fileName + "'.");
-                    DialogChoice result = UserDialogs.Show(Owner,
+                    MessageBoxOutcome result = UserDialogs.Show(Owner,
                         string.Format(_localization["UnableToLoadSpriteMessage"], fileName, exc),
                         _localization["UnableToLoadSpriteTitle"],
-                        fileDialog.FileNames.Length == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore,
-                        DialogIcon.Error,
-                        fileDialog.FileNames.Length == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1);
+                        fileDialog.FileNames.Length == 1 ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore,
+                        MessageBoxIcon.Error,
+                        fileDialog.FileNames.Length == 1 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1);
 
-                    if (result == DialogChoice.Ignore)
+                    if (result == MessageBoxOutcome.Ignore)
                         break; // Skip this file, keep the rest.
-                    if (result == DialogChoice.Retry)
+                    if (result == MessageBoxOutcome.Retry)
                         continue;
 
                     return null; // Cancel/Abort: nothing is added at all.

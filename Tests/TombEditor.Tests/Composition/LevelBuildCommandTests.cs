@@ -1,0 +1,325 @@
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using System.IO;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+using TombLib.Wad;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The Level build group: the claim of the build commands of the File menu, and its commands (<c>level.compile</c>, <c>level.compile-log</c> and <c>level.check</c>) on the fixture level: a compile that cannot start answers the reason of
+/// Build level of the menu as data and writes nothing, its log is kept for the log query of the same editor, and the level checks answer their findings with room and sector, filtered and
+/// paged; what a compile fills in the level settings is one undo step. The checks themselves are tested in <c>TombLib.Tests</c>.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class LevelBuildCommandTests
+{
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(LevelBuildCommandIds.Compile, CommandKind.Action, "LevelBuild.Compile"),
+        new(LevelBuildCommandIds.CompileLog, CommandKind.Query, "LevelBuild.CompileLog"),
+        new(LevelBuildCommandIds.Check, CommandKind.Query, "LevelBuild.Check"),
+        new(LevelBuildCommandIds.Play, CommandKind.Action, "LevelBuild.Play")
+    ];
+
+    [TestMethod]
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsTheBuildCommandsOfTheFileMenu()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+            InteractiveClaim.Verify<LevelBuildCommandContributor>(rig, ["BuildLevel", "BuildAndPlay", "BuildAndPlayPreview"]);
+        });
+    }
+
+    [TestMethod]
+    public void ACompileThatCannotStartAnswersTheReasonOfTheMenu_WritesNothing_AndTheLogQueryOfTheSameEditorReadsIt()
+    {
+        string missingFolder = Path.Combine(Path.GetTempPath(), "te-level-build-" + Guid.NewGuid().ToString("N"));
+
+        var (before, compile, errors, nothing, reason, steps) = WithFixture(editor =>
+        {
+            editor.Level.Settings.GameLevelFilePath = Path.Combine(missingFolder, "fixture.ten");
+            string? expected = LevelBuildServices.GetBuildRefusal(editor.Level, out _);
+            int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+            using var rig = GroupHostRig.Create(editor);
+
+            return (
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{}"),
+                Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}"),
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"kinds\": [\"error\"]}"),
+                Run<CompileLogResult>(rig, LevelBuildCommandIds.CompileLog, "{\"contains\": \"no line has this text\"}"),
+                expected,
+                editor.UndoManager.Bridge.History.UndoDescriptions.Count - history);
+        });
+
+        Assert.IsNull(before.Compile, "No compile ran in this editor yet.");
+        Assert.AreEqual(0, before.Total);
+
+        Assert.IsNotNull(reason);
+        Assert.AreEqual(CompileOutcome.NotStarted, compile.Outcome);
+        Assert.AreEqual(reason.Replace('\n', ' '), compile.Errors.Single(), "The reason is the one that Build level of the menu shows, its lines joined.");
+        Assert.AreEqual(1, compile.LogLines);
+        Assert.AreEqual(Path.Combine(missingFolder, "fixture.ten"), compile.OutputFile);
+        Assert.IsNull(compile.Statistics);
+        Assert.AreEqual(0, compile.WarningCount);
+        Assert.AreEqual(0, compile.Prepared.Count, "Nothing is filled in when the compile does not start.");
+        Assert.IsFalse(Directory.Exists(missingFolder), "Nothing was written.");
+        Assert.AreEqual(1, compile.Checks.Single(static check => check.Id == LaraCheck.CheckId).Errors, "The fixture has no Lara.");
+        Assert.AreEqual(0, steps, "A compile that does not start makes no undo step.");
+
+        Assert.AreEqual(compile.Compile, errors.Compile);
+        Assert.AreEqual(CompileOutcome.NotStarted, errors.Outcome);
+        Assert.AreEqual((CompileLogKind.Error, compile.Errors[0]), (errors.Lines.Single().Kind, errors.Lines[0].Message));
+        Assert.AreEqual(0, nothing.Total);
+    }
+
+    [TestMethod]
+    public void TheChecksFindTheMissingLara_ThenLaraMissingFromTheWadsAndTheIslandThatNoPortalJoins_FilteredAndPaged()
+    {
+        var (noLara, withLara, island, errorsOnly, portalsOnly, firstPage, unknown) = WithFixture(static editor =>
+        {
+            LevelCheckResult noLaraResult = Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}");
+
+            Room hall = editor.Level.Rooms[FixtureLevel.HallSlot] ?? throw new InvalidOperationException("The fixture has no hall.");
+            hall.AddObject(editor.Level, new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = hall.GetFloorMidpointPosition(7, 7) });
+
+            return (
+                noLaraResult,
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"room\": " + FixtureLevel.IslandSlot + "}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"severity\": \"error\"}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"portals\"]}"),
+                Run<LevelCheckResult>(editor, LevelBuildCommandIds.Check, "{\"limit\": 1}"),
+                HostRuns.Run(editor, LevelBuildCommandIds.Check, "{\"checks\": [\"nothing\"]}", asAgent: true));
+        });
+
+        // The fixture's hall has a step beside a wall that splits the wall's edge, so the seams check finds it there and in the flip room of the hall: two warnings after the others.
+        LevelFindingEntry start = noLara.Findings.Single(static finding => finding.Check != SeamLevelCheck.CheckId);
+        Assert.AreEqual(2, noLara.Findings.Count(static finding => finding.Check == SeamLevelCheck.CheckId));
+        Assert.AreEqual((LaraCheck.CheckId, LevelFindingSeverity.Error, (int?)null), (start.Check, start.Severity, start.Room), "No Lara concerns the level as a whole.");
+        CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), noLara.Checks.Select(static check => check.Id).ToArray(), "Every check ran.");
+
+        Assert.AreEqual(5, withLara.Total);
+        LevelFindingEntry lara = withLara.Findings[0];
+        Assert.AreEqual((LaraCheck.CheckId, (int?)FixtureLevel.HallSlot, (int?)7, (int?)7), (lara.Check, lara.Room, lara.X, lara.Z), "The fixture has no wad, so Lara is left out: named at her sector.");
+        LevelFindingEntry cutOff = withLara.Findings[1];
+        Assert.AreEqual((ReachabilityCheck.CheckId, LevelFindingSeverity.Warning, (int?)FixtureLevel.IslandSlot), (cutOff.Check, cutOff.Severity, cutOff.Room), "The island has no portals; the flip room of the hall goes with the hall.");
+        Assert.IsNull(cutOff.X);
+        Assert.IsFalse(string.IsNullOrEmpty(cutOff.RoomName));
+
+        LevelFindingEntry upper = withLara.Findings[4];
+        Assert.AreEqual((PlayabilityCheck.CheckId, LevelFindingSeverity.Warning, (int?)FixtureLevel.UpperSlot), (upper.Check, upper.Severity, upper.Room),
+            "A ceiling portal joins the water of the upper room to the hall, but Lara does not get up into it.");
+
+        Assert.AreEqual(cutOff, island.Findings.Single());
+        Assert.AreEqual(lara, errorsOnly.Findings.Single());
+        Assert.AreEqual(PortalCheck.CheckId, portalsOnly.Checks.Single().Id);
+        Assert.AreEqual(0, portalsOnly.Total, "The portals of the fixture were made the way the editor makes them.");
+
+        Assert.AreEqual(lara, firstPage.Findings.Single());
+        Assert.AreEqual((5, 4), (firstPage.Total, firstPage.Remaining));
+        Assert.AreNotEqual(noLara.Fingerprint, withLara.Fingerprint);
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, unknown.Outcome);
+        StringAssert.Contains(unknown.Message, LevelChecks.All[0].Id, "The refusal lists the checks.");
+    }
+
+    [TestMethod]
+    public void PlayRefusesALevelWithoutLaraOrAGameExecutable_AndStartsNoGameWhenTheCompileDoesNotSucceed()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-play-" + Guid.NewGuid().ToString("N"))).FullName;
+        string executable = Path.Combine(folder, "tomb.exe");
+        var launcher = new RecordingLauncher();
+
+        File.WriteAllText(executable, string.Empty);
+
+        try
+        {
+            var (noLara, noExecutable, missingExecutable, notCompiled, fastMode) = WithFixture(editor =>
+            {
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+
+                CommandRunResult withoutLara = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                InMemoryWad.AddLara(editor.Level.Settings);
+                FixtureLevel.PlaceLara(editor.Level);
+                editor.Level.Settings.GameExecutableFilePath = string.Empty;
+
+                CommandRunResult withoutExecutable = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                editor.Level.Settings.GameExecutableFilePath = Path.Combine(folder, "missing.exe");
+
+                CommandRunResult missing = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(LevelBuildCommandIds.Play, "{}")).GetAwaiter().GetResult();
+
+                editor.Level.Settings.GameExecutableFilePath = executable;
+                editor.Level.Settings.GameLevelFilePath = Path.Combine(folder, "no-such-folder", "fixture.ten");
+
+                bool before = editor.Level.Settings.FastMode;
+                PlayLevelResult played = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
+
+                return (withoutLara, withoutExecutable, missing, played, before == editor.Level.Settings.FastMode);
+            });
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, noLara.Outcome);
+            StringAssert.Contains(noLara.Message, "No Lara found");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, noExecutable.Outcome);
+            StringAssert.Contains(noExecutable.Message, "gameExecutableFilePath");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, missingExecutable.Outcome);
+            StringAssert.Contains(missingExecutable.Message, "does not exist");
+
+            Assert.AreEqual(CompileOutcome.NotStarted, notCompiled.Compile.Outcome);
+            Assert.IsFalse(notCompiled.Started);
+            Assert.AreEqual(executable, notCompiled.Executable);
+            Assert.IsNotNull(notCompiled.Error);
+            Assert.AreEqual(0, launcher.Launches, "No game starts after a compile that did not succeed.");
+            Assert.IsTrue(fastMode, "The fast mode of the preview is set for the compile only.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void WhatACompileFillsInTheLevelSettingsIsOneUndoStep_ThatTheUndoTakesBack()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-prepare-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+
+        // A game folder of the new layout, which the compile fills in for the executable path of the old layout.
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            var (compile, steps, filledIn, undone) = WithFixture(editor =>
+            {
+                LevelSettings settings = editor.Level.Settings;
+
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+
+                int history = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+                using var rig = GroupHostRig.Create(editor);
+
+                CompileLevelResult compiled = Run<CompileLevelResult>(rig, LevelBuildCommandIds.Compile, "{}");
+                int made = editor.UndoManager.Bridge.History.UndoDescriptions.Count - history;
+                string afterCompile = editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath);
+
+                rig.Run("edit.undo", null).AssertCompleted();
+
+                return (compiled, made, afterCompile, editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameExecutableFilePath));
+            });
+
+            Assert.AreNotEqual(CompileOutcome.NotStarted, compile.Outcome, string.Join(" ", compile.Errors));
+            Assert.IsTrue(compile.Prepared.Any(static line => line.Contains("executable path", StringComparison.OrdinalIgnoreCase)), string.Join(" ", compile.Prepared));
+            Assert.AreEqual(1, steps, "What the compile filled in is one undo step.");
+            Assert.AreEqual(upgraded, filledIn, "The compile upgraded the executable path.");
+            Assert.AreEqual(legacy, undone, "The undo takes the filled-in settings back.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void APreviewPlaySetsTheFastModeForItsCompileOnly_AlsoWhenTheCompileFillsInTheSettings()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-level-preview-" + Guid.NewGuid().ToString("N"))).FullName;
+        string legacy = Path.Combine(folder, "TombEngine.exe");
+        string upgraded = Path.Combine(folder, "Bin", Environment.Is64BitOperatingSystem ? "x64" : "x86", "TombEngine.exe");
+        var launcher = new RecordingLauncher();
+
+        // Both layouts exist, so play finds the executable, and the compile still fills in the path of the new layout and so replaces the settings.
+        Directory.CreateDirectory(Path.GetDirectoryName(upgraded)!);
+        Directory.CreateDirectory(Path.Combine(folder, "Data"));
+        File.WriteAllText(legacy, string.Empty);
+        File.WriteAllText(upgraded, string.Empty);
+
+        try
+        {
+            var (played, replaced, fastMode) = WithFixture(editor =>
+            {
+                LevelSettings settings = editor.Level.Settings;
+
+                InMemoryWad.AddLara(settings);
+                FixtureLevel.PlaceLara(editor.Level);
+                settings.GameDirectory = folder;
+                settings.GameExecutableFilePath = legacy;
+                settings.GameLevelFilePath = Path.Combine(folder, "Data", "fixture.ten");
+                settings.FastMode = false;
+
+                using var rig = GroupHostRig.Create(editor, configure: services => services.AddSingleton<IGameLauncher>(launcher));
+
+                PlayLevelResult result = Run<PlayLevelResult>(rig, LevelBuildCommandIds.Play, "{\"preview\": true}");
+
+                return (result, !ReferenceEquals(settings, editor.Level.Settings), editor.Level.Settings.FastMode);
+            });
+
+            Assert.AreNotEqual(CompileOutcome.NotStarted, played.Compile.Outcome, string.Join(" ", played.Compile.Errors));
+            Assert.IsTrue(replaced, "The compile filled in the settings, so they were replaced: " + string.Join(" ", played.Compile.Prepared));
+            Assert.IsFalse(fastMode, "The fast mode of the preview is set for the compile only, on the settings that the compile replaced.");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Counts the games it is asked to start and starts none.</summary>
+    private sealed class RecordingLauncher : IGameLauncher
+    {
+        public int Launches { get; private set; }
+
+        public string? Launch(LevelSettings settings)
+        {
+            Launches++;
+            return null;
+        }
+    }
+
+    private static T Run<T>(GroupHostRig rig, string id, string? argumentsJson)
+    {
+        CommandRunResult run = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+        return run.ReadValue<T>()!;
+    }
+
+    private static T Run<T>(Editor editor, string id, string? argumentsJson)
+    {
+        CommandRunResult run = HostRuns.Run(editor, id, argumentsJson, asAgent: true);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+        return run.ReadValue<T>()!;
+    }
+
+    private static T WithFixture<T>(Func<Editor, T> body)
+    {
+        T? value = default;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        return value!;
+    }
+}

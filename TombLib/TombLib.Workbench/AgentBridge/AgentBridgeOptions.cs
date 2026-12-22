@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using Nickelony.Toolkit.Commands;
+using TombLib.Workbench.AgentBridge.Instances;
 
 namespace TombLib.Workbench.AgentBridge;
 
@@ -9,17 +9,21 @@ namespace TombLib.Workbench.AgentBridge;
 /// </summary>
 public sealed record AgentBridgeOptions
 {
-    /// <summary>The default name of the bridge, which an agent's relay and the pipe name derive from.</summary>
-    public const string DefaultName = "tombide";
-
     /// <summary>The argument that starts the executable as the relay of an agent instead of as a window.</summary>
     public const string DefaultRelayArgument = "--mcp-relay";
 
     /// <summary>
-    /// Gets the name of the bridge: at most 24 letters, digits, <c>.</c>, <c>-</c> or <c>_</c>. The pipe name derives from it and
-    /// from the current user, so a second running instance of the application needs its own name.
+    /// Gets the name of the bridge: at most 24 letters, digits, <c>.</c>, <c>-</c> or <c>_</c>. The pipe name derives from it and from the current user, so every running
+    /// bridge needs a name of its own: a tool makes one for each bridge with <see cref="AgentInstance.CreateBridgeName"/>. <see cref="AgentBridgeHost.Start"/> refuses the empty
+    /// default as an invalid name.
     /// </summary>
-    public string Name { get; init; } = DefaultName;
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets where the bridge enters itself in the list of the running instances while it serves, so the relay of an agent finds it and can tell it from the other windows of the
+    /// tool, or <see langword="null"/> to stay out of the list, where no relay finds it.
+    /// </summary>
+    public AgentInstanceListing? Listing { get; init; }
 
     /// <summary>
     /// Gets the text that tells an agent about the application, such as how positions are counted and which command edits a
@@ -34,12 +38,6 @@ public sealed record AgentBridgeOptions
     public TimeSpan RefusalCooldown { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Gets the arguments that start the executable as the relay of an agent. They must match the check the entry point makes
-    /// before it creates a window.
-    /// </summary>
-    public IReadOnlyList<string> RelayArguments { get; init; } = [DefaultRelayArgument];
-
-    /// <summary>
     /// Gets the gate that every run of an action of an agent passes before the undo groups of the host open, or <see langword="null"/> for none. A query opens no undo group, so it
     /// passes no gate. The gate receives the command, may throw to refuse the run (the agent gets a failed run), and returns what the runner disposes when the run ends. An application
     /// uses it to label the steps of an agent and to refuse a run while the user is busy (<see cref="Commands.CommandHost.CreateRunner"/>).
@@ -47,9 +45,25 @@ public sealed record AgentBridgeOptions
     public Func<CommandDescriptor, IDisposable?>? BeginRun { get; init; }
 
     /// <summary>
+    /// Gets the gate that every batch of an agent (the <c>run_batch</c> tool) passes before its undo step opens, or <see langword="null"/> for none. It receives the title of the batch,
+    /// may throw to refuse it (the agent gets a failed batch and no command runs), and returns what the runner disposes when the batch is kept or taken back. Every command of the
+    /// batch passes <see cref="BeginRun"/> as well. An application uses it to label the step of the batch as a step of an agent and to refuse a batch while the user is busy
+    /// (<see cref="Commands.CommandHost.CreateRunner"/>). The bridge offers batches only when the application keeps an undo history that can take one back
+    /// (<see cref="Commands.CommandHost.AddBatchUndoSource"/>).
+    /// </summary>
+    public Func<string, IDisposable?>? BeginBatch { get; init; }
+
+    /// <summary>
     /// Gets a check that every call of an agent passes before a command is shown or run, or <see langword="null"/> for none (every command that the rule lists is open). It runs on a thread of the
     /// bridge, once for each listed command of the rule and each call, so it reads no UI state; a check that does I/O is paid for on every call. A command for which it answers
     /// <see langword="false"/> is not found, as one that the rule does not list, and the agent gets no text of the host. An application uses it for a command that opens no undo group (a query), which <see cref="BeginRun"/> never sees.
     /// </summary>
     public Func<CommandDescriptor, bool>? IsOpenFor { get; init; }
+
+    /// <summary>
+    /// Gets the check whether an action of an agent runs without asking the user, as the mode of the tool says (<see cref="AgentToolSwitch.RunsWithoutAsking"/>), or
+    /// <see langword="null"/> to ask about every action. It runs on the thread that runs the command handlers, once for each action an agent asks to run that has no approval
+    /// yet, so a change of the mode applies to the next call. A query never asks the user, whatever it answers.
+    /// </summary>
+    public Func<CommandDescriptor, bool>? RunsWithoutAsking { get; init; }
 }

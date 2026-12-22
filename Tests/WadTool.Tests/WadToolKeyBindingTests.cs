@@ -19,7 +19,6 @@ using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Controls.Rendering;
 using WadTool.Commands;
 using WadTool.Settings;
-using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
 
@@ -104,8 +103,8 @@ public class WadToolKeyBindingTests
 
             Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(CtrlS), "Ctrl+S saves while a text box has the focus.");
             CollectionAssert.AreEqual(new[] { WadToolCommandIds.FileSave }, ran);
-            Assert.IsFalse(host.Tool.HasUnsavedChanges);
-            Assert.IsTrue(File.Exists(host.Tool.DestinationWad.FileName));
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
+            Assert.IsTrue(File.Exists(host.Wads.Destination.FileName));
         });
     }
 
@@ -129,8 +128,8 @@ public class WadToolKeyBindingTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            host.Tool.DestinationWad = WadFixture.Create();
-            host.Tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(35)]);
+            host.Wads.Destination = WadFixture.Create();
+            host.SelectInTree(WadArea.Destination, [new WadMoveableId(35)]);
 
             var tree = new StackPanel();
             var insideTree = new Button();
@@ -256,13 +255,13 @@ public class WadToolKeyBindingTests
             using var attachment = router.Attach(root);
             var ran = Record(host);
 
-            // The method of the viewport that turns a key message into the routed events of WPF, which it raises from itself.
+            // The method of the viewport that turns a key message into the routed events of WPF, which it raises from itself. The third argument says that WPF has not raised them yet.
             var dispatch = typeof(RenderingPanel).GetMethod("DispatchKey", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new AssertFailedException("The viewport has no DispatchKey.");
-            object?[] arguments = [(int)KeyInterop.VirtualKeyFromKey(Key.F9), true, false];
+            object?[] arguments = [(int)KeyInterop.VirtualKeyFromKey(Key.F9), true, false, false];
 
             dispatch.Invoke(viewport, arguments);
 
-            Assert.AreEqual(true, arguments[2], "The router took the key. Source: " + (PresentationSource.FromVisual(viewport) is null ? "none" : "yes") + ", ran: " + string.Join(",", ran));
+            Assert.AreEqual(true, arguments[3], "The router took the key. Source: " + (PresentationSource.FromVisual(viewport) is null ? "none" : "yes") + ", ran: " + string.Join(",", ran));
             CollectionAssert.AreEqual(new[] { WadToolCommandIds.HelpAbout }, ran, "A key of the 3D view runs the command, as a key of any other control does.");
             CollectionAssert.AreEqual(new[] { "ShowAbout" }, host.Dialogs.Requests.ToArray());
         });
@@ -274,8 +273,8 @@ public class WadToolKeyBindingTests
         var wad = WadFixture.Create();
 
         wad.FileName = Path.Combine(folder.Path, "savable.wad2");
-        host.Tool.DestinationWad = wad;
-        host.Tool.ToggleUnsavedChanges(true);
+        host.Wads.Destination = wad;
+        host.Wads.MarkUnsaved();
     }
 
     private sealed class TemporaryFolder : IDisposable

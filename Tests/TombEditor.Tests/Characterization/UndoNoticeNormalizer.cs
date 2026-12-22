@@ -4,7 +4,7 @@ namespace TombEditor.Tests.Characterization;
 
 /// <summary>
 /// Reads the text of a command golden without the place and the number of the notices of the undo stack. A command that the host runs is one undo step, recorded when the run ends, so its
-/// <c>UndoStackChangedEvent</c> comes last and once; the legacy command raised it at each push, so it came first and as often as it pushed. The rest of the events keep their order, and the
+/// <c>UndoStackChangedEvent</c> comes last and once; the interactive command raised it at each push, so it came first and as often as it pushed. The rest of the events keep their order, and the
 /// payload of the last notice stays (what the Undo and Redo items of the menu see), so a run that raised no notice or a notice with other flags stays different.
 /// The goldens are not changed: both the golden and the text of the host run are read through this class.
 /// </summary>

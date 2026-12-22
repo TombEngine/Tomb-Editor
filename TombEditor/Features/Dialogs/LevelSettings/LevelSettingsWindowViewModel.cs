@@ -14,6 +14,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Sounds;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -75,6 +76,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Font = CreateCustomResource("Font.pc", "BrowseFontTitle", () => _settings.FontTextureFilePath, path => _settings.FontTextureFilePath = path, _settings.LoadFontTexture);
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
+            PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -317,7 +319,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             OnPropertyChanged(nameof(GameVersion));
             OnPropertyChanged(nameof(GameLevelFilePath));
-            OnPropertyChanged(nameof(IsTRNG));
+            OnPropertyChanged(nameof(IsNG));
             OnPropertyChanged(nameof(IsTombEngine));
             OnPropertyChanged(nameof(IsNotTombEngine));
             OnPropertyChanged(nameof(IsTR4Native));
@@ -330,6 +332,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
             OnPropertyChanged(nameof(SamplesPrompt));
+            PlayerMovement.NotifyGameVersionChanged();
             RaiseAllValidity();
             PopulateSoundInfoList();
         }
@@ -391,7 +394,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
         // Version-dependent visibility.
 
-        public bool IsTRNG => _settings.GameVersion == Game.TRNG;
+        public bool IsNG => _settings.GameVersion.IsNG();
         public bool IsTombEngine => _settings.GameVersion == Game.TombEngine;
         public bool IsNotTombEngine => _settings.GameVersion != Game.TombEngine;
         public bool IsTR4Native => _settings.GameVersion.Native() == Game.TR4;
@@ -439,6 +442,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public CustomResourceViewModel Font { get; }
         public CustomResourceViewModel Sky { get; }
         public CustomResourceViewModel Tr5Sprites { get; }
+
+        // Gameplay tab.
+
+        public PlayerMovementViewModel PlayerMovement { get; }
 
         // Misc tab.
 
@@ -652,32 +659,22 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private void PopulateSoundInfoList()
         {
             SoundInfos.Clear();
-            var rows = new List<SoundInfoRow>();
             var paths = _settings.GetRecursiveListOfSoundPaths();
 
-            foreach (var info in _settings.GlobalSoundMap)
+            foreach (LevelSound sound in LevelSounds.Of(_settings, SoundFilter))
             {
-                if (!string.IsNullOrEmpty(SoundFilter) && info.Name.IndexOf(SoundFilter, StringComparison.InvariantCultureIgnoreCase) < 0)
-                    continue;
+                string area = GetNgDescription(sound.Id, out int originalId);
 
-                string area = GetNgDescription(info.Id, out int originalId);
+                if (sound.Info is not { } info)
+                {
+                    SoundInfos.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, sound.Id, sound.Name, _localizationService["CatalogNotPresent"], string.Empty, area, originalId, true));
+                    continue;
+                }
+
                 int sampleCount = info.SampleCount(_settings, paths);
                 string samples = sampleCount == 0 ? _localizationService["SamplesMissing"] : sampleCount == -1 ? _localizationService["SamplesNone"] : sampleCount.ToString();
-                rows.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, info.Id, info.Name, info.SoundCatalog, samples, area, originalId, sampleCount == 0));
+                SoundInfos.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, sound.Id, sound.Name, info.SoundCatalog, samples, area, originalId, sampleCount == 0));
             }
-
-            foreach (var missing in _settings.SelectedAndMissingSounds)
-            {
-                string name = TrCatalog.GetOriginalSoundName(_settings.GameVersion, (uint)missing);
-                if (!string.IsNullOrEmpty(SoundFilter) && name.IndexOf(SoundFilter, StringComparison.InvariantCultureIgnoreCase) < 0)
-                    continue;
-
-                string area = GetNgDescription(missing, out int originalId);
-                rows.Add(new SoundInfoRow(_settings.SelectedSounds, RaiseSoundStatisticsChanged, missing, name, _localizationService["CatalogNotPresent"], string.Empty, area, originalId, true));
-            }
-
-            foreach (var row in rows.OrderBy(row => row.Id))
-                SoundInfos.Add(row);
 
             RaiseSoundStatisticsChanged();
             OnPropertyChanged(nameof(HasMissingSounds));
@@ -687,7 +684,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private string GetNgDescription(int id, out int originalId)
         {
             originalId = id;
-            if (_settings.GameVersion != Game.TRNG)
+            if (!_settings.GameVersion.IsNG())
                 return string.Empty;
 
             if (id < 370) { originalId = id; return "TR4"; }

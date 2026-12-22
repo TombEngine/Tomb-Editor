@@ -2,17 +2,22 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Drawing;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -27,27 +32,39 @@ namespace TombEditor.Features.Dialogs.Options
     /// <summary>
     /// The dialog is data-driven: a schema of
     /// tabs -> groups -> <see cref="OptionItem"/>s is rendered by the view, and values are read from /
-    /// written to <see cref="Configuration"/> by reflection on each option's <see cref="OptionItem.ConfigName"/>
-    /// including the <c>UI_ColorScheme</c> sub-fields for the color options.
+    /// written to the settings of the editor (<see cref="OptionItem.Setting"/>). A color of the view (<see cref="ThemeSettings.ViewColors"/>) is stored as text and
+    /// shown as a color.
     /// </summary>
     public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
-        private const string ColorSchemeProperty = "UI_ColorScheme";
+        // The field of the color scheme that each color of the view fills, which a preset is read from.
+        private static readonly Dictionary<SettingDescriptor, string> s_viewColorFields = ThemeSettings.ViewColors.ToDictionary(static color => (SettingDescriptor)color.Descriptor, static color => color.FieldName);
+
+        private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
         private bool _isApplyingPreset;
 
         private readonly Editor _editor;
-        private readonly object _config;
+        private readonly ISettings _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
+
+        /// <summary>Gets the settings that the window shows and writes, which keep the place of the window too.</summary>
+        internal ISettings Settings => _settings;
 
         /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
 
         /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
+
+        /// <summary>
+        /// Gets the page of the "AI agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
+        /// <see langword="null"/> when the program runs no agent bridge (the tab is left out).
+        /// </summary>
+        public AgentToolOptionsViewModel? Agents { get; }
 
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
@@ -57,10 +74,11 @@ namespace TombEditor.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            IFileTypesService? fileTypes = null)
+            IFileTypesService? fileTypes = null,
+            AgentToolOptionsViewModel? agents = null)
         {
             _editor = editor;
-            _config = editor.Configuration;
+            _settings = editor.Settings;
             _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
 
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -68,9 +86,10 @@ namespace TombEditor.Features.Dialogs.Options
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            Agents = agents ?? CreateAgentsFromServices();
 
             BuildSchema();
-            ReadConfigIntoItems(_config);
+            ReadSettingsIntoItems(_settings.GetValue);
             SelectedTab = Tabs.FirstOrDefault();
 
             _editor.EditorEventRaised += OnEditorEventRaised;
@@ -85,11 +104,11 @@ namespace TombEditor.Features.Dialogs.Options
             ThemePicker.Dispose();
         }
 
-        // Keeps the displayed values in sync when the configuration changes from outside (Apply, other windows).
+        // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
         private void OnEditorEventRaised(IEditorEvent editorEvent)
         {
             if (editorEvent is Editor.ConfigurationChangedEvent)
-                ReadConfigIntoItems(_config);
+                ReadSettingsIntoItems(_settings.GetValue);
         }
 
         // Commands.
@@ -112,13 +131,29 @@ namespace TombEditor.Features.Dialogs.Options
             RequestClose(false);
         }
 
-        // The theme is stored first (it saves the configuration through the store of the application), then the other options are written.
+        // The theme is stored first (through the store of the application), then the other options are written.
         private async Task CommitAsync()
         {
             await ThemePicker.CommitAsync();
+            SettingsCommitResult commit = await SettingsCommit.WriteAsync(_settings, CollectValues());
 
-            WriteConfigFromItems();
             _editor.ConfigurationChange();
+
+            // The agent settings live in the file of the suite. The user is told why a write of the settings or of the agents failed.
+            string[] failures = [.. new[] { ReportCommit(commit), Agents?.Apply() }.OfType<string>()];
+
+            if (failures.Length > 0)
+                ServiceLocator.GetService<IMessageService>()?.ShowError(string.Join(Environment.NewLine, failures), "Tomb Editor");
+        }
+
+        // The page of the agents follows the bridge that the program runs; a window that is made without the services of the program (a test) has no such page.
+        private static AgentToolOptionsViewModel? CreateAgentsFromServices()
+        {
+            if (ServiceLocator.GetService<AgentToolController>() is not { } controller)
+                return null;
+
+            // The service keeps the keys of the view model that asked last, so the page gets a service of its own.
+            return new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), ServiceLocator.GetService<AgentBridgeUserRequest>());
         }
 
         [RelayCommand]
@@ -140,58 +175,56 @@ namespace TombEditor.Features.Dialogs.Options
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
 
-            var defaults = Activator.CreateInstance(_config.GetType())!;
-            ReadConfigIntoItems(defaults, SelectedTab);
+            if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.Agents))
+                Agents?.ResetToDefaults();
+
+            ReadSettingsIntoItems(static descriptor => descriptor.DefaultValue, SelectedTab);
         }
 
-        // Reflection get / set, with the UI_ColorScheme field fallback.
-
-        private object? GetOption(object config, string name)
+        // A value that the commit did not write is logged; a write of the settings that failed is logged and returned, so the user is told.
+        private static string? ReportCommit(SettingsCommitResult commit)
         {
-            var prop = config.GetType().GetProperty(name);
-            if (prop != null)
-                return prop.GetValue(config);
+            foreach (string skipped in commit.Skipped)
+                s_logger.Warn("An option was not saved: {0}", skipped);
 
-            var scheme = config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(config);
-            return scheme?.GetType().GetField(name)?.GetValue(scheme);
+            if (commit.Result.Succeeded)
+                return null;
+
+            s_logger.Warn("The options were not saved ({0}): {1}", commit.Result.Outcome, commit.Result.Reason);
+
+            return "The options could not be saved: " + commit.Result.Reason;
         }
 
-        private void SetOption(string name, object? value)
+        // The value of an option, in the type the options have always had: a color of the view is a Vector4, every other value is the value of its setting.
+        private static object? GetOption(SettingDescriptor setting, Func<SettingDescriptor, object?> read)
         {
-            var prop = _config.GetType().GetProperty(name);
-            if (prop != null)
-            {
-                prop.SetValue(_config, value);
-                return;
-            }
+            object? value = read(setting);
 
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            scheme?.GetType().GetField(name)?.SetValue(scheme, value);
+            if (!s_viewColorFields.ContainsKey(setting))
+                return value;
+
+            return ColorText.TryParse(value as string, out Vector4 color) || ColorText.TryParse(setting.DefaultValue as string, out color) ? color : Vector4.Zero;
         }
 
-        private void ReadConfigIntoItems(object config, OptionTab? onlyTab = null)
+        private void ReadSettingsIntoItems(Func<SettingDescriptor, object?> read, OptionTab? onlyTab = null)
         {
             var items = (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems));
 
             foreach (var item in items)
             {
-                if (IsConfigless(item))
+                if (item.Setting is not { } setting)
                     continue;
 
-                var option = GetOption(config, item.ConfigName);
-                if (option == null)
-                    continue;
-
-                switch (option)
+                switch (GetOption(setting, read))
                 {
                     case bool b:
                         item.Value = b;
                         break;
-                    case string backend when item.ConfigName == nameof(Configuration.Rendering3D_Backend):
+                    case string backend when setting == ViewportSettings.Backend:
                         item.Value = ViewportDevice.ResolvePreference(backend);
                         break;
                     case string s:
-                        item.Value = item.Kind == OptionKind.Color ? (object)ParseHtmlColor(s) : s;
+                        item.Value = s;
                         break;
                     case TRVersion.Game game:
                         item.Value = game;
@@ -209,71 +242,48 @@ namespace TombEditor.Features.Dialogs.Options
             }
         }
 
-        private void WriteConfigFromItems()
+        private List<SettingValue> CollectValues()
         {
+            var values = new List<SettingValue>();
+
             foreach (var item in Tabs.SelectMany(t => t.AllItems))
             {
-                if (IsConfigless(item))
+                if (item.Setting is not { } setting)
                     continue;
 
-                var option = GetOption(_config, item.ConfigName);
-                if (option == null)
-                    continue;
-
-                switch (option)
+                object? value = GetOption(setting, _settings.GetValue) switch
                 {
-                    case bool when item.Value is bool b:
-                        SetOption(item.ConfigName, b);
-                        break;
-                    case string when item.Kind == OptionKind.Color && item.Value is WpfColor color:
-                        SetOption(item.ConfigName, ToHtmlColor(color));
-                        break;
-                    case string when item.Value is string s:
-                        SetOption(item.ConfigName, s);
-                        break;
-                    case TRVersion.Game when item.Value is TRVersion.Game game:
-                        SetOption(item.ConfigName, game);
-                        break;
-                    case int when item.Kind == OptionKind.Combo:
-                        SetOption(item.ConfigName, IndexOf(item, item.Value));
-                        break;
-                    case int when item.Value is double d:
-                        SetOption(item.ConfigName, (int)d);
-                        break;
-                    case float when item.Value is double d:
-                        SetOption(item.ConfigName, (float)d);
-                        break;
-                    case Vector4 original when item.Value is WpfColor color:
-                        SetOption(item.ConfigName, new Vector4(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, original.W));
-                        break;
-                }
+                    bool when item.Value is bool b => b,
+                    string when item.Value is string s => s,
+                    TRVersion.Game when item.Value is TRVersion.Game game => game,
+                    int when item.Kind == OptionKind.Combo => IndexOf(item, item.Value),
+                    int when item.Value is double d => (int)d,
+                    float when item.Value is double d => (float)d,
+                    Vector4 original when item.Value is WpfColor color => ColorText.Format(new Vector4(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f, original.W)),
+                    _ => null
+                };
+
+                if (value != null)
+                    values.Add(new SettingValue(setting, value));
             }
+
+            return values;
         }
 
         // Color scheme presets.
 
         private void ApplyColorSchemePreset(string presetName)
         {
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            if (scheme is null)
-                return;
-
-            var presetField = scheme.GetType().GetFields()
-                .FirstOrDefault(f => f.FieldType == scheme.GetType() && f.Name == presetName);
-            if (presetField is null)
-                return;
-
-            var preset = presetField.GetValue(null);
-            if (preset is null)
+            var presetField = typeof(ColorScheme).GetField(presetName, BindingFlags.Public | BindingFlags.Static);
+            if (presetField is null || presetField.FieldType != typeof(ColorScheme) || presetField.GetValue(null) is not ColorScheme preset)
                 return;
 
             _isApplyingPreset = true;
 
-            foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(o => o.Kind == OptionKind.Color))
+            foreach (var item in Tabs.SelectMany(t => t.AllItems))
             {
-                var field = preset.GetType().GetField(item.ConfigName);
-                if (field != null && field.GetValue(preset) is Vector4 v)
-                    item.Value = v.ToWPFColor();
+                if (item.Setting is { } setting && s_viewColorFields.TryGetValue(setting, out string? fieldName))
+                    item.Value = ColorSchemeFields.Get(preset, fieldName).ToWPFColor();
             }
 
             _isApplyingPreset = false;
@@ -317,22 +327,6 @@ namespace TombEditor.Features.Dialogs.Options
             return index < 0 ? 0 : index;
         }
 
-        private static WpfColor ParseHtmlColor(string html)
-        {
-            try
-            {
-                var c = ColorTranslator.FromHtml(html);
-                return WpfColor.FromRgb(c.R, c.G, c.B);
-            }
-            catch
-            {
-                return WpfColor.FromRgb(0, 0, 0);
-            }
-        }
-
-        private static string ToHtmlColor(WpfColor color)
-            => ColorTranslator.ToHtml(System.Drawing.Color.FromArgb(color.R, color.G, color.B));
-
         // Schema.
 
         private void BuildSchema()
@@ -349,188 +343,193 @@ namespace TombEditor.Features.Dialogs.Options
             // General
             Tabs.Add(Tab(Loc("Tab_General"),
                 Group(Loc("Group_Autosave"),
-                    Bool("Opt_AutoSave_Enable", "AutoSave_Enable"),
-                    Num("Opt_AutoSave_TimeInSeconds", "AutoSave_TimeInSeconds", 0, 10000),
-                    Text("Opt_AutoSave_DateTimeFormat", "AutoSave_DateTimeFormat"),
-                    Bool("Opt_AutoSave_NamePutDateFirst", "AutoSave_NamePutDateFirst"),
-                    BoolWithNumber("Opt_AutoSave_CleanupEnable", "AutoSave_CleanupEnable", "AutoSave_CleanupMaxAutoSaves")),
+                    Bool("Opt_AutoSave_Enable", GeneralSettings.AutoSaveEnabled),
+                    Num("Opt_AutoSave_TimeInSeconds", GeneralSettings.AutoSaveIntervalSeconds, 0, 10000),
+                    Text("Opt_AutoSave_DateTimeFormat", GeneralSettings.AutoSaveDateTimeFormat),
+                    Bool("Opt_AutoSave_NamePutDateFirst", GeneralSettings.AutoSaveNamePutDateFirst),
+                    BoolWithNumber("Opt_AutoSave_CleanupEnable", GeneralSettings.AutoSaveCleanupEnabled, GeneralSettings.AutoSaveCleanupMaxCount)),
                 Group(Loc("Group_System"),
-                    Bool("Opt_Editor_AllowMultipleInstances", "Editor_AllowMultipleInstances"),
-                    Bool("Opt_Editor_OpenLastProjectOnStartup", "Editor_OpenLastProjectOnStartup"),
-                    Bool("Opt_Editor_ReloadFilesAutomaticallyWhenChanged", "Editor_ReloadFilesAutomaticallyWhenChanged"),
-                    Num("Opt_Editor_UndoDepth", "Editor_UndoDepth", 1, 1000)),
+                    Bool("Opt_Editor_AllowMultipleInstances", GeneralSettings.AllowMultipleInstances),
+                    Bool("Opt_Editor_OpenLastProjectOnStartup", GeneralSettings.OpenLastProjectOnStartup),
+                    Bool("Opt_Editor_ReloadFilesAutomaticallyWhenChanged", GeneralSettings.ReloadFilesAutomaticallyWhenChanged),
+                    Num("Opt_Editor_UndoDepth", GeneralSettings.UndoDepth, 1, 1000)),
                 Group(Loc("Group_Defaults"),
-                    Combo("Opt_Editor_DefaultProjectGameVersion", "Editor_DefaultProjectGameVersion", gameVersions),
-                    Num("Opt_Editor_DefaultNewRoomSize", "Editor_DefaultNewRoomSize", 3, 31),
-                    Bool("Opt_Editor_GridNewRoom", "Editor_GridNewRoom"),
-                    Bool("Opt_Editor_RespectFlybyPatchOnPrjImport", "Editor_RespectFlybyPatchOnPrjImport"),
-                    Bool("Opt_Editor_UseHalfPixelCorrectionOnPrjImport", "Editor_UseHalfPixelCorrectionOnPrjImport")),
+                    Combo("Opt_Editor_DefaultProjectGameVersion", GeneralSettings.DefaultGameVersion, gameVersions),
+                    Num("Opt_Editor_DefaultNewRoomSize", GeneralSettings.DefaultNewRoomSize, 3, 31),
+                    Bool("Opt_Editor_GridNewRoom", GeneralSettings.GridNewRoom),
+                    Bool("Opt_Editor_RespectFlybyPatchOnPrjImport", GeneralSettings.RespectFlybyPatchOnPrjImport),
+                    Bool("Opt_Editor_UseHalfPixelCorrectionOnPrjImport", GeneralSettings.UseHalfPixelCorrectionOnPrjImport)),
                 Group(Loc("Group_Misc"),
-                    Bool("Opt_Log_WriteToFile", "Log_WriteToFile"),
-                    Num("Opt_Log_ArchiveN", "Log_ArchiveN"),
-                    Bool("Opt_Editor_EnableStepHeightControlsForUnsupportedEngines", "Editor_EnableStepHeightControlsForUnsupportedEngines"))));
+                    Bool("Opt_Log_WriteToFile", GeneralSettings.LogWriteToFile),
+                    Num("Opt_Log_ArchiveN", GeneralSettings.LogArchiveCount),
+                    Bool("Opt_Editor_EnableStepHeightControlsForUnsupportedEngines", GeneralSettings.EnableStepHeightControlsForUnsupportedEngines))));
 
             // User interface
             Tabs.Add(Tab(Loc("Tab_UserInterface"),
                 Group(Loc("Group_Theme"),
                     ThemePickerRow("Opt_ColorTheme")),
                 Group(Loc("Group_General"),
-                    Bool("Opt_UI_WarnBeforeDeletingObjects", "UI_WarnBeforeDeletingObjects"),
-                    Bool("Opt_UI_OnlyShowSmallMessageWhenRoomIsLocked", "UI_OnlyShowSmallMessageWhenRoomIsLocked"),
-                    Bool("Opt_UI_DiscardSelectionOnModeSwitch", "UI_DiscardSelectionOnModeSwitch"),
-                    Bool("Opt_UI_AutoSwitchSectorColoringInfo", "UI_AutoSwitchSectorColoringInfo"),
-                    Bool("Opt_UI_ProbeAttributesThroughPortals", "UI_ProbeAttributesThroughPortals"),
-                    Bool("Opt_UI_SetAttributesAtOnce", "UI_SetAttributesAtOnce"),
-                    Bool("Opt_UI_AutoFillTriggerTypesForSwitchAndKey", "UI_AutoFillTriggerTypesForSwitchAndKey"),
-                    Bool("Opt_UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture", "UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture"),
-                    Bool("Opt_UI_GenerateRoomDescriptions", "UI_GenerateRoomDescriptions"),
-                    Bool("Opt_Palette_PickColorFromSelectedObject", "Palette_PickColorFromSelectedObject"))));
+                    Bool("Opt_UI_WarnBeforeDeletingObjects", InterfaceSettings.WarnBeforeDeletingObjects),
+                    Bool("Opt_UI_OnlyShowSmallMessageWhenRoomIsLocked", InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked),
+                    Bool("Opt_UI_DiscardSelectionOnModeSwitch", InterfaceSettings.DiscardSelectionOnModeSwitch),
+                    Bool("Opt_UI_AutoSwitchSectorColoringInfo", InterfaceSettings.AutoSwitchSectorColoringInfo),
+                    Bool("Opt_UI_ProbeAttributesThroughPortals", InterfaceSettings.ProbeAttributesThroughPortals),
+                    Bool("Opt_UI_SetAttributesAtOnce", InterfaceSettings.SetAttributesAtOnce),
+                    Bool("Opt_UI_AutoFillTriggerTypesForSwitchAndKey", InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey),
+                    Bool("Opt_UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture", InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture),
+                    Bool("Opt_UI_GenerateRoomDescriptions", InterfaceSettings.GenerateRoomDescriptions),
+                    Bool("Opt_Palette_PickColorFromSelectedObject", InterfaceSettings.PickColorFromSelectedObject))));
 
             // View colors: the color scheme of the 3D view, the 2D map and the sector grid, which no theme changes. A tab of its own, so its page defaults leave the theme alone.
             Tabs.Add(Tab(Loc("Tab_ViewColors"),
                 Group(Loc("Group_ColorScheme"),
                     Preset("Opt_ColorSchemePreset", presetNames),
-                    Color("Opt_ColorSelection", "ColorSelection"),
-                    Color("Opt_Color3DBackground", "Color3DBackground"),
-                    Color("Opt_Color2DBackground", "Color2DBackground"),
-                    Color("Opt_ColorFlipRoom", "ColorFlipRoom"),
-                    Color("Opt_ColorPortal", "ColorPortal"),
-                    Color("Opt_ColorPortalEffect", "ColorPortalEffect"),
-                    Color("Opt_ColorPortalFace", "ColorPortalFace"),
-                    Color("Opt_ColorFloor", "ColorFloor"),
-                    Color("Opt_ColorBorderWall", "ColorBorderWall"),
-                    Color("Opt_ColorWall", "ColorWall"),
-                    Color("Opt_ColorWallLower", "ColorWallLower"),
-                    Color("Opt_ColorWallUpper", "ColorWallUpper"),
-                    Color("Opt_ColorTrigger", "ColorTrigger"),
-                    Color("Opt_ColorMonkey", "ColorMonkey"),
-                    Color("Opt_ColorClimb", "ColorClimb"),
-                    Color("Opt_ColorBox", "ColorBox"),
-                    Color("Opt_ColorDeath", "ColorDeath"),
-                    Color("Opt_ColorNotWalkable", "ColorNotWalkable"),
-                    Color("Opt_ColorBeetle", "ColorBeetle"),
-                    Color("Opt_ColorTriggerTriggerer", "ColorTriggerTriggerer"),
-                    Color("Opt_ColorForceSolidFloor", "ColorForceSolidFloor"),
-                    Color("Opt_ColorIllegalSlope", "ColorIllegalSlope"),
-                    Color("Opt_ColorSlideDirection", "ColorSlideDirection"),
-                    Color("Opt_Color2DRoomsAbove", "Color2DRoomsAbove"),
-                    Color("Opt_Color2DRoomsBelow", "Color2DRoomsBelow"),
-                    Color("Opt_Color2DRoomsMoved", "Color2DRoomsMoved"))));
+                    Color("Opt_ColorSelection", ThemeSettings.Selection),
+                    Color("Opt_Color3DBackground", ThemeSettings.Background3D),
+                    Color("Opt_Color2DBackground", ThemeSettings.Background2D),
+                    Color("Opt_ColorFlipRoom", ThemeSettings.FlipRoom),
+                    Color("Opt_ColorPortal", ThemeSettings.Portal),
+                    Color("Opt_ColorPortalEffect", ThemeSettings.PortalEffect),
+                    Color("Opt_ColorPortalFace", ThemeSettings.PortalFace),
+                    Color("Opt_ColorFloor", ThemeSettings.Floor),
+                    Color("Opt_ColorBorderWall", ThemeSettings.BorderWall),
+                    Color("Opt_ColorWall", ThemeSettings.Wall),
+                    Color("Opt_ColorWallLower", ThemeSettings.WallLower),
+                    Color("Opt_ColorWallUpper", ThemeSettings.WallUpper),
+                    Color("Opt_ColorTrigger", ThemeSettings.Trigger),
+                    Color("Opt_ColorMonkey", ThemeSettings.Monkey),
+                    Color("Opt_ColorClimb", ThemeSettings.Climb),
+                    Color("Opt_ColorBox", ThemeSettings.Box),
+                    Color("Opt_ColorDeath", ThemeSettings.Death),
+                    Color("Opt_ColorNotWalkable", ThemeSettings.NotWalkable),
+                    Color("Opt_ColorBeetle", ThemeSettings.Beetle),
+                    Color("Opt_ColorTriggerTriggerer", ThemeSettings.TriggerTriggerer),
+                    Color("Opt_ColorForceSolidFloor", ThemeSettings.ForceSolidFloor),
+                    Color("Opt_ColorIllegalSlope", ThemeSettings.IllegalSlope),
+                    Color("Opt_ColorSeamCrack", ThemeSettings.SeamCrack),
+                    Color("Opt_ColorSlideDirection", ThemeSettings.SlideDirection),
+                    Color("Opt_Color2DRoomsAbove", ThemeSettings.RoomsAbove2D),
+                    Color("Opt_Color2DRoomsBelow", ThemeSettings.RoomsBelow2D),
+                    Color("Opt_Color2DRoomsMoved", ThemeSettings.RoomsMoved2D))));
 
             // 3D window
             Tabs.Add(Tab(Loc("Tab_3DWindow"),
                 Group(Loc("Group_Rendering"),
-                    Combo("Opt_Rendering3D_Backend", nameof(Configuration.Rendering3D_Backend), ViewportDevice.Options),
-                    Bool("Opt_Rendering3D_Antialias", "Rendering3D_Antialias"),
-                    Bool("Opt_Rendering3D_HighQualityLightPreview", "Rendering3D_HighQualityLightPreview"),
-                    Bool("Opt_Rendering3D_AllowTexturingInLightingMode", "Rendering3D_AllowTexturingInLightingMode"),
-                    Bool("Opt_Rendering3D_AlwaysShowCurrentRoomBounds", "Rendering3D_AlwaysShowCurrentRoomBounds"),
-                    Bool("Opt_Rendering3D_SelectObjectsInAnyRoom", "Rendering3D_SelectObjectsInAnyRoom"),
-                    Bool("Opt_Rendering3D_AutoswitchCurrentRoom", "Rendering3D_AutoswitchCurrentRoom"),
-                    Bool("Opt_Rendering3D_AutoBookmarkSelectedObject", "Rendering3D_AutoBookmarkSelectedObject"),
-                    Bool("Opt_Rendering3D_UseRoomEditorDirections", "Rendering3D_UseRoomEditorDirections"),
-                    Bool("Opt_Rendering3D_UseSpritesForServiceObjects", "Rendering3D_UseSpritesForServiceObjects"),
-                    Bool("Opt_Rendering3D_ShowFPS", "Rendering3D_ShowFPS"),
-                    Bool("Opt_Rendering3D_ResetCameraOnRoomSwitch", "Rendering3D_ResetCameraOnRoomSwitch"),
-                    Bool("Opt_Rendering3D_AnimateGhostBlockUnfolding", "Rendering3D_AnimateGhostBlockUnfolding"),
+                    Combo("Opt_Rendering3D_Backend", ViewportSettings.Backend, ViewportDevice.Options),
+                    Bool("Opt_Rendering3D_Antialias", ViewportSettings.Antialias),
+                    Bool("Opt_Rendering3D_HighQualityLightPreview", ViewportSettings.HighQualityLightPreview),
+                    Bool("Opt_Rendering3D_AllowTexturingInLightingMode", ViewportSettings.AllowTexturingInLightingMode),
+                    Bool("Opt_Rendering3D_AlwaysShowCurrentRoomBounds", ViewportSettings.AlwaysShowCurrentRoomBounds),
+                    Bool("Opt_Rendering3D_SelectObjectsInAnyRoom", ViewportSettings.SelectObjectsInAnyRoom),
+                    Bool("Opt_Rendering3D_AutoswitchCurrentRoom", ViewportSettings.AutoswitchCurrentRoom),
+                    Bool("Opt_Rendering3D_SelectSplitSectorHalves", ViewportSettings.SelectSplitSectorHalves),
+                    Bool("Opt_Editor_RaiseConnectedDiagonalHalves", ViewportSettings.RaiseConnectedDiagonalHalves),
+                    Bool("Opt_Rendering3D_AutoBookmarkSelectedObject", ViewportSettings.AutoBookmarkSelectedObject),
+                    Bool("Opt_Rendering3D_UseRoomEditorDirections", ViewportSettings.UseRoomEditorDirections),
+                    Bool("Opt_Rendering3D_UseSpritesForServiceObjects", ViewportSettings.UseSpritesForServiceObjects),
+                    Bool("Opt_Rendering3D_ShowFPS", ViewportSettings.ShowFps),
+                    Bool("Opt_Rendering3D_ResetCameraOnRoomSwitch", ViewportSettings.ResetCameraOnRoomSwitch),
+                    Bool("Opt_Rendering3D_AnimateGhostBlockUnfolding", ViewportSettings.AnimateGhostBlockUnfolding),
                     BoolRow("Opt_Rendering3D_AnimateCameraOn",
-                        ("Opt_Rendering3D_AnimateCameraOnDoubleClickRoomSwitch", "Rendering3D_AnimateCameraOnDoubleClickRoomSwitch"),
-                        ("Opt_Rendering3D_AnimateCameraOnRelocation", "Rendering3D_AnimateCameraOnRelocation"),
-                        ("Opt_Rendering3D_AnimateCameraOnReset", "Rendering3D_AnimateCameraOnReset")),
-                    Num("Opt_Rendering3D_FieldOfView", "Rendering3D_FieldOfView", 10, 179),
-                    Num("Opt_Rendering3D_DrawRoomsMaxDepth", "Rendering3D_DrawRoomsMaxDepth"),
-                    Num("Opt_Rendering3D_LineWidth", "Rendering3D_LineWidth"),
-                    Combo("Opt_Rendering3D_ObjectQuality", "Rendering3D_ObjectQuality", objectQuality)),
+                        ("Opt_Rendering3D_AnimateCameraOnDoubleClickRoomSwitch", ViewportSettings.AnimateCameraOnDoubleClickRoomSwitch),
+                        ("Opt_Rendering3D_AnimateCameraOnRelocation", ViewportSettings.AnimateCameraOnRelocation),
+                        ("Opt_Rendering3D_AnimateCameraOnReset", ViewportSettings.AnimateCameraOnReset)),
+                    Num("Opt_Rendering3D_FieldOfView", ViewportSettings.FieldOfView, 10, 179),
+                    Num("Opt_Rendering3D_DrawRoomsMaxDepth", ViewportSettings.DrawRoomsMaxDepth),
+                    Num("Opt_Rendering3D_LineWidth", ViewportSettings.LineWidth),
+                    Combo("Opt_Rendering3D_ObjectQuality", ViewportSettings.ObjectQuality, objectQuality)),
                 Group(Loc("Group_Text"),
-                    ComboWithBool("Opt_Rendering3D_FontName", "Rendering3D_FontName", fonts, "Opt_Rendering3D_FontIsBold", "Rendering3D_FontIsBold"),
-                    Num("Opt_Rendering3D_FontSize", "Rendering3D_FontSize", 0, 1000, 1, 2),
-                    Bool("Opt_Rendering3D_DrawFontOverlays", "Rendering3D_DrawFontOverlays"))));
+                    ComboWithBool("Opt_Rendering3D_FontName", ViewportSettings.FontName, fonts, "Opt_Rendering3D_FontIsBold", ViewportSettings.FontIsBold),
+                    Num("Opt_Rendering3D_FontSize", ViewportSettings.FontSize, 0, 1000, 1, 2),
+                    Bool("Opt_Rendering3D_DrawFontOverlays", ViewportSettings.DrawFontOverlays))));
 
             // 3D controls
             Tabs.Add(Tab(Loc("Tab_3DControls"),
                 Group(Loc("Group_KeyboardControls"),
-                    Num("Opt_Rendering3D_NavigationSpeedKeyZoom", "Rendering3D_NavigationSpeedKeyZoom", 0, 10000),
-                    Num("Opt_Rendering3D_NavigationSpeedKeyRotate", "Rendering3D_NavigationSpeedKeyRotate", 0, 10, 0.1, 2)),
+                    Num("Opt_Rendering3D_NavigationSpeedKeyZoom", ViewportSettings.NavigationSpeedKeyZoom, 0, 10000),
+                    Num("Opt_Rendering3D_NavigationSpeedKeyRotate", ViewportSettings.NavigationSpeedKeyRotate, 0, 10, 0.1, 2)),
                 Group(Loc("Group_MouseControls"),
-                    Num("Opt_Rendering3D_NavigationSpeedMouseWheelZoom", "Rendering3D_NavigationSpeedMouseWheelZoom"),
-                    Num("Opt_Rendering3D_NavigationSpeedMouseZoom", "Rendering3D_NavigationSpeedMouseZoom", 0, 500000),
-                    Num("Opt_Rendering3D_NavigationSpeedMouseTranslate", "Rendering3D_NavigationSpeedMouseTranslate", 0, 500000),
-                    Num("Opt_Rendering3D_NavigationSpeedMouseRotate", "Rendering3D_NavigationSpeedMouseRotate"),
-                    Num("Opt_Rendering3D_DragMouseSensitivity", "Rendering3D_DragMouseSensitivity", 0, 1, 0.01, 2),
-                    Bool("Opt_Rendering3D_InvertMouseZoom", "Rendering3D_InvertMouseZoom"),
-                    Bool("Opt_Rendering3D_CursorWarping", "Rendering3D_CursorWarping")),
+                    Num("Opt_Rendering3D_NavigationSpeedMouseWheelZoom", ViewportSettings.NavigationSpeedMouseWheelZoom),
+                    Num("Opt_Rendering3D_NavigationSpeedMouseZoom", ViewportSettings.NavigationSpeedMouseZoom, 0, 500000),
+                    Num("Opt_Rendering3D_NavigationSpeedMouseTranslate", ViewportSettings.NavigationSpeedMouseTranslate, 0, 500000),
+                    Num("Opt_Rendering3D_NavigationSpeedMouseRotate", ViewportSettings.NavigationSpeedMouseRotate),
+                    Num("Opt_Rendering3D_DragMouseSensitivity", ViewportSettings.DragMouseSensitivity, 0, 1, 0.01, 2),
+                    Bool("Opt_Rendering3D_InvertMouseZoom", ViewportSettings.InvertMouseZoom),
+                    Bool("Opt_Rendering3D_CursorWarping", ViewportSettings.CursorWarping)),
                 Group(Loc("Group_Other"),
-                    Num("Opt_Rendering3D_FlyModeMoveSpeed", "Rendering3D_FlyModeMoveSpeed"))));
+                    Num("Opt_Rendering3D_FlyModeMoveSpeed", ViewportSettings.FlyModeMoveSpeed))));
 
             // Gizmo
             Tabs.Add(Tab(Loc("Tab_Gizmo"),
                 Group(string.Empty,
-                    Num("Opt_Gizmo_Size", "Gizmo_Size", 0, 10000),
-                    Num("Opt_Gizmo_TranslationConeSize", "Gizmo_TranslationConeSize", 0, 1000),
-                    Num("Opt_Gizmo_CenterCubeSize", "Gizmo_CenterCubeSize", 0, 1000),
-                    Num("Opt_Gizmo_ScaleCubeSize", "Gizmo_ScaleCubeSize", 0, 1000),
-                    Num("Opt_Gizmo_LineThickness", "Gizmo_LineThickness", 0, 1000))));
+                    Num("Opt_Gizmo_Size", GizmoSettings.Size, 0, 10000),
+                    Num("Opt_Gizmo_TranslationConeSize", GizmoSettings.TranslationConeSize, 0, 1000),
+                    Num("Opt_Gizmo_CenterCubeSize", GizmoSettings.CenterCubeSize, 0, 1000),
+                    Num("Opt_Gizmo_ScaleCubeSize", GizmoSettings.ScaleCubeSize, 0, 1000),
+                    Num("Opt_Gizmo_LineThickness", GizmoSettings.LineThickness, 0, 1000))));
 
             // Item browser
             Tabs.Add(Tab(Loc("Tab_ItemBrowser"),
                 Group(string.Empty,
-                    Num("Opt_RenderingItem_NavigationSpeedMouseWheelZoom", "RenderingItem_NavigationSpeedMouseWheelZoom"),
-                    Num("Opt_RenderingItem_NavigationSpeedMouseZoom", "RenderingItem_NavigationSpeedMouseZoom", 0, 2000),
-                    Num("Opt_RenderingItem_NavigationSpeedMouseTranslate", "RenderingItem_NavigationSpeedMouseTranslate", 0, 2000),
-                    Num("Opt_RenderingItem_NavigationSpeedMouseRotate", "RenderingItem_NavigationSpeedMouseRotate"),
-                    Num("Opt_RenderingItem_FieldOfView", "RenderingItem_FieldOfView", 10, 179),
-                    Bool("Opt_RenderingItem_Antialias", "RenderingItem_Antialias"),
-                    Bool("Opt_RenderingItem_HideInternalObjects", "RenderingItem_HideInternalObjects"),
-                    Bool("Opt_RenderingItem_ShowMultipleWadsPrompt", "RenderingItem_ShowMultipleWadsPrompt"),
-                    Bool("Opt_RenderingItem_Animate", "RenderingItem_Animate"))));
+                    Num("Opt_RenderingItem_NavigationSpeedMouseWheelZoom", ItemPreviewSettings.NavigationSpeedMouseWheelZoom),
+                    Num("Opt_RenderingItem_NavigationSpeedMouseZoom", ItemPreviewSettings.NavigationSpeedMouseZoom, 0, 2000),
+                    Num("Opt_RenderingItem_NavigationSpeedMouseTranslate", ItemPreviewSettings.NavigationSpeedMouseTranslate, 0, 2000),
+                    Num("Opt_RenderingItem_NavigationSpeedMouseRotate", ItemPreviewSettings.NavigationSpeedMouseRotate),
+                    Num("Opt_RenderingItem_FieldOfView", ItemPreviewSettings.FieldOfView, 10, 179),
+                    Bool("Opt_RenderingItem_Antialias", ItemPreviewSettings.Antialias),
+                    Bool("Opt_RenderingItem_HideInternalObjects", ItemPreviewSettings.HideInternalObjects),
+                    Bool("Opt_RenderingItem_ShowMultipleWadsPrompt", ItemPreviewSettings.ShowMultipleWadsPrompt),
+                    Bool("Opt_RenderingItem_Animate", ItemPreviewSettings.Animate))));
 
             // 2D window
             Tabs.Add(Tab(Loc("Tab_2DWindow"),
                 Group(string.Empty,
-                    Num("Opt_Map2D_NavigationMinZoom", "Map2D_NavigationMinZoom", 0.01, 1_000_000, 0.05, 2),
-                    Num("Opt_Map2D_NavigationMaxZoom", "Map2D_NavigationMaxZoom", 0, 5000),
-                    Num("Opt_Map2D_NavigationSpeedMouseWheelZoom", "Map2D_NavigationSpeedMouseWheelZoom", 0.001, 1, 0.001, 4),
-                    Num("Opt_Map2D_NavigationSpeedMouseZoom", "Map2D_NavigationSpeedMouseZoom", 0, 1_000_000, 0.5, 2),
-                    Num("Opt_Map2D_NavigationSpeedKeyZoom", "Map2D_NavigationSpeedKeyZoom", 0.01, 10, 0.05, 2),
-                    Num("Opt_Map2D_NavigationSpeedKeyMove", "Map2D_NavigationSpeedKeyMove", 0, 500))));
+                    Num("Opt_Map2D_NavigationMinZoom", Map2DSettings.NavigationMinZoom, 0.01, 1_000_000, 0.05, 2),
+                    Num("Opt_Map2D_NavigationMaxZoom", Map2DSettings.NavigationMaxZoom, 0, 5000),
+                    Num("Opt_Map2D_NavigationSpeedMouseWheelZoom", Map2DSettings.NavigationSpeedMouseWheelZoom, 0.001, 1, 0.001, 4),
+                    Num("Opt_Map2D_NavigationSpeedMouseZoom", Map2DSettings.NavigationSpeedMouseZoom, 0, 1_000_000, 0.5, 2),
+                    Num("Opt_Map2D_NavigationSpeedKeyZoom", Map2DSettings.NavigationSpeedKeyZoom, 0.01, 10, 0.05, 2),
+                    Num("Opt_Map2D_NavigationSpeedKeyMove", Map2DSettings.NavigationSpeedKeyMove, 0, 500))));
 
             // Texture map
             Tabs.Add(Tab(Loc("Tab_TextureMap"),
                 Group(string.Empty,
-                    Num("Opt_TextureMap_NavigationMinZoom", "TextureMap_NavigationMinZoom", 0.01, 1_000_000, 0.05, 2),
-                    Num("Opt_TextureMap_NavigationMaxZoom", "TextureMap_NavigationMaxZoom", 0, 5000),
-                    Num("Opt_TextureMap_NavigationSpeedMouseWheelZoom", "TextureMap_NavigationSpeedMouseWheelZoom", 0, 1_000_000, 0.0005, 4),
-                    Num("Opt_TextureMap_NavigationSpeedMouseZoom", "TextureMap_NavigationSpeedMouseZoom", 0, 1_000_000, 0.5, 2),
-                    Num("Opt_TextureMap_NavigationSpeedKeyZoom", "TextureMap_NavigationSpeedKeyZoom", 0, 1_000_000, 0.05, 2),
-                    Num("Opt_TextureMap_NavigationSpeedKeyMove", "TextureMap_NavigationSpeedKeyMove", 0, 500),
-                    Bool("Opt_TextureMap_DrawSelectionDirectionIndicators", "TextureMap_DrawSelectionDirectionIndicators"),
-                    Bool("Opt_TextureMap_MouseWheelMovesTheTextureInsteadOfZooming", "TextureMap_MouseWheelMovesTheTextureInsteadOfZooming"),
-                    Bool("Opt_TextureMap_PickTextureWithoutAttributes", "TextureMap_PickTextureWithoutAttributes"),
-                    Bool("Opt_TextureMap_ResetAttributesOnNewSelection", "TextureMap_ResetAttributesOnNewSelection"),
-                    Bool("Opt_TextureMap_WarnAboutIncorrectAttributes", "TextureMap_WarnAboutIncorrectAttributes"))));
+                    Num("Opt_TextureMap_NavigationMinZoom", TextureMapSettings.NavigationMinZoom, 0.01, 1_000_000, 0.05, 2),
+                    Num("Opt_TextureMap_NavigationMaxZoom", TextureMapSettings.NavigationMaxZoom, 0, 5000),
+                    Num("Opt_TextureMap_NavigationSpeedMouseWheelZoom", TextureMapSettings.NavigationSpeedMouseWheelZoom, 0, 1_000_000, 0.0005, 4),
+                    Num("Opt_TextureMap_NavigationSpeedMouseZoom", TextureMapSettings.NavigationSpeedMouseZoom, 0, 1_000_000, 0.5, 2),
+                    Num("Opt_TextureMap_NavigationSpeedKeyZoom", TextureMapSettings.NavigationSpeedKeyZoom, 0, 1_000_000, 0.05, 2),
+                    Num("Opt_TextureMap_NavigationSpeedKeyMove", TextureMapSettings.NavigationSpeedKeyMove, 0, 500),
+                    Bool("Opt_TextureMap_DrawSelectionDirectionIndicators", TextureMapSettings.DrawSelectionDirectionIndicators),
+                    Bool("Opt_TextureMap_MouseWheelMovesTheTextureInsteadOfZooming", TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming),
+                    Bool("Opt_TextureMap_PickTextureWithoutAttributes", TextureMapSettings.PickTextureWithoutAttributes),
+                    Bool("Opt_TextureMap_ResetAttributesOnNewSelection", TextureMapSettings.ResetAttributesOnNewSelection),
+                    Bool("Opt_TextureMap_WarnAboutIncorrectAttributes", TextureMapSettings.WarnAboutIncorrectAttributes))));
 
             // Node editor
             Tabs.Add(Tab(Loc("Tab_NodeEditor"),
                 Group(string.Empty,
-                    Num("Opt_NodeEditor_Size", "NodeEditor_Size", 1, 1024, 0.05, 0),
-                    Num("Opt_NodeEditor_GridStep", "NodeEditor_GridStep", 1, 64, 0.0005, 0),
-                    Num("Opt_NodeEditor_DefaultNodeWidth", "NodeEditor_DefaultNodeWidth", 128, 1024),
-                    Combo("Opt_NodeEditor_DefaultEventMode", "NodeEditor_DefaultEventMode", eventMode),
-                    Combo("Opt_NodeEditor_DefaultEventToEdit", "NodeEditor_DefaultEventToEdit", volumeEvents),
-                    Combo("Opt_NodeEditor_DefaultGlobalEventToEdit", "NodeEditor_DefaultGlobalEventToEdit", globalEvents),
-                    Bool("Opt_NodeEditor_LinksAsRopes", "NodeEditor_LinksAsRopes"),
-                    Bool("Opt_NodeEditor_ShowGrips", "NodeEditor_ShowGrips"))));
+                    Num("Opt_NodeEditor_Size", NodeEditorSettings.Size, 1, 1024, 0.05, 0),
+                    Num("Opt_NodeEditor_GridStep", NodeEditorSettings.GridStep, 1, 64, 0.0005, 0),
+                    Num("Opt_NodeEditor_DefaultNodeWidth", NodeEditorSettings.DefaultNodeWidth, 128, 1024),
+                    Combo("Opt_NodeEditor_DefaultEventMode", NodeEditorSettings.DefaultEventMode, eventMode),
+                    Combo("Opt_NodeEditor_DefaultEventToEdit", NodeEditorSettings.DefaultEventToEdit, volumeEvents),
+                    Combo("Opt_NodeEditor_DefaultGlobalEventToEdit", NodeEditorSettings.DefaultGlobalEventToEdit, globalEvents),
+                    Bool("Opt_NodeEditor_LinksAsRopes", NodeEditorSettings.LinksAsRopes),
+                    Bool("Opt_NodeEditor_ShowGrips", NodeEditorSettings.ShowGrips))));
 
-            // File types: the program that opens each file type of the suite. The action of the page registers this copy at once, so no configuration property backs it.
+            // File types: the program that opens each file type of the suite. The action of the page registers this copy at once, so no setting backs it.
             Tabs.Add(Tab(Loc("Tab_FileTypes"),
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
 
-            // Drop options whose exact config property wasn't resolved (placeholders) - only keep ones
-            // that actually exist on the configuration so reflection read/write stays correct.
-            foreach (var tab in Tabs)
-                foreach (var group in tab.Groups)
-                    group.Items.RemoveAll(o => !IsConfigless(o) && GetOption(_config, o.ConfigName) == null);
+            // AI agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
+            if (Agents is not null)
+            {
+                Tabs.Add(Tab(Loc("Tab_Agents"),
+                    Group(Loc("Group_Agents"),
+                        new OptionItem { Kind = OptionKind.Agents, Label = Loc("Opt_Agents") })));
+            }
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -557,12 +556,8 @@ namespace TombEditor.Features.Dialogs.Options
 
         private List<object> GetColorSchemePresetNames()
         {
-            var scheme = _config.GetType().GetProperty(ColorSchemeProperty)?.GetValue(_config);
-            if (scheme is null)
-                return new List<object>();
-
-            return scheme.GetType().GetFields(BindingFlags.Public | BindingFlags.Static)
-                .Where(f => f.FieldType == scheme.GetType())
+            return typeof(ColorScheme).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(ColorScheme))
                 .Select(f => (object)f.Name)
                 .ToList();
         }
@@ -585,57 +580,53 @@ namespace TombEditor.Features.Dialogs.Options
             return group;
         }
 
-        private OptionItem Bool(string labelKey, string cfg)
-            => new() { Kind = OptionKind.Bool, Label = Loc(labelKey), ConfigName = cfg };
+        private OptionItem Bool(string labelKey, SettingDescriptor setting)
+            => new() { Kind = OptionKind.Bool, Label = Loc(labelKey), Setting = setting };
 
-        private OptionItem Num(string labelKey, string cfg, double min = 0, double max = 100, double inc = 1, int dec = 0, string? suffix = null)
-            => new() { Kind = OptionKind.Number, Label = Loc(labelKey), ConfigName = cfg, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix };
+        private OptionItem Num(string labelKey, SettingDescriptor setting, double min = 0, double max = 100, double inc = 1, int dec = 0, string? suffix = null)
+            => new() { Kind = OptionKind.Number, Label = Loc(labelKey), Setting = setting, Minimum = min, Maximum = max, Increment = inc, DecimalPlaces = dec, Suffix = suffix };
 
-        private OptionItem Text(string labelKey, string cfg)
-            => new() { Kind = OptionKind.Text, Label = Loc(labelKey), ConfigName = cfg };
+        private OptionItem Text(string labelKey, SettingDescriptor setting)
+            => new() { Kind = OptionKind.Text, Label = Loc(labelKey), Setting = setting };
 
-        private OptionItem Combo(string labelKey, string cfg, IReadOnlyList<object> items)
-            => new() { Kind = OptionKind.Combo, Label = Loc(labelKey), ConfigName = cfg, Items = items };
+        private OptionItem Combo(string labelKey, SettingDescriptor setting, IReadOnlyList<object> items)
+            => new() { Kind = OptionKind.Combo, Label = Loc(labelKey), Setting = setting, Items = items };
 
-        private OptionItem Color(string labelKey, string cfg)
-            => new() { Kind = OptionKind.Color, Label = Loc(labelKey), ConfigName = cfg };
+        private OptionItem Color(string labelKey, SettingDescriptor setting)
+            => new() { Kind = OptionKind.Color, Label = Loc(labelKey), Setting = setting };
 
         private OptionItem Preset(string labelKey, IReadOnlyList<object> items)
             => new() { Kind = OptionKind.ColorSchemePreset, Label = Loc(labelKey), Items = items };
 
-        // The shared theme picker; it has no configuration property, the picker view model stores its own choice.
+        // The shared theme picker; it has no setting, the picker view model stores its own choice.
         private OptionItem ThemePickerRow(string labelKey)
             => new() { Kind = OptionKind.ThemePicker, Label = Loc(labelKey) };
 
-        // The page of the file types; its model keeps its own state and has no configuration property.
+        // The page of the file types; its model keeps its own state and has no setting.
         private OptionItem FileTypesRow(string labelKey)
             => new() { Kind = OptionKind.FileTypes, Label = Loc(labelKey) };
 
-        // The rows that the reflection pass leaves alone, because their models keep their own state.
-        private static bool IsConfigless(OptionItem item)
-            => item.Kind is OptionKind.ColorSchemePreset or OptionKind.BoolRow or OptionKind.ThemePicker or OptionKind.FileTypes;
-
         // A checkbox followed by a numeric box on the same row.
-        private OptionItem BoolWithNumber(string labelKey, string boolCfg, string numberCfg)
+        private OptionItem BoolWithNumber(string labelKey, SettingDescriptor boolSetting, SettingDescriptor numberSetting)
         {
-            var item = new OptionItem { Kind = OptionKind.BoolWithNumber, Label = Loc(labelKey), ConfigName = boolCfg };
-            item.Children.Add(new OptionItem { Kind = OptionKind.Number, ConfigName = numberCfg });
+            var item = new OptionItem { Kind = OptionKind.BoolWithNumber, Label = Loc(labelKey), Setting = boolSetting };
+            item.Children.Add(new OptionItem { Kind = OptionKind.Number, Setting = numberSetting });
             return item;
         }
 
         // A combo box followed by a checkbox on the same row.
-        private OptionItem ComboWithBool(string labelKey, string comboCfg, IReadOnlyList<object> items, string boolLabelKey, string boolCfg)
+        private OptionItem ComboWithBool(string labelKey, SettingDescriptor comboSetting, IReadOnlyList<object> items, string boolLabelKey, SettingDescriptor boolSetting)
         {
-            var item = new OptionItem { Kind = OptionKind.ComboWithBool, Label = Loc(labelKey), ConfigName = comboCfg, Items = items };
-            item.Children.Add(new OptionItem { Kind = OptionKind.Bool, Label = Loc(boolLabelKey), ConfigName = boolCfg });
+            var item = new OptionItem { Kind = OptionKind.ComboWithBool, Label = Loc(labelKey), Setting = comboSetting, Items = items };
+            item.Children.Add(new OptionItem { Kind = OptionKind.Bool, Label = Loc(boolLabelKey), Setting = boolSetting });
             return item;
         }
 
         // A caption followed by several checkboxes on the same row.
-        private OptionItem BoolRow(string labelKey, params (string LabelKey, string Cfg)[] checkboxes)
+        private OptionItem BoolRow(string labelKey, params (string LabelKey, SettingDescriptor Setting)[] checkboxes)
         {
             var item = new OptionItem { Kind = OptionKind.BoolRow, Label = Loc(labelKey) };
-            item.Children.AddRange(checkboxes.Select(c => new OptionItem { Kind = OptionKind.Bool, Label = Loc(c.LabelKey), ConfigName = c.Cfg }));
+            item.Children.AddRange(checkboxes.Select(c => new OptionItem { Kind = OptionKind.Bool, Label = Loc(c.LabelKey), Setting = c.Setting }));
             return item;
         }
     }

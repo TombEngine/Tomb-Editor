@@ -3,6 +3,7 @@
 
 using System.Xml;
 using System.Xml.Linq;
+using TombEditor.Commands;
 using TombLib.Input;
 
 namespace TombEditor.Tests.KeyBindings;

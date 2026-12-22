@@ -15,6 +15,7 @@ public static class LegacyGameVersions
 		["TombEngine"] = EngineIds.Ten,
 		["TR4"] = EngineIds.Trle,
 		["TRNG"] = EngineIds.Trng,
+		["TRNGCE"] = EngineIds.Trngce,
 		["TR1"] = EngineIds.Tr1x,
 		["TR2X"] = EngineIds.Tr2x,
 		["TR3X"] = EngineIds.Tr3x,

@@ -12,6 +12,8 @@ using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
+using WadTool.Documents;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.LuaProperties;
 
@@ -20,7 +22,7 @@ public sealed record ObjectEntry(IWadObjectId Id, string Name);
 
 public partial class LuaPropertiesWindowViewModel : DialogViewModel
 {
-    private readonly WadToolClass _tool;
+    private readonly WadDocumentState _document;
     private readonly Wad2 _wad;
     private readonly ILocalizationService _localization;
 
@@ -38,14 +40,18 @@ public partial class LuaPropertiesWindowViewModel : DialogViewModel
     /// <summary>ViewModel of the embedded <see cref="TombLib.WPF.Views.LuaPropertyGridControl"/>.</summary>
     public LuaPropertyGridViewModel PropertyGrid { get; } = new();
 
+    /// <summary>Initializes the window on the moveables and statics of an open wad, which it edits in place and marks unsaved when it is accepted after an edit.</summary>
+    /// <param name="session">The session of the wad.</param>
+    /// <param name="initialObjectId">The object that the window starts on, or <see langword="null"/> for the first.</param>
+    /// <param name="localizationService">The texts of the window, or <see langword="null"/> for the service of the program.</param>
+    /// <exception cref="System.ObjectDisposedException">The session ended.</exception>
     public LuaPropertiesWindowViewModel(
-        WadToolClass tool,
-        Wad2 wad,
+        WadSession session,
         IWadObjectId? initialObjectId = null,
         ILocalizationService? localizationService = null)
     {
-        _tool = tool;
-        _wad = wad;
+        _document = WadDocumentState.Of(session);
+        _wad = session.Wad;
         _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         // Track actual property modifications (the grid live-writes values to the containers).
@@ -131,7 +137,7 @@ public partial class LuaPropertiesWindowViewModel : DialogViewModel
     {
         // Values are already written to the containers via the grid ViewModel's live-write.
         if (_anyChanges)
-            _tool.ToggleUnsavedChanges();
+            _document.MarkUnsaved();
 
         RequestClose(true);
     }

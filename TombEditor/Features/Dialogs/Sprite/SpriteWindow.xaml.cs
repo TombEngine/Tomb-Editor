@@ -2,7 +2,7 @@
 
 using System;
 using System.Windows;
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Sprite;
@@ -16,7 +16,7 @@ public partial class SpriteWindow : DialogView
         Closed += OnClosed;
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormSprite");
+    private void OnLoaded(object sender, RoutedEventArgs e) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Sprite");
 
     private void OnClosed(object? sender, EventArgs e)
     {

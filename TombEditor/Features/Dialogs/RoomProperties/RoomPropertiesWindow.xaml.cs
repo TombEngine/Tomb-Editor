@@ -1,4 +1,4 @@
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.RoomProperties;
@@ -8,7 +8,7 @@ public partial class RoomPropertiesWindow : DialogView
 	public RoomPropertiesWindow()
 	{
 		InitializeComponent();
-		Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormRoomProperties");
+		Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "RoomProperties");
 		Closed += (_, _) =>
 		{
 			if (DataContext is RoomPropertiesWindowViewModel vm)

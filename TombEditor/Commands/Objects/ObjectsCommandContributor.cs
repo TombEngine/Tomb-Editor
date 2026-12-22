@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Commands.LevelSetup;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
@@ -16,33 +17,38 @@ using TombLib.WPF.Services.Abstract;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The Objects command group: every legacy command of the type Objects (except the four that manage the wads and the sound catalogs of the level) plus <c>Delete</c> and <c>SelectAll</c> of the type Edit,
-/// each declared under its legacy id, and the cores <c>objects.*</c> for an agent.
+/// The Objects command group: every interactive command of the type Objects (except the four that manage the wads and the sound catalogs of the level, which the LevelSetup group claims) plus the object
+/// commands of the type Edit (<c>Delete</c>, <c>SelectAll</c>, the deletes of every object, trigger or light of the selected rooms, the delete of the missing objects and the search and replace of
+/// objects), each declared under its interactive id, and the cores <c>objects.*</c> for an agent.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The legacy ids are Interactive wrappers over the current selection (<see cref="ObjectLegacyCommands"/>, or the static helpers of <see cref="EditorActions"/> that delegate to <see cref="IObjectServices"/>); they
-/// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and one Query, <c>objects.list</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
+/// The interactive ids are Interactive wrappers over the current selection (<see cref="ObjectInteractiveCommands"/>, which calls a core or the static helpers of <see cref="EditorActions"/>); they
+/// keep their menus, keys and toasts. The cores are Actions with explicit arguments, and two Queries, <c>objects.list</c> and <c>objects.get</c>. An object is addressed by <c>(room slot, index, fingerprint)</c> or by its script id or Lua
 /// name: the fingerprint of the object list of the room is computed on demand, and a command that takes a stale one refuses before it changes anything.
 /// </para>
 /// <para>
 /// <c>Delete</c> and <c>SelectAll</c> are typed Edit but belong with the objects (they are in the Objects group): <c>Delete</c> deletes the selected object and, in the 2D map, the selected rooms;
 /// <c>SelectAll</c> selects rooms or sectors. They are claimed with their bodies unchanged, so only the place that declares them moves; <c>objects.delete</c> is the core of the object branch of <c>Delete</c>.
+/// The deletes of every object, trigger or light of the selected rooms and of the missing objects ask before they delete, so they have no core; the search and replace opens its window, and an
+/// agent replaces objects with <c>objects.replace</c>.
 /// </para>
 /// <para>
-/// The commands that have a legacy id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
+/// The commands that have an interactive id and no core are claimed too, and declared exactly as before: those that open a dialog (the trigger, the properties, the color and the transform of an object, the item group,
 /// the picker of the color of static meshes), those that write the clipboard (the statistics), those that only change what the editor has selected or what it is placing (select, bookmark, locate, stamp,
 /// the placement of an imported geometry) and the box volume of the selected area, which opens the event set editor after it places the volume.
 /// </para>
 /// </remarks>
 public sealed class ObjectsCommandContributor(
     EditorAccessor editor,
-    LegacyCommandStates states,
+    InteractiveCommandStates states,
     IObjectServices objects,
     ILocalizationService? text = null,
     Func<IWindowOwner?>? getWindowOwner = null)
     : CommandGroupContributor(
-        CommandGroupClaim.OfTypes(CommandType.Objects).Including("Delete", "SelectAll").Excluding("AddWad", "RemoveWads", "ReloadWads", "ReloadSounds"),
+        CommandGroupClaim.OfTypes(CommandType.Objects)
+            .Including("Delete", "SelectAll", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights", "SearchAndReplaceObjects")
+            .Excluding([.. LevelSetupCommandContributor.InteractiveCommandIds]),
         editor,
         states,
         text,
@@ -58,6 +64,7 @@ public sealed class ObjectsCommandContributor(
     protected override IEnumerable<CommandDescriptor> CreateCores()
     {
         yield return Query<ListObjectsArguments, ObjectListResult>(ObjectsCommandIds.List, "Objects.List", arguments => objects.List(arguments.Room));
+        yield return Query<GetObjectArguments, ObjectDetailsResult>(ObjectsCommandIds.Get, "Objects.Get", arguments => objects.Get(objects.Resolve(arguments.Target)));
 
         yield return Core<RotateObjectArguments, ObjectResult>(ObjectsCommandIds.Rotate, "Objects.Rotate", Rotate);
         yield return Core<MoveObjectArguments, ObjectResult>(ObjectsCommandIds.Move, "Objects.Move", Move);
@@ -71,6 +78,11 @@ public sealed class ObjectsCommandContributor(
         yield return Core<SplitSectorObjectArguments, ObjectResult>(ObjectsCommandIds.SplitSectorObject, "Objects.SplitSectorObject", SplitSectorObject);
         yield return Core<DeleteObjectArguments, DeleteObjectResult>(ObjectsCommandIds.Delete, "Objects.Delete", arguments => objects.Delete(objects.Resolve(arguments.Target)));
         yield return Core<ColorStaticMeshesArguments, ColorStaticMeshesResult>(ObjectsCommandIds.ColorStaticMeshes, "Objects.ColorStaticMeshes", ColorStaticMeshes);
+        yield return Core<EditObjectArguments, ObjectEditResult>(ObjectsCommandIds.Edit, "Objects.Edit", Edit);
+        yield return Core<DuplicateObjectArguments, DuplicateObjectResult>(ObjectsCommandIds.Duplicate, "Objects.Duplicate", Duplicate);
+        yield return Core<ReplaceObjectsArguments, ReplaceObjectsResult>(ObjectsCommandIds.Replace, "Objects.Replace", Replace);
+        yield return Query<GetLuaPropertiesArguments, LuaPropertiesResult>(ObjectsCommandIds.GetLuaProperties, "Objects.GetLuaProperties", arguments => objects.GetLuaProperties(objects.Resolve(arguments.Target)));
+        yield return Core<SetLuaPropertiesArguments, SetLuaPropertiesResult>(ObjectsCommandIds.SetLuaProperties, "Objects.SetLuaProperties", SetLuaProperties);
     }
 
     private ObjectResult Rotate(RotateObjectArguments arguments)
@@ -137,8 +149,7 @@ public sealed class ObjectsCommandContributor(
     {
         Room room = objects.ResolveRoom(arguments.Room);
 
-        if (arguments.X < 0 || arguments.Z < 0 || arguments.X >= room.NumXSectors || arguments.Z >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({arguments.X}, {arguments.Z}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, arguments.X, arguments.Z);
 
         return objects.Describe(objects.MoveLara(room, new VectorInt2(arguments.X, arguments.Z)));
     }
@@ -168,6 +179,67 @@ public sealed class ObjectsCommandContributor(
         Vector3? color = arguments.Color is { } value ? new Vector3(value.R, value.G, value.B) : null;
 
         return new ColorStaticMeshesResult(objects.ColorStaticMeshes(rooms, color));
+    }
+
+    private ObjectEditResult Edit(EditObjectArguments arguments)
+    {
+        ObjectInstance target = objects.Resolve(arguments.Target);
+        IReadOnlyList<string> changed = objects.Edit(target, arguments);
+
+        return new ObjectEditResult(objects.Get(target), changed);
+    }
+
+    private SetLuaPropertiesResult SetLuaProperties(SetLuaPropertiesArguments arguments)
+    {
+        ObjectInstance target = objects.Resolve(arguments.Target);
+        IReadOnlyList<string> changed = objects.SetLuaProperties(target, arguments.Values);
+
+        return new SetLuaPropertiesResult(objects.GetLuaProperties(target), changed);
+    }
+
+    private DuplicateObjectResult Duplicate(DuplicateObjectArguments arguments)
+    {
+        if (arguments.Placements is not { Count: > 0 } placements)
+            throw new CommandInvalidArgumentsException("Give at least one placement.");
+
+        if (placements.Count > DuplicateObjectArguments.MaxPlacements)
+            throw new CommandInvalidArgumentsException($"Give at most {DuplicateObjectArguments.MaxPlacements} placements in one call; this call gave {placements.Count}.");
+
+        ObjectInstance target = objects.Resolve(arguments.Target);
+
+        if (target is not PositionBasedObjectInstance source)
+            throw new CommandRefusedException("Only an object with a position can be copied; a portal, a trigger or a ghost block cannot.", PopupType.Info);
+
+        var resolved = new List<ObjectCopyPlacement>(placements.Count);
+
+        foreach (DuplicatePlacement placement in placements)
+        {
+            Room room = objects.ResolveRoom(placement.Room);
+
+            RoomSectors.EnsureInside(placement.Room, room, placement.X, placement.Z);
+            resolved.Add(new ObjectCopyPlacement(room, new VectorInt2(placement.X, placement.Z), placement.Height));
+        }
+
+        IReadOnlyList<PositionBasedObjectInstance> copies = objects.Duplicate(source, resolved);
+
+        // The copies are described after the last is placed, so that every fingerprint is that of the final list of its room.
+        return new DuplicateObjectResult([.. copies.Select(objects.Describe)]);
+    }
+
+    private ReplaceObjectsResult Replace(ReplaceObjectsArguments arguments)
+    {
+        if (arguments.From < 0 || arguments.To < 0)
+            throw new CommandInvalidArgumentsException("The ids of the items must not be negative.");
+
+        if (arguments.From == arguments.To)
+            throw new CommandInvalidArgumentsException($"from and to are both {arguments.From}; give the id that takes its place.");
+
+        Room[]? rooms = arguments.Rooms is { } slots ? [.. slots.Distinct().Select(objects.ResolveRoom)] : null;
+        ObjectReplacement replacement = objects.ReplaceItems(arguments.Kind == ReplaceableItemKind.Static, (uint)arguments.From, (uint)arguments.To, rooms, arguments.Ocb);
+
+        (IReadOnlyList<ObjectInstance> listed, int more) = AnswerPage.Take(replacement.Replaced, 0, ReplaceObjectsResult.MaxListedObjects, ReplaceObjectsResult.MaxListedObjects);
+
+        return new ReplaceObjectsResult(replacement.Replaced.Count, replacement.Rooms, [.. listed.Select(objects.Describe)], more);
     }
 
     private static PositionBasedObjectInstance RequirePositioned(ObjectInstance instance)

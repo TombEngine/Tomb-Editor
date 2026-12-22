@@ -28,10 +28,11 @@ public sealed class PanelRenderingAnimationEditorTests
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Add(moveable.Id, moveable);
-            var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);
+            scope.Wads.Destination = wad;
+            var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
-            panel.InitializeRendering(editor, null);
+            panel.InitializeRendering(editor, scope.Configuration, null);
             var window = new Window
             {
                 Content = panel,
@@ -79,16 +80,15 @@ public sealed class PanelRenderingAnimationEditorTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
-            var tool = scope.Tool;
-            tool.Configuration.AnimationEditor_ShowGizmo = true;
+            scope.Configuration.AnimationEditor_ShowGizmo = true;
             var moveable = CreateMoveable();
             var wad = new Wad2();
             wad.Moveables.Add(moveable.Id, moveable);
-            scope.Destination = wad;
-            var editor = new AnimationEditor(tool, wad, moveable.Id);
+            scope.Wads.Destination = wad;
+            var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
-            panel.InitializeRendering(editor, null);
+            panel.InitializeRendering(editor, scope.Configuration, null);
             panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
             var window = new Window
             {
@@ -104,14 +104,10 @@ public sealed class PanelRenderingAnimationEditorTests
             {
                 window.Show();
                 int picks = 0;
-                tool.EditorEventRaised += message =>
-                {
-                    if (message is WadToolClass.AnimationEditorGizmoPickedEvent)
-                        picks++;
-                };
+                panel.GizmoPicked += (_, _) => picks++;
 
                 var size = panel.ClientSize;
-                float offset = tool.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
+                float offset = scope.Configuration.GizmoAnimationEditor_Size / MathF.Sqrt(2.0f);
                 var projected = Vector4.Transform(new Vector4(offset, offset, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
@@ -158,11 +154,11 @@ public sealed class PanelRenderingAnimationEditorTests
                 panel.Update();
                 Click();
                 Assert.AreSame(panel.Model.Meshes[0], panel.SelectedMesh);
-                tool.Configuration.AnimationEditor_ShowGizmo = false;
+                scope.Configuration.AnimationEditor_ShowGizmo = false;
                 Click();
                 Assert.AreEqual(1, picks);
 
-                tool.Configuration.AnimationEditor_ShowGizmo = true;
+                scope.Configuration.AnimationEditor_ShowGizmo = true;
                 var rotation = editor.CurrentKeyFrame.Quaternions[0];
                 SendMessage(panel.Handle, 0x0201, 1, (y << 16) | x);
                 Assert.AreEqual(2, picks);
@@ -195,7 +191,7 @@ public sealed class PanelRenderingAnimationEditorTests
                 Assert.AreEqual(lastRotation, editor.CurrentKeyFrame.Quaternions[0]);
 
                 panel.Update();
-                float arrow = tool.Configuration.GizmoAnimationEditor_Size * 1.13f;
+                float arrow = scope.Configuration.GizmoAnimationEditor_Size * 1.13f;
                 var tip = Vector4.Transform(new Vector4(arrow, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int arrowX = (int)Math.Round((1.0f + tip.X / tip.W) * size.Width * 0.5f);
                 int row = (size.Height / 2) << 16;
@@ -238,14 +234,14 @@ public sealed class PanelRenderingAnimationEditorTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
-            scope.Tool.Configuration.AnimationEditor_ShowGizmo = false;
+            scope.Configuration.AnimationEditor_ShowGizmo = false;
             var moveable = CreateMoveable();
             var wad = new Wad2();
 
             if (collapsedSkin)
             {
                 wad.GameVersion = TRVersion.Game.TombEngine;
-                scope.Tool.Configuration.AnimationEditor_ShowSkin = true;
+                scope.Configuration.AnimationEditor_ShowSkin = true;
                 moveable.Bones[0].Mesh.Hidden = true;
                 moveable.Skin = new WadMesh
                 {
@@ -255,11 +251,11 @@ public sealed class PanelRenderingAnimationEditorTests
             }
 
             wad.Moveables.Add(moveable.Id, moveable);
-            scope.Destination = wad;
-            var editor = new AnimationEditor(scope.Tool, wad, moveable.Id);
+            scope.Wads.Destination = wad;
+            var editor = scope.EditAnimations(moveable.Id);
             editor.CurrentAnim = editor.Animations[0];
             using var panel = new PanelRenderingAnimationEditor();
-            panel.InitializeRendering(editor, null);
+            panel.InitializeRendering(editor, scope.Configuration, null);
             panel.Camera = new ArcBallCamera(Vector3.Zero, 0, 0, -1.57f, 1.57f, 1024, 10, 100000, 1);
             var window = new Window
             {

@@ -10,7 +10,7 @@
 		"id": {
 			"type": "string",
 			"minLength": 1,
-			"description": "The identifier of the engine profile, for example tr4, trng, tr2, tr3, trx or ten. It is case-sensitive and stays stable."
+			"description": "The identifier of the engine profile, for example tr4, trng, trngce, tr2, tr3, trx or ten. It is case-sensitive and stays stable."
 		},
 		"languages": {
 			"type": "array",

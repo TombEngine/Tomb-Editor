@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -70,20 +71,35 @@ public sealed class LevelRenderer : IDisposable
     private readonly TextureHandle[]        _scratchTex      = new TextureHandle[1];
     private readonly SamplerHandle[]        _scratchSamp     = new SamplerHandle[1];
     private readonly VertexBufferBinding[]  _scratchVb       = new VertexBufferBinding[1];
+    private readonly BufferHandle[]         _scratchStorage  = new BufferHandle[1];
 
-    // One horizontal face, three wall bands per compass direction and per diagonal split.
-    [InlineArray(28)]
+    // The selected sectors of a selection of another shape than a rectangle or with halves, one byte per sector of its bounds (SelectionMask).
+    // The shader reads it only when the selection is masked, but the room pipeline always binds it. The halves depend on the splits of the
+    // room, so a change of its geometry packs the mask again.
+    private BufferHandle  _selectionMask;
+    private SectorRegion? _selectionMaskRegion;
+    private Room?         _selectionMaskRoom;
+    private ArrowType?    _selectionMaskArrow;
+
+    // One horizontal face, three wall bands per compass direction and per diagonal split, then the halves of split floors and ceilings.
+    private const int SplitHalfArrowStart = 28;
+    private const int ArrowTileCount = SplitHalfArrowStart + 2 * 4 * 2 * 2;
+
+    [InlineArray(ArrowTileCount)]
     private struct ArrowTable
     {
         private ArrowTile _first;
     }
 
-    private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Overlay);
+    // Flags: bit 0 draws the picture as an overlay; bits 1-2 fit it into a half of a split sector (1 the whole half, 2 a square in the half). For the whole half, bits 3-4 are its
+    // corner at the right angle (bit 3 east, bit 4 south); for a square, bits 5-12 and 13-20 are its west and north sides and bits 21-28 its size, in 255ths of the sector.
+    private readonly record struct ArrowTile(uint Start, uint End, uint Layer, uint Flags);
 
     private ArrowTable _arrows;
     private ArrowType? _cachedArrow;
+    private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 768)]
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
     private struct ViewParams
     {
         public SceneView Scene;
@@ -102,6 +118,7 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 SelectionArea;
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
+        public uint SelectionMasked;
     }
 
     // Packed vertex layout (28 B):
@@ -134,7 +151,8 @@ public sealed class LevelRenderer : IDisposable
         uint b = (uint)Math.Clamp((int)(c.Z * scale + 0.5f), 0, 255);
         // The alpha byte is mode-dependent metadata, not opacity: in Geometry
         // mode it encodes the arrow index, dimming and sector overlay flags,
-        // in Texturing / Lighting mode it carries the face BlendMode (0-15).
+        // in Texturing / Lighting mode it carries the face BlendMode (0-15)
+        // and, in its high four bits, the half of a split sector the face draws.
         uint a = Math.Clamp(alphaByte, 0u, 255u);
         return r | (g << 8) | (b << 16) | (a << 24);
     }
@@ -212,6 +230,8 @@ public sealed class LevelRenderer : IDisposable
                 debugName: "RoomViewParamsHidden"),
             ReadOnlySpan<byte>.Empty);
 
+        _selectionMask = CreateSelectionMask([0u]);
+
         _objects   = new ObjectRenderer(_device, geometry);
         _services  = new ServiceObjectRenderer(_device);
         _gizmo     = new TombLib.Rendering.Preview.GizmoRenderer(_device);
@@ -246,7 +266,8 @@ public sealed class LevelRenderer : IDisposable
                 AlphaCutoff = scene.HideTransparentFaces ? 0.01f : -1.0f
             },
             ShowExtraBlendingModes = scene.ShowExtraBlendingModes ? 1.0f : 0.0f,
-            SelectionArea = scene.SelectionArea,
+            SelectionArea = scene.Selection.Bounds,
+            SelectionMasked = IsMasked(scene.Selection) ? 1u : 0u,
             HighlightArea = scene.HighlightArea,
             SelectionOutline = new Vector3(selection.X, selection.Y, selection.Z),
             WhiteLighting = scene.LightingMode && scene.ShowLightingWhiteTextureOnly ? 1.0f : 0.0f,
@@ -254,7 +275,7 @@ public sealed class LevelRenderer : IDisposable
             {
                 TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2 or TRVersion.Game.TR2X => 2,
                 TRVersion.Game.TR3 or TRVersion.Game.TR3X or TRVersion.Game.TR4 => 1,
-                TRVersion.Game.TRNG when !scene.Level.Settings.Room32BitLighting => 1,
+                TRVersion.Game.TRNG or TRVersion.Game.TRNGCE when !scene.Level.Settings.Room32BitLighting => 1,
                 _ => 0
             }
         };
@@ -308,19 +329,24 @@ public sealed class LevelRenderer : IDisposable
                 DropRoomMeshes();
             }
 
+            UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.DrawKind == RenderScene.RoomDrawKind.Geometry ? scene.SelectionArrow : null);
+
             // Bindings are persistent across pipeline switches in this RHI,
             // so we set them once up front: the room / object / skybox
             // pipelines share the same b0/t0/s0 layout (view-projection cbuf
-            // + atlas texture + atlas sampler).
+            // + atlas texture + atlas sampler), and the room pipeline also
+            // reads the selection mask.
             cl.SetPipeline(_roomPipeline);
             _scratchCbuf[0] = _viewCb;
             _scratchTex [0] = _atlas!.Texture;
             _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
+            _scratchStorage[0] = _selectionMask;
             cl.SetBindings(new Bindings
             {
                 ConstantBuffers = _scratchCbuf,
                 Textures        = _scratchTex,
                 Samplers        = _scratchSamp,
+                StorageBuffers  = _scratchStorage,
             });
 
             // Horizon (skybox) - drawn first with depth disabled so room
@@ -412,11 +438,13 @@ public sealed class LevelRenderer : IDisposable
                 _scratchCbuf[0] = _viewCbHidden;
                 _scratchTex [0] = _atlas!.Texture;
                 _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
+                _scratchStorage[0] = _selectionMask;
                 cl.SetBindings(new Bindings
                 {
                     ConstantBuffers = _scratchCbuf,
                     Textures        = _scratchTex,
                     Samplers        = _scratchSamp,
+                    StorageBuffers  = _scratchStorage,
                 });
                 foreach (Room room in visibleRooms)
                 {
@@ -496,6 +524,68 @@ public sealed class LevelRenderer : IDisposable
         DropRoomMeshes();
     }
 
+    // A rectangle of whole sectors needs no mask: the shader tests the bounds alone.
+    private static bool IsMasked(SectorRegion selection)
+        => !selection.IsWholeRectangle || selection.HasHalves;
+
+    // The buffer keeps the last mask until a selection that needs another one replaces it.
+    private void UpdateSelectionMask(SectorRegion selection, Room? room, ArrowType? geometryArrow)
+    {
+        if (!IsMasked(selection))
+            return;
+
+        // Only halves read the arrow.
+        if (_selectionMaskRegion == selection && ReferenceEquals(_selectionMaskRoom, room) && (_selectionMaskArrow == geometryArrow || !selection.HasHalves))
+            return;
+
+        _device.Destroy(_selectionMask);
+        _selectionMask = CreateSelectionMask(SelectionMask.Pack(selection, room, geometryArrow));
+        _selectionMaskRegion = selection;
+        _selectionMaskRoom = room;
+        _selectionMaskArrow = geometryArrow;
+    }
+
+    private BufferHandle CreateSelectionMask(uint[] words)
+    {
+        var bytes = MemoryMarshal.AsBytes(words.AsSpan());
+        return _device.CreateBuffer(
+            new BufferDesc(
+                sizeBytes:       bytes.Length,
+                usage:           BufferUsage.StructuredReadOnly,
+                bindFlags:       BufferBindFlags.Structured,
+                structureStride: sizeof(uint),
+                debugName:       "SelectionMask"),
+            bytes);
+    }
+
+    /// <summary>How the selection arrow of a half of a split floor or ceiling fills the half: <see cref="SplitArrowFit.Unstretched"/> by default. Only tests change it, to compare the two.</summary>
+    internal SplitArrowFit SplitArrowFit
+    {
+        get => _splitArrowFit;
+        set
+        {
+            _splitArrowFit = value;
+            _cachedArrow = null;
+        }
+    }
+
+    // The tile of a face: a horizontal face of a split surface has one per half, a sector of another shape shares the one of the whole face.
+    private static int ArrowIndex(Sector sector, SectorFace face)
+    {
+        var direction = face.GetDirection();
+
+        if (direction != Direction.None)
+            return ArrowIndex(direction, face.GetFaceType(), sector.Floor.DiagonalSplit);
+
+        bool ceiling = face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2;
+        var split = ceiling ? sector.Ceiling.DiagonalSplit : sector.Floor.DiagonalSplit;
+
+        if (split == DiagonalSplit.None)
+            return 0;
+
+        return SplitHalfArrowIndex(ceiling, split, split.GetHalfOf(face), sector.Type == SectorType.Wall);
+    }
+
     private static int ArrowIndex(Direction direction, SectorFaceType type, DiagonalSplit split)
     {
         if (direction == Direction.None)
@@ -505,30 +595,67 @@ public sealed class LevelRenderer : IDisposable
         return 1 + group * 3 + (int)type;
     }
 
+    private static int SplitHalfArrowIndex(bool ceiling, DiagonalSplit split, SurfaceHalf half, bool isWall)
+        // The shader reads bit 1 of the tile as "the main half" (RoomGeometry.hlsl, FaceShowsPart), so the bit does not follow the order of SurfaceHalf.
+        => SplitHalfArrowStart + (((ceiling ? 4 : 0) + (int)split - 1) * 2 + (half == SurfaceHalf.Main ? 1 : 0)) * 2 + (isWall ? 1 : 0);
+
     private void UpdateArrowTable(ArrowType arrow, TextureAtlas atlas)
     {
-        SetTile(Direction.None, default, default);
+        SetTile(ArrowIndex(Direction.None, default, default), SectorTextureDefault.GetSelectionTexture(arrow, Direction.None, default, default), 0u);
 
         for (var type = SectorFaceType.Floor; type <= SectorFaceType.Wall; type++)
         {
             for (var direction = Direction.PositiveZ; direction <= Direction.NegativeX; direction++)
-                SetTile(direction, type, default);
+                SetTile(ArrowIndex(direction, type, default), SectorTextureDefault.GetSelectionTexture(arrow, direction, type, default), 0u);
 
             for (var split = DiagonalSplit.None; split <= DiagonalSplit.XnZn; split++)
-                SetTile(Direction.Diagonal, type, split);
+                SetTile(ArrowIndex(Direction.Diagonal, type, split), SectorTextureDefault.GetSelectionTexture(arrow, Direction.Diagonal, type, split), 0u);
+        }
+
+        foreach (bool ceiling in (ReadOnlySpan<bool>)[false, true])
+        {
+            for (var split = DiagonalSplit.XnZp; split <= DiagonalSplit.XnZn; split++)
+            {
+                for (var half = SurfaceHalf.Main; half <= SurfaceHalf.Step; half++)
+                {
+                    SectorTexture picture = SplitArrowPictures.Get(arrow, split, half);
+                    uint fitFlags = SplitHalfFitFlags(arrow, split, half);
+
+                    // A diagonal step and a diagonal wall show the same picture; the shader reads the tile of a face to find its half, so both keep their tiles.
+                    foreach (bool isWall in (ReadOnlySpan<bool>)[false, true])
+                        SetTile(SplitHalfArrowIndex(ceiling, split, half, isWall), picture, fitFlags);
+                }
+            }
         }
 
         _cachedArrow = arrow;
 
-        void SetTile(Direction direction, SectorFaceType type, DiagonalSplit split)
+        void SetTile(int index, SectorTexture texture, uint fitFlags)
         {
-            var texture = SectorTextureDefault.GetSelectionTexture(arrow, direction, type, split);
             var (layer, start) = atlas.GetSectorOverlayUv(texture, Vector2.Zero);
             var (_, end) = atlas.GetSectorOverlayUv(texture, Vector2.One);
-            _arrows[ArrowIndex(direction, type, split)] = new ArrowTile(Pack(start), Pack(end), (uint)layer, texture == SectorTexture.None ? 0u : 1u);
+
+            // The plain selection colour needs no fitting.
+            uint flags = texture == SectorTexture.None ? 0u : 1u | fitFlags;
+            _arrows[index] = new ArrowTile(Pack(start), Pack(end), (uint)layer, flags);
         }
 
         static uint Pack(Vector2 uv) => PackUNorm16(uv.X) | ((uint)PackUNorm16(uv.Y) << 16);
+    }
+
+    // The fit flags of the tile of a half (see ArrowTile).
+    private uint SplitHalfFitFlags(ArrowType arrow, DiagonalSplit split, SurfaceHalf half)
+    {
+        if (_splitArrowFit == SplitArrowFit.Unstretched)
+        {
+            Rectangle2 square = SplitArrowPictures.GetSquare(arrow, split, half);
+            return (2u << 1) | (PackSquarePart(square.Start.X) << 5) | (PackSquarePart(square.Start.Y) << 13) | (PackSquarePart(square.End.X - square.Start.X) << 21);
+        }
+
+        var corner = split.GetOwnCorner(half);
+        return (1u << 1) | (corner is SectorEdge.XpZp or SectorEdge.XpZn ? 8u : 0u) | (corner is SectorEdge.XpZn or SectorEdge.XnZn ? 16u : 0u);
+
+        static uint PackSquarePart(float part) => (uint)MathF.Round(Math.Clamp(part, 0.0f, 1.0f) * 255.0f);
     }
 
     private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)
@@ -540,6 +667,7 @@ public sealed class LevelRenderer : IDisposable
 
         _sectorTextures.ColoringInfo = scene.ColoringInfo;
         _sectorTextures.DrawIllegalSlopes = scene.ShowIllegalSlopes;
+        _sectorTextures.DrawSeamCracks = scene.ShowSeamCracks;
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
         _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
 
@@ -589,21 +717,12 @@ public sealed class LevelRenderer : IDisposable
         InvalidateRoomMesh(room);
     }
 
+    /// <summary>Refreshes the textured views after a repaint. The geometry view draws no texture and no back faces, so its mesh stays.</summary>
     internal void InvalidateRoomTextures(Room room)
     {
         _atlas?.InvalidateRoom(room);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
-
-        // Geometry emits extra vertices for back faces. A repaint can move them
-        // between faces even when the total number of double-sided triangles stays constant.
-        var kind = RenderScene.RoomDrawKind.Geometry;
-
-        if (_roomMeshes.TryGetValue(new RoomMeshKey(room, kind), out var mesh) &&
-            (room.RoomGeometry.DoubleSidedTriangleCount != 0 || mesh.VertexCount != room.RoomGeometry.VertexPositions.Count))
-        {
-            InvalidateRoomMesh(room, kind);
-        }
     }
 
     // Only the geometry view bakes the color scheme and sector overlays into vertices.
@@ -622,6 +741,9 @@ public sealed class LevelRenderer : IDisposable
     /// <summary>Refreshes baked colors and sector overlays without rescanning the texture regions.</summary>
     internal void InvalidateRoomMesh(Room room)
     {
+        if (ReferenceEquals(room, _selectionMaskRoom))
+            _selectionMaskRegion = null;
+
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Geometry);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
@@ -668,7 +790,7 @@ public sealed class LevelRenderer : IDisposable
             if (textured && texture.TextureIsInvisible)
                 continue;
 
-            int count = texture.DoubleSided ? 6 : 3;
+            int count = DrawsBackFace(texture, textured) ? 6 : 3;
 
             if (textured && texture.BlendMode >= BlendMode.Additive)
                 transparentCount += count;
@@ -703,6 +825,10 @@ public sealed class LevelRenderer : IDisposable
             ArrayPool<RoomVertex>.Shared.Return(buffer);
         }
     }
+
+    // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
+    private static bool DrawsBackFace(in TextureArea texture, bool textured)
+        => textured && texture.DoubleSided;
 
     private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
         TextureAtlas atlas, Span<RoomVertex> verts, int opaqueCount)
@@ -739,7 +865,8 @@ public sealed class LevelRenderer : IDisposable
 
             if (textured)
             {
-                alphaByte = Math.Min((uint)ta.BlendMode, 15u);
+                // The high bits name the half that the face draws, for a selection of halves (SelectionMask.FaceHalfCode).
+                alphaByte = Math.Min((uint)ta.BlendMode, 15u) | (SelectionMask.FaceHalfCode(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 4);
 
                 if (ta.TextureIsUnavailable)
                 {
@@ -785,10 +912,7 @@ public sealed class LevelRenderer : IDisposable
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
-                var direction = faceId.Face.GetDirection();
-                var type = direction == Direction.None ? default : faceId.Face.GetFaceType();
-                var split = room.Sectors[faceId.Position.X, faceId.Position.Y].Floor.DiagonalSplit;
-                alphaByte = ((uint)ArrowIndex(direction, type, split) << 2) | (res.Dimmed ? 2u : 0u);
+                alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
                 var color = res.SectorTexture == SectorTexture.None ? res.Color : res.Overlay;
                 c0 = c1 = c2 = new Vector3(color.X, color.Y, color.Z) * (res.Dimmed ? 0.7f : 1.0f);
 
@@ -846,7 +970,7 @@ public sealed class LevelRenderer : IDisposable
             };
 
             // Reverse the winding without changing the UVs or switching culling pipelines.
-            if (ta.DoubleSided)
+            if (DrawsBackFace(ta, textured))
             {
                 verts[next] = verts[next - 1];
                 verts[next + 1] = verts[next - 2];
@@ -871,6 +995,7 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
+        if (_selectionMask.IsValid)            _device.Destroy(_selectionMask);
         if (_roomPipeline.IsValid)             _device.Destroy(_roomPipeline);
         if (_roomTransparentPipeline.IsValid)  _device.Destroy(_roomTransparentPipeline);
     }

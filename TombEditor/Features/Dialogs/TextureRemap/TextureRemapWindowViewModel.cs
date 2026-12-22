@@ -2,16 +2,17 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEnums;
-using TombLib.Services;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -150,101 +151,22 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
     public void NotifyRemapRectanglesChanged()
         => RemapRectanglesChanged?.Invoke(this, EventArgs.Empty);
 
-    private bool SourceContains(Vector2 texCoord)
-    {
-        return SourceStart.X <= texCoord.X && SourceStart.Y <= texCoord.Y
-            && SourceEnd.X >= texCoord.X && SourceEnd.Y >= texCoord.Y;
-    }
-
-    private bool SourceEquals(Rectangle2 rect)
-        => SourceStart.X == rect.Start.X && SourceStart.Y == rect.Start.Y
-        && SourceEnd.X == rect.End.X && SourceEnd.Y == rect.End.Y;
-
-    private AnimatedTextureFrame RemapFrame(AnimatedTextureFrame source, float scale)
-    {
-        var dummy = new TextureArea
-        {
-            TexCoord0 = source.TexCoord0,
-            TexCoord1 = source.TexCoord1,
-            TexCoord2 = source.TexCoord2,
-            TexCoord3 = source.TexCoord3
-        };
-
-        dummy = RemapTexture(dummy, scale);
-        source.TexCoord0 = dummy.TexCoord0;
-        source.TexCoord1 = dummy.TexCoord1;
-        source.TexCoord2 = dummy.TexCoord2;
-        source.TexCoord3 = dummy.TexCoord3;
-        return source;
-    }
-
-    private TextureArea RemapTexture(TextureArea source, float scale)
-    {
-        var bounds = source.GetRect();
-
-        if (bounds.Width * scale < 1.0f || bounds.Height * scale < 1.0f)
-            scale = 1.0f;
-
-        for (int i = 0; i < 4; i++)
-        {
-            switch (i)
-            {
-                case 0:
-                    if (source.TexCoord0.X != bounds.X0)
-                        source.TexCoord0.X = bounds.X0 + (source.TexCoord0.X - bounds.X0) * scale;
-
-                    if (source.TexCoord0.Y != bounds.Y0)
-                        source.TexCoord0.Y = bounds.Y0 + (source.TexCoord0.Y - bounds.Y0) * scale;
-
-                    break;
-                case 1:
-                    if (source.TexCoord1.X != bounds.X0)
-                        source.TexCoord1.X = bounds.X0 + (source.TexCoord1.X - bounds.X0) * scale;
-
-                    if (source.TexCoord1.Y != bounds.Y0)
-                        source.TexCoord1.Y = bounds.Y0 + (source.TexCoord1.Y - bounds.Y0) * scale;
-
-                    break;
-                case 2:
-                    if (source.TexCoord2.X != bounds.X0)
-                        source.TexCoord2.X = bounds.X0 + (source.TexCoord2.X - bounds.X0) * scale;
-
-                    if (source.TexCoord2.Y != bounds.Y0)
-                        source.TexCoord2.Y = bounds.Y0 + (source.TexCoord2.Y - bounds.Y0) * scale;
-
-                    break;
-                case 3:
-                    if (source.TexCoord3.X != bounds.X0)
-                        source.TexCoord3.X = bounds.X0 + (source.TexCoord3.X - bounds.X0) * scale;
-
-                    if (source.TexCoord3.Y != bounds.Y0)
-                        source.TexCoord3.Y = bounds.Y0 + (source.TexCoord3.Y - bounds.Y0) * scale;
-
-                    break;
-            }
-        }
-
-        var distance = ((bounds.Start - SourceStart) * scale) - (bounds.Start - SourceStart);
-        var shift = DestinationStart - SourceStart;
-
-        source.TexCoord0 += distance + shift;
-        source.TexCoord1 += distance + shift;
-        source.TexCoord2 += distance + shift;
-        source.TexCoord3 += distance + shift;
-
-        return source;
-    }
-
     [RelayCommand]
     private void ApplyRemap()
     {
         if (SourceTexture is null || DestinationTexture is null)
         {
-            UserDialogs.Show(_localizationService["MissingTextureMessage"], _localizationService["MissingTextureTitle"], icon: DialogIcon.Warning);
+            UserDialogs.Show(_localizationService["MissingTextureMessage"], _localizationService["MissingTextureTitle"], icon: MessageBoxIcon.Warning);
             return;
         }
 
         Level level = _editor.Level;
+        var remap = new TextureAreaRemap(
+            SourceTexture,
+            new Rectangle2(SourceStart, SourceEnd),
+            UntextureCompletely ? null : DestinationTexture,
+            DestinationStart,
+            Scaling);
 
         IEnumerable<Room> relevantRooms = RestrictToSelectedRooms
             ? _editor.SelectedRooms
@@ -255,75 +177,19 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
 
         foreach (Room room in relevantRooms)
         {
-            foreach (Sector sector in room.Sectors)
-            {
-                foreach (SectorFace face in sector.GetFaceTextures().Keys)
-                {
-                    TextureArea current = sector.GetFaceTexture(face);
+            if (remap.CountIn(room) == 0)
+                continue;
 
-                    if (current.Texture == SourceTexture
-                        && SourceContains(current.TexCoord0)
-                        && SourceContains(current.TexCoord1)
-                        && SourceContains(current.TexCoord2)
-                        && SourceContains(current.TexCoord3))
-                    {
-                        if (!undoList.Any(item => ((EditorUndoRedoInstance)item).Room == room))
-                            undoList.Add(new GeometryUndoInstance(_editor.UndoManager, room));
-
-                        current = RemapTexture(current, Scaling);
-                        current.Texture = DestinationTexture;
-
-                        if (UntextureCompletely)
-                            current.Texture = null;
-
-                        current.ParentArea = SourceEquals(current.ParentArea)
-                            ? new Rectangle2(DestinationStart, DestinationStart + (SourceEnd - SourceStart) * Scaling)
-                            : Rectangle2.Zero;
-
-                        sector.SetFaceTexture(face, current);
-                        roomTextureCount++;
-                    }
-                }
-            }
+            undoList.Add(new GeometryUndoInstance(_editor.UndoManager, room));
+            roomTextureCount += remap.ApplyTo(room);
         }
 
         if (undoList.Count > 0)
             _editor.UndoManager.Push(undoList);
 
-        int animTextureCount = 0;
+        int animTextureCount = RemapAnimTextures ? remap.ApplyTo(level.Settings.AnimatedTextureSets) : 0;
 
-        if (RemapAnimTextures)
-        {
-            foreach (AnimatedTextureSet set in level.Settings.AnimatedTextureSets)
-            {
-                var toRemove = new List<AnimatedTextureFrame>();
-
-                foreach (AnimatedTextureFrame frame in set.Frames)
-                {
-                    if (frame.Texture == SourceTexture
-                        && SourceContains(frame.TexCoord0)
-                        && SourceContains(frame.TexCoord1)
-                        && SourceContains(frame.TexCoord2)
-                        && SourceContains(frame.TexCoord3))
-                    {
-                        var newFrame = RemapFrame(frame, Scaling);
-                        frame.TexCoord0 = newFrame.TexCoord0;
-                        frame.TexCoord1 = newFrame.TexCoord1;
-                        frame.TexCoord2 = newFrame.TexCoord2;
-                        frame.TexCoord3 = newFrame.TexCoord3;
-                        frame.Texture = DestinationTexture;
-                        animTextureCount++;
-
-                        if (UntextureCompletely)
-                            toRemove.Add(frame);
-                    }
-                }
-
-                set.Frames.RemoveAll(f => toRemove.Contains(f));
-            }
-        }
-
-        Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview));
+        Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
         foreach (Room room in relevantRooms)
             _editor.RoomTextureChange(room);

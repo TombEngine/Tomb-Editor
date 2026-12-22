@@ -53,7 +53,7 @@ public partial class CameraWindowViewModel : DialogViewModel
         _moveTimer = instance.MoveTimer;
         _glideOut = instance.GlideOut;
 
-        IsGlideOutEnabled = settings.GameVersion == TRVersion.Game.TRNG;
+        IsGlideOutEnabled = settings.GameVersion.IsNG();
 
         IsMoveTimerEnabled = settings.GameVersion is not (TRVersion.Game.TR3 or TRVersion.Game.TR4 or TRVersion.Game.TR5);
     }

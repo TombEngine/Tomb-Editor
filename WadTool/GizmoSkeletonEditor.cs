@@ -10,13 +10,11 @@ namespace WadTool
     {
         private readonly Configuration _configuration;
         private readonly PanelRenderingSkeleton _control;
-        private readonly WadToolClass _tool;
 
-        internal GizmoSkeletonEditor(WadToolClass tool, PanelRenderingSkeleton control)
+        internal GizmoSkeletonEditor(PanelRenderingSkeleton control)
         {
-            _configuration = tool.Configuration;
+            _configuration = control.Configuration;
             _control = control;
-            _tool = tool;
         }
 
         protected override void GizmoRotateX(float newAngle) { }
@@ -33,7 +31,7 @@ namespace WadTool
             {
                 // Move the bone offset
                 _control.SelectedNode.Bone.Translation += delta;
-                _tool.BoneOffsetMoved();
+                _control.OnBoneOffsetMoved();
 
                 // Draw scene
                 _control.Invalidate();

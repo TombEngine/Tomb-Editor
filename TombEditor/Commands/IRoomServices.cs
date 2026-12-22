@@ -6,12 +6,12 @@ namespace TombEditor.Commands;
 
 /// <summary>
 /// The cores of the Rooms commands: each one works on rooms that are named by their slot in <c>Level.Rooms</c>, with explicit arguments. A core reads no selection (but for the commands that
-/// are about the selection itself), shows no dialog and no toast, and pushes the undo instances that the legacy command pushed.
+/// are about the selection itself), shows no dialog and no toast, and pushes the undo instances that the interactive command pushed.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A core throws <see cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException"/> for a slot that holds no room, an area that is not inside the room or an argument out of range, and
-/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a locked room, a feature that the game version lacks, a level that has no free slot). The legacy wrapper
+/// <see cref="CommandRefusedException"/> for a state that cannot take the change (a locked room, a feature that the game version lacks, a level that has no free slot). The interactive wrapper
 /// of the command turns the refusal into the toast that the old command showed.
 /// </para>
 /// <para>
@@ -45,6 +45,11 @@ public interface IRoomServices
     /// <returns>The rooms, in the order of the slots.</returns>
     RoomListResult List();
 
+    /// <summary>Reads one room in full: what <see cref="List"/> gives for it, its type, ambient light and effects, its height range and its portals. A read-back that changes nothing.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The room.</returns>
+    RoomDetailsResult Get(RoomArguments arguments);
+
     /// <summary>Adds a new room in a free slot, and selects it when the service selects results.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult Add(AddRoomArguments arguments);
@@ -77,6 +82,10 @@ public interface IRoomServices
     /// <param name="arguments">The arguments.</param>
     RoomResult Crop(CropRoomArguments arguments);
 
+    /// <summary>Grows or shrinks each side of a room, as the Resize room window does.</summary>
+    /// <param name="arguments">The arguments.</param>
+    RoomResizeResult Resize(ResizeRoomArguments arguments);
+
     /// <summary>Creates a room next to a room, connected by a portal.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments);
@@ -84,6 +93,11 @@ public interface IRoomServices
     /// <summary>Sets or toggles a flag of a room.</summary>
     /// <param name="arguments">The arguments.</param>
     RoomFlagResult SetFlag(SetRoomFlagArguments arguments);
+
+    /// <summary>Changes the environment of a room: its type and type strength, light effect and effect strength, light interpolation, reverb and tags, with the checks of the room options panel for the game version.</summary>
+    /// <param name="arguments">The arguments; a value that is left out stays as it is.</param>
+    /// <returns>The room after the edit and the values that changed.</returns>
+    RoomEditResult Edit(EditRoomArguments arguments);
 
     /// <summary>Renames a room.</summary>
     /// <param name="arguments">The arguments.</param>

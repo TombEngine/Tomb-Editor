@@ -1,0 +1,256 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Rules;
+using TombEditor.Commands.Spatial;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Spatial;
+using TombLib.Workbench.Commands;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The Rules command group: <c>rules.get</c> answers the movement limits of the level and the moves and limits of its engine, <c>rules.set-movement</c> and
+/// <c>rules.reset-movement</c> change the level setting as one undo step that undo and redo restore, the spatial queries follow the setting, and bad values,
+/// a crawl height for an engine without crawling and an empty change are refused without a change.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class RulesCommandTests
+{
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(RulesCommandIds.Get, CommandKind.Query, "Rules.Get"),
+        new(RulesCommandIds.SetMovement, CommandKind.Action, "Rules.SetMovement"),
+        new(RulesCommandIds.ResetMovement, CommandKind.Action, "Rules.ResetMovement")
+    ];
+
+    // The take-off and the target of a running jump over one open sector of the hall, which the default limits land.
+    private const string HallJump = "{\"from\": {\"room\": 0, \"x\": 1, \"z\": 7}, \"to\": {\"room\": 0, \"x\": 1, \"z\": 5}}";
+
+    [TestMethod]
+    public void TheCoresHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<RulesCommandContributor>().Single().ClaimedIds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void TheRulesOfALevelGiveTheMovementLimitsAndTheLimitsOfItsEngine()
+    {
+        WithRig(rig =>
+        {
+            RulesAnswer rules = rig.Read<RulesAnswer>(RulesCommandIds.Get);
+
+            Assert.AreEqual(TRVersion.Game.TombEngine, rules.Engine);
+            Assert.IsTrue(rules.MovementIsDefault);
+            Assert.AreEqual(rules.DefaultMovement, rules.Movement);
+            Assert.IsTrue(rules.Moves.Crawl);
+            Assert.IsNotNull(rules.Movement.CrawlHeight);
+            Assert.IsNull(rules.Limits.RoomSize, "TombEngine has no room size limit.");
+            Assert.AreEqual(Level.MaxNumberOfRooms, rules.Limits.RoomCount);
+            Assert.AreEqual(rules.Fingerprint, rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, "An unchanged level reads the same.");
+        });
+
+        WithRig(rig =>
+        {
+            RulesAnswer rules = rig.Read<RulesAnswer>(RulesCommandIds.Get);
+
+            Assert.IsFalse(rules.Moves.Crawl);
+            Assert.IsNull(rules.Movement.CrawlHeight, "TR2 has no crawling.");
+            Assert.AreEqual(32, rules.Limits.RoomSize);
+            Assert.AreEqual(256, rules.Limits.MoveableCount);
+        }, FixtureKind.Tr2);
+    }
+
+    [TestMethod]
+    public void ASetIsOneUndoStepOfTheLevelSettings_ThatUndoAndRedoRestore_AndTheSameValuesMakeNoStep()
+    {
+        WithRig(rig =>
+        {
+            int steps = rig.UndoSteps;
+            MovementResult set = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"grabGap\": 3.15, \"stepHeight\": 384, \"headroom\": 768}");
+            MovementProfile changed = rig.Editor.Level.Settings.MovementProfile;
+
+            CollectionAssert.AreEqual(new[] { "headroom", "grabGap" }, set.Changed.ToArray(), "The step height had that value already.");
+            Assert.AreEqual(3.15f, changed.GrabGap);
+            Assert.AreEqual(768, set.Movement.Headroom);
+            Assert.IsFalse(set.MovementIsDefault);
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+
+            RulesAnswer after = rig.Read<RulesAnswer>(RulesCommandIds.Get);
+
+            Assert.IsFalse(after.MovementIsDefault);
+            Assert.AreEqual(after.Fingerprint, set.Fingerprint, "The edit answers the fingerprint that rules.get gives after it.");
+
+            rig.RunUi("edit.undo").AssertCompleted();
+
+            Assert.AreEqual(MovementProfile.Default, rig.Editor.Level.Settings.MovementProfile, "The undo restores the defaults.");
+
+            rig.RunUi("edit.redo").AssertCompleted();
+
+            Assert.AreEqual(changed, rig.Editor.Level.Settings.MovementProfile, "The redo restores the change.");
+
+            steps = rig.UndoSteps;
+            MovementResult same = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"grabGap\": 3.15}");
+
+            Assert.AreEqual(0, same.Changed.Count);
+            Assert.AreEqual(steps, rig.UndoSteps, "Nothing changed, so there is no undo step.");
+        });
+    }
+
+    [TestMethod]
+    public void AResetPutsTheDefaultsBackInOneStep_AndAResetOfTheDefaultsMakesNoStep()
+    {
+        WithRig(rig =>
+        {
+            int steps = rig.UndoSteps;
+            MovementResult unchanged = rig.Read<MovementResult>(RulesCommandIds.ResetMovement);
+
+            Assert.AreEqual(0, unchanged.Changed.Count);
+            Assert.AreEqual(steps, rig.UndoSteps);
+
+            rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"landingGap\": 1.5, \"climbHeight\": 1536}");
+
+            steps = rig.UndoSteps;
+            MovementResult reset = rig.Read<MovementResult>(RulesCommandIds.ResetMovement);
+
+            CollectionAssert.AreEqual(new[] { "climbHeight", "landingGap" }, reset.Changed.ToArray());
+            Assert.IsTrue(reset.MovementIsDefault);
+            Assert.AreEqual(rig.Read<RulesAnswer>(RulesCommandIds.Get).Fingerprint, reset.Fingerprint);
+            Assert.AreEqual(MovementProfile.Default, rig.Editor.Level.Settings.MovementProfile);
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+        });
+    }
+
+    [TestMethod]
+    public void TheSpatialQueriesJudgeByTheMovementLimitsOfTheLevel()
+    {
+        WithRig(rig =>
+        {
+            JumpAnswer before = rig.Read<JumpAnswer>(SpatialCommandIds.Jump, HallJump);
+
+            Assert.AreEqual(JumpOutcome.Lands, before.Outcome);
+            StringAssert.Contains(before.Basis, "rules of thumb");
+
+            rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"landingGap\": 0.5, \"grabGap\": 0.75}");
+
+            JumpAnswer after = rig.Read<JumpAnswer>(SpatialCommandIds.Jump, HallJump);
+
+            Assert.AreEqual(JumpOutcome.CannotReach, after.Outcome, "A gap of one sector is beyond the grab gap of the level.");
+            Assert.AreEqual(0.75f, after.Limits.GrabGap);
+            StringAssert.Contains(after.Basis, "movement setting of the level");
+        });
+    }
+
+    [TestMethod]
+    public void AGameWithoutCrawlingIgnoresTheStoredCrawlHeight_SoAHeadroomBelowItIsSet()
+    {
+        WithRig(rig =>
+        {
+            int stored = rig.Editor.Level.Settings.MovementProfile.CrawlHeight;
+
+            Assert.IsTrue(stored > 384, "The fixture keeps the default crawl height, which is above the new headroom.");
+
+            int steps = rig.UndoSteps;
+            MovementResult set = rig.Read<MovementResult>(RulesCommandIds.SetMovement, "{\"headroom\": 384}");
+
+            CollectionAssert.AreEqual(new[] { "headroom" }, set.Changed.ToArray());
+            Assert.AreEqual(384, set.Movement.Headroom);
+            Assert.IsNull(set.Movement.CrawlHeight, "TR2 has no crawling.");
+            Assert.AreEqual(384, rig.Editor.Level.Settings.MovementProfile.Headroom);
+            Assert.AreEqual(steps + 1, rig.UndoSteps);
+        }, FixtureKind.Tr2);
+    }
+
+    [TestMethod]
+    public void BadValuesAndACrawlHeightWithoutCrawlingAreRefused_WithoutAChangeOrAStep()
+    {
+        foreach ((string name, FixtureKind kind, CommandRunOutcome outcome, string arguments) in RefusalCases())
+        {
+            WithRig(rig =>
+            {
+                MovementProfile before = rig.Editor.Level.Settings.MovementProfile;
+                int steps = rig.UndoSteps;
+                CommandRunResult run = rig.Run(RulesCommandIds.SetMovement, arguments);
+
+                Assert.AreEqual(outcome, run.Outcome, name + ": " + run.Message);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(run.Message), name + " says why.");
+                Assert.AreEqual(before, rig.Editor.Level.Settings.MovementProfile, name + " changed nothing.");
+                Assert.AreEqual(steps, rig.UndoSteps, name + " made no undo step.");
+            }, kind);
+        }
+    }
+
+    private static IEnumerable<(string Name, FixtureKind Kind, CommandRunOutcome Outcome, string Arguments)> RefusalCases()
+    {
+        const FixtureKind Ten = FixtureKind.TombEngine;
+        const CommandRunOutcome Invalid = CommandRunOutcome.InvalidArguments;
+
+        yield return ("nothing to change", Ten, Invalid, "{}");
+        yield return ("a landing gap beyond the grab gap", Ten, Invalid, "{\"landingGap\": 3.5}");
+        yield return ("a climb below the step", Ten, Invalid, "{\"climbHeight\": 256}");
+        yield return ("a height out of range", Ten, Invalid, "{\"safeDropHeight\": -1}");
+        yield return ("a crawl height in TR2", FixtureKind.Tr2, CommandRunOutcome.Unavailable, "{\"crawlHeight\": 512}");
+        yield return ("a crawl height above the headroom", Ten, Invalid, "{\"headroom\": 384}");
+    }
+
+    private static void WithRig(Action<RulesRig> body, FixtureKind kind = FixtureKind.TombEngine)
+        => StaWorker.Run(
+            "A rules test",
+            () =>
+            {
+                using var guard = new WindowCreationGuard();
+
+                (Editor editor, _) = FixtureEditor.Create(kind);
+
+                try
+                {
+                    using var rig = new RulesRig(editor);
+
+                    body(rig);
+
+                    return 0;
+                }
+                finally
+                {
+                    editor.Dispose();
+                }
+            });
+
+    /// <summary>An editor over the fixture with a command host: the agent runner for the cores and the runner of the surfaces for the undo.</summary>
+    private sealed class RulesRig(Editor editor) : IDisposable
+    {
+        private readonly GroupHostRig _rig = GroupHostRig.Create(editor);
+
+        public Editor Editor { get; } = editor;
+
+        public int UndoSteps
+            => Editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+
+        public CommandRunResult Run(string id, string? argumentsJson = null)
+            => _rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, argumentsJson)).GetAwaiter().GetResult();
+
+        public T Read<T>(string id, string? argumentsJson = null)
+        {
+            CommandRunResult run = Run(id, argumentsJson);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, id + ": " + run.Message);
+
+            return run.ReadValue<T>()!;
+        }
+
+        public CommandRunResult RunUi(string id)
+            => _rig.Run(id);
+
+        public void Dispose()
+            => _rig.Dispose();
+    }
+}

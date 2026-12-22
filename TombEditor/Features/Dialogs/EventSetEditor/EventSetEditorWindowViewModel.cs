@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
@@ -526,7 +527,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 previous.MessageRequested -= OnNodeEditorMessage;
 
             NodeEditor = value != null
-                ? new NodeEditorViewModel(value, SelectedEventType, NodeFunctions, _argumentProvider, NodeEditorOptions.FromConfiguration(_editor.Configuration))
+                ? new NodeEditorViewModel(value, SelectedEventType, NodeFunctions, _argumentProvider, NodeEditorOptions.FromSettings(_editor.Settings))
                 : null;
 
             if (NodeEditor is { } current)
@@ -688,11 +689,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             string name = _localizationService.Format(GlobalMode ? "NewGlobalSetName" : "NewVolumeSetName", _usedList.Count + 1);
             string folder = TargetFolder();
             EventSet newSet = GlobalMode
-                ? new GlobalEventSet { Name = name, Folder = folder, LastUsedEvent = Event.GlobalEventTypes[_editor.Configuration.NodeEditor_DefaultGlobalEventToEdit] }
-                : new VolumeEventSet { Name = name, Folder = folder, LastUsedEvent = Event.VolumeEventTypes[_editor.Configuration.NodeEditor_DefaultEventToEdit] };
+                ? new GlobalEventSet { Name = name, Folder = folder, LastUsedEvent = Event.GlobalEventTypes[_editor.Settings.Get(NodeEditorSettings.DefaultGlobalEventToEdit)] }
+                : new VolumeEventSet { Name = name, Folder = folder, LastUsedEvent = Event.VolumeEventTypes[_editor.Settings.Get(NodeEditorSettings.DefaultEventToEdit)] };
 
             foreach (var evt in newSet.Events)
-                evt.Value.Mode = (EventSetMode)_editor.Configuration.NodeEditor_DefaultEventMode;
+                evt.Value.Mode = (EventSetMode)_editor.Settings.Get(NodeEditorSettings.DefaultEventMode);
 
             _usedList.Add(newSet);
             BuildTree();

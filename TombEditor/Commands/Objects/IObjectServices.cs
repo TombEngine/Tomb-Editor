@@ -9,12 +9,12 @@ using TombLib.Utils;
 namespace TombEditor.Commands.Objects;
 
 /// <summary>
-/// The cores of the Objects command group: what the commands <c>objects.*</c> run for an agent, and what the legacy commands of the menu, the toolbar and the keys call for the current selection.
+/// The cores of the Objects command group: what the commands <c>objects.*</c> run for an agent, and what the interactive commands of the menu, the toolbar and the keys call for the current selection.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A method shows nothing: a state that cannot take the change throws <see cref="CommandRefusedException"/> (the legacy wrapper turns it into the old toast), and an argument that names something that does
-/// not exist throws <see cref="CommandInvalidArgumentsException"/>. A method that changes the level pushes the same undo instances as the legacy command did.
+/// A method shows nothing: a state that cannot take the change throws <see cref="CommandRefusedException"/> (the interactive wrapper turns it into the old toast), and an argument that names something that does
+/// not exist throws <see cref="CommandInvalidArgumentsException"/>. A method that changes the level pushes the same undo instances as the interactive command did.
 /// </para>
 /// <para>
 /// Addressing: an object is named by the slot of its room, its index in the object list of the room and the fingerprint of that list, or by its script id or its Lua name.
@@ -41,6 +41,11 @@ public interface IObjectServices
     /// <param name="instance">The object, which must be part of a room.</param>
     /// <returns>The description.</returns>
     ObjectResult Describe(ObjectInstance instance);
+
+    /// <summary>Reads an object in full: its address, and every value of its kind (the OCB, the Lua name, the color, the flags, the settings of a light, the target of a trigger and so on).</summary>
+    /// <param name="instance">The object, which must be part of a room.</param>
+    /// <returns>The answer of <c>objects.get</c>.</returns>
+    ObjectDetailsResult Get(ObjectInstance instance);
 
     /// <summary>Tells whether an object turns around an axis.</summary>
     /// <param name="target">The object.</param>
@@ -99,11 +104,11 @@ public interface IObjectServices
     /// <param name="instance">The object, which is not part of a room yet.</param>
     void Place(Room room, VectorInt2 sector, ObjectInstance instance);
 
-    /// <summary>Adds ghost blocks to the sectors of an area that have none and are no wall.</summary>
+    /// <summary>Adds ghost blocks to the sectors of a region that have none and are no wall.</summary>
     /// <param name="room">The room.</param>
-    /// <param name="area">The area, in the sectors of the room.</param>
+    /// <param name="region">The sectors, in the coordinates of the room.</param>
     /// <returns>The number of ghost blocks that were added.</returns>
-    int AddGhostBlocks(Room room, RectangleInt2 area);
+    int AddGhostBlocks(Room room, SectorRegion region);
 
     /// <summary>Puts the Lara object in a sector: it moves the one of the level, or adds one.</summary>
     /// <param name="room">The room.</param>
@@ -138,9 +143,64 @@ public interface IObjectServices
     /// <returns>The room that held it and the number of triggers that went with it.</returns>
     DeleteObjectResult Delete(ObjectInstance target);
 
+    /// <summary>Changes the property values of one object, as its property window does: the values that the arguments give, checked against the kind of the object and the game version first.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="arguments">The values; a value that is left out stays as it is.</param>
+    /// <returns>The names of the values that changed.</returns>
+    IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments);
+
+    /// <summary>Reads the Lua properties of a moveable or a static mesh, as the item properties panel lists them.</summary>
+    /// <param name="target">The object.</param>
+    /// <returns>The object with every property that the catalog of its slot defines.</returns>
+    /// <exception cref="CommandRefusedException">The object is not a moveable or a static mesh, or the game version has no Lua properties.</exception>
+    LuaPropertiesResult GetLuaProperties(ObjectInstance target);
+
+    /// <summary>Sets Lua properties of a moveable or a static mesh as one undo step; every value is checked before any changes.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="changes">The properties to set, a value of <see langword="null"/> resetting one to its default.</param>
+    /// <returns>The names of the properties whose value changed; empty when nothing changed, and then no undo step was made.</returns>
+    /// <exception cref="Nickelony.Toolkit.Commands.CommandInvalidArgumentsException">A name is unknown or given twice, or a value does not fit its property.</exception>
+    /// <exception cref="CommandRefusedException">The object or the game version has no Lua properties, or a nonzero OCB overrides a property.</exception>
+    IReadOnlyList<string> SetLuaProperties(ObjectInstance target, IReadOnlyList<LuaPropertyChange>? changes);
+
+    /// <summary>Places copies of an object, with all its properties, in sectors of rooms, as Stamp does; the triggers that point at the object are not copied.</summary>
+    /// <param name="source">The object to copy.</param>
+    /// <param name="placements">Where the copies go; every placement is checked before the first copy is placed.</param>
+    /// <returns>The copies, in the order of the placements.</returns>
+    IReadOnlyList<PositionBasedObjectInstance> Duplicate(PositionBasedObjectInstance source, IReadOnlyList<ObjectCopyPlacement> placements);
+
+    /// <summary>Replaces the objects of rooms that match a source with a destination, as Search and replace objects does: each keeps its position, rotation and triggers.</summary>
+    /// <param name="rooms">The rooms to search; a <see langword="null"/> entry is skipped.</param>
+    /// <param name="source">What to search for.</param>
+    /// <param name="destination">What the matches become.</param>
+    /// <param name="searchProperties">Whether a match must have the secondary property of the source too (the OCB of an item, the color of a light).</param>
+    /// <param name="replaceProperties">Whether the secondary property of the destination is copied too.</param>
+    /// <returns>The objects that changed and the number of rooms that held them.</returns>
+    ObjectReplacement Replace(IEnumerable<Room?> rooms, IReplaceable source, IReplaceable destination, bool searchProperties, bool replaceProperties);
+
+    /// <summary>Replaces every moveable or static mesh of one id with another id, keeping the OCB and the other properties of each.</summary>
+    /// <param name="isStatic">Whether static meshes are replaced, not moveables.</param>
+    /// <param name="from">The id that is replaced.</param>
+    /// <param name="to">The id that takes its place; an id that the wads lack makes missing objects, as <see cref="Add"/> does.</param>
+    /// <param name="rooms">The rooms to search, or <see langword="null"/> for every room.</param>
+    /// <param name="ocb">Only the objects that have this OCB, or <see langword="null"/> for any.</param>
+    /// <returns>The objects that changed and the number of rooms that held them.</returns>
+    ObjectReplacement ReplaceItems(bool isStatic, uint from, uint to, IReadOnlyList<Room>? rooms, int? ocb);
+
     /// <summary>Sets the color of the static meshes of rooms, as one undo step.</summary>
     /// <param name="rooms">The rooms.</param>
     /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
     /// <returns>The number of static meshes whose color changed.</returns>
     int ColorStaticMeshes(IReadOnlyList<Room> rooms, Vector3? color);
 }
+
+/// <summary>Where <see cref="IObjectServices.Duplicate"/> puts one copy.</summary>
+/// <param name="Room">The room.</param>
+/// <param name="Sector">The sector, in the coordinates of the room.</param>
+/// <param name="Height">The height above the middle of the floor of the sector, in world units.</param>
+public sealed record ObjectCopyPlacement(Room Room, VectorInt2 Sector, float Height);
+
+/// <summary>What <see cref="IObjectServices.Replace"/> changed.</summary>
+/// <param name="Replaced">The objects that changed.</param>
+/// <param name="Rooms">The number of rooms that held them.</param>
+public sealed record ObjectReplacement(IReadOnlyList<ObjectInstance> Replaced, int Rooms);

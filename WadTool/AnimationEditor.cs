@@ -1,5 +1,7 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,6 +12,10 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using WadTool.Editors;
+using WadTool.Notifications;
+using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool
 {
@@ -31,7 +37,12 @@ namespace WadTool
         public int CurrentFrameIndex;
         public VectorInt2 Selection;
 
-        public WadToolClass Tool { get; private set; }
+        // The editor session of the window: the moveable of its target, its undo stack and its messenger
+        public EditorSession Session { get; }
+        public WadToolUndoManager UndoManager { get; }
+        public IMessenger Messenger { get; }
+        public IReferenceLevelService ReferenceLevel { get; }
+        public Configuration Configuration { get; }
         public Wad2 Wad { get; private set; }
         public WadMoveable Moveable { get; private set; }
 
@@ -45,6 +56,9 @@ namespace WadTool
 
         // Editing state
         public AnimTransformMode TransformMode;
+
+        // The notifications of the window of the editor, which shows what the checks find
+        private readonly INotificationService _notifications;
 
         // Internal state, used for transform functions
         private List<Vector3> _backupRot = new List<Vector3>();
@@ -109,10 +123,15 @@ namespace WadTool
             }
         }
 
-        public AnimationEditor(WadToolClass tool, Wad2 wad, WadMoveableId idToEdit)
+        public AnimationEditor(EditorSession session, Configuration configuration, IReferenceLevelService referenceLevel, INotificationService notifications, WadMoveableId idToEdit)
         {
-            Tool = tool;
-            Wad = wad;
+            Session = session;
+            UndoManager = WadToolUndoManager.Of(session);
+            Messenger = session.Messenger;
+            ReferenceLevel = referenceLevel;
+            Configuration = configuration;
+            _notifications = notifications;
+            Wad = session.Target.Wad;
             Moveable = Wad.Moveables.ContainsKey(idToEdit) ? Wad.Moveables[idToEdit] : null;
 
             // NOTE: we work with a pair WadAnimation - Animation. All changes to animation data like name,
@@ -171,17 +190,17 @@ namespace WadTool
 
             if (anim.StateChanges.Any(sc => sc.Dispatches.Any(d => d.NextAnimation >= Animations.Count)))
             {
-                Tool.SendMessage("Some state changes refer to non-existent animations.", PopupType.Warning);
+                _notifications.Notify("Some state changes refer to non-existent animations.", PopupType.Warning);
                 return false;
             }
             else if (anim.NextAnimation >= Animations.Count)
             {
-                Tool.SendMessage("Next animation field refers to non-existent animation.", PopupType.Warning);
+                _notifications.Notify("Next animation field refers to non-existent animation.", PopupType.Warning);
                 return false;
             }
             else if (anim.NextFrame > Animations[anim.NextAnimation].WadAnimation.GetRealNumberOfFrames())
             {
-                Tool.SendMessage("Next frame field refers to non-existent frame.", PopupType.Warning);
+                _notifications.Notify("Next frame field refers to non-existent frame.", PopupType.Warning);
                 return false;
             }
 
@@ -191,7 +210,7 @@ namespace WadTool
         public bool SaveChanges(IWindowOwner? owner = null)  // No owner - no confirmation!
         {
             if (owner is not null && UserDialogs.Show(owner, "Do you really want to save changes to animations?", "Save changes",
-                                    DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return false;
 
             // Clear the old animations
@@ -202,7 +221,7 @@ namespace WadTool
                 Moveable.Animations.Add(GetSavedAnimation(animation));
 
             Moveable.Version = DataVersion.GetNext();
-            Tool.ToggleUnsavedChanges();
+            Session.Target.Document.MarkUnsaved();
             return true;
         }
 
@@ -231,7 +250,7 @@ namespace WadTool
                     _backupPos.Add(f.Translations[0]);
                 });
 
-                Tool.UndoManager.PushAnimationChanged(this, CurrentAnim);
+                UndoManager.PushAnimationChanged(this, CurrentAnim);
                 MadeChanges = true;
             }
 
@@ -347,7 +366,7 @@ namespace WadTool
             if (changed.Count == 0)
                 return 0;
 
-            Tool.UndoManager.PushAnimationChanged(this, changed);
+            UndoManager.PushAnimationChanged(this, changed);
 
             int count = 0;
 
@@ -371,9 +390,17 @@ namespace WadTool
             }
 
             foreach (var anim in changed)
-                Tool.AnimationEditorAnimationChanged(anim, false);
+                AnimationChanged(anim, false);
 
             return count;
         }
+
+        /// <summary>Tells the parts of the editor, on the messenger of its session, that an animation changed and whether the list of animations selects it.</summary>
+        public void AnimationChanged(AnimationNode animation, bool focus)
+            => Messenger.Send(new AnimationChangedMessage(animation, focus));
+
+        /// <summary>Tells the parts of the editor, on the messenger of its session, that the playback started or stopped.</summary>
+        public void PlaybackToggled(bool playing, bool chained)
+            => Messenger.Send(new PlaybackToggledMessage(playing, chained));
     }
 }

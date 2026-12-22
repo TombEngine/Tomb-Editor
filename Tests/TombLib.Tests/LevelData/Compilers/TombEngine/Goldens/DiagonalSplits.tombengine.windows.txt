@@ -1,0 +1,5 @@
+file without version and machine: bytes=246175 fnv=08f75dd29e2108a2
+media: bytes=2823751 fnv=08d8b694057ed721
+geometry: bytes=139695 fnv=bda654c2d27e4e62
+dynamic data: bytes=725 fnv=d2c6ffbbc02d630e
+sky: 256x256 pixels fnv=efedce379b20d385

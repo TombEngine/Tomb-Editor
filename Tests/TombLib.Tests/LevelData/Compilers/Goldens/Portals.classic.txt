@@ -1,0 +1,2740 @@
+== TR1 ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=75ca83931f39f540
+    Quads: n=125 fnv=3532b165ecfc15c5
+    Triangles: n=17 fnv=d04fdbe54f416026
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=b08470e7ffecac3e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=eb09660375c4968f
+    Quads: n=56 fnv=def5de3b89dde042
+    Triangles: n=14 fnv=a3b3c55236c5844b
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=56f70bce38259f34
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=891c692ca9a88677
+    Quads: n=17 fnv=307acb10987ba047
+    Triangles: n=3 fnv=e8ee25d2fe2299a1
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=190ca3348ab40c42
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=815650623ef4f93b
+    Quads: n=20 fnv=edbdb0eb8304ad69
+    Triangles: n=2 fnv=4eade5a42fc37a6f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=bc556cf99b616ac5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=b87d8c4195d355aa
+    Quads: n=51 fnv=67357650bdb3d1a3
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=4960838566631235
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=690026f955831fc7
+    Quads: n=38 fnv=c5680ff8d560eb46
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=2c2d8b1ab37e0d05
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=b943013ece7800cf
+    Quads: n=38 fnv=55d59c97fe585262
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=f981caa27fcb9be9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=2f7516d9ab0955b1
+    Quads: n=43 fnv=79b390972c8693e9
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=45912f8c0300130a
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=e68ee5f383a27274
+    Quads: n=39 fnv=55512c0d26ffa841
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=69d30d9f36f0ae1c
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8002 0002 8002 0006 8002 0100 8002
+  0010: 0002 8002 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 8003 0002 8003 0006 8003 ff00 8003 0002 8003 fe02 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=44f39870561624fb
+animated textures: bytes=48 fnv=763008ff0b6dbca4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR2 ==
+warnings: 6
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=5459558d9a0d81c7
+    Quads: n=125 fnv=3532b165ecfc15c5
+    Triangles: n=17 fnv=d04fdbe54f416026
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=b08470e7ffecac3e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=a5672116f7d4dc12
+    Quads: n=56 fnv=def5de3b89dde042
+    Triangles: n=14 fnv=a3b3c55236c5844b
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=56f70bce38259f34
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=026cec54bfe3fd13
+    Quads: n=17 fnv=307acb10987ba047
+    Triangles: n=3 fnv=e8ee25d2fe2299a1
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=190ca3348ab40c42
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=40caa5ee880586c7
+    Quads: n=20 fnv=edbdb0eb8304ad69
+    Triangles: n=2 fnv=4eade5a42fc37a6f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=bc556cf99b616ac5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=537c5e8be7c4e8a4
+    Quads: n=51 fnv=67357650bdb3d1a3
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=4960838566631235
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=2130703fae6d060f
+    Quads: n=38 fnv=c5680ff8d560eb46
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=2c2d8b1ab37e0d05
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=065f6615c40ee93f
+    Quads: n=38 fnv=55d59c97fe585262
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=f981caa27fcb9be9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=645fa55924e8451a
+    Quads: n=43 fnv=79b390972c8693e9
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=45912f8c0300130a
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=eb8bc4a99a57ad42
+    Quads: n=39 fnv=55512c0d26ffa841
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=69d30d9f36f0ae1c
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8002 0002 8002 0006 8002 0100 8002
+  0010: 0002 8002 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 8003 0002 8003 0006 8003 ff00 8003 0002 8003 fe02 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=44f39870561624fb
+animated textures: bytes=48 fnv=763008ff0b6dbca4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR3 ==
+warnings: 6
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=096e95bca7582b44
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=76e4bb21e305eb43
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=53895e6b907f6ed7
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=c94ec417659283d3
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=e8698d5f708ba522
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=90f2cc60b823bc27
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=aa208e0b119dd30f
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=f47f0fa0c2a582fd
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=f3c09206b0a04754
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=904 fnv=5cbd05271ed4aa89
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR4 ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=096e95bca7582b44
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=76e4bb21e305eb43
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=53895e6b907f6ed7
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=c94ec417659283d3
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=e8698d5f708ba522
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=90f2cc60b823bc27
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=aa208e0b119dd30f
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=f47f0fa0c2a582fd
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=f3c09206b0a04754
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1714 fnv=af6f325010b77d31
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=121446843b0968a4
+overlaps: n=36 fnv=cdddd89785c55900
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR5 ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=f6899bee64a8362b
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=4f483cb09a32f4d3
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=d8b1a0feb797240d
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=42728b6527927223
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=c45dee91313ba08b
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=4b84982220257e65
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=0445b486e0cae7eb
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=25b560edb815129e
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=3b007e3a2b32e3f4
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1804 fnv=97ef72a722953cf9
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=4 fnv=04474f4f968efa18
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=121446843b0968a4
+overlaps: n=36 fnv=cdddd89785c55900
+zones: n=13 fnv=1dfc99a508e01326
+items: n=3 fnv=4e066bb83b8f33cb
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 450 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR1X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=75ca83931f39f540
+    Quads: n=125 fnv=3532b165ecfc15c5
+    Triangles: n=17 fnv=d04fdbe54f416026
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=b08470e7ffecac3e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=eb09660375c4968f
+    Quads: n=56 fnv=def5de3b89dde042
+    Triangles: n=14 fnv=a3b3c55236c5844b
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=56f70bce38259f34
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=891c692ca9a88677
+    Quads: n=17 fnv=307acb10987ba047
+    Triangles: n=3 fnv=e8ee25d2fe2299a1
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=190ca3348ab40c42
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=815650623ef4f93b
+    Quads: n=20 fnv=edbdb0eb8304ad69
+    Triangles: n=2 fnv=4eade5a42fc37a6f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=bc556cf99b616ac5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=b87d8c4195d355aa
+    Quads: n=51 fnv=67357650bdb3d1a3
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=4960838566631235
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=690026f955831fc7
+    Quads: n=38 fnv=c5680ff8d560eb46
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=2c2d8b1ab37e0d05
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=b943013ece7800cf
+    Quads: n=38 fnv=55d59c97fe585262
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=f981caa27fcb9be9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=2f7516d9ab0955b1
+    Quads: n=43 fnv=79b390972c8693e9
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=45912f8c0300130a
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=e68ee5f383a27274
+    Quads: n=39 fnv=55512c0d26ffa841
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=69d30d9f36f0ae1c
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8002 0002 8002 0006 8002 0100 8002
+  0010: 0002 8002 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 8003 0002 8003 0006 8003 ff00 8003 0002 8003 fe02 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=290a2b048e98f308
+animated textures: bytes=48 fnv=763008ff0b6dbca4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=6 fnv=7486430967d62165
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR2X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=5459558d9a0d81c7
+    Quads: n=125 fnv=3532b165ecfc15c5
+    Triangles: n=17 fnv=d04fdbe54f416026
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=b08470e7ffecac3e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=a5672116f7d4dc12
+    Quads: n=56 fnv=def5de3b89dde042
+    Triangles: n=14 fnv=a3b3c55236c5844b
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=56f70bce38259f34
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=026cec54bfe3fd13
+    Quads: n=17 fnv=307acb10987ba047
+    Triangles: n=3 fnv=e8ee25d2fe2299a1
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=190ca3348ab40c42
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=40caa5ee880586c7
+    Quads: n=20 fnv=edbdb0eb8304ad69
+    Triangles: n=2 fnv=4eade5a42fc37a6f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=bc556cf99b616ac5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=537c5e8be7c4e8a4
+    Quads: n=51 fnv=67357650bdb3d1a3
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=4960838566631235
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=2130703fae6d060f
+    Quads: n=38 fnv=c5680ff8d560eb46
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=2c2d8b1ab37e0d05
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=065f6615c40ee93f
+    Quads: n=38 fnv=55d59c97fe585262
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=f981caa27fcb9be9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=645fa55924e8451a
+    Quads: n=43 fnv=79b390972c8693e9
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=45912f8c0300130a
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=eb8bc4a99a57ad42
+    Quads: n=39 fnv=55512c0d26ffa841
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=69d30d9f36f0ae1c
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8002 0002 8002 0006 8002 0100 8002
+  0010: 0002 8002 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 8003 0002 8003 0006 8003 ff00 8003 0002 8003 fe02 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=290a2b048e98f308
+animated textures: bytes=48 fnv=763008ff0b6dbca4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=6 fnv=7486430967d62165
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR3X ==
+warnings: 7
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=096e95bca7582b44
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=76e4bb21e305eb43
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=53895e6b907f6ed7
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=c94ec417659283d3
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=e8698d5f708ba522
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=90f2cc60b823bc27
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=aa208e0b119dd30f
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=f47f0fa0c2a582fd
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=f3c09206b0a04754
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=904 fnv=5cbd05271ed4aa89
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=77e8741f4ed7e245
+overlaps: n=34 fnv=2bf427e4c0a50edc
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=0 fnv=cbf29ce484222325
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TRNG ==
+warnings: 8
+  Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=096e95bca7582b44
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=76e4bb21e305eb43
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=53895e6b907f6ed7
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=c94ec417659283d3
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=e8698d5f708ba522
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=90f2cc60b823bc27
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=aa208e0b119dd30f
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=f47f0fa0c2a582fd
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=f3c09206b0a04754
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=189 fnv=4f7f3de757e7326f
+object textures: bytes=1714 fnv=af6f325010b77d31
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=121446843b0968a4
+overlaps: n=36 fnv=cdddd89785c55900
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TRNGCE ==
+warnings: 7
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 9
+  0 Hall:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=147 fnv=096e95bca7582b44
+    Quads: n=111 fnv=7eec13cad037fd14
+    Triangles: n=14 fnv=8f2e70a0d67e1085
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=16 fnv=7714b88c6dadc645
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-512 Z=2048}, {X=2048 Y=-256 Z=2048}, {X=2048 Y=-256 Z=1024}, {X=3072 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-512 Z=4096}, {X=2048 Y=-512 Z=4096}, {X=2048 Y=-512 Z=1024}, {X=4096 Y=-512 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=0} Vertices=[{X=5120 Y=-256 Z=2048}, {X=4096 Y=-768 Z=2048}, {X=4096 Y=-768 Z=1024}, {X=5120 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=-1} Vertices=[{X=6144 Y=-512 Z=2048}, {X=5120 Y=-512 Z=2048}, {X=5120 Y=-256 Z=1024}, {X=6144 Y=-256 Z=1024}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-4 Z=3} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=-256 Z=3072}, {X=2048 Y=-1024 Z=2048}, {X=3072 Y=-1024 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-4 Z=-2} Vertices=[{X=4096 Y=-768 Z=3072}, {X=3072 Y=-512 Z=3072}, {X=3072 Y=0 Z=2048}, {X=4096 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=-256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-256 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=1} Vertices=[{X=5120 Y=-256 Z=3072}, {X=4096 Y=256 Z=3072}, {X=4096 Y=-256 Z=2048}, {X=5120 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=0} Vertices=[{X=6144 Y=-768 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-256 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-2 Z=1} Vertices=[{X=6144 Y=-256 Z=3072}, {X=5120 Y=-256 Z=3072}, {X=5120 Y=-768 Z=2048}, {X=6144 Y=-768 Z=2048}]}
+      {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=4096 Y=-768 Z=4096}, {X=3072 Y=-768 Z=4096}, {X=3072 Y=-768 Z=3072}, {X=4096 Y=-768 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-3 Y=-2 Z=0} Vertices=[{X=5120 Y=-1536 Z=4096}, {X=4096 Y=0 Z=4096}, {X=4096 Y=0 Z=3072}, {X=5120 Y=-1536 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=-1 Y=-2 Z=-1} Vertices=[{X=6144 Y=-1024 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=0 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=1 Normal={X=1 Y=-2 Z=1} Vertices=[{X=6144 Y=0 Z=4096}, {X=5120 Y=-512 Z=4096}, {X=5120 Y=-1024 Z=3072}, {X=6144 Y=-512 Z=3072}]}
+      {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}]}
+      {AdjoiningRoom=3 Normal={X=-1 Y=-4 Z=2} Vertices=[{X=14336 Y=-512 Z=3072}, {X=12288 Y=0 Z=3072}, {X=12288 Y=-1024 Z=1024}, {X=14336 Y=-1536 Z=1024}]}
+    NumZSectors: 5
+    NumXSectors: 15
+    Sectors: n=75 fnv=489d53a1b5770923
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 Pit:
+    Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=75 fnv=76e4bb21e305eb43
+    Quads: n=48 fnv=dba41edcb0de1336
+    Triangles: n=13 fnv=5f72b522667085f3
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=14 fnv=0541b90494cad879
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=2048 Y=-513 Z=1024}, {X=1024 Y=-257 Z=1024}, {X=1024 Y=-257 Z=2048}, {X=2048 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-513 Z=1024}, {X=1024 Y=-513 Z=4096}, {X=3072 Y=-513 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=0} Vertices=[{X=4096 Y=-257 Z=1024}, {X=3072 Y=-769 Z=1024}, {X=3072 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=1} Vertices=[{X=5120 Y=-257 Z=1024}, {X=4096 Y=-257 Z=1024}, {X=4096 Y=-513 Z=2048}, {X=5120 Y=-513 Z=2048}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=4 Z=-3} Vertices=[{X=2048 Y=-1025 Z=2048}, {X=1024 Y=-1025 Z=2048}, {X=1024 Y=-257 Z=3072}, {X=2048 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=2} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-513 Z=3072}, {X=3072 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=4096 Y=-257 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=-257 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=-1} Vertices=[{X=4096 Y=-769 Z=2048}, {X=3072 Y=-257 Z=2048}, {X=3072 Y=255 Z=3072}, {X=4096 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=0} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-257 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-769 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=2 Z=-1} Vertices=[{X=5120 Y=-769 Z=2048}, {X=4096 Y=-769 Z=2048}, {X=4096 Y=-257 Z=3072}, {X=5120 Y=-257 Z=3072}]}
+      {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=3072 Y=-769 Z=3072}, {X=2048 Y=-769 Z=3072}, {X=2048 Y=-769 Z=4096}, {X=3072 Y=-769 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=3 Y=2 Z=0} Vertices=[{X=4096 Y=-1537 Z=3072}, {X=3072 Y=-1 Z=3072}, {X=3072 Y=-1 Z=4096}, {X=4096 Y=-1537 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=1 Y=2 Z=1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1025 Z=4096}]}
+      {AdjoiningRoom=0 Normal={X=-1 Y=2 Z=-1} Vertices=[{X=5120 Y=-513 Z=3072}, {X=4096 Y=-1025 Z=3072}, {X=4096 Y=-513 Z=4096}, {X=5120 Y=-1 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=6aed53a6f06845c9
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 RampX:
+    Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
+    NumDataWords: 0
+    Vertices: n=22 fnv=53895e6b907f6ed7
+    Quads: n=16 fnv=5a81de2da94f9dd2
+    Triangles: n=2 fnv=633458cab5e68480
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=36758e6a66e890b9
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=3608e3544d7733a0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 RampXZ:
+    Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
+    NumDataWords: 0
+    Vertices: n=24 fnv=c94ec417659283d3
+    Quads: n=18 fnv=b9324d582fd80152
+    Triangles: n=2 fnv=fa3de667878133af
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=8ce2b0daf2eb1b30
+      {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}]}
+    NumZSectors: 4
+    NumXSectors: 4
+    Sectors: n=16 fnv=a349653f3551ff31
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  4 Hub:
+    Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=64 fnv=e8698d5f708ba522
+    Quads: n=44 fnv=ccf17ad6b55ea0b2
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=4 fnv=c3002bba3207ccad
+      {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}]}
+      {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+      {AdjoiningRoom=6 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}]}
+      {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 6
+    Sectors: n=36 fnv=de8c6cad3c9f8b94
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  5 West:
+    Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=40 fnv=90f2cc60b823bc27
+    Quads: n=34 fnv=1039ad125dc5bd06
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=b3b4cb3522e529b8
+      {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=5fa7d84ba1632f21
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  6 East:
+    Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=aa208e0b119dd30f
+    Quads: n=34 fnv=c7b6ae574287b7d4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=e2336839112229d5
+      {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 5
+    Sectors: n=30 fnv=285c92a76eba89d0
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  7 South:
+    Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
+    NumDataWords: 0
+    Vertices: n=45 fnv=f47f0fa0c2a582fd
+    Quads: n=38 fnv=6cb9586e1d2a6402
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=351f029b07056966
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=c74fca0bd75516ff
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  8 North:
+    Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=40 fnv=f3c09206b0a04754
+    Quads: n=34 fnv=6e6b22dd1ad142c1
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=953023dbc7b22a95
+      {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}]}
+    NumZSectors: 5
+    NumXSectors: 6
+    Sectors: n=30 fnv=0320252bcf7e4299
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 189 words
+  0000: 0000 8002 0001 8002 fd00 8002 0201 8002 00fe 8808 0002 8002 0006 8002 0100 8007
+  0010: 0002 fbc7 0202 8002 0001 8002 0001 8002 0001 8002 0001 8002 fe01 8002 fe01 8002
+  0020: fe01 8002 fe01 8001 0000 8001 0000 8001 0000 8003 0001 8003 0300 8003 fe01 8003
+  0030: 00fe 804a 0222 8003 0006 8003 ff00 8009 0222 8009 0202 8001 0000 8001 0000 8001
+  0040: 0000 8001 0000 8001 0000 8003 0001 8003 0001 8001 0000 8003 0001 8003 0001 8001
+  0050: 0000 8001 0000 8001 0000 8001 0000 8001 0000 8003 0201 8003 0201 8001 0000 8003
+  0060: 0201 8003 0201 8001 0000 8001 0005 8001 0005 8001 0005 8001 0005 8001 0007 8001
+  0070: 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0007 8001 0008 8001 0006 8001
+  0080: 0006 8001 0006 8001 0006 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001
+  0090: 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8001 0004 8002
+  00a0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100 8001 0004 8002
+  00b0: 0100 8002 0100 8002 0100 8001 0004 8002 0100 8002 0100 8002 0100
+plugin floor data: bytes=189 fnv=4f7f3de757e7326f
+object textures: bytes=1714 fnv=af6f325010b77d31
+animated textures: bytes=48 fnv=a4451f4b733bb128
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=13 fnv=121446843b0968a4
+overlaps: n=36 fnv=cdddd89785c55900
+zones: n=13 fnv=1dfc99a508e01326
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0

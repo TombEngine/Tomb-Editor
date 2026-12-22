@@ -8,4 +8,11 @@ namespace TombLib.Workbench.AgentBridge;
 /// <param name="Description">What the command does, or <see langword="null"/> when it has no description.</param>
 /// <param name="ClientName">The name the client gave itself: a claim, never proof of who asks.</param>
 /// <param name="ArgumentsText">The arguments of the call as JSON text, shortened, or <see langword="null"/> when it has none.</param>
-public sealed record AgentApprovalRequest(string CommandId, string Title, string? Description, string ClientName, string? ArgumentsText);
+public sealed record AgentApprovalRequest(string CommandId, string Title, string? Description, string ClientName, string? ArgumentsText)
+{
+    /// <summary>
+    /// Gets the batch that holds the command, or <see langword="null"/> when the agent asked to run the command on its own. The answer covers every command of the batch, so the
+    /// question shows them all and the bridge asks once for the batch.
+    /// </summary>
+    public AgentApprovalBatch? Batch { get; init; }
+}

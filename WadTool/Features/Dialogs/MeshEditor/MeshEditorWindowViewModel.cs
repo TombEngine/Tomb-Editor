@@ -2,77 +2,51 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Drawing = System.Drawing;
-using Media = System.Windows.Media;
-using Microsoft.Win32;
-using NLog;
+using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.MessageBox;
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Numerics;
-using TombLib;
-using TombLib.Input;
-using TombLib.Rendering.Preview;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
+using WadTool.Editors;
+using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
 /// <summary>
-/// Edits geometry, UV selections and materials through native WPF controls.
-/// The Direct3D mesh viewport retains its rendering surface for picking and gizmos.
+/// The mesh editor: a viewport of the mesh with its toolbar, the mode of the editing tools, the status and the closing of the window. Its areas are parts of their own: the mesh
+/// list of the tree mode (<see cref="Tree"/>), the texturing (<see cref="TextureList"/>), the vertex modes (<see cref="VertexTools"/>), the face attributes
+/// (<see cref="FaceAttributes"/>) and the sphere (<see cref="Sphere"/>).
 /// </summary>
+/// <remarks>
+/// One view model serves three tools: the editor of every mesh of a wad (tree mode, live edits that need no Cancel), the editor of one mesh that a parent editor gives and takes
+/// back, and the mesh chooser of the skeleton editor (no editing tools).
+/// </remarks>
 public partial class MeshEditorWindowViewModel : DialogViewModel
 {
-    private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
+    private readonly MeshEditorContext _context;
 
-    private readonly IColorPickerService _colorPickerService;
-    private readonly WadToolClass _tool;
-
-    /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
-    public WadTool.Configuration Configuration => _tool.Configuration;
-    private readonly Wad2 _wad;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly WadMesh? _singleMesh;
     private readonly IWadObjectId? _focusObjectId;
 
-    private PanelRenderingMesh? _panelMesh;
-    private PanelTextureMap? _panelTextureMap;
-
-    private bool _readingValues;
-    private bool _unsavedChanges;
-    private bool _replacedMesh;
     private bool _initializing = true;
-    private MeshEditorTreeNode? _currentNode;
-    private int _searchIndex = -1;
-
-    // User-loaded textures kept until the editor closes.
-    private readonly List<WadTexture> _userTextures = new();
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
     private bool _showEditingTools = true;
 
-    /// <summary>Realtime tree editing has nothing to cancel, so the Cancel button is hidden there.</summary>
-    public bool CancelVisible => !(TreeMode && ShowEditingTools);
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
     private bool _treeMode;
-    [ObservableProperty] private bool _showTextureTools = true;
-    [ObservableProperty] private bool _showAllTexturesButton = true;
-    [ObservableProperty] private string _statusText = string.Empty;
-    [ObservableProperty] private string _searchText = string.Empty;
 
+    [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private int _editingModeIndex;
     [ObservableProperty] private bool _showExtra;
     [ObservableProperty] private string _extraLabel = "Show all";
@@ -89,478 +63,263 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _editingEnabled;
     [ObservableProperty] private bool _meshIoEnabled;
 
-    // Vertex remap
-    [ObservableProperty] private double _vertexNum;
-    [ObservableProperty] private bool _remapEnabled;
+    /// <summary>
+    /// Initializes the editor in its session (a wad, or a parent editor that gives the mesh or asks for one); the messenger of the program is the one on which the animated texture
+    /// editor follows the wad.
+    /// </summary>
+    public MeshEditorWindowViewModel(EditorSession session, IMessenger messenger, WadTool.Configuration configuration,
+        WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
+    {
+        _context = new MeshEditorContext(session, Notifications);
+        Configuration = configuration;
+        _singleMesh = mesh;
+        _focusObjectId = focusObjectId;
 
-    // Vertex effects
-    [ObservableProperty] private double _glow;
-    [ObservableProperty] private double _move;
+        Tree = new MeshEditorTree(_context.Wad);
+        TextureList = new MeshEditorTextureList(_context, messenger, configuration);
+        VertexTools = new MeshEditorVertexTools(_context, colorPickerService ?? new ColorPickerService());
+        FaceAttributes = new MeshEditorFaceAttributes(_context, TextureList);
+        Sphere = new MeshEditorSphere(_context);
 
-    // Vertex weights (4 slots)
-    public const double MaximumBoneIndex = WadMoveablePose.MaxBones - 1;
+        TextureList.Replaced += UpdateUI;
+        FaceAttributes.FacesPainted += UpdateStatusLabel;
 
-    [ObservableProperty] private double _weightIndex1, _weightIndex2, _weightIndex3, _weightIndex4;
-    [ObservableProperty] private double _weightValue1, _weightValue2, _weightValue3, _weightValue4;
+        // Opened for a wad object (main menu), WinForms shows the Materials and Animated textures tools for TombEngine only.
+        if (_focusObjectId is not null)
+            TextureList.ShowTextureTools = _context.Wad.GameVersion == TombLib.LevelData.TRVersion.Game.TombEngine;
+    }
 
-    // Face attributes
-    [ObservableProperty] private bool _applyTexture = true;
-    [ObservableProperty] private bool _applyBlend = true;
-    [ObservableProperty] private bool _applySheen = true;
-    [ObservableProperty] private double _shineStrength;
-    [ObservableProperty] private int _blendModeIndex;
-    [ObservableProperty] private bool _doubleSided;
+    /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
+    public WadTool.Configuration Configuration { get; }
 
-    // Sphere
-    [ObservableProperty] private double _sphereX, _sphereY, _sphereZ, _sphereRadius;
+    /// <summary>Gets the notifications of the editor, which its window shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
 
-    // Vertex color
-    private Drawing.Color _vertexColor = Drawing.Color.White;
-    [ObservableProperty] private Media.Brush _vertexColorBrush = Media.Brushes.White;
+    /// <summary>Gets the mesh list of the tree mode.</summary>
+    public MeshEditorTree Tree { get; }
 
-    // Texture list
-    [ObservableProperty] private bool _allTextures;
-    [ObservableProperty] private Texture? _selectedTexture;
-    [ObservableProperty] private bool _materialEditorEnabled;
+    /// <summary>Gets the texturing area.</summary>
+    public MeshEditorTextureList TextureList { get; }
 
-    public ObservableCollection<string> BlendModes { get; } = new();
-    public ObservableCollection<Texture> Textures { get; } = new();
-    public ObservableCollection<MeshEditorTreeNode> RootNodes { get; } = new();
+    /// <summary>Gets the vertex modes: remap, normals and shades, effects and weights.</summary>
+    public MeshEditorVertexTools VertexTools { get; }
+
+    /// <summary>Gets the face attributes mode.</summary>
+    public MeshEditorFaceAttributes FaceAttributes { get; }
+
+    /// <summary>Gets the sphere mode.</summary>
+    public MeshEditorSphere Sphere { get; }
+
+    /// <summary>Realtime tree editing has nothing to cancel, so the Cancel button is hidden there.</summary>
+    public bool CancelVisible => !(TreeMode && ShowEditingTools);
 
     /// <summary>Set on close; read by single-mesh callers.</summary>
     public WadMesh? SelectedMesh { get; set; }
 
-    public PanelRenderingMesh? Panel => _panelMesh;
-
-    /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
-    public event Action<string, PopupType>? MessageRaised;
-    /// <summary>Raised when the tree should scroll the selected node into view.</summary>
-    public event Action? EnsureSelectionVisible;
-
-    public MeshEditorWindowViewModel(WadToolClass tool, Wad2 wad,
-        WadMesh? mesh = null, IWadObjectId? focusObjectId = null, IColorPickerService? colorPickerService = null)
-    {
-        _colorPickerService = colorPickerService ?? new ColorPickerService();
-        _tool = tool;
-        _wad = wad;
-        _singleMesh = mesh;
-        _focusObjectId = focusObjectId;
-
-        // Opened for a wad object (main menu), WinForms shows the Materials and Animated textures tools for TombEngine only.
-        if (_focusObjectId is not null)
-            ShowTextureTools = _wad.GameVersion == TombLib.LevelData.TRVersion.Game.TombEngine;
-
-        foreach (var name in TextureExtensions.BlendModeUserNames(_tool.DestinationWad.GameVersion))
-            BlendModes.Add(name);
-    }
+    // Combo index to MeshEditingMode: 0 FaceAttributes, 1 VertexRemap, 2 VertexColorsAndNormals, 3 VertexEffects, 4 VertexWeights, 5 Sphere.
+    public bool IsFaceMode => EditingModeIndex == 0;
+    public bool IsRemapMode => EditingModeIndex == 1;
+    public bool IsColorsMode => EditingModeIndex == 2;
+    public bool IsEffectsMode => EditingModeIndex == 3;
+    public bool IsWeightsMode => EditingModeIndex == 4;
+    public bool IsSphereMode => EditingModeIndex == 5;
 
     /// <summary>Called by the window once both viewports are ready.</summary>
     public void AttachPanels(PanelRenderingMesh panelMesh, PanelTextureMap panelTextureMap)
     {
-        _panelMesh = panelMesh;
-        _panelTextureMap = panelTextureMap;
+        _context.Attach(panelMesh, panelTextureMap);
 
-        _tool.EditorEventRaised += OnEditorEventRaised;
-        panelMesh.InitializeRendering(_tool);
-        panelTextureMap.Initialize(_tool);
+        _context.Session.Messenger.Register<MeshEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
+        panelMesh.ElementChanged += (_, elementIndex) => HandleElementChanged(elementIndex);
+        _context.Undo.MessageSent += OnUndoMessageSent;
+        panelMesh.InitializeRendering(_context.Undo, Configuration, _context.Wad.GameVersion);
+        panelTextureMap.Initialize(Configuration);
 
         ReadConfig();
-        PrepareUI(_singleMesh);
+        PrepareUI(panelMesh, _singleMesh);
 
         if (_focusObjectId is not null)
-        {
-            SelectFocusObject(_focusObjectId);
-        }
+            Tree.Focus(_focusObjectId);
 
         // The mode combo already shows its first item, so no change notification would ever set the viewport mode.
         if (ShowEditingTools)
-            _panelMesh.EditingMode = (MeshEditingMode)(EditingModeIndex + 1);
+            panelMesh.EditingMode = (MeshEditingMode)(EditingModeIndex + 1);
 
         _initializing = false;
         UpdateUI();
-        RepopulateTextureList();
+        TextureList.Repopulate();
     }
 
-    public void Detach() => _tool.EditorEventRaised -= OnEditorEventRaised;
+    public void Detach()
+    {
+        _context.Session.Messenger.UnregisterAll(this);
+        _context.Undo.MessageSent -= OnUndoMessageSent;
+    }
 
     /// <summary>Called by the window when the texture map's selection changed.</summary>
-    public void NotifyTextureSelectionChanged() => UpdateStatusLabel();
+    public void NotifyTextureSelectionChanged()
+        => UpdateStatusLabel();
 
     /// <summary>Esc handling: clear the picked element and texture selection.</summary>
     public void ClearSelection()
     {
-        if (_panelMesh is not null) _panelMesh.CurrentElement = -1;
-        if (_panelTextureMap is not null) _panelTextureMap.SelectedTexture = TextureArea.None;
-    }
+        if (_context.Panel is not null)
+            _context.Panel.CurrentElement = -1;
 
-    private EditorKey ModifierKeys => KeyboardState.ModifierKeys;
-    private bool NoMesh() => _panelMesh?.Mesh is null || _panelMesh.Mesh.VertexPositions.Count == 0;
-
-    private void ReadConfig()
-    {
-        AlphaTest = _tool.Configuration.MeshEditor_AlphaTest;
-        DrawAxis = _tool.Configuration.MeshEditor_DrawGrid;
-        Bilinear = _tool.Configuration.MeshEditor_Bilinear;
-        Wireframe = _tool.Configuration.MeshEditor_Wireframe;
-    }
-
-    // ---- Tree / mesh selection ----
-
-    private void PrepareUI(WadMesh? mesh)
-    {
-        if (mesh is null)
-        {
-            TreeMode = true;
-            BuildTree();
-
-            // Tree mode always lists all textures.
-            AllTextures = true;
-            ShowAllTexturesButton = false;
-        }
-        else
-        {
-            TreeMode = false;
-            if (_panelMesh is not null)
-                _panelMesh.Mesh = mesh;
-            GetSphereValues();
-        }
-    }
-
-    private void BuildTree()
-    {
-        RootNodes.Clear();
-
-        var moveablesNode = new MeshEditorTreeNode("Moveables");
-        foreach (var moveable in _wad.Moveables)
-        {
-            var moveableNode = new MeshEditorTreeNode(moveable.Key.ToString(_wad.GameVersion));
-            for (int i = 0; i < moveable.Value.Meshes.Count(); i++)
-            {
-                var wadMesh = moveable.Value.Meshes.ElementAt(i);
-                moveableNode.Children.Add(new MeshEditorTreeNode(wadMesh.Name, moveable.Key, i, wadMesh));
-            }
-
-            if (moveable.Value.Skin is not null)
-                moveableNode.Children.Add(new MeshEditorTreeNode(moveable.Value.Skin.Name, moveable.Key,
-                    moveable.Value.Meshes.Count(), moveable.Value.Skin, isSkin: true));
-
-            moveablesNode.Children.Add(moveableNode);
-        }
-        RootNodes.Add(moveablesNode);
-
-        var staticsNode = new MeshEditorTreeNode("Statics");
-        foreach (var @static in _wad.Statics)
-        {
-            var staticNode = new MeshEditorTreeNode(@static.Key.ToString(_wad.GameVersion));
-            staticNode.Children.Add(new MeshEditorTreeNode(@static.Value.Mesh.Name, @static.Key, 0, @static.Value.Mesh));
-            staticsNode.Children.Add(staticNode);
-        }
-        RootNodes.Add(staticsNode);
-    }
-
-    private void SelectFocusObject(IWadObjectId obj)
-    {
-        bool isStatic = obj is WadStaticId;
-        foreach (var leaf in EnumerateLeaves())
-        {
-            if (leaf.ObjectId is null || isStatic != (leaf.ObjectId is WadStaticId))
-                continue;
-
-            if ((isStatic && ((WadStaticId)obj).TypeId == ((WadStaticId)leaf.ObjectId).TypeId) ||
-                (!isStatic && ((WadMoveableId)obj).TypeId == ((WadMoveableId)leaf.ObjectId).TypeId))
-            {
-                ExpandPathTo(leaf);
-                leaf.IsSelected = true;
-                EnsureSelectionVisible?.Invoke();
-                return;
-            }
-        }
-    }
-
-    // The tree starts collapsed (like WinForms); opening for an object expands the way to it.
-    private void ExpandPathTo(MeshEditorTreeNode target)
-    {
-        bool Visit(MeshEditorTreeNode node)
-        {
-            if (ReferenceEquals(node, target))
-                return true;
-
-            foreach (var child in node.Children)
-            {
-                if (!Visit(child))
-                    continue;
-
-                node.IsExpanded = true;
-                return true;
-            }
-
-            return false;
-        }
-
-        foreach (var root in RootNodes)
-        {
-            if (Visit(root))
-                break;
-        }
-    }
-
-    private IEnumerable<MeshEditorTreeNode> EnumerateLeaves()
-    {
-        IEnumerable<MeshEditorTreeNode> Walk(MeshEditorTreeNode n)
-        {
-            if (n.IsMesh) yield return n;
-            foreach (var c in n.Children)
-                foreach (var d in Walk(c))
-                    yield return d;
-        }
-        return RootNodes.SelectMany(Walk);
+        if (_context.TextureMap is not null)
+            _context.TextureMap.SelectedTexture = TextureArea.None;
     }
 
     /// <summary>Called by the window when the tree selection changes.</summary>
     public void SelectTreeNode(MeshEditorTreeNode? node)
     {
-        node = node?.FirstMeshNode();
-
-        if (node is null || _panelMesh is null)
+        if (node?.FirstMeshNode() is not { WadMesh: { } mesh } meshNode || _context.Panel is not { } panel)
             return;
 
         SaveCurrentMesh();
 
-        if (node.WadMesh != _panelMesh.Mesh)
-        {
-            _tool.UndoManager.ClearAll();
-            _panelMesh.Mesh = node.WadMesh;
-            _currentNode = node;
-
-            GetSphereValues();
-            UpdateUI();
-            RepopulateTextureList();
-        }
-    }
-
-    private void SaveCurrentMesh()
-    {
-        if (!TreeMode || _currentNode is null || _panelMesh is null)
+        if (mesh == panel.Mesh)
             return;
 
-        var obj = _wad.TryGet(_currentNode.ObjectId);
+        _context.Undo.ClearAll();
+        panel.Mesh = mesh;
+        Tree.CurrentNode = meshNode;
 
-        if (obj is WadMoveable mov)
-        {
-            if (mov.Meshes.Count == _currentNode.MeshIndex)
-            {
-                _replacedMesh |= !ReferenceEquals(mov.Skin, _panelMesh.Mesh);
-                mov.Skin = _currentNode.WadMesh = _panelMesh.Mesh;
-            }
-            else
-            {
-                _replacedMesh |= !ReferenceEquals(mov.Bones[_currentNode.MeshIndex].Mesh, _panelMesh.Mesh);
-                mov.Meshes[_currentNode.MeshIndex] = mov.Bones[_currentNode.MeshIndex].Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
-            }
-
-            mov.Version = DataVersion.GetNext();
-        }
-        else if (obj is WadStatic stat)
-        {
-            _replacedMesh |= !ReferenceEquals(stat.Mesh, _panelMesh.Mesh);
-            stat.Mesh = _currentNode.WadMesh = _panelMesh.Mesh;
-            stat.Version = DataVersion.GetNext();
-        }
+        Sphere.Read();
+        UpdateUI();
+        TextureList.Repopulate();
     }
-
-    // ---- Editor events (live editing) ----
 
     // Internal for the tests, which drive the editor without its viewports (they need the graphics device).
-    internal void OnEditorEventRaised(IEditorEvent obj)
+    internal void OnUndoStackChanged(UndoStackChangedMessage message)
     {
-        if (obj is WadToolClass.MeshEditorElementChangedEvent elementChanged)
-            HandleElementChanged(elementChanged.ElementIndex);
+        UndoEnabled = message.UndoPossible;
+        RedoEnabled = message.RedoPossible;
+        _context.Changes.OnUndoStackChanged(message);
 
-        if (obj is WadToolClass.UndoStackChangedEvent stackEvent)
-        {
-            UndoEnabled = stackEvent.UndoPossible;
-            RedoEnabled = stackEvent.RedoPossible;
-
-            // Only an undo that is possible means an edit: the undo manager also raises the event when it forgets its stacks (ClearAll, at every change of the selected mesh).
-            if (stackEvent.UndoPossible || stackEvent.RedoPossible)
-                _unsavedChanges = true;
-
-            SaveCurrentMesh();
-            UpdateUI();
-            UpdateMeshTreeName();
-        }
-
-        if (obj is WadToolClass.MessageEvent message)
-            MessageRaised?.Invoke(message.Message, message.Type);
+        SaveCurrentMesh();
+        UpdateUI();
+        UpdateMeshTreeName();
     }
 
-    private void HandleElementChanged(int newIndex)
+    private void ReadConfig()
     {
-        if (_panelMesh is null)
+        AlphaTest = Configuration.MeshEditor_AlphaTest;
+        DrawAxis = Configuration.MeshEditor_DrawGrid;
+        Bilinear = Configuration.MeshEditor_Bilinear;
+        Wireframe = Configuration.MeshEditor_Wireframe;
+    }
+
+    private void PrepareUI(PanelRenderingMesh panel, WadMesh? mesh)
+    {
+        if (mesh is null)
+        {
+            TreeMode = true;
+            Tree.Build();
+
+            // Tree mode always lists all textures.
+            TextureList.AllTextures = true;
+            TextureList.ShowAllTexturesButton = false;
+        }
+        else
+        {
+            TreeMode = false;
+            panel.Mesh = mesh;
+            Sphere.Read();
+        }
+    }
+
+    // In tree mode the mesh of the viewport goes back into its object at every edit and when another mesh is selected.
+    private void SaveCurrentMesh()
+    {
+        if (!TreeMode || _context.Panel is not { } panel)
             return;
 
-        switch (_panelMesh.EditingMode)
+        _context.Changes.MarkPut(Tree.Put(panel.Mesh));
+    }
+
+    private void UpdateMeshTreeName()
+    {
+        if (!TreeMode || _context.Panel?.Mesh is not { } mesh)
+            return;
+
+        Tree.Rename(mesh);
+    }
+
+    // The undo stack tells why it ignored an undo or a redo of this editor.
+    private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
+        => Notifications.Notify(e.Message, PopupType.Warning);
+
+    // A click on an element of the viewport (or its release, with -1): the part of the mode paints it or reads from it.
+    private void HandleElementChanged(int newIndex)
+    {
+        if (_context.Panel is not { } panel)
+            return;
+
+        switch (panel.EditingMode)
         {
             case MeshEditingMode.VertexRemap:
-                if (newIndex == -1) return;
+                if (newIndex == -1)
+                    return;
+
                 UpdateUI();
                 break;
 
             case MeshEditingMode.VertexEffects:
-                if (newIndex == -1) return;
-                if (!_panelMesh.Mesh.HasAttributes) GenerateMissingVertexData();
-                if (ModifierKeys == EditorKey.Alt)
-                {
-                    _readingValues = true;
-                    Glow = _panelMesh.Mesh.VertexAttributes[newIndex].Glow;
-                    Move = _panelMesh.Mesh.VertexAttributes[newIndex].Move;
-                    _readingValues = false;
-                }
-                else
-                {
-                    _panelMesh.Mesh.VertexAttributes[newIndex] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
-                    _unsavedChanges = true;
-                    _panelMesh.InvalidateMesh();
-                }
+                if (newIndex == -1)
+                    return;
+
+                VertexTools.EditEffects(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexWeights:
-                if (newIndex == -1) return;
-                bool hadWeights = _panelMesh.Mesh.HasWeights;
-                bool sampling = ModifierKeys == EditorKey.Alt;
+                if (newIndex == -1)
+                    return;
 
-                if (!hadWeights)
-                    GenerateMissingVertexData();
-
-                if (sampling)
-                {
-                    GetWeightValues(newIndex);
-                }
-                else
-                {
-                    SetWeightValues(newIndex);
-                    _unsavedChanges = true;
-                }
-
-                if (!hadWeights)
-                    _panelMesh.ColorizeVertexWeights();
-                else if (!sampling)
-                    _panelMesh.UpdateVertexWeightColor(newIndex);
-
-                _panelMesh.Invalidate();
+                VertexTools.EditWeight(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
-                if (newIndex == -1) return;
-                if (!_panelMesh.Mesh.HasColors || !_panelMesh.Mesh.HasNormals) GenerateMissingVertexData();
-                if (ModifierKeys == EditorKey.Alt)
-                    SetVertexColor(_panelMesh.Mesh.VertexColors[newIndex].ToDrawingColor());
-                else
-                {
-                    _panelMesh.Mesh.VertexColors[newIndex] = _vertexColor.ToFloat3Color();
-                    _unsavedChanges = true;
-                    _panelMesh.InvalidateVertexColors();
-                }
+                if (newIndex == -1)
+                    return;
+
+                VertexTools.EditColor(panel, newIndex);
                 break;
 
             case MeshEditingMode.FaceAttributes:
-                if (newIndex == -1) return;
-                HandleFaceEdit(newIndex);
+                if (newIndex == -1)
+                    return;
+
+                FaceAttributes.Edit(panel, newIndex);
                 break;
 
             case MeshEditingMode.Sphere:
-                GetSphereValues();
+                Sphere.Read();
                 break;
         }
 
-        if (_panelMesh.EditingMode != MeshEditingMode.VertexRemap &&
-            _panelMesh.EditingMode != MeshEditingMode.Sphere)
+        if (panel.EditingMode != MeshEditingMode.VertexRemap && panel.EditingMode != MeshEditingMode.Sphere)
             UpdateUI();
-    }
-
-    private void HandleFaceEdit(int newIndex)
-    {
-        if (_panelMesh is null || _panelTextureMap is null)
-            return;
-
-        var poly = _panelMesh.Mesh.Polys[newIndex];
-
-        if (ModifierKeys == EditorKey.Alt) // Picking
-        {
-            if (ApplySheen)
-                ShineStrength = poly.ShineStrength;
-
-            if (ApplyBlend)
-            {
-                var bmIndex = poly.Texture.BlendMode.ToUserIndex();
-                if (bmIndex < BlendModes.Count) BlendModeIndex = bmIndex;
-                DoubleSided = poly.Texture.DoubleSided;
-            }
-
-            if (ApplyTexture)
-                SelectTexture(poly.Texture);
-
-            return;
-        }
-
-        var currTexture = poly.Texture;
-
-        if (ApplyTexture)
-        {
-            if (ModifierKeys == EditorKey.None)
-            {
-                if ((_panelTextureMap.VisibleTexture?.IsAvailable ?? false) && _panelTextureMap.SelectedTexture != TextureArea.None)
-                {
-                    currTexture = _panelTextureMap.SelectedTexture;
-                    if (poly.IsTriangle)
-                        currTexture.TexCoord3 = currTexture.TexCoord2;
-                }
-            }
-            else if (ModifierKeys == EditorKey.Control)
-                currTexture.Mirror(poly.IsTriangle);
-            else if (ModifierKeys == EditorKey.Shift)
-                poly.Rotate(1, poly.IsTriangle);
-        }
-
-        if (ApplySheen)
-            poly.ShineStrength = (byte)ShineStrength;
-
-        if (ApplyBlend)
-        {
-            currTexture.BlendMode = TextureExtensions.ToBlendMode(BlendModeIndex);
-            currTexture.DoubleSided = DoubleSided;
-        }
-
-        poly.Texture = currTexture;
-        _panelMesh.Mesh.Polys[newIndex] = poly;
-        _panelMesh.InvalidateFaceAttributes();
     }
 
     // ---- UI sync ----
 
     private void UpdateUI()
     {
-        if (_panelMesh is null)
+        if (_context.Panel is not { } panel)
             return;
 
-        EditingEnabled = _panelMesh.Mesh is not null;
+        EditingEnabled = panel.Mesh is not null;
+        VertexTools.UpdateRemap(panel);
 
-        RemapEnabled = _panelMesh.EditingMode == MeshEditingMode.VertexRemap && _panelMesh.CurrentElement != -1;
-        if (RemapEnabled)
-        {
-            _readingValues = true;
-            VertexNum = _panelMesh.CurrentElement;
-            _readingValues = false;
-        }
+        Wireframe = panel.WireframeMode;
+        AlphaTest = panel.AlphaTest;
+        ShowExtra = panel.DrawExtraInfo;
 
-        Wireframe = _panelMesh.WireframeMode;
-        AlphaTest = _panelMesh.AlphaTest;
-        ShowExtra = _panelMesh.DrawExtraInfo;
-
-        Hidden = _panelMesh.Mesh?.Hidden ?? false;
+        Hidden = panel.Mesh?.Hidden ?? false;
 
         if (!ShowEditingTools)
-            _panelMesh.EditingMode = MeshEditingMode.None;
+            panel.EditingMode = MeshEditingMode.None;
 
         ExtraLabel = (MeshEditingMode)(EditingModeIndex + 1) switch
         {
@@ -573,125 +332,59 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
             _ => "Show all"
         };
 
-        if (BlendModeIndex == -1)
-            BlendModeIndex = 0;
-
-        MeshIoEnabled = !NoMesh();
+        FaceAttributes.EnsureBlendMode();
+        MeshIoEnabled = _context.PanelWithMesh is not null;
 
         UpdateStatusLabel();
-        _panelMesh.InvalidateMesh();
+        panel.InvalidateMesh();
     }
 
     private void UpdateStatusLabel()
     {
-        if (_panelMesh is null)
+        if (_context.Panel is null)
             return;
 
         var prompt = string.Empty;
-        if (!NoMesh())
-        {
-            prompt += _panelMesh.Mesh.VertexPositions.Count + " vertices, " +
-                      _panelMesh.Mesh.Polys.Count + " face" + (_panelMesh.Mesh.Polys.Count > 1 ? "s" : "");
+        var mesh = _context.PanelWithMesh?.Mesh;
 
-            if (_panelMesh.Mesh.Polys.Count < 1024)
+        if (mesh is not null)
+        {
+            prompt += mesh.VertexPositions.Count + " vertices, " + mesh.Polys.Count + " face" + (mesh.Polys.Count > 1 ? "s" : "");
+
+            if (mesh.Polys.Count < 1024)
             {
-                int textureCount = _panelMesh.Mesh.TextureAreas.Count;
+                int textureCount = mesh.TextureAreas.Count;
                 prompt += ", " + textureCount + " texture info" + (textureCount > 1 ? "s" : "");
             }
+
             prompt += ". ";
         }
 
-        if (_panelTextureMap is not null && _panelTextureMap.SelectedTexture != TextureArea.None)
+        if (_context.TextureMap is not null && _context.TextureMap.SelectedTexture != TextureArea.None)
         {
-            var quad = _panelTextureMap.SelectedTexture.GetRect();
+            var quad = _context.TextureMap.SelectedTexture.GetRect();
             prompt += "Selected texture: " + quad.Start + " to " + quad.End;
         }
 
         StatusText = prompt;
-        Title = "Mesh editor" + (NoMesh() ? "" : " - " + _panelMesh.Mesh.Name);
-        if (!TreeMode && _unsavedChanges)
+        Title = "Mesh editor" + (mesh is null ? "" : " - " + mesh.Name);
+
+        if (!TreeMode && _context.Changes.HasEdits)
             Title += " *";
-    }
-
-    private void UpdateMeshTreeName()
-    {
-        if (!TreeMode || _panelMesh?.Mesh is null)
-            return;
-
-        foreach (var leaf in EnumerateLeaves())
-            if (leaf.WadMesh == _panelMesh.Mesh)
-                leaf.Text = _panelMesh.Mesh.Name;
-    }
-
-    private void GetSphereValues()
-    {
-        if (NoMesh()) return;
-        _readingValues = true;
-        SphereX = _panelMesh!.Mesh.BoundingSphere.Center.X;
-        SphereY = _panelMesh.Mesh.BoundingSphere.Center.Y;
-        SphereZ = _panelMesh.Mesh.BoundingSphere.Center.Z;
-        SphereRadius = Math.Abs(_panelMesh.Mesh.BoundingSphere.Radius);
-        _readingValues = false;
-    }
-
-    private void GetWeightValues(int index)
-    {
-        if (NoMesh() || _panelMesh!.CurrentElement == -1) return;
-        _readingValues = true;
-        var w = _panelMesh.Mesh.VertexWeights[index];
-        WeightIndex1 = w.Index[0]; WeightIndex2 = w.Index[1]; WeightIndex3 = w.Index[2]; WeightIndex4 = w.Index[3];
-        WeightValue1 = w.Weight[0]; WeightValue2 = w.Weight[1]; WeightValue3 = w.Weight[2]; WeightValue4 = w.Weight[3];
-        _readingValues = false;
-    }
-
-    private void SetWeightValues(int index)
-    {
-        var weight = new VertexWeight();
-        weight.Index[0] = (int)WeightIndex1; weight.Index[1] = (int)WeightIndex2; weight.Index[2] = (int)WeightIndex3; weight.Index[3] = (int)WeightIndex4;
-        weight.Weight[0] = (float)WeightValue1; weight.Weight[1] = (float)WeightValue2; weight.Weight[2] = (float)WeightValue3; weight.Weight[3] = (float)WeightValue4;
-        _panelMesh!.Mesh.VertexWeights[index] = weight;
-    }
-
-    private void GenerateMissingVertexData()
-    {
-        if (!_panelMesh!.Mesh.GenerateMissingVertexData())
-            return;
-
-        // The data is new in the mesh, whatever the caller does next, and an Alt-click on a vertex pushes no undo of its own.
-        _unsavedChanges = true;
-        MessageRaised?.Invoke("Missing vertex data was automatically generated for this mesh.", PopupType.Info);
-    }
-
-    private void SetVertexColor(Drawing.Color color)
-    {
-        _vertexColor = color;
-        VertexColorBrush = new Media.SolidColorBrush(Media.Color.FromRgb(color.R, color.G, color.B));
-    }
-
-    private void SelectTexture(TextureArea tex)
-    {
-        if (_panelTextureMap is null) return;
-        _panelTextureMap.ShowTexture(tex);
-        if (tex.Texture.IsAvailable && Textures.Contains(tex.Texture))
-            SelectedTexture = tex.Texture;
     }
 
     // ---- Property change reactions ----
 
-    // Combo index ? MeshEditingMode: 0 FaceAttributes, 1 VertexRemap, 2 VertexColorsAndNormals,
-    // 3 VertexEffects, 4 VertexWeights, 5 Sphere.
-    public bool IsFaceMode => EditingModeIndex == 0;
-    public bool IsRemapMode => EditingModeIndex == 1;
-    public bool IsColorsMode => EditingModeIndex == 2;
-    public bool IsEffectsMode => EditingModeIndex == 3;
-    public bool IsWeightsMode => EditingModeIndex == 4;
-    public bool IsSphereMode => EditingModeIndex == 5;
+    partial void OnTreeModeChanged(bool value)
+        => TextureList.TreeMode = value;
 
     partial void OnEditingModeIndexChanged(int value)
     {
-        if (_panelMesh is null) return;
+        if (_context.Panel is null)
+            return;
+
         PreviewActive = false;
-        _panelMesh.EditingMode = (MeshEditingMode)(value + 1);
+        _context.Panel.EditingMode = (MeshEditingMode)(value + 1);
         OnPropertyChanged(nameof(IsFaceMode));
         OnPropertyChanged(nameof(IsRemapMode));
         OnPropertyChanged(nameof(IsColorsMode));
@@ -703,779 +396,166 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
 
     partial void OnHiddenChanged(bool value)
     {
-        if (_initializing || _panelMesh?.Mesh is null || _panelMesh.Mesh.Hidden == value) return;
-        _panelMesh.Mesh.Hidden = value;
-        _unsavedChanges = true;
+        if (_initializing || _context.Panel?.Mesh is not { } mesh || mesh.Hidden == value)
+            return;
+
+        mesh.Hidden = value;
+        _context.Changes.MarkEdited();
         UpdateUI();
     }
 
     partial void OnPreviewActiveChanged(bool value)
     {
-        if (_panelMesh is null) return;
-        if (value) _panelMesh.StartPreview();
-        else _panelMesh.StopPreview();
+        if (_context.Panel is null)
+            return;
+
+        if (value)
+            _context.Panel.StartPreview();
+        else
+            _context.Panel.StopPreview();
     }
 
     partial void OnShowExtraChanged(bool value)
     {
-        if (_panelMesh is null) return;
-        _panelMesh.DrawExtraInfo = value;
-        if (!_initializing) UpdateUI();
-    }
-
-    partial void OnSelectedTextureChanged(Texture? value)
-    {
-        if (_panelTextureMap is null) return;
-        _panelTextureMap.ResetVisibleTexture(value, true);
-        MaterialEditorEnabled = value is not null && !string.IsNullOrEmpty(value.AbsolutePath);
-    }
-
-    partial void OnAllTexturesChanged(bool value) => RepopulateTextureList();
-
-    // ---- Texture list ----
-
-    private bool CheckTextureExistence()
-    {
-        if (_panelMesh?.Mesh is null) return true;
-        var textures = new HashSet<WadTexture>(_panelMesh.Mesh.TextureAreas.Select(t => t.Texture as WadTexture).Distinct());
-        return _tool.DestinationWad.MeshTexturesUnique.SetEquals(textures);
-    }
-
-    private void RepopulateTextureListIfChanged()
-    {
-        if (!CheckTextureExistence())
-            RepopulateTextureList();
-    }
-
-    private void RepopulateTextureList(bool force = false)
-    {
-        if (_panelMesh is null || _panelTextureMap is null)
+        if (_context.Panel is null)
             return;
 
-        bool wholeWad = AllTextures;
-        if (NoMesh() && !wholeWad)
-        {
-            Textures.Clear();
-            return;
-        }
+        _context.Panel.DrawExtraInfo = value;
 
-        var list = new List<Texture>(_userTextures);
-
-        if (!NoMesh())
-            foreach (var poly in _panelMesh.Mesh.Polys)
-                if (poly.Texture.Texture.IsAvailable && !list.Contains(poly.Texture.Texture))
-                    list.Add(poly.Texture.Texture);
-
-        if (wholeWad)
-        {
-            foreach (var mesh in _tool.DestinationWad.MeshesUnique)
-                foreach (var poly in mesh.Polys)
-                    if (poly.Texture.Texture.IsAvailable && !list.Contains(poly.Texture.Texture))
-                        list.Add(poly.Texture.Texture);
-
-            foreach (var set in _tool.DestinationWad.AnimatedTextureSets)
-                foreach (var frame in set.Frames)
-                    if (frame.Texture.IsAvailable && !list.Contains(frame.Texture))
-                        list.Add(frame.Texture);
-        }
-
-        if (wholeWad && !force && Textures.Count == list.Count)
-            return;
-
-        Textures.Clear();
-        foreach (var t in list)
-            Textures.Add(t);
-
-        if (list.Count == 0)
-            SelectedTexture = null;
-        else if (_panelTextureMap.SelectedTexture == TextureArea.None || !list.Contains(_panelTextureMap.SelectedTexture.Texture))
-        {
-            _panelTextureMap.SelectedTexture = TextureArea.None;
-            SelectedTexture = list[0];
-        }
-        else
-            SelectedTexture = list[list.IndexOf(_panelTextureMap.SelectedTexture.Texture)];
-    }
-
-    private bool CheckTextureSize(ImageC image)
-    {
-        if (image.Width > 2048 || image.Height > 2048)
-        {
-            UserDialogs.Show(Owner, Path.GetFileName(image.FileName) + " is oversized. UV precision loss may occur.\nResize texture up to 2048px and repeat.",
-                "Texture is oversized", DialogIcon.Error);
-            return false;
-        }
-        return true;
-    }
-
-    // ---- Vertex remap / autofit ----
-
-    [RelayCommand]
-    private void RemapVertex()
-    {
-        if (NoMesh() || _panelMesh!.CurrentElement == -1)
-            return;
-
-        if ((int)VertexNum == _panelMesh.CurrentElement)
-        {
-            MessageRaised?.Invoke("Please specify other vertex number.", PopupType.Error);
-            return;
-        }
-
-        var newVertexIndex = (int)VertexNum;
-        if (newVertexIndex >= _panelMesh.Mesh.VertexPositions.Count)
-        {
-            MessageRaised?.Invoke("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
-            VertexNum = _panelMesh.CurrentElement;
-            return;
-        }
-
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        var count = RemapVertex(_panelMesh.CurrentElement, newVertexIndex);
-
-        if (count > 0)
-        {
-            _tool.ToggleUnsavedChanges();
-            var message = "Successfully replaced vertex " + _panelMesh.CurrentElement + " with " + newVertexIndex + " in " + count + " faces.";
-            if (newVertexIndex > _panelMesh.SafeVertexRemapLimit)
-                MessageRaised?.Invoke(message + "\nSpecified vertex number is out of recommended bounds. Glitches may happen in game.", PopupType.Warning);
-            else
-                MessageRaised?.Invoke(message, PopupType.Info);
-
-            _panelMesh.CurrentElement = newVertexIndex;
-        }
-    }
-
-    private int RemapVertex(int oldIndex, int newIndex)
-    {
-        var mesh = _panelMesh!.Mesh;
-        if (oldIndex >= mesh.VertexPositions.Count || newIndex >= mesh.VertexPositions.Count)
-            return 0;
-
-        var count = 0;
-        (mesh.VertexPositions[newIndex], mesh.VertexPositions[oldIndex]) = (mesh.VertexPositions[oldIndex], mesh.VertexPositions[newIndex]);
-
-        for (int j = 0; j < mesh.Polys.Count; j++)
-        {
-            var done = false;
-            var poly = mesh.Polys[j];
-
-            if (poly.Index0 == oldIndex) { poly.Index0 = newIndex; done = true; } else if (poly.Index0 == newIndex) { poly.Index0 = oldIndex; done = true; }
-            if (poly.Index1 == oldIndex) { poly.Index1 = newIndex; done = true; } else if (poly.Index1 == newIndex) { poly.Index1 = oldIndex; done = true; }
-            if (poly.Index2 == oldIndex) { poly.Index2 = newIndex; done = true; } else if (poly.Index2 == newIndex) { poly.Index2 = oldIndex; done = true; }
-
-            if (poly.Shape == WadPolygonShape.Quad)
-                if (poly.Index3 == oldIndex) { poly.Index3 = newIndex; done = true; } else if (poly.Index3 == newIndex) { poly.Index3 = oldIndex; done = true; }
-
-            if (done) { mesh.Polys[j] = poly; count++; }
-        }
-        return count;
-    }
-
-    [RelayCommand]
-    private void FindVertex()
-    {
-        if (NoMesh()) return;
-        var newVertexIndex = (int)VertexNum;
-        if (newVertexIndex >= _panelMesh!.Mesh.VertexPositions.Count)
-        {
-            MessageRaised?.Invoke("Please specify index between 0 and " + (_panelMesh.Mesh.VertexPositions.Count - 1) + ".", PopupType.Error);
-            return;
-        }
-        _panelMesh.CurrentElement = newVertexIndex;
-    }
-
-    [RelayCommand]
-    private void AutoFit()
-    {
-        if (NoMesh()) return;
-
-        if (_panelMesh!.Mesh.VertexPositions.Count < _panelMesh.SafeVertexRemapLimit)
-        {
-            MessageRaised?.Invoke("Vertex count is lower than remap limit. No auto-fitting is needed.", PopupType.Info);
-            return;
-        }
-
-        int count = AutoFitInternal();
-        if (count == 0)
-            MessageRaised?.Invoke("No vertices were auto-fitted. Possibly mesh is already remapped or contains no holes.", PopupType.Warning);
-        else
-            MessageRaised?.Invoke("Auto-fitted " + count + " vertices.", PopupType.Info);
-
-        _panelMesh.InvalidateMesh();
-    }
-
-    private int AutoFitInternal()
-    {
-        var mesh = _panelMesh!.Mesh;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-
-        var edges = new List<FaceEdge>();
-        foreach (var poly in mesh.Polys)
-        {
-            edges.Add(new FaceEdge(poly.Index0, poly.Index1));
-            edges.Add(new FaceEdge(poly.Index1, poly.Index2));
-            if (poly.IsTriangle)
-                edges.Add(new FaceEdge(poly.Index2, poly.Index0));
-            else
-            {
-                edges.Add(new FaceEdge(poly.Index2, poly.Index3));
-                edges.Add(new FaceEdge(poly.Index3, poly.Index0));
-            }
-        }
-
-        var orphans = edges.GroupBy(x => x).Where(g => g.Count() == 1).Select(y => y.Key).ToList();
-        var remapped = new List<int>();
-        var count = 0;
-
-        foreach (var orphan in orphans)
-            foreach (var point in orphan.P)
-                if (!remapped.Contains(point) && point > _panelMesh.SafeVertexRemapLimit)
-                {
-                    while (true)
-                    {
-                        if (orphans.Any(o => o.P[0] == count || o.P[1] == count)) count++;
-                        else break;
-                        if (count > _panelMesh.SafeVertexRemapLimit || count == mesh.VertexPositions.Count - 1)
-                            return count;
-                    }
-                    RemapVertex(point, count);
-                    remapped.Add(point);
-                    count++;
-                }
-
-        return count;
-    }
-
-    private sealed class FaceEdge : IEquatable<FaceEdge>
-    {
-        public int[] P { get; }
-        public FaceEdge(int a, int b) => P = new[] { a, b };
-        public bool Equals(FaceEdge? other) => other is not null && ((other.P[0] == P[0] && other.P[1] == P[1]) || (other.P[1] == P[0] && other.P[0] == P[1]));
-        public override bool Equals(object? obj) => Equals(obj as FaceEdge);
-        public override int GetHashCode() => P[0].GetHashCode() ^ P[1].GetHashCode();
-    }
-
-    // ---- Vertex effects / weights / colors ----
-
-    [RelayCommand]
-    private void ApplyEffectsToAll()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexEffects) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        GenerateMissingVertexData();
-        for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
-            _panelMesh.Mesh.VertexAttributes[i] = new VertexAttributes { Glow = (int)Glow, Move = (int)Move };
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void ApplyWeightsToAll()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexWeights) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        GenerateMissingVertexData();
-
-        for (int i = 0; i < _panelMesh.Mesh.VertexWeights.Count; i++)
-            SetWeightValues(i);
-
-        _panelMesh.ColorizeVertexWeights();
-        _panelMesh.Invalidate();
-    }
-
-    [RelayCommand]
-    private void RecalcNormals()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh.Mesh.CalculateNormals();
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void RecalcNormalsAvg()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh.Mesh.CalculateNormals(false);
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void ApplyShadesToAll()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.VertexColorsAndNormals) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        GenerateMissingVertexData();
-        var color = _vertexColor.ToFloat3Color();
-        for (int i = 0; i < _panelMesh.Mesh.VertexPositions.Count; i++)
-            _panelMesh.Mesh.VertexColors[i] = color;
-
-        _panelMesh.InvalidateVertexColors();
-    }
-
-    [RelayCommand]
-    private void ConvertFromShades()
-    {
-        if (NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        var mesh = _panelMesh!.Mesh;
-        mesh.VertexAttributes.Clear();
-
-        if (!mesh.HasColors)
-            mesh.VertexAttributes = Enumerable.Repeat(new VertexAttributes(), mesh.VertexPositions.Count).ToList();
-        else
-        {
-            for (int i = 0; i < mesh.VertexColors.Count; i++)
-            {
-                var attr = new VertexAttributes();
-                var luma = mesh.VertexColors[i].GetLuma();
-                if (luma < 0.5f) attr.Move = (int)(luma * 2.0f * 63.0f);
-                else if (luma < 1.0f) attr.Glow = (int)((luma - 0.5f) * 63.0f);
-                mesh.VertexAttributes.Add(attr);
-            }
-            mesh.VertexColors.Clear();
-        }
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void PickColor()
-    {
-        var selected = _colorPickerService.PickColor(_vertexColor.ToFloat3Color(), color => SetVertexColor(color.ToDrawingColor()));
-        if (selected is { } color)
-            SetVertexColor(color.ToDrawingColor());
-    }
-
-    // ---- Face attributes ----
-
-    [RelayCommand]
-    private void ApplyToAllFaces()
-    {
-        if (NoMesh() || _panelMesh!.EditingMode != MeshEditingMode.FaceAttributes) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-
-        var shiny = (byte)ShineStrength;
-        var blend = TextureExtensions.ToBlendMode(BlendModeIndex);
-
-        for (int i = 0; i < _panelMesh.Mesh.Polys.Count; i++)
-        {
-            var poly = _panelMesh.Mesh.Polys[i];
-            if (ApplyTexture && _panelTextureMap!.SelectedTexture != TextureArea.None)
-                poly.Texture = _panelTextureMap.SelectedTexture;
-
-            var texture = poly.Texture;
-            if (ApplySheen) poly.ShineStrength = shiny;
-            if (ApplyBlend) { texture.BlendMode = blend; texture.DoubleSided = DoubleSided; }
-
-            poly.Texture = texture;
-            _panelMesh.Mesh.Polys[i] = poly;
-        }
-
-        UpdateStatusLabel();
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void ToggleDoubleSide() => DoubleSided = !DoubleSided;
-
-    // ---- Sphere ----
-
-    partial void OnSphereXChanged(double value) => ApplySphere();
-    partial void OnSphereYChanged(double value) => ApplySphere();
-    partial void OnSphereZChanged(double value) => ApplySphere();
-    partial void OnSphereRadiusChanged(double value) => ApplySphere();
-
-    private void ApplySphere()
-    {
-        if (_readingValues || _panelMesh is null || NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh.Mesh.BoundingSphere = new BoundingSphere(new Vector3((float)SphereX, (float)SphereY, (float)SphereZ), (float)SphereRadius);
-        _panelMesh.InvalidateMesh();
-    }
-
-    [RelayCommand]
-    private void ResetSphere()
-    {
-        if (NoMesh()) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh!.Mesh.BoundingSphere = _panelMesh.Mesh.CalculateBoundingSphere();
-        _panelMesh.InvalidateMesh();
-        GetSphereValues();
+        if (!_initializing)
+            UpdateUI();
     }
 
     // ---- Toolbar ----
 
     [RelayCommand]
-    private void Undo() { _tool.UndoManager.Undo(); RepopulateTextureListIfChanged(); }
+    private void Undo()
+    {
+        _context.Undo.Undo();
+        TextureList.RepopulateIfChanged();
+    }
 
     [RelayCommand]
-    private void Redo() { _tool.UndoManager.Redo(); RepopulateTextureListIfChanged(); }
+    private void Redo()
+    {
+        _context.Undo.Redo();
+        TextureList.RepopulateIfChanged();
+    }
 
     partial void OnWireframeChanged(bool value)
     {
-        if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_Wireframe = _panelMesh.WireframeMode = value;
+        if (_initializing || _context.Panel is null)
+            return;
+
+        Configuration.MeshEditor_Wireframe = _context.Panel.WireframeMode = value;
         UpdateUI();
     }
 
     partial void OnAlphaTestChanged(bool value)
     {
-        if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_AlphaTest = _panelMesh.AlphaTest = value;
+        if (_initializing || _context.Panel is null)
+            return;
+
+        Configuration.MeshEditor_AlphaTest = _context.Panel.AlphaTest = value;
         UpdateUI();
     }
 
     partial void OnBilinearChanged(bool value)
     {
-        if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_Bilinear = _panelMesh.Bilinear = value;
+        if (_initializing || _context.Panel is null)
+            return;
+
+        Configuration.MeshEditor_Bilinear = _context.Panel.Bilinear = value;
         UpdateUI();
     }
 
     partial void OnDrawAxisChanged(bool value)
     {
-        if (_initializing || _panelMesh is null) return;
-        _tool.Configuration.MeshEditor_DrawGrid = _panelMesh.DrawGrid = value;
+        if (_initializing || _context.Panel is null)
+            return;
+
+        Configuration.MeshEditor_DrawGrid = _context.Panel.DrawGrid = value;
         UpdateUI();
     }
 
     [RelayCommand]
-    private void ResetCamera() => _panelMesh?.ResetCamera();
-
-    [RelayCommand]
-    private void RotateTexture()
-    {
-        if (_panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable) return;
-        var tr = _panelTextureMap.SelectedTexture;
-        tr.Rotate(1);
-        _panelTextureMap.SelectedTexture = tr;
-    }
-
-    [RelayCommand]
-    private void MirrorTexture()
-    {
-        if (_panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable) return;
-        var tm = _panelTextureMap.SelectedTexture;
-        tm.Mirror();
-        _panelTextureMap.SelectedTexture = tm;
-    }
+    private void ResetCamera()
+        => _context.Panel?.ResetCamera();
 
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = WadActions.ImportMesh(_tool, Owner);
-        if (mesh is null || _panelMesh is null) return;
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh.Mesh = mesh;
+        var mesh = MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner);
+
+        if (mesh is null || _context.Panel is not { } panel)
+            return;
+
+        _context.Undo.PushMeshChanged(panel);
+        panel.Mesh = mesh;
         SaveCurrentMesh();
-        GetSphereValues();
+        Sphere.Read();
         UpdateUI();
-        RepopulateTextureList();
+        TextureList.Repopulate();
     }
 
     [RelayCommand]
-    private void ExportMesh() => WadActions.ExportMesh(_panelMesh?.Mesh, _tool, Owner);
-
-    [RelayCommand]
-    private void ToggleHide()
+    private void ExportMesh()
     {
-        if (_panelMesh?.Mesh is null) return;
-        _panelMesh.Mesh.Hidden = !_panelMesh.Mesh.Hidden;
-        _unsavedChanges = true;
-        UpdateUI();
+        if (_context.Panel is { } panel)
+            MeshFilePrompts.Export(panel.Mesh, _context.Wad, Configuration, Notifications, _context.Owner);
     }
 
     [RelayCommand]
     private void Rename()
     {
-        if (_panelMesh?.Mesh is null) return;
-        string result = InputBox.Show(Owner, "Edit mesh name", "Mesh name:", _panelMesh.Mesh.Name);
-        if (string.IsNullOrEmpty(result))
-            return;
-        if (_panelMesh.Mesh.Name.Equals(result, StringComparison.InvariantCultureIgnoreCase))
+        if (_context.Panel is not { Mesh: not null } panel)
             return;
 
-        _tool.UndoManager.PushMeshChanged(_panelMesh);
-        _panelMesh.Mesh.Name = result;
+        string? result = InputBox.Show(_context.Owner, "Edit mesh name", "Mesh name:", panel.Mesh.Name);
+
+        if (string.IsNullOrEmpty(result) || panel.Mesh.Name.Equals(result, StringComparison.InvariantCultureIgnoreCase))
+            return;
+
+        _context.Undo.PushMeshChanged(panel);
+        panel.Mesh.Name = result;
         SaveCurrentMesh();
         UpdateUI();
         UpdateMeshTreeName();
     }
 
-    [RelayCommand]
-    private void Preview() => PreviewActive = !PreviewActive;
-
+    // Selects the next mesh of the list, after the current one, with a face that uses the selected area of the texture map, and picks that face.
     [RelayCommand]
     private void FindTexture()
     {
-        if (!TreeMode || _panelMesh is null || _panelTextureMap is null)
+        if (!TreeMode || _context.Panel is not { } panel || _context.TextureMap is not { } map)
             return;
 
-        if (_panelTextureMap.SelectedTexture == TextureArea.None)
+        if (map.SelectedTexture == TextureArea.None)
         {
-            MessageRaised?.Invoke("Please select valid texture area", PopupType.Error);
-            return;
-        }
-
-        var leaves = EnumerateLeaves().ToList();
-        int start = leaves.FindIndex(node => node == _currentNode) + 1;
-        var texture = _panelTextureMap.VisibleTexture;
-        var area = _panelTextureMap.SelectedTexture.GetRect();
-
-        for (int offset = 0; offset < leaves.Count; offset++)
-        {
-            var node = leaves[(start + offset) % leaves.Count];
-
-            if (node.WadMesh is not { } mesh)
-                continue;
-
-            int index = mesh.Polys.IndexOf(poly => poly.Texture.Texture == texture && poly.Texture.GetRect().Intersects(area));
-
-            if (index < 0)
-                continue;
-
-            ExpandPathTo(node);
-            node.IsSelected = true;
-
-            if (_currentNode != node)
-                SelectTreeNode(node);
-
-            _panelMesh.SelectElement(index, true);
-            EnsureSelectionVisible?.Invoke();
+            Notifications.Notify("Please select valid texture area", PopupType.Error);
             return;
         }
 
-        MessageRaised?.Invoke("No meshes with any textures from enclosed area were found.", PopupType.Info);
-    }
-
-    // ---- Texture commands ----
-
-    [RelayCommand]
-    private void AddEmbeddedTexture() => AddTexture(false);
-    [RelayCommand]
-    private void AddExternalTexture() => AddTexture(true);
-    [RelayCommand]
-    private void ReplaceEmbeddedTexture() => ReplaceTexture(false);
-    [RelayCommand]
-    private void ReplaceExternalTexture() => ReplaceTexture(true);
-
-    private void AddTexture(bool isExternal)
-    {
-        var paths = LevelFileDialog.BrowseFiles(Owner, null, null, "Load texture file", ImageC.FileExtensions).ToList();
-        if (paths.Count == 0) return;
-
-        foreach (var path in paths)
+        if (Tree.FindTexture(map.VisibleTexture, map.SelectedTexture.GetRect()) is not { } found)
         {
-            var image = ImageC.FromFile(path);
-            if (!CheckTextureSize(image)) continue;
-            image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
-
-            var newTexture = new WadTexture(image);
-            if (isExternal) newTexture.AbsolutePath = path;
-            if (Textures.Contains(newTexture)) continue;
-
-            Textures.Add(newTexture);
-            SelectedTexture = newTexture;
-            _userTextures.Add(newTexture);
-        }
-    }
-
-    private void ReplaceTexture(bool isExternal)
-    {
-        if (_panelMesh is null || _panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable)
-        {
-            MessageRaised?.Invoke("Unable to replace texture.\nSelected texture is invalid.", PopupType.Error);
+            Notifications.Notify("No meshes with any textures from enclosed area were found.", PopupType.Info);
             return;
         }
 
-        var path = LevelFileDialog.BrowseFile(Owner, null, null, "Load texture file", ImageC.FileExtensions, null, false);
-        if (string.IsNullOrEmpty(path)) return;
+        Tree.Select(found.Node);
 
-        var image = ImageC.FromFile(path);
-        if (!CheckTextureSize(image)) return;
-        image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
-        if (!isExternal) image.FileName = string.Empty;
+        if (Tree.CurrentNode != found.Node)
+            SelectTreeNode(found.Node);
 
-        var newTexture = new WadTexture(image) { AbsolutePath = image.FileName };
-        var visible = _panelTextureMap.VisibleTexture;
-
-        if (!TreeMode)
-        {
-            _tool.UndoManager.PushMeshChanged(_panelMesh);
-            for (int i = 0; i < _panelMesh.Mesh.Polys.Count; i++)
-                if (_panelMesh.Mesh.Polys[i].Texture.Texture == visible)
-                {
-                    var newPoly = _panelMesh.Mesh.Polys[i];
-                    newPoly.Texture.Texture = newTexture;
-                    _panelMesh.Mesh.Polys[i] = newPoly;
-                }
-        }
-        else
-        {
-            bool used = false;
-            foreach (var tex in _tool.DestinationWad.MeshTexInfosUnique)
-                if (tex.Texture == visible)
-                {
-                    used = true;
-                    for (int i = 0; i < 4; i++)
-                        if (tex.TexCoords[i].X > image.Width || tex.TexCoords[i].Y > image.Height)
-                        {
-                            MessageRaised?.Invoke("New texture is smaller than existing one.\nPlease specify another texture.", PopupType.Error);
-                            return;
-                        }
-                }
-
-            if (used && UserDialogs.Show(Owner, "Replacing current texture will affect all meshes using it.\nThis action can't be undone. Continue?",
-                "Confirm", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-                return;
-
-            foreach (var moveable in _tool.DestinationWad.Moveables.Values)
-            {
-                var meshList = new List<WadMesh>(moveable.Meshes);
-                if (moveable.Skin is not null) meshList.Add(moveable.Skin);
-                foreach (var mesh in meshList)
-                    for (int i = 0; i < mesh.Polys.Count; i++)
-                        if (mesh.Polys[i].Texture.Texture == visible)
-                        {
-                            var newPoly = mesh.Polys[i];
-                            newPoly.Texture.Texture = newTexture;
-                            mesh.Polys[i] = newPoly;
-                        }
-            }
-
-            foreach (var stat in _tool.DestinationWad.Statics.Values)
-                for (int i = 0; i < stat.Mesh.Polys.Count; i++)
-                    if (stat.Mesh.Polys[i].Texture.Texture == visible)
-                    {
-                        var newPoly = stat.Mesh.Polys[i];
-                        newPoly.Texture.Texture = newTexture;
-                        stat.Mesh.Polys[i] = newPoly;
-                    }
-
-            // The replacement reaches every mesh that uses the texture and pushes no undo of the editor, so the editor's own flag is the only record of it.
-            if (used)
-                _unsavedChanges = true;
-        }
-
-        RepopulateTextureList(true);
-        UpdateUI();
-
-        if (_panelTextureMap.SelectedTexture == TextureArea.None) return;
-        var newSelectedTexture = _panelTextureMap.SelectedTexture;
-        newSelectedTexture.Texture = newTexture;
-        SelectTexture(newSelectedTexture);
-    }
-
-    [RelayCommand]
-    private void DeleteTexture()
-    {
-        if (_panelMesh is null || _panelTextureMap is null) return;
-
-        if (_panelMesh.Mesh.Polys.Any(p => p.Texture.Texture == _panelTextureMap.VisibleTexture))
-        {
-            MessageRaised?.Invoke("Unable to remove selected texture because it's still used in mesh.", PopupType.Error);
-            return;
-        }
-        if (_tool.DestinationWad.MeshTexturesUnique.Contains(_panelTextureMap.VisibleTexture as WadTexture))
-        {
-            MessageRaised?.Invoke("Unable to remove selected texture because it's still used in wad.", PopupType.Error);
-            return;
-        }
-
-        if (_panelTextureMap.VisibleTexture is WadTexture wt && Textures.Contains(wt))
-        {
-            if (_userTextures.Contains(wt)) _userTextures.Remove(wt);
-            Textures.Remove(wt);
-        }
-
-        if (Textures.Count > 0)
-            SelectedTexture = Textures[0];
-    }
-
-    [RelayCommand]
-    private void ExportTexture()
-    {
-        if (_panelTextureMap?.VisibleTexture is null || _panelTextureMap.VisibleTexture.IsUnavailable)
-        {
-            MessageRaised?.Invoke("Unable to save texture.\nSelected texture is invalid.", PopupType.Error);
-            return;
-        }
-
-        var fileDialog = new SaveFileDialog
-        {
-            Filter = ImageC.SaveFileFileExtensions.GetFilter(true),
-            Title = "Choose a texture file name",
-            FileName = Path.GetFileNameWithoutExtension(_panelTextureMap.VisibleTexture.ToString()),
-            AddExtension = true
-        };
-        if (fileDialog.ShowDialog(Owner) != true)
-            return;
-
-        try { _panelTextureMap.VisibleTexture.Image.SaveToFile(fileDialog.FileName); }
-        catch (Exception exc)
-        {
-            _logger.Error(exc, "Unable to save texture to '{Path}'.", fileDialog.FileName);
-            MessageRaised?.Invoke("Unable to save texture. Exception: \n" + exc, PopupType.Error);
-        }
-    }
-
-    [RelayCommand]
-    private void MaterialEditor()
-    {
-        var texture = SelectedTexture as WadTexture;
-        var list = Textures.Where(t => !string.IsNullOrEmpty(t.AbsolutePath));
-        var result = MaterialEditorDialog.Show(list, _tool.Configuration, texture);
-        if (result.MaterialChanged)
-            MessageRaised?.Invoke("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
-    }
-
-    [RelayCommand]
-    private void AnimationRanges()
-    {
-        var context = new WadToolAnimatedTexturesContext(_tool, _userTextures);
-        var textureMap = new WpfAnimatedTextureMapView(_tool);
-        var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-
-        // The mark is raised at once, whatever the outer editor does with its own window afterwards.
-        AnimatedTextureChanges.Run(_tool, () => DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures")));
-    }
-
-    [RelayCommand]
-    private void Search()
-    {
-        if (string.IsNullOrEmpty(SearchText)) return;
-
-        var leaves = EnumerateLeaves().ToList();
-        var allNodes = new List<MeshEditorTreeNode>();
-        void Collect(MeshEditorTreeNode n) { allNodes.Add(n); foreach (var c in n.Children) Collect(c); }
-        foreach (var r in RootNodes) Collect(r);
-
-        for (int i = _searchIndex + 1; i <= allNodes.Count; i++)
-        {
-            if (i == allNodes.Count)
-            {
-                if (_searchIndex == -1) break;
-                i = -1; _searchIndex = -1; continue;
-            }
-            if (allNodes[i].Text.IndexOf(SearchText, StringComparison.OrdinalIgnoreCase) != -1)
-            {
-                _searchIndex = i;
-                break;
-            }
-        }
-
-        if (_searchIndex != -1)
-        {
-            allNodes[_searchIndex].IsSelected = true;
-            EnsureSelectionVisible?.Invoke();
-        }
+        panel.SelectElement(found.Face, true);
+        Tree.ShowSelection();
     }
 
     // ---- Close ----
 
     [RelayCommand]
-    private void Ok() => RequestClose(true);
+    private void Ok()
+        => RequestClose(true);
 
     [RelayCommand]
     private void Cancel()
@@ -1490,15 +570,23 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         bool ok = DialogResult == true;
 
-        if (!TreeMode && !ok && _unsavedChanges)
+        if (!TreeMode && !ok && _context.Changes.HasEdits)
         {
-            var result = UserDialogs.Show(Owner, "You have unsaved changes. Do you want to save changes to current mesh?",
-                "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+            var result = UserDialogs.Show(_context.Owner, "You have unsaved changes. Do you want to save changes to current mesh?",
+                "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
             switch (result)
             {
-                case DialogChoice.Yes: ok = true; break;
-                case DialogChoice.No: ok = false; break;
-                default: return false;
+                case MessageBoxOutcome.Yes:
+                    ok = true;
+                    break;
+
+                case MessageBoxOutcome.No:
+                    ok = false;
+                    break;
+
+                default:
+                    return false;
             }
         }
 
@@ -1509,27 +597,16 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     }
 
     /// <summary>
-    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the tool object of a change only when the editor edited something: every edit of the editor pushes its
-    /// own undo that can be undone (which sets the flag of unsaved changes), changes the hidden state, the vertex data or the texture of every mesh directly (each sets the flag too),
-    /// or replaces the mesh of its object, so a window that
-    /// closes with no edit leaves the unsaved mark and the undo history of the wad alone. The animated textures that the editor opens set the mark themselves, at once.
+    /// Saves the mesh of an accepted editor, whichever way the window closed, and tells the document state of its wad of a change only when the editor edited something
+    /// (<see cref="MeshEditorChanges"/>). The animated textures that the editor opens set the mark themselves, at once. The undo stack of the editor ends with its session.
     /// </summary>
     public override void OnClosed()
     {
-        if (TreeMode || DialogResult == true)
-        {
-            SaveCurrentMesh();
-            SelectedMesh = _panelMesh?.Mesh;
+        if (!TreeMode && DialogResult != true)
+            return;
 
-            if (_unsavedChanges || _replacedMesh)
-            {
-                _tool.ToggleUnsavedChanges();
-                _tool.WadChanged(WadArea.Destination);
-            }
-        }
-
-        _tool.UndoManager.ClearAll();
+        SaveCurrentMesh();
+        SelectedMesh = _context.Panel?.Mesh;
+        _context.Changes.Commit(_context.Session.Target.Document);
     }
-
-    private static IWindowOwner Owner => WPFUtils.GetWindowOwner();
 }

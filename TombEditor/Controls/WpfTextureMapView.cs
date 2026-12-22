@@ -1,10 +1,12 @@
 #nullable enable
 
 using System.Windows.Input;
+using TombEditor.Settings;
+using TombEditor.Texturing;
 using TombLib.LevelData;
-using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Controls;
+using TombLib.WPF.Services;
 
 namespace TombEditor.Controls;
 
@@ -15,6 +17,7 @@ namespace TombEditor.Controls;
 public class WpfTextureMapView : TextureMapBase
 {
     protected readonly Editor _editor;
+    private readonly LocalizationService _localization = new();
 
     public WpfTextureMapView()
     {
@@ -29,16 +32,16 @@ public class WpfTextureMapView : TextureMapBase
         set => base.VisibleTexture = value;
     }
 
-    protected override float TileSelectionSize => _editor.Configuration.TextureMap_TileSelectionSize;
-    protected override bool ResetAttributesOnNewSelection => _editor.Configuration.TextureMap_ResetAttributesOnNewSelection;
-    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Configuration.TextureMap_MouseWheelMovesTheTextureInsteadOfZooming;
-    protected override float NavigationSpeedKeyMove => _editor.Configuration.TextureMap_NavigationSpeedKeyMove;
-    protected override float NavigationSpeedKeyZoom => _editor.Configuration.TextureMap_NavigationSpeedKeyZoom;
-    protected override float NavigationSpeedMouseZoom => _editor.Configuration.TextureMap_NavigationSpeedMouseZoom;
-    protected override float NavigationSpeedMouseWheelZoom => _editor.Configuration.TextureMap_NavigationSpeedMouseWheelZoom;
-    protected override float NavigationMaxZoom => _editor.Configuration.TextureMap_NavigationMaxZoom;
-    protected override float NavigationMinZoom => _editor.Configuration.TextureMap_NavigationMinZoom;
-    protected override bool DrawSelectionDirectionIndicators => _editor.Configuration.TextureMap_DrawSelectionDirectionIndicators;
+    protected override float TileSelectionSize => _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
+    protected override bool ResetAttributesOnNewSelection => _editor.Settings.Get(TextureMapSettings.ResetAttributesOnNewSelection);
+    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _editor.Settings.Get(TextureMapSettings.MouseWheelMovesTheTextureInsteadOfZooming);
+    protected override float NavigationSpeedKeyMove => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyMove);
+    protected override float NavigationSpeedKeyZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedKeyZoom);
+    protected override float NavigationSpeedMouseZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseZoom);
+    protected override float NavigationSpeedMouseWheelZoom => _editor.Settings.Get(TextureMapSettings.NavigationSpeedMouseWheelZoom);
+    protected override float NavigationMaxZoom => _editor.Settings.Get(TextureMapSettings.NavigationMaxZoom);
+    protected override float NavigationMinZoom => _editor.Settings.Get(TextureMapSettings.NavigationMinZoom);
+    protected override bool DrawSelectionDirectionIndicators => _editor.Settings.Get(TextureMapSettings.DrawSelectionDirectionIndicators);
 
     private void OnEditorEventRaised(IEditorEvent obj)
     {
@@ -58,7 +61,7 @@ public class WpfTextureMapView : TextureMapBase
             if (current is not null)
                 EditorActions.ReloadResource(owner, _editor.Level.Settings, current);
             else
-                EditorActions.AddTexture(owner);
+                new LevelTextureFiles(_editor).Add(owner);
 
             return;
         }
@@ -66,24 +69,21 @@ public class WpfTextureMapView : TextureMapBase
         base.OnMouseDown(e);
     }
 
-    protected override string GetMissingTextureMessage()
-        => BuildMissingTextureMessage(base.VisibleTexture as LevelTexture, _editor.Level.Settings);
-
-    /// <summary>
-    /// Returns the message shown when a level texture cannot be displayed and the action that resolves it.
-    /// </summary>
-    public static string BuildMissingTextureMessage(LevelTexture? texture, LevelSettings? settings)
+    // The whole map is the click target of its empty state.
+    protected override void OnQueryCursor(QueryCursorEventArgs e)
     {
-        if (texture is null || string.IsNullOrEmpty(texture.Path))
-            return "Click here to load new texture file.";
+        if (base.VisibleTexture is { IsAvailable: true })
+        {
+            base.OnQueryCursor(e);
+            return;
+        }
 
-        string fileName = PathC.GetFileNameWithoutExtensionTry(texture.Path) ?? string.Empty;
-        string head = PathC.IsFileNotFoundException(texture.LoadException)
-            ? $"Texture file '{fileName}' was not found!\n"
-            : $"Unable to load texture from file '{fileName}'.\n";
-
-        return head
-            + "Click here to choose a replacement.\n\n"
-            + "Path: " + (settings?.MakeAbsolute(texture.Path) ?? string.Empty);
+        e.Cursor = Cursors.Hand;
+        e.Handled = true;
     }
+
+    protected override string GetMissingTextureMessage()
+        => _editor.Level is { } level
+            ? ResourceLoadHint.For(_localization, ReloadableResourceType.Texture, base.VisibleTexture as LevelTexture, level.Settings)
+            : string.Empty;
 }

@@ -7,24 +7,27 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using TombEditor.Agent;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.Settings;
 using TombLib.NG;
-using TombLib.Services;
-using TombLib.Services.Abstract;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -35,7 +38,18 @@ namespace TombEditor;
 
 public static class Program
 {
-    private static readonly Mutex InstanceMutex = new(true, "{84867F76-232B-442B-9B10-DC72C8288839}");
+    // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
+    private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
+
+    // A debug build checks the container when it is built (every service that is made by its constructor finds what the constructor takes) and when a service is resolved (no
+    // state of a level session comes from the root of the container, where it would outlive its level).
+#if DEBUG
+    private const bool ValidateServices = true;
+#else
+    private const bool ValidateServices = false;
+#endif
+
+    private static Mutex? s_instanceMutex;
 
     [DllImport("user32.dll")]
     private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
@@ -46,6 +60,12 @@ public static class Program
         // Velopack runs its install, update and uninstall hooks here and ends the process; every other start goes on.
         SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
+
+        // An agent starts TombEditor.exe --mcp-relay to reach the running editor. The relay creates no window and must come before anything that looks at the other instances.
+        if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
+            return;
+
+        s_instanceMutex = new Mutex(true, InstanceMutexName);
 
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -61,44 +81,43 @@ public static class Program
 
         var exitCode = BatchExitCode.Success;
         var initialEvents = new List<LogEventInfo>();
-        var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
-        configuration.EnsureDefaults();
-        configuration.MigrateLegacyColorTheme();
-        configuration.MigrateLegacyBrightness();
+        // The settings live in their own files beside the old XML configuration, in the folder of Tomb Editor in the user data of the suite. The first start imports
+        // the XML once and leaves it as it is.
+        var settingsFiles = TombEditorSettingsFiles.ForUser();
+        using var settingsHost = StartSettings(settingsFiles, initialEvents);
+        using var settingsWatcher = new SettingsFileWatcher(settingsHost, settingsFiles, PostToApplication);
+        string legacyConfigurationFile = settingsFiles.LegacyConfigurationFile;
 
-        // The keys of the XML configuration move to the file of the key bindings once, before anything rewrites the XML (the theme store and the first save do). From here on that file is the
-        // only store of the keys: nothing reads or writes UI_Hotkeys any more, and the element stays in the XML only so that an older version finds its keys.
+        // The keys of the XML configuration move to the file of the key bindings once. From here on that file is the only store of the keys: nothing reads or writes
+        // UI_Hotkeys any more, and the XML stays as it is, so that an older version finds its keys.
         if (!doBatchCompile)
-            HotkeyMigrationStartup.RunWhenMissing(configuration.GetDefaultPath(), TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
+            HotkeyMigrationStartup.RunWhenMissing(legacyConfigurationFile, TombEditorUserData.KeyBindingsFile, KeyboardLayoutDetector.KeyboardLayout, Hotkey.FriendlyKeyNameTable, initialEvents);
 
         // A combo box or a number box takes the wheel while the pointer is over it, focused or not.
         WheelBehavior.RequireFocus = false;
 
-        // The choice lives in the configuration: a switch of the picker sets the id and writes the file.
+        // The choice lives in the settings (empty for the built-in Dark theme): a switch of the picker sets the id.
+        ISettings settings = settingsHost.Settings;
         var themeStore = ThemeSelectionStore.FromDelegates(
-            () => configuration.UI_ColorTheme,
-            (id, _) =>
-            {
-                configuration.UI_ColorTheme = id;
-                configuration.SaveTry();
-
-                return ValueTask.CompletedTask;
-            });
+            () => settings.Get(ThemeSettings.ColorTheme) is { Length: > 0 } id ? id : null,
+            (id, _) => new ValueTask(settings.SetAsync(ThemeSettings.ColorTheme, id)));
 
         // The bridge of the Toolkit controls (the command palette) is registered before the stored theme is applied, so the startup is one swap of the palette and the first open of the palette changes no theme.
         var services = WPFInitializer.InitializeWPF(
             new AppThemeOptions(themeStore, SuiteUserData.ThemesFolder) { Suite = new SuiteThemeOptions(SuiteUserData.SuiteThemeFile, SuiteThemeOptions.TombEditor) },
             EditorDialogCatalog.Register,
             NickelonyThemeBridge.EnsureRegistered);
-        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
-        services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
+        services.AddTombEditorDialogServices(() => ViewColorScheme.Read(settings), scheme => _ = ViewColorScheme.SaveCustomColors(settings, scheme.CustomColors));
+        services.AddSingleton(settingsHost);
         services.AddTombEditor();
-        ServiceLocator.Configure(services.BuildServiceProvider());
 
-        if (configuration.Editor_AllowMultipleInstances || doBatchCompile || InstanceMutex.WaitOne(TimeSpan.Zero, true))
+        ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = ValidateServices, ValidateOnBuild = ValidateServices });
+
+        ServiceLocator.Configure(provider);
+
+        if (settings.Get(GeneralSettings.AllowMultipleInstances) || doBatchCompile || s_instanceMutex.WaitOne(TimeSpan.Zero, true))
         {
-            using var log = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, initialEvents);
-            configuration.SaveTry();
+            using var log = new Logging(LogLevel.FromString(settings.Get(GeneralSettings.LogMinimumLevel)), settings.Get(GeneralSettings.LogWriteToFile), settings.Get(GeneralSettings.LogArchiveCount), initialEvents);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
             ConfigureExceptionHandling(application, log, messages, batchReport);
@@ -106,18 +125,26 @@ public static class Program
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using var editor = new Editor(synchronizationContext, configuration);
+            using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
+            {
+                settingsWatcher.Attach(editor);
+                provider.GetRequiredService<LevelAutoSave>().Start();
 
-            if (batchFile is not null && batchReport is not null)
-            {
-                // An update waits until the build ends.
-                _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
-                exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+                if (batchFile is not null && batchReport is not null)
+                {
+                    // An update waits until the build ends.
+                    _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
+                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+                }
+                else
+                {
+                    RunEditor(application, editor, startFile, log, messages);
+                    FlushSettings(settingsHost);
+                }
             }
-            else
-            {
-                RunEditor(application, editor, startFile, log, messages);
-            }
+
+            // The editor has stopped its watchers; the services end, the autosave among them, before the log says that the program exited.
+            EndServices(provider);
         }
         else if (startFile is not null)
         {
@@ -133,6 +160,65 @@ public static class Program
 
         // The device manager's native foreground thread outlives the application dispatcher.
         Environment.Exit((int)exitCode);
+    }
+
+    // Runs an action on the thread of the application, later when the caller is on another thread, at once when there is no application yet or the caller is on its thread.
+    private static void PostToApplication(Action action)
+    {
+        Dispatcher? dispatcher = Application.Current?.Dispatcher;
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            action();
+        else
+            dispatcher.BeginInvoke(action, DispatcherPriority.Background);
+    }
+
+    // The container ends before the process does: the agent bridge waits for its stop and withdraws this window from the list of the running instances, the watcher of the agent
+    // settings stops, and the level session closes. The themes are not a service of the container (WPFInitializer made them for it), so they end after it, with the watcher of the
+    // themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
+    private static void EndServices(ServiceProvider provider)
+    {
+        var themes = provider.GetService<AppThemeService>();
+
+        _ = provider.DisposeAtExit();
+        themes?.Dispose();
+    }
+
+    // The settings are read before the logging is set up, so what the import of the old configuration reports goes to the list of the early events. The first start
+    // fills the folder from an old install (SuiteDataMigration). The recent files of earlier versions lived in the application settings, and they are imported with
+    // the old configuration.
+    private static TombEditorSettingsHost StartSettings(TombEditorSettingsFiles files, List<LogEventInfo> initialEvents)
+    {
+        SuiteDataMigration.EnsureMigrated(SuiteUserData.TombEditor);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(files.SettingsFile)!);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), "The settings folder could not be created: " + exception.Message));
+        }
+
+        IReadOnlyList<string> legacyRecentFiles = [.. (Properties.Settings.Default.RecentProjects ?? []).Where(static file => !string.IsNullOrEmpty(file))];
+        var host = TombEditorSettingsHost.Start(files, LegacyThemeChoice.Resolve, post: PostToApplication, legacyRecentFiles: legacyRecentFiles);
+
+        foreach (string problem in host.Import.Problems)
+            initialEvents.Add(new LogEventInfo(LogLevel.Warn, nameof(TombEditorSettingsHost), "The import of the old configuration: " + problem));
+
+        if (host.Import is { FileFound: true, AlreadyDone: false })
+            initialEvents.Add(new LogEventInfo(LogLevel.Info, nameof(TombEditorSettingsHost), $"The old configuration \"{files.LegacyConfigurationFile}\" was imported: {host.Import.Imported} settings."));
+
+        return host;
+    }
+
+    // The settings are written behind the changes; what still waits is written before the program ends. A failure is logged, and the program ends with the values it had.
+    private static void FlushSettings(TombEditorSettingsHost settingsHost)
+    {
+        SettingsWriteResult result = Task.Run(settingsHost.FlushAsync).GetAwaiter().GetResult();
+
+        if (!result.Succeeded)
+            LogManager.GetCurrentClassLogger().Warn("The settings are not saved: " + result.Reason);
     }
 
     private static string? GetStartFile(string[] args)
@@ -216,6 +302,11 @@ public static class Program
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
                 ServiceLocator.ResolveService<AppThemeService>().StartWatching();
+
+                // The agent bridge starts when the user turned it on in Options or in the Tools menu; a failure is logged and the editor works without it.
+                if (ServiceLocator.Current is { } services)
+                    TombEditorAgentStartup.Start(services, mainWindow);
+
                 OpenStartupLevel(mainWindow, editor, startFile);
             };
             application.Run(mainWindow);
@@ -241,9 +332,9 @@ public static class Program
             return;
         }
 
-        var recentProjects = Properties.Settings.Default.RecentProjects;
+        var recentProjects = editor.Settings.Get(UiStateSettings.RecentLevelFiles);
 
-        if (editor.Configuration.Editor_OpenLastProjectOnStartup && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
+        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0]))
             EditorActions.OpenLevel(mainWindow.GetWin32Window(), recentProjects[0]);
     }
 }

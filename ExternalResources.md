@@ -7,10 +7,10 @@ A version that is set by a property is named by that property: it is defined in 
 | Name                   | Inclusion method           | Version    | License       | Link     |
 | ---------------------- |:--------------------------:|:----------:|:-------------:|:--------:|
 | Pfim                   | NuGet                      | `PfimVersion` | MIT        | https://github.com/nickbabcock/Pfim |
-| Silk.NET.Direct3D11    | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.DXGI          | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.OpenGL        | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
-| Silk.NET.Vulkan        | NuGet package              | 2.21.0     | MIT           | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Direct3D11    | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.DXGI          | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.OpenGL        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Vulkan        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
 | DarkUI                 | Ported to WPF as `DarkUI/DarkUI.WPF`, from a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI); the WinForms source is no longer in the repository | custom | MIT | https://github.com/Lwmte/DarkUI |
 | NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
 | NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
@@ -34,7 +34,7 @@ A version that is set by a property is named by that property: it is defined in 
 | Microsoft.Extensions (DependencyInjection, Logging and their abstractions) | NuGet | `MicrosoftExtensionsVersion` | MIT | https://dot.net |
 | Blake3                 | NuGet                      | 0.6.1      | BSD 2-clause  | https://github.com/xoofx/Blake3.NET |
 | DirectXTexNet          | NuGet                      | 1.0.7      | MIT           | https://github.com/deng0/DirectXTexNet |
-| K4os.Compression.LZ4 (with .Streams) | NuGet        | 1.3.8      | MIT           | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 |
+| K4os.Compression.LZ4   | NuGet                      | 1.3.8      | MIT           | https://github.com/MiloszKrajewski/K4os.Compression.LZ4 |
 | CoreCLR-NCalc          | NuGet                      | 2.2.101    | MIT           | https://github.com/sklose/NCalc2 |
 | Microsoft.IO.RecyclableMemoryStream | NuGet         | 3.0.1      | MIT           | https://github.com/Microsoft/Microsoft.IO.RecyclableMemoryStream |
 | System.IO.Hashing, System.Drawing.Common | NuGet    | 6.0.0      | MIT           | https://dot.net |

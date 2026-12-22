@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using System.Windows.Media;
+using TombEditor.Commands.Objects;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -269,14 +270,14 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
-            || (_source is StaticInstance && _editor.Level.Settings.GameVersion != TRVersion.Game.TRNG));
+            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
 
         IsReplaceTypeEnabled = !(_source is null
             || _source is SinkInstance
             || _source is SpriteInstance
             || _source is SoundSourceInstance
             || _source is LightInstance
-            || (_source is StaticInstance && _editor.Level.Settings.GameVersion != TRVersion.Game.TRNG));
+            || (_source is StaticInstance && !_editor.Level.Settings.GameVersion.IsNG()));
 
         if (_source is LightInstance srcLight)
         {
@@ -351,50 +352,18 @@ public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
         if (_source is null || _dest is null)
             return;
 
-        int roomCount = 0;
-        int replCount = 0;
-
         var replSrc = (IReplaceable)_source;
         var replDest = (IReplaceable)_dest;
         bool fullSearch = SelectedSearchTypeIndex == (int)ObjectSearchType.Full;
         bool fullReplace = SelectedReplaceTypeIndex == (int)ObjectSearchType.Full;
 
-        var undoList = new List<UndoRedoInstance>();
-
-        var rooms = SelectedRoomsOnly ? _editor.SelectedRooms : (IEnumerable<Room>)_editor.Level.Rooms;
-        foreach (var room in rooms)
-        {
-            if (room is null)
-                continue;
-            bool anyObjectsChanged = false;
-
-            var matches = room.Objects
-                .Where(item => item is IReplaceable r && r.ReplaceableEquals(replSrc, fullSearch));
-
-            foreach (IReplaceable obj in matches)
-            {
-                undoList.Add(new ChangeObjectPropertyUndoInstance(_editor.UndoManager, (PositionBasedObjectInstance)obj));
-
-                bool changed = obj.Replace(replDest, fullReplace);
-                if (changed)
-                {
-                    replCount++;
-                    _editor.ObjectChange((ObjectInstance)obj, ObjectChangeType.Change);
-                    anyObjectsChanged = true;
-                }
-            }
-
-            if (anyObjectsChanged)
-            {
-                roomCount++;
-                if (_source is LightInstance)
-                    _editor.UpdateRoomLighting(room);
-            }
-        }
+        var rooms = SelectedRoomsOnly ? _editor.SelectedRooms : (IEnumerable<Room?>)_editor.Level.Rooms;
+        ObjectReplacement replacement = ObjectServices.For(_editor).Replace(rooms, replSrc, replDest, fullSearch, fullReplace);
+        int replCount = replacement.Replaced.Count;
+        int roomCount = replacement.Rooms;
 
         if (replCount > 0)
         {
-            _editor.UndoManager.Push(undoList);
             ResultText = roomCount > 1
                 ? _localizationService.Format("ResultReplacedMultipleRooms", replCount, roomCount)
                 : _localizationService.Format("ResultReplacedSingleRoom", replCount, roomCount);

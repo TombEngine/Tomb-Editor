@@ -17,17 +17,23 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Commands.Navigation;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D : RenderingPanel
+    public partial class Panel3D : RenderingPanel, ICameraRequests
     {
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -104,6 +110,21 @@ namespace TombEditor.Controls.Panel3D
         private bool _drawIllegalSlopes = false;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowSeamCracks
+        {
+            get { return _drawSeamCracks; }
+            set
+            {
+                if (value == _drawSeamCracks)
+                    return;
+
+                _drawSeamCracks = value;
+                _levelRenderer?.InvalidateSectorColors();
+            }
+        }
+        private bool _drawSeamCracks = false;
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool DisablePickingForHiddenRooms
         {
             get { return _disablePickingForHiddenRooms; }
@@ -120,7 +141,13 @@ namespace TombEditor.Controls.Panel3D
 
         // Overall state
         private readonly Editor _editor;
-        private readonly Func<Camera> _getViewportCamera;
+        // The level sessions, whose services the view reads where it starts a piece of work (a click), never holding one beyond it.
+        private readonly ILevelSessionHost _sessions;
+        // The state of the view that the rest of the editor reads (the fly mode, the camera preview, the hidden selection), the coloring of the sectors that it draws, and the
+        // attachment through which the camera requests of the editor reach this view.
+        private readonly IViewportService _viewport;
+        private readonly ISectorColoring _coloring;
+        private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
         // Camera state
@@ -145,8 +172,15 @@ namespace TombEditor.Controls.Panel3D
         private Point _startMousePosition;
         private bool _objectPlaced = false;
         private bool _doSectorSelection;
+        // The Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
+        private SectorRegionDrag? _sectorRegionDrag;
+        // The press that began a sector selection, which selects the picked half of a split sector until it turns into a drag.
+        private SectorClick? _sectorClick;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
+        // The settings that the view reads for each frame.
+        private readonly SettingsSnapshot<Panel3DSettings>? _view;
+        private Panel3DSettings View => _view!.Value;
         private bool _gizmoEnabled = false;
         // Hold a strong reference to the currently open WPF ContextMenu so
         // the popup isn't GC'd before the user picks an item. All three
@@ -172,19 +206,21 @@ namespace TombEditor.Controls.Panel3D
         private const uint GA_ROOT = 2; // Root window obtained by walking the chain of parent windows.
         private IntPtr _lastWindow { get; set; }
 
-        public Panel3D()
+        public Panel3D(ILevelSessionHost sessions, IViewportService viewport, ISectorColoring coloring, CameraRequests cameraRequests)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
             AllowDrop = true;
+            _sessions = sessions;
+            _viewport = viewport;
+            _coloring = coloring;
 
             if (Editor.Instance is not null)
             {
-                _getViewportCamera = () => Camera;
-
                 _editor = Editor.Instance;
-                RenderingFailed += (_, _) => _editor.Configuration.Rendering3D_SafeMode = true;
+                _view = new SettingsSnapshot<Panel3DSettings>(_editor.Settings, Panel3DSettings.Read);
+                RenderingFailed += (_, _) => _ = _editor.Settings.SetAsync(ViewportSettings.SafeMode, true);
                 _editor.EditorEventRaised += EditorEventRaised;
-                _editor.GetViewportCamera = _getViewportCamera;
+                _cameraAttachment = cameraRequests.Attach(this);
 
                 _viewProjection = Matrix4x4.Identity;
 
@@ -203,9 +239,8 @@ namespace TombEditor.Controls.Panel3D
                 if (_editor is not null)
                 {
                     _editor.EditorEventRaised -= EditorEventRaised;
-
-                    if (_editor.GetViewportCamera == _getViewportCamera)
-                        _editor.GetViewportCamera = null;
+                    _view?.Dispose();
+                    _cameraAttachment?.Dispose();
                 }
 
                 _levelRenderer?.Dispose();
@@ -223,7 +258,7 @@ namespace TombEditor.Controls.Panel3D
 
         private bool CanUseGizmo()
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None || _editor.SelectedObject is null || Camera is null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _editor.SelectedObject is null || Camera is null)
                 return false;
 
             if (_editor.SelectedObject is FlybyCameraInstance flyby)
@@ -244,7 +279,7 @@ namespace TombEditor.Controls.Panel3D
             // Update FOV
             if (obj is Editor.ConfigurationChangedEvent)
             {
-                Camera.FieldOfView = _editor.Configuration.Rendering3D_FieldOfView * (float)(Math.PI / 180);
+                Camera.FieldOfView = _editor.Settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180);
             }
 
             // Move camera position with room movements
@@ -270,17 +305,18 @@ namespace TombEditor.Controls.Panel3D
             if (obj is Editor.RoomSectorPropertiesChangedEvent or Editor.ObjectChangedEvent { Object: PortalInstance })
                 _visibility.InvalidatePortals();
 
-            if (obj is IEditorObjectChangedEvent { Object: MemoInstance, ChangeType: ObjectChangeType.Add or ObjectChangeType.Remove } memoChange)
+            if (obj is Editor.ObjectChangedEvent { Object: MemoInstance, ChangeType: ObjectChangeType.Add or ObjectChangeType.Remove } memoChange)
                 _visibility.InvalidateMemos(memoChange.Room);
 
-            if (obj is IEditorObjectChangedEvent { Object: GhostBlockInstance } ghostChange)
+            if (obj is Editor.ObjectChangedEvent { Object: GhostBlockInstance } ghostChange)
                 _levelRenderer?.InvalidateGhostBlocks(ghostChange.Room);
 
             if (obj is IEditorRoomEvent roomEvent)
             {
                 var room = roomEvent.Room;
 
-                if (obj is Editor.RoomTextureChangedEvent)
+                // The seam tint of the geometry view reads the textures of the faces, so a repaint rebuilds that view too while it is shown.
+                if (obj is Editor.RoomTextureChangedEvent && !_drawSeamCracks)
                     _levelRenderer?.InvalidateRoomTextures(room);
                 else if (obj is Editor.RoomLightingChangedEvent)
                     _levelRenderer?.InvalidateRoomLighting(room);
@@ -292,6 +328,10 @@ namespace TombEditor.Controls.Panel3D
                     foreach (var portal in room.Portals)
                         InvalidateRoom(portal.AdjoiningRoom);
                 }
+
+                // The seam tint of a room depends on the faces beyond its portals, flip rooms included: hiding a room or retexturing a face changes it too.
+                if (_drawSeamCracks && obj is Editor.RoomGeometryChangedEvent or Editor.RoomPositionChangedEvent or Editor.RoomPropertiesChangedEvent or Editor.RoomTextureChangedEvent)
+                    InvalidateSeamNeighbours(room);
             }
 
             if (obj is Editor.ObjectChangedEvent { Object: LightInstance light } change)
@@ -312,7 +352,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Update drawing
             if (_editor.Mode != EditorMode.Map2D)
-                if (obj is IEditorObjectChangedEvent ||
+                if (obj is Editor.ObjectChangedEvent ||
                     obj is Editor.SelectedObjectChangedEvent ||
                     obj is IEditorRoomEvent ||
                     obj is SectorColoringManager.ChangeSectorColoringInfoEvent ||
@@ -343,24 +383,12 @@ namespace TombEditor.Controls.Panel3D
                 Cursor = hasCrossCursor ? Cursors.Cross : Cursors.Arrow;
             }
 
-            // Center camera
-            if (obj is Editor.ResetCameraEvent resetEvent)
-                ResetCamera(resetEvent.NewCamera, resetEvent.Room);
-
-            // Toggle FlyMode
-            if (obj is Editor.ToggleFlyModeEvent)
-                ToggleFlyMode(((Editor.ToggleFlyModeEvent)obj).FlyModeState);
-
-            // Toggle camera preview
-            if (obj is Editor.ToggleCameraPreviewEvent previewEvent)
-                ToggleCameraPreview(previewEvent.PreviewState, previewEvent.Object);
-
             // Update camera preview from dialog or timeline scrub.
             if (obj is Editor.CameraPreviewFrameEvent frameEvent)
             {
                 if (frameEvent.FlybyCameraInstance != null)
                     UpdateFlybyFramePreview(frameEvent.FlybyCameraInstance);
-                else if (frameEvent.Frame.HasValue && _editor.CameraPreviewMode == CameraPreviewType.Static && _flybyPreview != null)
+                else if (frameEvent.Frame.HasValue && _viewport.CameraPreview == CameraPreviewType.Static && _flybyPreview != null)
                 {
                     _flybyPreview.SetStaticFrame(Camera, frameEvent.Frame.Value);
                     Invalidate();
@@ -373,26 +401,13 @@ namespace TombEditor.Controls.Panel3D
                 ExitFlyMode(centerCursor: false);
                 _movementTimer.Stop(true);
 
-                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                if (_viewport.CameraPreview != CameraPreviewType.None)
                     ToggleCameraPreview(false);
             }
 
-            // Move camera to sector
-            if (obj is Editor.MoveCameraToSectorEvent)
-            {
-                var e = (Editor.MoveCameraToSectorEvent)obj;
-
-                Vector3 center = _editor.SelectedRoom.GetLocalCenter();
-                var nextPos = new Vector3(e.Sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, e.Sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + _editor.SelectedRoom.WorldPos;
-
-                if (_editor.Configuration.Rendering3D_AnimateCameraOnRelocation)
-                    AnimateCamera(nextPos);
-                else
-                {
-                    Camera.Target = nextPos;
-                    Invalidate();
-                }
-            }
+            // Move the camera to what an agent shows the user.
+            if (obj is FocusViewEvent focusEvent)
+                FocusCamera(focusEvent.Focus);
 
             if (obj is Editor.SelectedObjectChangedEvent selectionChange)
             {
@@ -418,10 +433,10 @@ namespace TombEditor.Controls.Panel3D
 
             // Block keyboard input during camera preview. Escape, which leaves the preview, is the gate of the key router's business: this handler runs before the router sees the key,
             // so leaving the preview here would let the same key run the command of Escape (cancel any action, which clears the selection) as well.
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
-            if (!_editor.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
+            if (!_viewport.FlyMode && (ModifierKeys & (Keys.Control | Keys.Alt | Keys.Shift)) == Keys.None)
                 _movementTimer.Engage(e.KeyCode);
         }
 
@@ -437,7 +452,7 @@ namespace TombEditor.Controls.Panel3D
                 _brushWheelRemainder = 0;
             }
 
-            if (_editor.FlyMode && e.KeyCode == Keys.Menu)
+            if (_viewport.FlyMode && e.KeyCode == Keys.Menu)
                 e.Handled = true;
 
             if (_editor.HighlightedSplit != 0 && SplitHighlightHotkeys.Any(key => (key & Keys.KeyCode) == e.KeyCode))

@@ -26,8 +26,8 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         // A delete (the redo) is refused when a trigger that the step does not know points at one of its objects (as its target, timer or extra):
         // it would be left dangling.
         Valid = () => _removed
-            ? _record.CanRestore(Parent.Editor.Level)
-            : _record.AllPresent() && !_record.IsPointedAtByOtherTriggers(Parent.Editor.Level);
+            ? _record.CanRestore(Parent.Level)
+            : _record.AllPresent() && !_record.IsPointedAtByOtherTriggers(Parent.Level);
         UndoAction = _removed ? Restore : Delete;
         RedoInstance = () => new ObjectsDeletionUndoInstance(Parent, _record, !_removed);
     }
@@ -43,11 +43,28 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     public int ObjectCount => _record.ObjectCount;
 
     /// <summary>
+    /// Gets the number of objects and triggers that the deletion removes.
+    /// </summary>
+    internal int DeletedCount => _record.Count;
+
+    /// <summary>
+    /// Gets the rooms that the deleted objects and triggers were part of.
+    /// </summary>
+    internal IEnumerable<Room> DeletedFrom => _record.Rooms;
+
+    /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
     /// part of their rooms. Returns <see langword="null"/> if there is none.
     /// </summary>
     public static ObjectsDeletionUndoInstance? Capture(EditorUndoManager parent, IEnumerable<ObjectInstance> instances)
         => Capture(parent, instances, null);
+
+    /// <summary>
+    /// Records a trigger that is still part of its room, so that the undo of the record brings it back after it was deleted: the redo of the
+    /// step that created the trigger.
+    /// </summary>
+    internal static ObjectsDeletionUndoInstance Capture(EditorUndoManager parent, TriggerInstance trigger)
+        => new(parent, ObjectDeletionRecord.Capture(parent.Level, [], [trigger]), removed: true);
 
     /// <summary>
     /// Records like <see cref="Capture(EditorUndoManager, IEnumerable{ObjectInstance})"/>, and makes the record a member of a group of records
@@ -79,7 +96,7 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (objects.Count == 0 && triggers.Count == 0)
             return null;
 
-        var record = ObjectDeletionRecord.Capture(parent.Editor.Level, objects, triggers);
+        var record = ObjectDeletionRecord.Capture(parent.Level, objects, triggers);
 
         if (deletionGroup is not null)
             record.JoinGroup(deletionGroup);
@@ -94,17 +111,16 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     private void Restore()
     {
-        var editor = Parent.Editor;
-        var restored = _record.Restore(editor);
+        var restored = _record.Restore(Parent.Level, Parent.Changes);
 
         foreach (var instance in restored)
         {
             EditorActions.RebuildLightsForObject(instance);
-            editor.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
         }
 
         if (restored.Count > 0)
-            editor.SelectedObject = restored[^1];
+            Parent.Selection.SelectObject(restored[^1]);
     }
 
     /// <summary>
@@ -113,11 +129,9 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     /// </summary>
     public void Delete()
     {
-        var editor = Parent.Editor;
+        if (Parent.Selection.Object is { } selected && ClearsSelection(selected))
+            Parent.Selection.SelectObject(null);
 
-        if (editor.SelectedObject is { } selected && ClearsSelection(selected))
-            editor.SelectedObject = null;
-
-        _record.Delete(editor);
+        _record.Delete(Parent.Level, Parent.Changes, Parent.Lighting);
     }
 }

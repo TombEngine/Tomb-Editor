@@ -13,8 +13,7 @@ public partial class Panel3D
     private ReadOnlySpan<Room> CollectVisibleRooms()
     {
         var direction = _displayedCameraPosition - Camera.Target;
-        _visibility.Collect(_editor.Level, _editor.SelectedRoom, ShowAllRooms, ShowPortals,
-            _editor.Configuration.Rendering3D_DrawRoomsMaxDepth, direction);
+        _visibility.Collect(_editor.Level, _editor.SelectedRoom, ShowAllRooms, ShowPortals, View.DrawRoomsMaxDepth, direction);
         return _visibility.CullAndSort(_viewProjection, _displayedCameraPosition);
     }
 }

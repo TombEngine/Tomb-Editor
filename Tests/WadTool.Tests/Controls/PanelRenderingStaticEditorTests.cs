@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using TestSupport;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Tests.Characterization;
@@ -31,7 +32,7 @@ public sealed class PanelRenderingStaticEditorTests
             var first = new WadLight();
             var second = new WadLight();
             using var panel = new PanelRenderingStaticEditor();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(scope.Configuration, TRVersion.Game.TombEngine);
             panel.Static = new WadStatic(new WadStaticId(1)) { Mesh = new WadMesh(), Lights = [first, second] };
             panel.DrawGizmo = !moveLight;
             panel.DrawLights = moveLight;
@@ -52,7 +53,7 @@ public sealed class PanelRenderingStaticEditorTests
             {
                 window.Show();
                 var size = panel.ClientSize;
-                float offset = scope.Tool.Configuration.GizmoStatic_Size * panel.GizmoScale * 1.13f;
+                float offset = scope.Configuration.GizmoStatic_Size * panel.GizmoScale * 1.13f;
                 var projected = Vector4.Transform(new Vector4(offset, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int y = size.Height / 2;
@@ -129,7 +130,7 @@ public sealed class PanelRenderingStaticEditorTests
         {
             using var scope = new ToolScope();
             using var panel = new PanelRenderingStaticEditor();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(scope.Configuration, TRVersion.Game.TombEngine);
             var mesh = new WadMesh
             {
                 LightingType = WadMeshLightingType.VertexColors,

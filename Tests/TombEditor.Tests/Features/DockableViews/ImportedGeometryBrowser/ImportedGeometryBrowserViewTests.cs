@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Controls;
 using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
+using TombEditor.Features.DockableViews.ResourcePreview;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -31,7 +32,7 @@ public sealed class ImportedGeometryBrowserViewTests
             {
                 view.InitializeRendering();
                 var settings = rig.Editor.Level.Settings;
-                var preview = (EditorItemPreview)((Border)view.FindName("ItemPreviewHost")).Child;
+                var preview = (EditorItemPreview)((Border)((ResourcePreviewView)view.FindName("PreviewView")).FindName("PreviewHost")).Child;
                 settings.ImportedGeometries.Clear();
                 ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
                 File.WriteAllText(Path.Combine(directory.FullName, "mesh.mtl"), "newmtl Red\nmap_Kd red.png\n");
@@ -63,8 +64,16 @@ public sealed class ImportedGeometryBrowserViewTests
                 var selected = settings.ImportedGeometries.Last();
                 rig.Editor.ChosenItems = [selected];
                 Assert.AreSame(selected, preview.CurrentObject);
-                Assert.IsNotNull(selected.DirectXModel);
-                var center = selected.DirectXModel.Meshes.Single().BoundingBox.Center;
+                Assert.IsNotNull(selected.LoadedModel);
+
+                // The list still shows the geometry after an item of another browser is chosen, and the button places what the list shows.
+                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                ((ImportedGeometryBrowserViewModel)view.DataContext).AddCommand.Execute(null);
+                var placed = (ImportedGeometryInstance)((EditorActionPlace)rig.Editor.Action).CreateInstance(rig.Editor.Level, rig.Editor.SelectedRoom);
+                Assert.AreSame(selected, placed.Model);
+                rig.Editor.Action = null;
+
+                var center = selected.LoadedModel.Meshes.Single().BoundingBox.Center;
                 Assert.AreEqual(center, preview.Camera.GetTarget());
 
                 preview.Camera.MoveCameraLinear(Vector3.UnitX * 100);

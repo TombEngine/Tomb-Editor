@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -26,7 +27,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode)
+            if (_viewport.FlyMode)
                 return;
 
             _lastMousePosition = location;
@@ -73,6 +74,8 @@ namespace TombEditor.Controls.Panel3D
         {
             _toolHandler?.Disengage();
             _doSectorSelection = false;
+            _sectorRegionDrag = null;
+            _sectorClick = null;
             _gizmoEnabled = false;
             _dragObjectMoved = false;
             _dragObjectPicked = false;
@@ -82,11 +85,11 @@ namespace TombEditor.Controls.Panel3D
         }
         private void OnMouseButtonDown(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
                 CancelPointer();
 
-                if (_editor.CameraPreviewMode != CameraPreviewType.None)
+                if (_viewport.CameraPreview != CameraPreviewType.None)
                     ToggleCameraPreview(false);
 
                 return;
@@ -100,6 +103,8 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             _doSectorSelection = false;
+            _sectorRegionDrag = null;
+            _sectorClick = null;
             _objectPlaced = false;
 
             switch (button)
@@ -116,7 +121,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             // Reset internal bool for deselection
@@ -184,7 +189,7 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)
@@ -193,7 +198,7 @@ namespace TombEditor.Controls.Panel3D
             if (HandleBrushWheelScroll(delta, location, ModifierKeys))
                 return;
 
-            Camera.Zoom(-delta * _editor.Configuration.Rendering3D_NavigationSpeedMouseWheelZoom);
+            Camera.Zoom(-delta * _editor.Settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
             Invalidate();
         }
 
@@ -203,7 +208,7 @@ namespace TombEditor.Controls.Panel3D
             if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT) && HoverFocus.MayTake(this))
             {
                 Focus(); // Enable keyboard interaction
-                _editor.ToggleHiddenSelection(false); // Restore hidden selection, if any
+                _viewport.HideSelection(false); // Restore hidden selection, if any
             }
         }
 
@@ -217,7 +222,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
-            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Configuration.Rendering3D_AutoswitchCurrentRoom);
+            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
             {

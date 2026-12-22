@@ -110,13 +110,13 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
             case Editor.SelectedRoomChangedEvent when Scope == ScopeMode.ObjectsInSelectedRooms:
                 Rebuild();
                 break;
-            case IEditorObjectChangedEvent objectEvent when IsObjectEventRelevant(objectEvent):
+            case Editor.ObjectChangedEvent objectEvent when IsObjectEventRelevant(objectEvent):
                 ApplyObjectEvent(objectEvent);
                 break;
         }
     }
 
-    private bool IsObjectEventRelevant(IEditorObjectChangedEvent objectEvent) => Scope switch
+    private bool IsObjectEventRelevant(Editor.ObjectChangedEvent objectEvent) => Scope switch
     {
         ScopeMode.AllObjects or ScopeMode.Everything => true,
         ScopeMode.ObjectsInSelectedRooms => _editor.SelectedRooms.Contains(objectEvent.Room),
@@ -124,7 +124,7 @@ public partial class SearchWindowViewModel : DialogViewModel, IDisposable
         _ => false
     };
 
-    private void ApplyObjectEvent(IEditorObjectChangedEvent objectEvent)
+    private void ApplyObjectEvent(Editor.ObjectChangedEvent objectEvent)
     {
         switch (objectEvent.ChangeType)
         {

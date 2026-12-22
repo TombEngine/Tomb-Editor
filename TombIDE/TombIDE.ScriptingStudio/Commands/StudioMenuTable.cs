@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -54,6 +55,8 @@ internal static class StudioMenuTable
 		new(StudioCommandIds.FileSaveAs, File, 2),
 		new(StudioCommandIds.FileSaveAll, File, 2),
 		new(StudioCommandIds.OptionsOpen, Preferences, 3),
+		new(AgentCommandIds.Toggle, Preferences, 3),
+		new(AgentCommandIds.CopySetup, Preferences, 3),
 		new(StudioCommandIds.FileClose, File, 4),
 		new(StudioCommandIds.FileCloseAll, File, 4),
 		new(StudioCommandIds.FileExit, File, 5),
@@ -191,11 +194,14 @@ internal static class StudioMenuTable
 		PaletteModes.TabSize.CommandId,
 		PaletteModes.Modes.CommandId,
 
-		// The commands of the agent bridge (editor.*, build.start, search.query, agent.*) are for agents and scripts, not for a person's menu.
+		// The commands that the agent bridge serves (editor.*, files.*, script.check, api.*, build.start, search.query) are for agents and scripts, not for a person's menu. The switch
+		// of the bridge and the setup of the agents are the user's, in File > Preferences.
 		"editor.*",
+		"files.*",
+		AgentCommandIds.CheckScript,
+		"api.*",
 		"build.start",
-		"search.query",
-		"agent.*"
+		"search.query"
 	];
 
 	/// <summary>

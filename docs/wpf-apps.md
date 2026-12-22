@@ -41,7 +41,7 @@ exposes their commands to an agent.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
-(`PaletteCommands`), the same as in TombIDE. The palette lists the legacy command table (`CommandHandler.Commands`) with the shortcut
+(`PaletteCommands`), the same as in TombIDE. The palette lists the interactive command table (`CommandHandler.Commands`) with the shortcut
 of each command, recently used first, and nothing else of the command host. It follows the rules of the main menu: a command the
 menu hides is not listed and one the menu dims is dimmed. It opens with `>` typed, and a text with no prefix lists the commands
 too, because Tomb Editor has no files mode; `?` lists the modes. The other palette modes of the workbench (files, symbols, line)
@@ -64,6 +64,7 @@ directly so that an unavailable backend cannot silently fall back to another one
 dotnet test Tests/TombEditor.Core.Tests -p:WindowsRendererTests=true --filter TestCategory=LevelRendering
 dotnet test Tests/TombLib.Rendering.Graphics.Tests -p:WindowsRendererTests=true --filter TestCategory=PreviewRendering
 ```
+
 To distribute only Vulkan, publish each application to a fresh directory, for example
 `dotnet publish TombEditor/TombEditor.csproj -c Release -p:VulkanOnly=true -o publish/TombEditor`.
 The property applies to the WPF applications. The solution also builds the backend projects and graphics tests independently.
@@ -83,6 +84,18 @@ The property applies to the WPF applications. The solution also builds the backe
 `Tools/DependencyAudit` reads each executable's dependency manifest and follows the managed references of local assemblies.
 It rejects Windows Forms and SharpDX, including indirect references from third-party libraries.
 Run `dotnet run --project Tools/DependencyAudit -- <paths of the three dlls>` to check a build.
+
+## Empty panels
+
+A panel that has nothing to show until a file is loaded shows the DarkUI `EmptyState`: a centered message in the muted
+text color, not a button. The wad trees of WadTool and of the wad preview, the Content Browser, the item and imported
+geometry previews (`ResourcePreviewView`) and the texture maps all use it. The panel owns the click: a click anywhere on
+the empty panel opens the load dialog, or the replace dialog for a resource that failed to load, and the empty panel
+shows the hand cursor. The texts are in the `LoadHint` section of `TombLib.json`, and
+`TombLib.WPF.ResourceLoadHint` composes the text of a panel from the kind of resource and the resource that failed:
+why it failed, that a click chooses a replacement, and the path. A text that does not fit the panel is trimmed, and the tooltip of the empty panel shows all of it.
+`TextureMapBase` draws itself, so it hosts the `EmptyState` as its one visual child, which takes no hits; the click
+reaches the map under it.
 
 ## Docking
 

@@ -42,6 +42,45 @@ public static class WadToolCommandIds
     // Reads, for agents.
     public const string WadInfo = "wad.info";
     public const string ObjectsList = "objects.list";
+    public const string ObjectGet = "object.get";
+    public const string TexturesList = "textures.list";
+    public const string AnimationsList = "animations.list";
+    public const string AnimationGet = "animation.get";
+    public const string SpritesList = "sprites.list";
+    public const string WadValidate = "wad.validate";
+
+    // Wads without a dialog, for agents.
+    public const string WadNew = "wad.new";
+    public const string WadOpen = "wad.open";
+    public const string WadSave = "wad.save";
+
+    // Objects, meshes and textures without a dialog, for agents.
+    public const string ObjectCreate = "object.create";
+    public const string ObjectCopy = "object.copy";
+    public const string ObjectSetLuaProperties = "object.setLuaProperties";
+    public const string StaticImport = "static.import";
+    public const string StaticSetProperties = "static.setProperties";
+    public const string MeshImport = "mesh.import";
+    public const string MeshExport = "mesh.export";
+    public const string TextureReplace = "texture.replace";
+    public const string TextureExport = "texture.export";
+
+    // Animations without the animation editor, for agents.
+    public const string AnimationAdd = "animation.add";
+    public const string AnimationDelete = "animation.delete";
+    public const string AnimationSetProperties = "animation.setProperties";
+    public const string AnimationSetStateChanges = "animation.setStateChanges";
+    public const string AnimationSetCommands = "animation.setCommands";
+
+    // Sprites without the sprite editor, for agents.
+    public const string SpriteAdd = "sprite.add";
+    public const string SpriteReplace = "sprite.replace";
+    public const string SpriteRemove = "sprite.remove";
+    public const string SpriteAlign = "sprite.align";
+
+    // Animations from files without the animation editor, for agents.
+    public const string AnimationFileList = "animationFile.list";
+    public const string AnimationImport = "animation.import";
 
     // Tools and help.
     public const string ToolsAnimatedTextures = "tools.animatedTextures";

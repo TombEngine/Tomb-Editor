@@ -4,9 +4,9 @@ using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Windows;
 using TombLib.Input;
-using TombLib.Utils;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
+using WadTool.Notifications;
 
 namespace WadTool.Features.Dialogs.StaticEditor;
 
@@ -33,13 +33,13 @@ public partial class StaticEditorWindow : DialogView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_vm is not null)
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
 
         _vm = e.NewValue as StaticEditorWindowViewModel;
         if (_vm is null)
             return;
 
-        _vm.MessageRaised += OnMessageRaised;
+        _vm.Notifications.Posted += OnNotificationPosted;
         _vm.AttachPanel(_panel);
     }
 
@@ -53,7 +53,7 @@ public partial class StaticEditorWindow : DialogView
 
         if (_vm is not null)
         {
-            _vm.MessageRaised -= OnMessageRaised;
+            _vm.Notifications.Posted -= OnNotificationPosted;
             _vm.Detach();
         }
     }
@@ -72,6 +72,6 @@ public partial class StaticEditorWindow : DialogView
 
     private void OnPanelPositionChanged() => _vm?.RefreshPositionFromPanel();
 
-    private void OnMessageRaised(string message, PopupType type)
-        => PopUpInfo.Show(_popup, null, _panel, message, type);
+    private void OnNotificationPosted(Notification notification)
+        => PopUpInfo.Show(_popup, null, _panel, notification.Text, notification.Type);
 }

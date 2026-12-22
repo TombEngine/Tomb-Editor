@@ -1,0 +1,14 @@
+ids: 0 1 2 3 4 5 -1 0 6 -1 7 8
+pages: 3
+  256x256 fnv=a9e194fbe857d199
+  256x256 fnv=a99755f48b74bd7d
+  256x256 fnv=0b0daf4f08457605
+  0 page 1 at (232,48)
+  1 page 1 at (200,80)
+  2 page 2 at (100,0)
+  3 page 1 at (0,0)
+  4 page 1 at (0,100)
+  5 page 0 at (0,0)
+  6 page 2 at (0,0)
+  7 page 1 at (200,0)
+  8 page 1 at (200,48)

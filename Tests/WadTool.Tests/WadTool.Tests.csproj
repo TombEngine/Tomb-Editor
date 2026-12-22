@@ -5,17 +5,39 @@
   <ItemGroup>
     <ProjectReference Include="..\..\WadTool\WadTool.csproj" />
   </ItemGroup>
-  <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). -->
+  <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects). The end-to-end test of the
+       agent bridge shares its agent with the other tools. -->
   <ItemGroup>
+    <Compile Include="..\Shared\AgentRelayClient.cs" Link="Shared\AgentRelayClient.cs" />
+    <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\Characterization\Invariant.cs" Link="Shared\Characterization\Invariant.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
+    <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
+    <Compile Include="..\Shared\Characterization\WadTextDump.cs" Link="Shared\Characterization\WadTextDump.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
+    <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\QueuedSynchronizationContext.cs" Link="Shared\QueuedSynchronizationContext.cs" />
     <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />
     <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />
     <Compile Include="..\Shared\XamlLocalizationKeys.cs" Link="Shared\XamlLocalizationKeys.cs" />
+  </ItemGroup>
+
+  <!-- The architecture tests read the sources of WadTool from the working tree as syntax and start no WPF, so they run where the WPF application cannot. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
+    <Compile Include="..\Shared\AmbientAccessScan.cs" Link="Shared\AmbientAccessScan.cs" />
+    <Compile Include="..\Shared\GodFileScan.cs" Link="Shared\GodFileScan.cs" />
+    <Compile Include="..\Shared\ProjectSources.cs" Link="Shared\ProjectSources.cs" />
+    <Compile Include="..\Shared\StaticStateScan.cs" Link="Shared\StaticStateScan.cs" />
+  </ItemGroup>
+
+  <!-- The checks of the command reference of the tool: the committed file is current, and the schemas of the arguments. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\AgentReferenceFiles.cs" Link="Shared\AgentReferenceFiles.cs" />
+    <Compile Include="..\Shared\JsonSchemaCheck.cs" Link="Shared\JsonSchemaCheck.cs" />
   </ItemGroup>
   <!-- The conversion to Tomb Engine reads the reference wad from the Assets folder next to the assemblies. -->
   <ItemGroup>

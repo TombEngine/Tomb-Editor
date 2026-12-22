@@ -26,6 +26,8 @@ public sealed class LegacyUndoTexts
         ["Blocked"] = "Undo and redo are unavailable right now.",
         ["EditUndo"] = "Undo",
         ["EditRedo"] = "Redo",
+        ["EditUndoDescription"] = "Undoes the newest step of the undo list, whoever made it: a step of the user is undone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
+        ["EditRedoDescription"] = "Redoes the newest undone step, whoever made it: a step of the user is redone as well as a step of an agent. Answers how it ended (applied, refused with the reason, or nothing to apply), the name of the step and who made it (user or agent).",
         ["EditUndoNext"] = "Undo {0}",
         ["EditRedoNext"] = "Redo {0}",
         ["NothingToUndo"] = "There is nothing to undo.",
@@ -35,7 +37,15 @@ public sealed class LegacyUndoTexts
         ["RunOpen"] = "Undo and redo are unavailable while a command is running.",
         ["CounterFailed"] = "The step was removed from the undo history because it cannot be played back: {0}",
         ["CheckFailed"] = "The step was removed from the undo history because it could not be checked against the level: {0}",
-        ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}"
+        ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}",
+        ["AgentStep"] = "Agent: {0}",
+        ["AgentUndo"] = "Undo agent steps",
+        ["AgentUndoDescription"] = "Takes back your own newest undo steps, newest first, and never a step of the user: each step records who made it, and the undo stops at the first step that is not yours. When the newest step is the user's, nothing is undone and the command refuses; ask the user, who can undo it with Undo. Every edit of yours outside a batch is one step named \"Agent: \" and the title of its command; a run_batch is one step named \"Agent: \" and the title of the batch, which holds every edit of the batch and which this command takes back as one step. This command, edit.undo and edit.redo cannot be in a batch: a batch that holds one of them is refused and changes nothing. Answers the steps that were undone, why it stopped early, how many of your steps are left on top of the undo list, and the step that an undo would take back now.",
+        ["AgentUndoNotByAgent"] = "The next step is not yours: {0}. Only the user can undo it.",
+        ["BatchRunOpen"] = "Another command is still running, so a command of the batch cannot start now.",
+        ["BatchHistoryMoved"] = "Another change reached the undo list after \"{0}\" began, so taking it back would undo over that change. It stays as one step to undo.",
+        ["BatchObsolete"] = "Level state changed, so \"{0}\" cannot be taken back. It stays as one step to undo.",
+        ["BatchPartlyTakenBack"] = "Level state changed, so only part of \"{0}\" was taken back. The rest stays in the level with no step to undo."
     };
 
     /// <summary>

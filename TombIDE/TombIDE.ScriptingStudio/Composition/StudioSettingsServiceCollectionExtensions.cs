@@ -3,10 +3,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
-using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.State;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -17,13 +17,13 @@ namespace TombIDE.ScriptingStudio.Composition;
 public static class StudioSettingsServiceCollectionExtensions
 {
 	/// <summary>
-	/// Registers the settings registry (with the settings of the studio core), the user store, and per project scope the project store,
+	/// Registers the settings registry (with the settings of the studio core), the user store, the agent settings of the suite, and per project scope the project store,
 	/// <see cref="ISettings"/> and the step that reads the files when the studio is mounted.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// Needs the hosting and project state slices. The host registers the <see cref="StudioSettingsOptions"/> (the user file and the account file) before this slice. Modules register
+	/// Needs the hosting and project state slices. The host registers the <see cref="StudioSettingsOptions"/> (the user file and the agent settings of the suite) before this slice. Modules register
 	/// their descriptors with <see cref="ISettingsRegistry"/> while they are bound.
 	/// </remarks>
 	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
@@ -34,7 +34,6 @@ public static class StudioSettingsServiceCollectionExtensions
 			registry.Register(StudioSettings.All);
 			registry.Register(EditorSettings.All);
 			registry.Register(FindWidgetSettings.All);
-			registry.Register(AgentSettings.All);
 
 			return registry;
 		});
@@ -43,15 +42,17 @@ public static class StudioSettingsServiceCollectionExtensions
 			provider.GetRequiredService<StudioSettingsOptions>().UserSettingsFile,
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<UserSettingsStore>()));
 
-		// The user scope is one store to the settings service; the settings of the Windows account go to their own file through it. An account with no file for them (no application data
-		// folder) gets a store that holds nothing and refuses writes, so the settings stay off; they never fall back to the folder of the installation.
-		services.AddSingleton(static provider => new AccountRoutedSettingsStore(
-			provider.GetRequiredService<UserSettingsStore>(),
-			provider.GetRequiredService<StudioSettingsOptions>().AccountSettingsFile is { } accountFile
-				? new AccountSettingsStore(accountFile, provider.GetRequiredService<ILoggerFactory>().CreateLogger<AccountSettingsStore>())
-				: new UnavailableSettingsStore(),
-			AgentSettings.IsAgentSetting,
-			provider.GetRequiredService<ILoggerFactory>().CreateLogger<AccountRoutedSettingsStore>()));
+		// The agent settings of the suite: one store over the file of the Windows account, which the other tools of the suite write too. It is read when it is first needed.
+		services.AddSingleton(static provider =>
+		{
+			var store = new SuiteAgentSettingsStore(
+				provider.GetRequiredService<StudioSettingsOptions>().AgentSettingsFile,
+				provider.GetRequiredService<ILoggerFactory>().CreateLogger<SuiteAgentSettingsStore>());
+
+			store.Load();
+
+			return store;
+		});
 
 		services.AddScoped(static provider => new ProjectSettingsStore(
 			provider.GetRequiredService<ProjectStateService>().SettingsFilePath,
@@ -60,7 +61,7 @@ public static class StudioSettingsServiceCollectionExtensions
 
 		services.AddScoped(static provider => new SettingsService(
 			provider.GetRequiredService<ISettingsRegistry>(),
-			provider.GetRequiredService<AccountRoutedSettingsStore>(),
+			provider.GetRequiredService<UserSettingsStore>(),
 			provider.GetRequiredService<ProjectSettingsStore>(),
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>(),
 			post: provider.GetService<IUiDispatcher>() is { } dispatcher ? CreatePost(dispatcher) : null));

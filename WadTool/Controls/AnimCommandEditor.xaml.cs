@@ -6,9 +6,9 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using NLog;
-using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool
 {
@@ -47,21 +47,16 @@ namespace WadTool
 
             comboCommandType.Items.Clear();
 
-            foreach (WadAnimCommandType type in Enum.GetValues(typeof(WadAnimCommandType)))
-            {
-                if (editor.Wad.GameVersion != TRVersion.Game.TombEngine && type >= WadAnimCommandType.DisableInterpolation)
-                    continue;
-
+            foreach (WadAnimCommandType type in WadAnimCommandRules.Types(editor.Wad.GameVersion))
                 comboCommandType.Items.Add(type.ToString().SplitCamelcase());
-            }
 
             tbPlaySoundFrame.IsEnabled = !disableFrameControls;
             tbFlipEffectFrame.IsEnabled = !disableFrameControls;
 
-            butPlaySound.IsEnabled = (_editor.Tool.ReferenceLevel is not null &&
-                _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.Count > 0);
+            butPlaySound.IsEnabled = (_editor.ReferenceLevel.Level is not null &&
+                _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.Count > 0);
 
-            comboFlipeffectConditions.IsEnabled = _editor.Tool.DestinationWad.GameVersion != TRVersion.Game.TombEngine;
+            comboFlipeffectConditions.IsEnabled = WadAnimCommandRules.HasFootConditions(_editor.Wad.GameVersion);
 
             ReloadSounds();
 
@@ -69,11 +64,7 @@ namespace WadTool
 
             comboPlaySoundConditions.Items.Clear();
 
-            var soundConditions = Enum.GetValues(typeof(WadSoundEnvironmentType)).Cast<object>().ToArray();
-            if (editor.Wad.GameVersion != TRVersion.Game.TombEngine)
-                Array.Resize(ref soundConditions, 3);
-
-            foreach (object condition in soundConditions)
+            foreach (WadSoundEnvironmentType condition in WadAnimCommandRules.SoundConditions(editor.Wad.GameVersion))
                 comboPlaySoundConditions.Items.Add(condition);
 
             // Populate flipeffect conditions.
@@ -168,7 +159,7 @@ namespace WadTool
 
         private void ReloadSounds()
         {
-            _soundItems = WadSounds.GetFormattedList(_editor.Tool.ReferenceLevel, _editor.Wad.GameVersion).ToList();
+            _soundItems = WadSounds.GetFormattedList(_editor.ReferenceLevel.Level, _editor.Wad.GameVersion).ToList();
             _soundItems.Add("Custom sound ID");
 
             comboSound.ItemsSource = _soundItems;
@@ -297,17 +288,17 @@ namespace WadTool
 
         private void butPlaySound_Click(object sender, RoutedEventArgs e)
         {
-            if (_editor.Tool.ReferenceLevel is null ||
-                _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.Count == 0)
+            if (_editor.ReferenceLevel.Level is null ||
+                _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.Count == 0)
                 return;
 
-            var soundInfo = _editor.Tool.ReferenceLevel.Settings.GlobalSoundMap.FirstOrDefault(soundInfo_ => soundInfo_.Id == (int)nudSoundId.Value);
+            var soundInfo = _editor.ReferenceLevel.Level.Settings.GlobalSoundMap.FirstOrDefault(soundInfo_ => soundInfo_.Id == (int)nudSoundId.Value);
             if (soundInfo is null)
                 return;
 
             try
             {
-                WadSoundPlayer.PlaySoundInfo(_editor.Tool.ReferenceLevel, soundInfo);
+                WadSoundPlayer.PlaySoundInfo(_editor.ReferenceLevel.Level, soundInfo);
             }
             catch (Exception exception)
             {

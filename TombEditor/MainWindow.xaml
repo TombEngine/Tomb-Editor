@@ -2,6 +2,7 @@
     x:Class="TombEditor.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
     xmlns:darkDock="clr-namespace:DarkUI.WPF.AvalonDock;assembly=DarkUI.WPF"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -45,6 +46,11 @@
             InputGestureText (hotkey) at load via lookup into the CommandHandler registry.
         -->
         <DockPanel x:Name="menuRow" DockPanel.Dock="Top">
+        <!--  The indicator of a connected agent, with its Stop, at the right of the menu.  -->
+        <agentBridge:AgentStatusIndicator
+            x:Name="agentStatusIndicator"
+            Margin="{StaticResource Metric_SmallThickness}"
+            DockPanel.Dock="Right" />
         <Menu x:Name="mainMenu">
             <MenuItem Header="File" SubmenuOpened="FileMenu_SubmenuOpened">
                 <MenuItem editor:EditorMenu.Command="NewLevel" editor:EditorMenu.Icon="General/create_new" />
@@ -74,6 +80,7 @@
                 <MenuItem editor:EditorMenu.Command="StampObject" editor:EditorMenu.Icon="Actions/rubber_stamp" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
+                <MenuItem editor:EditorMenu.Command="WidenHalfSelection" />
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="BookmarkObject" />
                 <MenuItem editor:EditorMenu.Command="SelectBookmarkedObject" />
@@ -225,6 +232,10 @@
                 <MenuItem editor:EditorMenu.Command="SmoothCeiling" />
                 <MenuItem editor:EditorMenu.Command="AverageFloor" />
                 <MenuItem editor:EditorMenu.Command="AverageCeiling" />
+                <MenuItem editor:EditorMenu.Command="DetachFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="DetachCeilingHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinFloorHalves" />
+                <MenuItem editor:EditorMenu.Command="JoinCeilingHalves" />
                 <MenuItem editor:EditorMenu.Command="FlattenFloor" />
                 <MenuItem editor:EditorMenu.Command="FlattenCeiling" />
                 <MenuItem editor:EditorMenu.Command="ResetGeometry" />
@@ -242,6 +253,16 @@
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="StartWadTool" />
                 <MenuItem editor:EditorMenu.Command="StartSoundTool" />
+                <Separator x:Name="agentMenuSeparator" />
+                <MenuItem
+                    x:Name="agentSwitchMenu"
+                    Header="{Binding SwitchText}"
+                    IsCheckable="True"
+                    IsChecked="{Binding IsOn, Mode=TwoWay}" />
+                <MenuItem
+                    x:Name="agentSetupMenu"
+                    Command="{Binding CopySetupCommand}"
+                    Header="{Binding CopySetupText}" />
             </MenuItem>
 
             <MenuItem Header="Window" SubmenuOpened="WindowMenu_SubmenuOpened">
@@ -296,7 +317,7 @@
             </avalonDock:DockingManager.Theme>
 
             <avalonDock:LayoutRoot>
-                <!--  The default layout (Configuration.Window_LayoutDefault):  -->
+                <!--  The default layout (the default of the CurrentLayout setting):  -->
                 <!--  Left column: Sector options / Room options / Items+Imported geometry / Triggers+Objects.  -->
                 <!--  Heights are proportions of the content each panel needs (Sector options 281, Room options 258, Items 255, Triggers 186),  -->
                 <!--  so no panel of the left column is clipped in a maximized window.  -->

@@ -52,6 +52,8 @@ DeleteAllObjects | Global | -
 DeleteAllTriggers | Global | -
 DeleteMissingObjects | Global | -
 DeleteRooms | Global | Control+Shift+Alt+D
+DetachCeilingHalves | Global | -
+DetachFloorHalves | Global | -
 DisableGeometryPicking | Global | -
 DisableHiddenRoomPicking | Global | -
 DrawAllRooms | Global | -
@@ -67,6 +69,7 @@ DrawMoveables | Global | -
 DrawOtherObjects | Global | -
 DrawPortals | Global | -
 DrawRoomNames | Global | -
+DrawSeamCracks | Global | -
 DrawSlideDirections | Global | -
 DrawStatics | Global | -
 DrawVolumes | Global | -
@@ -112,6 +115,8 @@ InPlaceSearchItems | Global | Shift+F2
 InPlaceSearchRooms | Global | Shift+F1
 InPlaceSearchTextures | Global | Shift+F4
 IncreaseStepHeight | Global | RightBracket
+JoinCeilingHalves | Global | -
+JoinFloorHalves | Global | -
 LocateItem | Global | -
 LockRoom | Global | -
 LowerED1Click | Global | D
@@ -340,3 +345,4 @@ ToggleOpacity | Global | -
 ToggleOpacity2 | Global | -
 Undo | Global | Control+Y
 UnloadTextures | Global | -
+WidenHalfSelection | Global | -

@@ -39,9 +39,6 @@ public interface ISelection
     /// <summary>Gets or sets the items that the user chose in the item browser.</summary>
     IReadOnlyList<IWadObject> ChosenItems { get; set; }
 
-    /// <summary>Gets or sets the highlighted split: 0 for none, 1 to 9 make the sector keys act as if that number key was pressed.</summary>
-    int HighlightedSplit { get; set; }
-
     /// <summary>Determines whether a room is one of the selected rooms.</summary>
     /// <param name="room">The room.</param>
     /// <returns><see langword="true"/> when the room is selected.</returns>

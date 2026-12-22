@@ -20,15 +20,14 @@ public class EventSetsUndoInstance : EditorUndoRedoInstance
 
         UndoAction = () =>
         {
-            var editor = Parent.Editor;
-            var changedVolumes = _snapshot.Restore(editor.Level);
+            var changedVolumes = _snapshot.Restore(Parent.Level);
 
             foreach (var volume in changedVolumes.Where(volume => volume.Room is not null))
-                editor.ObjectChange(volume, ObjectChangeType.Change);
+                Parent.Changes.ObjectChange(volume, ObjectChangeType.Change);
 
-            editor.EventSetsChange();
+            Parent.Changes.EventSetsChange();
         };
 
-        RedoInstance = () => new EventSetsUndoInstance(Parent, EventSetsSnapshot.Capture(Parent.Editor.Level));
+        RedoInstance = () => new EventSetsUndoInstance(Parent, EventSetsSnapshot.Capture(Parent.Level));
     }
 }

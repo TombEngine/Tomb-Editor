@@ -4,8 +4,11 @@ using System.Numerics;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Characterization;
 
@@ -54,7 +57,7 @@ internal static partial class CommandRunner
 
         try
         {
-            (editor, handles) = FixtureLevel.CreateEditor(commandCase.Selection.Fixture);
+            (editor, handles) = FixtureEditor.Create(commandCase.Selection.Fixture);
         }
         catch (Exception exception) when (guard.Refused.Count > 0)
         {
@@ -98,7 +101,7 @@ internal static partial class CommandRunner
             string before = LevelTextDump.Create(editor.Level);
             string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(editor.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
             string stateBefore = DescribeEditor(editor);
-            Dictionary<string, string> configurationBefore = SnapshotConfiguration(editor.Configuration);
+            Dictionary<string, string> settingsBefore = SnapshotSettings(editor.Settings);
             Exception? exception = null;
 
             try
@@ -140,7 +143,7 @@ internal static partial class CommandRunner
                 RefusedWindows = refused,
                 Messages = messages,
                 Events = events,
-                ConfigurationChanges = DescribeChanges(configurationBefore, SnapshotConfiguration(editor.Configuration))
+                ConfigurationChanges = DescribeChanges(settingsBefore, SnapshotSettings(editor.Settings))
             };
 
             return consume(execution);
@@ -160,7 +163,7 @@ internal static partial class CommandRunner
 
         string selectedObject = editor.SelectedObject is { } instance ? DescribeObject(editor, instance) : "none";
         string sectors = editor.SelectedSectors.Valid
-            ? $"({editor.SelectedSectors.Area.X0},{editor.SelectedSectors.Area.Y0})-({editor.SelectedSectors.Area.X1},{editor.SelectedSectors.Area.Y1})"
+            ? $"({editor.SelectedSectors.Bounds.X0},{editor.SelectedSectors.Bounds.Y0})-({editor.SelectedSectors.Bounds.X1},{editor.SelectedSectors.Bounds.Y1})"
             : "none";
 
         return $"mode={editor.Mode} room={Slot(editor.SelectedRoom)} rooms=[{string.Join(", ", editor.SelectedRooms.Select(Slot))}] sectors={sectors}"
@@ -218,8 +221,8 @@ internal static partial class CommandRunner
             Editor.SelectedObjectChangedEvent selected => $"{(selected.Previous is { } previous ? DescribeObject(editor, previous) : "none")} -> {(selected.Current is { } current ? DescribeObject(editor, current) : "none")}",
             Editor.HasUnsavedChangesChangedEvent unsaved => unsaved.Current.ToString(),
             Editor.UndoStackChangedEvent stack => $"undo={stack.UndoPossible} redo={stack.RedoPossible}",
-            Editor.ConfigurationChangedEvent configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout} save={configuration.Save}",
-            IEditorObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
+            Editor.ConfigurationChangedEvent configuration => $"keys={configuration.UpdateKeyboardShortcuts} layout={configuration.UpdateLayout}",
+            Editor.ObjectChangedEvent changed => $"{changed.ChangeType} {DescribeObject(editor, changed.Object, changed.Room)}",
             IEditorRoomEvent roomEvent => "room " + Slot(roomEvent.Room),
             _ => string.Empty
         };
@@ -260,30 +263,36 @@ internal static partial class CommandRunner
         return method is null ? "unknown" : method.DeclaringType?.Name + "." + method.Name;
     }
 
-    private static Dictionary<string, string> SnapshotConfiguration(Configuration configuration)
+    // The settings by the names that the goldens give them: the names of the properties of the old configuration, and of the properties of its layout and its tools.
+    private static Dictionary<string, string> SnapshotSettings(ISettings settings)
     {
         var snapshot = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        Collect(snapshot, configuration, string.Empty, 0);
+        foreach (LegacySetting setting in LegacyConfigurationMap.PlainSettings)
+        {
+            if (settings.GetValue(setting.Descriptor) is { } value && IsScalar(value))
+                snapshot[setting.Property] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        }
+
+        CollectScalars(snapshot, settings.Get(UiStateSettings.CurrentLayout), "Window_Layout.");
+        CollectScalars(snapshot, settings.Get(UiStateSettings.LastGeometryTool), "UI_LastGeometryTool.");
+        CollectScalars(snapshot, settings.Get(UiStateSettings.LastTexturingTool), "UI_LastTexturingTool.");
+        CollectScalars(snapshot, settings.Get(UiStateSettings.LastObjectPlacementTool), "UI_LastObjectPlacementTool.");
+
         return snapshot;
     }
 
-    private static void Collect(Dictionary<string, string> snapshot, object instance, string prefix, int depth)
+    private static void CollectScalars(Dictionary<string, string> snapshot, object instance, string prefix)
     {
         foreach (PropertyInfo property in instance.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length != 0)
-                continue;
-
-            object? value = property.GetValue(instance);
-            Type type = property.PropertyType;
-
-            if (value is bool or string or Enum or int or float or double or short or byte or uint or long)
+            if (property.GetIndexParameters().Length == 0 && property.GetValue(instance) is { } value && IsScalar(value))
                 snapshot[prefix + property.Name] = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-            else if (value is not null && depth < 2 && type.Namespace == "TombEditor" && type != typeof(HotkeySets))
-                Collect(snapshot, value, prefix + property.Name + ".", depth + 1);
         }
     }
+
+    private static bool IsScalar(object value)
+        => value is bool or string or Enum or int or float or double or short or byte or uint or long;
 
     private static List<string> DescribeChanges(Dictionary<string, string> before, Dictionary<string, string> after)
         => after.Where(pair => !before.TryGetValue(pair.Key, out string? old) || old != pair.Value)

@@ -6,13 +6,18 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Toolbar;
-using TombEditor.Tests.Characterization;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -35,35 +40,34 @@ internal sealed class SurfaceRig : IDisposable
 {
     private readonly IServiceProvider? _previousProvider = ServiceLocator.Current;
     private readonly Editor? _previousEditor = Editor.Instance;
-    private static UndoTestSupport.QueuedSynchronizationContext? s_context;
+    private static QueuedSynchronizationContext? s_context;
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
 
     private SurfaceRig(FixtureKind kind)
     {
         // The posted callbacks of the editor wait for the pump, as they do on the UI thread of the program: a callback that runs at once would let the statistics bar rebuild inside its own rebuild.
-        s_context = Context = new UndoTestSupport.QueuedSynchronizationContext();
+        s_context = Context = new QueuedSynchronizationContext();
 
         (Level level, Handles) = FixtureLevel.CreateLevel(kind);
 
-        var configuration = new Configuration();
-
-        configuration.Window_Layout.ShowStats = false;
-        configuration.Editor_ReloadFilesAutomaticallyWhenChanged = false;
-        configuration.AutoSave_Enable = false;
-
-        Editor = new Editor(Context, configuration, level) { HasUnsavedChanges = false };
-
+        // The container holds the settings of the editor, as in the program, so the mode service reads the tools of the modes from them.
+        ISettings settings = TestSettings.Quiet();
         var services = new ServiceCollection();
 
+        services.AddSingleton(settings);
         services.AddSingleton<ILocalizationService>(static _ => new LocalizationService());
         services.AddSingleton(new Mock<IMessageService>().Object);
         services.AddSingleton(new Mock<IDialogService>().Object);
         services.AddSingleton<IClipboardQuery>(Clipboard);
         services.AddTombEditor(() => Editor, Path.Combine(_folder, "TombEditorKeyBindings.json"));
 
-        Provider = services.BuildServiceProvider();
+        Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
+
+        // The editor, the window and the 3D view share the level session host, the messenger, the notifications and the mode service of the container, as in the program, so a
+        // view that reads the session from the container finds the one of this editor. The container reads the editor lazily, so it can be built first.
+        Editor = new Editor(Context, settings, level, EditorServices.From(Provider)) { HasUnsavedChanges = false };
 
         Window = new MainWindow(Editor, initializeViewports: false);
 
@@ -76,7 +80,7 @@ internal sealed class SurfaceRig : IDisposable
         EditorToolbarView toolbar = Window.editorAreaHost.Children.OfType<EditorToolbarView>().Single();
 
         // Every button of the registry, so the walk covers all of them.
-        Editor.Configuration.UI_ToolbarButtons = [.. ToolbarButtonRegistry.AllTokens];
+        _ = Editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, [.. ToolbarButtonRegistry.AllTokens]).Result;
         toolbar.BuildToolbar();
         Toolbar = toolbar;
 
@@ -90,7 +94,7 @@ internal sealed class SurfaceRig : IDisposable
     public Editor Editor { get; }
 
     /// <summary>Gets the context of the editor, whose posted callbacks run when the test pumps.</summary>
-    public UndoTestSupport.QueuedSynchronizationContext Context { get; }
+    public QueuedSynchronizationContext Context { get; }
 
     /// <summary>Gets the objects of the fixture level.</summary>
     public FixtureHandles Handles { get; }
@@ -143,8 +147,8 @@ internal sealed class SurfaceRig : IDisposable
         s_context = null;
         ToolbarOracle.Dispose();
         MenuOracle.Dispose();
-        Provider.Dispose();
         Editor.Dispose();
+        Provider.Dispose();
 
         if (_previousProvider is not null)
             ServiceLocator.Configure(_previousProvider);

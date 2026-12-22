@@ -1,0 +1,1290 @@
+﻿#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TombLib.LevelData.Compilers.TombEngine
+{
+    public sealed partial class LevelCompilerTombEngine
+    {
+        private static readonly PortalBuilder s_portalBuilder = new(TombEnginePortalRules.Instance);
+
+        private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<TombEnginePortal, PortalInstance> _portalRemapping = new Dictionary<TombEnginePortal, PortalInstance>();
+        private readonly List<Room> _roomUnmapping = new List<Room>();
+        private Dictionary<WadPolygon, TombEngineTexInfoManager.Result> _mergedStaticMeshTextureInfos = new Dictionary<WadPolygon, TombEngineTexInfoManager.Result>();
+		private Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>> _normalGroups;
+        private Dictionary<Room, VectorInt2> _roomsMinFloorMaxCeilingCache = new Dictionary<Room, VectorInt2>();
+        
+		private void BuildRooms(CancellationToken cancelToken)
+        {
+            ReportProgress(5, "Lighting Rooms");
+
+            ParallelOptions parallelOptions = new ParallelOptions()
+            {
+                CancellationToken = cancelToken
+            };
+
+            Parallel.ForEach(_level.ExistingRooms, parallelOptions, (room) =>
+            {
+                room.RebuildLighting(!_level.Settings.FastMode);
+            });
+
+			ReportProgress(15, "Building rooms");
+
+            foreach (var room in _level.ExistingRooms)
+            {
+                _roomRemapping.Add(room, _roomUnmapping.Count);
+                _roomUnmapping.Add(room);
+                room.RebuildPortalsCache();
+                _roomsMinFloorMaxCeilingCache.Add(
+                    room,
+                    new VectorInt2(room.GetLowestCorner(), room.GetHighestCorner()));
+            }
+
+            foreach (var room in _roomRemapping.Keys)
+            {
+                cancelToken.ThrowIfCancellationRequested();
+                _tempRooms.Add(room, BuildRoom(room));
+            }
+
+            // Remove WaterScheme values for water rooms
+            Parallel.ForEach(_tempRooms.Values, parallelOptions, (TombEngineRoom trRoom) => { if ((trRoom.Flags & 0x0001) != 0) trRoom.WaterScheme = 0; });
+
+            ReportProgress(20, "    Number of rooms: " + _roomUnmapping.Count);
+
+            if (!_level.Settings.FastMode)
+            {
+                ReportProgress(23, "    Matching vertex colors on portals...");
+                MatchPortalShades(parallelOptions);
+            }
+
+            ReportProgress(25, "    Vertex colors on portals matched.");
+        }
+
+        private void MatchPortalShades(ParallelOptions parallelOptions)
+        {
+            List<TombEngineRoom> rooms = _tempRooms.Values.ToList();
+            List<ShadeMatchRoom<Vector3>> shadeRooms = rooms.Select(ShadeMatchRoomOf).ToList();
+
+            var matcher = new PortalShadeMatcher<Vector3>(TombEngineShadeColorRules.Instance);
+            matcher.Match(shadeRooms, parallelOptions.CancellationToken);
+
+            Parallel.For(0, rooms.Count, parallelOptions, r =>
+            {
+                List<TombEngineVertex> vertices = rooms[r].Vertices;
+                ShadeMatchRoom<Vector3> shadeRoom = shadeRooms[r];
+
+                for (int i = 0; i < vertices.Count; i++)
+                {
+                    if (!shadeRoom.OnPortal[i])
+                        continue;
+
+                    TombEngineVertex vertex = vertices[i];
+                    vertex.IsOnPortal = true;
+
+                    if (matcher.TryGetColor(shadeRoom, i, out Vector3 color))
+                        vertex.Color = color;
+
+                    vertices[i] = vertex;
+                }
+            });
+        }
+
+        private ShadeMatchRoom<Vector3> ShadeMatchRoomOf(TombEngineRoom room) => new()
+        {
+            InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
+            IsWater = (room.Flags & 1) == 1,
+            AlternateKind = room.AlternateKind,
+            AlternateGroup = room.AlternateGroup,
+            AlternateRoom = room.AlternateRoom,
+            X = room.Info.X,
+            Z = room.Info.Z,
+            Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom, portal.Vertices,
+                _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
+            Positions = [.. room.Vertices.Select(vertex => vertex.Position)],
+            Colors = [.. room.Vertices.Select(vertex => vertex.Color)]
+        };
+
+        internal static Vector3 NormalizeColorRange(Vector3 color)
+        {
+            return color * 0.5f;
+        }
+
+        private Vector3 CalculateLightForCustomVertex(Room room, Vector3 position, Vector3 normal, bool forImportedGeometry, Vector3 ambientColor)
+            => NormalizeColorRange(MergedGeometryLight.Sum(room, position, normal, forImportedGeometry, ambientColor)) * (1.0f / 128.0f);
+
+        private TombEngineRoom BuildRoom(Room room)
+        {
+            int maxDimensions = _limits[Limit.RoomDimensions];
+            if (room.NumXSectors >= maxDimensions || room.NumZSectors >= maxDimensions)
+                _progressReporter.ReportWarn("Room '" + room + "' is very big! Rooms bigger than " + maxDimensions + " sectors per side may cause trouble with rendering.");
+
+            if (room.Position.X <= -1 || room.Position.Z <= -1)
+                _progressReporter.ReportWarn("Room '" + room + "' is out of map bounds. Collision and AI errors may occur. Move room back into the map if it's reachable.");
+
+            var newRoom = new TombEngineRoom
+            {
+                OriginalRoom = room,
+                Lights = new List<TombEngineRoomLight>(),
+                StaticMeshes = new List<TombEngineRoomStaticMesh>(),
+                Portals = new List<TombEnginePortal>(),
+                Info = CompiledRoomHeader.InfoOf(room),
+                NumXSectors = checked((ushort)room.NumXSectors),
+                NumZSectors = checked((ushort)room.NumZSectors),
+                AlternateRoom = room.Alternated && room.AlternateRoom != null ? _roomRemapping[room.AlternateRoom] : -1,
+                AlternateGroup = room.Alternated ? room.AlternateGroup : -1,
+                Flipped = room.Alternated,
+                FlippedRoom = room.AlternateRoom,
+                BaseRoom = room.AlternateBaseRoom,
+                AlternateKind = CompiledRoomHeader.AlternateKindOf(room),
+                ReverbInfo = room.Properties.Reverberation,
+                Flags = 0
+            };
+
+            // Store ambient intensity
+            newRoom.AmbientLight = NormalizeColorRange(room.Properties.AmbientLight);
+
+            // Room flags
+            if (room.Properties.FlagHorizon)
+                newRoom.Flags |= 0x0008;
+            if (room.Properties.FlagOutside)
+                newRoom.Flags |= 0x0020;
+
+            // Not-near-horizon flag (set automatically)
+            if (!room.Properties.FlagHorizon && !room.PortalsCache.Any(p => p.Room.Properties.FlagHorizon))
+                newRoom.Flags |= 0x0040;
+
+            if (room.Properties.FlagDamage)
+                newRoom.Flags |= 0x0800;
+            if (room.Properties.FlagCold)
+                newRoom.Flags |= 0x1000;
+            if (room.Properties.FlagNoLensflare)
+                newRoom.Flags |= 0x0080;
+            if (room.Properties.FlagNoCaustics)
+                newRoom.Flags |= 0x0200;
+
+            // Room type
+            switch (room.Properties.Type)
+            {
+                case RoomType.Water:
+                    newRoom.Flags |= 0x0001;
+                    break;
+                case RoomType.Quicksand:
+                    newRoom.Flags |= 0x0004;
+                    break;
+            }
+
+            RoomLighting lighting = RoomLighting.Of(room, room.PortalsCache, waterGlows: true);
+            RoomLightEffect lightEffect = lighting.Effect;
+            RoomLightInterpolationMode interpMode = lighting.InterpolationMode;
+            List<PortalInstance> waterPortals = lighting.WaterPortals;
+
+            // Light effect
+            newRoom.WaterScheme = lighting.WaterScheme;
+
+            switch (lightEffect)
+            {
+                case RoomLightEffect.GlowAndMovement:
+                case RoomLightEffect.Glow:
+                case RoomLightEffect.Mist:
+                    newRoom.Flags |= 0x0100;
+                    break;
+
+                case RoomLightEffect.Reflection:
+                    newRoom.Flags |= 0x0200;
+                    break;
+            }
+
+            // Generate geometry
+            {
+                // Add room geometry
+
+                var roomVertices = new List<TombEngineVertex>();
+                var roomVertexMerger = new RoomVertexMerger<TombEngineVertex>(room, roomVertices, TombEngineRoomGeometryRules.Instance);
+                var roomPolygons = new List<TombEnginePolygon>();
+
+                // Add room's own geometry
+
+                foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, TombEngineRoomGeometryRules.Instance.MaxTexCoordSpan, _progressReporter))
+                {
+                    TextureArea texture = face.Texture;
+
+                    var realBlendMode = texture.BlendMode;
+                    if (texture.BlendMode == BlendMode.Normal)
+                        realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+
+                    var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
+                    if (materialIndex == -1)
+                        materialIndex = 0;
+
+                    int vertex0Index = roomVertexMerger.GetOrAdd(face.Corner0, 0);
+                    int vertex1Index = roomVertexMerger.GetOrAdd(face.Corner1, 1);
+                    int vertex2Index = roomVertexMerger.GetOrAdd(face.Corner2, 2);
+
+                    if (face.Shape == FaceShape.Quad)
+                    {
+                        int vertex3Index = roomVertexMerger.GetOrAdd(face.Corner3, 3);
+
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                        var poly = result.CreateTombEnginePolygon4(new int[] { vertex0Index, vertex1Index, vertex2Index, vertex3Index },
+                                         realBlendMode, materialIndex, roomVertices);
+                        roomPolygons.Add(poly);
+                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
+                        if (texture.DoubleSided)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, false, realBlendMode);
+                            poly = result.CreateTombEnginePolygon4(new int[] { vertex3Index, vertex2Index, vertex1Index, vertex0Index },
+                                            realBlendMode, materialIndex, roomVertices);
+                            roomPolygons.Add(poly);
+
+                            // TODO: Solve problems with averaging normals on double-sided triangles
+                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex3Index].NormalHelpers.Add(new NormalHelper(poly));
+                        }
+                    }
+                    else
+                    {
+                        var result = _textureInfoManager.AddTexture(face.FrontTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                        var poly = result.CreateTombEnginePolygon3(new int[] { vertex0Index, vertex1Index, vertex2Index },
+                                        realBlendMode, materialIndex, roomVertices);
+                        roomPolygons.Add(poly);
+                        roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                        roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        if (texture.DoubleSided)
+                        {
+                            result = _textureInfoManager.AddTexture(face.BackTexture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                            poly = result.CreateTombEnginePolygon3(new int[] { vertex2Index, vertex1Index, vertex0Index },
+                                            realBlendMode, materialIndex, roomVertices);
+                            roomPolygons.Add(poly);
+
+                            // TODO: Solve problems with averaging normals on double-sided triangles
+                            // roomVertices[vertex0Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex1Index].NormalHelpers.Add(new NormalHelper(poly));
+                            // roomVertices[vertex2Index].NormalHelpers.Add(new NormalHelper(poly));
+                        }
+                    }
+                }
+
+                // Merge static meshes
+
+                if (!_level.Settings.FastMode)
+                    foreach (var staticMesh in room.Objects.OfType<StaticInstance>())
+                    {
+                        // Check if static Mesh is in the Auto Merge list
+                        var entry = _level.Settings.AutoStaticMeshMerges.Find((mergeEntry) =>
+                            mergeEntry.meshId == staticMesh.WadObjectId.TypeId);
+
+                        if (entry == null)
+                            continue;
+
+                        bool interpretShadesAsEffect = entry.InterpretShadesAsEffect;
+                        bool clearShades = entry.ClearShades;
+                        int meshVertexBase = roomVertices.Count;
+                        var worldTransform = staticMesh.ScaleMatrix *
+                                             staticMesh.RotationMatrix *
+                                             Matrix4x4.CreateTranslation(staticMesh.Position);
+                        var normalTransform = staticMesh.RotationMatrix;
+                        WadStatic wadStatic = _level.Settings.WadTryGetStatic(staticMesh.WadObjectId);
+
+                        if (wadStatic == null || wadStatic.Mesh == null)
+                            continue;
+
+                        for (int j = 0; j < wadStatic.Mesh.VertexPositions.Count; j++)
+                        {
+                            // Apply the transform to the vertex
+                            Vector3 position = MathC.HomogenousTransform(wadStatic.Mesh.VertexPositions[j], worldTransform);
+                            Vector3 normal = MathC.HomogenousTransform(wadStatic.Mesh.VertexNormals[j], normalTransform);
+                            Vector3 shade = Vector3.One;
+
+                            var glow = 0f;
+                            var move = 0f;
+
+                            if (interpretShadesAsEffect)
+                            {
+                                if (j < wadStatic.Mesh.VertexColors.Count)
+                                {
+                                    var luma = wadStatic.Mesh.VertexColors[j].GetLuma();
+                                    if (luma < 0.5f) move = luma * 2.0f;   // Movement
+                                    else if (luma < 1.0f) glow = (luma - 0.5f) * 2.0f; // Glow
+                                }
+                            }
+                            else
+                            {
+                                // If we have vertex colors, use them as a luma factor for the resulting vertex color
+                                if (!clearShades && wadStatic.Mesh.HasColors)
+                                    shade = wadStatic.Mesh.VertexColors[j];
+
+                                if (wadStatic.Mesh.HasAttributes)
+                                {
+                                    if (wadStatic.Mesh.VertexAttributes[j].Move > 0)
+                                        move = (float)wadStatic.Mesh.VertexAttributes[j].Move / 64.0f; // Movement
+
+                                    if (wadStatic.Mesh.VertexAttributes[j].Glow > 0)
+                                        glow = (float)wadStatic.Mesh.VertexAttributes[j].Glow / 64.0f; // Glow
+                                }
+                            }
+
+                            Vector3 color;
+                            if (!entry.TintAsAmbient)
+                                color = staticMesh.Color * room.Properties.AmbientLight * shade;
+                            else
+                                color = staticMesh.Color * shade;
+
+                            color = CalculateLightForCustomVertex(room, position, normal, false, color * 128);
+
+                            var trVertex = new TombEngineVertex
+                            {
+                                Position = new Vector3(position.X, -(position.Y + room.WorldPos.Y), position.Z),
+                                Color = color,
+                                Normal = normal,
+                                Glow = glow,
+                                Move = move
+                            };
+
+                            roomVertices.Add(trVertex);
+                        }
+
+                        foreach (bool doubleSided in new[] { false, true })
+                        {
+                            for (int i = 0; i < wadStatic.Mesh.Polys.Count; i++)
+                            {
+                                WadPolygon poly = wadStatic.Mesh.Polys[i];
+
+                                if (!poly.Texture.DoubleSided && doubleSided)
+                                    continue;
+
+								int index0 = poly.Index0 + meshVertexBase;
+                                int index1 = poly.Index1 + meshVertexBase;
+                                int index2 = poly.Index2 + meshVertexBase;
+                                int index3 = poly.Index3 + meshVertexBase;
+
+                                var texture = poly.Texture;
+                                texture.ClampToBounds();
+
+                                int[] indices = poly.IsTriangle ? new int[] { index0, index1, index2 } :
+                                                                  new int[] { index0, index1, index2, index3 };
+                                var key = poly;
+
+                                if (doubleSided)
+                                {
+                                    Array.Reverse(indices);
+                                    texture.Mirror(poly.IsTriangle);
+                                    key.Index0 = indices[0]; key.Index1 = indices[1]; key.Index2 = indices[2];
+                                    if (!poly.IsTriangle) key.Index3 = indices[3];
+                                }
+
+                                var realBlendMode = texture.BlendMode;
+                                if (texture.BlendMode == BlendMode.Normal)
+                                    realBlendMode = texture.Texture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+
+								var materialIndex = _materialNames.IndexOf(texture.Texture.Image.FileName);
+                                if (materialIndex == -1)
+                                    materialIndex = 0;
+
+                                bool texInfoExists = _mergedStaticMeshTextureInfos.ContainsKey(key);
+                                var result = texInfoExists ? _mergedStaticMeshTextureInfos[key] :
+                                            _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, poly.IsTriangle, realBlendMode);
+
+                                var face = poly.IsTriangle ?
+                                    result.CreateTombEnginePolygon3(indices, realBlendMode, materialIndex, roomVertices) :
+                                    result.CreateTombEnginePolygon4(indices, realBlendMode, materialIndex, roomVertices);
+
+                                if (!texInfoExists)
+                                    _mergedStaticMeshTextureInfos.Add(key, result);
+
+                                roomPolygons.Add(face);
+
+                                if (!doubleSided)
+                                {
+                                    roomVertices[index0].NormalHelpers.Add(new NormalHelper(face));
+                                    roomVertices[index1].NormalHelpers.Add(new NormalHelper(face));
+                                    roomVertices[index2].NormalHelpers.Add(new NormalHelper(face));
+                                    if (!poly.IsTriangle)
+                                        roomVertices[index3].NormalHelpers.Add(new NormalHelper(face));
+                                }
+                            }
+                        }
+                    }
+
+                // Add geometry imported objects
+
+                foreach (var geometry in room.Objects.OfType<ImportedGeometryInstance>())
+                {
+                    if (geometry.Model?.LoadedModel == null)
+                        continue;
+
+                    var meshes = geometry.Model.LoadedModel.Meshes;
+                    var worldTransform = geometry.RotationMatrix *
+                                         Matrix4x4.CreateScale(geometry.Scale) *
+                                         Matrix4x4.CreateTranslation(geometry.Position);
+                    var normalTransform = geometry.RotationMatrix;
+                    var indexList = new List<int>();
+                    int baseIndex = 0;
+
+                    foreach (var mesh in meshes)
+                    {
+                        int currentMeshIndexCount = 0;
+
+                        foreach (var submesh in mesh.Submeshes)
+                        {
+                            foreach (bool doubleSided in (submesh.Key.DoubleSided ? new[] { false, true } : new[] { false }))
+                            {
+                                for (int j = 0; j < submesh.Value.Indices.Count; j += 3)
+                                {
+                                    int[] tempIndices = new int[3];
+
+                                    // We need to add vertices here
+                                    for (int k = 0; k < 3; k++)
+                                    {
+                                        var vertex = mesh.Vertices[submesh.Value.Indices[j + k]];
+
+                                        // Since imported geometry can be used as reimported room mesh, we need to make sure
+                                        // coordinates are integer to comply with portal positions, so the portal shading
+                                        // will later work correctly. While technically rounding vertex positions is incorrect,
+                                        // thankfully TR engines use large-scale coordinate system, so we can ignore such precision loss.
+
+                                        vertex.Position = MathC.Round(vertex.Position);
+
+                                        // Apply the transform to the vertex
+                                        Vector3 position = MathC.HomogenousTransform(vertex.Position, worldTransform);
+                                        Vector3 normal = MathC.HomogenousTransform(vertex.Normal, normalTransform);
+                                        normal = Vector3.Normalize(normal);
+
+                                        if (doubleSided)
+                                            normal = -normal;
+
+                                        var trVertex = new TombEngineVertex
+                                        {
+                                            Position = new Vector3(position.X, -(position.Y + room.WorldPos.Y), position.Z),
+                                            Normal = normal,
+                                            DoubleSided = doubleSided
+                                        };
+
+                                        // Pack the light according to chosen lighting model
+                                        if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
+                                        {
+                                            trVertex.Color = NormalizeColorRange(vertex.Color * geometry.Color);
+                                        }
+                                        else if (geometry.LightingModel == ImportedGeometryLightingModel.CalculateFromLightsInRoom)
+                                        {
+                                            var color = CalculateLightForCustomVertex(room, position, normal, true, room.Properties.AmbientLight * geometry.Color * 128);
+                                            trVertex.Color = color;
+                                        }
+                                        else if (geometry.LightingModel == ImportedGeometryLightingModel.TintAsAmbient)
+                                        {
+                                            trVertex.Color = NormalizeColorRange(geometry.Color);
+                                        }
+                                        else
+                                        {
+                                            trVertex.Color = NormalizeColorRange(room.Properties.AmbientLight * geometry.Color);
+                                        }
+
+                                        // HACK: Find a vertex with same coordinates and merge with it.
+                                        // This is needed to overcome disjointed vertices bug buried deep in geometry importer AND assimp's own
+                                        // strange behavior which splits imported geometry based on materials.
+                                        // We still preserve sharp edges if explicitly specified by flag though.
+
+                                        int existingIndex;
+                                        if (geometry.SharpEdges)
+                                        {
+                                            existingIndex = roomVertices.Count;
+                                            roomVertices.Add(trVertex);
+                                        }
+                                        else
+                                        {
+                                            existingIndex = -1;
+											var span = CollectionsMarshal.AsSpan(roomVertices);
+                                            for (int i = 0; (uint)i < (uint)span.Length; i++)
+                                                if (span[i].Position == trVertex.Position &&
+                                                    span[i].Color == trVertex.Color &&
+                                                    span[i].DoubleSided == trVertex.DoubleSided)
+                                                {
+                                                    existingIndex = i;
+                                                    break;
+                                                }
+                                            if (existingIndex == -1)
+                                            {
+                                                existingIndex = roomVertices.Count;
+                                                roomVertices.Add(trVertex);
+                                            }
+                                        }
+
+                                        indexList.Add(existingIndex);
+                                        tempIndices[k] = existingIndex;
+                                        currentMeshIndexCount++;
+                                    }
+
+                                    // Avoid degenerate triangles
+                                    if (tempIndices.Distinct().Count() < 3)
+                                    {
+                                        continue;
+                                    }
+
+									int index0 = tempIndices[0];
+                                    int index1 = tempIndices[1];
+                                    int index2 = tempIndices[2];
+
+                                    int[] indices = new int[] { index0, index1, index2 };
+                                    if (doubleSided)
+                                    {
+                                        Array.Reverse(indices);
+                                    }
+
+                                    // Each face needs its material's texture for the blend mode and material lookups below.
+                                    Texture materialTexture = submesh.Value.Material.Texture
+                                        ?? throw new InvalidOperationException("Imported geometry '" + geometry.Model.Info.Name +
+                                            "' has a material without a texture.");
+
+                                    // TODO Move texture area into the mesh
+                                    TextureArea texture = new TextureArea();
+                                    texture.DoubleSided = submesh.Key.DoubleSided;
+                                    texture.BlendMode = submesh.Key.AdditiveBlending ? BlendMode.Additive : BlendMode.Normal;
+                                    texture.Texture = materialTexture;
+                                    texture.TexCoord0 = mesh.Vertices[submesh.Value.Indices[j + 0]].UV;
+                                    texture.TexCoord1 = mesh.Vertices[submesh.Value.Indices[j + 1]].UV;
+                                    texture.TexCoord2 = mesh.Vertices[submesh.Value.Indices[j + 2]].UV;
+                                    texture.TexCoord3 = texture.TexCoord2;
+
+                                    if (geometry.Model.Info.MappedUV)
+                                        texture.SetParentArea(_limits[Limit.TexPageSize]);
+
+                                    texture.ClampToBounds();
+
+                                    var realBlendMode = texture.BlendMode;
+                                    if (texture.BlendMode == BlendMode.Normal)
+                                        realBlendMode = materialTexture.Image.HasAlpha(TRVersion.Game.TombEngine, texture.GetRect());
+
+                                    if (realBlendMode == BlendMode.AlphaBlend && geometry.UseAlphaTestInsteadOfAlphaBlend)
+                                        realBlendMode = BlendMode.AlphaTest;
+
+									var materialIndex = _materialNames.IndexOf(materialTexture.Image.FileName);
+                                    if (materialIndex == -1)
+                                        materialIndex = 0;
+
+                                    if (doubleSided)
+                                    {
+                                        texture.Mirror(true);
+                                    }
+
+                                    var result = _textureInfoManager.AddTexture(texture, TextureDestination.RoomOrAggressive, true, realBlendMode);
+                                    var tri = result.CreateTombEnginePolygon3(indices, realBlendMode, materialIndex, roomVertices);
+
+                                    roomPolygons.Add(tri);
+                                    roomVertices[index0].NormalHelpers.Add(new NormalHelper(tri));
+                                    roomVertices[index1].NormalHelpers.Add(new NormalHelper(tri));
+                                    roomVertices[index2].NormalHelpers.Add(new NormalHelper(tri));
+                                }
+                            }
+                        }
+
+                        baseIndex += currentMeshIndexCount;
+                    }
+                }
+
+                newRoom.Vertices = roomVertices;
+                newRoom.Polygons = roomPolygons;
+
+                // Now we need to build final normals, tangents, bitangents
+            }
+
+            // Assign vertex effects
+
+            for (int i = 0; i < newRoom.Vertices.Count; ++i)
+            {
+                var trVertex = newRoom.Vertices[i];
+                bool allowGlow = true;
+
+                var xv = (int)(trVertex.Position.X / Level.SectorSizeUnit);
+                var zv = (int)(trVertex.Position.Z / Level.SectorSizeUnit);
+
+                // Check for vertex out of room bounds
+                if (xv <= 0 || zv <= 0 || xv >= room.NumXSectors || zv >= room.NumZSectors)
+                    continue;
+
+                foreach (var portal in room.PortalsCache)
+                {
+                    RoomLightEffect otherRoomLightEffect = RoomLighting.EffectOf(portal.AdjoiningRoom.Properties);
+
+                    PortalCorner corner = PortalCorner.Of(room, portal.Direction, xv, zv);
+                    bool isTraversablePortal = corner.IsTraversable;
+
+                    var pos = new VectorInt3((int)trVertex.Position.X, (int)trVertex.Position.Y, (int)trVertex.Position.Z);
+
+                    // Preemptively disable movement for all portal faces
+                    if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) || 
+                        portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        trVertex.Locked = true;
+
+                    // A bit complex but working code for water surface movement.
+                    // Works better than winroomedit as it takes adjacent portals into account.
+                    if ((waterPortals.Contains(portal) && !portal.PositionOnPortalFast(pos, false, true, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y)))
+                    {
+                        // A candidate vertex must belong to portal sectors, non triangular, not wall, not solid floor
+                        if (corner.IsOpenSurface)
+                        {
+                            trVertex.Locked = false;
+                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
+                        }
+                    }
+
+                    if (lightEffect == RoomLightEffect.Mist && portal.Direction == PortalDirection.Floor && isTraversablePortal)
+                    {
+                        // Assign mist, if set, for vertices inside portal
+                        if (portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        {
+                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
+                            break;
+                        }
+                    }
+                    else if (lightEffect == RoomLightEffect.Reflection && portal.Direction == PortalDirection.Floor &&
+                        ((room.Properties.Type == RoomType.Water || room.Properties.Type == RoomType.Quicksand) != (portal.AdjoiningRoom.Properties.Type == RoomType.Water || portal.AdjoiningRoom.Properties.Type == RoomType.Quicksand)))
+                    {
+                        // Assign reflection, if set, for all enclosed portal faces
+                        if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) ||
+                            portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        {
+                            trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
+                            break;
+                        }
+                    }
+
+                    if (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement)
+                    {
+                        if (portal.PositionOnPortalFast(pos, false, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y) || 
+                            portal.PositionOnPortalFast(pos, true, false, _roomsMinFloorMaxCeilingCache[portal.Room].X, _roomsMinFloorMaxCeilingCache[portal.Room].Y))
+                        {
+                            // Disable glow for portal faces, if room light interp mode is not sharp-cut
+                            if (interpMode != RoomLightInterpolationMode.NoInterpolate)
+                                allowGlow = false;
+
+                            // Disable effect if adjoining room effect strength is different
+                            if ((otherRoomLightEffect == RoomLightEffect.Glow || otherRoomLightEffect == RoomLightEffect.GlowAndMovement) &&
+                                portal.AdjoiningRoom.Properties.LightEffectStrength != room.Properties.LightEffectStrength)
+                                allowGlow = false;
+                        }
+                    }
+                }
+
+                if (lightEffect == RoomLightEffect.Movement || lightEffect == RoomLightEffect.GlowAndMovement)
+                    trVertex = trVertex.SetEffects(room, RoomLightEffect.Movement);
+                if (allowGlow && (lightEffect == RoomLightEffect.Glow || lightEffect == RoomLightEffect.GlowAndMovement))
+                    trVertex = trVertex.SetEffects(room, RoomLightEffect.Glow);
+
+                newRoom.Vertices[i] = trVertex;
+            }
+
+            // Build portals
+            ConvertPortals(room, PortalBuilder.PortalsInSectorOrder(room), newRoom);
+            ConvertSectors(room, newRoom);
+
+            foreach (var instance in room.Objects.OfType<StaticInstance>())
+            {
+                var sm = _level.Settings?.WadTryGetStatic(instance.WadObjectId);
+
+                if (sm != null)
+                    newRoom.StaticMeshes.Add(new TombEngineRoomStaticMesh
+                    {
+                        X = (int)Math.Round(newRoom.Info.X + instance.Position.X),
+                        Y = (int)-Math.Round(room.WorldPos.Y + instance.Position.Y),
+                        Z = (int)Math.Round(newRoom.Info.Z + instance.Position.Z),
+                        Yaw = ToTrAngle(instance.RotationY),
+                        Scale = instance.Scale,
+                        ObjectID = checked((ushort)instance.WadObjectId.TypeId),
+                        Flags = (ushort)(0x0007), // FIXME: later let user choose if solid (0x0007) or soft (0x0005)!
+                        Color = new Vector4(NormalizeColorRange(instance.Color), 1.0f),
+                        HitPoints = 0,
+                        LuaName = instance.LuaName ?? string.Empty
+                    });
+            }
+
+            ConvertLights(room, newRoom);
+
+            return newRoom;
+        }
+
+        private void ConvertLights(Room room, TombEngineRoom newRoom)
+        {
+            int lightCount = 0;
+
+            foreach (var light in room.Objects.OfType<LightInstance>())
+            {
+                if (!light.Enabled || !light.IsDynamicallyUsed)
+                    continue;
+
+                if (light.Intensity == 0 || light.Color.X == 0 && light.Color.Y == 0 && light.Color.Z == 0)
+                    continue;
+
+                lightCount += 1;
+
+                var newLight = new TombEngineRoomLight
+                {
+                    Position = new VectorInt3(
+                        (int)Math.Round(newRoom.Info.X + light.Position.X),
+                        (int)-Math.Round(light.Position.Y + room.WorldPos.Y),
+                        (int)Math.Round(newRoom.Info.Z + light.Position.Z)),
+                    Color = NormalizeColorRange(light.Color),
+                    Intensity = light.Intensity
+                };
+
+                switch (light.Type)
+                {
+                    case LightType.Point:
+                        newLight.LightType = 1;
+                        newLight.In  = light.InnerRange * Level.SectorSizeUnit;
+                        newLight.Out = light.OuterRange * Level.SectorSizeUnit;
+                        newLight.CastDynamicShadows = light.CastDynamicShadows;
+                        break;
+                    case LightType.Shadow:
+                        newLight.LightType = 3;
+                        newLight.In  = light.InnerRange * Level.SectorSizeUnit;
+                        newLight.Out = light.OuterRange * Level.SectorSizeUnit;
+                        break;
+                    case LightType.Spot:
+                        newLight.LightType = 2;
+                        newLight.In = light.InnerAngle;
+                        newLight.Out = light.OuterAngle;
+                        newLight.Length = light.InnerRange * Level.SectorSizeUnit;
+                        newLight.CutOff = light.OuterRange * Level.SectorSizeUnit;
+                        Vector3 spotDirection = light.GetDirection();
+                        newLight.Direction.X = spotDirection.X;
+                        newLight.Direction.Y = -spotDirection.Y;
+                        newLight.Direction.Z = spotDirection.Z;
+                        newLight.CastDynamicShadows = light.CastDynamicShadows;
+                        break;
+                    case LightType.Sun:
+                        newLight.LightType = 0;
+                        newLight.In = 0;
+                        newLight.Out = 0;
+                        newLight.Length = 0;
+                        newLight.CutOff = 0;
+                        Vector3 sunDirection = light.GetDirection();
+                        newLight.Direction.X = sunDirection.X;
+                        newLight.Direction.Y = -sunDirection.Y;
+                        newLight.Direction.Z = sunDirection.Z;
+                        newLight.CastDynamicShadows = light.CastDynamicShadows;
+                        break;
+                    case LightType.FogBulb:
+                        newLight.LightType = 4;
+                        newLight.In  = light.InnerRange * Level.SectorSizeUnit;
+                        newLight.Out = light.OuterRange * Level.SectorSizeUnit;
+                        break;
+                    case LightType.Effect:
+                        continue;
+                    default:
+                        throw new Exception("Unknown light type '" + light.Type + "' encountered.");
+                }
+
+                newRoom.Lights.Add(newLight);
+            }
+        }
+
+        private void ConvertSectors(Room room, TombEngineRoom newRoom)
+        {
+            newRoom.Sectors = new TombEngineRoomSector[room.NumXSectors * room.NumZSectors];
+
+            for (var z = 0; z < room.NumZSectors; z++)
+            {
+                for (var x = 0; x < room.NumXSectors; x++)
+                {
+                    var sector = room.Sectors[x, z];
+                    var compiledSector = new TombEngineRoomSector();
+
+                    compiledSector.FloorCollision = new TombEngineCollisionInfo();
+                    compiledSector.FloorCollision.Portals = new int[2] {-1, -1};
+                    compiledSector.FloorCollision.Planes = new Vector3[2];
+                    compiledSector.CeilingCollision = new TombEngineCollisionInfo();
+                    compiledSector.CeilingCollision.Portals = new int[2] {-1, -1};
+                    compiledSector.CeilingCollision.Planes = new Vector3[2];
+                    compiledSector.WallPortal = -1;
+                    compiledSector.StepSound = (int)SectorFootstep.Of(room, x, z);
+                    compiledSector.BoxIndex = -1;
+                    compiledSector.TriggerIndex = -1;
+
+                    compiledSector.Flags = new TombEngineSectorFlags()
+                    {
+                        ClimbEast     = (sector.Flags & SectorFlags.ClimbPositiveX) != 0,
+                        ClimbNorth    = (sector.Flags & SectorFlags.ClimbPositiveZ) != 0,
+                        ClimbSouth    = (sector.Flags & SectorFlags.ClimbNegativeZ) != 0,
+                        ClimbWest     = (sector.Flags & SectorFlags.ClimbNegativeX) != 0,
+                        Death         = (sector.Flags & SectorFlags.DeathFire) != 0,
+                        MarkBeetle    = (sector.Flags & SectorFlags.Beetle) != 0,
+                        Monkeyswing   = (sector.Flags & SectorFlags.Monkey) != 0,
+                        MarkTriggerer = (sector.Flags & SectorFlags.TriggerTriggerer) != 0
+                    };
+
+                    newRoom.Sectors[room.NumZSectors * x + z] = compiledSector;
+                }
+            }
+        }
+
+        private void ConvertPortals(Room room, IEnumerable<PortalInstance> portals, TombEngineRoom newRoom)
+        {
+            foreach (var portal in portals)
+            {
+                if (portal.Direction is PortalDirection.Floor or PortalDirection.Ceiling)
+                    ConvertFloorCeilingPortal(room, portal, newRoom.Portals);
+                else
+                    ConvertWallPortal(room, portal, newRoom.Portals);
+            }
+
+            MergePortals(newRoom);
+        }
+
+        private void ConvertWallPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
+        {
+            PortalQuad quad = PortalBuilder.WallQuad(room, portal);
+            AddPortal(portal, quad, outPortals);
+
+            if (portal.Effect == PortalEffectType.ClassicMirror)
+                AddMirror(room, portal, quad);
+        }
+
+        private void AddPortal(PortalInstance portal, PortalQuad quad, List<TombEnginePortal> outPortals)
+        {
+            var portalToAdd = new TombEnginePortal
+            {
+                AdjoiningRoom = (ushort)_roomRemapping[portal.AdjoiningRoom],
+                Vertices = quad.Vertices,
+                Normal = quad.Normal,
+                Direction = portal.Direction
+            };
+
+            _portalRemapping.TryAdd(portalToAdd, portal);
+            outPortals.Add(portalToAdd);
+        }
+
+        // Joins the portals of the room to one adjoining room through one wall, the floor or the ceiling into one portal over the box that holds them
+        // all. A joined floor or ceiling portal is level, at the lowest point of a floor and the highest point of a ceiling, so its normal points straight
+        // up or down: TombEngine tests a portal for facing the camera with its normal and its first corner.
+        private void MergePortals(TombEngineRoom room)
+        {
+            var mergedPortals = new List<TombEnginePortal>();
+
+            foreach (TombEnginePortal portalToMerge in room.Portals)
+            {
+                int index = mergedPortals.FindIndex(merged => merged.AdjoiningRoom == portalToMerge.AdjoiningRoom && merged.Direction == portalToMerge.Direction);
+
+                if (index < 0)
+                {
+                    mergedPortals.Add(portalToMerge);
+                    continue;
+                }
+
+                TombEnginePortal mergedPortal = mergedPortals[index];
+
+                int xMin = Math.Min(portalToMerge.Vertices.Min(v => v.X), mergedPortal.Vertices.Min(v => v.X));
+                int yTop = Math.Min(portalToMerge.Vertices.Min(v => v.Y), mergedPortal.Vertices.Min(v => v.Y));
+                int zMin = Math.Min(portalToMerge.Vertices.Min(v => v.Z), mergedPortal.Vertices.Min(v => v.Z));
+                int xMax = Math.Max(portalToMerge.Vertices.Max(v => v.X), mergedPortal.Vertices.Max(v => v.X));
+                int yBottom = Math.Max(portalToMerge.Vertices.Max(v => v.Y), mergedPortal.Vertices.Max(v => v.Y));
+                int zMax = Math.Max(portalToMerge.Vertices.Max(v => v.Z), mergedPortal.Vertices.Max(v => v.Z));
+
+                switch (portalToMerge.Direction)
+                {
+                    case PortalDirection.WallPositiveX:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMax);
+                        break;
+
+                    case PortalDirection.WallNegativeX:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMin);
+                        break;
+
+                    case PortalDirection.WallPositiveZ:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMax, yTop, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMax, yBottom, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMin, yBottom, zMax);
+                        break;
+
+                    case PortalDirection.WallNegativeZ:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
+                        break;
+
+                    case PortalDirection.Floor:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yBottom, zMax);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yBottom, zMax);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yBottom, zMin);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yBottom, zMin);
+                        SetNormal(ref mergedPortal, new VectorInt3(0, -1, 0));
+                        break;
+
+                    case PortalDirection.Ceiling:
+                        mergedPortal.Vertices[0] = new VectorInt3(xMax, yTop, zMin);
+                        mergedPortal.Vertices[1] = new VectorInt3(xMin, yTop, zMin);
+                        mergedPortal.Vertices[2] = new VectorInt3(xMin, yTop, zMax);
+                        mergedPortal.Vertices[3] = new VectorInt3(xMax, yTop, zMax);
+                        SetNormal(ref mergedPortal, new VectorInt3(0, 1, 0));
+                        break;
+                }
+
+                mergedPortals[index] = mergedPortal;
+            }
+
+            room.Portals = mergedPortals;
+        }
+
+        // Gives a compiled portal another normal and keeps the editor portal it stands for findable under it.
+        private void SetNormal(ref TombEnginePortal portal, VectorInt3 normal)
+        {
+            if (portal.Normal == normal)
+                return;
+
+            _portalRemapping.TryGetValue(portal, out PortalInstance? instance);
+            portal.Normal = normal;
+
+            if (instance is not null)
+                _portalRemapping.TryAdd(portal, instance);
+        }
+
+        private void ConvertFloorCeilingPortal(Room room, PortalInstance portal, List<TombEnginePortal> outPortals)
+        {
+            bool isCeiling = portal.Direction == PortalDirection.Ceiling;
+            List<PortalPlaneArea> planes = s_portalBuilder.FloorCeilingPlanes(room, portal);
+
+            foreach (PortalPlaneArea planeArea in planes)
+                AddPortal(portal, s_portalBuilder.FloorCeilingQuad(room, planeArea, isCeiling), outPortals);
+
+            if (portal.Effect == PortalEffectType.ClassicMirror)
+                AddFloorCeilingMirrors(room, portal, planes, isCeiling);
+        }
+
+        // TombEngine draws every reflected object once for each mirror of the room and does not clip a mirror to its area, so a
+        // floor or ceiling mirror gets one mirror plane per tilt of its sectors, not one per plane: sectors with the same tilt at
+        // another height would show every reflection once per height. The plane is the one of the first sector with that tilt,
+        // spread over all sectors with that tilt.
+        private void AddFloorCeilingMirrors(Room room, PortalInstance portal, List<PortalPlaneArea> planes, bool isCeiling)
+        {
+            for (int i = 0; i < planes.Count; ++i)
+            {
+                PortalPlane portalPlane = planes[i].Plane;
+
+                if (planes.Take(i).Any(earlier => earlier.Plane.HasSameTilt(portalPlane)))
+                    continue;
+
+                RectangleInt2 tiltArea = planes[i].Area;
+
+                for (int j = i + 1; j < planes.Count; ++j)
+                {
+                    if (planes[j].Plane.HasSameTilt(portalPlane))
+                        tiltArea = tiltArea.Union(planes[j].Area);
+                }
+
+                AddMirror(room, portal, s_portalBuilder.FloorCeilingQuad(room, new PortalPlaneArea(portalPlane, tiltArea), isCeiling));
+            }
+        }
+
+        // Adds the mirror of a mirror portal, unless the room has a mirror in that plane already: the plane of the quad in world coordinates (Y down),
+        // with the normal of the quad and the distance that puts its corners in the plane.
+        private void AddMirror(Room room, PortalInstance portal, PortalQuad quad)
+        {
+            VectorInt3 normal = quad.Normal;
+            VectorInt3 corner = quad.Vertices[0];
+            long distance = -((long)normal.X * (room.WorldPos.X + corner.X) + (long)normal.Y * corner.Y + (long)normal.Z * (room.WorldPos.Z + corner.Z));
+
+            var mirror = new TombEngineMirror
+            {
+                Room = (short)_roomRemapping[room],
+                Plane = new Vector4(normal.X, normal.Y, normal.Z, distance),
+                ReflectLara = portal.Properties.ReflectLara,
+                ReflectMoveables = portal.Properties.ReflectMoveables,
+                ReflectStatics = portal.Properties.ReflectStatics,
+                ReflectSprites = portal.Properties.ReflectSprites,
+                ReflectLights = portal.Properties.ReflectLights
+            };
+
+            if (!_mirrors.Any(m => m.Room == mirror.Room && m.Plane == mirror.Plane))
+                _mirrors.Add(mirror);
+        }
+
+		private TombEngineBucket GetOrAddBucket(int textureId, byte blendMode, int materialIndex, int animatedSequence, Dictionary<TombEngineMaterial, TombEngineBucket> buckets)
+		{
+			var material = new TombEngineMaterial()
+			{
+				Texture = textureId,
+				BlendMode = blendMode,
+				Animated = animatedSequence >= 0,
+				AnimatedSequence = animatedSequence,
+				MaterialIndex = materialIndex
+			};
+
+			if (!buckets.ContainsKey(material))
+                buckets.Add(material, new TombEngineBucket { Material = material });
+
+            return buckets[material];
+        }
+
+		private void PrepareRoomsBuckets()
+        {
+            CollectNormalGroups();   
+
+			for (int i = 0; i < _tempRooms.Count; i++)
+                PrepareRoomBuckets(_tempRooms.ElementAt(i).Value);
+
+            AverageAndApplyNormals();
+		}
+
+		private void PrepareRoomBuckets(TombEngineRoom room)
+        {
+            // Build buckets and assign texture coordinates
+            var textures = _textureInfoManager.GetObjectTextures();
+            var buckets = new Dictionary<TombEngineMaterial, TombEngineBucket>(new TombEngineMaterial.TombEngineMaterialComparer());
+           
+            foreach (var poly in room.Polygons)
+            {
+                poly.AnimatedSequence = -1;
+                poly.AnimatedFrame = -1;
+
+                if (poly.Animated)
+                {
+                    var animInfo = _textureInfoManager.GetAnimatedTexture(poly.TextureId);
+                    if (animInfo != null)
+                    {
+                        poly.AnimatedSequence = animInfo.Item1;
+                        poly.AnimatedFrame = animInfo.Item2;
+                        Console.WriteLine(animInfo.Item1);
+                    }
+                }
+
+                var bucket = GetOrAddBucket(textures[poly.TextureId].AtlasIndex, poly.BlendMode, poly.MaterialIndex, poly.AnimatedSequence, buckets);
+
+                var texture = textures[poly.TextureId];
+
+                if (poly.Shape == TombEnginePolygonShape.Quad)
+                {
+                    for (int n = 0; n < 4; n++)
+                    {
+                        poly.TextureCoordinates.Add(texture.TexCoordFloat[n]);
+                        poly.Normals.Add(Vector3.Zero);
+                        poly.Tangents.Add(Vector3.Zero);
+                        poly.Binormals.Add(Vector3.Zero);
+                    }
+
+                    bucket.Polygons.Add(poly);
+
+                }
+                else
+                {
+                    for (int n = 0; n < 3; n++)
+                    {
+                        poly.TextureCoordinates.Add(texture.TexCoordFloat[n]);
+                        poly.Normals.Add(Vector3.Zero);
+                        poly.Tangents.Add(Vector3.Zero);
+                        poly.Binormals.Add(Vector3.Zero);
+                    }
+
+                    bucket.Polygons.Add(poly);
+                }
+            }
+
+            room.Buckets = buckets.Values.ToList();
+            room.Buckets.Sort(TombEngineBucketComparer.Instance);
+
+            // Calculate tangents and binormals
+            for (int i = 0; i < room.Vertices.Count; i++)
+            {
+                var vertex = room.Vertices[i];
+                var normalHelpers = vertex.NormalHelpers;
+
+                for (int j = 0; j < normalHelpers.Count; j++)
+                {
+                    var normalHelper = normalHelpers[j];
+
+                    var e1 = room.Vertices[normalHelper.Polygon.Indices[1]].Position - room.Vertices[normalHelper.Polygon.Indices[0]].Position;
+                    var e2 = room.Vertices[normalHelper.Polygon.Indices[2]].Position - room.Vertices[normalHelper.Polygon.Indices[0]].Position;
+
+                    var uv1 = normalHelper.Polygon.TextureCoordinates[1] - normalHelper.Polygon.TextureCoordinates[0];
+                    var uv2 = normalHelper.Polygon.TextureCoordinates[2] - normalHelper.Polygon.TextureCoordinates[0];
+
+                    float r = 1.0f / (uv1.X * uv2.Y - uv1.Y * uv2.X);
+                    normalHelper.Polygon.Tangent = Vector3.Normalize((e1 * uv2.Y - e2 * uv1.Y) * r);
+                    normalHelper.Polygon.Binormal = Vector3.Cross(normalHelper.Polygon.Normal, normalHelper.Polygon.Tangent);
+                }
+            }
+        }
+
+		private void CollectNormalGroups()
+		{
+			_normalGroups = new Dictionary<Vector3, List<(TombEngineRoom room, int vertexIndex, NormalHelper poly)>>();
+
+			foreach (var room in _tempRooms.Values)
+			{
+				var roomPosition = new Vector3(room.Info.X, 0, room.Info.Z);
+
+				for (int i = 0; i < room.Vertices.Count; i++)
+				{
+					var vertex = room.Vertices[i];
+					if (!vertex.IsOnPortal)
+						continue;
+
+					var pos = roomPosition + vertex.Position;
+
+					if (!_normalGroups.TryGetValue(pos, out var list))
+					{
+						list = new List<(TombEngineRoom, int, NormalHelper)>();
+						_normalGroups[pos] = list;
+					}
+
+					foreach (var helper in vertex.NormalHelpers)
+						list.Add((room, i, helper));
+				}
+			}
+		}
+
+		private void NormalizeLocalVertexNormals()
+		{
+			foreach (var room in _tempRooms.Values)
+			{
+				for (int i = 0; i < room.Vertices.Count; i++)
+				{
+					var vertex = room.Vertices[i];
+					if (vertex.IsOnPortal)
+						continue;
+
+					var normalSum = Vector3.Zero;
+					var helpers = vertex.NormalHelpers;
+
+					if (helpers.Count == 0)
+						continue;
+
+					foreach (var helper in helpers)
+						normalSum += helper.Polygon.Normal;
+
+					var finalNormal = -Vector3.Normalize(normalSum);
+
+					if (float.IsNaN(finalNormal.X) || float.IsNaN(finalNormal.Y) || float.IsNaN(finalNormal.Z))
+					{
+						finalNormal = Vector3.Zero;
+						var reference = helpers[0].Polygon.Normal;
+						foreach (var helper in helpers)
+						{
+							var n = helper.Polygon.Normal;
+							if (Vector3.Dot(reference, n) < 0)
+								n = -n;
+							finalNormal += n;
+						}
+						finalNormal = -Vector3.Normalize(finalNormal);
+					}
+
+					foreach (var helper in helpers)
+					{
+						for (int k = 0; k < helper.Polygon.Indices.Count; k++)
+						{
+							if (helper.Polygon.Indices[k] == i)
+							{
+								helper.Polygon.Normals[k] = finalNormal;
+								helper.Polygon.Tangents[k] = helper.Polygon.Tangent;
+								helper.Polygon.Binormals[k] = helper.Polygon.Binormal;
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		private void AverageAndApplyNormals()
+        {
+            _progressReporter.ReportInfo("Averaging room normals");
+
+            NormalizeLocalVertexNormals();
+
+			foreach (var kvp in _normalGroups)
+			{
+				var helpers = kvp.Value;
+
+				// Split normals in clusters by angle threshold
+				var clusters = ClusterNormals(helpers, angleThreshold: -0.1f); // ~95 deg
+
+				foreach (var cluster in clusters)
+				{
+					var normalSum = Vector3.Zero;
+					foreach (var (_, _, helper) in cluster)
+					{
+						normalSum += Vector3.Normalize(helper.Polygon.Normal);
+					}
+
+					var sharedNormal = -Vector3.Normalize(normalSum / cluster.Count);
+
+					// Fallback in the case of NaN
+					if (float.IsNaN(sharedNormal.X) || float.IsNaN(sharedNormal.Y) || float.IsNaN(sharedNormal.Z))
+					{
+						sharedNormal = -Vector3.Normalize(cluster[0].poly.Polygon.Normal);
+					}
+
+					// Apply the normal to the vertices of that cluster
+					foreach (var (_, vertexIndex, helper) in cluster)
+					{
+						for (int k = 0; k < helper.Polygon.Indices.Count; k++)
+						{
+							if (helper.Polygon.Indices[k] == vertexIndex)
+							{
+								helper.Polygon.Normals[k] = sharedNormal;
+								helper.Polygon.Tangents[k] = helper.Polygon.Tangent;
+								helper.Polygon.Binormals[k] = helper.Polygon.Binormal;
+								break;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		private List<List<(TombEngineRoom room, int index, NormalHelper poly)>> ClusterNormals(
+			List<(TombEngineRoom room, int index, NormalHelper poly)> helpers, float angleThreshold)
+		{
+			var clusters = new List<List<(TombEngineRoom room, int index, NormalHelper poly)>>();
+
+			foreach (var helper in helpers)
+			{
+				var normal = Vector3.Normalize(helper.poly.Polygon.Normal);
+				bool added = false;
+
+				foreach (var cluster in clusters)
+				{
+					var referenceNormal = Vector3.Normalize(cluster[0].poly.Polygon.Normal);
+					if (Vector3.Dot(normal, referenceNormal) >= angleThreshold)
+					{
+						cluster.Add(helper);
+						added = true;
+						break;
+					}
+				}
+
+				if (!added)
+				{
+					clusters.Add(new List<(TombEngineRoom room, int index, NormalHelper poly)> { helper });
+				}
+			}
+
+			return clusters;
+		}
+	}
+}

@@ -6,6 +6,7 @@ using TestSupport;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using WadTool.Features.Dialogs.Options;
+using WadTool.Settings;
 
 namespace WadTool.Tests;
 
@@ -19,10 +20,10 @@ public class OptionsLocalizationTests
         Assert.IsTrue(AppLocalization.Instance.LoadLanguage("EN"));
         StaUiThread.Run(() =>
         {
-            using var tool = new WadToolClass(new Configuration());
+            var settings = WadToolSettingsSession.CreateDetached(new Configuration());
             using var themes = ThemingTestHost.Create();
             var localization = new LocalizationService();
-            var viewModel = new OptionsWindowViewModel(tool, localizationService: localization, themes: themes);
+            var viewModel = new OptionsWindowViewModel(settings, localizationService: localization, themes: themes);
 
             Assert.AreEqual("Options", localization["Title"]);
             Assert.AreEqual("Search:", localization["Search"]);

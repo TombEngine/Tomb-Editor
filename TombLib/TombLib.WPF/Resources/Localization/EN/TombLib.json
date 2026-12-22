@@ -26,7 +26,15 @@
         "LoadError": "Could not load the material for '{0}'. A default material has been opened.\n{1}",
         "SaveError": "Could not save the material for '{0}'. The previous sidecar has been preserved.\n{1}"
     },
-    "WadTree": { "EmptyMessage": "Click here to load new wad file." },
+    "LoadHint": {
+        "Wad": "Click here to load a WAD file.",
+        "ImportedGeometry": "Click here to load an imported geometry file.",
+        "Texture": "Click here to load a texture file.",
+        "SoundCatalog": "Click here to load a sound catalog.",
+        "FileNotFound": "File '{0}' was not found.",
+        "LoadFailed": "Unable to load file '{0}'.",
+        "ChooseReplacement": "Click here to choose a replacement."
+    },
     "ColorPicker": {
         "Title": "Select color",
         "CustomColors": "Custom colors",
@@ -134,7 +142,7 @@
         "ColumnTexture": "Texture",
         "ColumnArea": "Area",
         "ColumnRepeat": "Repeat",
-        "TooManyFrames": "This animation uses {0} frames, more than {1}! This will crash TRNG.",
+        "TooManyFrames": "This animation uses {0} frames, more than {1}! This will crash TRNG and TRNG Community Edition.",
         "DeleteSetConfirm": "Are you sure you want to delete the animation set '{0}'?",
         "InvalidSelection": "Invalid selection",
         "NoValidTextureRegion": "No valid texture region selected.",
@@ -208,5 +216,81 @@
         "AlreadyRegistered": "{0} already opened with this copy.",
         "ProgramMissing": "{0} was not changed: the program of this copy is missing.",
         "Failed": "{0} was not changed: {1}"
+    },
+    "Agent": {
+        "StartFailedCaption": "AI agents",
+        "NameInUse": "{0} could not open its connection for AI agents, because another program uses its name. Restart {0} to try again with a new name.",
+        "NotReady": "AI agents cannot connect yet: the window is not ready.",
+        "StartFailed": "AI agents cannot connect: {0}",
+        "Approval": {
+            "Caption": "AI agent request",
+            "AllowOnce": "Allow once",
+            "AllowForSession": "Allow for this session",
+            "AllowAll": "Allow all listed commands for this session",
+            "Refuse": "Refuse",
+            "Intro": "An AI agent wants to run a command in {0}.",
+            "Command": "Command: {0} ({1})",
+            "WhatItDoes": "What it does: {0}",
+            "Arguments": "Arguments: {0}",
+            "Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
+            "BatchIntro": "An AI agent wants to run {1} commands in {0} as one change, which you can undo in one step.",
+            "BatchPreview": "It is a preview: the changes are taken back once the commands ran. A file that a command saves stays saved.",
+            "BatchTitle": "Change: {0}",
+            "BatchCommand": "{0}. {1} ({2})",
+            "BatchCommandWithArguments": "{0}. {1} ({2}): {3}",
+            "BatchMore": "... and {0} more."
+        }
+    },
+    "AgentToolOptions": {
+        "Switch": "Let AI agents work in {0}",
+        "SwitchHint": "Off by default: while it is off, {0} does not listen. On, a local AI agent (an MCP client) can connect through a pipe of your Windows account only, never through the network. The switch is shared by every window of {0} and by the AI agents page of TombIDE.",
+        "Auto": "Auto (recommended)",
+        "AutoHint": "Queries and the edits you review or can undo run without asking, and so does an agent undoing its own steps in Tomb Editor. Saving, deleting and anything that touches your own steps still ask.",
+        "AskBeforeEveryEdit": "Ask before every edit",
+        "AskBeforeEveryEditHint": "Queries run without asking. Every edit asks first; you can allow it once, for this session, or allow all listed commands for this session.",
+        "FullControl": "Full control",
+        "FullControlHint": "Nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps. The status of the agent shows Full control in a warning color.",
+        "Advanced": "Advanced",
+        "ServedElsewhere": "What Auto allows in {0} is customized in the options of {0}, which knows its commands.",
+        "Recommended": "Recommended",
+        "AsksByDefault": "Asks by default",
+        "SetupCopied": "The setup of the agents is on the clipboard. Paste the part for your agent into its configuration.",
+        "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
+        "NotSaved": "The agent settings of {0} were not saved: {1}"
+    },
+    "AgentPermissions": {
+        "Header": "Customize what Auto allows",
+        "Description": "In Auto, a checked edit runs without asking and an unchecked one asks first. Queries only read and never ask. Every edit you review or can undo is recommended; a command that writes files, cannot be undone or touches your own steps asks by default.",
+        "UseRecommended": "Use recommended choices",
+        "UseRecommendedTip": "Puts every command back to its recommended choice. Apply writes it."
+    },
+    "AgentSetup": {
+        "CopySetup": "Copy agent setup",
+        "CopySetupTip": "Puts the configuration entries of every tool of the suite on the clipboard, for the configuration file of an AI agent (Claude Code, Codex, Visual Studio Code and others)."
+    },
+    "AgentSuite": {
+        "Description": "Every tool of the suite can serve a local AI agent (an MCP client). Turn on the tools an agent may work in and choose how much it may do without asking. One Copy agent setup covers every tool."
+    },
+    "AgentSwitch": {
+        "Caption": "AI agents",
+        "Switch": "Let AI agents work in {0}",
+        "CopySetup": "Copy agent setup",
+        "SetupCopied": "The setup of the agents for every tool of the suite is on the clipboard. Paste the part for your agent (Claude Code, Codex, Visual Studio Code and others) into its configuration.",
+        "SetupNotCopied": "The setup could not be copied: another program holds the clipboard. Try again.",
+        "NotSaved": "The switch of {0} was not saved, so the agents stay as they were: {1}"
+    },
+    "AgentStatus": {
+        "Connected": "AI agent connected",
+        "ConnectedMany": "{0} AI agents connected",
+        "Working": "AI agent working: {0}",
+        "WithMode": "{0} ({1})",
+        "Auto": "Auto",
+        "AskBeforeEveryEdit": "Ask before every edit",
+        "FullControl": "Full control",
+        "AutoTip": "Auto: queries and the edits you can review or undo run without asking; saving, deleting and your own steps ask.",
+        "AskBeforeEveryEditTip": "You are asked before every edit of the agent.",
+        "FullControlTip": "Full control: nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps.",
+        "Stop": "Stop",
+        "StopTip": "Disconnects the agent, cancels the command it runs and sets this tool to ask before every edit, so it asks you again before its next change."
     }
 }

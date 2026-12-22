@@ -198,10 +198,10 @@
                             </DockPanel>
                         </StackPanel>
 
-                        <!-- Script folder (TRNG only) -->
+                        <!-- Script folder (NG engines only) -->
                         <StackPanel 
                             Margin="10,3"
-                            Visibility="{Binding IsTRNG, Converter={StaticResource BoolToVis}}">
+                            Visibility="{Binding IsNG, Converter={StaticResource BoolToVis}}">
                             <Label Content="{tombLib:Localize ScriptPathLabel}" HorizontalAlignment="Left" Width="500"/>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right"
@@ -719,6 +719,148 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!--  Gameplay  -->
+            <TabItem Header="{tombLib:Localize TabGameplay}" HorizontalContentAlignment="Stretch">
+                <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
+                    <GroupBox VerticalAlignment="Top" DataContext="{Binding PlayerMovement}" Header="{tombLib:Localize PlayerMovementGroup}">
+                        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                            <TextBlock Text="{tombLib:Localize PlayerMovementPrompt}" TextWrapping="Wrap" />
+
+                            <spaced:SpacedGrid
+                                HorizontalAlignment="Left"
+                                ColumnDefinitions="Auto,100,Auto"
+                                ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+                                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                RowSpacing="{StaticResource Metric_TinyThicknessWidth}">
+                                <Label Grid.Row="0" VerticalAlignment="Center" Content="{tombLib:Localize StepHeightLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="1"
+                                    Value="{Binding StepHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="1" VerticalAlignment="Center" Content="{tombLib:Localize ClimbHeightLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    Value="{Binding ClimbHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="2" VerticalAlignment="Center" Content="{tombLib:Localize CrawlHeightLabel}" ToolTip="{tombLib:Localize CrawlHeightTooltip}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    IsEnabled="{Binding CanCrawl}"
+                                    ToolTip="{tombLib:Localize CrawlHeightTooltip}"
+                                    Value="{Binding CrawlHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="3" VerticalAlignment="Center" Content="{tombLib:Localize HeadroomLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="1"
+                                    Value="{Binding Headroom, Mode=TwoWay}" />
+                                <Label Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="4" VerticalAlignment="Center" Content="{tombLib:Localize SwimHeightLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="1"
+                                    Value="{Binding SwimHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="5" VerticalAlignment="Center" Content="{tombLib:Localize SafeDropHeightLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="5"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    Value="{Binding SafeDropHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="5" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="6" VerticalAlignment="Center" Content="{tombLib:Localize WaterExitHeightLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="6"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    Value="{Binding WaterExitHeight, Mode=TwoWay}" />
+                                <Label Grid.Row="6" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="7" VerticalAlignment="Center" Content="{tombLib:Localize LandingGapLabel}" ToolTip="{tombLib:Localize LandingGapTooltip}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="7"
+                                    Grid.Column="1"
+                                    FormatString="F2"
+                                    Increment="0.25"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxGap}"
+                                    Minimum="0"
+                                    ToolTip="{tombLib:Localize LandingGapTooltip}"
+                                    Value="{Binding LandingGap, Mode=TwoWay}" />
+                                <Label Grid.Row="7" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize SectorsLabel}" />
+
+                                <Label Grid.Row="8" VerticalAlignment="Center" Content="{tombLib:Localize GrabGapLabel}" ToolTip="{tombLib:Localize GrabGapTooltip}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="8"
+                                    Grid.Column="1"
+                                    FormatString="F2"
+                                    Increment="0.25"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxGap}"
+                                    Minimum="0"
+                                    ToolTip="{tombLib:Localize GrabGapTooltip}"
+                                    Value="{Binding GrabGap, Mode=TwoWay}" />
+                                <Label Grid.Row="8" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize SectorsLabel}" />
+
+                                <Label Grid.Row="9" VerticalAlignment="Center" Content="{tombLib:Localize JumpLandingRiseLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="9"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    Value="{Binding JumpLandingRise, Mode=TwoWay}" />
+                                <Label Grid.Row="9" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                <Label Grid.Row="10" VerticalAlignment="Center" Content="{tombLib:Localize JumpGrabRiseLabel}" />
+                                <controls:NumericUpDown
+                                    Grid.Row="10"
+                                    Grid.Column="1"
+                                    Increment="32"
+                                    Maximum="{x:Static local:PlayerMovementViewModel.MaxHeight}"
+                                    Minimum="0"
+                                    Value="{Binding JumpGrabRise, Mode=TwoWay}" />
+                                <Label Grid.Row="10" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+                            </spaced:SpacedGrid>
+
+                            <controls:InfoBar Message="{Binding Problems}" Severity="Warning" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}" />
+
+                            <Button
+                                HorizontalAlignment="Left"
+                                Command="{Binding ResetCommand}"
+                                Content="{tombLib:Localize ResetMovement}"
+                                ToolTip="{tombLib:Localize ResetMovementTooltip}" />
+                        </spaced:SpacedStackPanel>
+                    </GroupBox>
+                </ScrollViewer>
+            </TabItem>
+
             <!--  Misc -->
             <TabItem Header="{tombLib:Localize TabMisc}" HorizontalContentAlignment="Stretch">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
@@ -794,7 +936,7 @@
                             Margin="0,3"
                             Content="{tombLib:Localize Room32BitLighting}"
                             IsChecked="{Binding Room32BitLighting, Mode=TwoWay}"
-                            IsEnabled="{Binding IsTRNG}"
+                            IsEnabled="{Binding IsNG}"
                             ToolTip="{tombLib:Localize Room32BitLightingTooltip}"
                         />
 

@@ -101,10 +101,7 @@ public partial class LuaPropertyGridViewModel : ObservableObject
 
             // Get the current instance value from container, falling back to
             // wad2 global default, then XML catalog default.
-            string currentValue = container?.GetValue(definition.InternalName)
-                                  ?? wadDefault
-                                  ?? definition.DefaultValue
-                                  ?? LuaValueParser.GetDefaultBoxedValue(definition.Type);
+            string currentValue = container?.GetValue(definition.InternalName) ?? definition.GetEffectiveDefault(wadDefault);
 
             var row = new LuaPropertyRowViewModel(definition, currentValue, wadDefault);
             row.ValueChanged += OnRowValueChanged;
@@ -134,9 +131,8 @@ public partial class LuaPropertyGridViewModel : ObservableObject
 
         foreach (var row in Properties)
         {
-            // Only store values that differ from the catalog default.
-            if (row.IsModified)
-                container.SetValue(row.Definition.InternalName, row.BoxedValue);
+            // Only store values that differ from their defaults.
+            container.SetUnlessDefault(row.Definition.InternalName, row.BoxedValue, row.EffectiveDefault);
         }
     }
 
@@ -180,12 +176,7 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     {
         // Write back to container immediately when a value changes.
         if (sender is LuaPropertyRowViewModel row && _container is not null)
-        {
-            if (row.IsModified)
-                _container.SetValue(row.Definition.InternalName, row.BoxedValue);
-            else
-                _container.Remove(row.Definition.InternalName);
-        }
+            _container.SetUnlessDefault(row.Definition.InternalName, row.BoxedValue, row.EffectiveDefault);
 
         PropertyValueChanged?.Invoke(sender, e);
     }

@@ -1,0 +1,206 @@
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Building;
+using TombEditor.Tests.Characterization;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Placeables;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The Building command group: the table of the cores, the one undo step of a run, a refusal that leaves the level as it was, and one completing run of each core for the tests of
+/// the list of an agent. The plans behind the cores are tested in TombLib.Tests, on Linux.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class BuildingCommandTests
+{
+    // The annex is 8 by 8 sectors at X 8, so its open sectors are 1 to 6 on X and Z; the hall joins it by a wall portal over rows 2 to 4.
+    private const int Annex = FixtureLevel.AnnexSlot;
+
+    private static readonly GroupCommandRow[] s_rows =
+    [
+        new(BuildingCommandIds.Corridor, CommandKind.Action, "Building.Corridor"),
+        new(BuildingCommandIds.ConnectRooms, CommandKind.Action, "Building.ConnectRooms"),
+        new(BuildingCommandIds.Door, CommandKind.Action, "Building.Door"),
+        new(BuildingCommandIds.Stairs, CommandKind.Action, "Building.Stairs"),
+        new(BuildingCommandIds.Slope, CommandKind.Action, "Building.Slope"),
+        new(BuildingCommandIds.Pit, CommandKind.Action, "Building.Pit"),
+        new(BuildingCommandIds.Ledge, CommandKind.Action, "Building.Ledge")
+    ];
+
+    [TestMethod]
+    public void TheCoresOfTheGroupHaveTheirKindsAndEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<BuildingCommandContributor>().Single().ClaimedIds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void StairsRiseRowByRow_AndOneUndoTakesTheRunBack()
+    {
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+            Assert.AreEqual((256, 512), (annex.Sectors[3, 1].Floor.XnZp, annex.Sectors[3, 2].Floor.XnZp), "Two rows of one click each.");
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual((0, 0), (annex.Sectors[3, 1].Floor.XnZp, annex.Sectors[3, 2].Floor.XnZp), "One undo step takes the whole run back.");
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    public void StairsThatLaraCannotWalk_AreRefused_AndTheLevelStaysAsItWas()
+    {
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(1024), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, "Steps of two clicks are climbs, not steps.");
+            StringAssert.Contains(run.Message, "512");
+            Assert.AreEqual(0, annex.Sectors[3, 2].Floor.XnZp);
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    public void TheBlocksFollowTheMovementLimitsOfTheLevel_NotTheDefaults()
+    {
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            editor.Level.Settings.MovementProfile = MovementProfile.Default with { StepHeight = 128 };
+
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Stairs, StairsJson(512), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Unavailable, run.Outcome, "Steps of one click are climbs for a level whose step is half a click.");
+            StringAssert.Contains(run.Message, "128");
+            Assert.AreEqual(0, annex.Sectors[3, 2].Floor.XnZp);
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    public void ACorridorIsANewRoomJoinedAtBothEnds_AndOneUndoTakesItAway()
+    {
+        WithFixture(static editor =>
+        {
+            int pier = AddPier(editor);
+            int rooms = editor.Level.ExistingRooms.Count();
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Corridor, CorridorJson(pier), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+            CorridorAnswer answer = run.ReadValue<CorridorAnswer>()!;
+            Room corridor = editor.Level.Rooms[answer.Corridor.Room.Slot]!;
+
+            Assert.AreEqual(rooms + 1, editor.Level.ExistingRooms.Count());
+            Assert.AreEqual(Heading.East, answer.Along);
+            Assert.AreSame(editor.Level.Rooms[Annex], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallNegativeX).AdjoiningRoom);
+            Assert.AreSame(editor.Level.Rooms[pier], corridor.Portals.Single(portal => portal.Direction == PortalDirection.WallPositiveX).AdjoiningRoom);
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual(rooms, editor.Level.ExistingRooms.Count(), "One undo step takes the corridor and both its portals away.");
+            return 0;
+        });
+    }
+
+    [TestMethod]
+    public void ADoorWithATriggerUnderIt_IsPlacedWithItsTrigger_AndOneUndoTakesBothAway()
+    {
+        WithFixture(static editor =>
+        {
+            Room annex = editor.Level.Rooms[Annex]!;
+            int objects = annex.Objects.Count;
+            int triggers = annex.Sectors[5, 5].Triggers.Count;
+            CommandRunResult run = HostRuns.Run(editor, BuildingCommandIds.Door, DoorJson(), asAgent: true);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+            DoorAnswer answer = run.ReadValue<DoorAnswer>()!;
+            TriggerInstance trigger = annex.Sectors[5, 5].Triggers.Single();
+
+            Assert.AreEqual(180.0f, answer.RotationY, "A door that closes the sector on positive Z faces it.");
+            Assert.IsInstanceOfType(trigger.Target, typeof(MoveableInstance));
+            Assert.AreEqual(objects + 1, annex.Objects.Count);
+
+            editor.UndoManager.Undo();
+
+            Assert.AreEqual((objects, triggers), (annex.Objects.Count, annex.Sectors[5, 5].Triggers.Count), "One undo step takes the door and its trigger away.");
+            return 0;
+        });
+    }
+
+    /// <summary>
+    /// One run of each core of the group that completes on the fixture. The cores work in the annex, which the tests of the selection do not select as the unrelated room, and the
+    /// corridor run adds a room to lead to first.
+    /// </summary>
+    /// <returns>The id of each core and the arguments of its run.</returns>
+    internal static IEnumerable<(string Id, Func<Editor, FixtureHandles, string?> Arguments)> AgentRuns()
+    {
+        yield return (BuildingCommandIds.Corridor, static (editor, _) => CorridorJson(AddPier(editor)));
+        yield return (BuildingCommandIds.ConnectRooms, static (_, _) => "{\"from\": 0, \"to\": 1, \"area\": {\"x0\": 9, \"z0\": 5, \"x1\": 9, \"z1\": 6}}");
+        yield return (BuildingCommandIds.Door, static (_, _) => DoorJson());
+        yield return (BuildingCommandIds.Stairs, static (_, _) => StairsJson(512));
+        yield return (BuildingCommandIds.Slope, static (_, _) => "{\"room\": 1, \"area\": {\"x0\": 5, \"z0\": 1, \"x1\": 6, \"z1\": 2}, \"up\": \"north\", \"rise\": 512}");
+        yield return (BuildingCommandIds.Pit, static (_, _) => "{\"room\": 1, \"area\": {\"x0\": 5, \"z0\": 5, \"x1\": 6, \"z1\": 6}, \"depth\": 512}");
+        yield return (BuildingCommandIds.Ledge, static (_, _) => "{\"room\": 1, \"area\": {\"x0\": 1, \"z0\": 5, \"x1\": 2, \"z1\": 6}, \"height\": 512}");
+    }
+
+    private static string StairsJson(int rise)
+        => "{\"room\": 1, \"area\": {\"x0\": 3, \"z0\": 1, \"x1\": 4, \"z1\": 2}, \"up\": \"north\", \"rise\": " + rise + "}";
+
+    private static string CorridorJson(int to)
+        => "{\"from\": 1, \"to\": " + to + "}";
+
+    // A door in annex sector (5, 5) that closes (5, 6), opened by a trigger on its own sector.
+    private static string DoorJson()
+        => "{\"room\": 1, \"x\": 5, \"z\": 5, \"blocks\": \"north\", \"itemId\": " + DoorId() + ", \"opener\": \"trigger\"}";
+
+    // The first moveable that the catalogs of TombEngine, the game of the fixture, make a door.
+    private static uint DoorId()
+    {
+        CatalogSetup.EnsureLoaded();
+
+        return Enumerable.Range(1, 2000)
+            .Select(static id => (uint)id)
+            .First(static id => PlaceableCategories.OfMoveable(TRVersion.Game.TombEngine, id) == PlaceableCategory.Door);
+    }
+
+    // A room of 6 by 6 sectors four sectors east of the annex, over the same rows, for a corridor to lead to.
+    private static int AddPier(Editor editor)
+    {
+        var pier = new Room(editor.Level, 6, 6, editor.Level.Settings.DefaultAmbientLight, "Pier") { Position = new VectorInt3(20, 0, 0) };
+        int slot = editor.Level.AssignRoomToFree(pier);
+
+        pier.Rebuild(relight: false);
+        return slot;
+    }
+
+    private static T WithFixture<T>(Func<Editor, T> body)
+    {
+        T? value = default;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) => value = body(editor));
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        return value!;
+    }
+}

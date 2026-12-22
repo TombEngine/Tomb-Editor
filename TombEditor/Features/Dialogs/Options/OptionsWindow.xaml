@@ -2,6 +2,7 @@
     x:Class="TombEditor.Features.Dialogs.Options.OptionsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
@@ -179,6 +180,17 @@
             <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding DataContext.FileTypes, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
         </DataTemplate>
 
+        <!--  The AI agents of Tomb Editor: the switch, the mode and Advanced, which Apply writes to the agent settings of the suite, and the Copy agent setup of the suite.  -->
+        <DataTemplate x:Key="AgentsTemplate">
+            <spaced:SpacedStackPanel
+                Margin="0,3"
+                DataContext="{Binding DataContext.Agents, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}"
+                Spacing="{StaticResource Metric_LargeThicknessWidth}">
+                <agentBridge:AgentToolOptionsView />
+                <agentBridge:AgentSetupView />
+            </spaced:SpacedStackPanel>
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolRowTemplate="{StaticResource BoolRowTemplate}"
@@ -188,6 +200,7 @@
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
             FileTypesTemplate="{StaticResource FileTypesTemplate}"
+            AgentsTemplate="{StaticResource AgentsTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
             PresetTemplate="{StaticResource PresetTemplate}"
             TextTemplate="{StaticResource TextTemplate}"

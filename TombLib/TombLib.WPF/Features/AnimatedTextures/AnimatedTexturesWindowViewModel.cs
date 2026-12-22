@@ -9,6 +9,7 @@ using System.Collections.Specialized;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Controls;
 using TombLib.WPF.Dialogs;
@@ -63,7 +64,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _sets = context.AnimatedTextureSets;
 
             ProceduralPresets = BuildProceduralPresets();
-            AnimationTypes = BuildAnimationTypes();
+            AnimationTypes = AnimatedTextureTypes.Supported(_version);
             InitNgOptions();
             InitPreview();
 
@@ -108,25 +109,6 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 if (_textureMap.VisibleTexture != value)
                     _textureMap.ResetVisibleTexture(value);
             }
-        }
-
-        private IReadOnlyList<AnimatedTextureAnimationType> BuildAnimationTypes()
-        {
-            var types = new List<AnimatedTextureAnimationType> { AnimatedTextureAnimationType.Frames };
-
-            if (_version.Native() is TRVersion.Game.TR4 or TRVersion.Game.TR5)
-                types.Add(AnimatedTextureAnimationType.UVRotate);
-
-            if (_version == TRVersion.Game.TombEngine)
-            {
-                types.Add(AnimatedTextureAnimationType.Video);
-                types.Add(AnimatedTextureAnimationType.UVRotate);
-            }
-
-            if (_version == TRVersion.Game.TRNG)
-                types.Add(AnimatedTextureAnimationType.PFrames);
-
-            return types;
         }
 
         // Set list.

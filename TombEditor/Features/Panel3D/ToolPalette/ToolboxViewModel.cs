@@ -3,6 +3,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using TombEditor.Settings;
 using TombLib.Utils;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -149,21 +150,21 @@ public partial class ToolboxViewModel : ObservableObject
     [RelayCommand]
     private void SetBrushShapeCircle()
     {
-        _editor.Configuration.ObjectBrush_Shape = ObjectBrushShape.Circle;
+        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Circle);
         _editor.ObjectBrushSettingsChange();
     }
 
     [RelayCommand]
     private void SetBrushShapeSquare()
     {
-        _editor.Configuration.ObjectBrush_Shape = ObjectBrushShape.Square;
+        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShape, ObjectBrushShape.Square);
         _editor.ObjectBrushSettingsChange();
     }
 
     [RelayCommand]
     private void ToggleShowTextures()
     {
-        _editor.Configuration.ObjectBrush_ShowTextures = !_editor.Configuration.ObjectBrush_ShowTextures;
+        _ = _editor.Settings.SetAsync(UiStateSettings.ObjectBrushShowTextures, !_editor.Settings.Get(UiStateSettings.ObjectBrushShowTextures));
         _editor.ObjectBrushSettingsChange();
     }
 
@@ -252,9 +253,9 @@ public partial class ToolboxViewModel : ObservableObject
 
     private void UpdateBrushSettings()
     {
-        IsBrushShapeCircleChecked = _editor.Configuration.ObjectBrush_Shape == ObjectBrushShape.Circle;
-        IsBrushShapeSquareChecked = _editor.Configuration.ObjectBrush_Shape == ObjectBrushShape.Square;
-        IsShowTexturesChecked = _editor.Configuration.ObjectBrush_ShowTextures;
+        IsBrushShapeCircleChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Circle;
+        IsBrushShapeSquareChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShape) == ObjectBrushShape.Square;
+        IsShowTexturesChecked = _editor.Settings.Get(UiStateSettings.ObjectBrushShowTextures);
     }
 
     private void UpdateTextureState()

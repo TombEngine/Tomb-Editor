@@ -57,7 +57,6 @@ public static class WadToolSettingsMapper
             AllowWadDecryption = configuration.Tool_AllowTRNGDecryption,
             MakeEmptyWadAtStartup = configuration.Tool_MakeEmptyWadAtStartup,
             AutoConsolidateTexturesOnCopy = configuration.Tool_AutoConsolidateTexturesOnCopy,
-            AgentBridgeEnabled = configuration.Tool_AgentBridgeEnabled,
             ReferenceProject = configuration.Tool_ReferenceProject,
             ColorThemeId = configuration.UI_ColorTheme,
             AnimationEditorUndoDepth = configuration.AnimationEditor_UndoDepth,
@@ -127,7 +126,6 @@ public static class WadToolSettingsMapper
         target.Tool_AllowTRNGDecryption = settings.AllowWadDecryption;
         target.Tool_MakeEmptyWadAtStartup = settings.MakeEmptyWadAtStartup;
         target.Tool_AutoConsolidateTexturesOnCopy = settings.AutoConsolidateTexturesOnCopy;
-        target.Tool_AgentBridgeEnabled = settings.AgentBridgeEnabled;
         target.Tool_ReferenceProject = settings.ReferenceProject;
         target.UI_ColorTheme = settings.ColorThemeId;
         target.AnimationEditor_UndoDepth = settings.AnimationEditorUndoDepth;

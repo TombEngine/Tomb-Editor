@@ -14,7 +14,7 @@ using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombLib.WPF.Controls.Rendering;
 
-/// <summary>Shares the command queue between viewports on the same WPF dispatcher.</summary>
+/// <summary>Shares the command queue between viewports, previews and offscreen pictures on the same WPF dispatcher.</summary>
 public static class ViewportDevice
 {
     [ThreadStatic]
@@ -75,6 +75,7 @@ public static class ViewportDevice
             return false;
         }
     }
+
     /// <summary>Sets the preferred API before any viewport on this dispatcher is created.</summary>
     public static void Configure(string preference) => t_preference = preference;
 
@@ -96,6 +97,7 @@ public static class ViewportDevice
             "dx11" or "d3d11" => "DX11",
             _ => t_preference ?? "Vulkan"
         };
+
         if (s_backends.Count == 0)
             throw new InvalidOperationException("No graphics backend is installed. Restore the graphics backend DLLs and their Silk.NET dependencies.");
 
@@ -114,10 +116,14 @@ public static class ViewportDevice
             }
         }
 
-        throw new AggregateException("No graphics API could initialize the viewport.", failures);
+        throw new InvalidOperationException("No graphics API could initialize the viewport.", new AggregateException(failures));
     }
 
-    internal static IRhiDevice Get(Dispatcher dispatcher)
+    /// <summary>Gets the graphics device of the thread of a dispatcher, which the dispatcher disposes when it shuts down.</summary>
+    /// <param name="dispatcher">The dispatcher of the calling thread.</param>
+    /// <returns>The device, created on the first call of the thread.</returns>
+    /// <exception cref="InvalidOperationException">The calling thread is not the thread of the dispatcher.</exception>
+    public static IRhiDevice Get(Dispatcher dispatcher)
     {
         dispatcher.VerifyAccess();
 

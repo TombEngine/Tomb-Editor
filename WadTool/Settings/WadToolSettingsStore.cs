@@ -191,33 +191,6 @@ public sealed class WadToolSettingsStore : IWadToolSettingsStore
     }
 
     /// <inheritdoc />
-    public PersistedSwitch ReadAgentBridge()
-    {
-        lock (_gate)
-        {
-            if (_isReadOnly)
-                return PersistedSwitch.Unreadable;
-        }
-
-        // Fresh from the disk, with none of the unwritten changes of this window. Anything that is not a clear answer (missing, locked, damaged, a newer version) is
-        // not "on".
-        if (ReadFile(out JsonObject? root) is not FileState.Read || root is null)
-            return PersistedSwitch.Unreadable;
-
-        try
-        {
-            if (root.Deserialize((JsonTypeInfo<WadToolSettings>)s_options.GetTypeInfo(typeof(WadToolSettings))) is not { } settings)
-                return PersistedSwitch.Unreadable;
-
-            return settings.AgentBridgeEnabled ? PersistedSwitch.On : PersistedSwitch.Off;
-        }
-        catch (Exception exception) when (!IsCritical(exception))
-        {
-            return PersistedSwitch.Unreadable;
-        }
-    }
-
-    /// <inheritdoc />
     public bool HasUnwrittenChanges
     {
         get

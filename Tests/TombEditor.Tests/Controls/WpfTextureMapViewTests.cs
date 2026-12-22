@@ -50,34 +50,73 @@ public class WpfTextureMapViewTests
             var view = (TexturePanelView)rig.Window.FindName("texturePanelView");
             var model = (TexturePanelViewModel)view.DataContext;
             var map = (MainTextureMapView)view.FindName("MapView");
-            var host = (Grid)map.Parent;
-            var overlay = host.Children.OfType<EmptyState>().Single();
+            var overlay = (EmptyState)VisualTreeHelper.GetChild(map, 0);
             var path = Path.Combine(Path.GetTempPath(), new string('M', 100), "default.png");
             var texture = new LevelTexture(rig.Editor.Level.Settings, path);
             var available = rig.Editor.Level.Settings.Textures.First(item => item.IsAvailable);
             rig.Editor.Level.Settings.Textures.Add(texture);
             rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
 
+            // The window of the test is never shown, so nothing lays out the map but these calls.
+            void LayOut(Size size)
+            {
+                map.Measure(size);
+                map.Arrange(new Rect(size));
+                map.UpdateLayout();
+            }
+
             foreach (int width in new[] { 284, 160, 480 })
             {
                 var size = new Size(width, 180);
-                host.Measure(size);
-                host.Arrange(new Rect(size));
-                host.UpdateLayout();
+                LayOut(size);
                 Assert.AreEqual(Visibility.Visible, overlay.Visibility);
                 Assert.IsFalse(overlay.IsHitTestVisible);
                 StringAssert.Contains(overlay.Message, "default");
                 StringAssert.Contains(map.ToolTip as string, path);
                 var text = (TextBlock)overlay.Template.FindName("MessageText", overlay);
-                var bounds = text.TransformToAncestor(host).TransformBounds(new Rect(text.RenderSize));
-                Assert.IsTrue(new Rect(size).Contains(bounds), $"bounds={bounds}, host={size}");
+                var bounds = text.TransformToAncestor(map).TransformBounds(new Rect(text.RenderSize));
+                Assert.IsTrue(new Rect(size).Contains(bounds), $"bounds={bounds}, map={size}");
             }
 
+            // The message changes with the texture, not in the next layout pass, which would keep the size of the old text.
             model.SelectedTexture = available;
-            host.UpdateLayout();
+            Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
+            LayOut(new Size(480, 180));
             Assert.AreEqual(Visibility.Collapsed, overlay.Visibility);
             Assert.IsNull(map.ToolTip);
             Assert.AreSame(available, map.VisibleTexture);
+        });
+    }
+
+    [TestMethod]
+    public void TheListShowsTheNewNameOfATextureWhoseFileWasReplaced()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = SurfaceRig.Create();
+            var view = (TexturePanelView)rig.Window.FindName("texturePanelView");
+            var model = (TexturePanelViewModel)view.DataContext;
+            var list = (SearchableComboBox)view.FindName("TexturesCombo");
+            var settings = rig.Editor.Level.Settings;
+            var texture = new LevelTexture(settings, Path.Combine(Path.GetTempPath(), "missing", "old.png"));
+
+            // The view gets its view model after its controls are made, so WPF connects their bindings when the dispatcher runs.
+            SurfaceRig.Pump();
+
+            settings.Textures.Add(texture);
+            rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+            SurfaceRig.Pump();
+            Assert.AreSame(texture, model.SelectedTexture);
+            Assert.AreSame(model.SelectedEntry, list.SelectedItem, "The list is connected to the view model.");
+            StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "old (at ");
+
+            texture.SetPath(settings, Path.Combine(Path.GetTempPath(), "missing", "new.png"));
+            rig.Editor.LoadedTexturesChange(updateLevelSettingsFileWatcher: false);
+            SurfaceRig.Pump();
+
+            Assert.AreSame(texture, model.SelectedTexture, "The replaced texture stays selected.");
+            StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "new (at ");
+            Assert.AreEqual(1, model.Textures.Count(entry => entry.Texture == texture));
         });
     }
 

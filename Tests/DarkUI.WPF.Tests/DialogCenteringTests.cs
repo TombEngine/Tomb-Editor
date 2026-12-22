@@ -169,7 +169,7 @@ public class DialogCenteringTests
     [TestMethod]
     public void ASavedPositionSetWhenTheViewLoads_IsLeftWhereItIs()
     {
-        // As WindowConfiguration does it: the dialog starts over its owner, and when the view has loaded the saved place replaces the startup location with a manual one.
+        // As WindowConfiguration restores a remembered position: the dialog starts over its owner, and when the view has loaded the startup location becomes a manual one and the window is moved to the remembered place.
         DarkUiTestHost.Run(() => WithOwner(OwnerKind.Wpf, isMaximized: false, owner =>
         {
             Window dialog = CreateDialog(owner, new Border { Width = 320.0, Height = 180.0 });
@@ -186,8 +186,9 @@ public class DialogCenteringTests
                 dialog.Show();
                 WindowPlacementKit.Settle();
 
+                // The pixels that WPF places the window in: those of the desktop in a process that is aware of the display scale, those at 96 dpi in one that is not.
                 DpiScale dpi = VisualTreeHelper.GetDpi(dialog);
-                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRect(dialog);
+                WindowPlacementKit.NativeRect rect = WindowPlacementKit.GetRectInOwnPixels(dialog);
 
                 Assert.AreEqual(40.0 * dpi.DpiScaleX, rect.Left, Tolerance, $"The saved left is kept; dialog {rect}.");
                 Assert.AreEqual(60.0 * dpi.DpiScaleY, rect.Top, Tolerance, $"The saved top is kept; dialog {rect}.");

@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
+using TombEditor.Selection;
 using TombLib.LevelData;
 
 namespace TombEditor.Features.StatusBar;
@@ -111,17 +112,21 @@ public partial class StatusBarViewModel : ObservableObject
             return;
         }
 
+        SectorRegion region = _editor.SelectedSectors.Region;
+
         float
             posY = room.Position.Y / (float)Level.FullClickHeight,
-            minHeight = room.GetLowestCorner(_editor.SelectedSectors.Area) / (float)Level.FullClickHeight,
-            maxHeight = room.GetHighestCorner(_editor.SelectedSectors.Area) / (float)Level.FullClickHeight;
+            minHeight = SectorRegionHeights.LowestFloor(room, region) / (float)Level.FullClickHeight,
+            maxHeight = SectorRegionHeights.HighestCeiling(room, region) / (float)Level.FullClickHeight;
 
         SelectionAreaText = "Area = " +
-            "(" + (room.Position.X + _editor.SelectedSectors.Area.X0) + ", " + (room.Position.Z + _editor.SelectedSectors.Area.Y0) + ") \u2192 " +
-            "(" + (room.Position.X + _editor.SelectedSectors.Area.X1) + ", " + (room.Position.Z + _editor.SelectedSectors.Area.Y1) + ")" +
+            "(" + (room.Position.X + _editor.SelectedSectors.Bounds.X0) + ", " + (room.Position.Z + _editor.SelectedSectors.Bounds.Y0) + ") \u2192 " +
+            "(" + (room.Position.X + _editor.SelectedSectors.Bounds.X1) + ", " + (room.Position.Z + _editor.SelectedSectors.Bounds.Y1) + ")" +
             " | y = [" + (minHeight == int.MaxValue || maxHeight == int.MinValue ? "N/A" : posY + minHeight + ", " + (posY + maxHeight)) + "]";
 
+        // A selection of another shape than a rectangle also says how many of the sectors of its bounds it holds.
         SelectionSizeText = "Size = " + (1 + Math.Abs(_editor.SelectedSectors.Size.X)) +
-            " x " + (1 + Math.Abs(_editor.SelectedSectors.Size.Y));
+            " x " + (1 + Math.Abs(_editor.SelectedSectors.Size.Y)) +
+            (region.IsWholeRectangle ? string.Empty : " (" + region.Count + " sectors)");
     }
 }

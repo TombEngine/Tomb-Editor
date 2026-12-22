@@ -19,8 +19,26 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace WadTool.Controls;
 
+/// <summary>The mesh that the user picked in the view of the animation editor.</summary>
+/// <param name="model">The pose of the model that the mesh belongs to.</param>
+/// <param name="mesh">The picked mesh, or <see langword="null"/> when the click hit none.</param>
+public sealed class AnimationMeshSelectedEventArgs(AnimationPose model, AnimationMesh? mesh) : EventArgs
+{
+    /// <summary>Gets the pose of the model that the mesh belongs to.</summary>
+    public AnimationPose Model { get; } = model;
+
+    /// <summary>Gets the picked mesh, or <see langword="null"/> when the click hit none.</summary>
+    public AnimationMesh? Mesh { get; } = mesh;
+}
+
 public class PanelRenderingAnimationEditor : RenderingPanel
 {
+    /// <summary>Raised when a click in the view selected another mesh of the model, or none.</summary>
+    public event EventHandler<AnimationMeshSelectedEventArgs>? MeshSelected;
+
+    /// <summary>Raised when a click grabbed the gizmo.</summary>
+    public event EventHandler? GizmoPicked;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Configuration Configuration { get; set; } = new();
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -132,7 +150,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
     private AnimationPose? _model;
     private AnimationPose? _skinModel;
 
-    public void InitializeRendering(AnimationEditor editor, WadMoveable? skin)
+    public void InitializeRendering(AnimationEditor editor, Configuration configuration, WadMoveable? skin)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
@@ -140,7 +158,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         ResetCamera();
 
         _editor = editor;
-        Configuration = editor.Tool.Configuration;
+        Configuration = configuration;
         var display = skin is null ? editor.Moveable : editor.Moveable.ReplaceDummyMeshes(skin);
         _display = display;
         _displayedTransforms = new Matrix4x4[display.Bones.Count];
@@ -320,7 +338,7 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                     {
                         _dragFrame = _editor.CurrentKeyFrame;
                         _gizmo.ActivateGizmo(result);
-                        _editor.Tool.AnimationEditorGizmoPicked();
+                        GizmoPicked?.Invoke(this, EventArgs.Empty);
                         Invalidate();
                         return;
                     }
@@ -350,13 +368,13 @@ public class PanelRenderingAnimationEditor : RenderingPanel
                 if (SelectedMesh != foundMesh)
                 {
                     SelectedMesh = foundMesh;
-                    _editor.Tool.AnimationEditorMeshSelected(Model, SelectedMesh);
+                    MeshSelected?.Invoke(this, new AnimationMeshSelectedEventArgs(Model, SelectedMesh));
                 }
             }
             else
             {
                 SelectedMesh = null;
-                _editor.Tool.AnimationEditorMeshSelected(Model, SelectedMesh);
+                MeshSelected?.Invoke(this, new AnimationMeshSelectedEventArgs(Model, SelectedMesh));
             }
         }
 

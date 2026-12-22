@@ -1,0 +1,47 @@
+<UserControl
+    x:Class="TombLib.Workbench.Wpf.AgentBridge.AgentStatusIndicator"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    d:DataContext="{d:DesignInstance Type=agent:AgentStatusViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+    </UserControl.Resources>
+
+    <UserControl.Visibility>
+        <Binding Converter="{StaticResource BoolToVisConverter}" Path="IsVisible" />
+    </UserControl.Visibility>
+
+    <!--  Shown while an agent is connected: what it does and in which mode, and the button that stops it. Full control, where nothing asks, says so in the warning color.  -->
+    <spaced:SpacedStackPanel
+        VerticalAlignment="Center"
+        Orientation="Horizontal"
+        Spacing="{StaticResource Metric_SmallThicknessWidth}"
+        ToolTip="{Binding ToolTipText}">
+        <TextBlock
+            VerticalAlignment="Center"
+            AutomationProperties.LiveSetting="Polite"
+            Text="{Binding Text}">
+            <TextBlock.Style>
+                <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsFullControl}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Warning}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <Button
+            VerticalAlignment="Center"
+            Command="{Binding StopCommand}"
+            Content="{Binding StopText}"
+            ToolTip="{Binding StopToolTip}" />
+    </spaced:SpacedStackPanel>
+</UserControl>

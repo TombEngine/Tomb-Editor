@@ -12,12 +12,12 @@ public static class MaterialEditorDialog
 {
     /// <summary>Edits sidecars and reports persisted changes, including saves made before cancellation.</summary>
     /// <param name="textures">The textures whose materials the editor lists.</param>
-    /// <param name="configuration">The configuration that keeps the size and the position of the editor window.</param>
+    /// <param name="placements">Where the size and the position of the editor window are kept.</param>
     /// <param name="selectedTexture">The texture to select first, or <see langword="null"/> for the first one.</param>
-    public static MaterialEditorResult Show(IEnumerable<Texture> textures, ConfigurationBase configuration, Texture? selectedTexture = null)
+    public static MaterialEditorResult Show(IEnumerable<Texture> textures, IWindowPlacementStore placements, Texture? selectedTexture = null)
     {
         var viewModel = new MaterialEditorWindowViewModel(textures, selectedTexture);
-        bool accepted = DialogHost.Show(viewModel, placement: new DialogPlacement(configuration, "FormMaterialEditor"));
+        bool accepted = DialogHost.Show(viewModel, placement: new DialogPlacement(placements, "FormMaterialEditor"));
         return new MaterialEditorResult(accepted, viewModel.MaterialChanged, viewModel.MaterialFileName);
     }
 }

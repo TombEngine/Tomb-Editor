@@ -17,6 +17,7 @@ public class AgentApprovalPromptTests
     [DataTestMethod]
     [DataRow("Allow once", AgentApprovalDecision.AllowOnce)]
     [DataRow("Allow for this session", AgentApprovalDecision.AllowForSession)]
+    [DataRow("Allow all listed commands for this session", AgentApprovalDecision.AllowAllForSession)]
     [DataRow("Refuse", AgentApprovalDecision.Deny)]
     public void TheButtonTheUserClicksIsTheDecision(string button, AgentApprovalDecision expected)
     {
@@ -130,6 +131,32 @@ public class AgentApprovalPromptTests
         messages.AnswerCurrent(AgentApprovalDecision.AllowForSession);
 
         Assert.AreEqual(AgentApprovalDecision.AllowForSession, await second);
+        Assert.AreEqual(1, messages.MaxConcurrent);
+    }
+
+    [TestMethod]
+    public async Task TheQuestionsOfTwoPromptsAreAskedOneAfterTheOther()
+    {
+        var messages = new GatedMessages();
+        var projects = new AgentApprovalPrompt(messages);
+        var studio = new AgentApprovalPrompt(messages);
+
+        Task<AgentApprovalDecision> first = projects.AskAsync(s_request, CancellationToken.None);
+        Task<AgentApprovalDecision> second = studio.AskAsync(s_request with { CommandId = "edit.insert" }, CancellationToken.None);
+
+        await messages.WaitForShownAsync(1);
+        await Task.Delay(100);
+
+        Assert.AreEqual(1, messages.Shown, "Two bridges of one process share the window, so the box of the second waits for the first.");
+
+        messages.AnswerCurrent(AgentApprovalDecision.Deny);
+
+        Assert.AreEqual(AgentApprovalDecision.Deny, await first);
+
+        await messages.WaitForShownAsync(2);
+        messages.AnswerCurrent(AgentApprovalDecision.AllowOnce);
+
+        Assert.AreEqual(AgentApprovalDecision.AllowOnce, await second);
         Assert.AreEqual(1, messages.MaxConcurrent);
     }
 

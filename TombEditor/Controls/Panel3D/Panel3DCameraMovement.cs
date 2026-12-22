@@ -45,32 +45,32 @@ namespace TombEditor.Controls.Panel3D
                 switch (_movementTimer.MoveKey)
                 {
                     case Keys.Up:
-                        Camera.Rotate(0, -_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, -View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Down:
-                        Camera.Rotate(0, _editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
+                        Camera.Rotate(0, View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.Left:
-                        Camera.Rotate(_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.Right:
-                        Camera.Rotate(-_editor.Configuration.Rendering3D_NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
+                        Camera.Rotate(-View.NavigationSpeedKeyRotate * _movementTimer.MoveMultiplier, 0);
                         Invalidate();
                         break;
 
                     case Keys.PageUp:
-                        Camera.Zoom(-_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(-View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
 
                     case Keys.PageDown:
-                        Camera.Zoom(_editor.Configuration.Rendering3D_NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
+                        Camera.Zoom(View.NavigationSpeedKeyZoom * _movementTimer.MoveMultiplier);
                         Invalidate();
                         break;
                 }
@@ -94,7 +94,7 @@ namespace TombEditor.Controls.Panel3D
             Invalidate();
             var elapsed = _flightClock.Elapsed;
             _flightClock.Restart();
-            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, _editor.Configuration.Rendering3D_FlyModeMoveSpeed,
+            Camera.MoveCameraPlane(ViewportMotion.FlightDelta(elapsed, View.FlyModeMoveSpeed,
                 ModifierKeys, IsKeyPressed));
 
             var room = _editor.GetRoomAtPosition(Camera.GetPosition());
@@ -106,7 +106,7 @@ namespace TombEditor.Controls.Panel3D
             var cursorPos = PointToClient(PointerState.ScreenPosition);
 
             var delta = WarpMouseCursor(cursorPos, _lastMousePosition);
-            float rotationSpeed = _editor.Configuration.Rendering3D_NavigationSpeedMouseRotate;
+            float rotationSpeed = View.NavigationSpeedMouseRotate;
             Camera.Rotate(delta.X * rotationSpeed, -delta.Y * rotationSpeed);
 
             if (CanUseGizmo())
@@ -123,7 +123,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
             }
 
-            if (_oldCamera is not null || _editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_oldCamera is not null || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             StopOrbitInteraction();
@@ -134,7 +134,7 @@ namespace TombEditor.Controls.Panel3D
 
             _lastMousePosition = PointToClient(PointerState.ScreenPosition);
             PointerState.Hide();
-            _editor.FlyMode = true;
+            _viewport.SetFlyMode(true);
             _flightClock.Restart();
             _flyModeTimer.Start();
         }
@@ -147,7 +147,7 @@ namespace TombEditor.Controls.Panel3D
             _oldCamera = null;
             _flyModeTimer.Stop();
             _flightClock.Reset();
-            _editor.FlyMode = false;
+            _viewport.SetFlyMode(false);
             Capture = false;
             PointerState.Show();
 
@@ -182,7 +182,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             // Don't start if fly mode is active.
-            if (_editor.FlyMode)
+            if (_viewport.FlyMode)
                 return;
 
             // Flyby sequence playback is handled by FlybyTimelineViewModel so the timeline and playhead stay synchronized.
@@ -190,7 +190,7 @@ namespace TombEditor.Controls.Panel3D
                 return;
 
             // Restart cleanly when switching between preview targets or modes.
-            if (_editor.CameraPreviewMode != CameraPreviewType.None || _flybyPreview != null)
+            if (_viewport.CameraPreview != CameraPreviewType.None || _flybyPreview != null)
                 ExitCameraPreview(false);
 
             StopOrbitInteraction();
@@ -228,7 +228,7 @@ namespace TombEditor.Controls.Panel3D
 
         public void UpdateFlybyFramePreview(FlybyCameraInstance flybyCamera)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.Static || _flybyPreview == null)
+            if (_viewport.CameraPreview != CameraPreviewType.Static || _flybyPreview == null)
                 return;
 
             _flybyPreview.SetStaticFrame(Camera, FlybyPreview.GetFrameForCamera(flybyCamera));
@@ -239,7 +239,7 @@ namespace TombEditor.Controls.Panel3D
         {
             _flybyPreview = preview;
 
-            _editor.CameraPreviewMode = CameraPreviewType.Static;
+            _viewport.SetCameraPreview(CameraPreviewType.Static);
             _editor.SendMessage(message, PopupType.Info);
 
             Invalidate();
@@ -254,7 +254,7 @@ namespace TombEditor.Controls.Panel3D
                 _flybyPreview = null;
             }
 
-            _editor.CameraPreviewMode = CameraPreviewType.None;
+            _viewport.SetCameraPreview(CameraPreviewType.None);
 
             if (notifyUser)
                 _editor.SendMessage("Camera preview ended.", PopupType.Info);

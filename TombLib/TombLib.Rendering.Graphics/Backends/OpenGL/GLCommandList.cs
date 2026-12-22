@@ -12,6 +12,10 @@ namespace TombLib.Rendering.Graphics.Backends.OpenGL;
 /// </summary>
 public unsafe sealed class GLCommandList : ICommandList
 {
+    // The generated GLSL keeps the Vulkan binding numbers, where the first storage buffer follows
+    // the uniform buffer, the texture and the sampler (VK_BINDING in the HLSL).
+    private const uint FirstStorageBinding = 3;
+
     private readonly GLDevice _device;
     private GLPipelineRes?  _boundPipeline;
     private GLTextureRes? _resolveSource;
@@ -229,6 +233,18 @@ public unsafe sealed class GLCommandList : ICommandList
                     continue;
                 var sampler = _device.Samplers[bindings.Samplers[i].Id];
                 _device.Gl.BindSampler((uint)i, sampler.Handle);
+            }
+        }
+
+        // Storage buffers -> glBindBufferBase(GL_SHADER_STORAGE_BUFFER, FirstStorageBinding + slot, buffer).
+        if (!bindings.StorageBuffers.IsEmpty)
+        {
+            for (int i = 0; i < bindings.StorageBuffers.Length && i < RhiLimits.MaxStorageBuffers; i++)
+            {
+                if (!bindings.StorageBuffers[i].IsValid)
+                    continue;
+                var buffer = _device.Buffers[bindings.StorageBuffers[i].Id];
+                _device.Gl.BindBufferBase(BufferTargetARB.ShaderStorageBuffer, FirstStorageBinding + (uint)i, buffer.Handle);
             }
         }
     }

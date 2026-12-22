@@ -1,12 +1,13 @@
 #nullable enable
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Numerics;
 using TestSupport;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.StaticEditor;
-using WadTool.Tests.Characterization;
+using WadTool.Services;
 
 namespace WadTool.Tests;
 
@@ -21,8 +22,8 @@ public class WadToolStaticEditorTests
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
-            var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var (_, original) = Arrange(host);
+            var editor = NewEditor(host, original);
 
             Assert.AreNotSame(original.Lights, editor.WorkingStatic.Lights, "The working copy has a list of its own.");
             Assert.AreNotSame(original.Lights[0], editor.WorkingStatic.Lights[0], "And lights of its own.");
@@ -32,7 +33,7 @@ public class WadToolStaticEditorTests
 
             Assert.AreEqual(false, editor.DialogResult);
             AssertUntouched(original);
-            Assert.IsFalse(host.Tool.HasUnsavedChanges);
+            Assert.IsFalse(host.Wads.HasUnsavedChanges);
         });
     }
 
@@ -43,7 +44,7 @@ public class WadToolStaticEditorTests
         {
             using var host = new WadToolTestHost();
             var (wad, original) = Arrange(host);
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var editor = NewEditor(host, original);
 
             Edit(editor.WorkingStatic);
             editor.CommitToWad();
@@ -51,7 +52,7 @@ public class WadToolStaticEditorTests
             var saved = wad.Statics[new WadStaticId(5)];
 
             Assert.AreEqual(true, editor.DialogResult);
-            Assert.IsTrue(host.Tool.HasUnsavedChanges);
+            Assert.IsTrue(host.Wads.HasUnsavedChanges);
             Assert.AreEqual(2, saved.Lights.Count);
             Assert.AreEqual(0.9f, saved.Lights[0].Intensity);
             Assert.AreEqual(4.0f, saved.Lights[0].Radius);
@@ -80,7 +81,7 @@ public class WadToolStaticEditorTests
             };
             original.AmbientLight = 0;
             original.Lights = [new WadLight(new Vector3(100, 512, 0), 1.0f, 1.0f)];
-            var editor = new StaticEditorWindowViewModel(host.Tool, wad, original);
+            var editor = NewEditor(host, original);
             using var panel = new PanelRenderingStaticEditor();
             editor.AttachPanel(panel);
 
@@ -109,6 +110,9 @@ public class WadToolStaticEditorTests
         });
     }
 
+    private static StaticEditorWindowViewModel NewEditor(WadToolTestHost host, WadStatic original)
+        => new(host.OpenEditor(original.Id), host.Session.Configuration, host.Provider.GetRequiredService<IReferenceLevelService>(), host.Editors, original);
+
     private static (Wad2 Wad, WadStatic Static) Arrange(WadToolTestHost host)
     {
         var wad = WadFixture.Create();
@@ -117,8 +121,8 @@ public class WadToolStaticEditorTests
         original.Lights.Clear();
         original.Lights.Add(new WadLight(new Vector3(1.0f, 2.0f, 3.0f), 4.0f, 0.5f));
         original.Lights.Add(new WadLight(new Vector3(4.0f, 5.0f, 6.0f), 8.0f, 0.25f));
-        host.Tool.DestinationWad = wad;
-        host.Tool.ToggleUnsavedChanges(false);
+        host.Wads.Destination = wad;
+        host.Wads.MarkSaved();
 
         return (wad, original);
     }

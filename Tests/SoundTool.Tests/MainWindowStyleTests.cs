@@ -85,9 +85,13 @@ public class MainWindowStyleTests
             var menuCommands = FindDescendants<MenuItem>(window).Where(item => item.Command is not null).Select(item => item.Command).ToArray();
             var buttonCommands = FindDescendants<Button>(window).Where(button => button.Command is not null).Select(button => button.Command).ToArray();
 
+            // The agent items belong to the models that every tool of the suite shares: Copy agent setup of the switch and Stop of the status indicator.
+            ICommand[] sharedAgentCommands = [window.AgentSwitch.CopySetupCommand, window.AgentStatus.StopCommand];
+
             Assert.IsTrue(menuCommands.Length >= 17, "The menus have their commands.");
             Assert.IsTrue(buttonCommands.Length >= 8, "The buttons have their commands.");
-            Assert.IsTrue(menuCommands.Concat(buttonCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
+            CollectionAssert.Contains(menuCommands, window.AgentSwitch.CopySetupCommand, "The Tools menu copies the agent setup.");
+            Assert.IsTrue(menuCommands.Concat(buttonCommands).Except(sharedAgentCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
         });
     }
 

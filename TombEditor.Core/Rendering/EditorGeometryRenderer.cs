@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -320,6 +322,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
 
         EmitSectorSplits(triangles, ref tn, scene);
+        EmitHalfMarkers(v, ref n, scene);
+
         return (n, tn);
     }
 
@@ -378,6 +382,85 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
     }
 
+    // ---- Diagonal half markers ----------------------------------------------
+    // While an edge, corner or diagonal arrow is selected in the geometry mode, the split floors and ceilings of the selection show which points the keys move: a larger box for the
+    // raise keys (Q/A, W/S) and a smaller one for the keys for the other diagonal half (Y/H, U/J), each at the height of its half, and an outline of each step half at its own heights.
+
+    private const uint RaiseKeysMarkerColor      = 0xFF_FF_FF_00u; // cyan
+    private const uint OtherHalfKeysMarkerColor  = 0xFF_FF_60_00u; // blue
+    private const uint StepHalfOutlineColor      = 0xFF_FF_60_00u; // blue
+    private const float RaiseKeysMarkerRadius    = 40f;
+    private const float OtherHalfKeysMarkerRadius = 24f;
+    private const float MarkerInset              = HalfMarkers.Inset * Level.SectorSizeUnit;
+
+    private static void EmitHalfMarkers(Span<LineVertex> v, ref int n, in RenderScene scene)
+    {
+        Room? room = scene.SelectedRoom;
+
+        if (scene.Mode != EditorMode.Geometry || scene.SelectionArrow == ArrowType.EntireFace || room?.Sectors == null || scene.Selection.IsEmpty)
+            return;
+
+        foreach (HalfMarker marker in HalfMarkers.Of(room, scene.Selection, scene.SelectionArrow))
+        {
+            float radius = marker.Keys == HalfMarkerKeys.Raise ? RaiseKeysMarkerRadius : OtherHalfKeysMarkerRadius;
+            uint color = marker.Keys == HalfMarkerKeys.Raise ? RaiseKeysMarkerColor : OtherHalfKeysMarkerColor;
+            Vector3 centre = CornerPosition(room, marker.X, marker.Z, marker.Corner, marker.Height, MarkerInset);
+            EmitBoxMinMax(v, ref n, centre - new Vector3(radius), centre + new Vector3(radius), color);
+        }
+
+        foreach (SectorCell cell in scene.Selection.Resolve(room).Cells)
+        {
+            int x = cell.Position.X, z = cell.Position.Y;
+
+            if (x < 0 || z < 0 || x >= room.NumXSectors || z >= room.NumZSectors)
+                continue;
+
+            Sector sector = room.Sectors[x, z];
+
+            if (!cell.Part.IsHalf || cell.Part.Surface == SectorVerticalPart.QA)
+                EmitStepHalfOutline(v, ref n, room, x, z, sector.Floor);
+
+            if (!cell.Part.IsHalf || cell.Part.Surface == SectorVerticalPart.WS)
+                EmitStepHalfOutline(v, ref n, room, x, z, sector.Ceiling);
+        }
+    }
+
+    private static void EmitStepHalfOutline(Span<LineVertex> v, ref int n, Room room, int x, int z, in SectorSurface surface)
+    {
+        DiagonalSplit split = surface.DiagonalSplit;
+
+        if (split == DiagonalSplit.None)
+            return;
+
+        SectorEdge own = split.GetApex();
+        (SectorEdge first, SectorEdge second) = split.GetDiagonalCorners();
+        Vector3 a = CornerPosition(room, x, z, own, surface.GetHeight(own, SurfaceHalf.Step), 0f);
+        Vector3 b = CornerPosition(room, x, z, first, surface.GetHeight(first, SurfaceHalf.Step), 0f);
+        Vector3 c = CornerPosition(room, x, z, second, surface.GetHeight(second, SurfaceHalf.Step), 0f);
+
+        Line(v, ref n, a, b, StepHalfOutlineColor);
+        Line(v, ref n, b, c, StepHalfOutlineColor);
+        Line(v, ref n, c, a, StepHalfOutlineColor);
+    }
+
+    // The world position of a corner of a sector at a height, moved toward the middle of the sector by an inset.
+    private static Vector3 CornerPosition(Room room, int x, int z, SectorEdge corner, int height, float inset)
+    {
+        const float U = Level.SectorSizeUnit;
+        (int dx, int dz) = corner switch
+        {
+            SectorEdge.XnZp => (0, 1),
+            SectorEdge.XpZp => (1, 1),
+            SectorEdge.XpZn => (1, 0),
+            _ => (0, 0)
+        };
+
+        Vector3 wp = room.WorldPos;
+        float px = (x + dx) * U + (dx == 0 ? inset : -inset);
+        float pz = (z + dz) * U + (dz == 0 ? inset : -inset);
+        return new Vector3(wp.X + px, wp.Y + height, wp.Z + pz);
+    }
+
     private const float SplitRibbonHalfHeight = 12.0f;
     private const float SplitEdgeOffset = 8.0f;
 
@@ -386,7 +469,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { RoomGeometry: not null } room)
             return;
 
-        var area = scene.SelectionArea;
+        SectorRegion selection = scene.Selection;
+        RectangleInt2 area = selection.Bounds;
 
         if (area.X0 < 0 || area.Y0 < 0)
             return;
@@ -400,6 +484,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
         {
             for (int z = area.Y0; z <= z1; z++)
             {
+                if (!selection.Contains(x, z))
+                    continue;
+
                 var sector = room.Sectors[x, z];
                 int offset = 0;
 

@@ -2,10 +2,12 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
-using SoundTool.Agent;
+using SoundTool.ViewModels;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace SoundTool.Composition;
 
@@ -33,9 +35,17 @@ public static class SoundToolStartup
     {
         try
         {
-            var controller = provider.GetRequiredService<SoundToolAgentController>();
+            var controller = provider.GetRequiredService<AgentToolController>();
 
+            // The entry of this window in the list of the running instances names its catalog from the first write on.
+            FollowCatalogFile(controller.Bridge, provider.GetRequiredService<MainViewModel>());
+
+            // The agent settings file of the suite is shared with the other tools: their writes reach this window through the watcher.
+            controller.Settings.StartWatching();
             controller.Start();
+
+            // A window that should serve and does not (its start failed, or the settings file could not be read) tries again when it is activated.
+            window.Activated += (_, _) => controller.NotifyActivated();
 
             window.Closed += (_, _) => _ = StopAsync(controller);
         }
@@ -45,7 +55,19 @@ public static class SoundToolStartup
         }
     }
 
-    private static async Task StopAsync(SoundToolAgentController controller)
+    // The list of the running instances shows the catalog of this window, so an agent can tell two SoundTools apart. The title changes with the file of the catalog.
+    private static void FollowCatalogFile(AgentBridgeHost bridge, MainViewModel model)
+    {
+        bridge.Document = model.CurrentArchive;
+
+        model.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(MainViewModel.Title))
+                bridge.Document = model.CurrentArchive;
+        };
+    }
+
+    private static async Task StopAsync(AgentToolController controller)
     {
         try
         {

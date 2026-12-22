@@ -23,13 +23,13 @@ namespace TombLib.WPF.Features.AnimatedTextures
         public override string ToString() => Display;
     }
 
-    /// <summary>NG (TRNG) and TombEngine per-set settings (ports FormAnimatedTextures.OnEffectChanged et al.).</summary>
+    /// <summary>NG (TRNG and TRNG Community Edition) and TombEngine per-set settings (ports FormAnimatedTextures.OnEffectChanged et al.).</summary>
     public partial class AnimatedTexturesWindowViewModel
     {
         public List<NgSettingPair> NgFpsOptions { get; } = new();
         public List<NgSettingPair> NgUvRotateOptions { get; } = new();
 
-        public bool IsTrng => _version == TRVersion.Game.TRNG;
+        public bool IsNg => _version.IsNG();
         public bool IsTombEngine => _version == TRVersion.Game.TombEngine;
 
         private bool IsRotateEffect =>
@@ -38,9 +38,9 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 or AnimatedTextureAnimationType.RiverRotate;
 
         // Visibility / enablement of the settings widgets.
-        public bool ShowNgFpsCombo => IsTrng && IsRotateEffect;
-        public bool ShowNgUvRotateCombo => IsTrng;
-        public bool NgUvRotateEnabled => IsTrng && IsRotateEffect;
+        public bool ShowNgFpsCombo => IsNg && IsRotateEffect;
+        public bool ShowNgUvRotateCombo => IsNg;
+        public bool NgUvRotateEnabled => IsNg && IsRotateEffect;
         public bool ShowTeUvRotate => IsTombEngine && _selectedAnimationType == AnimatedTextureAnimationType.UVRotate;
         public bool ShowFpsNumeric => !ShowNgFpsCombo && !ShowTeUvRotate;
 
@@ -49,7 +49,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
 
         private void InitNgOptions()
         {
-            if (!IsTrng)
+            if (!IsNg)
                 return;
 
             for (int i = -64; i < 0; i++)
@@ -117,7 +117,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _tenUvRotateSpeed = set.TenUvRotateSpeed;
             _tenUvRotateDirection = set.TenUvRotateDirection;
 
-            if (IsTrng)
+            if (IsNg)
             {
                 SelectedNgFps = ClosestNgValue(NgFpsOptions, set.Fps);
                 SelectedNgUvRotate = ClosestNgValue(NgUvRotateOptions, set.UvRotate);

@@ -5,6 +5,7 @@ using System;
 using System.Windows.Media;
 using TombLib;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
@@ -73,10 +74,11 @@ public sealed class SpriteRowViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Backs the "Recalculate adjustment" button.</summary>
-    public void RecalculateAlignment(WadSprite.HorizontalAlignment horAdj, WadSprite.VerticalAlignment verAdj, float scale)
+    /// <summary>Recalculates the alignment of the sprite from the size of its image: the "Recalculate adjustment" button.</summary>
+    /// <param name="alignment">The alignment that the fields of the editor give.</param>
+    public void Align(SpriteAlignment alignment)
     {
-        _sprite.RecalculateAlignment(horAdj, verAdj, scale);
+        alignment.Apply(ref _sprite);
         RaiseAlignmentChanged();
     }
 

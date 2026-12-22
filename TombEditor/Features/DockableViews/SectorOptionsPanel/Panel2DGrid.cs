@@ -8,7 +8,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TombEditor.Selection;
+using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
@@ -28,18 +32,25 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private const double KeyboardPanStep = 48.0;
     private const double DragPanEdgeMargin = 8.0;
     private const double DragPanMaxStep = 4.0;
+    private const float SelectionFillOpacity = 0.3f;
     private static readonly TimeSpan DragPanInterval = TimeSpan.FromMilliseconds(16.0);
 
     private static readonly Pen GridPen = BrushHelpers.CreateFrozenPen(Color.FromArgb(140, 0, 0, 0), BorderThickness);
     private static readonly Pen BorderPen = BrushHelpers.CreateFrozenPen(Colors.Black, BorderThickness);
     private static readonly Pen SelectedPortalPen = BrushHelpers.CreateFrozenPen(Colors.YellowGreen, 2.0);
     private static readonly Pen SelectedTriggerPen = BrushHelpers.CreateFrozenPen(Colors.White, 2.0);
+    private static readonly Brush DetachedFloorHalfBrush = BrushHelpers.CreateFrozenBrush(Color.FromArgb(90, 0, 96, 255));
+    private static readonly Pen DetachedCeilingHalfPen = BrushHelpers.CreateFrozenPen(Color.FromRgb(0, 96, 255), 1.5);
     private static readonly Brush DesignPlaceholderBrush = BrushHelpers.CreateFrozenBrush(Color.FromRgb(50, 50, 50));
 
     private readonly Editor? _editor;
+    // The colors that the grid draws with.
+    private readonly SettingsSnapshot<ColorScheme>? _colors;
     private readonly DispatcherTimer _dragPanTimer;
     private Room? _room;
     private bool _doSectorSelection;
+    // The Ctrl or Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
+    private SectorRegionDrag? _sectorRegionDrag;
     private bool _disposed;
     private double _viewOffsetX;
     private double _viewOffsetY;
@@ -87,6 +98,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
             return;
 
         _editor = Editor.Instance;
+        _colors = new SettingsSnapshot<ColorScheme>(_editor.Settings, ViewColorScheme.Read);
         _editor.EditorEventRaised += EditorEventRaised;
     }
 
@@ -98,6 +110,8 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
 
         if (_editor is not null)
             _editor.EditorEventRaised -= EditorEventRaised;
+
+        _colors?.Dispose();
 
         _dragPanTimer.Stop();
         _dragPanTimer.Tick -= DragPanTimerTick;

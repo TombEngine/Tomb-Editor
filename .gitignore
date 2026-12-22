@@ -30,3 +30,6 @@ build_output.txt
 
 # Reports and failure output of the guard tests (contrast report, golden diffs, A/B renders)
 /artifacts/
+
+# Python bytecode cache (for example from Tests/TombLib.Data.Tests/Utils/ImageCorpus/make-corpus.py)
+__pycache__/

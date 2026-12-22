@@ -16,21 +16,21 @@ namespace WadTool.Controls;
 /// </summary>
 public class PanelTextureMap : TextureMapBase
 {
-    private WadToolClass? _tool;
+    private Configuration? _configuration;
 
     protected override float TileSelectionSize => 32.0f;
     protected override bool ResetAttributesOnNewSelection => false;
-    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _tool?.Configuration.MeshEditor_MouseWheelMovesTheTextureInsteadOfZooming ?? false;
+    protected override bool MouseWheelMovesTheTextureInsteadOfZooming => _configuration?.MeshEditor_MouseWheelMovesTheTextureInsteadOfZooming ?? false;
     protected override float NavigationSpeedKeyMove => 100.0f;
     protected override float NavigationSpeedKeyZoom => 0.15f;
-    protected override float NavigationSpeedMouseZoom => (_tool?.Configuration.RenderingItem_NavigationSpeedMouseZoom ?? 1.0f) * 0.00225f;
-    protected override float NavigationSpeedMouseWheelZoom => (_tool?.Configuration.RenderingItem_NavigationSpeedMouseWheelZoom ?? 1.0f) * 0.00025f;
+    protected override float NavigationSpeedMouseZoom => (_configuration?.RenderingItem_NavigationSpeedMouseZoom ?? 1.0f) * 0.00225f;
+    protected override float NavigationSpeedMouseWheelZoom => (_configuration?.RenderingItem_NavigationSpeedMouseWheelZoom ?? 1.0f) * 0.00025f;
     protected override float NavigationMaxZoom => 2000.0f;
     protected override float NavigationMinZoom => 0.5f;
     protected override bool DrawSelectionDirectionIndicators => true;
 
     /// <summary>Applies navigation preferences for the current editor.</summary>
-    public void Initialize(WadToolClass tool) => _tool = tool;
+    public void Initialize(Configuration configuration) => _configuration = configuration;
 
     protected override void OnRender(DrawingContext drawingContext)
     {

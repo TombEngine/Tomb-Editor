@@ -43,6 +43,8 @@ public class MetricParityTests
         ["Metric_CornerRadius_Chip"] = "3,3,3,3",
         ["Metric_CornerRadius_Tile"] = "3,3,3,3",
         ["Metric_Dock_Caption_MinHeight"] = "23",
+        ["Metric_Dock_FloatingCaption_ChromeHeight"] = "18",
+        ["Metric_Dock_FloatingCaption_MaximizedChromeHeight"] = "26",
         ["Metric_Dock_CaptionButton_Size"] = "18",
         ["Metric_Dock_CaptionGlyph_IdleOpacity"] = "0.5"
     };

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -42,7 +43,7 @@ public sealed class ObjectServices : IObjectServices
         => Current.Level;
 
     /// <summary>
-    /// Creates the service for an editor that the caller has at hand: the legacy command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
+    /// Creates the service for an editor that the caller has at hand: the interactive command bodies and the static helpers of <see cref="EditorActions"/>, which run without the container.
     /// </summary>
     /// <param name="editor">The editor.</param>
     /// <returns>The service.</returns>
@@ -55,7 +56,7 @@ public sealed class ObjectServices : IObjectServices
         Room found = ResolveRoom(room);
         IReadOnlyList<ObjectInstance> objects = ObjectList.Of(found);
 
-        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => Summarize(instance, room, index))]);
+        return new ObjectListResult(room, ObjectList.Fingerprint(objects), [.. objects.Select((instance, index) => ObjectList.Summarize(instance, room, index, Level.Settings))]);
     }
 
     /// <inheritdoc />
@@ -116,7 +117,16 @@ public sealed class ObjectServices : IObjectServices
                 index = position;
         }
 
-        return new ObjectResult(Summarize(instance, slot, index), ObjectList.Fingerprint(objects));
+        return new ObjectResult(ObjectList.Summarize(instance, slot, index, Level.Settings), ObjectList.Fingerprint(objects));
+    }
+
+    /// <inheritdoc />
+    public ObjectDetailsResult Get(ObjectInstance instance)
+    {
+        var book = new ObjectAddressBook(Level);
+        ObjectAddressBook.Entry entry = book.Find(instance) ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        return ObjectDetailsReader.Read(Level, book, entry);
     }
 
     /// <inheritdoc />
@@ -237,8 +247,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public ObjectInstance Add(Room room, VectorInt2 sector, AddableObjectKind kind, int? itemId, ObjectInstance? after)
     {
-        if (sector.X < 0 || sector.Y < 0 || sector.X >= room.NumXSectors || sector.Y >= room.NumZSectors)
-            throw new CommandInvalidArgumentsException($"The sector ({sector.X}, {sector.Y}) is outside the room, which has {room.NumXSectors} by {room.NumZSectors} sectors.");
+        RoomSectors.EnsureInside(room, sector.X, sector.Y);
 
         ItemType? item = kind is AddableObjectKind.Moveable or AddableObjectKind.Static ? FindItem(kind, itemId) : null;
 
@@ -284,16 +293,17 @@ public sealed class ObjectServices : IObjectServices
     }
 
     /// <inheritdoc />
-    public int AddGhostBlocks(Room room, RectangleInt2 area)
+    public int AddGhostBlocks(Room room, SectorRegion region)
     {
         Editor editor = Current;
+        RectangleInt2 area = region.Bounds;
         var added = new List<GhostBlockInstance>();
 
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
             {
-                if (room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
+                if (!region.Contains(x, z) || room.Sectors[x, z].HasGhostBlock || room.Sectors[x, z].IsAnyWall)
                     continue;
 
                 var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(x, z) };
@@ -351,7 +361,7 @@ public sealed class ObjectServices : IObjectServices
     /// <inheritdoc />
     public uint AssignScriptId(ObjectInstance? target)
     {
-        RequireVersion(Level.Settings.GameVersion >= TRVersion.Game.TRNG, "This feature");
+        RequireVersion(Level.Settings.GameVersion.IsNG() || Level.Settings.GameVersion == TRVersion.Game.TombEngine, "This feature");
 
         if (target is null)
             throw new CommandRefusedException("Select an object first.", PopupType.Warning);
@@ -374,7 +384,7 @@ public sealed class ObjectServices : IObjectServices
 
         RequireVersion(editor.Level.IsTombEngine || editor.Level.IsTRX, "Object naming");
 
-        int count = LuaNamesUndoInstance.GenerateMissing(editor);
+        int count = LuaNamesUndoInstance.GenerateMissing(editor.UndoManager);
 
         if (editor.SelectedObject is { } selected)
             editor.ObjectChange(selected, ObjectChangeType.Change);
@@ -403,18 +413,7 @@ public sealed class ObjectServices : IObjectServices
         using var undo = new RoomStructureUndoInstance(editor.UndoManager, [room]);
 
         // Figure out where the trigger was placed.
-        int[,]? triggerIndices = null;
-
-        if (target is TriggerInstance trigger)
-        {
-            triggerIndices = new int[target.Area.Width + 1, target.Area.Height + 1];
-
-            for (int x = 0; x <= target.Area.Width; ++x)
-            {
-                for (int z = 0; z <= target.Area.Height; ++z)
-                    triggerIndices[x, z] = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers.IndexOf(trigger);
-            }
-        }
+        SectorTriggerPlaces? triggerPlaces = target is TriggerInstance trigger ? SectorTriggerPlaces.Of(room, trigger) : null;
 
         // Handle both base room and alternated room.
         var newObjects = new List<ObjectInstance>();
@@ -446,25 +445,15 @@ public sealed class ObjectServices : IObjectServices
 
             Room.FixupNeighborPortals(editor.Level, [room], [room], ref relevantRooms);
 
-            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(editor.ShouldRelight, editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (Room relevantRoom in relevantRooms)
                 editor.RoomPropertiesChange(relevantRoom);
         }
-        else if (triggerIndices is not null)
+        else
         {
             // Make sure that the trigger is in the same place in the trigger list. We don't want to change the order.
-            for (int x = 0; x <= target.Area.Width; ++x)
-            {
-                for (int z = 0; z <= target.Area.Height; ++z)
-                {
-                    var triggersOnSector = room.Sectors[x + target.Area.X0, z + target.Area.Y0].Triggers;
-                    TriggerInstance last = triggersOnSector[^1];
-
-                    triggersOnSector.RemoveAt(triggersOnSector.Count - 1);
-                    triggersOnSector.Insert(triggerIndices[x, z], last);
-                }
-            }
+            triggerPlaces?.Restore();
         }
 
         // Update.
@@ -520,6 +509,133 @@ public sealed class ObjectServices : IObjectServices
         return changes.Count;
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<string> Edit(ObjectInstance target, EditObjectArguments arguments)
+        => new ObjectPropertyEdit(Current).Apply(target, arguments);
+
+    /// <inheritdoc />
+    public LuaPropertiesResult GetLuaProperties(ObjectInstance target)
+    {
+        IReadOnlyList<LuaPropertyEntry> properties = new ObjectLuaProperties(Current).Read(target);
+        ObjectResult described = Describe(target);
+
+        return new LuaPropertiesResult(described.Object, described.Fingerprint, properties);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> SetLuaProperties(ObjectInstance target, IReadOnlyList<LuaPropertyChange>? changes)
+        => new ObjectLuaProperties(Current).Set(target, changes);
+
+    /// <inheritdoc />
+    public IReadOnlyList<PositionBasedObjectInstance> Duplicate(PositionBasedObjectInstance source, IReadOnlyList<ObjectCopyPlacement> placements)
+    {
+        if (source.Room is null)
+            throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        // Every placement is checked before the first copy is placed: a refusal changes nothing.
+        foreach (ObjectCopyPlacement placement in placements)
+        {
+            RoomSectors.EnsureInside(placement.Room, placement.Sector.X, placement.Sector.Y);
+
+            if (!float.IsFinite(placement.Height))
+                throw new CommandInvalidArgumentsException("The height must be a finite number.");
+
+            if (IsInvalidMoveablePlacement(placement.Room, source))
+                throw new CommandRefusedException("You can't add moveables to a flipped room.", PopupType.Info);
+        }
+
+        var copies = new List<PositionBasedObjectInstance>(placements.Count);
+
+        foreach (ObjectCopyPlacement placement in placements)
+        {
+            var copy = (PositionBasedObjectInstance)source.Clone();
+
+            // The clone shares the Lua properties of the source; each copy gets its own.
+            if (copy is MoveableInstance moveable)
+                moveable.LuaProperties = moveable.LuaProperties.Clone();
+            else if (copy is StaticInstance staticMesh)
+                staticMesh.LuaProperties = staticMesh.LuaProperties.Clone();
+
+            Place(placement.Room, placement.Sector, copy);
+
+            if (placement.Height != 0.0f)
+                Move(copy, new Vector3(0.0f, placement.Height, 0.0f));
+
+            copies.Add(copy);
+        }
+
+        return copies;
+    }
+
+    /// <inheritdoc />
+    public ObjectReplacement ReplaceItems(bool isStatic, uint from, uint to, IReadOnlyList<Room>? rooms, int? ocb)
+    {
+        LevelSettings settings = Level.Settings;
+
+        if (ocb is { } searched)
+        {
+            if (isStatic && !settings.GameVersion.IsNG())
+                throw new CommandRefusedException($"Static meshes have no OCB in {settings.GameVersion}; leave ocb out.", PopupType.Info);
+
+            if (searched < short.MinValue || searched > short.MaxValue)
+                throw new CommandInvalidArgumentsException($"The OCB must be from {short.MinValue} to {short.MaxValue}.");
+        }
+
+        // An id that the wads of the level lack makes missing objects, as objects.add does; "Delete missing objects" finds them.
+        short sourceOcb = (short)(ocb ?? 0);
+        ItemInstance source = isStatic
+            ? new StaticInstance { WadObjectId = new WadStaticId(from), Ocb = sourceOcb }
+            : new MoveableInstance { WadObjectId = new WadMoveableId(from), Ocb = sourceOcb };
+        ItemInstance destination = isStatic
+            ? new StaticInstance { WadObjectId = new WadStaticId(to) }
+            : new MoveableInstance { WadObjectId = new WadMoveableId(to) };
+
+        return Replace(rooms ?? (IEnumerable<Room?>)Level.Rooms, source, destination, ocb is not null, false);
+    }
+
+    /// <inheritdoc />
+    public ObjectReplacement Replace(IEnumerable<Room?> rooms, IReplaceable source, IReplaceable destination, bool searchProperties, bool replaceProperties)
+    {
+        Editor editor = Current;
+        var undoList = new List<UndoRedoInstance>();
+        var replaced = new List<ObjectInstance>();
+        int roomCount = 0;
+
+        foreach (Room? room in rooms)
+        {
+            if (room is null)
+                continue;
+
+            bool anyChanged = false;
+            IReplaceable[] matches = [.. room.Objects.OfType<IReplaceable>().Where(candidate => candidate.ReplaceableEquals(source, searchProperties))];
+
+            foreach (IReplaceable match in matches)
+            {
+                undoList.Add(new ChangeObjectPropertyUndoInstance(editor.UndoManager, (PositionBasedObjectInstance)match));
+
+                if (!match.Replace(destination, replaceProperties))
+                    continue;
+
+                replaced.Add((ObjectInstance)match);
+                editor.ObjectChange((ObjectInstance)match, ObjectChangeType.Change);
+                anyChanged = true;
+            }
+
+            if (!anyChanged)
+                continue;
+
+            roomCount++;
+
+            if (source is LightInstance)
+                editor.UpdateRoomLighting(room);
+        }
+
+        if (replaced.Count > 0)
+            editor.UndoManager.Push(undoList);
+
+        return new ObjectReplacement(replaced, roomCount);
+    }
+
     // A script id or a Lua name is unique when the editor sets it, but a loaded level or an import can carry a duplicate: the address then names no single object.
     private static ObjectInstance FindOne(IEnumerable<ObjectInstance> matches, string none, string what)
     {
@@ -532,15 +648,6 @@ public sealed class ObjectServices : IObjectServices
             _ => throw new CommandRefusedException($"{found.Count} objects have {what}; use room, index and fingerprint", PopupType.Warning)
         };
     }
-
-    private bool IsMissing(ObjectInstance instance)
-        => instance switch
-        {
-            ImportedGeometryInstance geometry => geometry.Model is null,
-            MoveableInstance moveable => Level.Settings.WadTryGetMoveable(moveable.WadObjectId) is null,
-            StaticInstance staticMesh => Level.Settings.WadTryGetStatic(staticMesh.WadObjectId) is null,
-            _ => false
-        };
 
     private static RotationAxis ToLegacy(ObjectRotationAxis axis)
         => axis switch
@@ -591,33 +698,5 @@ public sealed class ObjectServices : IObjectServices
         return kind == AddableObjectKind.Moveable
             ? new ItemType(new WadMoveableId((uint)id), Level.Settings)
             : new ItemType(new WadStaticId((uint)id), Level.Settings);
-    }
-
-    private ObjectSummary Summarize(ObjectInstance instance, int slot, int index)
-    {
-        ObjectPosition? position = null;
-        SectorArea? area = null;
-
-        switch (instance)
-        {
-            case PositionBasedObjectInstance positioned:
-                position = new ObjectPosition(positioned.Position.X, positioned.Position.Y, positioned.Position.Z);
-                break;
-
-            case SectorBasedObjectInstance sectored:
-                area = new SectorArea(sectored.Area.X0, sectored.Area.Y0, sectored.Area.X1, sectored.Area.Y1);
-                break;
-        }
-
-        return new ObjectSummary(
-            slot,
-            index,
-            ObjectList.KindOf(instance),
-            instance.ToString() ?? string.Empty,
-            position,
-            area,
-            (instance as IHasScriptID)?.ScriptId,
-            instance is IHasLuaName { LuaName: { Length: > 0 } luaName } ? luaName : null,
-            IsMissing(instance));
     }
 }

@@ -1,0 +1,58 @@
+#nullable enable
+
+using System.Collections.Generic;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Commands;
+using WadTool.Commands;
+
+namespace WadTool.Agent;
+
+/// <summary>
+/// What WadTool tells an agent, and which of the commands that the rule lists Auto asks about until the user chooses otherwise.
+/// </summary>
+public static class WadToolAgentDefinition
+{
+    /// <summary>The text that tells an agent what the tools cannot say: what the program is and how to change the wad.</summary>
+    public const string Instructions =
+        "This is WadTool, the editor of the object wads (moveables, statics and sprite sequences) of levels of the classic games. Call wad.info to see the open wads, objects.list to see the "
+        + "objects of one (kind, slot or type id, and name) and object.get for one object in full; textures.list gives the textures of an object and animations.list the animations of a moveable, "
+        + "each with a fingerprint. You change the destination wad only, and you name the objects by kind and slot; what the user has selected in the trees is not part of your commands. "
+        + "Files: wad.new and wad.open replace the destination (they refuse while it has unsaved changes unless you say to drop them, so ask the user first), wad.open also opens the source, and "
+        + "wad.save writes the destination as .wad2. Every path is a full path. Objects: object.create, object.copy (from the source wad, or within the destination), object.remove, "
+        + "object.assignId (move to a free slot), object.setLuaProperties, static.import and static.setProperties. Meshes and textures: mesh.import, mesh.export, texture.replace and texture.export, "
+        + "a texture named by its index in textures.list; the conversions of the lighting and of the texture mapping, and textures.consolidate. Sprites: sprite.add, "
+        + "sprite.replace and sprite.remove take image files and the indices of sprites.list, with its fingerprint; sprite.add and sprite.replace take an alignment, and sprite.align recalculates the alignment of sprites. Animations: animation.add, animation.delete, "
+        + "animation.setProperties, animation.setStateChanges and animation.setCommands, an animation named by its index in animations.list; pass the fingerprint of that list, so an edit of a "
+        + "list that changed is refused instead of changing the wrong animation. animation.get answers the state changes and the commands (sounds, effects, jumps) of one animation in the "
+        + "shape that the two set commands take: read, change and send the whole list back. animation.import brings an animation in from a .fbx or .dae model, the .anim XML of the "
+        + "animation editor or a .trw file, as a new animation or in place of one; animationFile.list shows the animations of a file with the number of bones each rotates, which must be the number of bones of the moveable (object.get lists them), so pick "
+        + "the animation by its index or name there. To bring a rigged model in, copy a moveable with the same skeleton (object.copy), replace the meshes of its bones (mesh.import) and import "
+        + "its animations. Before saving, wad.validate checks the wad against its game version and lists what the level compiler would drop or cut (broken animation links and frame ranges, key frames for another skeleton, slots the game does not have, meshes and sprites the compiler fixes up or leaves out). Every change of the destination wad is an undo step of the user, labeled with the word Agent, who can take it back; you cannot undo yourself. Saving and exporting "
+        + "write files at once and are not undone. Commands that open a dialog or an editor are not available to you, and while the user runs a command or has a window open your changes are "
+        + "refused: try again later. A NotFound for wad.info or objects.list, or a refusal that says the application could not ask for approval, can mean that agent access is off at the "
+        + "moment: try again later. Depending on the mode the user chose, an edit may first ask the user, who can refuse it.";
+
+    /// <summary>
+    /// Gets the ids of the listed actions that write files or cannot be undone, so Auto asks about them. Every other listed command is recommended: the queries read only, and
+    /// every other listed action is an undo step of the user. A command that saves, exports or deletes a file belongs here.
+    /// </summary>
+    /// <remarks>
+    /// <c>wad.save</c>, <c>mesh.export</c> and <c>texture.export</c> write the files of the user; <c>wad.new</c> and <c>wad.open</c> replace the destination wad and end its undo history.
+    /// </remarks>
+    public static IReadOnlyList<string> OffByDefault { get; } =
+    [
+        WadToolCommandIds.WadNew,
+        WadToolCommandIds.WadOpen,
+        WadToolCommandIds.WadSave,
+        WadToolCommandIds.MeshExport,
+        WadToolCommandIds.TextureExport
+    ];
+
+    /// <summary>
+    /// Builds the commands an agent can reach, with their recommendations, from the catalog of the program.
+    /// </summary>
+    /// <param name="host">The command host, once every contributor has registered.</param>
+    /// <returns>The permissions.</returns>
+    public static AgentPermissionSet CreatePermissions(CommandHost host)
+        => AgentPermissionSet.FromCatalog(host.Catalog.Descriptors, WadToolAgentRules.CommandIds, OffByDefault);
+}

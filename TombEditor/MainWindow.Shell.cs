@@ -1,24 +1,32 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using TombEditor.Shell;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
 namespace TombEditor;
 
-/// <summary>Window shell behavior: file drops, second-instance messages and activation.</summary>
+/// <summary>Window shell behavior: file drops, second-instance messages, activation, and the requests of the editor to the main window.</summary>
 public partial class MainWindow
 {
     private const int WmClipboardUpdate = 0x031D;
+    private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AddClipboardFormatListener(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr hwnd);
 
     private void InitializeShell()
     {
@@ -34,7 +42,7 @@ public partial class MainWindow
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
-        _editor.Focus();
+        _messenger.Send(new ShellActivatedMessage());
     }
 
     protected override void OnDragOver(System.Windows.DragEventArgs e)
@@ -56,6 +64,15 @@ public partial class MainWindow
         if (messageId == WmClipboardUpdate)
         {
             _stateRelay.NotifyClipboardChanged();
+            return IntPtr.Zero;
+        }
+
+        // Alt+F4, Close window of the taskbar and the Close of UI Automation send the Close of the window menu. The window closes itself, as its Close button does, rather than
+        // leave it to the default procedure of the window, which ignored it once the command palette had been open. A window that a modal dialog has disabled is left to that procedure.
+        if (messageId == WmSysCommand && ((long)wParam & 0xFFF0) == ScClose && IsWindowEnabled(handle))
+        {
+            handled = true;
+            Close();
             return IntPtr.Zero;
         }
 
@@ -102,5 +119,46 @@ public partial class MainWindow
             WindowState = WindowState.Normal;
 
         Activate();
+    }
+
+    void IShellCommands.Quit()
+        => Close();
+
+    void IShellCommands.ToggleToolWindow(string name)
+    {
+        if (name == "ToolPalette")
+            ToggleToolPalette();
+        else
+            ToggleAnchorable(ContentIdForPanelName(name));
+
+        // The check marks of the Window menu read the panels.
+        _stateRelay.NotifyPanelsChanged();
+    }
+
+    void IShellCommands.SwitchLayout(int layoutIndex)
+        => SwitchLayout(layoutIndex);
+
+    void IShellCommands.ActivateDefaultControl(string containerName)
+        => ActivateSearch(containerName);
+
+    void IShellCommands.ShowCommandPalette()
+        => _commandPalette.Show();
+
+    // The 3D view is not drawn while its geometry is rebuilt (SmartBuildGeometry while geometry is dragged, and the undo of geometry): it would draw half-rebuilt geometry,
+    // which shows as the view breaking into horizontal stripes.
+    void IShellCommands.SuspendRendering()
+        => _panel3D.AllowRendering = false;
+
+    void IShellCommands.ResumeRendering()
+        => _panel3D.AllowRendering = true;
+
+    void IShellCommands.ShowTexture(TextureArea texture)
+        => texturePanelView.ShowTexture(texture);
+
+    // Arranges the panels as a saved layout, or the default one for -1, and has the check marks of the Window menu read the panels again.
+    private void SwitchLayout(int layoutIndex)
+    {
+        ApplyLayoutByIndex(layoutIndex);
+        _stateRelay.NotifyPanelsChanged();
     }
 }

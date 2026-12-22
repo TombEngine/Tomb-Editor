@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using TestSupport;
 using TombLib;
 using TombLib.Graphics;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
@@ -26,11 +27,13 @@ public sealed class PanelRenderingMeshTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
+            scope.Wads.Destination = new Wad2();
+            var undo = WadToolUndoManager.Of(scope.OpenEditor());
             using var panel = new PanelRenderingMesh();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(undo, scope.Configuration, TRVersion.Game.TombEngine);
             panel.Mesh = new WadMesh { VertexPositions = [new(-512.0f), new(512.0f)] };
             panel.EditingMode = MeshEditingMode.Sphere;
-            var gizmo = new SphereGizmo(scope.Tool.Configuration, panel);
+            var gizmo = new SphereGizmo(scope.Configuration, panel);
             float size = gizmo.GetPublicState().Size;
 
             gizmo.Resize(4096.0f);
@@ -52,25 +55,27 @@ public sealed class PanelRenderingMeshTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
+            scope.Wads.Destination = new Wad2();
+            var undo = WadToolUndoManager.Of(scope.OpenEditor());
             using var panel = new PanelRenderingMesh();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(undo, scope.Configuration, TRVersion.Game.TombEngine);
             var original = new BoundingSphere(Vector3.Zero, 32.0f);
             panel.Mesh = new WadMesh { VertexPositions = [Vector3.Zero, Vector3.One], BoundingSphere = original };
             panel.EditingMode = MeshEditingMode.Sphere;
-            var gizmo = new SphereGizmo(scope.Tool.Configuration, panel);
+            var gizmo = new SphereGizmo(scope.Configuration, panel);
 
             gizmo.Move(Vector3.UnitX);
             gizmo.Move(Vector3.UnitX * 5.0f);
-            scope.Tool.UndoManager.Undo();
+            undo.Undo();
             Assert.AreEqual(original, panel.Mesh.BoundingSphere);
 
             gizmo.Move(original.Center);
-            scope.Tool.UndoManager.Redo();
+            undo.Redo();
             Assert.AreEqual(new BoundingSphere(Vector3.UnitX * 5.0f, 32.0f), panel.Mesh.BoundingSphere);
 
             gizmo.Resize(40.0f);
             gizmo.Resize(50.0f);
-            scope.Tool.UndoManager.Undo();
+            undo.Undo();
             Assert.AreEqual(new BoundingSphere(Vector3.UnitX * 5.0f, 32.0f), panel.Mesh.BoundingSphere);
         });
     }
@@ -91,8 +96,10 @@ public sealed class PanelRenderingMeshTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
+            scope.Wads.Destination = new Wad2();
+            var undo = WadToolUndoManager.Of(scope.OpenEditor());
             using var panel = new PanelRenderingMesh();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(undo, scope.Configuration, TRVersion.Game.TombEngine);
             panel.Mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.One],
@@ -109,7 +116,7 @@ public sealed class PanelRenderingMeshTests
                 panel.Update();
                 Assert.IsNull(panel.RenderingError);
                 var size = panel.ClientSize;
-                float tip = new SphereGizmo(scope.Tool.Configuration, panel).GetPublicState().Size * 1.13f;
+                float tip = new SphereGizmo(scope.Configuration, panel).GetPublicState().Size * 1.13f;
                 var projected = Vector4.Transform(new Vector4(tip, 0, 0, 1), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
                 int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
                 int row = (size.Height / 2) << 16;
@@ -128,7 +135,7 @@ public sealed class PanelRenderingMeshTests
                 Assert.AreNotEqual(edited.Center, panel.Mesh.BoundingSphere.Center);
                 Assert.AreEqual(edited.Radius, panel.Mesh.BoundingSphere.Radius);
 
-                scope.Tool.UndoManager.Undo();
+                undo.Undo();
                 Assert.AreEqual(edited, panel.Mesh.BoundingSphere);
 
                 panel.Update();
@@ -153,8 +160,10 @@ public sealed class PanelRenderingMeshTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
+            scope.Wads.Destination = new Wad2();
+            var undo = WadToolUndoManager.Of(scope.OpenEditor());
             using var panel = new PanelRenderingMesh();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(undo, scope.Configuration, TRVersion.Game.TombEngine);
             panel.Mesh = new WadMesh
             {
                 VertexPositions = [new(-200, -200, 0), new(0, 200, 0), new(200, -200, 0)],
@@ -214,8 +223,10 @@ public sealed class PanelRenderingMeshTests
         StaUiThread.Run(() =>
         {
             using var scope = new ToolScope();
+            scope.Wads.Destination = new Wad2();
+            var undo = WadToolUndoManager.Of(scope.OpenEditor());
             using var panel = new PanelRenderingMesh();
-            panel.InitializeRendering(scope.Tool);
+            panel.InitializeRendering(undo, scope.Configuration, TRVersion.Game.TombEngine);
             var input = new TextBox { VerticalAlignment = VerticalAlignment.Bottom };
             var grid = new Grid { Children = { panel, input } };
             var window = CreateWindow(grid);

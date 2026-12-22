@@ -1,0 +1,92 @@
+#nullable enable
+
+using System.ComponentModel;
+using TombEditor.Commands.Spatial;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Limits;
+
+namespace TombEditor.Commands.Rules;
+
+/// <summary>What <c>rules.get</c> answers: the movement limits the level is judged by, the moves of its engine and the limits of its engine.</summary>
+/// <param name="Engine">The game version of the level.</param>
+/// <param name="Movement">The movement limits of the level.</param>
+/// <param name="MovementIsDefault">Whether the movement limits are the engine defaults.</param>
+/// <param name="DefaultMovement">The engine defaults of the movement limits.</param>
+/// <param name="Moves">The moves that the engine has.</param>
+/// <param name="Limits">The limits of the engine.</param>
+/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+public sealed record RulesAnswer(
+    [property: Description("The game version that the level is built for, which decides the engine limits and whether Lara crawls.")] TRVersion.Game Engine,
+    [property: Description("The movement limits of Lara that the level is judged by: space.sector, space.route, space.jump and the level-building rules follow them. They are a setting of the level, saved with it (rules.set-movement changes them).")] MovementLimits Movement,
+    [property: Description("Whether the movement limits are the engine defaults; false when the builder changed them for this level.")] bool MovementIsDefault,
+    [property: Description("The engine defaults of the movement limits, for this game version (rules.reset-movement puts them back).")] MovementLimits DefaultMovement,
+    [property: Description("The moves that the engine of the level has.")] EngineMoves Moves,
+    [property: Description("The limits of the engine of the level, as the level compiler checks them.")] EngineLimitsInfo Limits,
+    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);
+
+/// <summary>The moves that the engine of a level has.</summary>
+/// <param name="Crawl">Whether Lara crawls.</param>
+/// <param name="ClimbableWalls">Whether walls can be made climbable.</param>
+/// <param name="MonkeySwing">Whether ceilings can be made monkey swings.</param>
+public sealed record EngineMoves(
+    [property: Description("Whether Lara crawls (the third game and later); without it a passage needs the full headroom.")] bool Crawl,
+    [property: Description("Whether the editor offers climbable walls (the climbable sector flags) for this game version; TR1 has none.")] bool ClimbableWalls,
+    [property: Description("Whether the editor offers monkey swing ceilings (the monkey sector flag) for this game version; the third game added them.")] bool MonkeySwing)
+{
+    /// <summary>Describes the moves of a game version.</summary>
+    /// <param name="game">The game version.</param>
+    /// <returns>The moves.</returns>
+    internal static EngineMoves Of(TRVersion.Game game)
+        => new(MovementProfile.Default.ForGame(game).CanCrawl, game.SupportsClimbing(), game.SupportsMonkeySwing());
+}
+
+/// <summary>The limits of the engine of a level, as the level compiler checks them; a limit is <see langword="null"/> when the engine has none.</summary>
+/// <param name="RoomSize">The size a side of a room stays below.</param>
+/// <param name="RoomCount">The most rooms.</param>
+/// <param name="VerticalRoomCount">The rooms that vertical portals reach.</param>
+/// <param name="MoveableCount">The most moveables.</param>
+/// <param name="MoveableSafeCount">The most moveables for saved games.</param>
+/// <param name="RoomLightCount">The most dynamic lights of a room.</param>
+/// <param name="RoomVertexCount">The most vertices of a room.</param>
+/// <param name="RoomFaceCount">About the most faces of a room.</param>
+/// <param name="FloorHeight">How far floors and ceilings reach from the world origin.</param>
+/// <param name="BoxCount">The most pathfinding boxes.</param>
+/// <param name="OverlapCount">The most pathfinding overlaps.</param>
+/// <param name="TexturePages">The most texture pages.</param>
+/// <param name="TextureInfos">The most texture infos.</param>
+public sealed record EngineLimitsInfo(
+    [property: Description("The size, in sectors with the border walls, that each side of a room must stay below; the compiler warns that a room of this size or larger may not draw right (32 in the classic engines: at most 31 sectors, 29 inside the walls). Null for no limit.")] int? RoomSize,
+    [property: Description("The most rooms a level holds, flip rooms included.")] int? RoomCount,
+    [property: Description("How many of the first rooms (by slot, after the compiler's sorting of vertically connected rooms) floor and ceiling portals can lead to; a passable vertical portal to a room further down is dropped. Null for no limit.")] int? VerticalRoomCount,
+    [property: Description("The most moveables (enemies, pickups, doors, switches and other items; TR4 and later count AI objects apart) before the game may crash. Null for no limit.")] int? MoveableCount,
+    [property: Description("The most moveables before saved games may break. Null for no limit.")] int? MoveableSafeCount,
+    [property: Description("The most dynamic lights in one room before the game may crash. Null for no limit.")] int? RoomLightCount,
+    [property: Description("The most vertices of the geometry of one room. Null for no limit.")] int? RoomVertexCount,
+    [property: Description("About the most faces of the geometry of one room. Null for no limit.")] int? RoomFaceCount,
+    [property: Description("How far floors and ceilings may be from the world origin, up or down, in clicks of 256 world units; the classic compilers clamp a sector beyond it. Null for no limit.")] int? FloorHeight,
+    [property: Description("The most pathfinding boxes of a level (the enemy navigation areas the compiler builds from the floors). Null for no limit.")] int? BoxCount,
+    [property: Description("The most pathfinding overlaps (links between boxes) of a level. Null for no limit.")] int? OverlapCount,
+    [property: Description("The most texture pages of a level. Null for no limit.")] int? TexturePages,
+    [property: Description("The most texture infos (distinct placements of textures on faces) of a level. Null for no limit.")] int? TextureInfos)
+{
+    /// <summary>Describes the limits of an engine.</summary>
+    /// <param name="limits">The limits.</param>
+    /// <returns>The description.</returns>
+    internal static EngineLimitsInfo Of(EngineLimits limits)
+    {
+        return new EngineLimitsInfo(
+            limits.RoomSize,
+            limits.RoomCount,
+            limits.VerticalRoomCount,
+            limits.MoveableCount,
+            limits.MoveableSafeCount,
+            limits.RoomLightCount,
+            limits.RoomVertexCount,
+            limits.RoomFaceCount,
+            limits.FloorHeight,
+            limits.BoxCount,
+            limits.OverlapCount,
+            limits.TexturePages,
+            limits.TextureInfos);
+    }
+}

@@ -4,6 +4,7 @@ using Clipboard = System.Windows.Clipboard;
 using DataFormats = System.Windows.DataFormats;
 using DragEventArgs = TombLib.Input.PointerDragEventArgs;
 using Keys = TombLib.Input.EditorKey;
+using Nickelony.Toolkit.MessageBox;
 using NLog;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
@@ -19,7 +20,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using TextDataFormat = System.Windows.TextDataFormat;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelBuild;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Commands.Objects;
+using TombEditor.Commands.Texturing;
 using TombEditor.Features.Dialogs.Camera;
 using TombEditor.Features.Dialogs.ChooseRoom;
 using TombEditor.Features.Dialogs.FlybyCamera;
@@ -33,16 +37,21 @@ using TombEditor.Features.Dialogs.SelectRoomByTags;
 using TombEditor.Features.Dialogs.Sink;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
+using TombEditor.LevelResources;
+using TombEditor.SectorEditing;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorServices;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
+using TombLib.LevelData.Triggers;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
@@ -67,12 +76,6 @@ namespace TombEditor
 
         private static Editor _editor => Editor.Instance;
 
-        /// <summary>The toast of a portal over a corner of the room.</summary>
-        public const string PortalCornerMessage = "You have selected one of the four room's corners.";
-
-        /// <summary>The toast of a portal that has no room to lead to.</summary>
-        public const string PortalNoCandidatesMessage = "There are no possible room candidates for a portal.";
-
         private static ObjectServices ObjectCommands => ObjectServices.For(_editor);
 
         public static bool ContinueOnFileDrop(IWindowOwner owner, string description)
@@ -83,13 +86,13 @@ namespace TombEditor
             switch (UserDialogs.Show(owner,
                 "Your unsaved changes will be lost. Do you want to save?",
                 description,
-                DialogButtons.YesNoCancel,
-                DialogIcon.Question,
-                DialogDefaultButton.Button2))
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2))
             {
-                case DialogChoice.No:
+                case MessageBoxOutcome.No:
                     return true;
-                case DialogChoice.Yes:
+                case MessageBoxOutcome.Yes:
                     return SaveLevel(owner, false);
                 default:
                     return false;
@@ -98,295 +101,21 @@ namespace TombEditor
 
         public static void SmartBuildGeometry(Room room, RectangleInt2 area)
         {
-            _editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+            _editor.SuspendRendering();
 
             try
             {
                 var watch = new Stopwatch();
                 watch.Start();
-                room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.SmartBuildGeometry(area, _editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                 watch.Stop();
                 logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
                 _editor.RoomGeometryChange(room);
             }
             finally
             {
-                _editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+                _editor.ResumeRendering();
             }
-        }
-
-        private enum SmoothGeometryEditingType
-        {
-            None,
-            Floor,
-            Wall,
-            Any
-        }
-
-        public static void EditSectorGeometry(Room room, RectangleInt2 area, ArrowType arrow, SectorVerticalPart vertical, int increment, bool smooth, bool oppositeDiagonalCorner = false, bool autoSwitchDiagonals = false, bool autoUpdateThroughPortal = true, bool disableUndo = false)
-        {
-            if (!disableUndo)
-            {
-                if (smooth)
-                    _editor.UndoManager.PushGeometryChanged(room.AndAdjoiningRooms);
-                else
-                {
-                    HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area);
-                    affectedRooms.Add(room);
-
-                    _editor.UndoManager.PushGeometryChanged(affectedRooms);
-                }
-            }
-
-            if (smooth)
-            {
-                // Scan selection and decide if the selected zone is wall-only, floor-only, or both.
-                // It's needed to force smoothing function to edit either only wall sections or floor sections,
-                // in case user wants to smoothly edit only wall splits or actual floor height.
-
-                SmoothGeometryEditingType smoothEditingType = SmoothGeometryEditingType.None;
-
-                for (int x = area.X0; x <= area.X1; x++)
-                {
-                    for (int z = area.Y0; z <= area.Y1; z++)
-                    {
-                        if (smoothEditingType != SmoothGeometryEditingType.Wall && room.Sectors[x, z].Type == SectorType.Floor)
-                            smoothEditingType = SmoothGeometryEditingType.Floor;
-                        else if (smoothEditingType != SmoothGeometryEditingType.Floor && room.Sectors[x, z].Type != SectorType.Floor)
-                            smoothEditingType = SmoothGeometryEditingType.Wall;
-                        else
-                        {
-                            smoothEditingType = SmoothGeometryEditingType.Any;
-                            break;
-                        }
-                    }
-                    if (smoothEditingType == SmoothGeometryEditingType.Any)
-                        break;
-                }
-
-                VectorInt2 startCoord = area.Start;
-                bool[] corners = new bool[4] { true, true, true, true };
-
-                // Adjust editing area to exclude the side on which the arrow starts
-                // This is a superset of the behavior of the old editor to smooth edit a single edge or side.
-                switch (arrow)
-                {
-                    case ArrowType.EdgeE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1);
-                        break;
-                    case ArrowType.EdgeN:
-                        area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1, area.Y1);
-                        break;
-                    case ArrowType.EdgeW:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1);
-                        break;
-                    case ArrowType.EdgeS:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1, area.Y1 - 1);
-                        break;
-                    case ArrowType.CornerNE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0 + 1, area.X1, area.Y1);
-                        break;
-                    case ArrowType.CornerNW:
-                        area = new RectangleInt2(area.X0, area.Y0 + 1, area.X1 - 1, area.Y1);
-                        break;
-                    case ArrowType.CornerSW:
-                        area = new RectangleInt2(area.X0, area.Y0, area.X1 - 1, area.Y1 - 1);
-                        break;
-                    case ArrowType.CornerSE:
-                        area = new RectangleInt2(area.X0 + 1, area.Y0, area.X1, area.Y1 - 1);
-                        break;
-                }
-
-                void smoothEdit(RoomSectorPair pair, SectorEdge edge)
-                {
-                    if (pair.Sector == null) return;
-
-                    if (vertical.IsOnFloor() && (pair.Sector.Floor.DiagonalSplit == DiagonalSplit.None || vertical.IsExtraFloorSplit()) ||
-                        vertical.IsOnCeiling() && (pair.Sector.Ceiling.DiagonalSplit == DiagonalSplit.None || vertical.IsExtraCeilingSplit()))
-                    {
-                        if (smoothEditingType == SmoothGeometryEditingType.Any ||
-                           !pair.Sector.IsAnyWall && smoothEditingType == SmoothGeometryEditingType.Floor ||
-                            pair.Sector.IsAnyWall && smoothEditingType == SmoothGeometryEditingType.Wall)
-                        {
-                            pair.Room.ChangeSectorHeight(pair.SectorPosition.X, pair.SectorPosition.Y, vertical, edge, increment);
-                            pair.Sector.FixHeights(vertical);
-                        }
-                    }
-                }
-
-                var cornerSectors = new RoomSectorPair[4]
-                {
-                    room.GetSectorTryThroughPortal(area.X1 + 1, area.Y0 - 1),
-                    room.GetSectorTryThroughPortal(area.X0 - 1, area.Y0 - 1),
-                    room.GetSectorTryThroughPortal(area.X0 - 1, area.Y1 + 1),
-                    room.GetSectorTryThroughPortal(area.X1 + 1, area.Y1 + 1)
-                };
-
-                // Unique case of editing single corner
-                if(area.Width == -1 && area.Height == -1 && arrow > ArrowType.EdgeW)
-                {
-                    SectorEdge origin = SectorEdge.XnZn;
-                    switch(arrow)
-                    {
-                        case ArrowType.CornerNE: origin = SectorEdge.XpZp; break;
-                        case ArrowType.CornerNW: origin = SectorEdge.XnZp; break;
-                        case ArrowType.CornerSE: origin = SectorEdge.XpZn; break;
-                    }
-
-                    // GetSectorTryThroughPortal can return an empty pair (outside the room, no portal), so
-                    // guard the origin and every corner before reading heights. Corners default to true,
-                    // hence the explicit reset when the origin itself is missing.
-                    var originSector = room.GetSectorTryThroughPortal(startCoord);
-                    if (originSector.Sector == null || originSector.Room == null)
-                        Array.Fill(corners, false);
-                    else
-                    {
-                        var originHeight = originSector.Sector.GetHeight(vertical, origin) + originSector.Room.Position.Y;
-
-                        // A corner smooths only if it exists and sits at the same height as the edited corner.
-                        bool CornerMatchesOriginHeight(RoomSectorPair corner, SectorEdge edge)
-                        {
-                            if (corner.Sector == null || corner.Room == null)
-                                return false;
-
-                            return originHeight == corner.Sector.GetHeight(vertical, edge) + corner.Room.Position.Y;
-                        }
-
-                        for (int i = 0; i < 4; i++)
-                            corners[i] = CornerMatchesOriginHeight(cornerSectors[i], (SectorEdge)i);
-                    }
-                }
-
-                // Smoothly change sectors on the corners
-                if (corners[0]) smoothEdit(cornerSectors[0], SectorEdge.XnZp);
-                if (corners[1]) smoothEdit(cornerSectors[1], SectorEdge.XpZp);
-                if (corners[2]) smoothEdit(cornerSectors[2], SectorEdge.XpZn);
-                if (corners[3]) smoothEdit(cornerSectors[3], SectorEdge.XnZn);
-
-                // Smoothly change sectors on the sides
-                for (int x = area.X0; x <= area.X1; x++)
-                {
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y0 - 1), SectorEdge.XpZp);
-
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XnZn);
-                    smoothEdit(room.GetSectorTryThroughPortal(x, area.Y1 + 1), SectorEdge.XpZn);
-                }
-
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X0 - 1, z), SectorEdge.XpZn);
-
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZp);
-                    smoothEdit(room.GetSectorTryThroughPortal(area.X1 + 1, z), SectorEdge.XnZn);
-                }
-
-                arrow = ArrowType.EntireFace;
-            }
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    var targetSector = room.Sectors[x, z];
-                    var targetRoom = room;
-                    var targetPos = new VectorInt2(x, z);
-
-                    var lookupSector = room.GetSectorTryThroughPortal(x, z);
-
-                    EditSector:
-                    {
-                        if (arrow == ArrowType.EntireFace)
-                        {
-                            if (vertical == SectorVerticalPart.QA || vertical == SectorVerticalPart.WS)
-                                targetRoom.RaiseSectorStepWise(targetPos.X, targetPos.Y, vertical, oppositeDiagonalCorner, increment, autoSwitchDiagonals);
-                            else
-                                targetRoom.RaiseSector(targetPos.X, targetPos.Y, vertical, increment, false);
-                        }
-                        else
-                        {
-                            var currentSplit = vertical.IsOnFloor() ? targetSector.Floor.DiagonalSplit : targetSector.Ceiling.DiagonalSplit;
-                            var incrementInvalid = vertical.IsOnFloor() ? increment < 0 : increment > 0;
-                            SectorEdge[] corners = new SectorEdge[2] { SectorEdge.XnZp, SectorEdge.XnZp };
-                            DiagonalSplit[] splits = new DiagonalSplit[2] { DiagonalSplit.None, DiagonalSplit.None };
-
-                            switch (arrow)
-                            {
-                                case ArrowType.EdgeN:
-                                case ArrowType.CornerNW:
-                                    corners[0] = SectorEdge.XnZp;
-                                    corners[1] = SectorEdge.XpZp;
-                                    splits[0] = DiagonalSplit.XpZn;
-                                    splits[1] = arrow == ArrowType.CornerNW ? DiagonalSplit.XnZp : DiagonalSplit.XnZn;
-                                    break;
-                                case ArrowType.EdgeE:
-                                case ArrowType.CornerNE:
-                                    corners[0] = SectorEdge.XpZp;
-                                    corners[1] = SectorEdge.XpZn;
-                                    splits[0] = DiagonalSplit.XnZn;
-                                    splits[1] = arrow == ArrowType.CornerNE ? DiagonalSplit.XpZp : DiagonalSplit.XnZp;
-                                    break;
-                                case ArrowType.EdgeS:
-                                case ArrowType.CornerSE:
-                                    corners[0] = SectorEdge.XpZn;
-                                    corners[1] = SectorEdge.XnZn;
-                                    splits[0] = DiagonalSplit.XnZp;
-                                    splits[1] = arrow == ArrowType.CornerSE ? DiagonalSplit.XpZn : DiagonalSplit.XpZp;
-                                    break;
-                                case ArrowType.EdgeW:
-                                case ArrowType.CornerSW:
-                                    corners[0] = SectorEdge.XnZn;
-                                    corners[1] = SectorEdge.XnZp;
-                                    splits[0] = DiagonalSplit.XpZp;
-                                    splits[1] = arrow == ArrowType.CornerSW ? DiagonalSplit.XnZn : DiagonalSplit.XpZn;
-                                    break;
-                            }
-
-                            if (arrow <= ArrowType.EdgeW)
-                            {
-                                if (targetSector.Type != SectorType.Wall && currentSplit != DiagonalSplit.None && vertical <= SectorVerticalPart.WS)
-                                    continue;
-
-                                for (int i = 0; i < 2; i++)
-                                    if (currentSplit != splits[i])
-                                        targetRoom.ChangeSectorHeight(targetPos.X, targetPos.Y, vertical, corners[i], increment);
-                            }
-                            else
-                            {
-                                if (targetSector.Type != SectorType.Wall && currentSplit != DiagonalSplit.None && vertical <= SectorVerticalPart.WS)
-                                {
-                                    if (currentSplit == splits[1])
-                                    {
-                                        if (targetSector.GetHeight(vertical, corners[0]) == targetSector.GetHeight(vertical, corners[1]) && incrementInvalid)
-                                            continue;
-                                    }
-                                    else if (autoSwitchDiagonals && currentSplit == splits[0] && targetSector.GetHeight(vertical, corners[0]) == targetSector.GetHeight(vertical, corners[1]) && !incrementInvalid)
-                                        targetSector.Transform(new RectTransformation { QuadrantRotation = 2 }, vertical.IsOnFloor());
-                                    else
-                                        continue;
-                                }
-                                targetRoom.ChangeSectorHeight(targetPos.X, targetPos.Y, vertical, corners[0], increment);
-                            }
-                        }
-                        targetSector.FixHeights(vertical);
-                    }
-
-                    if (autoUpdateThroughPortal && lookupSector.Sector != targetSector)
-                    {
-                        targetSector = lookupSector.Sector;
-                        targetRoom = lookupSector.Room;
-                        targetPos = lookupSector.SectorPosition;
-                        goto EditSector;
-                    }
-
-                    // FIXME: VERY SLOW CODE! Since we need to update geometry in adjoining sector through portal, and each sector may contain portal to different room,
-                    // we need to find a way to quickly update geometry in all possible adjoining rooms in area. Until then, this function is used on per-sector basis.
-
-                    if (lookupSector.Room != room)
-                        SmartBuildGeometry(lookupSector.Room, new RectangleInt2(lookupSector.SectorPosition, lookupSector.SectorPosition));
-                }
-
-            SmartBuildGeometry(room, area);
         }
 
         public static void ResetObjectRotation(PositionBasedObjectInstance obj, RotationAxis axis = RotationAxis.None)
@@ -422,13 +151,10 @@ namespace TombEditor
 
             _editor.UndoManager.PushObjectTransformed(obj);
 
-            if (obj is IScaleable)
-                (obj as IScaleable).Scale = 1;
-            else if (obj is ISizeable)
-            {
-                var o = (ISizeable)obj;
-                o.Size = o.DefaultSize;
-            }
+            if (obj is IScaleable scaleable)
+                scaleable.Scale = scaleable.DefaultScale;
+            else if (obj is ISizeable sizeable)
+                sizeable.Size = sizeable.DefaultSize;
 
             _editor.ObjectChange(obj, ObjectChangeType.Change);
         }
@@ -509,109 +235,17 @@ namespace TombEditor
 
             // Apply smoothing to each corner of the sector
             for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                SmoothSectorCorner(room, x, z, edge, vertical, stepHeight);
+                SurfaceHeightEdits.SmoothCorner(room, x, z, edge, vertical, stepHeight);
 
             SmartBuildGeometry(room, new RectangleInt2(x, z, x, z));
         }
 
-        public static void SmoothArea(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
+        // The shape is laid over the bounds of the region; only the corners of the sectors of the region move.
+        public static void ShapeGroup(Room room, SectorRegion region, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
         {
-            if (!disableUndo)
-            {
-                HashSet<Room> affectedRooms = room.GetAdjoiningRoomsFromArea(area.Inflate(1));
-                affectedRooms.Add(room);
+            RectangleInt2 area = region.Bounds;
+            arrow = SectorArrowEdit.ForWholeSectors(arrow);
 
-                _editor.UndoManager.PushGeometryChanged(affectedRooms);
-            }
-
-            bool isBorder;
-
-            // Iterate through the selected region (excluding border sectors)
-            for (int z = area.Y0; z <= area.Y1; z++)
-            {
-                isBorder = z <= 0 || z >= room.NumZSectors - 1;
-
-                if (isBorder)
-                    continue;
-
-                for (int x = area.X0; x <= area.X1; x++)
-                {
-                    isBorder = x <= 0 || x >= room.NumXSectors - 1;
-
-                    if (isBorder)
-                        continue;
-
-                    // Smooth all four corners of current sector
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
-                        SmoothSectorCorner(room, x, z, edge, vertical, stepHeight);
-                }
-            }
-
-            SmartBuildGeometry(room, area);
-        }
-
-        private static void SmoothSectorCorner(Room room, int x, int z, SectorEdge edge, SectorVerticalPart vertical, int stepHeight)
-        {
-            RoomSectorPair currentSectorPair = room.GetSectorTryThroughPortal(x, z);
-
-            if (currentSectorPair.Sector is null || currentSectorPair.Sector.IsFullWall)
-                return;
-
-            // Define the neighboring sectors and their corresponding edges based on the corner we're processing
-            ReadOnlySpan<SectorEdgeOffset> neighbors = edge switch
-            {
-                SectorEdge.XnZp => stackalloc SectorEdgeOffset[] { new(-1,  0, SectorEdge.XpZp), new(-1,  1, SectorEdge.XpZn), new(0,  1, SectorEdge.XnZn) }, // North-west corner
-                SectorEdge.XpZp => stackalloc SectorEdgeOffset[] { new( 1,  0, SectorEdge.XnZp), new( 1,  1, SectorEdge.XnZn), new(0,  1, SectorEdge.XpZn) }, // North-east corner
-                SectorEdge.XpZn => stackalloc SectorEdgeOffset[] { new( 0, -1, SectorEdge.XpZp), new( 1, -1, SectorEdge.XnZp), new(1,  0, SectorEdge.XnZn) }, // South-east corner
-                SectorEdge.XnZn => stackalloc SectorEdgeOffset[] { new(-1,  0, SectorEdge.XpZn), new(-1, -1, SectorEdge.XpZp), new(0, -1, SectorEdge.XnZp) }, // South-west corner
-                _ => throw new ArgumentException("Invalid edge") // Handle invalid edge
-            };
-
-            // Calculate average height from current corner and surrounding neighbors
-            int heightSum = currentSectorPair.Sector.GetHeight(vertical, edge);
-            int validCorners = 1;
-
-            // Add heights from valid neighboring corners
-            foreach ((int neighborX, int neighborZ, SectorEdge neighborEdge) in neighbors)
-            {
-                RoomSectorPair sectorPair = currentSectorPair.Room.GetSectorTryThroughPortal(x + neighborX, z + neighborZ);
-
-                if (sectorPair.Sector is null || sectorPair.Sector.IsFullWall)
-                    continue;
-
-                heightSum += sectorPair.Sector.GetHeight(vertical, neighborEdge);
-                validCorners++;
-            }
-
-            // If there are not enough valid corners, return without making changes
-            if (validCorners < 2)
-                return;
-
-            int averageHeight = heightSum / validCorners;
-
-            // Round to the nearest step height
-            if (stepHeight > 0)
-                averageHeight = (int)Math.Round((float)averageHeight / stepHeight) * stepHeight;
-
-            // Apply the average height to the current corner
-            currentSectorPair.Sector.SetHeight(vertical, edge, averageHeight);
-            currentSectorPair.Sector.FixHeight(edge, vertical);
-
-            // Apply the same height to neighboring corners
-            foreach ((int neighborX, int neighborZ, SectorEdge neighborEdge) in neighbors)
-            {
-                RoomSectorPair sectorPair = currentSectorPair.Room.GetSectorTryThroughPortal(x + neighborX, z + neighborZ);
-
-                if (sectorPair.Sector is null || sectorPair.Sector.IsFullWall)
-                    continue;
-
-                sectorPair.Sector.SetHeight(vertical, neighborEdge, averageHeight);
-                sectorPair.Sector.FixHeight(neighborEdge, vertical);
-            }
-        }
-
-        public static void ShapeGroup(Room room, RectangleInt2 area, ArrowType arrow, EditorToolType type, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
-        {
             if (precise)
                 heightScale /= 4;
 
@@ -655,17 +289,26 @@ namespace TombEditor
 
                     if (stepped)
                     {
-                        room.RaiseSector(w, h, vertical, (int)currentHeight, false);
-                        room.Sectors[w, h].FixHeights();
+                        if (region.Contains(w, h))
+                        {
+                            room.RaiseSector(w, h, vertical, (int)currentHeight, false);
+                            room.Sectors[w, h].FixHeights();
+                        }
                     }
                     else
-                        room.ModifyHeightThroughPortal(w, h, vertical, (int)currentHeight, area);
+                    {
+                        SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)currentHeight, region);
+                    }
                 }
             SmartBuildGeometry(room, area);
         }
 
-        public static void ApplyHeightmap(Room room, RectangleInt2 area, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
+        // The height map is laid over the bounds of the region; only the corners of the sectors of the region move.
+        public static void ApplyHeightmap(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, float[,] heightmap, float heightScale, bool precise, bool raw)
         {
+            RectangleInt2 area = region.Bounds;
+            arrow = SectorArrowEdit.ForWholeSectors(arrow);
+
             if (precise)
                 heightScale /= 4;
 
@@ -685,34 +328,8 @@ namespace TombEditor
 
                     int currX = x * (heightmap.GetLength(0) / (area.Width + 2));
                     int currZ = z * (heightmap.GetLength(1) / (area.Height + 2));
-                    room.ModifyHeightThroughPortal(w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, area);
+                    SectorRegionCorners.ModifyHeight(room, w, h, vertical, (int)Math.Round(heightmap[currX, currZ] * smoothFactor * heightScale) * _editor.IncrementReference, region);
                 }
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void FlipFloorSplit(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                    if (room.Sectors[x, z].Floor.DiagonalSplit == DiagonalSplit.None &&
-                        (!room.Sectors[x, z].Floor.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Floor.IsQuad)))
-                        room.Sectors[x, z].Floor.SplitDirectionToggled = !room.Sectors[x, z].Floor.SplitDirectionToggled;
-
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void FlipCeilingSplit(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                    if (room.Sectors[x, z].Ceiling.DiagonalSplit == DiagonalSplit.None &&
-                        (!room.Sectors[x, z].Ceiling.IsQuad || !(room.Sectors[x, z].HasGhostBlock && room.Sectors[x, z].GhostBlock.Ceiling.IsQuad)))
-                        room.Sectors[x, z].Ceiling.SplitDirectionToggled = !room.Sectors[x, z].Ceiling.SplitDirectionToggled;
-
             SmartBuildGeometry(room, area);
         }
 
@@ -760,31 +377,18 @@ namespace TombEditor
 
             // Sort object list and prioritize key/switch/bridge objects above all
             if (objectList.First() is MoveableInstance &&
-                _editor.Configuration.UI_AutoFillTriggerTypesForSwitchAndKey)
+                _editor.Settings.Get(Settings.InterfaceSettings.AutoFillTriggerTypesForSwitchAndKey))
             {
                 objectList = objectList.OrderByDescending(o =>
                 {
-                    var objectName = string.Empty;
-                    if (o is MoveableInstance)
-                        objectName = (o as MoveableInstance).WadObjectId.ShortName(_editor.Level.Settings.GameVersion).ToLower();
-
-                    bool isSwitch = objectName.Contains("switch") || objectName.Contains("pulley");
-                    bool isHole = objectName.Contains("hole") &&
-                        (objectName.Contains("key") || objectName.Contains("puzzle"));
-                    bool isBridge = objectName.Contains("bridge") &&
-                        (objectName.Contains("flat") || objectName.Contains("tilt") || objectName.Contains("custom"));
+                    if (o is not MoveableInstance moveable
+                        || TriggerTypeDefaults.OfMoveable(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) is not { } triggerType)
+                    {
+                        return false;
+                    }
 
                     // Also set trigger type along the way of sorting.
-
-                    if (isHole)
-                        trigger.TriggerType = TriggerType.Key;
-                    else if (isSwitch)
-                        trigger.TriggerType = TriggerType.Switch;
-                    else if (isBridge)
-                        trigger.TriggerType = TriggerType.Dummy;
-                    else
-                        return false;
-
+                    trigger.TriggerType = triggerType;
                     useDefaultTypeForBatchTriggers = true;
                     return true;
                 }).ToList();
@@ -863,8 +467,8 @@ namespace TombEditor
             AddTriggers(room, area, triggerList);
         }
 
-        public static void AddGhostBlocks(Room room, RectangleInt2 area)
-            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, area));
+        public static void AddGhostBlocks(Room room, SectorRegion region)
+            => CommandRefusedException.ReportOn(_editor, () => ObjectCommands.AddGhostBlocks(room, region));
 
         public static void AddBoxVolumeInSelectedArea(IWindowOwner owner)
         {
@@ -876,12 +480,12 @@ namespace TombEditor
 
             var box = new BoxVolumeInstance()
             {
-                Size = new Vector3((_editor.SelectedSectors.Area.Size.X + 1) * Level.SectorSizeUnit,
-                Level.SectorSizeUnit, (_editor.SelectedSectors.Area.Size.Y + 1) * Level.SectorSizeUnit),
+                Size = new Vector3((_editor.SelectedSectors.Bounds.Size.X + 1) * Level.SectorSizeUnit,
+                Level.SectorSizeUnit, (_editor.SelectedSectors.Bounds.Size.Y + 1) * Level.SectorSizeUnit),
                 EventSet = _editor.Level.Settings.VolumeEventSets.Count > 0 ? _editor.Level.Settings.VolumeEventSets[0] : null
             };
 
-            var overallArea = _editor.SelectedSectors.Area.Start + _editor.SelectedSectors.Area.End;
+            var overallArea = _editor.SelectedSectors.Bounds.Start + _editor.SelectedSectors.Bounds.End;
             var localCenter = new Vector2(overallArea.X, overallArea.Y) / 2.0f;
             PlaceObjectWithoutUpdate(_editor.SelectedRoom, localCenter, box);
             box.Position += new Vector3(0, Level.HalfSectorSizeUnit, 0); // Lift it up a bit
@@ -1252,7 +856,7 @@ namespace TombEditor
                 if (!VersionCheck(_editor.Level.IsTombEngine, "Portal properties"))
                     return;
 
-                var portalViewModel = new PortalWindowViewModel(portalInstance);
+                var portalViewModel = new PortalWindowViewModel(portalInstance, _editor.UndoManager);
 
                 DialogHost.Show(portalViewModel, owner);
 
@@ -1308,7 +912,7 @@ namespace TombEditor
             if (!objects.Any())
                 return;
 
-            bool silent = !_editor.Configuration.UI_WarnBeforeDeletingObjects;
+            bool silent = !_editor.Settings.Get(Settings.InterfaceSettings.WarnBeforeDeletingObjects);
             silent &= (!objects.Any(obj => obj is TriggerInstance) && !objects.Any(obj => obj is PortalInstance));
             silent |= owner == null;
 
@@ -1323,7 +927,7 @@ namespace TombEditor
 
                 prompt = DeletionNotice.WithNotice(prompt, pointingTriggers, inOtherRooms: false, deletedItems);
 
-                if (UserDialogs.Show(owner, prompt, "Confirm delete", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                if (UserDialogs.Show(owner, prompt, "Confirm delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                     return;
             }
 
@@ -1390,23 +994,23 @@ namespace TombEditor
 
             if (instance is PortalInstance)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
                 if (adjoiningRoom != null)
                 {
-                    adjoiningRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    adjoiningRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                     _editor.RoomSectorPropertiesChange(adjoiningRoom);
 
                     if (adjoiningRoom.AlternateOpposite != null)
                     {
-                        adjoiningRoom.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                        adjoiningRoom.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                         _editor.RoomSectorPropertiesChange(adjoiningRoom.AlternateOpposite);
                     }
                 }
 
                 if (room.AlternateOpposite != null)
                 {
-                    room.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    room.AlternateOpposite.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                     _editor.RoomSectorPropertiesChange(room.AlternateOpposite);
                 }
             }
@@ -1532,7 +1136,7 @@ namespace TombEditor
                 var newInvisibleTexture = TextureArea.Invisible;
 
                 // Preserve current attribs if option is set
-                if (_editor.Configuration.TextureMap_PickTextureWithoutAttributes)
+                if (_editor.Settings.Get(Settings.TextureMapSettings.PickTextureWithoutAttributes))
                 {
                     newInvisibleTexture.BlendMode = _editor.SelectedTexture.BlendMode;
                     newInvisibleTexture.DoubleSided = _editor.SelectedTexture.DoubleSided;
@@ -1543,7 +1147,7 @@ namespace TombEditor
             else
             {
                 // Preserve current attribs if option is set
-                if (_editor.Configuration.TextureMap_PickTextureWithoutAttributes)
+                if (_editor.Settings.Get(Settings.TextureMapSettings.PickTextureWithoutAttributes))
                 {
                     area.BlendMode = _editor.SelectedTexture.BlendMode;
                     area.DoubleSided = _editor.SelectedTexture.DoubleSided;
@@ -1642,772 +1246,6 @@ namespace TombEditor
 
             tooManyEntries = _tooManyEntries;
             return result.Distinct().ToList();
-        }
-
-        private static bool FaceIsPortal(Room room, VectorInt2 pos, SectorFace face)
-        {
-            if (face.IsNonDiagonalWall())
-                return room.Sectors[pos.X, pos.Y].WallPortal != null;
-            else if (face.IsFloor())
-                return room.Sectors[pos.X, pos.Y].FloorPortal != null;
-            else if (face.IsCeiling())
-                return room.Sectors[pos.X, pos.Y].CeilingPortal != null;
-            else if (face.IsDiagonal())
-                return false; // TODO: In TombEngine, possibly diagonal portals can be implemented?
-            else
-                return false;
-        }
-
-        private static void CheckTextureAttributes(Room room, VectorInt2 pos, SectorFace face, TextureArea texture)
-        {
-            if (!_editor.Configuration.TextureMap_WarnAboutIncorrectAttributes)
-                return;
-
-            // Identify if double-sided texture is applied to non-double-sided face
-
-            if (texture.DoubleSided && !FaceIsPortal(room, pos, face))
-            {
-                if (!_textureAtrributeMessageState)
-                    _editor.SendMessage("Double-sided texture is applied to a single-sided face.\n" +
-                                        "Check if it's intentional.", PopupType.Warning);
-
-                // Increase message count and reset it every 20th time to make sure user is aware of the message.
-
-                _textureAttributeMessageCount++;
-
-                if (_textureAttributeMessageCount > 20)
-                {
-                    _textureAttributeMessageCount = 0;
-                    _textureAtrributeMessageState = false;
-                }
-                else
-                    _textureAtrributeMessageState = true;
-            }
-            else
-                _textureAtrributeMessageState = false;
-        }
-        private static bool _textureAtrributeMessageState = false;
-        private static int  _textureAttributeMessageCount = 0;
-
-        private static bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
-            => _editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture &&
-                !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
-
-        private static void SwitchToSkybox(Room room)
-        {
-            room.Properties.FlagHorizon = true;
-            _editor.RoomPropertiesChange(room);
-        }
-
-        // Pushes the undo step of a texture application. When the application switches the room to a skybox, the
-        // step holds the geometry and the room properties, so one undo restores both, and the switch happens here.
-        private static void PushTextureUndo(Room room, TextureArea texture)
-        {
-            if (!ShouldAutoSwitchToSkybox(room, texture))
-            {
-                _editor.UndoManager.PushGeometryChanged(room);
-                return;
-            }
-
-            _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
-            SwitchToSkybox(room);
-        }
-
-        private static bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
-        {
-            // Callers that push their own undo step switch the room before this point. Only callers that disabled
-            // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
-            if (ShouldAutoSwitchToSkybox(room, texture))
-            {
-                _editor.UndoManager.PushRoomPropertiesChanged(room);
-                SwitchToSkybox(room);
-            }
-
-            Sector sector = room.GetSector(pos);
-            FaceShape shape = room.GetFaceShape(pos.X, pos.Y, face);
-            bool wasDoubleSided = sector.GetFaceTexture(face).DoubleSided;
-            bool textureApplied = false;
-
-            // FIXME: Do we really need that now, when TextureOutOfBounds function was fixed?
-            texture.ClampToBounds();
-
-            // HACK: Ceiling vertex order is hardly messed up, we need to do some transforms.
-            if (autocorrectCeiling && face.IsCeiling()) texture.Mirror();
-
-            if (!_editor.Tool.TextureUVFixer ||
-                (shape == FaceShape.Triangle && texture.TextureIsTriangle))
-            {
-                if (shape == FaceShape.Triangle)
-                {
-                    if (face.IsCeiling())
-                        texture.Rotate(3); // WTF? But it works!
-                    texture.TexCoord3 = texture.TexCoord2;
-                }
-
-                textureApplied = sector.SetFaceTexture(face, texture);
-
-                if (textureApplied)
-                {
-                    TextureArea currentTexture = sector.GetFaceTexture(face);
-                    CheckTextureAttributes(room, pos, face, currentTexture);
-                    room.RoomGeometry.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
-                }
-
-                return textureApplied;
-            }
-
-            TextureArea processedTexture = texture;
-            switch (face)
-            {
-                case SectorFace.Floor:
-                case SectorFace.Ceiling:
-                    SectorSurface surface = face == SectorFace.Floor ? sector.Floor : sector.Ceiling;
-                    if (shape == FaceShape.Quad)
-                        break;
-                    if (surface.DiagonalSplit != DiagonalSplit.XnZn &&
-                        surface.DiagonalSplit != DiagonalSplit.XpZp &&
-                        surface.SplitDirectionIsXEqualsZ)
-                    {
-                        if (surface.DiagonalSplit != DiagonalSplit.XnZp && surface.DiagonalSplit != DiagonalSplit.XpZn)
-                        {
-                            Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
-                            processedTexture.TexCoord1 = processedTexture.TexCoord3;
-                        }
-                    }
-                    else
-                    {
-                        processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                        processedTexture.TexCoord1 = processedTexture.TexCoord2;
-                        processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                    }
-                    processedTexture.TexCoord3 = processedTexture.TexCoord2;
-                    break;
-
-                case SectorFace.Floor_Triangle2:
-                case SectorFace.Ceiling_Triangle2:
-                    SectorSurface surface2 = face == SectorFace.Floor_Triangle2 ? sector.Floor : sector.Ceiling;
-                    if (shape == FaceShape.Quad)
-                        break;
-                    if (surface2.DiagonalSplit == DiagonalSplit.XnZn ||
-                        surface2.DiagonalSplit == DiagonalSplit.XpZp ||
-                        !surface2.SplitDirectionIsXEqualsZ)
-                    {
-                        processedTexture.TexCoord2 = processedTexture.TexCoord1;
-                        processedTexture.TexCoord1 = processedTexture.TexCoord0;
-                        processedTexture.TexCoord0 = processedTexture.TexCoord3;
-                    }
-                    else
-                    {
-                        if (surface2.DiagonalSplit == DiagonalSplit.XnZp || surface2.DiagonalSplit == DiagonalSplit.XpZn)
-                        {
-                            Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
-                            processedTexture.TexCoord1 = processedTexture.TexCoord3;
-                        }
-                    }
-                    processedTexture.TexCoord3 = processedTexture.TexCoord2;
-                    break;
-
-                default:
-                    if (room.RoomGeometry != null)
-                    {
-                        // Get current face
-                        VertexRange vertexRange = new VertexRange(0, 0);
-                        if (!room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(pos.X, pos.Y, face), out vertexRange))
-                            return false;
-
-                        if (vertexRange.Count == 6)
-                        {
-                            Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
-                            Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                            Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                            Vector3 p3 = room.RoomGeometry.VertexPositions[vertexRange.Start + 3];
-
-                            float maxUp = Math.Max(p0.Y, p1.Y);
-                            float minDown = Math.Min(p2.Y, p3.Y);
-
-                            float difference = maxUp - minDown;
-
-                            float delta0 = (minDown - p3.Y) / difference;
-                            float delta1 = (maxUp - p0.Y) / difference;
-                            float delta2 = (maxUp - p1.Y) / difference;
-                            float delta3 = (minDown - p2.Y) / difference;
-
-                            if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                            {
-                                processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                            }
-                            else
-                            {
-                                processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                            }
-                        }
-                        else
-                        {
-                            Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                            Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                            Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
-
-                            float maxUp = Math.Max(Math.Max(p0.Y, p1.Y), p2.Y);
-                            float minDown = Math.Min(Math.Min(p0.Y, p1.Y), p2.Y);
-                            float difference = maxUp - minDown;
-
-                            if (p0.X == p2.X && p0.Z == p2.Z)
-                            {
-                                float delta0 = (minDown - p2.Y) / difference;
-                                float delta1 = (maxUp - p0.Y) / difference;
-                                float delta2 = (maxUp - p1.Y) / difference;
-                                float delta3 = (minDown - p1.Y) / difference;
-
-                                if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                                {
-                                    processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                    processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                    processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                    processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                                }
-                                else
-                                {
-                                    processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                    processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                    processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                    processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                                }
-
-                                processedTexture.TexCoord3 = processedTexture.TexCoord0;
-                                processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                                processedTexture.TexCoord1 = processedTexture.TexCoord2;
-                                processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                            }
-                            else
-                            {
-
-                                float delta0 = (minDown - p0.Y) / difference;
-                                float delta1 = (maxUp - p0.Y) / difference;
-                                float delta2 = (maxUp - p1.Y) / difference;
-                                float delta3 = (minDown - p2.Y) / difference;
-
-                                if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                                {
-                                    processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                    processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                    processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                    processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                                }
-                                else
-                                {
-                                    processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                    processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                    processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                    processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                                }
-
-                                processedTexture.TexCoord0 = processedTexture.TexCoord3;
-
-                                Vector2 tempTexCoord = processedTexture.TexCoord2;
-                                processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                                processedTexture.TexCoord3 = processedTexture.TexCoord0;
-                                processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                                processedTexture.TexCoord1 = tempTexCoord;
-                            }
-                        }
-                    }
-                    break;
-            }
-
-            // FIXME: Do we really need that now, when TextureOutOfBounds function was fixed?
-            processedTexture.ClampToBounds();
-
-            // Try to apply texture (returns false if same texture is already applied)
-            textureApplied = sector.SetFaceTexture(face, processedTexture);
-
-            // Check if texture attributes are correct
-            if (textureApplied)
-            {
-                TextureArea currentTexture = sector.GetFaceTexture(face);
-                CheckTextureAttributes(room, pos, face, currentTexture);
-                room.RoomGeometry.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
-            }
-
-            return textureApplied;
-        }
-
-        public static bool ApplyTexture(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool disableUndo = false)
-        {
-            if(!disableUndo)
-                PushTextureUndo(room, texture);
-
-            texture.ParentArea = new Rectangle2();
-
-            bool textureApplied = ApplyTextureToFace(room, pos, face, texture);
-
-            if (textureApplied)
-                _editor.RoomTextureChange(room);
-
-            return textureApplied;
-        }
-
-        public static Dictionary<SectorFace, float[]> GetFaces(Room room, VectorInt2 pos, Direction direction, SectorFaceType section)
-        {
-            var sector = room.GetSectorTry(pos.X, pos.Y);
-            if (sector == null)
-                return null;
-
-            bool sectionIsWall = room.GetSectorTry(pos.X, pos.Y).IsAnyWall;
-
-            var segments = new Dictionary<SectorFace, float[]>();
-
-            switch (direction)
-            {
-                case Direction.PositiveZ:
-                    if (section == SectorFaceType.Ceiling || sectionIsWall)
-                    {
-                        var positiveZ_WS = SectorFace.Wall_PositiveZ_WS;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, positiveZ_WS))
-                            segments.Add(positiveZ_WS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveZ_WS), room.GetFaceLowestPoint(pos.X, pos.Y, positiveZ_WS) });
-
-                        for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.PositiveZ, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-                    if (section == SectorFaceType.Floor || sectionIsWall)
-                    {
-                        var positiveZ_QA = SectorFace.Wall_PositiveZ_QA;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, positiveZ_QA))
-                            segments.Add(positiveZ_QA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveZ_QA), room.GetFaceLowestPoint(pos.X, pos.Y, positiveZ_QA) });
-
-                        for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraFloorSplitFace(Direction.PositiveZ, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-
-                    var positiveZ_Middle = SectorFace.Wall_PositiveZ_Middle;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, positiveZ_Middle))
-                        segments.Add(positiveZ_Middle, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveZ_Middle), room.GetFaceLowestPoint(pos.X, pos.Y, positiveZ_Middle) });
-                    break;
-
-                case Direction.NegativeZ:
-                    if (section == SectorFaceType.Ceiling || sectionIsWall)
-                    {
-                        var negativeZ_WS = SectorFace.Wall_NegativeZ_WS;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, negativeZ_WS))
-                            segments.Add(negativeZ_WS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeZ_WS), room.GetFaceLowestPoint(pos.X, pos.Y, negativeZ_WS) });
-
-                        for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.NegativeZ, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-                    if (section == SectorFaceType.Floor || sectionIsWall)
-                    {
-                        var negativeZ_QA = SectorFace.Wall_NegativeZ_QA;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, negativeZ_QA))
-                            segments.Add(negativeZ_QA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeZ_QA), room.GetFaceLowestPoint(pos.X, pos.Y, negativeZ_QA) });
-
-                        for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraFloorSplitFace(Direction.NegativeZ, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-
-                    var negativeZ_Middle = SectorFace.Wall_NegativeZ_Middle;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, negativeZ_Middle))
-                        segments.Add(negativeZ_Middle, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeZ_Middle), room.GetFaceLowestPoint(pos.X, pos.Y, negativeZ_Middle) });
-                    break;
-
-                case Direction.PositiveX:
-                    if (section == SectorFaceType.Ceiling || sectionIsWall)
-                    {
-                        var positiveX_WS = SectorFace.Wall_PositiveX_WS;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, positiveX_WS))
-                            segments.Add(positiveX_WS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveX_WS), room.GetFaceLowestPoint(pos.X, pos.Y, positiveX_WS) });
-
-                        for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.PositiveX, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-                    if (section == SectorFaceType.Floor || sectionIsWall)
-                    {
-                        var positiveX_QA = SectorFace.Wall_PositiveX_QA;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, positiveX_QA))
-                            segments.Add(positiveX_QA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveX_QA), room.GetFaceLowestPoint(pos.X, pos.Y, positiveX_QA) });
-
-                        for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraFloorSplitFace(Direction.PositiveX, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-
-                    var positiveX_Middle = SectorFace.Wall_PositiveX_Middle;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, positiveX_Middle))
-                        segments.Add(positiveX_Middle, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, positiveX_Middle), room.GetFaceLowestPoint(pos.X, pos.Y, positiveX_Middle) });
-                    break;
-
-                case Direction.NegativeX:
-                    if (section == SectorFaceType.Ceiling || sectionIsWall)
-                    {
-                        var negativeX_WS = SectorFace.Wall_NegativeX_WS;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, negativeX_WS))
-                            segments.Add(negativeX_WS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeX_WS), room.GetFaceLowestPoint(pos.X, pos.Y, negativeX_WS) });
-
-                        for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.NegativeX, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-                    if (section == SectorFaceType.Floor || sectionIsWall)
-                    {
-                        var negativeX_QA = SectorFace.Wall_NegativeX_QA;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, negativeX_QA))
-                            segments.Add(negativeX_QA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeX_QA), room.GetFaceLowestPoint(pos.X, pos.Y, negativeX_QA) });
-
-                        for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraFloorSplitFace(Direction.NegativeX, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-
-                    var negativeX_Middle = SectorFace.Wall_NegativeX_Middle;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, negativeX_Middle))
-                        segments.Add(negativeX_Middle, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, negativeX_Middle), room.GetFaceLowestPoint(pos.X, pos.Y, negativeX_Middle) });
-                    break;
-
-                case Direction.Diagonal:
-                    if (section == SectorFaceType.Ceiling || sectionIsWall)
-                    {
-                        var diagonalWS = SectorFace.Wall_Diagonal_WS;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, diagonalWS))
-                            segments.Add(diagonalWS, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, diagonalWS), room.GetFaceLowestPoint(pos.X, pos.Y, diagonalWS) });
-
-                        for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraCeilingSplitFace(Direction.Diagonal, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-                    if (section == SectorFaceType.Floor || sectionIsWall)
-                    {
-                        var diagonalQA = SectorFace.Wall_Diagonal_QA;
-
-                        if (room.IsFaceDefined(pos.X, pos.Y, diagonalQA))
-                            segments.Add(diagonalQA, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, diagonalQA), room.GetFaceLowestPoint(pos.X, pos.Y, diagonalQA) });
-
-                        for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
-                        {
-                            var face = SectorFaceExtensions.GetExtraFloorSplitFace(Direction.Diagonal, i);
-
-                            if (room.IsFaceDefined(pos.X, pos.Y, face))
-                                segments.Add(face, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, face), room.GetFaceLowestPoint(pos.X, pos.Y, face) });
-                        }
-                    }
-
-                    var diagonalMiddle = SectorFace.Wall_Diagonal_Middle;
-
-                    if (room.IsFaceDefined(pos.X, pos.Y, diagonalMiddle))
-                        segments.Add(diagonalMiddle, new float[2] { room.GetFaceHighestPoint(pos.X, pos.Y, diagonalMiddle), room.GetFaceLowestPoint(pos.X, pos.Y, diagonalMiddle) });
-                    break;
-            }
-
-            return segments;
-        }
-
-        private static float[] GetAreaExtremums(Room room, RectangleInt2 area, Direction direction, SectorFaceType type)
-        {
-            float maxHeight = float.MinValue;
-            float minHeight = float.MaxValue;
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    var segments = GetFaces(room, new VectorInt2(x, z), direction, type);
-                    if (segments == null)
-                        continue;
-
-                    foreach (var segment in segments)
-                    {
-                        minHeight = Math.Min(minHeight, segment.Value[1]);
-                        maxHeight = Math.Max(maxHeight, segment.Value[0]);
-                    }
-                }
-
-            return new float[2] { minHeight, maxHeight };
-        }
-
-        public static void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[] overrideHeights = null)
-        {
-            if (subdivisions < 0 || iteration < 0)
-                subdivisions = 0;
-
-            if (overrideHeights?.Count() != 2)
-                overrideHeights = null;
-
-            var segments = GetFaces(room, pos, direction, section);
-
-            var processedTexture = texture;
-            processedTexture.ParentArea = texture.GetRect();
-            float minSectionHeight = float.MaxValue;
-            float maxSectionHeight = float.MinValue;
-
-            if (overrideHeights == null)
-            {
-                foreach (var segment in segments)
-                {
-                    minSectionHeight = Math.Min(minSectionHeight, segment.Value[1]);
-                    maxSectionHeight = Math.Max(maxSectionHeight, segment.Value[0]);
-                }
-            }
-            else
-            {
-                minSectionHeight = overrideHeights[0];
-                maxSectionHeight = overrideHeights[1];
-            }
-
-            float sectionHeight = maxSectionHeight - minSectionHeight;
-            bool inverted = false;
-
-            foreach (var segment in segments)
-            {
-                float currentHighestPoint = Math.Abs(segment.Value[0] - maxSectionHeight) / sectionHeight;
-                float currentLowestPoint = Math.Abs(maxSectionHeight - segment.Value[1]) / sectionHeight;
-
-                if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                {
-                    float textureHeight = texture.TexCoord0.Y - texture.TexCoord1.Y;
-
-                    processedTexture.TexCoord0.Y = texture.TexCoord1.Y + textureHeight * currentLowestPoint;
-                    processedTexture.TexCoord3.Y = texture.TexCoord2.Y + textureHeight * currentLowestPoint;
-                    processedTexture.TexCoord1.Y = texture.TexCoord1.Y + textureHeight * currentHighestPoint;
-                    processedTexture.TexCoord2.Y = texture.TexCoord2.Y + textureHeight * currentHighestPoint;
-
-                    if (subdivisions > 0)
-                    {
-                        float stride = (texture.TexCoord2.X - texture.TexCoord1.X) / (subdivisions + 1);
-
-                        if (inverted == false & (direction == Direction.NegativeX || direction == Direction.PositiveZ))
-                        {
-                            inverted = true;
-                            iteration = subdivisions - iteration;
-                        }
-
-                        processedTexture.TexCoord0.X = texture.TexCoord0.X + stride * iteration;
-                        processedTexture.TexCoord1.X = texture.TexCoord1.X + stride * iteration;
-                        processedTexture.TexCoord3.X = texture.TexCoord3.X - stride * (subdivisions - iteration);
-                        processedTexture.TexCoord2.X = texture.TexCoord2.X - stride * (subdivisions - iteration);
-                    }
-
-                }
-                else
-                {
-                    float textureWidth = texture.TexCoord3.X - texture.TexCoord2.X;
-
-                    processedTexture.TexCoord3.X = texture.TexCoord2.X + textureWidth * currentLowestPoint;
-                    processedTexture.TexCoord0.X = texture.TexCoord1.X + textureWidth * currentLowestPoint;
-                    processedTexture.TexCoord2.X = texture.TexCoord2.X + textureWidth * currentHighestPoint;
-                    processedTexture.TexCoord1.X = texture.TexCoord1.X + textureWidth * currentHighestPoint;
-
-                    if (subdivisions > 0)
-                    {
-                        float stride = (texture.TexCoord0.Y - texture.TexCoord3.Y) / (subdivisions + 1);
-
-                        if (inverted == false & (direction == Direction.PositiveX || direction == Direction.NegativeZ))
-                        {
-                            inverted = true;
-                            iteration = subdivisions - iteration;
-                        }
-
-                        processedTexture.TexCoord2.Y = texture.TexCoord2.Y + stride * iteration;
-                        processedTexture.TexCoord3.Y = texture.TexCoord3.Y + stride * iteration;
-                        processedTexture.TexCoord1.Y = texture.TexCoord1.Y - stride * (subdivisions - iteration);
-                        processedTexture.TexCoord0.Y = texture.TexCoord0.Y - stride * (subdivisions - iteration);
-                    }
-                }
-
-                ApplyTextureToFace(room, pos, segment.Key, processedTexture);
-            }
-        }
-
-        public static void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false)
-        {
-            if (!disableUndo)
-                PushTextureUndo(room, texture);
-
-            if (pickedFace.IsCeiling()) texture.Mirror();
-            RectangleInt2 area = selection != SectorSelection.None ? selection.Area : _editor.SelectedRoom.LocalArea;
-
-            if (pickedFace.IsWall())
-            {
-                int xSubs = subdivideWalls ? 0 : area.X1 - area.X0;
-                int zSubs = subdivideWalls ? 0 : area.Y1 - area.Y0;
-
-                for (int x = area.X0, iterX = 0; x <= area.X1; x++, iterX++)
-                    for (int z = area.Y0, iterZ = 0; z <= area.Y1; z++, iterZ++)
-                    {
-                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Area.Contains(new VectorInt2(x, z))))
-                            continue;
-
-                        Direction direction = pickedFace.GetDirection();
-                        SectorFaceType faceType = pickedFace.GetFaceType();
-
-                        switch (direction)
-                        {
-                            case Direction.PositiveZ:
-                            case Direction.NegativeZ:
-                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null);
-                                break;
-
-                            case Direction.PositiveX:
-                            case Direction.NegativeX:
-                                TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null);
-                                break;
-
-                            case Direction.Diagonal:
-                                TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture);
-                                break;
-                        }
-                    }
-            }
-            else
-            {
-                Vector2 verticalUVStride = (texture.TexCoord3 - texture.TexCoord2) / (area.Y1 - area.Y0 + 1);
-                Vector2 horizontalUVStride = (texture.TexCoord2 - texture.TexCoord1) / (area.X1 - area.X0 + 1);
-
-                for (int x = area.X0, x1 = 0; x <= area.X1; x++, x1++)
-                {
-                    Vector2 currentX = horizontalUVStride * x1;
-
-                    for (int z = area.Y0, z1 = 0; z <= area.Y1; z++, z1++)
-                    {
-                        if (room.CoordinateInvalid(x, z) || (workArea != SectorSelection.None && !workArea.Area.Contains(new VectorInt2(x, z))))
-                            continue;
-
-                        TextureArea currentTexture = texture;
-                        Vector2 currentZ = verticalUVStride * z1;
-
-                        currentTexture.ParentArea = texture.GetRect();
-                        currentTexture.TexCoord0 -= currentZ - currentX;
-                        currentTexture.TexCoord1 = currentTexture.TexCoord0 - verticalUVStride;
-                        currentTexture.TexCoord3 = currentTexture.TexCoord0 + horizontalUVStride;
-                        currentTexture.TexCoord2 = currentTexture.TexCoord0 + horizontalUVStride - verticalUVStride;
-
-                        // Round textures to 5 decimal digits
-                        currentTexture.TexCoord0.X = (float)Math.Round(currentTexture.TexCoord0.X, 5);
-                        currentTexture.TexCoord0.Y = (float)Math.Round(currentTexture.TexCoord0.Y, 5);
-                        currentTexture.TexCoord1.X = (float)Math.Round(currentTexture.TexCoord1.X, 5);
-                        currentTexture.TexCoord1.Y = (float)Math.Round(currentTexture.TexCoord1.Y, 5);
-                        currentTexture.TexCoord2.X = (float)Math.Round(currentTexture.TexCoord2.X, 5);
-                        currentTexture.TexCoord2.Y = (float)Math.Round(currentTexture.TexCoord2.Y, 5);
-                        currentTexture.TexCoord3.X = (float)Math.Round(currentTexture.TexCoord3.X, 5);
-                        currentTexture.TexCoord3.Y = (float)Math.Round(currentTexture.TexCoord3.Y, 5);
-
-                        switch (pickedFace)
-                        {
-                            case SectorFace.Floor:
-                            case SectorFace.Floor_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, currentTexture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, currentTexture);
-                                break;
-
-                            case SectorFace.Ceiling:
-                            case SectorFace.Ceiling_Triangle2:
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, currentTexture, false);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, currentTexture, false);
-                                break;
-                        }
-                    }
-                }
-            }
-
-            _editor.RoomTextureChange(room);
-        }
-
-        public static void TexturizeAll(Room room, SectorSelection selection, TextureArea texture, SectorFaceType type, bool disableUndo = false)
-        {
-            if (!disableUndo)
-                PushTextureUndo(room, texture);
-
-            if (type == SectorFaceType.Ceiling) texture.Mirror();
-            RectangleInt2 area = selection.Valid ? selection.Area : _editor.SelectedRoom.LocalArea;
-
-            texture.ParentArea = new Rectangle2();
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    switch (type)
-                    {
-                        case SectorFaceType.Floor:
-                            if (!room.Sectors[x, z].IsFullWall)
-                            {
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor, texture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Floor_Triangle2, texture);
-                            }
-                            break;
-
-                        case SectorFaceType.Ceiling:
-                            if (!room.Sectors[x, z].IsFullWall)
-                            {
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling, texture);
-                                ApplyTextureToFace(room, new VectorInt2(x, z), SectorFace.Ceiling_Triangle2, texture);
-                            }
-                            break;
-
-                        case SectorFaceType.Wall:
-                            foreach (SectorFace face in SectorFaceExtensions.GetWalls())
-                                if (room.IsFaceDefined(x, z, face))
-                                    ApplyTextureToFace(room, new VectorInt2(x, z), face, texture);
-                            break;
-                    }
-
-                }
-
-            _editor.RoomTextureChange(room);
         }
 
         private static void AllocateScriptIds(PositionBasedObjectInstance instance)
@@ -2561,7 +1399,7 @@ namespace TombEditor
                 if (obj == rootObject)
                     continue;
 
-                if (area.Area.Contains(obj.SectorPosition))
+                if (area.Region.Contains(obj.SectorPosition))
                 {
                     MultiSelect(obj);
                     objectCount++;
@@ -2621,8 +1459,8 @@ namespace TombEditor
         public static void MakeNewRoom(int index, bool select = true)
         {
             Room newRoom = new Room(_editor.Level,
-                        _editor.Configuration.Editor_DefaultNewRoomSize,
-                        _editor.Configuration.Editor_DefaultNewRoomSize,
+                        _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
+                        _editor.Settings.Get(Settings.GeneralSettings.DefaultNewRoomSize),
                         _editor.Level.Settings.DefaultAmbientLight,
                         "Room " + index);
 
@@ -2634,8 +1472,18 @@ namespace TombEditor
                 _editor.SelectRoom(newRoom);
 
             // Make border wall grids, as in dxtre3d
-            if (_editor.Configuration.Editor_GridNewRoom)
-                GridWallsSquares(newRoom, newRoom.LocalArea, false, false);
+            if (_editor.Settings.Get(Settings.GeneralSettings.GridNewRoom))
+                GridWallsOfNewRoom(newRoom, newRoom.LocalArea);
+        }
+
+        /// <summary>
+        /// Divides the walls of an area of a room that is being made in squares (<see cref="WallGrid.GridSquares"/>) and builds its geometry, without an undo step and without the events of a
+        /// change: a new room, a dug room and the room of a new level.
+        /// </summary>
+        public static void GridWallsOfNewRoom(Room room, RectangleInt2 area)
+        {
+            WallGrid.GridSquares(room, area, false, _editor.IncrementReference);
+            room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
         }
 
         public static void RenameRoom(Room room, string name)
@@ -2675,7 +1523,7 @@ namespace TombEditor
             if (owner != null && UserDialogs.Show(owner,
                     DeletionNotice.WithNotice("All objects (including portals) inside rooms will be deleted and \n" +
                     "triggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, selectedRoomCount),
-                    "Delete rooms?", DialogButtons.YesNo, DialogIcon.Warning) != DialogChoice.Yes)
+                    "Delete rooms?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != MessageBoxOutcome.Yes)
             {
                 return;
             }
@@ -2706,8 +1554,8 @@ namespace TombEditor
             // Update selection
             foreach (Room adjoiningRoom in adjoiningRooms)
             {
-                adjoiningRoom?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
-                adjoiningRoom?.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                adjoiningRoom?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
+                adjoiningRoom?.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             // Select last room, if available. Else select first existing room.
@@ -2753,7 +1601,7 @@ namespace TombEditor
             // Ask the user again if portals or triggers are being removed in process.
             if (CropRemovesPortalsOrTriggers(room, newArea))
                 if (UserDialogs.Show(owner, "Warning: if you crop this room, all portals and triggers outside the new area will be deleted." +
-                    " Do you want to continue?", "Crop room", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                    " Do you want to continue?", "Crop room", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                     return;
 
             CropRoomToArea(room, newArea, useFloor);
@@ -2784,15 +1632,24 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { room }, new[] { room }, ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // Cleanup
             if ((_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite) && _editor.SelectedSectors.Valid)
             {
                 var selection = _editor.SelectedSectors;
-                selection.Area = selection.Area.Intersect(newArea) - newArea.Start;
-                _editor.SelectedSectors = selection;
+                SectorRegion kept = selection.Region.Intersect(newArea).Translate(-newArea.Start);
+
+                if (kept.IsEmpty)
+                {
+                    _editor.SelectedSectors = SectorSelection.None;
+                }
+                else
+                {
+                    selection.Region = kept;
+                    _editor.SelectedSectors = selection;
+                }
             }
             foreach (Room relevantRoom in relevantRooms)
             {
@@ -2803,238 +1660,10 @@ namespace TombEditor
             undo.Push();
         }
 
-        public static void SetDiagonalFloorSplit(Room room, RectangleInt2 area)
+        public static void RotateSectors(Room room, SectorRegion region, bool floor)
         {
-            _editor.UndoManager.PushGeometryChanged(room);
+            RectangleInt2 area = region.Bounds;
 
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-
-                    if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None)
-                    {
-                        if (room.Sectors[x, z].Type == SectorType.Floor)
-                            room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, true);
-                    }
-                    else
-                    {
-                        // Now try to guess the floor split
-                        int maxHeight = int.MinValue;
-                        byte theCorner = 0;
-
-                        if (room.Sectors[x, z].Floor.XnZp > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XnZp;
-                            theCorner = 0;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XpZp > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XpZp;
-                            theCorner = 1;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XpZn > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XpZn;
-                            theCorner = 2;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XnZn > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XnZn;
-                            theCorner = 3;
-                        }
-
-                        switch(theCorner)
-                        {
-                            case 0:
-                                room.Sectors[x, z].Floor.XpZp = maxHeight;
-                                room.Sectors[x, z].Floor.XnZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZp;
-                                break;
-                            case 1:
-                                room.Sectors[x, z].Floor.XnZp = maxHeight;
-                                room.Sectors[x, z].Floor.XpZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZp;
-                                break;
-                            case 2:
-                                room.Sectors[x, z].Floor.XpZp = maxHeight;
-                                room.Sectors[x, z].Floor.XnZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZn;
-                                break;
-                            case 3:
-                                room.Sectors[x, z].Floor.XnZp = maxHeight;
-                                room.Sectors[x, z].Floor.XpZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
-                                break;
-                        }
-                        room.Sectors[x, z].Floor.SplitDirectionToggled = false;
-                        room.Sectors[x, z].FixHeights();
-                    }
-                    room.Sectors[x, z].Type = SectorType.Floor;
-                }
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void SetDiagonalCeilingSplit(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-
-                    if (room.Sectors[x, z].Ceiling.DiagonalSplit != DiagonalSplit.None)
-                    {
-                        if (room.Sectors[x, z].Type == SectorType.Floor)
-                            room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, false);
-                    }
-                    else
-                    {
-                        // Now try to guess the floor split
-                        int minHeight = int.MaxValue;
-                        byte theCorner = 0;
-
-                        if (room.Sectors[x, z].Ceiling.XnZp < minHeight)
-                        {
-                            minHeight = room.Sectors[x, z].Ceiling.XnZp;
-                            theCorner = 0;
-                        }
-
-                        if (room.Sectors[x, z].Ceiling.XpZp < minHeight)
-                        {
-                            minHeight = room.Sectors[x, z].Ceiling.XpZp;
-                            theCorner = 1;
-                        }
-
-                        if (room.Sectors[x, z].Ceiling.XpZn < minHeight)
-                        {
-                            minHeight = room.Sectors[x, z].Ceiling.XpZn;
-                            theCorner = 2;
-                        }
-
-                        if (room.Sectors[x, z].Ceiling.XnZn < minHeight)
-                        {
-                            minHeight = room.Sectors[x, z].Ceiling.XnZn;
-                            theCorner = 3;
-                        }
-
-                        switch(theCorner)
-                        {
-                            case 0:
-                                room.Sectors[x, z].Ceiling.XpZp = minHeight;
-                                room.Sectors[x, z].Ceiling.XnZn = minHeight;
-                                room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
-                                break;
-                            case 1:
-                                room.Sectors[x, z].Ceiling.XnZp = minHeight;
-                                room.Sectors[x, z].Ceiling.XpZn = minHeight;
-                                room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XpZp;
-                                break;
-                            case 2:
-                                room.Sectors[x, z].Ceiling.XpZp = minHeight;
-                                room.Sectors[x, z].Ceiling.XnZn = minHeight;
-                                room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
-                                break;
-                            case 3:
-                                room.Sectors[x, z].Ceiling.XnZp = minHeight;
-                                room.Sectors[x, z].Ceiling.XpZn = minHeight;
-                                room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
-                                break;
-                        }
-                        room.Sectors[x, z].Ceiling.SplitDirectionToggled = false;
-                        room.Sectors[x, z].FixHeights();
-                    }
-                    room.Sectors[x, z].Type = SectorType.Floor;
-                }
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void SetDiagonalWall(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-
-                    if (room.Sectors[x, z].Floor.DiagonalSplit != DiagonalSplit.None)
-                    {
-                        if (room.Sectors[x, z].Type == SectorType.Wall)
-                            room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, null);
-                        else
-                            room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
-                    }
-                    else
-                    {
-                        // Now try to guess the floor split
-                        int maxHeight = int.MinValue;
-                        byte theCorner = 0;
-
-                        if (room.Sectors[x, z].Floor.XnZp > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XnZp;
-                            theCorner = 0;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XpZp > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XpZp;
-                            theCorner = 1;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XpZn > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XpZn;
-                            theCorner = 2;
-                        }
-
-                        if (room.Sectors[x, z].Floor.XnZn > maxHeight)
-                        {
-                            maxHeight = room.Sectors[x, z].Floor.XnZn;
-                            theCorner = 3;
-                        }
-
-                        switch(theCorner)
-                        {
-                            case 0:
-                                room.Sectors[x, z].Floor.XpZp = maxHeight;
-                                room.Sectors[x, z].Floor.XnZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZp;
-                                break;
-                            case 1:
-                                room.Sectors[x, z].Floor.XnZp = maxHeight;
-                                room.Sectors[x, z].Floor.XpZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZp;
-                                break;
-                            case 2:
-                                room.Sectors[x, z].Floor.XpZp = maxHeight;
-                                room.Sectors[x, z].Floor.XnZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XpZn;
-                                break;
-                            case 3:
-                                room.Sectors[x, z].Floor.XnZp = maxHeight;
-                                room.Sectors[x, z].Floor.XpZn = maxHeight;
-                                room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.XnZn;
-                                break;
-                        }
-                        room.Sectors[x, z].Ceiling.DiagonalSplit = room.Sectors[x, z].Floor.DiagonalSplit;
-                    }
-                    room.Sectors[x, z].Type = SectorType.Wall;
-                }
-            SmartBuildGeometry(room, area);
-            _editor.RoomSectorPropertiesChange(room);
-        }
-
-        public static void RotateSectors(Room room, RectangleInt2 area, bool floor)
-        {
             _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
 
             bool wallsRotated = false;
@@ -3042,6 +1671,9 @@ namespace TombEditor
             for (int x = area.X0; x <= area.X1; x++)
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
+                    if (!region.Contains(x, z))
+                        continue;
+
                     if (room.Sectors[x, z].Type == SectorType.BorderWall)
                         continue;
                     room.Sectors[x, z].Transform(new RectTransformation { QuadrantRotation = -1 }, room.Sectors[x, z].IsAnyWall ? null : (bool?)floor);
@@ -3055,125 +1687,6 @@ namespace TombEditor
 
             if (wallsRotated)
                 _editor.RoomSectorPropertiesChange(room);
-        }
-
-        public static void SetWall(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-                    room.Sectors[x, z].Type = SectorType.Wall;
-                    room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                    room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                }
-
-            SmartBuildGeometry(room, area);
-            _editor.RoomSectorPropertiesChange(room);
-        }
-
-        public static void SetFloor(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-            SetSurfaceWithoutUpdate(room, area, false);
-            SmartBuildGeometry(room, area);
-            _editor.RoomSectorPropertiesChange(room);
-        }
-
-        public static void SetCeiling(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-            SetSurfaceWithoutUpdate(room, area, true);
-            SmartBuildGeometry(room, area);
-            _editor.RoomSectorPropertiesChange(room);
-        }
-
-        public static void SetSurfaceWithoutUpdate(Room room, RectangleInt2 area, bool ceiling)
-        {
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.BorderWall)
-                        continue;
-
-                    room.Sectors[x, z].Type = SectorType.Floor;
-
-                    if (ceiling)
-                        room.Sectors[x, z].Ceiling.DiagonalSplit = DiagonalSplit.None;
-                    else
-                        room.Sectors[x, z].Floor.DiagonalSplit = DiagonalSplit.None;
-                }
-        }
-
-        public static void ToggleSectorFlag(Room room, RectangleInt2 area, SectorFlags flag)
-        {
-            List<Room> roomsToUpdate = new List<Room>();
-            roomsToUpdate.Add(room);
-
-            // Collect all affected rooms for undo
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
-                    if (!roomsToUpdate.Contains(currentSector.Room))
-                        roomsToUpdate.Add(currentSector.Room);
-                }
-
-            // Do undo
-            _editor.UndoManager.PushGeometryChanged(roomsToUpdate);
-
-            if (_editor.Configuration.UI_SetAttributesAtOnce)
-            {
-                // Set or unset flag, based on already existing flag prevalence in selected area
-                int amount = (area.Width + 1) * (area.Height + 1);
-                int prevalence = 0;
-
-                for (int x = area.X0; x <= area.X1; x++)
-                    for (int z = area.Y0; z <= area.Y1; z++)
-                    {
-                        var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
-                        if ((currentSector.Sector.Flags & flag) != SectorFlags.None) prevalence++;
-                    }
-
-                bool toggle = (prevalence == 0 || prevalence <= (amount / 2));
-
-                // Do actual flag editing
-                for (int x = area.X0; x <= area.X1; x++)
-                    for (int z = area.Y0; z <= area.Y1; z++)
-                    {
-                        var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
-                        if (toggle) currentSector.Sector.Flags |= flag;
-                        else currentSector.Sector.Flags &= ~flag;
-                    }
-            }
-            else
-            {
-                // Do actual flag editing
-                for (int x = area.X0; x <= area.X1; x++)
-                    for (int z = area.Y0; z <= area.Y1; z++)
-                    {
-                        var currentSector = room.ProbeLowestSector(x, z, _editor.Configuration.UI_ProbeAttributesThroughPortals);
-                        currentSector.Sector.Flags ^= flag;
-                    }
-            }
-
-            foreach (var currentRoom in roomsToUpdate)
-                _editor.RoomSectorPropertiesChange(currentRoom);
-        }
-
-        public static void ToggleForceFloorSolid(Room room, RectangleInt2 area)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                    room.Sectors[x, z].ForceFloorSolid = !room.Sectors[x, z].ForceFloorSolid;
-            SmartBuildGeometry(room, area);
-            _editor.RoomGeometryChange(room);
-            _editor.RoomSectorPropertiesChange(room);
         }
 
         /// <summary>
@@ -3190,89 +1703,6 @@ namespace TombEditor
             DialogHost.Show(chooseRoomViewModel, owner);
 
             return chooseRoomViewModel.DialogResult == true ? chooseRoomViewModel.SelectedRoom : null;
-        }
-
-        /// <summary>
-        /// Finds the rooms that a portal over an area of a room could lead to, with the direction of the portal for each. A room that touches the area in two ways is listed once for each.
-        /// </summary>
-        public static List<Tuple<PortalDirection, Room>> FindPortalCandidates(Room room, RectangleInt2 area)
-        {
-            // Check vertical space
-            int floorLevel = int.MaxValue;
-            int ceilingLevel = int.MinValue;
-            for (int y = area.Y0; y <= area.Y1 + 1; ++y)
-                for (int x = area.X0; x <= area.X1 + 1; ++x)
-                {
-                    floorLevel = room.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + room.Position.Y).Concat(new int[] { floorLevel }).Min();
-                    ceilingLevel = room.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + room.Position.Y).Concat(new int[] { ceilingLevel }).Max();
-                }
-
-            // Check for possible candidates ...
-            List<Tuple<PortalDirection, Room>> candidates = new List<Tuple<PortalDirection, Room>>();
-            if (floorLevel != int.MaxValue && ceilingLevel != int.MinValue)
-            {
-                bool couldBeFloorCeilingPortal = false;
-                if (new RectangleInt2(1, 1, room.NumXSectors - 2, room.NumZSectors - 2).Contains(area))
-                    for (int z = area.Y0; z <= area.Y1; ++z)
-                        for (int x = area.X0; x <= area.X1; ++x)
-                            if (!room.Sectors[x, z].IsAnyWall)
-                                couldBeFloorCeilingPortal = true;
-
-                foreach (var neighborRoom in _editor.Level.ExistingRooms)
-                {
-                    // Don't make a portal to the room itself
-                    // Don't list alternate rooms as seperate candidates
-                    if (neighborRoom == room || neighborRoom == room.AlternateOpposite || neighborRoom.AlternateBaseRoom != null)
-                        continue;
-                    RectangleInt2 neighborArea = area + (room.SectorPos - neighborRoom.SectorPos);
-                    if (!new RectangleInt2(0, 0, neighborRoom.NumXSectors - 1, neighborRoom.NumZSectors - 1).Contains(neighborArea))
-                        continue;
-
-                    // Check if they vertically touch
-                    int neighborFloorLevel = int.MaxValue;
-                    int neighborCeilingLevel = int.MinValue;
-                    for (int y = neighborArea.Y0; y <= neighborArea.Y1 + 1; ++y)
-                        for (int x = neighborArea.X0; x <= neighborArea.X1 + 1; ++x)
-                        {
-                            neighborFloorLevel = neighborRoom.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + neighborRoom.Position.Y).Concat(new int[] { neighborFloorLevel }).Min();
-                            neighborCeilingLevel = neighborRoom.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + neighborRoom.Position.Y).Concat(new int[] { neighborCeilingLevel }).Max();
-                            if (neighborRoom.AlternateOpposite != null)
-                            {
-                                neighborFloorLevel = neighborRoom.AlternateOpposite.GetHeightsAtPoint(x, y, SectorVerticalPart.QA).Select(v => v + neighborRoom.AlternateOpposite.Position.Y).Concat(new int[] { neighborFloorLevel }).Min();
-                                neighborCeilingLevel = neighborRoom.AlternateOpposite.GetHeightsAtPoint(x, y, SectorVerticalPart.WS).Select(v => v + neighborRoom.AlternateOpposite.Position.Y).Concat(new int[] { neighborCeilingLevel }).Max();
-                            }
-                        }
-                    if (neighborFloorLevel == int.MaxValue || neighborCeilingLevel == int.MinValue)
-                        continue;
-                    if (!(floorLevel <= neighborCeilingLevel && ceilingLevel >= neighborFloorLevel))
-                        continue;
-
-                    // Decide on a direction
-                    if (couldBeFloorCeilingPortal &&
-                        new RectangleInt2(1, 1, neighborRoom.NumXSectors - 2, neighborRoom.NumZSectors - 2).Contains(neighborArea))
-                    {
-                        if (Math.Abs(neighborCeilingLevel - floorLevel) <
-                            Math.Abs(neighborFloorLevel - ceilingLevel))
-                        { // Consider floor portal
-                            candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.Floor, neighborRoom));
-                        }
-                        else
-                        { // Consider ceiling portal
-                            candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.Ceiling, neighborRoom));
-                        }
-                    }
-                    if (area.Width == 0 && area.X0 == 0)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeX, neighborRoom));
-                    if (area.Width == 0 && area.X0 == room.NumXSectors - 1)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveX, neighborRoom));
-                    if (area.Height == 0 && area.Y0 == 0)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallNegativeZ, neighborRoom));
-                    if (area.Height == 0 && area.Y0 == room.NumZSectors - 1)
-                        candidates.Add(new Tuple<PortalDirection, Room>(PortalDirection.WallPositiveZ, neighborRoom));
-                }
-            }
-
-            return candidates;
         }
 
         /// <summary>
@@ -3306,7 +1736,7 @@ namespace TombEditor
             // Update
             foreach (Room portalRoom in portals.Select(portal => portal.Room).Distinct())
             {
-                portalRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                portalRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             foreach (PortalInstance portal in portals)
@@ -3339,7 +1769,7 @@ namespace TombEditor
             newRoom.Properties.Locked = false;
 
             newRoom.Name = room + " (Flipped)";
-            newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
             // Assign room
             _editor.Level.AssignRoomToFree(newRoom);
@@ -3363,7 +1793,7 @@ namespace TombEditor
 
             // Ask for confirmation; the flip room goes with its objects, and with the triggers of other rooms that point at them or at it.
             if (UserDialogs.Show(owner, DeletionNotice.FlipRoomQuestion(_editor.Level, room),
-                "Delete flipped room", DialogButtons.YesNo, DialogIcon.Question, DialogDefaultButton.Button2) != DialogChoice.Yes)
+                "Delete flipped room", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != MessageBoxOutcome.Yes)
             {
                 return;
             }
@@ -3405,269 +1835,6 @@ namespace TombEditor
             undo.Push();
         }
 
-        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-            => SmoothRandom(room, area, strengthDirection, vertical, new Random());
-
-        public static void SmoothRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
-        {
-            int step = stepHeight ?? _editor.IncrementReference;
-
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            float[,] changes = new float[area.Width + 2, area.Height + 2];
-            for (int x = 1; x <= area.Width; x++)
-                for (int z = 1; z <= area.Height; z++)
-                    changes[x, z] = (float)rng.NextDouble() * strengthDirection;
-
-            for (int x = 0; x <= area.Width; x++)
-                for (int z = 0; z <= area.Height; z++)
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round(changes[x + edge.DirectionX(), z + edge.DirectionZ()]) * step);
-
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical)
-            => SharpRandom(room, area, strengthDirection, vertical, new Random());
-
-        public static void SharpRandom(Room room, RectangleInt2 area, float strengthDirection, SectorVerticalPart vertical, Random rng, int? stepHeight = null)
-        {
-            int step = stepHeight ?? _editor.IncrementReference;
-
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = 0; x <= area.Width; x++)
-                for (int z = 0; z <= area.Height; z++)
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        room.ChangeSectorHeight(area.X0 + x, area.Y0 + z, vertical, edge,
-                            (int)Math.Round((float)rng.NextDouble() * strengthDirection) * step);
-
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void AverageSectors(Room room, RectangleInt2 area, SectorVerticalPart vertical, int increments)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    Sector b = room.Sectors[x, z];
-                    int sum = 0;
-
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        sum += b.GetHeight(vertical, edge);
-
-                    sum /= increments;
-
-                    for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        b.SetHeight(vertical, edge, sum / 4 * increments);
-                }
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void GridWalls(Room room, RectangleInt2 area, bool fiveDivisions = false)
-        {
-            _editor.UndoManager.PushGeometryChanged(room);
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    Sector sector = room.Sectors[x, z];
-                    if (sector.IsAnyWall)
-                    {
-                        // Figure out corner heights
-                        int?[] floorHeights = new int?[(int)SectorEdge.Count];
-                        int?[] ceilingHeights = new int?[(int)SectorEdge.Count];
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        {
-                            int testX = x + edge.DirectionX(), testZ = z + edge.DirectionZ();
-                            floorHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.QA).Cast<int?>().Max();
-                            ceilingHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.WS).Cast<int?>().Min();
-
-                            floorHeights[(int)edge] /= _editor.IncrementReference;
-                            ceilingHeights[(int)edge] /= _editor.IncrementReference;
-                        }
-
-                        if (!floorHeights.Any(floorHeight => floorHeight.HasValue) || !ceilingHeights.Any(floorHeight => floorHeight.HasValue))
-                            continue; // We can only do it if there is information available
-
-                        sector.ExtraFloorSplits.Clear();
-                        sector.ExtraCeilingSplits.Clear();
-
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        {
-                            // Skip opposite diagonal step corner
-                            switch (sector.Floor.DiagonalSplit)
-                            {
-                                case DiagonalSplit.XnZn:
-                                    if (edge == SectorEdge.XpZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XnZp:
-                                    if (edge == SectorEdge.XpZn)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZn:
-                                    if (edge == SectorEdge.XnZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZp:
-                                    if (edge == SectorEdge.XnZn)
-                                        continue;
-                                    break;
-                            }
-
-                            // Use the closest available vertical area information and divide it equally
-                            int floor = floorHeights[(int)edge] ?? floorHeights[((int)edge + 1) % 4] ?? floorHeights[((int)edge + 3) % 4] ?? floorHeights[((int)edge + 2) % 4].Value;
-                            int ceiling = ceilingHeights[(int)edge] ?? ceilingHeights[((int)edge + 1) % 4] ?? ceilingHeights[((int)edge + 3) % 4] ?? ceilingHeights[((int)edge + 2) % 4].Value;
-
-                            // TODO: Add support for more splits
-
-                            int edHeight = (int)Math.Round(fiveDivisions ? (floor * 4.0f + ceiling * 1.0f) / 5.0f : floor),
-                                qaHeight = (int)Math.Round(fiveDivisions ? (floor * 3.0f + ceiling * 2.0f) / 5.0f : (floor * 2.0f + ceiling * 1.0f) / 3.0f),
-                                wsHeight = (int)Math.Round(fiveDivisions ? (floor * 2.0f + ceiling * 3.0f) / 5.0f : (floor * 1.0f + ceiling * 2.0f) / 3.0f),
-                                rfHeight = (int)Math.Round(fiveDivisions ? (floor * 1.0f + ceiling * 4.0f) / 5.0f : ceiling);
-
-                            edHeight *= _editor.IncrementReference;
-                            qaHeight *= _editor.IncrementReference;
-                            wsHeight *= _editor.IncrementReference;
-                            rfHeight *= _editor.IncrementReference;
-
-                            sector.SetHeight(SectorVerticalPart.Floor2, edge, edHeight);
-                            sector.Floor.SetHeight(edge, qaHeight);
-                            sector.Ceiling.SetHeight(edge, wsHeight);
-                            sector.SetHeight(SectorVerticalPart.Ceiling2, edge, rfHeight);
-                        }
-                    }
-                }
-
-            SmartBuildGeometry(room, area);
-        }
-
-        public static void GridWallsSquares(Room room, RectangleInt2 area, bool fiveDivisions = false, bool fromUI = true)
-        {
-            // Don't undo if action is called implicitly (e.g. new room/level creation)
-            if (fromUI)
-                _editor.UndoManager.PushGeometryChanged(room);
-
-            int minFloor = int.MaxValue;
-            int maxCeiling = int.MinValue;
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    Sector sector = room.Sectors[x, z];
-                    if (sector.IsAnyWall)
-                    {
-                        // Figure out corner heights
-                        int?[] floorHeights = new int?[(int)SectorEdge.Count];
-                        int?[] ceilingHeights = new int?[(int)SectorEdge.Count];
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        {
-                            int testX = x + edge.DirectionX(), testZ = z + edge.DirectionZ();
-                            floorHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.QA).Cast<int?>().Max();
-                            ceilingHeights[(int)edge] = room.GetHeightsAtPoint(testX, testZ, SectorVerticalPart.WS).Cast<int?>().Min();
-
-                            floorHeights[(int)edge] /= _editor.IncrementReference;
-                            ceilingHeights[(int)edge] /= _editor.IncrementReference;
-                        }
-
-                        if (!floorHeights.Any(floorHeight => floorHeight.HasValue) || !ceilingHeights.Any(floorHeight => floorHeight.HasValue))
-                            continue; // We can only do it if there is information available
-
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        {
-                            // Skip opposite diagonal step corner
-                            switch (sector.Floor.DiagonalSplit)
-                            {
-                                case DiagonalSplit.XnZn:
-                                    if (edge == SectorEdge.XpZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XnZp:
-                                    if (edge == SectorEdge.XpZn)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZn:
-                                    if (edge == SectorEdge.XnZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZp:
-                                    if (edge == SectorEdge.XnZn)
-                                        continue;
-                                    break;
-                            }
-
-                            // Use the closest available vertical area information and divide it equally
-                            int floor = floorHeights[(int)edge] ?? floorHeights[((int)edge + 1) % 4] ?? floorHeights[((int)edge + 3) % 4] ?? floorHeights[((int)edge + 2) % 4].Value;
-                            int ceiling = ceilingHeights[(int)edge] ?? ceilingHeights[((int)edge + 1) % 4] ?? ceilingHeights[((int)edge + 3) % 4] ?? ceilingHeights[((int)edge + 2) % 4].Value;
-
-                            if (floor <= minFloor) minFloor = floor;
-                            if (ceiling >= maxCeiling) maxCeiling = ceiling;
-                        }
-                    }
-                }
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    Sector sector = room.Sectors[x, z];
-                    if (sector.IsAnyWall)
-                    {
-                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                        {
-                            // Skip opposite diagonal step corner
-                            switch (sector.Floor.DiagonalSplit)
-                            {
-                                case DiagonalSplit.XnZn:
-                                    if (edge == SectorEdge.XpZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XnZp:
-                                    if (edge == SectorEdge.XpZn)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZn:
-                                    if (edge == SectorEdge.XnZp)
-                                        continue;
-                                    break;
-                                case DiagonalSplit.XpZp:
-                                    if (edge == SectorEdge.XnZn)
-                                        continue;
-                                    break;
-                            }
-
-                            // TODO: Add support for more splits
-
-                            int edHeight = (int)Math.Round(fiveDivisions ? (minFloor * 4.0f + maxCeiling * 1.0f) / 5.0f : minFloor),
-                                qaHeight = (int)Math.Round(fiveDivisions ? (minFloor * 3.0f + maxCeiling * 2.0f) / 5.0f : (minFloor * 2.0f + maxCeiling * 1.0f) / 3.0f),
-                                wsHeight = (int)Math.Round(fiveDivisions ? (minFloor * 2.0f + maxCeiling * 3.0f) / 5.0f : (minFloor * 1.0f + maxCeiling * 2.0f) / 3.0f),
-                                rfHeight = (int)Math.Round(fiveDivisions ? (minFloor * 1.0f + maxCeiling * 4.0f) / 5.0f : maxCeiling);
-
-                            edHeight *= _editor.IncrementReference;
-                            qaHeight *= _editor.IncrementReference;
-                            wsHeight *= _editor.IncrementReference;
-                            rfHeight *= _editor.IncrementReference;
-
-                            sector.SetHeight(SectorVerticalPart.Floor2, edge, edHeight);
-                            sector.Floor.SetHeight(edge, qaHeight);
-                            sector.Ceiling.SetHeight(edge, wsHeight);
-                            sector.SetHeight(SectorVerticalPart.Ceiling2, edge, rfHeight);
-                        }
-                    }
-                }
-
-            // Explicitly build geometry if action is called from user interface.
-            // Otherwise (e.g. new room or level creation), do it implicitly, without calling global editor events.
-
-            if (fromUI)
-                SmartBuildGeometry(room, area);
-            else
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
-        }
-
         public static Room CreateAdjoiningRoom(Room room, SectorSelection selection, PortalDirection direction, bool grid, int roomDepth, bool switchRoom = true, bool clearAdjoiningArea = false)
         {
             Room newRoom = null;
@@ -3686,11 +1853,14 @@ namespace TombEditor
             if (!selection.Empty && !selection.Valid)
                 throw new CommandRefusedException("Selection is invalid. Can't create new room.", PopupType.Error);
 
-            var clampedSelection = (selection.Empty ? new SectorSelection { Area = room.LocalArea } : selection).ClampToRoom(room, PortalInstance.GetDirection(direction));
+            if (!selection.Empty)
+                RectangularRegion.Require(selection.Region, "Creating an adjoining room");
+
+            var clampedSelection = (selection.Empty ? new SectorSelection { Region = room.LocalArea } : selection).ClampToRoom(room, PortalInstance.GetDirection(direction));
             if (!clampedSelection.HasValue)
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection is inside border walls.", PopupType.Error);
 
-            if (room.IsAnyPortal(direction, clampedSelection.Value.Area))
+            if (room.IsAnyPortal(direction, clampedSelection.Value.Bounds))
                 throw new CommandRefusedException("Can't create adjoining room. \nSelection contains existing portals.", PopupType.Error);
 
             // The new room is a structure step: it covers the flattening of the parent area and the portal of the parent room.
@@ -3722,7 +1892,7 @@ namespace TombEditor
             {
                 case PortalDirection.WallNegativeX:
                 case PortalDirection.WallPositiveX:
-                    if (!(clampedSelection.Value.Area.Start.X == selectionRefPoint || clampedSelection.Value.Area.End.X == selectionRefPoint))
+                    if (!(clampedSelection.Value.Bounds.Start.X == selectionRefPoint || clampedSelection.Value.Bounds.End.X == selectionRefPoint))
                     {
                         undo.Discard(); // Nothing was changed, so there is nothing to roll back.
 
@@ -3733,18 +1903,18 @@ namespace TombEditor
                     RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
-                    if (clampedSelection.Value.Area.Size.X == 0)
+                    if (clampedSelection.Value.Bounds.Size.X == 0)
                     {
-                        clampedSelection = new SectorSelection() { Area = clampedSelection.Value.Area.Inflate(1, 0) };
+                        clampedSelection = new SectorSelection() { Region = clampedSelection.Value.Bounds.Inflate(1, 0) };
                         clampedSelection = clampedSelection.Value.ClampToRoom(room);
                     }
 
                     roomSizeX = roomDepth + 2;
-                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Area) - room.GetLowestCorner(clampedSelection.Value.Area);
-                    roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
+                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Bounds) - room.GetLowestCorner(clampedSelection.Value.Bounds);
+                    roomSizeZ = clampedSelection.Value.Bounds.Size.Y + 3;
                     roomPos   = room.Position + new VectorInt3(direction == PortalDirection.WallNegativeX ? -roomDepth : room.NumXSectors - 2,
-                                                               room.GetLowestCorner(clampedSelection.Value.Area),
-                                                               clampedSelection.Value.Area.Start.Y - 1);
+                                                               room.GetLowestCorner(clampedSelection.Value.Bounds),
+                                                               clampedSelection.Value.Bounds.Start.Y - 1);
                     // Position portal and assign dir name
                     if (direction == PortalDirection.WallNegativeX)
                     {
@@ -3762,7 +1932,7 @@ namespace TombEditor
 
                 case PortalDirection.WallNegativeZ:
                 case PortalDirection.WallPositiveZ:
-                    if (!(clampedSelection.Value.Area.Start.Y == selectionRefPoint || clampedSelection.Value.Area.End.Y == selectionRefPoint))
+                    if (!(clampedSelection.Value.Bounds.Start.Y == selectionRefPoint || clampedSelection.Value.Bounds.End.Y == selectionRefPoint))
                     {
                         undo.Discard(); // Nothing was changed, so there is nothing to roll back.
 
@@ -3773,17 +1943,17 @@ namespace TombEditor
                     RefuseWhenFull();
 
                     // Inflate small selection to define min/max height later based on neighbor sector heights
-                    if (clampedSelection.Value.Area.Size.Y == 0)
+                    if (clampedSelection.Value.Bounds.Size.Y == 0)
                     {
-                        clampedSelection = new SectorSelection() { Area = clampedSelection.Value.Area.Inflate(0, 1) };
+                        clampedSelection = new SectorSelection() { Region = clampedSelection.Value.Bounds.Inflate(0, 1) };
                         clampedSelection = clampedSelection.Value.ClampToRoom(room);
                     }
 
-                    roomSizeX = clampedSelection.Value.Area.Size.X + 3;
-                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Area) - room.GetLowestCorner(clampedSelection.Value.Area);
+                    roomSizeX = clampedSelection.Value.Bounds.Size.X + 3;
+                    roomSizeY = room.GetHighestCorner(clampedSelection.Value.Bounds) - room.GetLowestCorner(clampedSelection.Value.Bounds);
                     roomSizeZ = roomDepth + 2;
-                    roomPos   = room.Position + new VectorInt3(clampedSelection.Value.Area.Start.X - 1,
-                                                               room.GetLowestCorner(clampedSelection.Value.Area),
+                    roomPos   = room.Position + new VectorInt3(clampedSelection.Value.Bounds.Start.X - 1,
+                                                               room.GetLowestCorner(clampedSelection.Value.Bounds),
                                                                direction == PortalDirection.WallNegativeZ ? -roomDepth : room.NumZSectors - 2);
                     // Position portal and assign dir name
                     if (direction == PortalDirection.WallNegativeZ)
@@ -3805,19 +1975,19 @@ namespace TombEditor
                 default:
                     RefuseWhenFull();
 
-                    roomSizeX = clampedSelection.Value.Area.Size.X + 3;
+                    roomSizeX = clampedSelection.Value.Bounds.Size.X + 3;
                     roomSizeY = roomDepth;
-                    roomSizeZ = clampedSelection.Value.Area.Size.Y + 3;
-                    roomPos = room.Position + new VectorInt3(clampedSelection.Value.Area.Start.X - 1,
-                                                             direction == PortalDirection.Floor ? room.GetLowestCorner(selection.Area) - roomDepth : room.GetHighestCorner(selection.Area),
-                                                             clampedSelection.Value.Area.Start.Y - 1);
+                    roomSizeZ = clampedSelection.Value.Bounds.Size.Y + 3;
+                    roomPos = room.Position + new VectorInt3(clampedSelection.Value.Bounds.Start.X - 1,
+                                                             direction == PortalDirection.Floor ? room.GetLowestCorner(selection.Bounds) - roomDepth : room.GetHighestCorner(selection.Bounds),
+                                                             clampedSelection.Value.Bounds.Start.Y - 1);
                     portalArea = new RectangleInt2(1, 1, roomSizeX - 2, roomSizeZ - 2);
                     roomArea = new RectangleInt2(0, 0, roomSizeX - 1, roomSizeZ - 1);
                     dirString = direction == PortalDirection.Floor ? "below" : "above";
 
                     // Reset parent floor or ceiling to adjoin new portal
                     if(clearAdjoiningArea)
-                        FlattenRoomArea(room, clampedSelection.Value.Area, null, direction == PortalDirection.Ceiling, false, false, disableUndo: true);
+                        SurfaceHeightEdits.Flatten(room, clampedSelection.Value.Bounds, null, direction == PortalDirection.Ceiling, false);
                     break;
             }
 
@@ -3838,25 +2008,25 @@ namespace TombEditor
             newRoom.Properties.FlagOutside = room.Properties.FlagOutside;
             newRoom.Properties.FlagHorizon = room.Properties.FlagHorizon;
 
-            if (_editor.Configuration.UI_GenerateRoomDescriptions)
+            if (_editor.Settings.Get(Settings.InterfaceSettings.GenerateRoomDescriptions))
                 newRoom.Name += " (dug " + dirString + ")";
 
-            if (grid && _editor.Configuration.Editor_GridNewRoom && roomArea.Size.X > 0 && roomArea.Size.Y > 0)
-                GridWallsSquares(newRoom, roomArea, false, false);
+            if (grid && _editor.Settings.Get(Settings.GeneralSettings.GridNewRoom) && roomArea.Size.X > 0 && roomArea.Size.Y > 0)
+                GridWallsOfNewRoom(newRoom, roomArea);
 
             _editor.RoomListChange();
 
             // Build the geometry of the new room
             Parallel.Invoke(() =>
             {
-                newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }, () =>
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }, () =>
             {
                 // The new portal is in the flip room too, so its geometry changes as well.
-                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.AlternateOpposite?.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             if (switchRoom && (_editor.SelectedRoom == room || _editor.SelectedRoom == room.AlternateOpposite))
@@ -3873,42 +2043,16 @@ namespace TombEditor
             return newRoom;
         }
 
-        public static void FlattenRoomArea(Room room, RectangleInt2 area, int? height, bool ceiling, bool includeWalls, bool rebuild, bool disableUndo = false)
-        {
-            if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(room);
-
-            if (!height.HasValue)
-                height = ceiling ? room.GetHighestCorner() : room.GetLowestCorner();
-
-            for (int x = area.X0; x <= area.X1; x++)
-                for (int z = area.Y0; z <= area.Y1; z++)
-                {
-                    if (room.Sectors[x, z].Type == SectorType.Floor || (includeWalls && room.Sectors[x, z].Type != SectorType.Floor))
-                    {
-                        if (ceiling)
-                            room.Sectors[x, z].Ceiling.SetHeight(height.Value);
-                        else
-                            room.Sectors[x, z].Floor.SetHeight(height.Value);
-
-                        room.Sectors[x, z].FixHeights();
-                    }
-                }
-
-            if(rebuild)
-                SmartBuildGeometry(room, area);
-        }
-
         public static void MergeRoomsHorizontally(IEnumerable<Room> rooms, IWindowOwner owner)
         {
             CommandRefusedException.ReportOn(_editor, () => MergeRoomsHorizontally(
                 rooms,
                 priority => UserDialogs.Show(owner, "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
                     "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", priority.Select(room => room.Name)),
-                    "Rooms are overlapping", DialogButtons.OKCancel, DialogIcon.Information) == DialogChoice.OK,
+                    "Rooms are overlapping", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == MessageBoxOutcome.OK,
                 (size, maxSize) => UserDialogs.Show(owner, "After merging all rooms, the new room will have size " + size.X + " by " + size.Y + ". It is bigger than " +
                     maxSize + " by " + maxSize + " which is maximum size for the engine. You can continue anyway," +
-                    " but in game there will be issues with rendering. Are you sure?", "Room too big", DialogButtons.YesNo, DialogIcon.Exclamation, DialogDefaultButton.Button2) == DialogChoice.Yes));
+                    " but in game there will be issues with rendering. Are you sure?", "Room too big", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes));
         }
 
         /// <summary>
@@ -4013,10 +2157,19 @@ namespace TombEditor
                                 newSector.SetFaceTexture(face, oldSector.GetFaceTexture(face));
                         }
 
-                        // Transform positions
+                        // Transform positions. The floor and ceiling move whole, so a detached step half keeps its place.
+                        int heightOffset = sector.Value.Position.Y - newRoomToHandle.Position.Y;
+                        newSector.Floor.Offset(heightOffset);
+                        newSector.Ceiling.Offset(heightOffset);
+
                         foreach (SectorVerticalPart vertical in oldSector.GetVerticals().Union(newSector.GetVerticals()))
+                        {
+                            if (vertical is SectorVerticalPart.QA or SectorVerticalPart.WS)
+                                continue;
+
                             for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
-                                newSector.SetHeight(vertical, edge, newSector.GetHeight(vertical, edge) + (sector.Value.Position.Y - newRoomToHandle.Position.Y));
+                                newSector.SetHeight(vertical, edge, newSector.GetHeight(vertical, edge) + heightOffset);
+                        }
 
                         newRoomToHandle.SetSector(sector.Key - newRoomToHandle.SectorPos, newSector);
                     }
@@ -4181,7 +2334,7 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { newRoom }, new[] { newRoom }.Concat(mergeRooms), ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // The content of a merged room lives on in the kept room, so the triggers that point at the merged room (or at its flip room)
@@ -4222,7 +2375,7 @@ namespace TombEditor
         }
 
         public static void SplitRoom(IWindowOwner owner)
-            => RoomCommandWrappers.For(_editor).Split(owner);
+            => RoomInteractiveCommands.For(_editor).Split(owner);
 
         /// <summary>
         /// Splits the sectors around an area off a room (and off its flip room), as one structure step of the undo history.
@@ -4263,7 +2416,7 @@ namespace TombEditor
             Room.FixupNeighborPortals(_editor.Level, new[] { room, splitRoom }, new[] { room, splitRoom }, ref relevantRooms);
             Parallel.ForEach(relevantRooms, relevantRoom =>
             {
-                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                relevantRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             });
 
             // Cleanup
@@ -4350,7 +2503,7 @@ namespace TombEditor
 
             var newRoom = source.Clone(_editor.Level);
             newRoom.Name = cutName + " (copy" + buffer + ")";
-            newRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            newRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.Level.AssignRoomToFree(newRoom);
             _editor.RoomListChange();
             undo.Push();
@@ -4376,13 +2529,13 @@ namespace TombEditor
         }
 
         /// <param name="ask">Answers the question to unlock the rooms; <see langword="null"/> shows the message box.</param>
-        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, DialogChoice> ask = null)
+        public static bool CheckForLockedRooms(IWindowOwner owner, IEnumerable<Room> rooms, Func<string, MessageBoxOutcome> ask = null)
         {
             if (rooms.All(room => !room.Properties.Locked))
                 return false;
             string lockedRoomList = "Locked rooms: " + string.Join(" ,", rooms.Where(room => room.Properties.Locked).Select(s => s.Name));
 
-            if (_editor.Configuration.UI_OnlyShowSmallMessageWhenRoomIsLocked)
+            if (_editor.Settings.Get(Settings.InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked))
             {
                 _editor.SendMessage("Can't move rooms because some rooms are locked.\n" + lockedRoomList, PopupType.Info);
                 return true;
@@ -4390,11 +2543,11 @@ namespace TombEditor
 
             // Inform user and offer an option to unlock the room position
             string question = "Can't move rooms because some rooms are locked. Unlock and continue?\n" + lockedRoomList;
-            DialogChoice choice = ask is null
-                ? UserDialogs.Show(owner, question, "Locked rooms", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2)
+            MessageBoxOutcome choice = ask is null
+                ? UserDialogs.Show(owner, question, "Locked rooms", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
                 : ask(question);
 
-            if (choice == DialogChoice.No)
+            if (choice == MessageBoxOutcome.No)
                 return true;
 
             UnlockRooms(rooms);
@@ -4490,34 +2643,13 @@ namespace TombEditor
         {
             Level level = _editor.Level;
 
-            if (!level.Settings.Wads.All(wad => wad.Wad != null))
+            if (LevelBuildServices.GetBuildRefusal(level, out string fileName) is { } refusal)
             {
-                _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
+                _editor.SendMessage(refusal, PopupType.Error);
                 return false;
             }
 
-            if (!level.Settings.Textures.All(texture => texture.IsAvailable))
-            {
-                _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
-                return false;
-            }
-
-            string fileName = level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath);
-            string directory = PathC.GetDirectoryNameTry(fileName);
-
-            if (!Directory.Exists(directory))
-            {
-                _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
-                return false;
-            }
-
-            if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
-            {
-                _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
-                return false;
-            }
-
-            var whatLoaded = PrepareSettingsForBuild(level);
+            var whatLoaded = PrepareSettingsForBuild(level.Settings);
 
             if (!string.IsNullOrEmpty(whatLoaded))
                 _editor.SendMessage(whatLoaded, PopupType.Info);
@@ -4529,13 +2661,7 @@ namespace TombEditor
                         var statistics = CompileLevel(level, fileName, progressReporter, cancelToken);
 
                         // Raise an event for statistics update
-                        _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-                        {
-                            BoxCount = statistics.BoxCount,
-                            OverlapCount = statistics.OverlapCount,
-                            TextureCount = statistics.ObjectTextureCount,
-                            InfoString = statistics.ToString()
-                        });
+                        LevelBuildServices.RaiseCompleted(_editor, statistics);
 
                         // Force garbage collector to compact memory
                         GC.Collect();
@@ -4548,29 +2674,30 @@ namespace TombEditor
 
         /// <summary>
         /// Fills in what a level needs to be compiled and does not have: the default sound catalog, the sounds, the stock samples and the executable path of the Tomb Engine.
-        /// The level must be the level of the editor.
+        /// The settings are those of the level of the editor, or a copy of them that the caller applies afterwards; the sounds are picked from the rooms of the level of the editor.
         /// </summary>
+        /// <param name="settings">The settings to fill in.</param>
         /// <returns>A description of what was added, or an empty string when nothing was.</returns>
-        public static string PrepareSettingsForBuild(Level level)
+        public static string PrepareSettingsForBuild(LevelSettings settings)
         {
             var whatLoaded = string.Empty;
 
-            if (level.Settings.SoundCatalogs.Count == 0)
+            if (settings.SoundCatalogs.Count == 0)
             {
-                if (level.Settings.LoadDefaultSoundCatalog())
+                if (settings.LoadDefaultSoundCatalog())
                     whatLoaded += "Default sound catalog was preloaded automatically.";
             }
 
-            if (level.Settings.SelectedSounds.Count == 0 && level.Settings.AutoAssignSoundsIfNoSelection)
+            if (settings.SelectedSounds.Count == 0 && settings.AutoAssignSoundsIfNoSelection)
             {
-                AutodetectAndAssignSounds(level.Settings);
+                AutodetectAndAssignSounds(settings);
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Sounds" : "\nAlso sounds") + " were auto-assigned because none were selected.";
             }
 
-            if (AutoLoadSamplePath(level.Settings))
+            if (AutoLoadSamplePath(settings))
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Stock samples" : "\nAlso stock samples") + " were assigned because some samples were missing.";
 
-            if (level.Settings.ConvertLegacyTombEngineExecutablePath())
+            if (settings.ConvertLegacyTombEngineExecutablePath())
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Executable path" : "\nAlso executable path") + " was upgraded to new TEN directory structure.";
 
             return whatLoaded;
@@ -4581,7 +2708,7 @@ namespace TombEditor
         /// </summary>
         public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
-            using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
+            using (var compiler = level.Settings.GameVersion != TRVersion.Game.TombEngine ?
                     (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
                     (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
             {
@@ -4645,11 +2772,7 @@ namespace TombEditor
         }
 
         public static bool IsLaraInLevel()
-        {
-            return _editor?.Level?.Settings?.WadTryGetMoveable(WadMoveableId.Lara) != null &&
-                   _editor.Level.ExistingRooms.SelectMany(room => room.Objects)
-                                              .Any(obj => obj is ItemInstance && ((ItemInstance)obj).ItemType == new ItemType(WadMoveableId.Lara));
-        }
+            => _editor?.Level is Level level && LaraStart.IsPlayable(level);
 
         public static bool AddAndPlaceImportedGeometry(IWindowOwner owner, VectorInt2 position, string file)
         {
@@ -4701,10 +2824,10 @@ namespace TombEditor
                 return null;
 
             var geometry = new ImportedGeometry();
-            var config = Editor.Instance?.Configuration;
+            var config = Editor.Instance?.Settings;
 
             var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-            viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryImportPresetName);
+            viewModel.SelectPreset(config?.Get(Settings.UiStateSettings.GeometryImportPreset));
 
             DialogHost.Show(viewModel, owner);
 
@@ -4712,7 +2835,7 @@ namespace TombEditor
                 return null;
 
             if (config is not null)
-                config.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+                _ = config.SetAsync(Settings.UiStateSettings.GeometryImportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
             var settings = viewModel.GetCurrentSettings();
             var info = new ImportedGeometryInfo(path, settings);
@@ -4760,170 +2883,6 @@ namespace TombEditor
 
 #nullable restore
 
-        public static IEnumerable<LevelTexture> AddTexture(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
-        {
-            if (!_editor.EnsureNoResourceChangePending())
-                return new LevelTexture[0];
-
-            List<string> paths = (predefinedPaths ?? LevelFileDialog.BrowseFiles(owner, _editor.Level.Settings,
-                PathC.GetDirectoryNameTry(_editor.Level.Settings.LevelFilePath),
-                "Load texture files", ImageC.FileExtensions, VariableType.LevelDirectory)).ToList();
-
-            if (paths.Count == 0) // Fast track to avoid unnecessary updates
-                return new LevelTexture[0];
-
-            // Load textures concurrently
-            LevelTexture[] results = new LevelTexture[paths.Count];
-            Parallel.For(0, paths.Count, i => results[i] = new LevelTexture(_editor.Level.Settings, paths[i]));
-
-            // Open GUI for texture that couldn't be loaded
-            for (int i = 0; i < results.Length; ++i)
-                while (results[i]?.LoadException != null)
-                    switch (UserDialogs.Show(owner, "An error occurred while loading texture file '" + paths[i] + "'." +
-                        "\nError message: " + results[i].LoadException.GetType(), "Unable to load texture file.",
-                        paths.Count == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore, DialogIcon.Error,
-                        paths.Count == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1))
-                    {
-                        case DialogChoice.Retry:
-                            results[i].Reload(_editor.Level.Settings);
-                            break;
-                        case DialogChoice.Ignore:
-                            results[i] = null;
-                            break;
-                        default:
-                            return new LevelTexture[0];
-                    }
-
-            // Update level
-            var loadedTextures = results.Where(result => result != null).ToList();
-
-            using var undo = _editor.BeginResourceChange(settings => settings.Textures.AddRange(loadedTextures));
-
-            _editor.Level.Settings.Textures.AddRange(loadedTextures);
-            _editor.LoadedTexturesChange(loadedTextures.FirstOrDefault());
-            return loadedTextures;
-        }
-
-        public static void ClearAllTexturesInLevel(Level level)
-        {
-            var emptyTexture = new TextureArea() { Texture = null };
-
-            // One undo step for the geometry of every room that has a textured face, taken before any texture changes.
-            var texturedRooms = level.ExistingRooms
-                .Where(room => room.Sectors.Cast<Sector>().Any(sector => sector.GetFaceTextures().Values.Any(texture => texture.Texture != null)))
-                .ToList();
-
-            if (texturedRooms.Count > 0)
-                _editor.UndoManager.PushGeometryChanged(texturedRooms);
-
-            foreach (var room in level.Rooms)
-            {
-                if (room is not null)
-                {
-                    var selection = new SectorSelection();
-                    selection.Area = new RectangleInt2(VectorInt2.Zero, new VectorInt2(room.NumXSectors - 1, room.NumZSectors - 1));
-
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Floor, disableUndo: true);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Ceiling, disableUndo: true);
-                    TexturizeAll(room, selection, emptyTexture, SectorFaceType.Wall, disableUndo: true);
-                }
-            }
-        }
-
-        public static void UnloadTextures(IWindowOwner owner)
-        {
-            if (UserDialogs.Show(owner, "Are you sure to unload ALL " + _editor.Level.Settings.Textures.Count +
-                " texture files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-                return;
-
-            UnloadAllTextures();
-        }
-
-#nullable enable
-
-        /// <summary>
-        /// Forgets the path and the image of every texture but keeps the texture entries and what uses them. The path is level data,
-        /// so this is one undo step; the image comes back with the path.
-        /// </summary>
-        public static void UnloadAllTextures()
-        {
-            if (!_editor.EnsureNoResourceChangePending())
-                return;
-
-            using var undo = _editor.BeginResourceChange();
-
-            foreach (LevelTexture texture in _editor.Level.Settings.Textures)
-                texture.SetPath(_editor.Level.Settings, null);
-
-            _editor.LoadedTexturesChange();
-        }
-
-#nullable restore
-
-        public static void RemoveTextures(IWindowOwner owner)
-        {
-            if (UserDialogs.Show(owner, "Are you sure to DELETE ALL " + _editor.Level.Settings.Textures.Count +
-                " texture files loaded? Everything will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-                return;
-
-            RemoveAllTextures();
-        }
-
-#nullable enable
-
-        /// <summary>
-        /// Removes every texture and animated texture set, and untextures everything that used them. One undo step brings it all back.
-        /// </summary>
-        public static void RemoveAllTextures()
-        {
-            if (!_editor.EnsureNoResourceChangePending())
-                return;
-
-            // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
-            // default texture of the removed textures, and which the undo step records.
-            var settings = _editor.Level.Settings.Clone();
-
-            settings.Textures.Clear();
-            settings.AnimatedTextureSets.Clear();
-
-            _editor.SelectedTexture = TextureArea.None;
-            _editor.UpdateLevelSettingsWithUndo(settings);
-        }
-
-#nullable restore
-
-        public static void RemoveTexture(IWindowOwner owner, LevelTexture textureToDelete)
-        {
-            if (UserDialogs.Show(owner, "Are you sure to DELETE the texture " + textureToDelete +
-                "? Everything using the texture will be untextured.", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
-                return;
-
-            RemoveTexture(textureToDelete);
-        }
-
-#nullable enable
-
-        /// <summary>
-        /// Removes one texture and untextures everything that used it. One undo step brings it all back.
-        /// </summary>
-        public static void RemoveTexture(LevelTexture textureToDelete)
-        {
-            if (!_editor.EnsureNoResourceChangePending())
-                return;
-
-            var settings = _editor.Level.Settings.Clone();
-
-            settings.Textures.RemoveAll(texture => texture.UniqueID == textureToDelete.UniqueID);
-
-            if (_editor.SelectedTexture.Texture == textureToDelete)
-                _editor.SelectedTexture = TextureArea.None;
-
-            _editor.UpdateLevelSettingsWithUndo(settings);
-            _editor.LoadedTexturesChange(_editor.Level.Settings.Textures.FirstOrDefault());
-        }
-
-#nullable restore
-
         public static IEnumerable<ReferencedWad> AddWad(IWindowOwner owner, IEnumerable<string> predefinedPaths = null)
         {
             if (!_editor.EnsureNoResourceChangePending())
@@ -4954,13 +2913,13 @@ namespace TombEditor
                 while (results[i]?.LoadException != null)
                     switch (UserDialogs.Show(owner, "An error occurred while loading object file '" + paths[i] + "'." +
                         "\nError message: " + results[i].LoadException.GetType(), "Unable to load object file.",
-                        paths.Count == 1 ? DialogButtons.RetryCancel : DialogButtons.AbortRetryIgnore, DialogIcon.Error,
-                        paths.Count == 1 ? DialogDefaultButton.Button2 : DialogDefaultButton.Button1))
+                        paths.Count == 1 ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore, MessageBoxIcon.Error,
+                        paths.Count == 1 ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1))
                     {
-                        case DialogChoice.Retry:
+                        case MessageBoxOutcome.Retry:
                             results[i].Reload(_editor.Level.Settings);
                             break;
-                        case DialogChoice.Ignore:
+                        case MessageBoxOutcome.Ignore:
                             results[i] = null;
                             break;
                         default:
@@ -5064,11 +3023,11 @@ namespace TombEditor
             if (wads.All(w => w.GameVersion.Native() == incomingVersion) &&
                 incomingVersion != settings.GameVersion.Native())
             {
-                // HACK: We can't tell the difference between TR4 and TRNG wads for sure. Hence, if incoming
-                // version is TR4 and default game version is TRNG, we force incoming version as TRNG as well.
+                // HACK: We can't tell the difference between TR4 and NG wads for sure. Hence, if incoming
+                // version is TR4 and default game version is an NG engine, we force incoming version as that engine.
                 if (incomingVersion == TRVersion.Game.TR4 &&
-                    _editor.Configuration.Editor_DefaultProjectGameVersion == TRVersion.Game.TRNG)
-                    incomingVersion = TRVersion.Game.TRNG;
+                    _editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion).IsNG())
+                    incomingVersion = _editor.Settings.Get(Settings.GeneralSettings.DefaultGameVersion);
 
                 settings.GameVersion = incomingVersion;
                 settings.ConvertLevelExtension();
@@ -5084,7 +3043,7 @@ namespace TombEditor
         public static void RemoveWads(IWindowOwner owner)
         {
             if (UserDialogs.Show(owner, "Are you sure to delete ALL " + _editor.Level.Settings.Wads.Count +
-                " wad files loaded?", "Are you sure?", DialogButtons.YesNo, DialogIcon.Question) != DialogChoice.Yes)
+                " wad files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
                 return;
 
             RemoveAllWads();
@@ -5108,15 +3067,8 @@ namespace TombEditor
 
 #nullable restore
 
-        // No undo step: the paths stay as they are and only the content of the files is read again. An undo would have to bring
-        // back the content that the files had before, which lives outside the level.
         public static void ReloadWads(IWindowOwner owner)
-        {
-            var dialogHandler = new GraphicalDialogHandler(owner);
-            foreach (var wad in _editor.Level.Settings.Wads)
-                wad.Reload(_editor.Level.Settings, dialogHandler);
-            _editor.LoadedWadsChange();
-        }
+            => new WadAndCatalogFiles(_editor, _editor).ReloadWads(new GraphicalDialogHandler(owner));
 
         public static bool ReloadResource(IWindowOwner owner, LevelSettings settings, IReloadableResource toReplace, bool sendEvent = true, bool searchForOthers = true, Action onCompleted = null)
         {
@@ -5155,7 +3107,7 @@ namespace TombEditor
                         continue;
 
                     if (searchForOthers && UserDialogs.Show(owner, "Other missing " + resourceTypeString + " was found. Reconnect other resources?",
-                                            "Reconnect offline media", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+                                            "Reconnect offline media", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.No)
                         break;
                     else
                     {
@@ -5234,21 +3186,15 @@ namespace TombEditor
             }
         }
 
-        // No undo step, for the same reason as ReloadWads.
         public static void ReloadSounds(IWindowOwner owner)
-        {
-            var dialogHandler = new GraphicalDialogHandler(owner);
-            foreach (var catalog in _editor.Level.Settings.SoundCatalogs)
-                catalog.Reload(_editor.Level.Settings, dialogHandler);
-            _editor.LoadedSoundsCatalogsChange();
-        }
+            => new WadAndCatalogFiles(_editor, _editor).ReloadSoundCatalogs(new GraphicalDialogHandler(owner));
 
         private static bool ConfirmOutsidePortalRemoval(IWindowOwner owner, IReadOnlyList<PortalInstance> list)
         {
             StringBuilder portalsToRemoveList = list.Aggregate(new StringBuilder(), (str, room) => str.Append(room).Append("\n"), str => str.Remove(str.Length - 1, 1));
             return UserDialogs.Show(owner, "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside? " +
                 " Portals to remove: " + portalsToRemoveList.ToString(),
-                "Outside portals", DialogButtons.YesNo, DialogIcon.Warning, DialogDefaultButton.Button2) == DialogChoice.Yes;
+                "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
         }
 
         public static bool TransformRooms(RectTransformation transformation, IWindowOwner owner)
@@ -5286,7 +3232,7 @@ namespace TombEditor
             var newRooms = _editor.Level.TransformRooms(rooms, transformation);
             foreach (Room room in newRooms)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             }
 
             if (select)
@@ -5358,7 +3304,10 @@ namespace TombEditor
 
         public static void TryCopySectors(SectorSelection selection, IWindowOwner owner)
         {
-            Clipboard.SetDataObject(new SectorsClipboardData(_editor));
+            if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
+                return;
+
+            Clipboard.SetDataObject(new SectorsClipboardData(_editor.SelectedRoom, area));
         }
 
         public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)
@@ -5385,8 +3334,8 @@ namespace TombEditor
         {
             _editor.UndoManager.PushGeometryChanged(_editor.SelectedRoom);
 
-            int x0 = _editor.SelectedSectors.Area.X0;
-            int z0 = _editor.SelectedSectors.Area.Y0;
+            int x0 = _editor.SelectedSectors.Bounds.X0;
+            int z0 = _editor.SelectedSectors.Bounds.Y0;
             int x1 = Math.Min(_editor.SelectedRoom.NumXSectors - 1, x0 + data.Width);
             int z1 = Math.Min(_editor.SelectedRoom.NumZSectors - 1, z0 + data.Height);
 
@@ -5402,7 +3351,7 @@ namespace TombEditor
 
                     if (_editor.SelectedSectors.Empty ||
                         _editor.SelectedSectors.Single ||
-                        _editor.SelectedSectors.Area.Contains(new VectorInt2(x, z)))
+                        _editor.SelectedSectors.Region.Contains(x, z))
                     {
                         portals.AddRange(_editor.SelectedRoom.Sectors[x, z].Portals);
                         _editor.SelectedRoom.Sectors[x, z].ReplaceGeometry(_editor.Level, currentSector);
@@ -5412,11 +3361,11 @@ namespace TombEditor
             // Redraw rooms in portals
             portals.Select(p => p.AdjoiningRoom).ToList().ForEach(room =>
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                 _editor.RoomGeometryChange(room);
             });
 
-            _editor.SelectedRoom.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            _editor.SelectedRoom.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.RoomSectorPropertiesChange(_editor.SelectedRoom);
         }
 
@@ -5448,7 +3397,7 @@ namespace TombEditor
             }
 
             _editor.SelectedRoom = pair.Room;
-            _editor.SelectedSectors = new SectorSelection { Area = new RectangleInt2(relPos) };
+            _editor.SelectedSectors = new SectorSelection { Start = relPos, End = relPos };
         }
 
         public static void MoveLara(IWindowOwner owner, Room targetRoom, VectorInt2 p)
@@ -5481,7 +3430,7 @@ namespace TombEditor
             IEnumerable<string> wadFiles = files.Where(file => Wad2.FileExtensions.Matches(file));
             IEnumerable<string> textureFiles = files.Where(file => ImageC.FileExtensions.Matches(file));
             AddWad(owner, wadFiles.Select(file => _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
-            AddTexture(owner, textureFiles.Select(file => _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
+            new LevelTextureFiles(_editor).Add(owner, textureFiles.Select(file => _editor.Level.Settings.MakeRelative(file, VariableType.LevelDirectory)));
             return files.Length - (wadFiles.Count() + textureFiles.Count()); // Unsupported file count
         }
 
@@ -5498,7 +3447,7 @@ namespace TombEditor
                 _editor.UndoManager.PushPortalPropertiesChanged(portal);
 
             portal.Opacity = opacity;
-            portal.Room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+            portal.Room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
             _editor.RoomGeometryChange(portal.Room);
             _editor.ObjectChange(portal, ObjectChangeType.Change);
         }
@@ -5523,12 +3472,11 @@ namespace TombEditor
 
         public static bool SaveLevel(IWindowOwner owner, bool askForPath)
         {
+            var levelFiles = LevelFileServices.For(_editor);
+
             // Disable saving if level has unknown data (i.e. new prj2 version opened in old editor version)
-            if (_editor.Level.Settings.HasUnknownData)
-            {
-                _editor.SendMessage("Project is in read-only mode because it was created in newer version of Tomb Editor.\nUse newest Tomb Editor version to edit and save this project.", PopupType.Warning);
+            if (CommandRefusedException.ReportOn(_editor, levelFiles.RequireSavable))
                 return false;
-            }
 
             string fileName = _editor.Level.Settings.LevelFilePath;
 
@@ -5538,11 +3486,10 @@ namespace TombEditor
             if (string.IsNullOrEmpty(fileName))
                 return false;
 
-            // Save level
+            // Save level and update state
             try
             {
-                Prj2Writer.SaveToPrj2(fileName, _editor.Level);
-                GC.Collect();
+                levelFiles.WriteTo(fileName);
             }
             catch (Exception exc)
             {
@@ -5550,15 +3497,6 @@ namespace TombEditor
                 _editor.SendMessage("There was an error while saving project file.\nException: " + exc.Message, PopupType.Error);
                 return false;
             }
-
-            // Update state
-            if (_editor.Level.Settings.LevelFilePath != fileName)
-            {
-                AddProjectToRecent(fileName);
-                _editor.Level.Settings.LevelFilePath = fileName;
-                _editor.LevelFileNameChange();
-            }
-            _editor.HasUnsavedChanges = false;
 
             return true;
         }
@@ -5634,7 +3572,7 @@ namespace TombEditor
             saveFileDialog.DefaultExt = "dae";
             saveFileDialog.FileName = _editor.SelectedRoom.Name;
 
-            if (saveFileDialog.ShowDialog() != true)
+            if (saveFileDialog.ShowDialog(owner) != true)
                 return;
 
             if (!saveFileDialog.FileName.IsANSI())
@@ -5644,14 +3582,14 @@ namespace TombEditor
                 return;
             }
 
-            var config = Editor.Instance?.Configuration;
+            var config = Editor.Instance?.Settings;
 
             var viewModel = new GeometryIOSettingsWindowViewModel(
                 IOSettingsPresets.GeometryExportSettingsPresets,
                 new() { Export = true, ExportRoom = true }
             );
 
-            viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryExportPresetName);
+            viewModel.SelectPreset(config?.Get(Settings.UiStateSettings.GeometryExportPreset));
 
             DialogHost.Show(viewModel, owner);
 
@@ -5659,7 +3597,7 @@ namespace TombEditor
                 return;
 
             if (config is not null)
-                config.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedPreset?.Name;
+                _ = config.SetAsync(Settings.UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
             var settings = viewModel.GetCurrentSettings();
 
@@ -5714,7 +3652,7 @@ namespace TombEditor
             openFileDialog.Title = "Import rooms";
             openFileDialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
             openFileDialog.FileName = _editor.SelectedRoom.Name;
-            if (openFileDialog.ShowDialog() != true)
+            if (openFileDialog.ShowDialog(owner) != true)
                 return;
             importedGeometryPath = openFileDialog.FileName;
 
@@ -5733,7 +3671,7 @@ namespace TombEditor
                 _editor.Level.Settings.ImportedGeometries.Add(newObject);
 
                 // Translate the vertices to room's origin
-                foreach (var mesh in newObject.DirectXModel.Meshes)
+                foreach (var mesh in newObject.LoadedModel.Meshes)
                 {
                     // Find the room
                     int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
@@ -5751,12 +3689,12 @@ namespace TombEditor
                 }
 
                 // Rebuild DirectX buffer
-                newObject.DirectXModel.UpdateBuffers();
+                newObject.LoadedModel.UpdateBuffers();
 
                 // Figure out the relevant rooms
                 Dictionary<int, int> roomIndices = new Dictionary<int, int>();
                 int meshIndex = 0;
-                foreach (ImportedGeometryMesh mesh in newObject.DirectXModel.Meshes)
+                foreach (ImportedGeometryMesh mesh in newObject.LoadedModel.Meshes)
                 {
                     int currentIndex = 0;
                     do
@@ -5845,27 +3783,19 @@ namespace TombEditor
                     if (operationVm.DialogResult != true || newLevel == null)
                         return false;
 
-                    bool hasUnsavedChanges = false;
-
                     // Check if the level has legacy sound system and should be loaded in early versions of TE
-                    if (newLevel.Settings.SoundSystem != SoundSystem.Xml)
+                    if (LevelFileServices.GetIncompatibility(newLevel) is string incompatibility)
                     {
-                        UserDialogs.Show(owner, "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.", "Error", DialogButtons.OK, DialogIcon.Error);
+                        UserDialogs.Show(owner, incompatibility, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         newLevel = null;
                         return false;
                     }
 
-                    foreach (Room r in newLevel.ExistingRooms)
-                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
-                    AddProjectToRecent(fileName);
-
-                    _editor.Level = newLevel;
+                    IReadOnlyList<string> warnings = LevelFileServices.For(_editor).Install(newLevel, fileName);
                     newLevel = null;
-                    GC.Collect(); // Clean up memory
-                    _editor.HasUnsavedChanges = hasUnsavedChanges;
 
-                    if (_editor.Level.Settings.HasUnknownData)
-                        _editor.SendMessage("This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.", PopupType.Warning);
+                    foreach (string warning in warnings)
+                        _editor.SendMessage(warning, PopupType.Warning);
                     return true;
                 }
             }
@@ -5875,7 +3805,7 @@ namespace TombEditor
 
                 if (exc is FileNotFoundException)
                 {
-                    RemoveProjectFromRecent(fileName);
+                    new RecentLevelFiles(_editor.Settings).Remove(fileName);
                     _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }
@@ -5883,26 +3813,6 @@ namespace TombEditor
                     _editor.SendMessage("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exc.Message, PopupType.Error);
                 return false;
             }
-        }
-
-        private static void AddProjectToRecent(string fileName)
-        {
-            if (Properties.Settings.Default.RecentProjects == null)
-                Properties.Settings.Default.RecentProjects = new List<string>();
-
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.RecentProjects.Insert(0, fileName);
-
-            if (Properties.Settings.Default.RecentProjects.Count > 10)
-                Properties.Settings.Default.RecentProjects.RemoveRange(10, Properties.Settings.Default.RecentProjects.Count - 10);
-
-            Properties.Settings.Default.Save();
-        }
-
-        private static void RemoveProjectFromRecent(string fileName)
-        {
-            Properties.Settings.Default.RecentProjects.RemoveAll(s => s == fileName);
-            Properties.Settings.Default.Save();
         }
 
         public static void OpenLevelPrj(IWindowOwner owner, string fileName = null)
@@ -5921,8 +3831,8 @@ namespace TombEditor
 
             var importViewModel = new ImportPrjWindowViewModel(
                 fileName,
-                _editor.Configuration.Editor_RespectFlybyPatchOnPrjImport,
-                _editor.Configuration.Editor_UseHalfPixelCorrectionOnPrjImport);
+                _editor.Settings.Get(Settings.GeneralSettings.RespectFlybyPatchOnPrjImport),
+                _editor.Settings.Get(Settings.GeneralSettings.UseHalfPixelCorrectionOnPrjImport));
 
             DialogHost.Show(importViewModel, owner);
 
@@ -5943,7 +3853,7 @@ namespace TombEditor
                         return;
 
                     foreach (Room r in newLevel.ExistingRooms)
-                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
+                        r.RebuildLighting(_editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
 
                     _editor.Level = newLevel;
                     newLevel = null;
@@ -5953,7 +3863,7 @@ namespace TombEditor
         }
 
         public static void MoveSelectedRooms(VectorInt3 positionDelta)
-            => RoomCommandWrappers.For(_editor).MoveSelected(positionDelta);
+            => RoomInteractiveCommands.For(_editor).MoveSelected(positionDelta);
 
         public static void MoveRooms(VectorInt3 positionDelta, IEnumerable<Room> rooms, bool disableUndo = false)
         {
@@ -5985,7 +3895,7 @@ namespace TombEditor
             // Update
             foreach (Room room in roomsToUpdate)
             {
-                room.Rebuild(_editor.ShouldRelight, _editor.Configuration.Rendering3D_HighQualityLightPreview);
+                room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(Settings.ViewportSettings.HighQualityLightPreview));
                 _editor.RoomSectorPropertiesChange(room);
             }
 
@@ -6001,74 +3911,15 @@ namespace TombEditor
                 return;
             }
 
-            RectangleInt2 area = _editor.SelectedSectors.Area;
+            SectorRegion region = _editor.SelectedSectors.Region;
 
-            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, area));
+            CommandRefusedException.ReportOn(_editor, () => ObjectCommands.SplitSectorObject(@object, RectangularRegion.Require(region, "Splitting a sector object")));
         }
 
         public static void BookmarkObject(ObjectInstance objectToBookmark)
         {
             _editor.BookmarkedObject = objectToBookmark;
             _editor.SendMessage("Object bookmarked: " + _editor.BookmarkedObject, PopupType.Info);
-        }
-
-        public static void SwitchToolOrdered(int toolIndex)
-        {
-            if (_editor.Mode == EditorMode.Map2D || toolIndex > (int)EditorToolType.Terrain ||
-                _editor.Mode != EditorMode.Geometry && toolIndex > 6)
-                return;
-
-            EditorTool currentTool = new EditorTool() { Tool = _editor.Tool.Tool, TextureUVFixer = _editor.Tool.TextureUVFixer, GridSize = _editor.Tool.GridSize };
-
-            switch (toolIndex)
-            {
-                case 0:
-                    currentTool.Tool = EditorToolType.Selection;
-                    break;
-                case 1:
-                    currentTool.Tool = EditorToolType.Brush;
-                    break;
-                case 2:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Shovel;
-                    else
-                        currentTool.Tool = EditorToolType.Pencil;
-                    break;
-                case 3:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Pencil;
-                    else
-                        currentTool.Tool = EditorToolType.Fill;
-                    break;
-                case 4:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Flatten;
-                    else
-                        currentTool.Tool = EditorToolType.GridPaint;
-                    break;
-                case 5:
-                    if (_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Smooth;
-                    else
-                        currentTool.Tool = EditorToolType.Group;
-                    break;
-                case 6:
-                    if(_editor.Mode == EditorMode.Geometry)
-                        currentTool.Tool = EditorToolType.Drag;
-                    else
-                        currentTool.TextureUVFixer = !currentTool.TextureUVFixer;
-                    break;
-                default:
-                    currentTool.Tool = (EditorToolType)(toolIndex + 4);
-                    break;
-            }
-            _editor.Tool = currentTool;
-        }
-
-        public static void SetSelectionTileSize(float tileSize)
-        {
-            _editor.Configuration.TextureMap_TileSelectionSize = tileSize > 256.0f ? 32.0f : tileSize;
-            _editor.ConfigurationChange();
         }
 
         public static IReadOnlyList<Room> SelectWaterRooms()
@@ -6142,7 +3993,7 @@ namespace TombEditor
             => ObjectCommands.ColorStaticMeshes([.. _editor.SelectedRooms], null);
 
 #nullable enable
-        public static void SetStaticMeshesColor(IWindowOwner owner)
+        public static void SetStaticMeshesColor(IWindowOwner? owner)
         {
             var picker = ServiceLocator.ResolveService<IColorPickerService>();
 
@@ -6155,9 +4006,9 @@ namespace TombEditor
 
         public static void MakeQuickItemGroup(IWindowOwner owner)
         {
-            if (_editor.Level.Settings.GameVersion != TRVersion.Game.TRNG)
+            if (!_editor.Level.Settings.GameVersion.IsNG())
             {
-                _editor.SendMessage("Itemgroup is TRNG-only feature.", PopupType.Info);
+                _editor.SendMessage("Itemgroup is a feature of TRNG and TRNG Community Edition only.", PopupType.Info);
                 return;
             }
 
@@ -6246,7 +4097,7 @@ namespace TombEditor
         public static void AutodetectAndAssignSounds(LevelSettings settings, IWindowOwner owner = null) // No owner - no confirmation
         {
             if (owner != null && settings.SelectedSounds.Count > 0 &&
-                UserDialogs.Show(owner, "Deselect all sounds before autodetection?", "Deselect sounds", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                UserDialogs.Show(owner, "Deselect all sounds before autodetection?", "Deselect sounds", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
                 settings.SelectedSounds.Clear();
 
             AssignHardcodedSounds(settings);
@@ -6377,33 +4228,5 @@ namespace TombEditor
             }
         }
 
-        public static void RealignToStepHeight(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
-        {
-            if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(room);
-
-            bool success = AreaUtils.PerformActionOnArea(area, (x, z) =>
-            {
-                if (!room.GetSectorTry(x, z, out Sector sector))
-                    return false;
-
-                sector.FixHeights(vertical, stepHeight);
-                return true;
-            });
-
-            if (success)
-                SmartBuildGeometry(room, area);
-        }
-
-        public static void ConvertAreaToQuads(Room room, RectangleInt2 area, SectorVerticalPart vertical, int stepHeight, bool disableUndo = false)
-        {
-            if (!disableUndo)
-                _editor.UndoManager.PushGeometryChanged(room);
-
-            bool success = SurfaceToQuadConverter.ConvertAreaToQuads(room, area, vertical, stepHeight);
-
-            if (success)
-                SmartBuildGeometry(room, area);
-        }
     }
 }

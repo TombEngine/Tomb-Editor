@@ -1,0 +1,45 @@
+using CommunityToolkit.Mvvm.Messaging;
+using System;
+using TombLib;
+using TombLib.Graphics;
+using TombLib.LevelData;
+
+namespace TombEditor.Viewport;
+
+/// <summary>
+/// The camera requests of the program (one instance): they reach the 3D view that is attached, the last one to attach, and do nothing while none is. A reset of the camera is
+/// announced (<see cref="CameraResetMessage"/>) after the view did it, whether a view is attached or not.
+/// </summary>
+/// <param name="messenger">The messenger of the editor, on which a reset of the camera is announced.</param>
+public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
+{
+    private readonly RequestTarget<ICameraRequests> _view = new();
+
+    /// <summary>Makes a 3D view the one that carries out the requests, in place of the one attached before.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>An attachment whose disposal detaches the view, unless another view attached since.</returns>
+    public IDisposable Attach(ICameraRequests view)
+        => _view.Attach(view);
+
+    /// <inheritdoc/>
+    public Camera? ViewCamera => _view.Current?.ViewCamera;
+
+    /// <inheritdoc/>
+    public void ResetCamera(bool newCamera = false, Room? room = null)
+    {
+        _view.Current?.ResetCamera(newCamera, room);
+        messenger.Send(new CameraResetMessage(newCamera, room));
+    }
+
+    /// <inheritdoc/>
+    public void MoveCameraToSector(VectorInt2 sector)
+        => _view.Current?.MoveCameraToSector(sector);
+
+    /// <inheritdoc/>
+    public void ToggleFlyMode(bool flying)
+        => _view.Current?.ToggleFlyMode(flying);
+
+    /// <inheritdoc/>
+    public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)
+        => _view.Current?.ToggleCameraPreview(on, camera);
+}

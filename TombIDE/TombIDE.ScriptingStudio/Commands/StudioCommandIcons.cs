@@ -132,6 +132,7 @@ internal static class StudioCommandIcons
 		"view.layout.default",
 		"view.layout.classic",
 		"view.layout.user.*",
+		"agent.toggle",
 
 		// Zoom: the plus and the minus of the library read as add and remove, and no magnifier with them exists.
 		"view.zoomIn",
@@ -139,6 +140,7 @@ internal static class StudioCommandIcons
 		"view.zoomReset",
 
 		// Commands whose name says all that a picture could, or that no existing glyph tells from its neighbors: the line and selection commands, the go to commands, the palette.
+		"agent.copySetup",
 		"edit.selectAll",
 		"edit.expandSelection",
 		"edit.shrinkSelection",

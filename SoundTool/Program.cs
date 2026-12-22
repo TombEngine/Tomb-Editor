@@ -3,7 +3,6 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
-using SoundTool.Agent;
 using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
@@ -20,6 +19,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.AgentBridge;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -39,7 +39,7 @@ internal static class Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         // An agent starts the program with --mcp-relay to reach the bridge of the running one; the relay creates no window.
-        if (SoundToolAgentRelay.TryRun(args))
+        if (AgentBridgeRelay.TryRun(args, AgentTools.SoundTool, SuiteUserData.AgentSettingsFile))
             return;
 
         var startupLog = new List<LogEventInfo>();
@@ -93,6 +93,7 @@ internal static class Program
         services.AddSoundTool(configuration, SoundToolUserData.KeyBindingsFile);
         using var provider = services.BuildServiceProvider();
         ServiceLocator.Configure(provider);
+
         var application = Application.Current;
         application.DispatcherUnhandledException += (_, e) => {
             logging.HandleException(e.Exception);

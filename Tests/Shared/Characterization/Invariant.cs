@@ -27,6 +27,25 @@ public static class Invariant
     /// <summary>Formats a vector as (x,y,z).</summary>
     public static string V(Vector3 value, int decimals = 4) => "(" + F(value.X, decimals) + "," + F(value.Y, decimals) + "," + F(value.Z, decimals) + ")";
 
+    /// <summary>
+    /// Runs <paramref name="describe"/> with the invariant current culture, for text that code under test formats itself (for
+    /// example a warning that concatenates a <see cref="Vector2"/>, whose list separator follows the current culture).
+    /// </summary>
+    public static T InInvariantCulture<T>(Func<T> describe)
+    {
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+        try
+        {
+            return describe();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
     private static bool IsNegativeZero(string text)
     {
         if (text.Length < 2 || text[0] != '-')

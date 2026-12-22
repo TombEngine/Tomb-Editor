@@ -28,7 +28,7 @@ public class CommandStateRelayTests
             // A drag of a selection raises an event for each step; the sector commands concern all of them.
             for (int i = 0; i < 50; i++)
             {
-                rig.Editor.SelectedSectors = new SectorSelection { Area = new TombLib.RectangleInt2(0, 0, 1 + (i % 3), 1 + (i % 2)), Arrow = ArrowType.EntireFace };
+                rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1 + (i % 3), 1 + (i % 2)), Arrow = ArrowType.EntireFace };
                 rig.Editor.SelectedSectors = SectorSelection.None;
             }
 
@@ -52,7 +52,7 @@ public class CommandStateRelayTests
         {
             using var rig = Rig.Create();
 
-            rig.Editor.SelectedSectors = new SectorSelection { Area = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
+            rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
             Rig.Pump();
 
             Assert.AreEqual(1, rig.Notices.Count(static id => id == "SmoothFloor"));
@@ -109,7 +109,7 @@ public class CommandStateRelayTests
             using var rig = Rig.Create();
 
             rig.Relay.Detach();
-            rig.Editor.SelectedSectors = new SectorSelection { Area = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
+            rig.Editor.SelectedSectors = new SectorSelection { Region = new TombLib.RectangleInt2(0, 0, 1, 1), Arrow = ArrowType.EntireFace };
             Rig.Pump();
 
             Assert.AreEqual(0, rig.Notices.Count);
@@ -136,7 +136,7 @@ public class CommandStateRelayTests
 
         private Rig()
         {
-            (Editor, _) = FixtureLevel.CreateEditor();
+            (Editor, _) = FixtureEditor.Create();
 
             var services = new ServiceCollection();
 
@@ -145,7 +145,7 @@ public class CommandStateRelayTests
 
             _provider = services.BuildServiceProvider();
             Host = _provider.GetRequiredService<CommandHost>();
-            States = _provider.GetRequiredService<LegacyCommandStates>();
+            States = _provider.GetRequiredService<InteractiveCommandStates>();
             Relay = _provider.GetRequiredService<CommandStateRelay>();
 
             Relay.Attach(Editor);
@@ -156,7 +156,7 @@ public class CommandStateRelayTests
 
         public CommandHost Host { get; }
 
-        public LegacyCommandStates States { get; }
+        public InteractiveCommandStates States { get; }
 
         public CommandStateRelay Relay { get; }
 

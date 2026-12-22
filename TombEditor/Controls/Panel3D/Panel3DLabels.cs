@@ -43,7 +43,7 @@ namespace TombEditor.Controls.Panel3D
             if (_editor?.Level == null)
                 return labels;
 
-            bool overlay = _editor.Configuration.Rendering3D_DrawFontOverlays;
+            bool overlay = View.DrawFontOverlays;
 
             // --- Room names --------------------------------------------------
             if (ShowRoomNames)
@@ -103,7 +103,7 @@ namespace TombEditor.Controls.Panel3D
         private void AddCardinalDirections(List<TextLabel> labels, bool overlay)
         {
             Room room = _editor.SelectedRoom;
-            bool legacyDirections = _editor.Configuration.Rendering3D_UseRoomEditorDirections;
+            bool legacyDirections = View.UseRoomEditorDirections;
             var center = _visibility.GetWorldCenter(room);
             var east = Vector3.UnitX * (room.NumXSectors * Level.HalfSectorSizeUnit);
             var north = Vector3.UnitZ * (room.NumZSectors * Level.HalfSectorSizeUnit);
@@ -118,7 +118,7 @@ namespace TombEditor.Controls.Panel3D
         {
             string debug = "";
 
-            if (_editor.Configuration.Rendering3D_ShowFPS)
+            if (View.ShowFps)
             {
                 double dt = _fpsWatch.Elapsed.TotalSeconds;
                 _fpsWatch.Restart();
@@ -153,8 +153,8 @@ namespace TombEditor.Controls.Panel3D
                 MoveableInstance moveable => ShowMoveables && (ShowOtherObjects || settings.WadTryGetMoveable(moveable.WadObjectId) is not null),
                 StaticInstance stat => ShowStatics && (ShowOtherObjects || settings.WadTryGetStatic(stat.WadObjectId) is not null),
                 ImportedGeometryInstance geometry => ShowImportedGeometry &&
-                    (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.DirectXModel is { Meshes.Count: > 0 })),
-                CameraInstance or FlybyCameraInstance => ShowOtherObjects && _editor.CameraPreviewMode == CameraPreviewType.None,
+                    (ShowOtherObjects || (!geometry.Hidden && geometry.Model?.LoadedModel is { Meshes.Count: > 0 })),
+                CameraInstance or FlybyCameraInstance => ShowOtherObjects && _viewport.CameraPreview == CameraPreviewType.None,
                 _ => ShowOtherObjects
             };
         }
@@ -254,13 +254,13 @@ namespace TombEditor.Controls.Panel3D
                            GetObjectTriggerString(stat);
 
                 case ImportedGeometryInstance imported:
-                    if (imported.Model?.DirectXModel != null
-                        && imported.Model.DirectXModel.Meshes.Count != 0 && !imported.Hidden)
+                    if (imported.Model?.LoadedModel != null
+                        && imported.Model.LoadedModel.Meshes.Count != 0 && !imported.Hidden)
                         return imported + "\n" +
                                GetObjectPositionString(imported.Room, imported) + "\n" +
                                GetObjectRotationString(imported) + "\n" +
                                "Scale: " + imported.Scale + "\n" +
-                               "Triangles: " + imported.Model.DirectXModel.TotalTriangles;
+                               "Triangles: " + imported.Model.LoadedModel.TotalTriangles;
                     return imported.ToString();
 
                 default:

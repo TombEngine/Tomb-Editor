@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -69,8 +70,12 @@ namespace TombLib.Rendering
         public ArrowType SelectionArrow = ArrowType.EntireFace;
         public bool ProbeAttributesThroughPortals = true;
         public bool DrawIllegalSlopes = true;
+        public bool DrawSeamCracks = false;
         public bool DrawSlideDirections = true;
         public bool HideHiddenRooms = true;
+
+        // The T-junctions of the rooms, checked again only when the geometry of a room or of a room beyond its portals changes.
+        private readonly SeamCache _seamCracks = new SeamCache();
 
         public static readonly HashSet<SectorColoringType> IgnoredHighlights = new HashSet<SectorColoringType>
         {
@@ -183,6 +188,10 @@ namespace TombLib.Rendering
                     break;
             }
 
+            // Draw seam cracks: the faces next to a T-junction take their own color, with no icon
+            if (DrawSeamCracks && _seamCracks.FacesOf(room).Contains(new SectorFaceIdentity(x, z, face)))
+                Color = ColoringInfo.SectorColorScheme.ColorSeamCrack;
+
             // Draw slopes
             if (DrawSlideDirections && face.IsFloor() && room.Sectors[x, z].Floor.HasSlope())
             {
@@ -243,6 +252,9 @@ namespace TombLib.Rendering
         /// <summary>Maps a selection handle to the overlay on a horizontal, vertical or diagonal face.</summary>
         public static SectorTexture GetSelectionTexture(ArrowType arrow, Direction direction, SectorFaceType faceType, DiagonalSplit split)
         {
+            if (arrow is ArrowType.DiagonalNWSE or ArrowType.DiagonalNESW)
+                return GetDiagonalSelectionTexture(arrow, direction, faceType, split);
+
             var texture = SectorTexture.None;
 
             if (direction == Direction.None)
@@ -642,6 +654,33 @@ namespace TombLib.Rendering
             }
 
             return texture;
+        }
+
+        // A diagonal arrow moves two opposite corners. The face of a whole sector shows the double arrow along that diagonal; a side wall has one of the two corners, so it shows what the
+        // arrow of that corner shows; a diagonal wall face shows the whole face when its ends are the two corners, and the cross when they are not.
+        private static SectorTexture GetDiagonalSelectionTexture(ArrowType arrow, Direction direction, SectorFaceType faceType, DiagonalSplit split)
+        {
+            bool northWestToSouthEast = arrow == ArrowType.DiagonalNWSE;
+
+            switch (direction)
+            {
+                case Direction.None:
+                    return northWestToSouthEast ? SectorTexture.arrow_nw_se : SectorTexture.arrow_sw_ne;
+
+                case Direction.Diagonal:
+                    // The splits XpZp and XnZn cut along the diagonal from the north-west to the south-east corner.
+                    bool sameDiagonal = (split is DiagonalSplit.XpZp or DiagonalSplit.XnZn) == northWestToSouthEast;
+                    return sameDiagonal ? SectorTexture.None : SectorTexture.cross;
+
+                default:
+                    bool northOrWest = direction is Direction.PositiveZ or Direction.NegativeX;
+                    bool northOrEast = direction is Direction.PositiveZ or Direction.PositiveX;
+                    ArrowType corner = northWestToSouthEast
+                        ? (northOrWest ? ArrowType.CornerNW : ArrowType.CornerSE)
+                        : (northOrEast ? ArrowType.CornerNE : ArrowType.CornerSW);
+
+                    return GetSelectionTexture(corner, direction, faceType, split);
+            }
         }
     }
 }

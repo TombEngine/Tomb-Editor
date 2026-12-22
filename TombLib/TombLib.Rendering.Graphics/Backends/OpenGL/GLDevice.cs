@@ -261,6 +261,12 @@ public unsafe sealed partial class GLDevice : IRhiDevice
             throw new InvalidOperationException(
                 $"GL context is {major}.{minor}, need 4.5 or newer for direct state access.");
 
+        // OpenGL lets a driver offer no storage buffers in the vertex stage, where the room shader reads the selection.
+        // Refusing the device here lets the viewports fall back to another graphics API.
+        Gl.GetInteger(GetPName.MaxVertexShaderStorageBlocks, out int vertexStorageBlocks);
+        if (vertexStorageBlocks < 1)
+            throw new InvalidOperationException("The OpenGL driver offers no storage buffers in vertex shaders.");
+
         Gl.ClipControl(ClipControlOrigin.LowerLeft, ClipControlDepth.ZeroToOne);
 
         // 5. Hook the debug-message callback so any GL error reaches our log.

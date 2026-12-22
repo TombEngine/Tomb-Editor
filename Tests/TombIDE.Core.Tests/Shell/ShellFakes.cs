@@ -869,12 +869,14 @@ internal sealed class FakePreparation : IProjectPreparation
 	}
 }
 
-/// <summary>Records the programs, folders and addresses that the shell starts, and starts nothing.</summary>
+/// <summary>Records the programs, folders, files and addresses that the shell starts, and starts nothing.</summary>
 internal sealed class FakeProgramStarter : IProgramStarter
 {
 	public List<(string FileName, string[] Arguments, string? WorkingDirectory)> Programs { get; } = [];
 
 	public List<string> Folders { get; } = [];
+
+	public List<string> Files { get; } = [];
 
 	public List<string> Addresses { get; } = [];
 
@@ -901,6 +903,14 @@ internal sealed class FakeProgramStarter : IProgramStarter
 			throw new ProcessStartException(folder, failure);
 
 		Folders.Add(folder);
+	}
+
+	public void OpenFile(string path)
+	{
+		if (Failure is { } failure)
+			throw new ProcessStartException(path, failure);
+
+		Files.Add(path);
 	}
 
 	public void OpenAddress(string address)

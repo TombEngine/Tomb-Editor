@@ -1,4 +1,6 @@
 using System.Numerics;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 
@@ -82,6 +84,30 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(pendingRoom.PendingRelight);
         Assert.AreEqual(1, lightingEvents.Count);
         Assert.AreSame(pendingRoom, lightingEvents[0].Room);
+    }
+
+    [TestMethod]
+    public void RelightBakesOutsideTheLightingMode_OnceARoom_WithoutUnsavedChanges()
+    {
+        using var editor = CreateEditor();
+        var room = editor.Level.Rooms[0];
+
+        room.InvalidateLighting();
+
+        var lightingEventCount = 0;
+
+        editor.EditorEventRaised += eventObject =>
+        {
+            if (eventObject is Editor.RoomLightingChangedEvent)
+                lightingEventCount++;
+        };
+
+        editor.RelightRooms([room, room]);
+
+        Assert.AreNotEqual(EditorMode.Lighting, editor.Mode);
+        Assert.IsFalse(room.PendingRelight);
+        Assert.AreEqual(1, lightingEventCount);
+        Assert.IsFalse(editor.HasUnsavedChanges);
     }
 
     [TestMethod]
@@ -448,7 +474,7 @@ public class EditorLightingGatewayTests
                 lightingEventCount++;
         };
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);
@@ -459,7 +485,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(1, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = false;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, false).Result;
         editor.ConfigurationChange();
 
         Assert.IsFalse(room.PendingRelight);
@@ -489,7 +515,7 @@ public class EditorLightingGatewayTests
         Assert.IsFalse(room.PendingRelight);
         Assert.AreEqual(0, lightingEventCount);
 
-        editor.Configuration.Rendering3D_HighQualityLightPreview = true;
+        _ = editor.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, true).Result;
         editor.ConfigurationChange();
 
         Assert.IsTrue(room.PendingRelight);
@@ -760,7 +786,7 @@ public class EditorLightingGatewayTests
 
     private static Editor CreateEditor()
     {
-        return new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+        return new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
     }
 
     private sealed class ImmediateSynchronizationContext : SynchronizationContext

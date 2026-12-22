@@ -4,16 +4,19 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
+using TombLib.LevelData.RoomEnvironment;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 
 namespace TombEditor.Commands;
 
 /// <summary>
-/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the legacy
+/// The cores of the Rooms commands (<see cref="IRoomServices"/>). Each core finds its rooms by their slots, checks the arguments, and calls the <see cref="EditorActions"/> method that the interactive
 /// command called (or the body that moved here), so both paths push the same undo instances and raise the same events.
 /// </summary>
 /// <remarks>
@@ -63,6 +66,32 @@ public sealed class RoomServices : IRoomServices
         }
 
         return new RoomListResult(rooms);
+    }
+
+    /// <inheritdoc />
+    public RoomDetailsResult Get(RoomArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RoomProperties properties = room.Properties;
+        var book = new ObjectAddressBook(Level);
+
+        RoomDetailsResult details = new(
+            Summarize(arguments.Room, room),
+            properties.Type,
+            properties.TypeStrength,
+            new ColorValue(properties.AmbientLight.X, properties.AmbientLight.Y, properties.AmbientLight.Z),
+            (RoomEffect)properties.LightEffect,
+            properties.LightEffectStrength,
+            properties.LightInterpolationMode,
+            properties.Reverberation,
+            room.GetLowestCorner(),
+            room.GetHighestCorner(),
+            ObjectDetailsReader.Portals(book, arguments.Room, Level),
+            book.ObjectsOf(room).Count,
+            book.FingerprintOf(room),
+            string.Empty);
+
+        return details with { Fingerprint = QueryFingerprint.Of(details) };
     }
 
     /// <inheritdoc />
@@ -246,6 +275,62 @@ public sealed class RoomServices : IRoomServices
     }
 
     /// <inheritdoc />
+    public RoomResizeResult Resize(ResizeRoomArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        var sides = new RoomSides(arguments.West, arguments.East, arguments.South, arguments.North);
+
+        if (sides.IsNone)
+            throw new CommandInvalidArgumentsException("Give at least one side to move: west, east, south or north, in sectors.");
+
+        int recommended = RoomResize.RecommendedDimensions(Level.Settings.GameVersion);
+        // Tomb Engine takes rooms of any size, so its window bounds the boxes only with oversized rooms on; a room has at most 255 sectors on an axis either way.
+        int maxDimensions = Math.Min(RoomResize.MaxDimensions(recommended, arguments.AllowOversized), RoomResize.MaxOversizedDimensions);
+
+        CheckResizeAxis("X", "west", "east", room.NumXSectors, sides.West, sides.East, recommended, maxDimensions);
+        CheckResizeAxis("Z", "south", "north", room.NumZSectors, sides.South, sides.North, recommended, maxDimensions);
+
+        RectangleInt2 area = RoomResize.NewArea(room.SectorSize, sides);
+
+        if (!arguments.RemoveOutside && EditorActions.CropRemovesPortalsOrTriggers(room, area))
+        {
+            throw new CommandRefusedException(
+                "If you shrink this room, all portals on its sides and triggers outside the new area will be deleted. Pass removeOutside to go on.",
+                PopupType.Warning);
+        }
+
+        EditorActions.CropRoomToArea(room, area, arguments.UseFloor);
+
+        return new RoomResizeResult(arguments.Room, room.NumXSectors, room.NumZSectors, sides.West, sides.South, RoomResize.IsOversized(area, recommended));
+    }
+
+    // Checks one axis of a resize against the limits of the Resize room window: at least 3 sectors with the border walls, and at most the size that the engine takes, or 255 when allowed.
+    private static void CheckResizeAxis(string axis, string lowSide, string highSide, int size, int low, int high, int recommended, int maxDimensions)
+    {
+        (int min, int max) = RoomResize.SideRange(size, high, maxDimensions);
+
+        if (low >= min && low <= max)
+            return;
+
+        int newSize = size + low + high;
+
+        if (newSize < RoomResize.MinDimensions)
+        {
+            throw new CommandInvalidArgumentsException(
+                $"The room would be {newSize} sectors along {axis}; it must keep at least {RoomResize.MinDimensions} with its border walls (it has {size}, so {lowSide} and {highSide} together may shrink it by at most {size - RoomResize.MinDimensions}).");
+        }
+
+        if (maxDimensions == recommended && recommended < RoomResize.MaxOversizedDimensions && newSize <= RoomResize.MaxOversizedDimensions)
+        {
+            throw new CommandRefusedException(
+                $"The room would be {newSize} sectors along {axis}, and the engine of the level takes at most {recommended} with the border walls. Pass allowOversized to go on; the game may not load the room.",
+                PopupType.Warning);
+        }
+
+        throw new CommandInvalidArgumentsException($"The room would be {newSize} sectors along {axis}; a room has at most {RoomResize.MaxOversizedDimensions}.");
+    }
+
+    /// <inheritdoc />
     public RoomResult CreateAdjoining(CreateAdjoiningRoomArguments arguments)
     {
         Room room = RoomLookup.Get(Level, arguments.Room);
@@ -275,7 +360,7 @@ public sealed class RoomServices : IRoomServices
         }
 
         SectorSelection selection = arguments.Area is { } rectangle
-            ? new SectorSelection { Area = rectangle.ToArea(arguments.Room, room) }
+            ? new SectorSelection { Region = rectangle.ToArea(arguments.Room, room) }
             : SectorSelection.None;
 
         return new RoomResult(GetSlot(EditorActions.CreateAdjoiningRoomOrRefuse(room, selection, direction, true, depth, _selectResults)));
@@ -319,6 +404,119 @@ public sealed class RoomServices : IRoomServices
         }
 
         return new RoomFlagResult(arguments.Room, value);
+    }
+
+    /// <inheritdoc />
+    public RoomEditResult Edit(EditRoomArguments arguments)
+    {
+        Room room = RoomLookup.Get(Level, arguments.Room);
+        RoomProperties properties = room.Properties;
+        LevelSettings settings = Level.Settings;
+        TRVersion.Game version = settings.GameVersion;
+        var changed = new List<string>();
+
+        // Every value is checked before anything changes, so a refusal leaves the room as it was.
+        (RoomType type, int strength) = CheckType(arguments, properties, version);
+        CheckLighting(arguments, version);
+        CheckReverberation(arguments, settings);
+        List<string>? tags = CheckTags(arguments);
+
+        // The values that differ from the room are the change.
+        changed.AddIf("type", type != properties.Type);
+        changed.AddIf("typeStrength", strength != properties.TypeStrength);
+        changed.AddIf("effect", arguments.Effect is { } newEffect && (RoomLightEffect)newEffect != properties.LightEffect);
+        changed.AddIf("effectStrength", arguments.EffectStrength is { } newEffectStrength && newEffectStrength != properties.LightEffectStrength);
+        changed.AddIf("lightInterpolation", arguments.LightInterpolation is { } newInterpolation && newInterpolation != properties.LightInterpolationMode);
+        changed.AddIf("reverberation", arguments.Reverberation is { } newReverb && newReverb != properties.Reverberation);
+        changed.AddIf("tags", tags is not null && !tags.SequenceEqual(properties.Tags, StringComparer.Ordinal));
+
+        if (changed.Count > 0)
+        {
+            Editor editor = _editor.Current;
+
+            editor.UndoManager.PushRoomPropertiesChanged(room);
+
+            properties.Type = type;
+            properties.TypeStrength = (byte)strength;
+            properties.LightEffect = arguments.Effect is { } setEffect ? (RoomLightEffect)setEffect : properties.LightEffect;
+            properties.LightEffectStrength = arguments.EffectStrength is { } setEffectStrength ? (byte)setEffectStrength : properties.LightEffectStrength;
+            properties.LightInterpolationMode = arguments.LightInterpolation ?? properties.LightInterpolationMode;
+            properties.Reverberation = arguments.Reverberation is { } setReverb ? (byte)setReverb : properties.Reverberation;
+            properties.Tags = tags ?? properties.Tags;
+
+            editor.RoomPropertiesChange(room);
+        }
+
+        return new RoomEditResult(Get(new RoomArguments(arguments.Room)), changed);
+    }
+
+    // The room type and its strength that the edit gives the room; a new type starts at the weakest strength, as the room options panel sets it.
+    private static (RoomType Type, int Strength) CheckType(EditRoomArguments arguments, RoomProperties properties, TRVersion.Game version)
+    {
+        RoomType type = arguments.Type ?? properties.Type;
+        IReadOnlyList<RoomType> types = RoomEnvironmentSupport.TypesOf(version);
+
+        if (arguments.Type is { } newType && !types.Contains(newType))
+        {
+            throw new CommandRefusedException(
+                $"A room in {version} cannot be {EnumNames.Of(newType)}; rain and snow rooms are TRNG only (Tomb Engine sets rain and snow by triggers or the script), quicksand is from TR3 on. The room types of {version}: {string.Join(", ", types.Select(EnumNames.Of))}.",
+                PopupType.Info);
+        }
+
+        int strength = arguments.TypeStrength ?? (type == properties.Type ? properties.TypeStrength : 0);
+        int maxStrength = RoomEnvironmentSupport.MaxTypeStrength(type, version);
+
+        if (arguments.TypeStrength is { } givenStrength && (givenStrength < 0 || givenStrength > maxStrength))
+        {
+            throw new CommandInvalidArgumentsException(maxStrength == 0
+                ? $"A {EnumNames.Of(type)} room has no strength; only the rain and snow rooms of TRNG have one. Leave typeStrength out or pass 0."
+                : $"The strength {givenStrength} of a {EnumNames.Of(type)} room is out of range; give from 0 to {maxStrength}.");
+        }
+
+        return (type, strength);
+    }
+
+    // Checks the light effect, its strength and the light interpolation that the edit gives.
+    private static void CheckLighting(EditRoomArguments arguments, TRVersion.Game version)
+    {
+        if ((arguments.Effect is not null || arguments.EffectStrength is not null) && !RoomEnvironmentSupport.HasLightEffect(version))
+            throw new CommandRefusedException($"The rooms of {version} have no light effect; it is from TR2 on.", PopupType.Info);
+
+        if (arguments.Effect is { } effect && !Enum.IsDefined(effect))
+            throw new CommandInvalidArgumentsException($"The light effect {effect} is not known.");
+
+        if (arguments.EffectStrength is { } effectStrength && (effectStrength < 0 || effectStrength > RoomEnvironmentSupport.MaxEffectStrength))
+            throw new CommandInvalidArgumentsException($"The strength {effectStrength} of the light effect is out of range; give from 0 to {RoomEnvironmentSupport.MaxEffectStrength}.");
+
+        if (arguments.LightInterpolation is { } interpolation && !Enum.IsDefined(interpolation))
+            throw new CommandInvalidArgumentsException($"The light interpolation {interpolation} is not known.");
+    }
+
+    // Checks the reverb that the edit gives against the game version and the reverbs that the level has.
+    private static void CheckReverberation(EditRoomArguments arguments, LevelSettings settings)
+    {
+        if (arguments.Reverberation is not { } reverb)
+            return;
+
+        if (!RoomEnvironmentSupport.HasReverb(settings.GameVersion))
+            throw new CommandRefusedException($"The rooms of {settings.GameVersion} have no reverb; it is from TR3 on.", PopupType.Info);
+
+        int count = RoomEnvironmentSupport.ReverbCount(settings);
+
+        if (reverb < 0 || reverb >= count)
+            throw new CommandInvalidArgumentsException($"The reverb {reverb} is out of range; give from 0 to {count - 1} (rooms.get describes the numbers).");
+    }
+
+    // The tags that the edit gives the room, or null when it leaves them.
+    private static List<string>? CheckTags(EditRoomArguments arguments)
+    {
+        if (arguments.Tags is not { } givenTags)
+            return null;
+
+        if (RoomTags.FindInvalid(givenTags) is { } invalid)
+            throw new CommandInvalidArgumentsException($"The tag '{invalid}' is empty or has a space; a tag is one word, so give each word as a tag of its own.");
+
+        return RoomTags.Parse(string.Join(' ', givenTags));
     }
 
     /// <inheritdoc />

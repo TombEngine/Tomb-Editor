@@ -166,25 +166,30 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         [ObservableProperty] private double _height = 64;
         [ObservableProperty] private bool _isSelected;
 
-        partial void OnHeightChanged(double value) => RaisePorts();
+        partial void OnHeightChanged(double value)
+        {
+            OnPropertyChanged(nameof(CanvasTop));
+            RaisePorts();
+        }
+
+        // A stored position off the canvas is shown on it but only written back when the node is moved, so opening an event changes nothing.
+        private Vector2 GridPosition => NodeCanvasBounds.Clamp(Node.ScreenPosition, Width / _gridStep, Height / _gridStep, _options.GridSize);
 
         public double CanvasLeft
         {
-            get => Node.ScreenPosition.X * _gridStep;
-            set => SetGridPosition(Math.Round(value) / _gridStep, Node.ScreenPosition.Y);
+            get => GridPosition.X * _gridStep;
+            set => SetGridPosition(Math.Round(value) / _gridStep, GridPosition.Y);
         }
 
         public double CanvasTop
         {
-            get => (_options.GridSize - Node.ScreenPosition.Y) * _gridStep;
-            set => SetGridPosition(Node.ScreenPosition.X, _options.GridSize - Math.Round(value) / _gridStep);
+            get => (_options.GridSize - GridPosition.Y) * _gridStep;
+            set => SetGridPosition(GridPosition.X, _options.GridSize - Math.Round(value) / _gridStep);
         }
 
         private void SetGridPosition(double gx, double gy)
         {
-            gx = Math.Clamp(gx, 0, _options.GridSize);
-            gy = Math.Clamp(gy, 0, _options.GridSize);
-            Node.ScreenPosition = new Vector2((float)gx, (float)gy);
+            Node.ScreenPosition = NodeCanvasBounds.Clamp(new Vector2((float)gx, (float)gy), Width / _gridStep, Height / _gridStep, _options.GridSize);
             OnPropertyChanged(nameof(CanvasLeft));
             OnPropertyChanged(nameof(CanvasTop));
             RaisePorts();

@@ -7,8 +7,11 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.Sessions;
+using TombEditor.Settings;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.Input;
@@ -38,7 +41,7 @@ public sealed class LevelViewportTests
 
             Assert.IsTrue(ViewportDevice.Options.Any(option => active == $" [{option}]"));
 
-            rig.Editor.Configuration.Rendering3D_Backend = active == " [DX11]" ? "Vulkan" : "DX11";
+            rig.Editor.Settings.SetAsync(ViewportSettings.Backend, active == " [DX11]" ? "Vulkan" : "DX11").Wait();
             rig.Editor.HasUnsavedChanges = !rig.Editor.HasUnsavedChanges;
             StringAssert.Contains(rig.Window.Title, active);
         });
@@ -51,10 +54,10 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, window) =>
         {
             var narrow = SampleCamera(panel);
-            bool original = rig.Editor.Configuration.Rendering3D_Antialias;
-            rig.Editor.Configuration.Rendering3D_Antialias = !original;
+            bool original = rig.Editor.Settings.Get(ViewportSettings.Antialias);
+            rig.Editor.Settings.SetAsync(ViewportSettings.Antialias, !original).Wait();
             Assert.AreEqual(narrow, SampleCamera(panel), 0.0001f);
-            rig.Editor.Configuration.Rendering3D_Antialias = original;
+            rig.Editor.Settings.SetAsync(ViewportSettings.Antialias, original).Wait();
             window.Width = 640;
             var wide = SampleCamera(panel);
             Assert.IsTrue(wide < narrow, "A wider viewport must widen the picking cone.");
@@ -70,7 +73,7 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             var editor = rig.Editor;
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = useSprites;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, useSprites).Wait();
             var room = editor.SelectedRoom;
             var volume = new BoxVolumeInstance { Position = room.GetLocalCenter() };
             room.AddObject(editor.Level, volume);
@@ -111,7 +114,7 @@ public sealed class LevelViewportTests
             room.Properties.Hidden = true;
             room.BuildGeometry();
             panel.DisablePickingForHiddenRooms = true;
-            editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = false;
+            editor.Settings.SetAsync(ViewportSettings.SelectObjectsInAnyRoom, false).Wait();
             var floor = room.GetFloorMidpointPosition(2, 3);
             panel.Camera = new ArcBallCamera(room.WorldPos + floor, 1.2f, 0, -1.57f, 1.57f, 800, 10, 100000, 1);
             var camera = new CameraInstance();
@@ -133,7 +136,7 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             var editor = rig.Editor;
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, true).Wait();
             var room = editor.SelectedRoom;
             var camera = new CameraInstance { Position = room.GetLocalCenter() };
             var light = new LightInstance(LightType.Point) { Position = camera.Position };
@@ -166,7 +169,7 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             var editor = rig.Editor;
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, true).Wait();
             var room = editor.SelectedRoom;
             var first = new FlybyCameraInstance { Position = room.GetLocalCenter(), Sequence = 1 };
             var last = new FlybyCameraInstance { Position = first.Position, Sequence = 2 };
@@ -208,7 +211,7 @@ public sealed class LevelViewportTests
             void Check(bool anyRoom, CameraInstance expected)
             {
                 editor.SelectedObject = null;
-                editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = anyRoom;
+                editor.Settings.SetAsync(ViewportSettings.SelectObjectsInAnyRoom, anyRoom).Wait();
                 SampleCamera(panel);
                 ClickCenter(panel);
                 Assert.AreSame(expected, editor.SelectedObject);
@@ -282,7 +285,7 @@ public sealed class LevelViewportTests
             farther.AddObject(editor.Level, behind);
             farther.BuildGeometry();
             editor.RoomListChange();
-            editor.Configuration.Rendering3D_SelectObjectsInAnyRoom = true;
+            editor.Settings.SetAsync(ViewportSettings.SelectObjectsInAnyRoom, true).Wait();
             panel.ShowAllRooms = true;
             Check(0.0f, false, bottom);
 
@@ -374,12 +377,12 @@ public sealed class LevelViewportTests
             // Aim between the edge of the solid cube and the wider billboard.
             var target = ghost.Center(true) + Vector3.UnitX * 160.0f;
             panel.Camera = new ArcBallCamera(target, 0.9f, 0, -1.57f, 1.57f, distance, 10, 100000, 1);
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = false;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, false).Wait();
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.IsNull(editor.SelectedObject);
 
-            editor.Configuration.Rendering3D_UseSpritesForServiceObjects = true;
+            editor.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, true).Wait();
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.AreSame(ghost, editor.SelectedObject);
@@ -411,7 +414,7 @@ public sealed class LevelViewportTests
 
             void VerifyLabels(bool legacy)
             {
-                editor.Configuration.Rendering3D_UseRoomEditorDirections = legacy;
+                editor.Settings.SetAsync(ViewportSettings.UseRoomEditorDirections, legacy).Wait();
                 var center = room.WorldPos + room.GetLocalCenter();
                 var labels = panel.BuildSceneLabels([room], out var _);
                 Assert.AreEqual(center, labels.Single(label => label.Text == room.Name).WorldPosition);
@@ -555,7 +558,7 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
 
             var size = panel.ClientSize;
-            float offset = editor.Configuration.Gizmo_Size * 1.13f;
+            float offset = editor.Settings.Get(GizmoSettings.Size) * 1.13f;
             var tip = new Vector4(first.WorldPosition + Vector3.UnitX * offset, 1);
             var projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
             int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
@@ -595,7 +598,7 @@ public sealed class LevelViewportTests
     {
         WithViewport((rig, panel, _) =>
         {
-            rig.Editor.Configuration.Rendering3D_CursorWarping = warp;
+            rig.Editor.Settings.SetAsync(ViewportSettings.CursorWarping, warp).Wait();
             nint start = (100 << 16) | 100;
             nint release = start + 40;
             float rotation = panel.Camera.RotationY;
@@ -641,7 +644,7 @@ public sealed class LevelViewportTests
     {
         WithViewport((rig, panel, _) =>
         {
-            rig.Editor.Configuration.Rendering3D_CursorWarping = false;
+            rig.Editor.Settings.SetAsync(ViewportSettings.CursorWarping, false).Wait();
             using var keys = new PostedKeys();
             var camera = panel.Camera;
             var target = camera.GetTarget();
@@ -892,7 +895,7 @@ public sealed class LevelViewportTests
     {
         WithViewport((rig, panel, _) =>
         {
-            rig.Editor.Configuration.Rendering3D_AnimateCameraOnReset = true;
+            rig.Editor.Settings.SetAsync(ViewportSettings.AnimateCameraOnReset, true).Wait();
             panel.Camera.RotationX = 0.1f;
             panel.ResetCamera();
             panel.ToggleFlyMode(true);
@@ -1028,27 +1031,27 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             rig.Editor.Mode = EditorMode.ObjectPlacement;
-            var config = rig.Editor.Configuration;
-            config.ObjectBrush_Radius = 1024.0f;
+            var settings = rig.Editor.Settings;
+            settings.SetAsync(UiStateSettings.ObjectBrushRadius, 1024.0f).Wait();
 
             void Scroll(int delta) => Assert.IsTrue(panel.HandleBrushWheelScroll(delta, default, EditorKey.Shift));
 
             Scroll(90);
             SendMessage(panel.Handle, 0x0101, (nint)EditorKey.ShiftKey, 0);
             Scroll(90);
-            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1024.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
 
             panel.IsEnabled = false;
             panel.IsEnabled = true;
             Scroll(90);
-            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1024.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
 
             rig.Editor.Mode = EditorMode.FaceEdit;
             rig.Editor.Mode = EditorMode.ObjectPlacement;
             Scroll(90);
-            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1024.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
             Scroll(30);
-            Assert.AreEqual(1088.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1088.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
         });
     }
 
@@ -1059,24 +1062,24 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             rig.Editor.Mode = EditorMode.ObjectPlacement;
-            var config = rig.Editor.Configuration;
-            config.ObjectBrush_Radius = 1024.0f;
-            config.ObjectBrush_Density = 1.0f;
-            config.ObjectBrush_Rotation = 5.0f;
+            var settings = rig.Editor.Settings;
+            settings.SetAsync(UiStateSettings.ObjectBrushRadius, 1024.0f).Wait();
+            settings.SetAsync(UiStateSettings.ObjectBrushDensity, 1.0f).Wait();
+            settings.SetAsync(UiStateSettings.ObjectBrushRotation, 5.0f).Wait();
 
             Assert.IsTrue(panel.HandleBrushWheelScroll(90, default, EditorKey.Shift));
-            Assert.AreEqual(1024.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1024.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
             Assert.IsTrue(panel.HandleBrushWheelScroll(60, default, EditorKey.Shift));
-            Assert.AreEqual(1088.0f, config.ObjectBrush_Radius);
+            Assert.AreEqual(1088.0f, settings.Get(UiStateSettings.ObjectBrushRadius));
 
             const EditorKey density = EditorKey.Shift | EditorKey.Control;
             Assert.IsTrue(panel.HandleBrushWheelScroll(90, default, density));
-            Assert.AreEqual(1.0f, config.ObjectBrush_Density);
+            Assert.AreEqual(1.0f, settings.Get(UiStateSettings.ObjectBrushDensity));
             Assert.IsTrue(panel.HandleBrushWheelScroll(150, default, density));
-            Assert.AreEqual(1.2f, config.ObjectBrush_Density);
+            Assert.AreEqual(1.2f, settings.Get(UiStateSettings.ObjectBrushDensity));
 
             Assert.IsTrue(panel.HandleBrushWheelScroll(-240, default, EditorKey.Alt));
-            Assert.AreEqual(355.0f, config.ObjectBrush_Rotation);
+            Assert.AreEqual(355.0f, settings.Get(UiStateSettings.ObjectBrushRotation));
             Assert.IsFalse(panel.HandleBrushWheelScroll(120, default, EditorKey.None));
         });
     }
@@ -1135,7 +1138,11 @@ public sealed class LevelViewportTests
         StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            using var panel = new LevelPanel();
+            using var panel = new LevelPanel(
+                rig.Provider.GetRequiredService<ILevelSessionHost>(),
+                rig.Provider.GetRequiredService<IViewportService>(),
+                rig.Provider.GetRequiredService<ISectorColoring>(),
+                rig.Provider.GetRequiredService<CameraRequests>());
             panel.InitializeRendering();
 
             var window = new Window

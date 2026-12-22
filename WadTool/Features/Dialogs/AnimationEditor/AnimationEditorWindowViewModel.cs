@@ -2,6 +2,8 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -11,15 +13,17 @@ using System.Numerics;
 using System.Windows.Threading;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Services;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
-using WadTool.Features.Dialogs.AnimCommandsEditor;
-using WadTool.Features.Dialogs.StateChangesEditor;
+using WadTool.Editors;
+using WadTool.Notifications;
+using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -32,6 +36,9 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
     private readonly WadMoveableId _moveableId;
     private readonly AnimationEditor _editor;
+    private readonly IReferenceLevelService _referenceLevel;
+    private readonly IMessenger _messenger;
+    private readonly EditorToolWindows _toolWindows;
 
     private PanelRenderingAnimationEditor? _panel;
     private AnimationTrackBar? _timeline;
@@ -48,7 +55,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private readonly PopUpInfo _popup = new();
 
     // Chained playback / blend / sound state.
-    private static readonly int _materialIndexSwitchInterval = 30 * 3;
     private static readonly int _gridRecoveryWaitInterval = 30 * 2;
     private static readonly float _gridRecoveryStep = 1 / (30 * 0.5f);
 
@@ -61,8 +67,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private int _chainedInitialCursorPos;
     private TombLib.VectorInt2 _chainedInitialSelection;
     private readonly AnimBlendPreviewState _blendState = new();
-    private int _overallPlaybackCount = 30 * 3;
-    private int _currentMaterialIndex;
+    private readonly AnimationSoundPreview _sounds = new();
 
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
@@ -128,12 +133,20 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     public event EventHandler? NameFocusRequested;
 
     /// <summary>Gets the application configuration (used by the window to persist its placement).</summary>
-    public WadTool.Configuration Configuration => _editor.Tool.Configuration;
+    public WadTool.Configuration Configuration { get; }
 
-    public AnimationEditorWindowViewModel(WadToolClass tool, Wad2 wad, WadMoveableId id)
+    /// <summary>Gets the notifications of the editor, which it shows as a popup over the 3D view.</summary>
+    public NotificationService Notifications { get; } = new();
+
+    /// <summary>Initializes the editor of the moveable that is the target of its session; the messenger of the program announces a change of the reference level.</summary>
+    public AnimationEditorWindowViewModel(EditorSession session, WadTool.Configuration configuration, IReferenceLevelService referenceLevel, IMessenger messenger)
     {
-        _moveableId = id;
-        _editor = new AnimationEditor(tool, wad, id);
+        _moveableId = (WadMoveableId)((WadObjectTarget)session.Target).Id;
+        _referenceLevel = referenceLevel;
+        _messenger = messenger;
+        _toolWindows = EditorToolWindows.Of(session);
+        Configuration = configuration;
+        _editor = new AnimationEditor(session, configuration, referenceLevel, Notifications, _moveableId);
         Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
@@ -156,34 +169,42 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _timeline = timeline;
         _bezier = bezier;
 
-        panel.Configuration = _editor.Tool.Configuration;
-
         WadMoveable skin;
         var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_editor.Wad.GameVersion, _moveableId.TypeId));
         skin = _editor.Wad.Moveables.ContainsKey(skinId) ? _editor.Wad.Moveables[skinId] : _editor.Wad.Moveables[_moveableId];
-        panel.InitializeRendering(_editor, skin);
+        panel.InitializeRendering(_editor, Configuration, skin);
 
         _playTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = PlayStep };
         _playTimer.Tick += (_, _) => OnPlayTimerTick();
 
-        _editor.Tool.EditorEventRaised += OnEditorEventRaised;
+        panel.MeshSelected += OnMeshSelected;
+        panel.GizmoPicked += (_, _) => { OnTransformTargetChanged(); SetSaved(false); };
+        // The signals of the parts of this editor come on its own messenger; a change of the reference level comes on the messenger of the program.
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimationChangedMessage>(this, static (vm, message) => vm.OnAnimationChanged(message));
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, CurrentAnimationChangedMessage>(this, static (vm, _) => vm.OnCurrentAnimationChanged());
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, AnimCommandsPreviewedMessage>(this, static (vm, _) => vm._timeline?.Invalidate());
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, UndoStackChangedMessage>(this, static (vm, message) => vm.OnUndoStackChanged(message));
+        _editor.Messenger.Register<AnimationEditorWindowViewModel, StateChangePlayedMessage>(this, static (vm, message) => vm.OnStateChangePlayed(message));
+        _messenger.Register<AnimationEditorWindowViewModel, ReferenceLevelChangedMessage>(this, static (vm, _) => vm.UpdateReferenceLevel());
+        _editor.UndoManager.MessageSent += OnUndoMessageSent;
+        Notifications.Posted += OnNotificationPosted;
 
         IsTombEngine = _editor.Wad.GameVersion == TRVersion.Game.TombEngine;
 
-        if (!IsTombEngine && _editor.Tool.Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
-            _editor.Tool.Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
+        if (!IsTombEngine && Configuration.AnimationEditor_SoundPreviewType > SoundPreviewType.Water)
+            Configuration.AnimationEditor_SoundPreviewType = SoundPreviewType.Land;
 
         _allowUpdate = false;
-        ChainPlayback = _editor.Tool.Configuration.AnimationEditor_ChainPlayback;
-        SoundPreview = _editor.Tool.Configuration.AnimationEditor_SoundPreview && _editor.Tool.ReferenceLevel is not null;
+        ChainPlayback = Configuration.AnimationEditor_ChainPlayback;
+        SoundPreview = Configuration.AnimationEditor_SoundPreview && _referenceLevel.Level is not null;
         UpdateSoundCondition();
-        ScrollGrid = _editor.Tool.Configuration.AnimationEditor_ScrollGrid;
-        RestoreGridHeight = _editor.Tool.Configuration.AnimationEditor_RecoverGridAfterPositionChange;
-        SmoothAnimation = _editor.Tool.Configuration.AnimationEditor_SmoothAnimation;
-        ShowGizmo = _editor.Tool.Configuration.AnimationEditor_ShowGizmo;
-        ShowGrid = _editor.Tool.Configuration.AnimationEditor_ShowGrid;
-        ShowCollisionBox = _editor.Tool.Configuration.AnimationEditor_ShowCollisionBox;
-        ShowSkin = _editor.Tool.Configuration.AnimationEditor_ShowSkin;
+        ScrollGrid = Configuration.AnimationEditor_ScrollGrid;
+        RestoreGridHeight = Configuration.AnimationEditor_RecoverGridAfterPositionChange;
+        SmoothAnimation = Configuration.AnimationEditor_SmoothAnimation;
+        ShowGizmo = Configuration.AnimationEditor_ShowGizmo;
+        ShowGrid = Configuration.AnimationEditor_ShowGrid;
+        ShowCollisionBox = Configuration.AnimationEditor_ShowCollisionBox;
+        ShowSkin = Configuration.AnimationEditor_ShowSkin;
         _allowUpdate = true;
 
         Bones.Clear();
@@ -207,70 +228,74 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     public void Detach()
     {
         if (_playTimer is not null) _playTimer.Stop();
-        _editor.Tool.EditorEventRaised -= OnEditorEventRaised;
-        _editor.Tool.UndoManager.ClearAll();
+        _editor.Messenger.UnregisterAll(this);
+        _messenger.UnregisterAll(this);
+        _editor.UndoManager.MessageSent -= OnUndoMessageSent;
+        Notifications.Posted -= OnNotificationPosted;
         _popup.Dispose();
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    // Another bone, gizmo or animation: the transform fields are read again, and the next edit pushes an undo step of its own.
+    private void OnTransformTargetChanged()
     {
-        if (obj is WadToolClass.AnimationEditorMeshSelectedEvent ||
-            obj is WadToolClass.AnimationEditorGizmoPickedEvent ||
-            obj is WadToolClass.AnimationEditorAnimationChangedEvent ||
-            obj is WadToolClass.AnimationEditorCurrentAnimationChangedEvent)
-        {
-            _editor.MadeChanges = false;
-            UpdateTransformUI();
-        }
-
-        if (obj is WadToolClass.UndoStackChangedEvent stackEvent)
-        {
-            _undoPossible = stackEvent.UndoPossible;
-            _redoPossible = stackEvent.RedoPossible;
-            UndoCommand.NotifyCanExecuteChanged();
-            RedoCommand.NotifyCanExecuteChanged();
-        }
-
-        if (obj is WadToolClass.UndoStackChangedEvent || obj is WadToolClass.AnimationEditorGizmoPickedEvent)
-            SetSaved(false);
-
-        if (obj is WadToolClass.AnimationEditorAnimationChangedEvent ||
-            obj is WadToolClass.AnimationEditorCurrentAnimationChangedEvent ||
-            obj is WadToolClass.AnimationEditorAnimcommandChangedEvent)
-            _timeline?.Invalidate();
-
-        if (obj is WadToolClass.AnimationEditorMeshSelectedEvent meshSelected && _panel is not null)
-        {
-            // Sync the bone list selection to the 3D-picked mesh.
-            int index = meshSelected.Mesh is null ? -1 : meshSelected.Model.Meshes.IndexOf(meshSelected.Mesh);
-            var item = Bones.FirstOrDefault(b => b.Index == index);
-            if (!ReferenceEquals(item, SelectedBoneItem))
-            {
-                bool prev = _allowUpdate;
-                _allowUpdate = false; // avoid re-driving panel selection
-                SelectedBoneItem = item;
-                _allowUpdate = prev;
-            }
-        }
-
-        if (obj is WadToolClass.AnimationEditorAnimationChangedEvent animationChanged)
-            ReplaceAnimationItem(animationChanged.Animation, animationChanged.Focus);
-
-        if (obj is WadToolClass.ReferenceLevelChangedEvent)
-            UpdateReferenceLevel();
-
-        if (obj is WadToolClass.AnimationEditorStateChangeEvent stateChange &&
-            _playTimer is not null && _playTimer.IsEnabled && _editor.Tool.Configuration.AnimationEditor_ChainPlayback)
-        {
-            _chainedIncomingAnimation = stateChange.NextAnimation;
-            _chainedIncomingFrame = stateChange.NextFrame;
-            _chainedIncomingFrameRange = stateChange.FrameRange;
-            _blendState.SetPendingBlend(stateChange.BlendFrames, stateChange.BlendCurve);
-        }
-
-        if (obj is WadToolClass.MessageEvent message)
-            ShowPopup(message.Message, message.Type);
+        _editor.MadeChanges = false;
+        UpdateTransformUI();
     }
+
+    private void OnMeshSelected(object? sender, AnimationMeshSelectedEventArgs e)
+    {
+        OnTransformTargetChanged();
+
+        // Sync the bone list selection to the 3D-picked mesh.
+        int index = e.Mesh is null ? -1 : e.Model.Meshes.IndexOf(e.Mesh);
+        var item = Bones.FirstOrDefault(b => b.Index == index);
+        if (!ReferenceEquals(item, SelectedBoneItem))
+        {
+            bool prev = _allowUpdate;
+            _allowUpdate = false; // avoid re-driving panel selection
+            SelectedBoneItem = item;
+            _allowUpdate = prev;
+        }
+    }
+
+    private void OnAnimationChanged(AnimationChangedMessage message)
+    {
+        OnCurrentAnimationChanged();
+        ReplaceAnimationItem(message.Animation, message.Focus);
+    }
+
+    private void OnCurrentAnimationChanged()
+    {
+        OnTransformTargetChanged();
+        _timeline?.Invalidate();
+    }
+
+    private void OnUndoStackChanged(UndoStackChangedMessage message)
+    {
+        _undoPossible = message.UndoPossible;
+        _redoPossible = message.RedoPossible;
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
+        SetSaved(false);
+    }
+
+    private void OnStateChangePlayed(StateChangePlayedMessage message)
+    {
+        if (_playTimer is null || !_playTimer.IsEnabled || !Configuration.AnimationEditor_ChainPlayback)
+            return;
+
+        _chainedIncomingAnimation = message.NextAnimation;
+        _chainedIncomingFrame = message.NextFrame;
+        _chainedIncomingFrameRange = message.FrameRange;
+        _blendState.SetPendingBlend(message.BlendFrames, message.BlendCurve);
+    }
+
+    private void OnNotificationPosted(Notification notification)
+        => ShowPopup(notification.Text, notification.Type);
+
+    // The undo stack tells why it ignored an undo or a redo of this editor.
+    private void OnUndoMessageSent(object? sender, UndoManager.UndoManagerMessageEventArgs e)
+        => ShowPopup(e.Message, PopupType.Warning);
 
     /// <summary>A click on the animation list resets the chained playback start and the grid position.</summary>
     public void ResetChainedPlaybackStart()
@@ -351,7 +376,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             _panel.Model.BuildAnimationPose(_editor.CurrentKeyFrame);
 
         // Continue scrolling the grid if we're in chain playback mode.
-        if (!(_editor.Tool.Configuration.AnimationEditor_ChainPlayback && IsPlaying))
+        if (!(Configuration.AnimationEditor_ChainPlayback && IsPlaying))
             _panel.GridPosition = Vector3.Zero;
 
         _panel.Invalidate();
@@ -359,7 +384,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         UpdateStatusLabel();
 
         if (_editor.CurrentAnim is not null)
-            _editor.Tool.AnimationEditorCurrentAnimationChanged(previousAnim, _editor.CurrentAnim);
+            _editor.Messenger.Send(new CurrentAnimationChangedMessage(previousAnim, _editor.CurrentAnim));
     }
 
     /// <summary>Returns the state name shown in the State field, or the raw number if the state has no known name.</summary>
@@ -449,7 +474,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
 
         if (!_editor.MadeChanges)
         {
-            _editor.Tool.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
+            _editor.UndoManager.PushAnimationChanged(_editor, _editor.CurrentAnim);
             _editor.MadeChanges = true;
         }
     }
@@ -481,15 +506,15 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
             return true;
 
         var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
-            "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
 
         switch (result)
         {
-            case DialogChoice.Yes:
+            case MessageBoxOutcome.Yes:
                 RecordResult(true);
                 return true;
 
-            case DialogChoice.No:
+            case MessageBoxOutcome.No:
                 RecordResult(false);
                 return true;
 
@@ -504,21 +529,10 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         if (_playTimer is not null)
             _playTimer.Stop();
 
-        CloseTools();
+        // A tool window that closes without its OK puts back what it changed, which the save must not keep, so the tool windows close first.
+        _toolWindows.CloseAll();
 
         if (DialogResult == true)
             _editor.SaveChanges();
-    }
-
-    // A tool that stays open would outlive the editor, and the next editor would find it still bound to this editor.
-    private static void CloseTools()
-    {
-        var dialogs = DialogHost.Current;
-
-        if (dialogs.FindTool<AnimCommandsEditorWindowViewModel>() is { } animCommands)
-            dialogs.CloseTool(animCommands);
-
-        if (dialogs.FindTool<StateChangesEditorWindowViewModel>() is { } stateChanges)
-            dialogs.CloseTool(stateChanges);
     }
 }

@@ -16,19 +16,23 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
-using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.WPF.Services;
 
 namespace TombIDE.ScriptingStudio.Tests.Agent;
 
 /// <summary>
-/// The agent bridge of the studio, with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on, an agent reaches
-/// only the commands that the settings allow (a command that is not listed does not exist for it, and the commands that control the bridge can never be listed), the user is asked
-/// first, and a change that an agent proposes is reviewed and stays unsaved.
+/// The agent bridge of the studio, with a stock MCP client over the pipe the way an agent connects through the relay: it is off until the user turns it on in the agent settings
+/// of the suite, an agent reaches only the commands of the list of the studio (a command that is not listed does not exist for it, and the commands that control the bridge can never be
+/// listed), the mode of TombIDE decides which edits ask the user first, and a change that an agent proposes is reviewed and stays unsaved.
 /// </summary>
 [TestClass]
 public class AgentBridgeTests
 {
 	private const string PipePrefix = "nmcp";
+
+	// The arguments of editor.goTo that move the caret to the start of the second line of the active document, an action that the user can see and Auto runs by default.
+	private const string GoToSecondLine = """{ "line": 1 }""";
 
 	private sealed class Prompt : IAgentApprovalPrompt
 	{
@@ -59,10 +63,25 @@ public class AgentBridgeTests
 
 		public AgentBridgeHost Bridge => Studio.Provider.GetRequiredService<AgentBridgeHost>();
 
-		public ISettings Settings => Studio.Services.GetRequiredService<ISettings>();
+		public SuiteAgentSettingsStore Agents => Studio.Services.GetRequiredService<SuiteAgentSettingsStore>();
 
-		public async Task SetAsync(SettingDescriptor<bool> setting, bool value)
-			=> _ = await Settings.SetAsync(setting, value);
+		public AgentToolController Controller => Studio.Services.GetRequiredService<AgentToolController>();
+
+		/// <summary>Turns the switch of TombIDE on or off in the agent settings of the suite.</summary>
+		public Task SwitchAsync(bool value)
+		{
+			Assert.IsTrue(Agents.Update(AgentTools.TombIdeId, current => current with { Enabled = value }).IsSaved);
+
+			return Task.CompletedTask;
+		}
+
+		/// <summary>Chooses the mode of TombIDE in the agent settings of the suite.</summary>
+		public Task SetModeAsync(AgentMode mode)
+		{
+			Assert.IsTrue(Agents.Update(AgentTools.TombIdeId, current => current with { Mode = mode }).IsSaved);
+
+			return Task.CompletedTask;
+		}
 
 		public async Task<McpClient> ConnectAsync()
 		{
@@ -99,6 +118,7 @@ public class AgentBridgeTests
 	private static Task<Kit> StartAsync(Action<StudioHarness>? seed = null, params MessageBoxOutcome[] answers)
 		=> StartAsync(seed, existingRoot: null, answers);
 
+	// The kit asks before every edit, so a test sees every question that an edit asks; the other modes have tests of their own.
 	private static async Task<Kit> StartAsync(Action<StudioHarness>? seed, string? existingRoot, params MessageBoxOutcome[] answers)
 	{
 		string name = $"t{Guid.NewGuid():N}"[..20];
@@ -120,10 +140,20 @@ public class AgentBridgeTests
 					provider.GetRequiredService<CommandHost>(),
 					AgentAllowRule.None,
 					prompt,
-					new AgentBridgeOptions { Name = name, Instructions = "test", RefusalCooldown = TimeSpan.Zero }));
+					new AgentBridgeOptions
+					{
+						Name = name,
+						Instructions = "test",
+						RefusalCooldown = TimeSpan.Zero,
+						RunsWithoutAsking = provider.GetRequiredService<AgentToolSwitch>().RunsWithoutAsking
+					}));
 			});
 
-		return new Kit(studio, prompt, messages, review, name);
+		var kit = new Kit(studio, prompt, messages, review, name);
+
+		await kit.SetModeAsync(AgentMode.AskBeforeEveryEdit);
+
+		return kit;
 	}
 
 	private static async Task<CallToolResult> CallAsync(McpClient client, string tool, string argumentsJson = "{}")
@@ -142,57 +172,125 @@ public class AgentBridgeTests
 		=> CallAsync(client, "run_command", $"{{\"id\":\"{id}\",\"arguments\":{argumentsJson}}}");
 
 	[TestMethod]
-	public void TheBridge_IsOffByDefault_AndTheRuleAllowsNothing() => WpfTestHost.RunAsync(async () =>
+	public void TheBridge_IsOffByDefault_AndAutoRunsTheCommandsThatReadOrThatTheUserReviews_ButAsksAboutTheBuild() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
 
 		Assert.IsFalse(kit.Bridge.IsRunning, "Opening a project never turns the bridge on.");
-		Assert.AreEqual(0, kit.Bridge.AllowRule.CommandIds.Count);
+		Assert.IsFalse(kit.Agents.Get(AgentTools.TombIdeId).Enabled, "The switch is off by default.");
 
-		foreach (SettingDescriptor setting in AgentSettings.All)
-			Assert.IsFalse(Equals(setting is SettingDescriptor<bool> flag ? kit.Settings.Get(flag) : null, true), setting.Id + " is off by default.");
+		AgentPermissionSet permissions = kit.Controller.Permissions;
+		AgentToolSettings auto = AgentToolSettings.Off with { Enabled = true };
 
-		// Every setting of the bridge is a user setting: a shared project file cannot turn it on or widen the list.
-		Assert.IsTrue(AgentSettings.All.All(static setting => setting.Scopes == SettingScopes.User));
+		CollectionAssert.AreEquivalent(
+			StudioAgentDefinition.CommandIds.Where(static id => id != AgentCommandIds.Build).ToArray(),
+			StudioAgentDefinition.CommandIds.Where(id => permissions.RunsWithoutAsking(auto, id)).ToArray(),
+			"Every command that reads, opens, moves the caret or proposes a change that the user reviews runs in Auto; the build, which saves the files, asks.");
+		Assert.IsFalse(permissions.Find(AgentCommandIds.Build)!.IsRecommended);
 	});
 
 	[TestMethod]
-	public void TheRule_IsBuiltFromThePermissionsThatAreOn_AndNoRuleCanNameACommandThatControlsTheBridge() => WpfTestHost.RunAsync(async () =>
+	public void TheRule_ListsEveryCommandOfTheStudio_AndNoRuleCanNameACommandThatControlsTheBridge() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
 
-		await kit.SetAsync(AgentSettings.AllowListProblems, true);
-		await kit.SetAsync(AgentSettings.AllowBuild, true);
+		CollectionAssert.AreEquivalent(StudioAgentDefinition.CommandIds.ToArray(), kit.Bridge.AllowRule.CommandIds.ToArray(), "An agent reaches every command of the list, whatever the mode.");
 
-		CollectionAssert.AreEquivalent(new[] { "editor.getDiagnostics", "editor.getWorkspaceDiagnostics", "build.start" }, kit.Bridge.AllowRule.CommandIds.ToArray());
-
-		// The rule changes with the settings, without a restart of the bridge.
-		await kit.SetAsync(AgentSettings.AllowBuild, false);
-		await WpfTestHost.WaitUntilAsync(() => !kit.Bridge.AllowRule.CommandIds.Contains("build.start"), "the build permission is taken away");
-
-		Assert.IsFalse(AgentSettings.AllowableCommandIds.Any(static id => id.StartsWith(AgentAllowRule.ReservedPrefix, StringComparison.Ordinal)), "The setup command is the user's, never an agent's.");
+		Assert.IsFalse(StudioAgentDefinition.CommandIds.Any(static id => id.StartsWith(AgentAllowRule.ReservedPrefix, StringComparison.Ordinal)), "The setup command and the switch are the user's, never an agent's.");
 		Assert.ThrowsException<ArgumentException>(() => new AgentAllowRule(["agent.copySetup"]));
+		Assert.ThrowsException<ArgumentException>(() => new AgentAllowRule(["agent.toggle"]));
 	});
 
 	[TestMethod]
-	public void AnAgent_SeesOnlyTheCommandsThatAreAllowed_AndTheOthersDoNotExistForIt() => WpfTestHost.RunAsync(async () =>
+	public void ResetOnTheAgentsPage_PutsEveryToolToAuto_DropsTheChoicesOfEveryTool_AndKeepsTheChoicesMadeAfterIt() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
 
-		await kit.SetAsync(AgentSettings.AllowReadDocument, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		Assert.IsTrue(kit.Agents.Update(AgentTools.WadToolId, static current => current with
+		{
+			Enabled = true,
+			Mode = AgentMode.FullControl,
+			AutoChoices = new Dictionary<string, bool> { ["wad.save"] = true }
+		}).IsSaved);
+
+		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, [new AgentToolPermissions(kit.Controller.Tool, kit.Controller.Permissions)], static () => new LocalizationService(), copyText: static _ => true);
+
+		page.ResetToDefaults();
+
+		Assert.IsTrue(page.HasChanges, "The choices that the page does not list are a change too.");
+
+		// After the reset the user lets Auto ask about one recommended action of TombIDE.
+		page.HomeTool.AutoCommands.First(static item => item.Permission.CommandId == AgentCommandIds.GoTo).IsAllowedInAuto = false;
+
+		Assert.IsNull(page.Apply());
+
+		AgentToolSettings wadTool = kit.Agents.Get(AgentTools.WadToolId);
+		AgentToolSettings tombIde = kit.Agents.Get(AgentTools.TombIdeId);
+
+		Assert.IsFalse(wadTool.Enabled);
+		Assert.AreEqual(AgentMode.Auto, wadTool.Mode);
+		Assert.AreEqual(0, wadTool.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
+		Assert.AreEqual(AgentMode.Auto, tombIde.Mode);
+		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GoTo }, tombIde.AutoChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
+	});
+
+	[TestMethod]
+	public void TheModeOfTombIde_DecidesWhichEditsAsk_AtTheNextCall() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync(static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"));
+
+		await kit.SwitchAsync(true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		McpClient agent = await kit.ConnectAsync();
+
+		// Ask before every edit: the user refuses moving the caret.
+		kit.Prompt.Answer = AgentApprovalDecision.Deny;
+
+		StringAssert.StartsWith(TextOf(await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine)), "Refused");
+		Assert.AreEqual(1, kit.Prompt.Requests.Count);
+
+		// Auto runs a recommended edit without a question.
+		await kit.SetModeAsync(AgentMode.Auto);
+
+		CallToolResult moved = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
+
+		Assert.IsTrue(moved.IsError != true, TextOf(moved));
+		Assert.AreEqual(1, kit.Prompt.Requests.Count, "Auto asked nothing.");
+
+		// The user lets Auto ask about it: Auto asks, and Full control runs it all the same.
+		AgentPermission goTo = kit.Controller.Permissions.Find(AgentCommandIds.GoTo)!;
+
+		Assert.IsTrue(kit.Agents.Update(AgentTools.TombIdeId, current => current.WithAutoChoice(goTo, runsWithoutAsking: false)).IsSaved);
+		StringAssert.StartsWith(TextOf(await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine)), "Refused");
+		Assert.AreEqual(2, kit.Prompt.Requests.Count);
+
+		await kit.SetModeAsync(AgentMode.FullControl);
+
+		moved = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
+
+		Assert.IsTrue(moved.IsError != true, TextOf(moved));
+		Assert.AreEqual(2, kit.Prompt.Requests.Count, "Full control asked nothing, not even about a command that Auto asks about.");
+	});
+
+	[TestMethod]
+	public void AnAgent_SeesOnlyTheCommandsOfTheList_AndTheOthersDoNotExistForIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync();
+
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		McpClient agent = await kit.ConnectAsync();
 		string listed = TextOf(await CallAsync(agent, "list_commands"));
 
-		StringAssert.Contains(listed, "editor.getContext");
-		Assert.IsFalse(listed.Contains("build.start", StringComparison.Ordinal), listed);
-		Assert.IsFalse(listed.Contains("editor.proposeChange", StringComparison.Ordinal), listed);
-		Assert.IsFalse(listed.Contains("file.save", StringComparison.Ordinal), "No command of the studio but the allowed ones: " + listed);
+		foreach (string id in StudioAgentDefinition.CommandIds)
+			StringAssert.Contains(listed, id);
 
-		// A command that is not allowed answers like a command that does not exist, and asks nothing.
-		foreach (string id in new[] { "build.start", "search.query", "search.findInFiles", "editor.openDocument", "editor.proposeChange", "file.save", "file.exit", "agent.copySetup", "build.run" })
+		Assert.IsFalse(listed.Contains("file.save", StringComparison.Ordinal), "No command of the studio but the listed ones: " + listed);
+
+		// A command that is not listed answers like a command that does not exist, and asks nothing.
+		foreach (string id in new[] { "search.findInFiles", "file.save", "file.exit", "agent.copySetup", "agent.toggle", "build.run" })
 		{
 			CallToolResult refused = await RunAsync(agent, id);
 
@@ -208,29 +306,35 @@ public class AgentBridgeTests
 	{
 		await using Kit kit = await StartAsync(static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"));
 
-		await kit.SetAsync(AgentSettings.AllowReadDocument, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		McpClient agent = await kit.ConnectAsync();
 
 		kit.Prompt.Answer = AgentApprovalDecision.Deny;
 
-		CallToolResult refused = await RunAsync(agent, "editor.getContext");
+		CallToolResult refused = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.IsTrue(refused.IsError == true);
 		StringAssert.StartsWith(TextOf(refused), "Refused");
 		Assert.AreEqual(1, kit.Prompt.Requests.Count);
-		Assert.AreEqual("editor.getContext", kit.Prompt.Requests[0].CommandId);
+		Assert.AreEqual(AgentCommandIds.GoTo, kit.Prompt.Requests[0].CommandId);
+
+		// A query only reads, so it never asks, whatever the mode.
+		CallToolResult context = await RunAsync(agent, AgentCommandIds.GetContext);
+
+		Assert.IsTrue(context.IsError != true, TextOf(context));
+		StringAssert.Contains(TextOf(context), "Script.txt", "The agent reads the active document.");
+		Assert.AreEqual(1, kit.Prompt.Requests.Count, "A query asked nothing.");
 
 		kit.Prompt.Answer = AgentApprovalDecision.AllowForSession;
 
-		CallToolResult allowed = await RunAsync(agent, "editor.getContext");
+		CallToolResult allowed = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.IsTrue(allowed.IsError != true, TextOf(allowed));
-		StringAssert.Contains(TextOf(allowed), "Script.txt", "The agent reads the active document.");
+		StringAssert.Contains(TextOf(allowed), "Script.txt", "The caret moved in the active document.");
 
-		_ = await RunAsync(agent, "editor.getContext");
+		_ = await RunAsync(agent, AgentCommandIds.GoTo, GoToSecondLine);
 
 		Assert.AreEqual(2, kit.Prompt.Requests.Count, "An allowance for the session is not asked again.");
 	});
@@ -243,8 +347,7 @@ public class AgentBridgeTests
 		// The user rejects the first proposal and applies the second.
 		kit.Review.Answer = static _ => Task.FromResult(false);
 
-		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
@@ -281,16 +384,13 @@ public class AgentBridgeTests
 	});
 
 	[TestMethod]
-	public void AnAgent_CanFindInFilesAndBuild_WhenTheUserAllowedIt() => WpfTestHost.RunAsync(async () =>
+	public void AnAgent_CanFindInFilesAndReadTheProblems() => WpfTestHost.RunAsync(async () =>
 	{
 		string preset = Path.Combine(AppContext.BaseDirectory, "TIDE", "Templates", "Presets", "TRNG.zip");
 
 		await using Kit kit = await StartAsync(studio => ZipFile.ExtractToDirectory(preset, studio.Root));
 
-		await kit.SetAsync(AgentSettings.AllowFindInFiles, true);
-		await kit.SetAsync(AgentSettings.AllowBuild, true);
-		await kit.SetAsync(AgentSettings.AllowListProblems, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		McpClient agent = await kit.ConnectAsync();
@@ -306,21 +406,20 @@ public class AgentBridgeTests
 	});
 
 	[TestMethod]
-	public void TheGoToPermission_AllowsSelectAndRevealToo_SoItsTextIsTrue() => WpfTestHost.RunAsync(async () =>
+	public void TheCommandsThatMoveTheCaret_AreListed_ButNotRunCommand() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
 
-		await kit.SetAsync(AgentSettings.AllowGoTo, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		McpClient agent = await kit.ConnectAsync();
 		string listed = TextOf(await CallAsync(agent, "list_commands"));
 
 		foreach (string id in new[] { "editor.goTo", "editor.select", "editor.revealLine" })
-			StringAssert.Contains(listed, id, "The permission names " + id + ".");
+			StringAssert.Contains(listed, id, "The list names " + id + ".");
 
-		Assert.IsFalse(listed.Contains("editor.runCommand", StringComparison.Ordinal), "A permission never reaches runCommand.");
+		Assert.IsFalse(listed.Contains("editor.runCommand", StringComparison.Ordinal), "The list never reaches runCommand.");
 	});
 
 	[TestMethod]
@@ -328,9 +427,7 @@ public class AgentBridgeTests
 	{
 		await using Kit kit = await StartAsync();
 
-		await kit.SetAsync(AgentSettings.AllowOpenFile, true);
-		await kit.SetAsync(AgentSettings.AllowReadDocument, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		string outside = Path.Combine(kit.Studio.Root, "Outside");
@@ -386,9 +483,7 @@ public class AgentBridgeTests
 			// The workspace spells its script folder through the junction.
 			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
 
-			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
-			await kit.SetAsync(AgentSettings.AllowReadDocument, true);
-			await kit.SetAsync(AgentSettings.Enabled, true);
+			await kit.SwitchAsync(true);
 			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
@@ -434,9 +529,7 @@ public class AgentBridgeTests
 		{
 			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
 
-			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
-			await kit.SetAsync(AgentSettings.AllowProposeChange, true);
-			await kit.SetAsync(AgentSettings.Enabled, true);
+			await kit.SwitchAsync(true);
 			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 			kit.Review.Answer = static _ => Task.FromResult(true);
@@ -488,9 +581,7 @@ public class AgentBridgeTests
 
 			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
 
-			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
-			await kit.SetAsync(AgentSettings.AllowProposeChange, true);
-			await kit.SetAsync(AgentSettings.Enabled, true);
+			await kit.SwitchAsync(true);
 			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 			kit.Review.Answer = static _ => Task.FromResult(true);
@@ -595,8 +686,7 @@ public class AgentBridgeTests
 			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
 		});
 
-		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		string script = kit.Studio.ScriptFolder;
@@ -657,8 +747,7 @@ public class AgentBridgeTests
 			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Closed.txt"), "hello" + Environment.NewLine);
 		});
 
-		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
@@ -702,8 +791,7 @@ public class AgentBridgeTests
 				File.WriteAllText(Path.Combine(studio.ScriptFolder, $"Many{file}.txt"), string.Concat(Enumerable.Repeat("needle\r\n", 100)));
 		});
 
-		await kit.SetAsync(AgentSettings.AllowFindInFiles, true);
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
 		McpClient agent = await kit.ConnectAsync();
@@ -723,10 +811,10 @@ public class AgentBridgeTests
 	{
 		await using Kit kit = await StartAsync();
 
-		await kit.SetAsync(AgentSettings.Enabled, true);
+		await kit.SwitchAsync(true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
-		await kit.SetAsync(AgentSettings.Enabled, false);
+		await kit.SwitchAsync(false);
 		await WpfTestHost.WaitUntilAsync(() => !kit.Bridge.IsRunning, "the bridge is off");
 
 		using NamedPipeClientStream pipe = UserPipeOperations.CreateClient(UserPipeOperations.PipeName(PipePrefix, kit.Bridge.Name ?? "none"));
@@ -735,7 +823,7 @@ public class AgentBridgeTests
 	});
 
 	[TestMethod]
-	public void CopyAgentSetup_PutsTheEntryOnTheClipboard_OnlyWhileTheBridgeRuns_AndAnAgentCannotRunIt() => WpfTestHost.RunAsync(async () =>
+	public void CopyAgentSetup_PutsTheEntriesOfEveryToolOfTheSuiteOnTheClipboard_AndTheMenuSwitchFollowsTheFile() => WpfTestHost.RunAsync(async () =>
 	{
 		var clipboard = new RecordingClipboard();
 
@@ -750,16 +838,29 @@ public class AgentBridgeTests
 		});
 
 		var host = studio.Provider.GetRequiredService<CommandHost>();
-		var settings = studio.Services.GetRequiredService<ISettings>();
+		var agents = studio.Services.GetRequiredService<SuiteAgentSettingsStore>();
 
-		Assert.IsFalse(host.CanRun(AgentCommandIds.CopySetup), "Unavailable while the bridge is off.");
-
-		_ = await settings.SetAsync(AgentSettings.Enabled, true);
-		await WpfTestHost.WaitUntilAsync(() => studio.Provider.GetRequiredService<AgentBridgeHost>().IsRunning, "the bridge is on");
+		Assert.IsTrue(host.CanRun(AgentCommandIds.CopySetup), "The setup names the executables, so it is there whether the bridge runs or not.");
 
 		_ = await host.RunAsync(new Nickelony.Toolkit.Commands.CommandRunRequest(AgentCommandIds.CopySetup));
 
-		StringAssert.Contains(clipboard.Text, "--mcp-relay", "The entry names the relay argument of the executable.");
+		StringAssert.Contains(clipboard.Text, "--mcp-relay", "The entries name the relay argument of the executables.");
+
+		foreach (AgentTool tool in AgentTools.All)
+			StringAssert.Contains(clipboard.Text, tool.ExecutableName, tool.Id);
+
+		// The menu switch turns the bridge on in the agent settings of the suite, and shows a check mark while it is on.
+		Assert.IsTrue(host.Catalog.TryGetDescriptor(AgentCommandIds.Toggle, out Nickelony.Toolkit.Commands.CommandDescriptor? toggle));
+		Assert.IsFalse(toggle.IsChecked());
+
+		_ = await host.RunAsync(new Nickelony.Toolkit.Commands.CommandRunRequest(AgentCommandIds.Toggle));
+		await WpfTestHost.WaitUntilAsync(() => studio.Provider.GetRequiredService<AgentBridgeHost>().IsRunning, "the bridge is on");
+
+		Assert.IsTrue(agents.Get(AgentTools.TombIdeId).Enabled);
+		Assert.IsTrue(toggle.IsChecked());
+
+		_ = await host.RunAsync(new Nickelony.Toolkit.Commands.CommandRunRequest(AgentCommandIds.Toggle));
+		await WpfTestHost.WaitUntilAsync(() => !studio.Provider.GetRequiredService<AgentBridgeHost>().IsRunning, "the bridge is off");
 	});
 
 	private sealed class RecordingClipboard : IStudioClipboard

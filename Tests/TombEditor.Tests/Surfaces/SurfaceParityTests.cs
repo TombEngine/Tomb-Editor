@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.Toolbar;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Undo;
@@ -16,6 +17,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Commands;
 
 namespace TombEditor.Tests.Surfaces;
@@ -121,7 +123,7 @@ public class SurfaceParityTests
         ("a level of the fifth game", static rig => SetGame(rig, TRVersion.Game.TR5)),
         ("the step height controls for unsupported engines", static rig =>
         {
-            rig.Editor.Configuration.Editor_EnableStepHeightControlsForUnsupportedEngines = true;
+            _ = rig.Editor.Settings.SetAsync(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, true).Result;
             rig.Editor.ConfigurationChange();
         }),
         ("a level of the new engine", static rig => SetGame(rig, TRVersion.Game.TombEngine)),
@@ -129,7 +131,8 @@ public class SurfaceParityTests
         ("the tool palette hidden", static rig => rig.Editor.ToggleToolWindow("ToolPalette")),
         ("the statistics switched off", static rig =>
         {
-            rig.Editor.Configuration.Window_Layout.ShowStats = !rig.Editor.Configuration.Window_Layout.ShowStats;
+            LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
+            _ = rig.Editor.Settings.SetAsync(UiStateSettings.CurrentLayout, layout with { ShowStats = !layout.ShowStats }).Result;
             rig.Editor.ConfigurationChange();
         }),
         ("the panel shown again", static rig => rig.Editor.ToggleToolWindow("RoomOptions"))
@@ -232,7 +235,7 @@ public class SurfaceParityTests
     private static void SelectSectors(SurfaceRig rig)
     {
         rig.Editor.SelectedRooms = [rig.Handles.Hall];
-        rig.Editor.SelectedSectors = new SectorSelection { Area = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
+        rig.Editor.SelectedSectors = new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2), Arrow = ArrowType.EntireFace };
     }
 
     private static void ChangePortal(SurfaceRig rig, Action<PortalInstance> change)
@@ -255,19 +258,14 @@ public class SurfaceParityTests
 
     private static void SetFlags(SurfaceRig rig, bool value)
     {
-        Configuration configuration = rig.Editor.Configuration;
-
-        foreach (string flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.ConfigFlag).OfType<string>())
-            Property(flag).SetValue(configuration, value);
+        foreach (SettingDescriptor<bool> flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.Flag).OfType<SettingDescriptor<bool>>())
+            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
 
         foreach (var (_, flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            Property(flag).SetValue(configuration, value);
+            _ = rig.Editor.Settings.SetAsync(flag, value).Result;
 
         rig.Editor.ConfigurationChange();
     }
-
-    private static PropertyInfo Property(string name)
-        => typeof(Configuration).GetProperty(name) ?? throw new InvalidOperationException("The configuration has no property " + name + ".");
 
     private static void SetGame(SurfaceRig rig, TRVersion.Game game)
     {
@@ -293,7 +291,7 @@ public class SurfaceParityTests
 
             // The command is asked for the state that the item would show once its menu opens (WPF asks the command of an item again only while its menu is open), and the item itself is asked
             // for what it shows now: it follows the rule of the menu, so it is right while the menu is closed. It follows the rule of the table only, which equals what the command
-            // says as long as no legacy command declares an availability of its own; a command that does will need the item to follow its command too.
+            // says as long as no interactive command declares an availability of its own; a command that does will need the item to follow its command too.
             Check(mismatches, step, "menu", item, "enabled", old.IsEnabled, real.Command.CanExecute(null));
             Check(mismatches, step, "menu", item, "item enabled", old.IsEnabled, real.IsEnabled);
             Check(mismatches, step, "menu", item, "visibility", old.Visibility, real.Visibility);
@@ -309,7 +307,7 @@ public class SurfaceParityTests
             string command = entry.Command;
             MenuItem real = entry.Item;
             MenuItem old = rig.MenuOracle.Item(command);
-            CommandObj legacy = CommandHandler.GetCommand(command);
+            CommandObj interactive = CommandHandler.GetCommand(command);
             string item = entry.Path + " > " + command;
 
             Check(mismatches, step, "menu", item, "enabled after opening", old.IsEnabled, real.Command.CanExecute(null));
@@ -317,7 +315,7 @@ public class SurfaceParityTests
             Check(mismatches, step, "menu", item, "checked", old.IsChecked, real.IsChecked);
             Check(mismatches, step, "menu", item, "checkable", old.IsCheckable, real.IsCheckable);
 
-            string header = legacy.Type == CommandType.Windows ? legacy.Name.Replace("Show", string.Empty).SplitCamelcase() : legacy.FriendlyName;
+            string header = interactive.Type == CommandType.Windows ? interactive.Name.Replace("Show", string.Empty).SplitCamelcase() : interactive.FriendlyName;
 
             Check(mismatches, step, "menu", item, "header", header, real.Header?.ToString());
             Check(mismatches, step, "menu", item, "shortcut", shortcuts[command], real.InputGestureText);
@@ -354,7 +352,7 @@ public class SurfaceParityTests
     // How the old window answered whether a panel is shown, on the same window.
     private static bool? OldPanelShown(SurfaceRig rig, string command)
     {
-        Configuration configuration = rig.Editor.Configuration;
+        LayoutState layout = rig.Editor.Settings.Get(UiStateSettings.CurrentLayout);
 
         if (command == "ShowToolPalette")
         {
@@ -366,10 +364,10 @@ public class SurfaceParityTests
         }
 
         if (command == "ShowFlybyTimeline")
-            return configuration.Window_Layout.ShowFlybyTimeline;
+            return layout.ShowFlybyTimeline;
 
         if (command == "ShowStatistics")
-            return configuration.Window_Layout.ShowStats;
+            return layout.ShowStats;
 
         string name = command.StartsWith("Show", StringComparison.Ordinal) ? command[4..] : command;
         string contentId = char.ToLowerInvariant(name[0]) + name[1..];
@@ -417,13 +415,13 @@ public class SurfaceParityTests
 
             var button = (ButtonBase)items[i];
             ButtonBase old2 = rig.ToolbarOracle.Buttons[spec.Token];
-            CommandObj legacy = CommandHandler.GetCommand(spec.Command);
+            CommandObj interactive = CommandHandler.GetCommand(spec.Command);
             string shortcut = shortcuts[spec.Command];
 
             Check(mismatches, step, "toolbar", where, "can execute", old2.IsEnabled, button.Command.CanExecute(null));
             Check(mismatches, step, "toolbar", where, "enabled", old2.IsEnabled, button.IsEnabled);
             Check(mismatches, step, "toolbar", where, "command", spec.Command, (button.Command as SurfaceCommand)?.CommandId);
-            Check(mismatches, step, "toolbar", where, "tool tip", shortcut.Length > 0 ? $"{legacy.FriendlyName} ({shortcut})" : legacy.FriendlyName, button.ToolTip as string);
+            Check(mismatches, step, "toolbar", where, "tool tip", shortcut.Length > 0 ? $"{interactive.FriendlyName} ({shortcut})" : interactive.FriendlyName, button.ToolTip as string);
 
             if (button is ToggleButton toggle)
                 Check(mismatches, step, "toolbar", where, "checked", (old2 as ToggleButton)?.IsChecked == true, toggle.IsChecked == true);

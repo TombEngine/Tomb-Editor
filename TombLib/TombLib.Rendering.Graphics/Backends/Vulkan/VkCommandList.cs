@@ -39,8 +39,8 @@ public unsafe sealed class VkCommandList : ICommandList
     /// </summary>
     internal bool Disowned;
 
-    // All graphics pipelines use the same three bindings in SharedPipelineLayout.
-    internal readonly record struct DescriptorKey(BufferHandle Uniform, TextureHandle Texture, SamplerHandle Sampler);
+    // All graphics pipelines use the same four bindings in SharedPipelineLayout.
+    internal readonly record struct DescriptorKey(BufferHandle Uniform, TextureHandle Texture, SamplerHandle Sampler, BufferHandle Storage);
 
     private DescriptorKey _bindings;
     private DescriptorKey? _boundDescriptors;
@@ -183,7 +183,8 @@ public unsafe sealed class VkCommandList : ICommandList
         _bindings = new DescriptorKey(
             bindings.ConstantBuffers.IsEmpty ? default : bindings.ConstantBuffers[0],
             bindings.Textures.IsEmpty ? default : bindings.Textures[0],
-            bindings.Samplers.IsEmpty ? default : bindings.Samplers[0]);
+            bindings.Samplers.IsEmpty ? default : bindings.Samplers[0],
+            bindings.StorageBuffers.IsEmpty ? default : bindings.StorageBuffers[0]);
     }
 
     private void EnsureDescriptorSet()
@@ -205,10 +206,19 @@ public unsafe sealed class VkCommandList : ICommandList
 
     private void WriteDescriptors(DescriptorSet set)
     {
-        var writes = stackalloc WriteDescriptorSet[3];
+        // Layout binding numbers match the HLSL VK_BINDING values:
+        //   binding 0 = ConstantBuffers[0]  (ViewParams cbuf)
+        //   binding 1 = Textures[0]         (Atlas)
+        //   binding 2 = Samplers[0]         (AtlasSamp)
+        //   binding 3 = StorageBuffers[0]   (read-only StructuredBuffer)
+        // Bindings beyond slot 0 of each category are ignored for now -- if a
+        // shader needs them, the VK_BINDING decoration, DescriptorKey and this
+        // mapping must grow together.
+        var writes = stackalloc WriteDescriptorSet[4];
         DescriptorBufferInfo bufferInfo  = default;
         DescriptorImageInfo  imageInfo   = default;
         DescriptorImageInfo  samplerInfo = default;
+        DescriptorBufferInfo storageInfo = default;
         int writeCount = 0;
 
         if (_bindings.Uniform.IsValid)
@@ -255,6 +265,20 @@ public unsafe sealed class VkCommandList : ICommandList
                 DescriptorType  = DescriptorType.Sampler,
                 DescriptorCount = 1,
                 PImageInfo      = &samplerInfo,
+            };
+        }
+        if (_bindings.Storage.IsValid)
+        {
+            var buffer = _device.Buffers[_bindings.Storage.Id];
+            storageInfo = new DescriptorBufferInfo { Buffer = buffer.Handle, Offset = 0, Range = buffer.Size };
+            writes[writeCount++] = new WriteDescriptorSet
+            {
+                SType           = StructureType.WriteDescriptorSet,
+                DstSet          = set,
+                DstBinding      = 3,
+                DescriptorType  = DescriptorType.StorageBuffer,
+                DescriptorCount = 1,
+                PBufferInfo     = &storageInfo,
             };
         }
 

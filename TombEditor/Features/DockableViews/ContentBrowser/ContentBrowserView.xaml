@@ -302,7 +302,7 @@
                 <MouseBinding Command="{Binding AddWadCommand}" MouseAction="LeftClick" />
             </Border.InputBindings>
 
-            <controls:EmptyState Message="{tombLib:Localize EmptyStateMessage}" />
+            <controls:EmptyState Message="{Binding EmptyMessage}" />
         </Border>
 
         <!--  Status bar: Tile slider + Wad source + Item count  -->

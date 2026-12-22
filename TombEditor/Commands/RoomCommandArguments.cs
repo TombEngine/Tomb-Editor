@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.ComponentModel;
+using TombEditor.Commands.Objects;
+using TombLib.LevelData;
 
 namespace TombEditor.Commands;
 
@@ -74,6 +76,31 @@ public enum RoomSide
     Back
 }
 
+/// <summary>The light effect of a room.</summary>
+public enum RoomEffect
+{
+    /// <summary>No effect.</summary>
+    None,
+
+    /// <summary>The effect that the game gives the type of the room (water rooms shimmer).</summary>
+    Default,
+
+    /// <summary>Reflected light from the water.</summary>
+    Reflection,
+
+    /// <summary>A glow.</summary>
+    Glow,
+
+    /// <summary>Moving light; a flicker in TR2.</summary>
+    Movement,
+
+    /// <summary>A glow and moving light; a sunset in TR2.</summary>
+    GlowAndMovement,
+
+    /// <summary>Mist.</summary>
+    Mist
+}
+
 /// <summary>The kind of the rooms that a command selects.</summary>
 public enum RoomSelectionKind
 {
@@ -113,7 +140,7 @@ public sealed record RoomFlagResult(int Room, bool Value);
 /// <param name="TriggersRemoved">The number of triggers in other rooms that pointed at the rooms and were removed.</param>
 public sealed record DeleteRoomsResult(IReadOnlyList<int> Rooms, int TriggersRemoved);
 
-/// <summary>The arguments of the commands that take one room: <c>rooms.duplicate</c> and <c>rooms.switch-flip</c>.</summary>
+/// <summary>The arguments of the commands that take one room: <c>rooms.get</c>, <c>rooms.duplicate</c> and <c>rooms.switch-flip</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 public sealed record RoomArguments(
     [property: Description("The slot of the room in the level.")] int Room);
@@ -172,13 +199,47 @@ public sealed record SplitRoomArguments(
 /// <summary>The arguments of <c>rooms.crop</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
 /// <param name="Area">The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop.</param>
-/// <param name="UseFloor">Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.</param>
+/// <param name="UseFloor">Whether border wall sectors that end up inside the cropped room become floor sectors or walls, as <c>rooms.resize</c> fills new sectors.</param>
 /// <param name="RemoveOutside">Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.</param>
 public sealed record CropRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The sectors that the room keeps, with the border wall sectors around them, in the coordinates of the room before the crop. At least 3 by 3.")] SectorRect Area,
-    [property: Description("Whether the new vertical extent follows the floor instead of the ceiling when the room has to grow or shrink.")] bool UseFloor = false,
+    [property: Description("Whether border wall sectors that end up inside the cropped room become floor sectors (true) or walls (false, the default), as useFloor of rooms.resize fills new sectors. The area lies within the room, so the old border walls on its edges stay border walls; only border wall sectors inside the area change.")] bool UseFloor = false,
     [property: Description("Whether to go on when the crop deletes portals on a side or triggers; without it the command is refused then.")] bool RemoveOutside = false);
+
+/// <summary>The arguments of <c>rooms.resize</c>: how far each side of the room moves, in sectors. A side that is left out stays.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="West">How far the side of the lower X moves outwards; negative moves it inwards.</param>
+/// <param name="East">How far the side of the higher X moves outwards.</param>
+/// <param name="South">How far the side of the lower Z moves outwards.</param>
+/// <param name="North">How far the side of the higher Z moves outwards.</param>
+/// <param name="UseFloor">Whether the new sectors become floor sectors instead of walls.</param>
+/// <param name="AllowOversized">Whether the room may become larger than the engine takes.</param>
+/// <param name="RemoveOutside">Whether to go on when the resize deletes portals on a side or triggers.</param>
+public sealed record ResizeRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("How many sectors the west side (the lower X) moves outwards; a negative number moves it inwards and cuts the sectors off.")] int West = 0,
+    [property: Description("How many sectors the east side (the higher X) moves outwards; negative moves it inwards.")] int East = 0,
+    [property: Description("How many sectors the south side (the lower Z) moves outwards; negative moves it inwards.")] int South = 0,
+    [property: Description("How many sectors the north side (the higher Z) moves outwards; negative moves it inwards.")] int North = 0,
+    [property: Description("Whether the new sectors, and the old border walls that end up inside the room, become floor sectors (true, the default: Fill new sectors with floor of the window) or walls (false). New floor sectors lie at the lowest floor and the highest ceiling of the room.")] bool UseFloor = true,
+    [property: Description("Whether the room may become larger than the engine of the level takes on a side (Allow oversized rooms of the window), up to 255 sectors; the game may not load such a room.")] bool AllowOversized = false,
+    [property: Description("Whether to go on when the resize deletes portals on a side or triggers that lie outside the new area; without it the command is refused then.")] bool RemoveOutside = false);
+
+/// <summary>What <c>rooms.resize</c> answers.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="SizeX">The size of the room along X after the resize.</param>
+/// <param name="SizeZ">The size of the room along Z after the resize.</param>
+/// <param name="ShiftX">How far the sector coordinates of the room moved along X.</param>
+/// <param name="ShiftZ">How far the sector coordinates of the room moved along Z.</param>
+/// <param name="Oversized">Whether the room is larger than the engine takes.</param>
+public sealed record RoomResizeResult(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The size of the room along X, in sectors with the border walls.")] int SizeX,
+    [property: Description("The size of the room along Z, in sectors with the border walls.")] int SizeZ,
+    [property: Description("How many sectors the sector coordinates of the room moved along X: a sector that was at x is now at x + shiftX (the west side grew by shiftX). Read rooms.get, sectors.get and objects.list again with the new coordinates.")] int ShiftX,
+    [property: Description("How many sectors the sector coordinates of the room moved along Z: a sector that was at z is now at z + shiftZ.")] int ShiftZ,
+    [property: Description("Whether the room is now larger than the engine of the level takes on a side (only with allowOversized).")] bool Oversized);
 
 /// <summary>The arguments of <c>rooms.create-adjoining</c>.</summary>
 /// <param name="Room">The slot of the room in the level.</param>
@@ -206,6 +267,32 @@ public sealed record SetRoomFlagArguments(
 public sealed record RenameRoomArguments(
     [property: Description("The slot of the room in the level.")] int Room,
     [property: Description("The new name of the room.")] string Name);
+
+/// <summary>The arguments of <c>rooms.edit</c>: every value is optional, and a value that is left out stays as it is.</summary>
+/// <param name="Room">The slot of the room in the level.</param>
+/// <param name="Type">The type of the room.</param>
+/// <param name="TypeStrength">The strength of a rain or snow room.</param>
+/// <param name="Effect">The light effect.</param>
+/// <param name="EffectStrength">The strength of the light effect.</param>
+/// <param name="LightInterpolation">How the light of the room is interpolated.</param>
+/// <param name="Reverberation">The reverb preset.</param>
+/// <param name="Tags">The tags, which replace the tags of the room.</param>
+public sealed record EditRoomArguments(
+    [property: Description("The slot of the room in the level.")] int Room,
+    [property: Description("The type of the room: normal, water, quicksand (TR3, TRX, TRNG and Tomb Engine), rain or snow (TRNG only; Tomb Engine sets rain and snow by triggers or the script). A type that the game version of the level lacks is refused. A new type starts at strength 0 unless typeStrength is given.")] RoomType? Type = null,
+    [property: Description("The strength of a rain or snow room, from 0 (the room options panel shows 1) to 3 (shown as 4). Other types have no strength: only 0 is taken.")] int? TypeStrength = null,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist. TR1 and TR1X rooms have none, so it is refused there.")] RoomEffect? Effect = null,
+    [property: Description("The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it. Refused in TR1 and TR1X.")] int? EffectStrength = null,
+    [property: Description("How the game blends the light of the room across its faces: default, interpolate or noInterpolate (the portal shade of the room options panel).")] RoomLightInterpolationMode? LightInterpolation = null,
+    [property: Description("The number of the reverb preset (TR3 and later): 0 none, 1 small, 2 medium, 3 large, 4 pipe; in a TR4 or TRNG level with the extra reverb presets of the level settings on, 0 none and 1 to 46 the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate, 31 to 46 custom 1 to 16). rooms.get reads it back.")] int? Reverberation = null,
+    [property: Description("The tags of the room, which replace the tags it has; an empty list removes them all. Each tag is one word without spaces and is stored in lower case. rooms.list and rooms.get read them back.")] IReadOnlyList<string>? Tags = null);
+
+/// <summary>What <c>rooms.edit</c> answers: the room as <c>rooms.get</c> reads it after the edit, and the values that changed.</summary>
+/// <param name="Room">The room after the edit.</param>
+/// <param name="Changed">The names of the arguments whose value changed.</param>
+public sealed record RoomEditResult(
+    [property: Description("The room after the edit, as rooms.get reads it.")] RoomDetailsResult Room,
+    [property: Description("The names of the values that changed (type, typeStrength, effect, effectStrength, lightInterpolation, reverberation, tags); empty when the room already had every value given, and then no undo step was made.")] IReadOnlyList<string> Changed);
 
 /// <summary>The arguments of <c>rooms.select-where</c>.</summary>
 /// <param name="Kind">The kind of the rooms to select.</param>
@@ -254,3 +341,34 @@ public sealed record RoomSummary(
 /// <summary>What <c>rooms.list</c> answers: every room of the level, in the order of the slots.</summary>
 /// <param name="Rooms">The rooms.</param>
 public sealed record RoomListResult(IReadOnlyList<RoomSummary> Rooms);
+
+/// <summary>What <c>rooms.get</c> answers: one room with its environment, its height range and its portals.</summary>
+/// <param name="Room">The room as <c>rooms.list</c> shows it, with its flip relation.</param>
+/// <param name="Type">The type of the room.</param>
+/// <param name="TypeStrength">The strength of the rain or snow.</param>
+/// <param name="AmbientLight">The ambient light.</param>
+/// <param name="Effect">The light effect.</param>
+/// <param name="EffectStrength">The strength of the light effect.</param>
+/// <param name="LightInterpolation">How the light of the room is interpolated.</param>
+/// <param name="Reverberation">The reverb preset.</param>
+/// <param name="LowestFloor">The lowest floor corner, in units.</param>
+/// <param name="HighestCeiling">The highest ceiling corner, in units.</param>
+/// <param name="Portals">The portals of the room.</param>
+/// <param name="ObjectCount">The number of objects in the object list of the room.</param>
+/// <param name="ObjectsFingerprint">The fingerprint of the object list of the room.</param>
+/// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
+public sealed record RoomDetailsResult(
+    [property: Description("The room as rooms.list shows it: slot, name, position (X and Z in sectors, Y in units), size in sectors, flags, flip relation and tags.")] RoomSummary Room,
+    [property: Description("The type of the room: normal, rain, snow, water or quicksand.")] RoomType Type,
+    [property: Description("The strength of the rain or the snow (TRNG), from 0.")] int TypeStrength,
+    [property: Description("The ambient light of the room, each component from 0 to 2 where 1 is normal brightness.")] ColorValue AmbientLight,
+    [property: Description("The light effect of the room: none, default, reflection, glow, movement (flicker in TR2), glowAndMovement (sunset in TR2) or mist.")] RoomEffect Effect,
+    [property: Description("The strength of the light effect, from 0 (weakest) to 4 (strongest), as the room options panel shows it.")] int EffectStrength,
+    [property: Description("How the game blends the light of the room: default, interpolate or noInterpolate.")] RoomLightInterpolationMode LightInterpolation,
+    [property: Description("The number of the reverb preset of the room: 0 none, 1 small, 2 medium, 3 large, 4 pipe; with the FLEP reverb presets of the level settings, the numbers from 1 to 30 name the presets in the order of the room options panel (1 default, 2 generic, 3 padded cell, ... 30 plate).")] int Reverberation,
+    [property: Description("The height of the lowest floor corner of the room, in units (256 per click), relative to the y of the room.")] int LowestFloor,
+    [property: Description("The height of the highest ceiling corner of the room, in units, relative to the y of the room.")] int HighestCeiling,
+    [property: Description("The portals of the room, in the order of the object list: each with its address, its sectors, its direction, the slot of the room it leads to and its faces.")] IReadOnlyList<PortalEntry> Portals,
+    [property: Description("The number of objects in the object list of the room (objects.list lists them).")] int ObjectCount,
+    [property: Description("The fingerprint of the object list of the room, as objects.list gives it.")] string ObjectsFingerprint,
+    [property: Description("The fingerprint of the values of this answer; it changes when any of them changes.")] string Fingerprint);

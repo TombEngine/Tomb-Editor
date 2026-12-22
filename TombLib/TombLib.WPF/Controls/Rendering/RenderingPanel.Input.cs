@@ -21,6 +21,10 @@ public partial class RenderingPanel
     private bool _manualCapture;
     private bool _mouseInside;
     private bool _eatCharMessages;
+
+    // The key message that WPF has routed as events of this panel and that has not reached the native window yet.
+    private (int Message, IntPtr WParam, IntPtr LParam)? _routedKey;
+
     /// <summary>Raised after the renderer processes a native mouse press.</summary>
     public new event EventHandler<PointerEventArgs>? MouseDown;
 
@@ -108,6 +112,38 @@ public partial class RenderingPanel
     protected virtual void OnKeyDown(EditorKeyEventArgs e) { }
     protected virtual void OnKeyUp(EditorKeyEventArgs e) { }
 
+    /// <inheritdoc/>
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        RememberRoutedKey();
+        base.OnPreviewKeyDown(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
+    {
+        RememberRoutedKey();
+        base.OnPreviewKeyUp(e);
+    }
+
+    // While the native window has the focus of an active window, WPF raises the key events of a message on the panel before the message is dispatched to the native window. The panel must not
+    // raise them a second time, or every command that leaves its key unhandled runs twice. The message is kept and no flag, because a command can open a dialog that handles other keys first.
+    private void RememberRoutedKey()
+    {
+        MSG message = ComponentDispatcher.CurrentKeyboardMessage;
+
+        if (message.hwnd != IntPtr.Zero && message.hwnd == _windowHandle)
+            _routedKey = (message.message, message.wParam, message.lParam);
+    }
+
+    private bool TakeRoutedKey(int message, IntPtr wParam, IntPtr lParam)
+    {
+        bool isRouted = _routedKey == (message, wParam, lParam);
+        _routedKey = null;
+
+        return isRouted;
+    }
+
     private bool CanReceiveInput => !_disposing && IsVisible && IsEnabled;
 
     protected override IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -164,13 +200,13 @@ public partial class RenderingPanel
                 // modal dialog, delivers it from inside the dispatch), and afterwards only if the key was handled: or the default procedure of the window beeps for Alt and a letter,
                 // as HwndSource avoids with its own flag.
                 _eatCharMessages = true;
-                DispatchKey((int)wParam, true, ref handled);
+                DispatchKey((int)wParam, true, TakeRoutedKey(message, wParam, lParam), ref handled);
                 _eatCharMessages = handled;
                 break;
             case 0x0101:
             case 0x0105:
                 _eatCharMessages = false;
-                DispatchKey((int)wParam, false, ref handled);
+                DispatchKey((int)wParam, false, TakeRoutedKey(message, wParam, lParam), ref handled);
                 break;
             case 0x0102:
             case 0x0103:
@@ -295,7 +331,7 @@ public partial class RenderingPanel
         OnMouseEnter(EventArgs.Empty);
     }
 
-    private void DispatchKey(int virtualKey, bool pressed, ref bool handled)
+    private void DispatchKey(int virtualKey, bool pressed, bool isRouted, ref bool handled)
     {
         // The viewport can keep the Windows focus while the user types in a text input or in a popup, such as the command palette, which never takes the Windows focus:
         // the key is that element's, and the viewport does not act on it.
@@ -315,7 +351,7 @@ public partial class RenderingPanel
         else
             OnKeyUp(nativeArgs);
 
-        if (!nativeArgs.Handled && PresentationSource.FromVisual(this) is { } source)
+        if (!nativeArgs.Handled && !isRouted && PresentationSource.FromVisual(this) is { } source)
             handled = RaiseKey(this, source, virtualKey, pressed);
         else
             handled = nativeArgs.Handled;

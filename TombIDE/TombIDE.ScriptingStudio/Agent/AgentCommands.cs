@@ -36,7 +36,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The commands are in the catalog of the host like every other command, and the bridge reaches only the ones that the rule of <see cref="AgentSettings"/> names, so registering them
+/// The commands are in the catalog of the host like every other command, and the bridge reaches only the ones that <see cref="StudioAgentDefinition"/> lists, so registering them
 /// gives an agent nothing until the user turns the bridge on and allows them. They work on the files below the script folder: a path outside it is refused before any hook sees it.
 /// </para>
 /// <para>

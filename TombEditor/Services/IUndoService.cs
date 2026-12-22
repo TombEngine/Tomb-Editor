@@ -3,10 +3,10 @@
 namespace TombEditor.Services;
 
 /// <summary>
-/// The undo manager that the commands push their steps to. The history bridge of the suite architecture replaces what is behind it.
+/// The undo history that the commands push their steps to: the one of the current level session, which ends with its level.
 /// </summary>
 public interface IUndoService
 {
-    /// <summary>Gets the undo manager of the editor.</summary>
+    /// <summary>Gets the undo history of the current level.</summary>
     EditorUndoManager UndoManager { get; }
 }

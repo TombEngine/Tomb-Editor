@@ -1,6 +1,9 @@
+#nullable enable
+
 using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using TombLib;
@@ -13,6 +16,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
     public static class Helpers
     {
         private static readonly Random _rng = new Random();
+
+        // The values of the brush as the settings hold them now.
+        private static ObjectBrushSettings Brush(Editor editor)
+            => ObjectBrushSettings.Read(editor.Settings);
 
         #region Floor Height and Geometry Queries
 
@@ -53,14 +60,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return sector != null && !sector.IsAnyWall;
         }
 
-        public static bool IsWithinConstraint(int sectorX, int sectorZ, RectangleInt2? constraint)
-        {
-            if (!constraint.HasValue)
-                return true;
-
-            var c = constraint.Value;
-            return sectorX >= c.X0 && sectorX <= c.X1 && sectorZ >= c.Y0 && sectorZ <= c.Y1;
-        }
+        public static bool IsWithinConstraint(int sectorX, int sectorZ, SectorRegion? constraint)
+            => constraint is not { } region || region.Contains(sectorX, sectorZ);
 
         public static (Room Room, float LocalX, float LocalZ) ResolveFloorRoom(Room room, float localX, float localZ)
         {
@@ -112,7 +113,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
         #region Bounding Box and Placement Safety
 
-        public static BoundingBox? GetItemBoundingBox(Level level, IWadObject wadObject)
+        public static BoundingBox? GetItemBoundingBox(Level level, IWadObject? wadObject)
         {
             if (wadObject is WadStatic wadStatic)
             {
@@ -126,10 +127,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
             else if (wadObject is ImportedGeometry geo)
             {
-                if (geo.DirectXModel != null)
+                if (geo.LoadedModel != null)
                 {
                     // HACK: Invert Y axis of the bounding box.
-                    var result = geo.DirectXModel.BoundingBox;
+                    var result = geo.LoadedModel.BoundingBox;
                     var min = result.Maximum.Y;
                     result.Maximum.Y = result.Minimum.Y;
                     result.Minimum.Y = min;
@@ -309,7 +310,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
         #region Object Creation and Candidate Position Generation
 
-        public static PositionBasedObjectInstance CreateObjectInstance(IWadObject wadObject)
+        public static PositionBasedObjectInstance? CreateObjectInstance(IWadObject wadObject)
         {
             if (wadObject is WadStatic s)
                 return new StaticInstance { WadObjectId = s.Id };
@@ -380,11 +381,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // Main object placement operation.
 
         public static List<PositionBasedObjectInstance> PlaceObjectsWithBrush(Editor editor, Room room, float x, float z,
-           RectangleInt2? sectorConstraint = null)
+           SectorRegion? sectorConstraint = null)
         {
-            var   shape   = editor.Configuration.ObjectBrush_Shape;
-            float radius  = editor.Configuration.ObjectBrush_Radius;
-            float density = editor.Configuration.ObjectBrush_Density;
+            var   shape   = Brush(editor).Shape;
+            float radius  = Brush(editor).Radius;
+            float density = Brush(editor).Density;
 
             var placedObjects = new List<PositionBasedObjectInstance>();
 
@@ -393,7 +394,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             float minDistWorld = cellSizeWorld * 0.5f;
             float minDistSq = minDistWorld * minDistWorld;
 
-            var rooms = GetBrushRooms(room, editor.Configuration.ObjectBrush_PlaceInAdjacentRooms);
+            var rooms = GetBrushRooms(room, Brush(editor).PlaceInAdjacentRooms);
             int targetCount = GetTargetObjectCount(radius, density, shape);
 
             // Build per-call context: bounds cache (shared across rooms) + position cache (per room).
@@ -454,10 +455,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // Individual object placement attempt.
 
         private static bool TryPlaceObject(Editor editor, Level level, Room targetRoom,
-            Vector2 candidate, IWadObject chosenItem, float minDistSq, ref PlacementContext context, RectangleInt2? sectorConstraint,
-            out PositionBasedObjectInstance instance)
+            Vector2 candidate, IWadObject chosenItem, float minDistSq, ref PlacementContext context, SectorRegion? sectorConstraint,
+            [NotNullWhen(true)] out PositionBasedObjectInstance? instance)
         {
-            var config = editor.Configuration;
+            var config = Brush(editor);
 
             instance = null;
             float worldX = candidate.X;
@@ -477,7 +478,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             float placeZ = worldZ;
 
             // Probe through floor portals to find the actual room and position.
-            if (config.ObjectBrush_PlaceInAdjacentRooms)
+            if (config.PlaceInAdjacentRooms)
             {
                 var resolved = ResolveFloorRoom(targetRoom, worldX, worldZ);
                 placementRoom = resolved.Room;
@@ -503,12 +504,12 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (IsTooCloseInList(posList, placeX, placeZ, minDistSq))
                 return false;
 
-            bool randomRot = config.ObjectBrush_RandomizeRotation && editor.Tool.Tool != EditorToolType.Line;
+            bool randomRot = config.RandomizeRotation && editor.Tool.Tool != EditorToolType.Line;
 
             float rotY;
-            if (config.ObjectBrush_FollowMouseDirection)
+            if (config.FollowMouseDirection)
             {
-                rotY = Actions.MouseDirectionAngle ?? config.ObjectBrush_Rotation;
+                rotY = Actions.MouseDirectionAngle ?? config.Rotation;
                 if (randomRot)
                     rotY += ((float)_rng.NextDouble() - 0.5f) * 45.0f;
 
@@ -520,16 +521,16 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
             else
             {
-                rotY = config.ObjectBrush_Rotation;
+                rotY = config.Rotation;
             }
 
-            if (config.ObjectBrush_Orthogonal)
+            if (config.Orthogonal)
                 rotY = (rotY + 90.0f) % 360.0f;
 
             float scale = 1.0f;
 
-            if (config.ObjectBrush_RandomizeScale && chosenItem is WadStatic or ImportedGeometry)
-                scale = config.ObjectBrush_ScaleMin + (float)_rng.NextDouble() * (config.ObjectBrush_ScaleMax - config.ObjectBrush_ScaleMin);
+            if (config.RandomizeScale && chosenItem is WadStatic or ImportedGeometry)
+                scale = config.ScaleMin + (float)_rng.NextDouble() * (config.ScaleMax - config.ScaleMin);
 
             // Determine Y position in the placement room (use cached bounds to avoid repeated wad look-ups).
             if (!context.BoundsCache.TryGetValue(chosenItem, out var bbox))
@@ -540,7 +541,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
             float yPos;
 
-            if (config.ObjectBrush_FitToGround && bbox.HasValue)
+            if (config.FitToGround && bbox.HasValue)
             {
                 float? safeHeight = GetSafePlacementHeight(placementRoom, new Vector3(placeX, 0, placeZ), rotY, scale, bbox.Value);
                 if (!safeHeight.HasValue)
@@ -557,13 +558,13 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 yPos = floorH.Value;
             }
 
-            instance = CreateObjectInstance(chosenItem);
+            instance = CreateObjectInstance(chosenItem) ?? throw new ArgumentException("The brush can only place statics, moveables and imported geometry.", nameof(chosenItem));
             instance.Position = new Vector3(placeX, yPos, placeZ);
 
             if (instance is IRotateableY rotatable)
                 rotatable.RotationY = rotY;
 
-            if (instance is IScaleable scaleable && config.ObjectBrush_RandomizeScale)
+            if (instance is IScaleable scaleable && config.RandomizeScale)
                 scaleable.Scale = scale;
 
             placementRoom.AddObject(level, instance);
@@ -577,15 +578,13 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
 
         // Main object erase operation, in two parts: the objects are picked first, so that the caller records the undo while they are
         // still part of their rooms, and deletes them afterwards (ObjectsDeletionUndoInstance.Delete).
-
-#nullable enable
         public static List<PositionBasedObjectInstance> CollectObjectsToErase(Editor editor, Room room,
-            float centerWorldX, float centerWorldZ, RectangleInt2? sectorConstraint = null)
+            float centerWorldX, float centerWorldZ, SectorRegion? sectorConstraint = null)
         {
-            var   shape          = editor.Configuration.ObjectBrush_Shape;
-            float radius         = editor.Configuration.ObjectBrush_Radius;
-            float density        = editor.Configuration.ObjectBrush_Density;
-            bool  adjacent       = editor.Configuration.ObjectBrush_PlaceInAdjacentRooms;
+            var   shape          = Brush(editor).Shape;
+            float radius         = Brush(editor).Radius;
+            float density        = Brush(editor).Density;
+            bool  adjacent       = Brush(editor).PlaceInAdjacentRooms;
             bool  filterByChosen = KeyboardState.ModifierKeys.HasFlag(Keys.Shift);
 
             int targetCount = GetTargetObjectCount(radius, density * 0.3f, shape);
@@ -613,10 +612,8 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             return picked;
         }
 
-#nullable restore
-
         private static List<PositionBasedObjectInstance> CollectObjectsInBrushArea(Room room, float centerWorldX, float centerWorldZ, float radius,
-            ObjectBrushShape shape, IReadOnlyList<IWadObject> chosenItems, RectangleInt2? sectorConstraint)
+            ObjectBrushShape shape, IReadOnlyList<IWadObject>? chosenItems, SectorRegion? sectorConstraint)
         {
             var result = new List<PositionBasedObjectInstance>();
 
@@ -625,7 +622,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 if (!(obj is ItemInstance || obj is ImportedGeometryInstance))
                     continue;
 
-                if (chosenItems != null && !MatchesChosen(obj, chosenItems))
+                if (chosenItems is not null && !MatchesChosen(obj, chosenItems))
                     continue;
 
                 if (sectorConstraint.HasValue)
@@ -679,11 +676,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // Ctrl deselects, Shift limits to current ChosenItems only.
 
         public static void SelectObjectsWithBrush(Editor editor, Room room, float centerWorldX, float centerWorldZ,
-            RectangleInt2? sectorConstraint, HashSet<ObjectInstance> processedObjects = null, bool deselect = false)
+            SectorRegion? sectorConstraint, HashSet<ObjectInstance>? processedObjects = null, bool deselect = false)
         {
-            var shape     = editor.Configuration.ObjectBrush_Shape;
-            float radius  = editor.Configuration.ObjectBrush_Radius;
-            bool adjacent = editor.Configuration.ObjectBrush_PlaceInAdjacentRooms;
+            var shape     = Brush(editor).Shape;
+            float radius  = Brush(editor).Radius;
+            bool adjacent = Brush(editor).PlaceInAdjacentRooms;
             bool filter   = KeyboardState.ModifierKeys.HasFlag(Keys.Shift);
 
             var rooms = GetBrushRooms(room, adjacent);
@@ -701,7 +698,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                         continue;
 
                     // Skip objects already processed during this stroke.
-                    if (processedObjects != null && processedObjects.Contains(obj))
+                    if (processedObjects is not null && processedObjects.Contains(obj))
                         continue;
 
                     if (filter && !MatchesChosen(obj, editor.ChosenItems))
@@ -728,7 +725,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                 return;
 
             // Mark all newly found objects as processed for this stroke.
-            if (processedObjects != null)
+            if (processedObjects is not null)
             {
                 foreach (var obj in objectsInArea)
                     processedObjects.Add(obj);
@@ -775,21 +772,21 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         public static float ComputeLineSpacing(Editor editor)
         {
             if (editor.ChosenItems.Count == 0)
-                return editor.Configuration.ObjectBrush_Radius;
+                return Brush(editor).Radius;
 
             var bbox = GetItemBoundingBox(editor.Level, editor.ChosenItems[0]);
             if (!bbox.HasValue)
-                return editor.Configuration.ObjectBrush_Radius;
+                return Brush(editor).Radius;
 
-            float scale = editor.Configuration.ObjectBrush_RandomizeScale
-                ? (editor.Configuration.ObjectBrush_ScaleMin + editor.Configuration.ObjectBrush_ScaleMax) / 2.0f
+            float scale = Brush(editor).RandomizeScale
+                ? (Brush(editor).ScaleMin + Brush(editor).ScaleMax) / 2.0f
                 : 1.0f;
 
-            float extent = editor.Configuration.ObjectBrush_Orthogonal
+            float extent = Brush(editor).Orthogonal
                 ? (bbox.Value.Maximum.X - bbox.Value.Minimum.X) * scale
                 : (bbox.Value.Maximum.Z - bbox.Value.Minimum.Z) * scale;
 
-            float radius = editor.Configuration.ObjectBrush_Radius;
+            float radius = Brush(editor).Radius;
             return extent > 0.0f ? Math.Max(extent, radius) : radius;
         }
 
@@ -798,11 +795,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // If Ctrl is held, advance only in the rotation direction.
 
         public static List<PositionBasedObjectInstance> PlaceObjectWithPencil(Editor editor, Room room,
-            float centerWorldX, float centerWorldZ, ref int itemIndex, RectangleInt2? sectorConstraint, bool skipOverlapCheck = false)
+            float centerWorldX, float centerWorldZ, ref int itemIndex, SectorRegion? sectorConstraint, bool skipOverlapCheck = false)
         {
-            float radius     = editor.Configuration.ObjectBrush_Radius;
-            bool  adjacent   = editor.Configuration.ObjectBrush_PlaceInAdjacentRooms;
-            bool  orthogonal = editor.Configuration.ObjectBrush_Orthogonal;
+            float radius     = Brush(editor).Radius;
+            bool  adjacent   = Brush(editor).PlaceInAdjacentRooms;
+            bool  orthogonal = Brush(editor).Orthogonal;
 
             var placedObjects = new List<PositionBasedObjectInstance>();
             var level = editor.Level;
@@ -890,10 +887,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         // Fill a defined area with objects using density setting.
 
         public static List<PositionBasedObjectInstance> FillAreaWithObjects(Editor editor, Room room,
-            IReadOnlyList<IWadObject> chosenItems, RectangleInt2 area)
+            IReadOnlyList<IWadObject> chosenItems, SectorRegion region)
         {
-            float density = editor.Configuration.ObjectBrush_Density;
-            bool adjacent = editor.Configuration.ObjectBrush_PlaceInAdjacentRooms;
+            RectangleInt2 area = region.Bounds;
+            float density = Brush(editor).Density;
+            bool adjacent = Brush(editor).PlaceInAdjacentRooms;
 
             var placedObjects = new List<PositionBasedObjectInstance>();
             var level = editor.Level;
@@ -959,7 +957,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
                     var chosenItem = chosenItems[_rng.Next(chosenItems.Count)];
 
                     if (TryPlaceObject(editor, level, targetRoom, localCandidate, chosenItem, minDistSq, ref context,
-                        (RectangleInt2?)area, out var instance))
+                        region, out var instance))
                         placedObjects.Add(instance);
                 }
             }

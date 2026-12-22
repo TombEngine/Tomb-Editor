@@ -1,7 +1,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using TestSupport;
+using TombLib.LevelData.IO;
 using TombLib.Wad;
+using WadTool.Operations;
 
 namespace WadTool.Tests.Characterization;
 
@@ -16,10 +19,10 @@ public class WadSaveReloadCharacterizationTests
 {
     private static ToolScope Begin(bool withSource = false)
     {
-        var scope = new ToolScope { Destination = WadFixture.Create() };
+        var scope = new ToolScope { Wads = { Destination = WadFixture.Create() } };
 
         if (withSource)
-            scope.Source = WadFixture.CreateSource();
+            scope.Wads.Source = WadFixture.CreateSource();
 
         return scope;
     }
@@ -44,11 +47,11 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin(withSource: true);
 
-        WadActions.CopyObject(scope.Tool,
+        scope.Shell.CopyObjects(
             [new WadMoveableId(WadFixture.SourceMoveableId), new WadStaticId(WadFixture.SourceStaticId), new WadSpriteSequenceId(WadFixture.SourceSpriteSequenceId)],
-            alwaysChooseId: false, dialogs: new TestWadToolDialogs(), beforeChange: static () => { });
+            otherSlot: false);
 
-        AssertRoundTrip(scope.Destination);
+        AssertRoundTrip(scope.Wads.Destination);
     }
 
     [TestMethod]
@@ -56,27 +59,26 @@ public class WadSaveReloadCharacterizationTests
     {
         using var scope = Begin();
 
-        WadActions.ConsolidateSelectedObjectTextures(scope.Tool, scope.Owner,
-            [new WadMoveableId(35), new WadMoveableId(37), new WadStaticId(5)]);
+        scope.Shell.ConsolidateTextures([new WadMoveableId(35), new WadMoveableId(37), new WadStaticId(5)]);
 
-        AssertRoundTrip(scope.Destination);
+        AssertRoundTrip(scope.Wads.Destination);
     }
 
     [TestMethod]
     public void AfterAnimationEditorSave_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var editor = new AnimationEditor(scope.Tool, scope.Destination, new WadMoveableId(35));
+        var editor = scope.EditAnimations(new WadMoveableId(35));
         editor.SaveChanges(null);
 
-        AssertRoundTrip(scope.Destination);
+        AssertRoundTrip(scope.Wads.Destination);
     }
 
     [TestMethod]
     public void AfterTombEngineConversion_RoundTripIsLossless()
     {
         using var scope = Begin();
-        var converted = WadActions.ConvertWad2ToTombEngine(scope.Tool, scope.Owner, scope.Destination);
+        var converted = WadEngineConversion.ToTombEngine(scope.Wads.Destination, TombEngineConverter.ReferenceWadPath);
 
         AssertRoundTrip(converted);
     }

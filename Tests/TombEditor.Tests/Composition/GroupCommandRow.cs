@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.Commands;
 using TombLib.Workbench.Commands;
+using TombLib.WPF;
 
 namespace TombEditor.Tests.Composition;
 
@@ -20,7 +21,7 @@ internal sealed record GroupCommandRow(string Id, CommandKind Kind, string TextK
     /// <param name="rows">The table.</param>
     public static void Verify(CommandHost host, IReadOnlyList<GroupCommandRow> rows)
     {
-        var localizer = GroupHostRig.CreateLocalizer();
+        var localizer = AppLocalization.CreateEnglish().Localizer;
 
         foreach (GroupCommandRow row in rows)
         {

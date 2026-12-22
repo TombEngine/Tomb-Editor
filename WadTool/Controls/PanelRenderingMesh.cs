@@ -22,6 +22,9 @@ namespace WadTool.Controls;
 
 public class PanelRenderingMesh : RenderingPanel
 {
+    /// <summary>Raised after the picked element (a face or a vertex, by the editing mode) was set, with its index, or <c>-1</c> for none.</summary>
+    public event EventHandler<int>? ElementChanged;
+
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ArcBallCamera Camera { get; set; } = new ArcBallCamera(new Vector3(0.0f, 0.0f, 0.0f), 0, 0, -(float)Math.PI / 2, (float)Math.PI / 2, 512.0f, 100, 1000000, (float)Math.PI / 4.0f);
 
@@ -117,7 +120,7 @@ public class PanelRenderingMesh : RenderingPanel
             if (engageUndo && value != -1)
                 BeginMeshChange();
 
-            _tool.MeshEditorElementChanged(_currentElement);
+            ElementChanged?.Invoke(this, _currentElement);
         }
     }
     private int _currentElement = -1;
@@ -205,27 +208,19 @@ public class PanelRenderingMesh : RenderingPanel
 
     public bool ResetCameraOnMeshChange = true;
 
+    /// <summary>
+    /// Gets the highest vertex index that a skin joint connects to in the game: the limit of the legacy engines, or
+    /// <see cref="int.MaxValue"/> for TombEngine.
+    /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int SafeVertexRemapLimit
     {
-        // HACK: Determine remappable vertices (only for legacy engines).
-        // For more info: https://www.tombraiderforums.com/showthread.php?t=132749
-
         get
         {
-            int safeIndex = int.MaxValue;
-            if (_tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine))
-            {
-                if (_mesh.VertexPositions.Count <= 255)
-                    safeIndex = 127;
-                else
-                {
-                    var step = (Math.Truncate((float)_mesh.VertexPositions.Count / 256.0f) - 1) * 256.0f;
-                    safeIndex = _mesh.VertexPositions.Count - (int)step - 1;
-                    if (safeIndex > 127) safeIndex = 127;
-                }
-            }
-            return safeIndex;
+            if (_gameVersion is null or TRVersion.Game.TombEngine)
+                return int.MaxValue;
+
+            return SkinJointVertexLimit.GetHighestSafeIndex(_mesh.VertexPositions.Count);
         }
     }
 
@@ -263,8 +258,10 @@ public class PanelRenderingMesh : RenderingPanel
         return count == 0 ? 0.0f : (float)total / count / 12.0f;
     }
 
-    // General state
-    private WadToolClass _tool;
+    // General state: the undo stack of the editor and the game version of its wad
+    private WadToolUndoManager _undo = null!;
+    private TRVersion.Game? _gameVersion;
+    private Configuration _configuration = new();
 
     // Interaction state
     private bool _actionStarted;
@@ -294,21 +291,23 @@ public class PanelRenderingMesh : RenderingPanel
     private readonly List<int> _oldLaraHairIndices = new List<int>() { 37, 38, 39, 40 };
     private readonly List<int> _youngLaraHairIndices = new List<int>() { 68, 69, 70, 71, 76, 77, 78, 79 };
 
-    protected override bool Antialias => _tool.Configuration.RenderingItem_Antialias;
+    protected override bool Antialias => _configuration.RenderingItem_Antialias;
 
-    protected override Vector4 ClearColor => _tool.Configuration.RenderingItem_BackgroundColor;
+    protected override Vector4 ClearColor => _configuration.RenderingItem_BackgroundColor;
 
     public PanelRenderingMesh()
     {
         _previewTimer.Tick += new EventHandler(PreviewTimer_Tick);
     }
 
-    public void InitializeRendering(WadToolClass tool)
+    public void InitializeRendering(WadToolUndoManager undo, Configuration configuration, TRVersion.Game gameVersion)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _tool = tool;
+        _undo = undo;
+        _gameVersion = gameVersion;
+        _configuration = configuration;
 
         try
         {
@@ -317,7 +316,7 @@ public class PanelRenderingMesh : RenderingPanel
             viewport.Objects.BlendTransparentFaces = true;
             _viewport = viewport;
             viewport.Objects.Bilinear = Bilinear;
-            _gizmo = new GizmoMeshEditor(tool.Configuration, this);
+            _gizmo = new GizmoMeshEditor(configuration, this);
             InitializeSurface(device, commands => DrawMesh(commands, viewport));
         }
         catch
@@ -358,7 +357,7 @@ public class PanelRenderingMesh : RenderingPanel
 
         if (!WireframeMode && !weights && !(faces && DrawExtraInfo))
         {
-            viewport.Objects.UseVertexLuminance = _tool.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+            viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
             bool colors = EditingMode == MeshEditingMode.VertexColorsAndNormals || _previewTimer.IsEnabled;
 
             if (_previewTimer.IsEnabled)
@@ -388,7 +387,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (sphere)
             viewport.Lines.AddWireSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius, UnitSphere.MeshBounds, 0x80FFFFFF);
 
-        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _tool.Configuration.Rendering3D_FontName, _tool.Configuration.Rendering3D_FontSize, _tool.Configuration.Rendering3D_FontIsBold);
+        viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
         var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
         _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
@@ -506,11 +505,11 @@ public class PanelRenderingMesh : RenderingPanel
             }
 
             if (!string.IsNullOrEmpty(label))
-                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+                viewport.AddLabel(TextLabel.World(label, position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
         }
 
         foreach (var (position, index) in _remapLabels)
-            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _tool.Configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
+            viewport.AddLabel(TextLabel.World(index < 0 ? "..." : index.ToString(), position, Vector4.One, _configuration.Rendering3D_DrawFontOverlays, Vector2.Zero));
     }
 
     private uint VertexColor(int index, int safe)
@@ -577,7 +576,7 @@ public class PanelRenderingMesh : RenderingPanel
     {
         base.OnMouseWheel(e);
 
-        Camera.Zoom(-e.Delta * _tool.Configuration.RenderingItem_NavigationSpeedMouseWheelZoom / 4);
+        Camera.Zoom(-e.Delta * _configuration.RenderingItem_NavigationSpeedMouseWheelZoom / 4);
         Invalidate();
     }
 
@@ -604,7 +603,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (e.Button == PointerButtons.Right || e.Button == PointerButtons.Middle)
         {
             var delta = NavigationDelta(e.Location, wrap: true);
-            var config = _tool.Configuration;
+            var config = _configuration;
             ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys, config.RenderingItem_NavigationSpeedMouseRotate,
                 config.RenderingItem_NavigationSpeedMouseZoom, config.RenderingItem_NavigationSpeedMouseTranslate);
 
@@ -658,7 +657,7 @@ public class PanelRenderingMesh : RenderingPanel
         if (_actionStarted)
             return;
 
-        _tool.UndoManager.PushMeshChanged(this);
+        _undo.PushMeshChanged(this);
         _actionStarted = true;
     }
 

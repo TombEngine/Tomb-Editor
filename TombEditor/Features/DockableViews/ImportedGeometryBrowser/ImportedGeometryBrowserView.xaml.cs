@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Windows.Controls;
 using TombEditor.Controls;
+using TombEditor.Settings;
 
 namespace TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 
@@ -16,7 +17,7 @@ public partial class ImportedGeometryBrowserView : UserControl
         InitializeComponent();
 
         _panelItem = new EditorItemPreview(Editor.Instance);
-        ItemPreviewHost.Child = _panelItem;
+        PreviewView.Preview = _panelItem;
 
         _viewModel = new ImportedGeometryBrowserViewModel(Editor.Instance);
         _viewModel.SelectedGeometryChanged += (_, geo) =>
@@ -35,7 +36,7 @@ public partial class ImportedGeometryBrowserView : UserControl
     private void OnEditorEvent(IEditorEvent editorEvent)
     {
         if (editorEvent is Editor.ConfigurationChangedEvent)
-            _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+            _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
         else if (editorEvent is Editor.ChosenItemsChangedEvent { Current: { } chosen } && chosen.OfType<TombLib.LevelData.ImportedGeometry>().Any())
             ActivationRequested?.Invoke(this, System.EventArgs.Empty);
     }
@@ -43,7 +44,7 @@ public partial class ImportedGeometryBrowserView : UserControl
     public void InitializeRendering()
     {
         _panelItem.InitializePreview();
-        _panelItem.AnimatePreview = Editor.Instance.Configuration.RenderingItem_Animate;
+        _panelItem.AnimatePreview = Editor.Instance.Settings.Get(ItemPreviewSettings.Animate);
     }
 
     public void FocusSearch() => GeometriesCombo.OpenAndFocusSearch();

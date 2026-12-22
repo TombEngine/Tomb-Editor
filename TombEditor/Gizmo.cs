@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Controls.Panel3D;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
@@ -14,8 +15,13 @@ namespace TombEditor
     public class Gizmo : BaseGizmo
     {
         private readonly Editor _editor;
+        private readonly Func<Panel3DSettings> _view;
 
-        internal Gizmo(Editor editor) => _editor = editor;
+        internal Gizmo(Editor editor, Func<Panel3DSettings> view)
+        {
+            _editor = editor;
+            _view = view;
+        }
 
         protected override void GizmoMove(Vector3 newPos)
         {
@@ -185,11 +191,11 @@ namespace TombEditor
             }
         }
 
-        protected override float CenterCubeSize => _editor.Configuration.Gizmo_CenterCubeSize;
-        protected override float TranslationConeSize => _editor.Configuration.Gizmo_TranslationConeSize;
-        protected override float Size => _editor.Configuration.Gizmo_Size / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
-        protected override float ScaleCubeSize => _editor.Configuration.Gizmo_ScaleCubeSize;
-        protected override float LineThickness => _editor.Configuration.Gizmo_LineThickness;
+        protected override float CenterCubeSize => _view().GizmoCenterCubeSize;
+        protected override float TranslationConeSize => _view().GizmoTranslationConeSize;
+        protected override float Size => _view().GizmoSize / (_editor.SelectedObject is GhostBlockInstance ? 2 : 1);
+        protected override float ScaleCubeSize => _view().GizmoScaleCubeSize;
+        protected override float LineThickness => _view().GizmoLineThickness;
 
         protected override GizmoOrientation Orientation => (_editor.SelectedObject is GhostBlockInstance &&
                                                            !((GhostBlockInstance)_editor.SelectedObject).SelectedFloor) ? GizmoOrientation.UpsideDown : GizmoOrientation.Normal;

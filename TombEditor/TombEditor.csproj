@@ -31,9 +31,14 @@
     <Resource Include="Resources\misc\misc_AboutScreen_800.png" />
     <InternalsVisibleTo Include="TombEditor.Tests" />
   </ItemGroup>
+  <!-- The level-building guide for agents is documentation, kept in docs with the rest, and built into the program so the agent bridge can serve it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\level-building-guide.md" LogicalName="TombEditor.Commands.LevelGuide.level-building-guide.md" Link="Commands\LevelGuide\level-building-guide.md" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\TombEditor.Core\TombEditor.Core.csproj" />
+    <ProjectReference Include="..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Rendering\TombLib.Rendering.csproj" />
     <ProjectReference Include="..\TombLib\TombLib.Updates\TombLib.Updates.csproj" />

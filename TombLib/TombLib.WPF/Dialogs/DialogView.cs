@@ -224,9 +224,9 @@ public class DialogView : UserControl, IModalContent
 
         host.WindowStartupLocation = location;
 
-        // The kept size applies before the window is centered, as it did before the window was shown; a kept position wins over the center.
+        // The kept size applies before the window is centered, as it did before the window was shown; a kept position, which is relative to the owner, wins over the center.
         if (DialogHost.GetPlacement(DataContext) is { } placement)
-            WindowConfiguration.ConfigureWindow(host, placement.Configuration, placement.Key);
+            WindowConfiguration.ConfigureWindow(host, placement.Store, placement.Key);
 
         // The window of the dialog service learns its size only once it is on screen, after the start location was applied with another size, so it is centered again now.
         _ = host.WindowStartupLocation switch

@@ -32,31 +32,8 @@ public interface IWadToolSettingsStore
     void Update(Func<WadToolSettings, WadToolSettings> change);
 
     /// <summary>
-    /// Reads the switch of the agent bridge from the file as it is on the disk now: fresh, with no cache and without the unwritten changes of this instance.
-    /// </summary>
-    /// <returns>
-    /// <see cref="PersistedSwitch.On"/> or <see cref="PersistedSwitch.Off"/> when the file says so; the current setting for a store that has no file;
-    /// <see cref="PersistedSwitch.Unreadable"/> when the file is missing, in use, damaged or of a newer version.
-    /// </returns>
-    /// <remarks>The agent bridge decides on this before every approval and every run, and goes ahead only on <see cref="PersistedSwitch.On"/>.</remarks>
-    PersistedSwitch ReadAgentBridge();
-
-    /// <summary>
     /// Writes the document again when an earlier write failed (the file was locked at the time, for one) and no change has taken it along since. It does nothing when everything is
     /// written, or when the store never writes. It does not throw. A retry that wrote raises <see cref="Changed"/>, because the merge may have brought values of another instance.
     /// </summary>
     void Flush();
-}
-
-/// <summary>What the settings file says about the agent bridge, as a fresh read of the disk finds it.</summary>
-public enum PersistedSwitch
-{
-    /// <summary>The file cannot be read now: it is missing, in use, damaged or of a newer version. It is never "on".</summary>
-    Unreadable,
-
-    /// <summary>The file says that the bridge is off.</summary>
-    Off,
-
-    /// <summary>The file says that the bridge is on.</summary>
-    On
 }

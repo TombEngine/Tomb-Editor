@@ -1,7 +1,10 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -37,7 +40,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (editor.ChosenItems.Count == 0)
                 return;
 
-            var sectorConstraint = editor.SelectedSectors.Valid && !editor.SelectedSectors.Empty ? (RectangleInt2?)editor.SelectedSectors.Area : null;
+            var sectorConstraint = editor.SelectedSectors.Valid && !editor.SelectedSectors.Empty ? (SectorRegion?)editor.SelectedSectors.Region : null;
 
             switch (editor.Tool.Tool)
             {
@@ -69,11 +72,10 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             }
         }
 
-#nullable enable
         // One undo entry per step of the stroke, recorded before the objects are removed: the objects come back at their indexes with the
         // triggers that pointed at them. The entries are undone in reverse order, because the indexes of a step hold only after the steps
         // that followed it are undone, so each step goes to the front of the list.
-        private static void EraseWithBrush(Editor editor, Room room, float localX, float localZ, RectangleInt2? sectorConstraint)
+        private static void EraseWithBrush(Editor editor, Room room, float localX, float localZ, SectorRegion? sectorConstraint)
         {
             var objects = Helpers.CollectObjectsToErase(editor, room, localX, localZ, sectorConstraint);
 
@@ -90,7 +92,6 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             s_strokeRemovedTriggers += erasure.PointingTriggerCount;
             s_strokeErasedObjects += erasure.ObjectCount;
         }
-#nullable restore
 
         public static Vector3 BeginBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos)
         {
@@ -102,7 +103,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             s_strokeErasedObjects = 0;
             s_strokeDeletions = new ObjectDeletionGroup();
 
-            if (editor.Configuration.ObjectBrush_AlignToGrid && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
+            if (editor.Settings.Get(UiStateSettings.ObjectBrushAlignToGrid) && (editor.Tool.Tool == EditorToolType.Pencil || editor.Tool.Tool == EditorToolType.Line))
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
 
             float localX = cursorWorldPos.X - room.WorldPos.X;
@@ -117,7 +118,7 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
         public static bool ContinueBrushStroke(Editor editor, Room room, Vector3 cursorWorldPos,
             Vector3? lastWorldPosition, float quantizationDistance)
         {
-            if (editor.Configuration.ObjectBrush_AlignToGrid && editor.Tool.Tool == EditorToolType.Pencil)
+            if (editor.Settings.Get(UiStateSettings.ObjectBrushAlignToGrid) && editor.Tool.Tool == EditorToolType.Pencil)
                 cursorWorldPos = AlignWorldPosToGrid(cursorWorldPos);
 
             if (lastWorldPosition.HasValue)
@@ -144,11 +145,11 @@ namespace TombEditor.Features.Panel3D.ObjectBrush
             if (editor.ChosenItems.Count == 0)
                 return;
 
-            var sectorConstraint = editor.SelectedSectors.Valid && !editor.SelectedSectors.Empty
-                ? editor.SelectedSectors.Area
-                : (RectangleInt2?)new RectangleInt2(1, 1, selectedRoom.NumXSectors - 2, selectedRoom.NumZSectors - 2);
+            SectorRegion sectorConstraint = editor.SelectedSectors.Valid && !editor.SelectedSectors.Empty
+                ? editor.SelectedSectors.Region
+                : new RectangleInt2(1, 1, selectedRoom.NumXSectors - 2, selectedRoom.NumZSectors - 2);
 
-            var placed = Helpers.FillAreaWithObjects(editor, selectedRoom, editor.ChosenItems, sectorConstraint.Value);
+            var placed = Helpers.FillAreaWithObjects(editor, selectedRoom, editor.ChosenItems, sectorConstraint);
             if (placed.Count == 0)
                 return;
 

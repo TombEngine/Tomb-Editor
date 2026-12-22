@@ -14,6 +14,10 @@
 //                    white pixel + sector arrows + the first batch of level
 //                    textures, additional layers spill over when full)
 //   s0  AtlasSamp  : SamplerState
+//   t8  SelectionMask : StructuredBuffer<uint> (one byte per sector of the
+//                    selection's bounds; read when SelectionMasked != 0).
+//                    DX11 binds storage buffers after the texture slots t0-t7,
+//                    OpenGL at the Vulkan binding number.
 //
 // Vertex layout (stride 28):
 //   POSITION  : float3   (world space)
@@ -29,14 +33,32 @@ cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
     #include "LevelView.hlsli"
+    // x: 1 draws the lighting on white; yzw: the selection colour. One vector, so that the
+    // std140 rules of OpenGL and the packing of Direct3D give the same offsets.
     float4 LightingAndOutline;
     int4 SelectionArea;
     int4 HighlightArea;
-    uint4 Arrows[28];
+    // Per tile: atlas start and end (16-bit UNorm pairs), layer, flags (bit 0 overlay;
+    // bits 1-2 fit into a half of a split sector, 1 the whole half, 2 a square in
+    // it; for the whole half bits 3-4 its corner at the right angle, bit 3 east,
+    // bit 4 south; for a square bits 5-12 and 13-20 its west and north sides and
+    // bits 21-28 its size, in 255ths of the sector). Tiles 28-59 are the halves of
+    // split floors and ceilings.
+    uint4 Arrows[60];
+    // Non-zero when the selection is not the whole SelectionArea rectangle, or
+    // holds halves: SelectionMask then says which parts of which sectors of that
+    // rectangle are selected.
+    uint SelectionMasked;
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
 VK_BINDING(2, 0) SamplerState   AtlasSamp : register(s0);
+// Row by row over SelectionArea (Z, then X, both from the lowest), 4 sectors
+// to a word, lowest byte first. A byte: bit 0 selected; bit 1 only a half;
+// bit 2 the half is on the ceiling; bits 3-4 its corner at the right angle
+// (SectorEdge); bit 5 it is the solid half of a diagonal wall; bit 6 the arrow
+// moves the half whole, so it shows the plain tile 0 of the whole face.
+VK_BINDING(3, 0) StructuredBuffer<uint> SelectionMask : register(t8);
 
 struct VsIn
 {
@@ -56,6 +78,9 @@ struct VsOut
     float2 GridUv        : TEXCOORD1;
     float3 WorldPosition : TEXCOORD2;   // for the depth-of-field overlay
     nointerpolation uint Layer : TEXCOORD3;
+    // Atlas start and end of the arrow and its fit flags (Arrows[].w >> 1), or zero
+    // when the face shows no arrow fitted into a half.
+    nointerpolation uint3 Arrow : TEXCOORD4;
 };
 
 // Per-axis derivative length, used as the "resolution" of the grid UV in
@@ -66,6 +91,54 @@ float ddAny(float value)
 }
 
 #include "LevelOverlay.hlsli"
+
+// The selected part of a sector as a byte of SelectionMask; 0 when the sector
+// is not selected.
+uint SelectedPart(int2 sector)
+{
+    if (any(sector < SelectionArea.xy) || any(sector > SelectionArea.zw))
+        return 0u;
+
+    if (SelectionMasked == 0u)
+        return 1u;
+
+    int2 local = sector - SelectionArea.xy;
+    uint index = (uint)(local.y * (SelectionArea.z - SelectionArea.x + 1) + local.x);
+    return (SelectionMask[index >> 2] >> ((index & 3u) * 8u)) & 255u;
+}
+
+// Whether a face shows the selected part of its sector: a whole sector shows
+// on every face, a half only on the floor or ceiling triangle that draws it,
+// and the solid half of a diagonal wall on the diagonal faces. All vertices of
+// a face give the same answer. The geometry view reads the half of a face from
+// its arrow tile (tiles 28-59 are the halves of split surfaces: bit 1 the
+// sloped half, bits 2-3 the split minus one, bit 4 the ceiling; tiles 13-27
+// the diagonal faces), the texture views from the high four bits of the blend
+// mode (0 none, 1 + the half, 9 a diagonal face).
+bool FaceShowsPart(uint part, uint flags)
+{
+    if ((part & 2u) == 0u)
+        return true;
+
+    // 8 | ceiling | corner << 1 for a triangle of a half, 16 for a diagonal face.
+    uint faceHalf;
+
+    if (GridEnabled >= 0.5)
+    {
+        uint index = flags >> 2;
+        uint tile = index - 28u;
+        uint named = (tile >> 2) & 3u;
+        uint corner = (tile & 2u) != 0u ? named : (named + 2u) & 3u;
+        faceHalf = index >= 28u ? 8u | (tile >> 4) | (corner << 1) : (index >= 13u ? 16u : 0u);
+    }
+    else
+    {
+        uint code = flags >> 4;
+        faceHalf = code == 9u ? 16u : (code != 0u ? 8u | (code - 1u) : 0u);
+    }
+
+    return faceHalf == (8u | ((part >> 2) & 7u)) || (faceHalf == 16u && (part & 32u) != 0u);
+}
 
 // D3D11 reports a zero-based instance ID even when a draw starts at a later instance.
 #ifndef SPIRV
@@ -100,6 +173,7 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
     o.Layer = input.Layer & 63u;
+    o.Arrow = 0u;
 
     uint flags = (uint)(input.Color.a * 255.0 + 0.5);
 
@@ -113,18 +187,21 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
         if (all(sector >= HighlightArea.xy) && all(sector <= HighlightArea.zw))
             o.Layer |= 64u;
 
-        if (all(sector >= SelectionArea.xy) && all(sector <= SelectionArea.zw))
+        uint part = SelectedPart(sector);
+
+        if (part != 0u && FaceShowsPart(part, flags))
         {
             if (GridEnabled >= 0.5)
             {
-                uint4 tile = Arrows[flags >> 2];
+                uint4 tile = Arrows[(part & 64u) != 0u ? 0u : flags >> 2];
                 float2 start = float2(tile.x & 65535u, tile.x >> 16);
                 float2 end = float2(tile.y & 65535u, tile.y >> 16);
                 o.Uv = lerp(start, end, abs(input.GridUv)) / 65535.0;
                 o.Layer = (o.Layer & 64u) | tile.z;
                 float dim = (flags & 2u) != 0u ? 0.7 : 1.0;
                 o.Color.rgb = floor(saturate(LightingAndOutline.yzw * dim) * 255.0 + 0.5) / 255.0;
-                o.Color.a = tile.w;
+                o.Color.a = tile.w & 1u;
+                o.Arrow = uint3(tile.xy, tile.w >> 1);
             }
             else
             {
@@ -136,12 +213,48 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     return o;
 }
 
+// Fits the arrow picture into the half of a split sector that the fragment lies in.
+// The whole half, measured from the half's corner at the right angle along its two
+// legs: the picture's corners at the half's three corners stay there and its far
+// corner moves to the middle of the diagonal (the inverse of that bilinear map).
+// A square: the picture keeps its shape in the square that the tile names, which
+// the CPU places inside the half. Branchless, so the derivatives of the grid pass
+// stay valid. Returns 0 where the half shows no picture (outside the square),
+// else 1; faces without a fitted arrow keep their UV.
+float FitArrow(uint3 arrow, float2 gridUv, inout float2 uv)
+{
+    uint fit = arrow.z & 3u;
+    float2 corner = float2((arrow.z >> 2) & 1u, (arrow.z >> 3) & 1u);
+    float2 legs = abs(abs(gridUv) - corner);
+
+    float slant = legs.x - legs.y;
+    float root = sqrt(max((2.0 - slant) * (2.0 - slant) - 8.0 * legs.y, 0.0));
+    float along = 0.5 * (2.0 - slant - root);
+    float2 wholeHalf = abs(corner - saturate(float2(along + slant, along)));
+
+    float2 squareStart = float2((arrow.z >> 4) & 255u, (arrow.z >> 12) & 255u) / 255.0;
+    float squareSize = max((float)((arrow.z >> 20) & 255u), 1.0) / 255.0;
+    float2 inSquare = (abs(gridUv) - squareStart) / squareSize;
+
+    float2 picture = fit == 2u ? saturate(inSquare) : wholeHalf;
+    float2 start = float2(arrow.x & 65535u, arrow.x >> 16);
+    float2 end = float2(arrow.y & 65535u, arrow.y >> 16);
+
+    uv = fit != 0u ? lerp(start, end, picture) / 65535.0 : uv;
+    return fit == 2u && (any(inSquare < 0.0) || any(inSquare > 1.0)) ? 0.0 : 1.0;
+}
+
 float4 ps_main(VsOut input) : SV_Target
 {
+    float2 uv = input.Uv;
+    float arrowCoverage = FitArrow(input.Arrow, input.GridUv, uv);
+
     float4 sampled = 1.0;
     [branch]
     if (LightingAndOutline.x < 0.5)
-        sampled = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)(input.Layer & 63u)));
+        sampled = Atlas.Sample(AtlasSamp, float3(uv, (float)(input.Layer & 63u)));
+
+    sampled.rgb *= arrowCoverage;
 
     float4 outColor;
 
@@ -153,7 +266,7 @@ float4 ps_main(VsOut input) : SV_Target
         // Color.a carries the face BlendMode (0-15), packed by
         // LevelRenderer.PackColor. Color.rgb is the tint (full-bright in
         // texturing mode, per-vertex lighting in lighting mode).
-        uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5);
+        uint   blendMode = (uint)(input.Color.a * 255.0 + 0.5) & 15u;
         float3 rgb       = sampled.rgb * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
         float  texA      = sampled.a;
 

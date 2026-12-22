@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows.Threading;
 using TombEditor.Commands;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -46,7 +47,7 @@ public partial class ContentBrowserView
             return;
 
         _bridgeEditor = editor;
-        _bridgeThumbnailBackground = editor.Configuration.UI_ColorScheme.Color3DBackground;
+        _bridgeThumbnailBackground = ViewColorScheme.Get(editor.Settings, ThemeSettings.Background3D);
         _bridgeStartDrag = startDrag;
         _bridgeViewModel = new ContentBrowserViewModel();
         DataContext = _bridgeViewModel;
@@ -61,7 +62,7 @@ public partial class ContentBrowserView
         _bridgeViewModel.FilesDropped += BridgeOnFilesDropped;
         _bridgeViewModel.PropertyChanged += BridgeOnViewModelPropertyChanged;
 
-        _bridgeViewModel.TileWidth = (double)_bridgeEditor.Configuration.ContentBrowser_TileWidth;
+        _bridgeViewModel.TileWidth = (double)_bridgeEditor.Settings.Get(UiStateSettings.ContentBrowserTileWidth);
 
         // The shared viewport device belongs to the UI dispatcher.
         _bridgeThumbnailTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
@@ -167,6 +168,15 @@ public partial class ContentBrowserView
 
     private void BridgeOnAddWadRequested(object? sender, EventArgs e)
     {
+        // An empty browser names the wad that could not be loaded, so the click on it looks for that file.
+        if (_bridgeViewModel is { HasLoadedWads: false }
+            && _bridgeEditor?.Level?.Settings is { } settings
+            && settings.Wads.FirstOrDefault(static wad => wad.LoadException is not null) is { } failed)
+        {
+            EditorActions.ReloadResource(WPFUtils.GetWindowOwner(), settings, failed);
+            return;
+        }
+
         EditorActions.AddWad(WPFUtils.GetWindowOwner(), null);
     }
 
@@ -207,7 +217,7 @@ public partial class ContentBrowserView
             && _bridgeViewModel is not null
             && e.PropertyName == nameof(ContentBrowserViewModel.TileWidth))
         {
-            _bridgeEditor.Configuration.ContentBrowser_TileWidth = (float)_bridgeViewModel.TileWidth;
+            _ = _bridgeEditor.Settings.SetAsync(UiStateSettings.ContentBrowserTileWidth, (float)_bridgeViewModel.TileWidth);
         }
     }
 
@@ -285,7 +295,7 @@ public partial class ContentBrowserView
                 }
             }
 
-            var background = _bridgeEditor.Configuration.UI_ColorScheme.Color3DBackground;
+            var background = ViewColorScheme.Get(_bridgeEditor.Settings, ThemeSettings.Background3D);
             ImageC[]? images = null;
 
             try
@@ -337,12 +347,12 @@ public partial class ContentBrowserView
 
         if (obj is Editor.ConfigurationChangedEvent && _bridgeEditor is not null)
         {
-            var configuration = _bridgeEditor.Configuration;
-            refreshAssets = configuration.RenderingItem_HideInternalObjects != _bridgeLastHideInternalObjects;
+            var background = ViewColorScheme.Get(_bridgeEditor.Settings, ThemeSettings.Background3D);
+            refreshAssets = _bridgeEditor.Settings.Get(ItemPreviewSettings.HideInternalObjects) != _bridgeLastHideInternalObjects;
 
-            if (_bridgeThumbnailBackground != configuration.UI_ColorScheme.Color3DBackground)
+            if (_bridgeThumbnailBackground != background)
             {
-                _bridgeThumbnailBackground = configuration.UI_ColorScheme.Color3DBackground;
+                _bridgeThumbnailBackground = background;
                 _bridgeViewModel?.InvalidateThumbnailCache();
 
                 if (!refreshAssets)
@@ -378,7 +388,7 @@ public partial class ContentBrowserView
         if (_bridgeEditor?.Level?.Settings is not { } settings || _bridgeViewModel is null)
             return;
 
-        _bridgeLastHideInternalObjects = _bridgeEditor.Configuration.RenderingItem_HideInternalObjects;
+        _bridgeLastHideInternalObjects = _bridgeEditor.Settings.Get(ItemPreviewSettings.HideInternalObjects);
         _bridgeViewModel.RefreshAssets(settings, _bridgeLastHideInternalObjects);
     }
 

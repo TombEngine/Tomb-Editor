@@ -8,14 +8,32 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
-using TombEditor.Controls;
+using TombEditor.Settings;
+using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 
 namespace TombEditor.Features.DockableViews.TexturePanel;
+
+/// <summary>
+/// A texture in the list of the panel. A <see cref="LevelTexture"/> compares by its file, which a replacement changes, and a WPF list then no longer finds its selected item and keeps showing the
+/// old name. An entry keeps the name that it was made with, and a change of the textures makes new entries.
+/// </summary>
+/// <param name="texture">The texture.</param>
+public sealed class TextureListEntry(LevelTexture texture)
+{
+    private readonly string _name = texture.ToString();
+
+    /// <summary>Gets the texture.</summary>
+    public LevelTexture Texture { get; } = texture;
+
+    /// <inheritdoc/>
+    public override string ToString() => _name;
+}
 
 public partial class TexturePanelViewModel : ObservableObject
 {
@@ -25,7 +43,7 @@ public partial class TexturePanelViewModel : ObservableObject
     private bool _suppressEditorSync;
     private bool _disposed;
 
-    public ObservableCollection<LevelTexture> Textures { get; } = new();
+    public ObservableCollection<TextureListEntry> Textures { get; } = new();
     public ObservableCollection<string> BlendModeNames { get; } = new();
     public IReadOnlyList<float> TileSizes => _tileSizes;
 
@@ -38,12 +56,26 @@ public partial class TexturePanelViewModel : ObservableObject
             if (!SetProperty(ref _selectedTexture, value))
                 return;
 
+            SelectEntryOfTexture();
             UpdateButtonStates();
             RequestResetVisibleTexture?.Invoke(this, value);
 
             // Every change of the visible level texture is announced to the editor,
             // including list rebuilds and selection changes coming from the editor itself.
             _editor.SelectedLevelTextureChanged(value);
+        }
+    }
+
+    private TextureListEntry? _selectedEntry;
+
+    /// <summary>Gets or sets the entry of <see cref="SelectedTexture"/> in the list.</summary>
+    public TextureListEntry? SelectedEntry
+    {
+        get => _selectedEntry;
+        set
+        {
+            if (SetProperty(ref _selectedEntry, value))
+                SelectedTexture = value?.Texture;
         }
     }
 
@@ -75,7 +107,8 @@ public partial class TexturePanelViewModel : ObservableObject
                 return;
             if (_suppressEditorSync)
                 return;
-            EditorActions.SetSelectionTileSize(value);
+            _ = _editor.Settings.SetAsync(UiStateSettings.TextureMapTileSelectionSize, TileSelectionSize.Wrap(value));
+            _editor.ConfigurationChange();
         }
     }
 
@@ -84,24 +117,6 @@ public partial class TexturePanelViewModel : ObservableObject
     {
         get => _isMaterialsVisible;
         private set => SetProperty(ref _isMaterialsVisible, value);
-    }
-
-    private bool _isTextureAvailable;
-
-    /// <summary>Gets whether the selected texture is loaded and can be shown in the map.</summary>
-    public bool IsTextureAvailable
-    {
-        get => _isTextureAvailable;
-        private set => SetProperty(ref _isTextureAvailable, value);
-    }
-
-    private string? _emptyStateMessage;
-
-    /// <summary>Gets the message shown in the empty state when no texture can be displayed.</summary>
-    public string? EmptyStateMessage
-    {
-        get => _emptyStateMessage;
-        private set => SetProperty(ref _emptyStateMessage, value);
     }
 
     private bool _areMainButtonsEnabled;
@@ -176,8 +191,8 @@ public partial class TexturePanelViewModel : ObservableObject
         _editor.EditorEventRaised += OnEditorEventRaised;
 
         // Start from the configured tile size instead of the field default.
-        if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
-            _selectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+        if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
+            _selectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
 
         AddTextureCommand = HostedCommands.GetCommand("AddTexture", _editor);
 
@@ -195,8 +210,6 @@ public partial class TexturePanelViewModel : ObservableObject
         TextureSoundsCommand = new RelayCommand(OpenTextureSounds, () => IsTextureSoundsEnabled);
         BumpMapsCommand = new RelayCommand(OpenBumpMaps, () => IsBumpMapsEnabled);
         MaterialEditorCommand = new RelayCommand(OpenMaterialEditor, () => AreMainButtonsEnabled);
-
-        UpdateStubState();
     }
 
     public void Cleanup()
@@ -205,6 +218,27 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
         _disposed = true;
         _editor.EditorEventRaised -= OnEditorEventRaised;
+    }
+
+    /// <summary>Shows a texture area of a level texture: selects its texture and its area, scrolls the map to it and asks to bring the panel forward.</summary>
+    /// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
+    public void ShowTexture(TextureArea texture)
+    {
+        if (texture.Texture is not LevelTexture levelTexture)
+            return;
+
+        _suppressEditorSync = true;
+        try
+        {
+            SelectedTexture = levelTexture;
+            ApplyTextureControls(texture);
+            RequestShowTexture?.Invoke(this, texture);
+            RequestActivation?.Invoke(this, EventArgs.Empty);
+        }
+        finally
+        {
+            _suppressEditorSync = false;
+        }
     }
 
     private void OnEditorEventRaised(IEditorEvent obj)
@@ -225,9 +259,8 @@ public partial class TexturePanelViewModel : ObservableObject
             RebuildTextureList(preserveSelection: true);
 
             if (loaded.NewToSelect is LevelTexture nts)
-                SelectedTexture = Textures.FirstOrDefault(t => t == nts);
+                SelectedTexture = Textures.FirstOrDefault(entry => entry.Texture == nts)?.Texture;
 
-            UpdateStubState();
             RequestInvalidate?.Invoke(this, EventArgs.Empty);
         }
 
@@ -247,33 +280,14 @@ public partial class TexturePanelViewModel : ObservableObject
             }
         }
 
-        if (obj is Editor.SelectTextureAndCenterViewEvent center)
-        {
-            if (center.Texture.Texture is not LevelTexture tex)
-                return;
-
-            _suppressEditorSync = true;
-            try
-            {
-                SelectedTexture = tex;
-                ApplyTextureControls(center.Texture);
-                RequestShowTexture?.Invoke(this, center.Texture);
-                RequestActivation?.Invoke(this, EventArgs.Empty);
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
-        }
-
         if (obj is Editor.ConfigurationChangedEvent cfg)
         {
-            if (_tileSizes.Contains(_editor.Configuration.TextureMap_TileSelectionSize))
+            if (_tileSizes.Contains(_editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize)))
             {
                 _suppressEditorSync = true;
                 try
                 {
-                    SelectedTileSize = _editor.Configuration.TextureMap_TileSelectionSize;
+                    SelectedTileSize = _editor.Settings.Get(UiStateSettings.TextureMapTileSelectionSize);
                 }
                 finally { _suppressEditorSync = false; }
             }
@@ -295,17 +309,29 @@ public partial class TexturePanelViewModel : ObservableObject
         {
             Textures.Clear();
             foreach (var tex in settings.Textures)
-                Textures.Add(tex);
+                Textures.Add(new TextureListEntry(tex));
 
             // A texture that disappeared on a reload leaves nothing selected; only a fresh list picks the first.
             SelectedTexture = previous is null
-                ? Textures.FirstOrDefault()
-                : (Textures.Contains(previous) ? previous : null);
+                ? Textures.FirstOrDefault()?.Texture
+                : Textures.FirstOrDefault(entry => entry.Texture.Equals(previous))?.Texture;
+
+            // The entries are new also when the texture is the same as before.
+            SelectEntryOfTexture();
         }
         finally
         {
             _suppressEditorSync = false;
         }
+    }
+
+    // The entry follows the texture and does not set it: a texture that is not in the list stays selected with no entry.
+    private void SelectEntryOfTexture()
+    {
+        TextureListEntry? selected = Textures.FirstOrDefault(entry => ReferenceEquals(entry.Texture, SelectedTexture))
+            ?? Textures.FirstOrDefault(entry => entry.Texture.Equals((object?)SelectedTexture));
+
+        SetProperty(ref _selectedEntry, selected, nameof(SelectedEntry));
     }
 
     private void RebuildBlendModes()
@@ -343,17 +369,8 @@ public partial class TexturePanelViewModel : ObservableObject
         }
     }
 
-    private void UpdateStubState()
-    {
-        var texture = SelectedTexture;
-        IsTextureAvailable = texture?.IsAvailable == true;
-        EmptyStateMessage = IsTextureAvailable ? null : WpfTextureMapView.BuildMissingTextureMessage(texture, _editor.Level?.Settings);
-    }
-
     private void UpdateButtonStates()
     {
-        UpdateStubState();
-
         AreMainButtonsEnabled = SelectedTexture is not null;
 
         var level = _editor.Level;
@@ -365,16 +382,15 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
         }
 
-        IsTextureSoundsEnabled = AreMainButtonsEnabled && level.Settings.GameVersion.Native() >= TRVersion.Game.TR3;
-        IsBumpMapsEnabled = AreMainButtonsEnabled &&
-            (level.Settings.GameVersion.Native() == TRVersion.Game.TR4 || level.IsTombEngine);
+        IsTextureSoundsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasFootStepSounds(level.Settings.GameVersion);
+        IsBumpMapsEnabled = AreMainButtonsEnabled && TextureTileMaps.HasBumpMaps(level.Settings.GameVersion);
         IsMaterialsVisible = level.IsTombEngine;
     }
 
     private void DeleteSelected()
     {
         if (SelectedTexture is { } tex)
-            EditorActions.RemoveTexture(WPFUtils.GetWindowOwner(), tex);
+            new LevelTextureFiles(_editor).Remove(WPFUtils.GetWindowOwner(), tex);
     }
 
     private void BrowseSelected()
@@ -406,8 +422,8 @@ public partial class TexturePanelViewModel : ObservableObject
         if (_editor.Level?.Settings is not { } settings)
             return;
 
-        var list = Textures.Cast<Texture>();
-        var result = MaterialEditorDialog.Show(list, _editor.Configuration, SelectedTexture);
+        var list = Textures.Select(entry => (Texture)entry.Texture);
+        var result = MaterialEditorDialog.Show(list, new SettingsWindowPlacementStore(_editor.Settings), SelectedTexture);
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(

@@ -7,15 +7,36 @@ the remaining cleanup lanes. Repository rules are in `AGENTS.md`.
 ## Working from a cloud session
 
 - A cloud session clones this repository and works on Linux. The WPF tools and the tests that start WPF cannot run
-  there, and `TombLib.Rendering` compiles its shaders with `fxc.exe`, which is Windows-only. Item AG-00 of
-  [agents.md](agents.md) adds a Linux compile check; until it lands, a session cannot build the solution.
+  there. Item AG-00 of [agents.md](agents.md) adds the Linux compile check (see `NOTES-AG-00.md`), and
+  `Tools/CloudSession/run-tests-linux.sh` runs the tests that need no WPF.
 - Cloud work is best effort: write the code, make it compile on Linux, and leave the Windows checks (tests, the apps,
   the GUI) for a later session on Windows. Say in the branch notes what was not verified.
 - Push branches only, no pull requests: `ci.yml` builds every pull request, while pushes to working branches run no
   workflow. Never push to `master`, `develop`, `Nickelony/Cleanup` or an integration branch you do not own, and never
   merge your own work.
 - Each branch carries `NOTES-<item>.md` at its root: what was built, what was checked, what is not verified, and what to
-  check by hand on Windows. The notes file is removed when the branch is merged.
+  check by hand on Windows. The notes file is removed when the branch is merged, with two exceptions. A notes file
+  that holds a library proposal that [agents.md](agents.md) points to (`NOTES-AG-24.md`, `NOTES-AG-32.md`,
+  `NOTES-AG-62.md`) stays until the proposal is done or moved into a lasting document. `NOTES-AG-00.md`, the Linux
+  compile check, stays as long as the Linux scaffolding it describes (`EnableWindowsTargeting` off Windows) exists.
+
+## Priorities
+
+Scope of this push (owner, 2026-12-20), in this order:
+
+| Priority | Work | Plan |
+|---|---|---|
+| P1 | The MCP agent work: the waves below | [agents.md](agents.md) |
+| P1.5 | Quick wins: small GitHub bug fixes that the WPF port would otherwise carry over | [P1.5: quick wins](#p15-quick-wins) below |
+| P2 | The TombLib cleanup and split, with the shared compiler code | [tomblib-architecture.md](tomblib-architecture.md) |
+| P3 | If there is time: the selection rework only: the selection slice out of `Editor`, the selection mask, picking a diagonal half, and the selection arrows on split sectors | [selection-mask.md](selection-mask.md) |
+| P3+ | Started 2026-12-21 (owner go-ahead at 46% weekly usage): independent heights of diagonal halves, then the smart raise (owner to confirm) | [diagonal-halves.md](diagonal-halves.md) |
+
+P3 moves only the selection slice out of `Editor` ([editor-state.md](editor-state.md), section 3), because the rework
+changes that state; the other slices stay where they are. Out of scope for this push:
+
+- P3.5: the rest of the `Editor` god-object work, the other slices of [editor-state.md](editor-state.md).
+- P4: the `Sector` rework and free-form geometry of [detail-geometry.md](detail-geometry.md).
 
 ## Agent work: waves
 
@@ -28,9 +49,9 @@ author), merges it into `agents/integration` and resolves conflicts (most are ap
 | Wave | Items |
 |---|---|
 | 1 | AG-00 (first: the Linux compile check the later waves use), AG-01, AG-11, AG-30 with AG-31, AG-40, AG-41 |
-| 2 | AG-10, AG-12, AG-13, AG-14, AG-15, AG-32 |
-| 3 | AG-16, AG-17, AG-20, AG-21, AG-22 with AG-23, AG-02 |
-| 4 | AG-50, AG-51, AG-52, AG-60 to AG-62 |
+| 2 | AG-04, AG-09, AG-10, AG-12, AG-13, AG-14, AG-15, AG-19, AG-32, AG-42 |
+| 3 | AG-05, AG-16, AG-17, AG-20, AG-21, AG-22, AG-23, AG-25, AG-27, AG-29, AG-02, AG-03 (IDEKit first) |
+| 4 | AG-24 (needs AG-22 and AG-23), AG-26, AG-28, AG-50, AG-51, AG-52, AG-62 |
 | 5 | integration review of `agents/integration` and fixes; it stays a branch until it is verified on Windows |
 
 Prompt for an item session:
@@ -40,6 +61,48 @@ Prompt for an item session:
 > item says and nothing else. Run the Linux compile check from AG-00 and fix until it compiles, commit, push the branch
 > (no pull request), and write `NOTES-AG-nn.md` at the branch root: what was built, what is not verified, and what to
 > check on Windows. Never push to `Nickelony/Cleanup`, `master`, `develop` or `agents/integration`.
+
+## P1.5: quick wins
+
+Small bug fixes from the GitHub issues of `TombEngine/Tomb-Editor`. The WPF port carries the code over unchanged, and
+the cleanups of P2 would carry the bugs over with it, so they are fixed before P2. One session per item, on branches
+`agents/QW-<item>` cut from the agent integration branch like the agent items; they touch separate files and run at
+the same time.
+
+| Item | Issues |
+|---|---|
+| QW-TE1 | Tomb Editor: Delete in the 2D map deletes the room instead of the selected object (#821); Reset scale of a sphere volume gives a 128-unit sphere (#858); wall portals are offered to rooms they cannot join (#484); a trigger on a TR1 or TR2 key or puzzle hole does not default to the Key or Puzzle type (#1214, classified by the catalogs; PR #1286 is a reference only) |
+| QW-TE2 | Tomb Editor: double-sided faces drawn double-sided in Geometry mode (#1272); event set nodes saved outside the grid in old levels (#882); dialogs open on the wrong monitor with two instances (#932); the flyby undo drops the depth of field fields (the `Undo.cs` hunk of PR #1308, credited to its author) |
+| QW-WT | WadTool and wad IO: the scroll grid drifts on looping animations (#1307); the safe vertex remap limit above 256 vertices (#1244); adding a texture that is already in the mesh editor's list does nothing (#906); an external texture path is lost when the file is not found (#1324) |
+| QW-MISC | The "too many sound effects" compiler error names the sound info, the count and the limit (#968); SoundTool can change the id of a sound info (#462); TombIDE opens the game log (#755) |
+
+Rules for these items:
+
+- Read each issue and its comments in full first, and confirm the cause in the code; the suggested change is a lead.
+  A fix that rests on an engine fact that the engine sources (TombEngine, TRX) cannot confirm is left out and explained
+  in the notes.
+- One commit per issue, with the issue number in the subject and no closing keyword; a regression test that runs on
+  Linux wherever the logic allows, with the fix in testable code rather than in code-behind.
+- `NOTES-QW-<item>.md` gives, per issue, the cause, the fix, the test and the check on Windows after which the owner
+  closes the issue. Sessions never write to GitHub.
+
+## TombLib cleanup and split
+
+The dependency map, the cleanup of code that IDEKit or the framework already covers, the golden safety net and the
+split of TombLib into a platform-neutral `TombLib.Data` and the Windows parts are planned in
+[tomblib-architecture.md](tomblib-architecture.md), with lanes TL-00 to TL-34. TL-00 and the goldens (TL-10 to TL-13,
+TL-17) add only tests and run alongside the agent waves; the moves wait for the waves. Section 7 of that file says where
+the agent waves put new TombLib code.
+
+The lean split is done: `TombLib.Data` holds the level and wad data, `TombLib.Compilers` the level compilers and
+`TombLib` the support code, each on the data and not on each other. [tomblib.md](tomblib.md) describes the three
+projects, their layers, the project graph and where new code goes; the rest of the full split (TL-30 to TL-33) stays
+optional.
+
+Priority (owner, 2026-12-20): the agent work of [agents.md](agents.md) comes first (P1), then the quick wins (P1.5). The
+TombLib lanes are P2: they run only when they do not slow an agent wave, apart from TL-00 and TL-10, which the waves use. Tidying that an agent item
+does anyway (AG-29's shared pathfinding code, new code placed per section 7) is welcome; the moves wait until the agent
+work is done.
 
 ## Planned tooling: formatters
 
@@ -86,6 +149,13 @@ that suite runs only on demand in CI (`studio-tests.yml`).
 - Measure Tomb Editor's startup and theme switch now that it registers the full Toolkit theme bridge at startup
   (it merges the code editor, Markdown and docking themes too). If the cost is noticeable, register only the palette's
   part (QuickPick) in Tomb Editor and leave the editor themes until Tomb Editor gets its Lua editor.
+
+## Planned later: Tomb Editor window chrome
+
+- Tomb Editor's window chrome is not its final design. It gets an overhaul like TombIDE's, with the command search
+  in the title bar of the chrome. That needs a larger UI pass, so it is not scheduled yet; nothing is built for it
+  now, and the command center box stays as it is until then. WadTool is not planned for it (it is not used in a way
+  that needs command search).
 
 ## Remaining cleanup lanes
 
@@ -248,6 +318,11 @@ lane L10. Everything under */Features and every project born on the rework branc
 reshape. Reason: develop is still active, and moves of its files create merge work for little
 gain.
 
+Exception (owner decision, 2026-12-20): TombLib core (`TombLib/TombLib`, and `TombLib/TombLib.Data` that the split
+made from it) may be moved, split and cleaned up by the lanes of [tomblib-architecture.md](tomblib-architecture.md). Moves still follow the move protocol (`git mv`, moves
+in commits of their own) so rename detection keeps working; conflicts with later fixes on `develop` are resolved by
+hand when it is merged.
+
 ### Phase 4: moves and namespace changes (move protocol, one lane at a time)
 
 #### L39. TombLib core, Rendering and the icon tool
@@ -264,6 +339,11 @@ gain.
 - Risk: medium [API] [PATH]. Check: B, T(TombLib.Tests, DarkUI.WPF.Tests), TOOLS (IconPipeline
     from its new path), OUT.
 - Depends on: L38, L29.
+- Superseded in part: the TombLib lanes moved LevelSettingsWatcher, TombEngineTexInfoManager,
+    BatchCompileList.cs and the install helpers (TL-03), and DeviceManager, the shader targets and
+    the fxc locator went with SharpDX. What is left is the icon tool items and the geometry preset
+    service; check its target against [tomblib.md](tomblib.md), which keeps settings and process
+    code out of TombLib.
 - Findings: tomblib-9, tomblib-10, tomblib-18, rendering-updates-8, rendering-updates-11, icons-5,
     build-config-17, icons-16, icons-10, icons-15, tomblib-wpf-1.
 

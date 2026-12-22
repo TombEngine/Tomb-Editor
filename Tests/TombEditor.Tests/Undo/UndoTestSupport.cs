@@ -1,5 +1,8 @@
+using TombEditor.Tests.Infrastructure;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Undo;
 
@@ -16,7 +19,34 @@ internal static class UndoTestSupport
     /// runs them.
     /// </summary>
     public static Editor CreateEditor(SynchronizationContext context, TRVersion.Game version = TRVersion.Game.TombEngine)
-        => new(context, new Configuration(), Level.CreateSimpleLevel(version));
+        => new(context, TestSettings.Create(), Level.CreateSimpleLevel(version));
+
+    /// <summary>
+    /// Builds an editor with settings of the test, for example ones that keep more undo steps than the default.
+    /// </summary>
+    public static Editor CreateEditor(ISettings settings, TRVersion.Game version = TRVersion.Game.TombEngine)
+        => new(new ImmediateSynchronizationContext(), settings, Level.CreateSimpleLevel(version));
+
+    /// <summary>
+    /// Adds a room under the first room of the level, joins them with a floor portal and selects the portal.
+    /// </summary>
+    public static PortalInstance CreateSelectedPortal(Editor editor)
+    {
+        var level = editor.Level;
+        var room = level.Rooms[0];
+        var below = new Room(level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, level.Settings.DefaultAmbientLight, "Room 1")
+        {
+            Position = new VectorInt3(0, -Room.DefaultHeight / Level.FullClickHeight, 0)
+        };
+
+        level.Rooms[1] = below;
+
+        var portal = new PortalInstance(new RectangleInt2(2, 2, 5, 5), PortalDirection.Floor, below);
+        room.AddObject(level, portal);
+        editor.SelectedObject = portal;
+
+        return portal;
+    }
 
     /// <summary>
     /// An owner for actions that take one but never show a window.
@@ -26,37 +56,6 @@ internal static class UndoTestSupport
     private sealed class FakeWindowOwner : IWindowOwner
     {
         public nint Handle => 0;
-    }
-
-    /// <summary>
-    /// Runs sent callbacks at once and keeps posted callbacks until <see cref="RunPending"/> runs them on the calling thread, like the
-    /// UI thread of the editor does, so that the state of the editor is only touched by the test thread.
-    /// </summary>
-    internal sealed class QueuedSynchronizationContext : SynchronizationContext
-    {
-        private readonly System.Collections.Concurrent.BlockingCollection<(SendOrPostCallback Callback, object? State)> _posted = [];
-
-        public override void Send(SendOrPostCallback callback, object? state)
-            => callback(state);
-
-        public override void Post(SendOrPostCallback callback, object? state)
-            => _posted.Add((callback, state));
-
-        /// <summary>
-        /// Runs the posted callbacks, waiting up to the timeout for the first one. Returns whether any ran.
-        /// </summary>
-        public bool RunPending(TimeSpan timeout)
-        {
-            bool ran = false;
-
-            while (_posted.TryTake(out var item, ran ? TimeSpan.Zero : timeout))
-            {
-                item.Callback(item.State);
-                ran = true;
-            }
-
-            return ran;
-        }
     }
 
     private sealed class ImmediateSynchronizationContext : SynchronizationContext

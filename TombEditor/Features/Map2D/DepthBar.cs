@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using DarkUI.WPF;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -158,8 +159,8 @@ namespace TombEditor.Features.Map2D
 
         public void UpdateBrushes()
         {
-            _roomsNormalBrush = BrushHelpers.CreateFrozenBrush(_editor.Configuration.UI_ColorScheme.ColorFloor.ToWPFColor());
-            _roomsWallBrush = BrushHelpers.CreateFrozenBrush(_editor.Configuration.UI_ColorScheme.ColorWall.ToWPFColor());
+            _roomsNormalBrush = BrushHelpers.CreateFrozenBrush(ViewColorScheme.Get(_editor.Settings, ThemeSettings.Floor).ToWPFColor());
+            _roomsWallBrush = BrushHelpers.CreateFrozenBrush(ViewColorScheme.Get(_editor.Settings, ThemeSettings.Wall).ToWPFColor());
         }
 
         public Rect GetBarArea(Size parentControlSize)

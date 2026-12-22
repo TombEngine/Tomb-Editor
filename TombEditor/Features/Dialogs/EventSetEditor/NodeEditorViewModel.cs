@@ -249,7 +249,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             configure?.Invoke(node);
 
             if (canvasPosition is { } position)
-                node.ScreenPosition = ToGridPosition(position.X, position.Y);
+                node.ScreenPosition = ToGridPosition(node, position.X, position.Y);
             else
                 PlaceNode(node);
 
@@ -280,16 +280,22 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             node.Previous = selected;
         }
 
-        // Canvas Y grows downwards while the stored Y grows upwards.
-        private Vector2 ToGridPosition(double canvasX, double canvasY) => new(
-            (float)Math.Clamp(canvasX / _options.GridStep, 0.0, _options.GridSize),
-            (float)Math.Clamp(_options.GridSize - canvasY / _options.GridStep, 0.0, _options.GridSize));
+        // Canvas Y grows downwards while the stored Y grows upwards. A new node is stored with its whole body on the canvas, where it is shown.
+        private Vector2 ToGridPosition(TriggerNode node, double canvasX, double canvasY)
+        {
+            double step = _options.GridStep;
+            var position = new Vector2((float)(canvasX / step), (float)(_options.GridSize - canvasY / step));
+
+            return NodeCanvasBounds.Clamp(position, node.Size / step, EstimateHeight(node) / step, _options.GridSize);
+        }
+
+        // The real control height is not known before the node is shown; typical heights of a fresh condition and action node (96 DPI) stand in for it.
+        private static double EstimateHeight(TriggerNode node) => node is TriggerNodeCondition ? 72.0 : 108.0;
 
         /// <summary>Picks a position for a new node below the selected node, or from the view when none is selected, stepping down until no node overlaps.</summary>
         private void PlaceNode(TriggerNode node)
         {
-            // The real control height is not known here; typical heights of a fresh condition and action node (96 DPI) stand in for it.
-            double estimatedHeight = node is TriggerNodeCondition ? 72.0 : 108.0;
+            double estimatedHeight = EstimateHeight(node);
             double width = node.Size;
             double step = _options.GridStep;
 
@@ -338,7 +344,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     break;
             }
 
-            node.ScreenPosition = ToGridPosition(x, y);
+            node.ScreenPosition = ToGridPosition(node, x, y);
         }
 
         // Clipboard (shared across events/instances within the session).

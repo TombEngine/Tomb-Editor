@@ -9,6 +9,7 @@ using System.Linq;
 using System.Windows.Input;
 using TombEditor.Commands;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -100,7 +101,9 @@ public partial class ItemBrowserViewModel : ObservableObject
         Preview = new ResourcePreviewViewModel(editor, importedGeometry: false);
         _editor.EditorEventRaised += OnEditorEventRaised;
 
-        AddCommand = HostedCommands.GetCommand("AddItem", _editor);
+        ICommand place = HostedCommands.GetCommand("AddItem", _editor);
+
+        AddCommand = new RelayCommand(() => PlaceSelected(place));
 
         LocateCommand = HostedCommands.GetCommand("LocateItem", _editor);
 
@@ -120,7 +123,7 @@ public partial class ItemBrowserViewModel : ObservableObject
     private void OnEditorEventRaised(IEditorEvent obj)
     {
         bool hideInternalObjectsChanged = obj is Editor.ConfigurationChangedEvent &&
-                                          _editor.Configuration.RenderingItem_HideInternalObjects != _hideInternalObjects;
+                                          _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects) != _hideInternalObjects;
 
         if (obj is Editor.LoadedWadsChangedEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.InitEvent
             || hideInternalObjectsChanged)
@@ -153,7 +156,7 @@ public partial class ItemBrowserViewModel : ObservableObject
         }
 
         if (obj is Editor.ConfigurationChangedEvent || obj is Editor.InitEvent)
-            ShowFromWad = _editor.Configuration.RenderingItem_ShowMultipleWadsPrompt;
+            ShowFromWad = _editor.Settings.Get(ItemPreviewSettings.ShowMultipleWadsPrompt);
     }
 
     private void RebuildList()
@@ -170,7 +173,7 @@ public partial class ItemBrowserViewModel : ObservableObject
 
             var previousObject = SelectedItem?.WadObject ?? _editor.GetFirstWadObject();
             var gameVersion = settings.GameVersion;
-            var hideInternal = _editor.Configuration.RenderingItem_HideInternalObjects;
+            var hideInternal = _editor.Settings.Get(ItemPreviewSettings.HideInternalObjects);
             _hideInternalObjects = hideInternal;
 
             Items.Clear();
@@ -238,6 +241,16 @@ public partial class ItemBrowserViewModel : ObservableObject
         FromWadTooltip = (multiple
             ? "This object exists in several wads.\nUsed one is: "
             : "From: ") + settings.MakeAbsolute(wad.Path);
+    }
+
+    // The command places the chosen item of the editor. The list also selects an item that nobody chose (the first one after a wad is loaded), and an imported geometry chosen in another browser
+    // leaves the selection of the list as it is, so the item that the panel shows is chosen first.
+    private void PlaceSelected(ICommand place)
+    {
+        if (SelectedItem?.WadObject is { } wadObject && !_editor.ChosenItems.Contains(wadObject))
+            _editor.ChosenItems = new[] { wadObject };
+
+        place.Execute(null);
     }
 
     private void SelectPrevious()

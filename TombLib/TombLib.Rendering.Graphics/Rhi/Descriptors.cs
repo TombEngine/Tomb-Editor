@@ -15,7 +15,7 @@ public static class RhiLimits
     public const int MaxConstantBuffers   = 4;   // b0..b3
     public const int MaxTextureBindings   = 8;   // t0..t7
     public const int MaxSamplerBindings   = 4;   // s0..s3
-    public const int MaxStorageBuffers    = 2;   // SSBO / StructuredBuffer
+    public const int MaxStorageBuffers    = 2;   // t8..t9 on DX11, after the textures; binding 3 and up on Vulkan and OpenGL
     public const int PushConstantSize     = 128; // emulated via b0 on DX11/GL
 }
 

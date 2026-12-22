@@ -2,6 +2,7 @@
 
 using ICommandList = TombLib.Rendering.Graphics.Rhi.ICommandList;
 using RenderingPanel = TombLib.WPF.Controls.Rendering.RenderingPanel;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,7 +15,6 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Rendering.Preview;
-using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
@@ -25,6 +25,12 @@ namespace WadTool.Controls;
 
 public class PanelRenderingStaticEditor : RenderingPanel
 {
+    /// <summary>Raised when a click in the view selected another light, or none.</summary>
+    public event EventHandler? SelectedLightChanged;
+
+    /// <summary>Raised after the vertex colours of the static were lit again from its lights.</summary>
+    public event EventHandler? LightsChanged;
+
     public enum StaticEditorAction
     {
         Normal,
@@ -142,8 +148,8 @@ public class PanelRenderingStaticEditor : RenderingPanel
     internal Matrix4x4 NormalTransform => Matrix4x4.CreateFromYawPitchRoll(StaticRotation.Y, StaticRotation.X, StaticRotation.Z);
     public Matrix4x4 GizmoTransform => Matrix4x4.CreateScale(StaticScale) * NormalTransform * Matrix4x4.CreateTranslation(StaticPosition);
 
-    // General state
-    private WadToolClass? _tool;
+    // The game version of the wad of the static, which decides how the vertex colours are lit
+    private TRVersion.Game? _gameVersion;
 
     // Interaction state
     private bool _drawGizmo;
@@ -152,13 +158,13 @@ public class PanelRenderingStaticEditor : RenderingPanel
     private GizmoStaticEditor? _gizmo;
     private GizmoStaticEditorLight? _gizmoLight;
 
-    public void InitializeRendering(WadToolClass tool)
+    public void InitializeRendering(Configuration configuration, TRVersion.Game gameVersion)
     {
         if (LicenseManager.UsageMode != LicenseUsageMode.Runtime)
             return;
 
-        _tool = tool;
-        Configuration = tool.Configuration;
+        _gameVersion = gameVersion;
+        Configuration = configuration;
 
         try
         {
@@ -200,7 +206,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         var viewProjection = Camera.GetViewProjectionMatrix(size.Width, size.Height);
         var world = GizmoTransform;
         viewport.Begin();
-        viewport.Objects.UseVertexLuminance = _tool?.DestinationWad?.GameVersion is not (null or TRVersion.Game.TombEngine);
+        viewport.Objects.UseVertexLuminance = _gameVersion is not (null or TRVersion.Game.TombEngine);
 
         if (_lightingDirty)
         {
@@ -264,7 +270,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
 
     private string GetTransformText()
     {
-        return $"Position: {StaticPosition}\nRotation: {StaticRotation.X * (180 / Math.PI)}\nScale: {StaticScale}";
+        return $"Position: {StaticPosition}\nRotation: {StaticRotation * (float)(180 / Math.PI)}\nScale: {StaticScale}";
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -301,7 +307,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
     public void DeleteLight(WadLight light)
     {
         if (UserDialogs.Show(WpfWindow.GetWindow(this).GetWin32Window(), "Do you really want to delete this light?", "Confirm delete",
-                                DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.Yes)
+                                MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
         {
             Static.Lights.Remove(light);
             SelectedLight = null;
@@ -363,7 +369,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
                 }
 
                 SelectedLight = nearest;
-                _tool?.StaticSelectedLightChanged();
+                SelectedLightChanged?.Invoke(this, EventArgs.Empty);
             }
             else
             {
@@ -506,7 +512,7 @@ public class PanelRenderingStaticEditor : RenderingPanel
         }
 
         _lightingDirty = true;
-        _tool?.StaticLightsChanged();
+        LightsChanged?.Invoke(this, EventArgs.Empty);
         Invalidate();
     }
 

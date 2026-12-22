@@ -43,7 +43,7 @@ public class RepositoryHygieneTests
     // Comments that match a pattern for a reason that is not a plan citation, with the reason.
     private static readonly Dictionary<string, string> s_commentAllowList = new(StringComparer.Ordinal)
     {
-        ["TombLib/TombLib/LevelData/Compilers/TombEngine/TombEngineTexInfoManager.cs"] = "Phase 1 and Phase 2 name the stages of the lookup, not a plan.",
+        ["TombLib/TombLib.Compilers/LevelData/Compilers/TombEngine/TombEngineTexInfoManager.cs"] = "Phase 1 and Phase 2 name the stages of the lookup, not a plan.",
     };
 
     // Each pattern is applied to the text of one comment. A bare letter and number (F3, Ctrl+F, [N-1]) never matches on its own: an id

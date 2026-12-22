@@ -1,0 +1,125 @@
+using CommandRunner = TombEditor.Tests.Characterization.CommandRunner;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using TestSupport;
+using TombEditor.Commands;
+using TombEditor.Commands.Placeables;
+using TombEditor.Tests.Characterization;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Placeables;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+
+namespace TombEditor.Tests.Composition;
+
+/// <summary>
+/// The query of what the loaded wads offer to place (<c>placeables.list</c>): its filters by kind, category and name, the internal objects that it leaves out unless asked, its pages, and the
+/// refusal of a page that cannot be read.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public class PlaceablesQueryTests
+{
+    private static readonly GroupCommandRow[] s_rows = [new(PlaceablesCommandIds.List, CommandKind.Query, "Placeables.List")];
+
+    private static readonly string[] s_keyItems = ["KEY_ITEM1", "KEY_ITEM2", "KEY_ITEM3", "KEY_ITEM4", "KEY_ITEM5"];
+
+    [TestMethod]
+    public void TheCoreOfTheGroupIsAQueryWithItsEnglishTexts_AndTheGroupClaimsNoInteractiveCommand()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var rig = GroupHostRig.Create(null, localized: true);
+
+            GroupCommandRow.Verify(rig.Host, s_rows);
+            Assert.AreEqual(0, rig.Services.GetServices<ICommandGroup>().OfType<PlaceablesCommandContributor>().Single().ClaimedIds.Count);
+        });
+    }
+
+    [TestMethod]
+    public void TheKeyItemsComeInPages_ThatSayHowManyMatchAndHowManyRemain()
+    {
+        (PlaceableListResult first, PlaceableListResult second) = WithWads(static editor => (
+            Run(editor, "{\"category\": \"keyItem\", \"limit\": 3}"),
+            Run(editor, "{\"category\": \"keyItem\", \"offset\": 3, \"limit\": 3}")));
+
+        Assert.AreEqual(TRVersion.Game.TombEngine, first.Engine);
+        Assert.AreEqual((5, 0, 2), (first.Total, first.Offset, first.Remaining));
+        Assert.AreEqual((5, 3, 0), (second.Total, second.Offset, second.Remaining));
+        CollectionAssert.AreEqual(s_keyItems, first.Objects.Concat(second.Objects).Select(static entry => entry.Name).ToArray(), "The two pages hold every key item once, by slot id.");
+        Assert.IsTrue(first.Objects.All(static entry => entry.Kind == PlaceableKind.Moveable && entry.Category == PlaceableCategory.KeyItem && entry.Wad == 0 && entry.WadCount == 1));
+        Assert.AreNotEqual(first.Fingerprint, second.Fingerprint);
+    }
+
+    [TestMethod]
+    public void TheInternalObjectsAreLeftOutUnlessAskedFor_AndTheCategoryCountsCoverTheWholeWad()
+    {
+        (PlaceableListResult all, PlaceableListResult withInternal, PlaceableListResult byName, PlaceableListResult statics) = WithWads(static editor => (
+            Run(editor, "{}"),
+            Run(editor, "{\"includeInternal\": true}"),
+            Run(editor, "{\"name\": \"wolf\"}"),
+            Run(editor, "{\"kind\": \"static\"}")));
+
+        Assert.IsFalse(all.Objects.Any(static entry => entry.Category == PlaceableCategory.Internal), "An internal object is not offered unless asked for.");
+        Assert.AreEqual(all.Total + 1, withInternal.Total, "The wad has one internal object, the pistol animations.");
+        Assert.AreEqual(1, all.Categories.Single(static count => count.Category == PlaceableCategory.Internal).Count, "The counts by category cover the whole wad, whatever the filters.");
+        CollectionAssert.AreEqual(all.Categories.ToArray(), withInternal.Categories.ToArray());
+
+        Assert.AreEqual(("WOLF", PlaceableCategory.Enemy), (byName.Objects.Single().Name, byName.Objects.Single().Category), "The name filter ignores case.");
+        Assert.AreEqual((PlaceableKind.Static, 9u, 1), (statics.Objects.Single().Kind, statics.Objects.Single().ItemId, statics.Total));
+    }
+
+    [TestMethod]
+    public void APageThatCannotBeRead_IsRefusedAsInvalidArguments()
+    {
+        (CommandRunResult noLimit, CommandRunResult tooLarge, CommandRunResult negative) = WithWads(static editor => (
+            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": 0}", asAgent: true),
+            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"limit\": " + (AnswerPage.MaxLimit + 1) + "}", asAgent: true),
+            HostRuns.Run(editor, PlaceablesCommandIds.List, "{\"offset\": -1}", asAgent: true)));
+
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, noLimit.Outcome, noLimit.Message);
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, tooLarge.Outcome, tooLarge.Message);
+        Assert.AreEqual(CommandRunOutcome.InvalidArguments, negative.Outcome, negative.Message);
+    }
+
+    private static PlaceableListResult Run(Editor editor, string argumentsJson)
+    {
+        CommandRunResult run = HostRuns.Run(editor, PlaceablesCommandIds.List, argumentsJson, asAgent: true);
+
+        Assert.AreEqual(CommandRunOutcome.Completed, run.Outcome, run.Message);
+
+        return run.ReadValue<PlaceableListResult>()!;
+    }
+
+    // The fixture level (Tomb Engine) with one wad: Lara, a wolf, the pistol animations, five key items and a static mesh.
+    private static T WithWads<T>(Func<Editor, T> body)
+    {
+        T? value = default;
+        var commandCase = new CommandCase("SwitchTool3", string.Empty, Characterization.Selection.InRoom, Action: (editor, _) =>
+        {
+            editor.Level.Settings.Wads.Add(InMemoryWad.Create(FixtureWad()));
+            value = body(editor);
+        });
+        Exception? failure = CommandRunner.Run(commandCase, static execution => execution.Exception);
+
+        Assert.IsNull(failure, failure?.ToString());
+
+        return value!;
+    }
+
+    private static Wad2 FixtureWad()
+    {
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+
+        foreach (string name in (string[])["LARA", "WOLF", "PISTOLS_ANIM", .. s_keyItems])
+        {
+            var id = new WadMoveableId(TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, name, out _) ?? throw new InvalidOperationException(name + " is not in the catalog."));
+
+            wad.Moveables.Add(id, new WadMoveable(id));
+        }
+
+        wad.Statics.Add(new WadStaticId(9), new WadStatic(new WadStaticId(9)));
+
+        return wad;
+    }
+}

@@ -7,7 +7,7 @@ using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
-using TombLib.WPF;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -19,7 +19,7 @@ public partial class LevelSettingsWindow : DialogView
     public LevelSettingsWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormLevelSettings");
+        Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "LevelSettings");
         Closed += (_, _) =>
         {
             _preview?.Close();
@@ -37,14 +37,14 @@ public partial class LevelSettingsWindow : DialogView
         UpdateAreaColumns(viewModel);
         viewModel.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(LevelSettingsWindowViewModel.IsTRNG))
+            if (args.PropertyName == nameof(LevelSettingsWindowViewModel.IsNG))
                 UpdateAreaColumns(viewModel);
         };
     }
 
     private void UpdateAreaColumns(LevelSettingsWindowViewModel viewModel)
     {
-        var visibility = viewModel.IsTRNG ? Visibility.Visible : Visibility.Collapsed;
+        var visibility = viewModel.IsNG ? Visibility.Visible : Visibility.Collapsed;
         AreaColumn.Visibility = visibility;
         OriginalIdColumn.Visibility = visibility;
     }

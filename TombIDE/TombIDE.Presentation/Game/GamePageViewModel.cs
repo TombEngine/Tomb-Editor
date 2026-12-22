@@ -139,7 +139,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 	public IRelayCommand PreviousProblemCommand { get; }
 
 	/// <summary>
-	/// Reads the files of the project again: the names and folders, the icon, the splash screen and every slot. The view calls it when it shows the page again.
+	/// Reads the files of the project again: the names and folders, the log of the game, the icon, the splash screen and every slot. The view calls it when it shows the page again.
 	/// </summary>
 	/// <returns>A task that is complete when the page shows what the project has.</returns>
 	public async Task RefreshAsync()
@@ -154,6 +154,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			return Task.CompletedTask;
 		});
 
+		await RefreshSectionAsync(Project.Log.RefreshAsync);
 		await RefreshSectionAsync(Icon.RefreshAsync);
 		await RefreshSectionAsync(Splash.RefreshAsync);
 		await RefreshSectionAsync(Images.RefreshAsync);
@@ -236,6 +237,7 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource, 
 			GameCommandIds.OpenEngineFolder => Project.FindOpenCommand(GameLocationKind.EngineFolder),
 			GameCommandIds.OpenScriptFolder => Project.FindOpenCommand(GameLocationKind.Script),
 			GameCommandIds.OpenLevelsFolder => Project.FindOpenCommand(GameLocationKind.Levels),
+			GameCommandIds.OpenLog => Project.Log.OpenCommand,
 			GameCommandIds.NextProblem => NextProblemCommand,
 			GameCommandIds.PreviousProblem => PreviousProblemCommand,
 			_ => null

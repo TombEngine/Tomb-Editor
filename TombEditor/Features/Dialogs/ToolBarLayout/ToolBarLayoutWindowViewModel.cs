@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -43,7 +44,7 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
 
         _universe = availableButtonNames.ToList();
 
-        LoadFrom(editor.Configuration.UI_ToolbarButtons);
+        LoadFrom(editor.Settings.Get(UiStateSettings.ToolbarButtons));
     }
 
     private void LoadFrom(IEnumerable<string> currentConfig)
@@ -126,14 +127,14 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     }
 
     [RelayCommand]
-    private void RestoreDefaults() => LoadFrom(new Configuration().UI_ToolbarButtons);
+    private void RestoreDefaults() => LoadFrom(UiStateSettings.ToolbarButtons.Default);
 
     [RelayCommand]
     private void Apply()
     {
-        _editor.Configuration.UI_ToolbarButtons = Current
+        _ = _editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, Current
             .Select(s => s == SeparatorDisplay ? SeparatorMarker : s)
-            .ToArray();
+            .ToArray());
         _editor.ConfigurationChange(false, false, true);
     }
 

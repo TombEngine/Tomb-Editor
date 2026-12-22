@@ -3,7 +3,9 @@
 using Keys = TombLib.Input.EditorKey;
 using System.Drawing;
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.Features.ContextMenus;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -21,19 +23,17 @@ namespace TombEditor.Controls.Panel3D
                 if (newSectorPicking != null && !_toolHandler.Dragged)
                 {
                     var pos = newSectorPicking.Pos;
-                    var zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Area;
+                    SectorRegion zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Region;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    if (ModifierKeys.HasFlag(Keys.Alt) && zone.Contains(pos))
+                    // Exactly Alt or Shift: Ctrl+Shift adds sectors to the selection or takes them out.
+                    if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        if (belongsToFloor)
-                            EditorActions.FlipFloorSplit(_editor.SelectedRoom, zone);
-                        else
-                            EditorActions.FlipCeilingSplit(_editor.SelectedRoom, zone);
+                        SectorServices.For(_editor).FlipSplitDirection(_editor.SelectedRoom, zone, !belongsToFloor);
                         return;
                     }
-                    else if (ModifierKeys.HasFlag(Keys.Shift) && zone.Contains(pos))
+                    else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
                         EditorActions.RotateSectors(_editor.SelectedRoom, zone, belongsToFloor);
@@ -42,35 +42,12 @@ namespace TombEditor.Controls.Panel3D
                     else if (_editor.Tool.Tool == EditorToolType.Selection ||
                             (_editor.Tool.Tool >= EditorToolType.Drag && _editor.Tool.Tool < EditorToolType.PortalDigger))
                     {
-                        if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos))
+                        if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pos))
                         {
-                            // Rotate the arrows
-                            if (ModifierKeys.HasFlag(Keys.Control))
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.CornerSW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerSE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSE);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNW);
-                            }
-                            else
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.EdgeW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeS)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeS);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeN)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeN);
-                            }
+                            // Step through the arrows of the clicked part: a selected diagonal half has arrows of its own.
+                            SectorPart clicked = _editor.SelectedSectors.Region.Resolve(_editor.SelectedRoom).PartAt(pos);
+                            ArrowType arrow = SelectionArrowCycle.Next(_editor.SelectedSectors.Arrow, clicked, ModifierKeys.HasFlag(Keys.Control));
+                            _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(arrow);
                         }
                     }
                 }
@@ -116,9 +93,9 @@ namespace TombEditor.Controls.Panel3D
             }
             else if (picking is PickingResultSector pickedSector)
             {
-                if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pickedSector.Pos))
+                if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Region.Contains(pickedSector.Pos))
                     _currentWpfContextMenu = SelectedGeometryWpfContextMenu.Show(
-                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Area, pickedSector.Pos, screen);
+                        _editor, this, pickedSector.Room, _editor.SelectedSectors.Bounds, pickedSector.Pos, screen);
                 else
                     _currentWpfContextMenu = SectorWpfContextMenu.Show(
                         _editor, this, pickedSector.Room, pickedSector.Pos, screen);

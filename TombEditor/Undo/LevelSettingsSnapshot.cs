@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using NLog;
+using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -272,10 +273,11 @@ public sealed class LevelSettingsSnapshot
     /// Applies the settings of the snapshot to the editor, raising the same events as a change of the level settings, and then puts
     /// back the faces, models and animated texture frames that were destroyed.
     /// </summary>
-    public void Restore(Editor editor)
+    /// <param name="undo">The undo history of the level, whose level document applies the settings and announces what came back.</param>
+    public void Restore(EditorUndoManager undo)
     {
-        PrepareTarget(editor.Level);
-        editor.UpdateLevelSettings(Settings);
+        PrepareTarget(undo.Level);
+        undo.Document.UpdateLevelSettings(Settings);
 
         // An instance that left its room in the meantime gets its model back too, because an undo step that places it again
         // (the placement of the instance together with a new geometry) runs after this restore.
@@ -284,12 +286,12 @@ public sealed class LevelSettingsSnapshot
             cleared.Instance.Model = cleared.Model;
 
             if (cleared.Instance.Room is not null)
-                editor.ObjectChange(cleared.Instance, ObjectChangeType.Change);
+                undo.Changes.ObjectChange(cleared.Instance, ObjectChangeType.Change);
         }
 
-        RestoreFaces(editor);
-        RestoreAnimatedFrames(editor);
-        ReportKeptValues(editor);
+        RestoreFaces(undo);
+        RestoreAnimatedFrames(undo);
+        ReportKeptValues(undo);
     }
 
     // True if the step changed a resource list or destroyed faces, models or animated texture frames, which a restore brings back
@@ -307,7 +309,7 @@ public sealed class LevelSettingsSnapshot
         });
     }
 
-    private void ReportKeptValues(Editor editor)
+    private void ReportKeptValues(EditorUndoManager undo)
     {
         if (_keptProperties.Count == 0)
             return;
@@ -316,10 +318,10 @@ public sealed class LevelSettingsSnapshot
 
         // A step that did nothing else would look like it was ignored.
         if (_onlyKeptValues)
-            editor.SendMessage("The level settings of this step were changed elsewhere in the meantime, so they were left as they are.", PopupType.Info);
+            undo.Notifications.Notify("The level settings of this step were changed elsewhere in the meantime, so they were left as they are.", PopupType.Info);
     }
 
-    private void RestoreFaces(Editor editor)
+    private void RestoreFaces(EditorUndoManager undo)
     {
         var restoredRooms = new HashSet<Room>();
 
@@ -343,29 +345,29 @@ public sealed class LevelSettingsSnapshot
         if (restoredRooms.Count == 0)
             return;
 
-        editor.RaiseEvent(new Editor.SuspendRenderingEvent());
+        undo.SuspendRendering();
 
         try
         {
-            Parallel.ForEach(restoredRooms, room => room.Rebuild(editor.ShouldRelight, editor.Configuration.Rendering3D_HighQualityLightPreview));
+            Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
 
             foreach (var room in restoredRooms)
-                editor.RoomTextureChange(room);
+                undo.Changes.RoomTextureChange(room);
         }
         finally
         {
-            editor.RaiseEvent(new Editor.ResumeRenderingEvent());
+            undo.ResumeRendering();
         }
     }
 
     // The animated texture sets that were restored as a whole have their frames back. Sets that were edited after the step stay, and
     // only the frames that the removal of a texture stripped are put back, like the faces.
-    private void RestoreAnimatedFrames(Editor editor)
+    private void RestoreAnimatedFrames(EditorUndoManager undo)
     {
         if (!_animatedSetsKeptLive || (_strippedFrames.Count == 0 && _droppedSets.Count == 0))
             return;
 
-        var sets = editor.Level.Settings.AnimatedTextureSets;
+        var sets = undo.Level.Settings.AnimatedTextureSets;
         bool changed = false;
 
         foreach (var dropped in _droppedSets.OrderBy(dropped => dropped.Index))
@@ -387,7 +389,7 @@ public sealed class LevelSettingsSnapshot
         }
 
         if (changed)
-            editor.AnimatedTexturesChange();
+            undo.Changes.AnimatedTexturesChange();
     }
 
     // Puts the original object back wherever it is not live any more, with the values of its copy. The copy of a live resource stays,

@@ -20,6 +20,10 @@ public sealed class ProgramStarter : IProgramStarter
 		=> Run(folder, () => ShellLauncher.Open(folder));
 
 	/// <inheritdoc/>
+	public void OpenFile(string path)
+		=> Run(path, () => ShellLauncher.Open(path));
+
+	/// <inheritdoc/>
 	public void OpenAddress(string address)
 		=> Run(address, () => ShellLauncher.Open(address));
 

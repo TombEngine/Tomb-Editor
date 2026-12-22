@@ -1,0 +1,125 @@
+#nullable enable
+
+using System;
+using TombEditor.SectorEditing;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Utils;
+using Clipboard = System.Windows.Clipboard;
+
+namespace TombEditor.Commands.CopyPaste;
+
+/// <summary>
+/// The bodies of the interactive commands of the Clipboard group (<see cref="ClipboardCommandContributor"/>): Cut, Copy and Paste of the Edit menu. Every caller of an interactive id (the menu, the keys,
+/// the host) runs the body of its entry, so every path runs the same code.
+/// </summary>
+/// <remarks>
+/// In the 2D map the commands work on the selected rooms; in the other modes on the selected object, or else on the selected sectors. The clipboard is the clipboard of the system, which every
+/// window of the editor shares.
+/// </remarks>
+internal static class ClipboardInteractiveCommands
+{
+    /// <summary>
+    /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a
+    /// flat floor and ceiling.
+    /// </summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void Cut(CommandArgs args)
+    {
+        CommandHandler.GetCommand("Copy").Execute.Invoke(args);
+
+        if (args.Editor.Mode == EditorMode.Map2D)
+        {
+            if (args.Editor.SelectedObject == null)
+                EditorActions.DeleteRooms(args.Editor.SelectedRooms);
+        }
+        else
+        {
+            if (args.Editor.SelectedObject == null && args.Editor.SelectedSectors.Valid)
+            {
+                Room room = args.Editor.SelectedRoom;
+                SectorRegion region = args.Editor.SelectedSectors.Region;
+
+                args.Editor.UndoManager.PushGeometryChanged(room);
+                SurfaceHeightEdits.Flatten(room, region, null, false, true);
+                SectorShapeEdits.SetSurface(room, region, false);
+                SectorShapeEdits.SetSurface(room, region, true);
+                SurfaceHeightEdits.Flatten(room, region, null, true, true);
+                EditorActions.SmartBuildGeometry(room, region.Bounds);
+            }
+            else if (args.Editor.SelectedObject != null && args.Editor.SelectedObject is ICopyable)
+                EditorActions.DeleteObject(args.Editor.SelectedObject);
+        }
+    }
+
+    /// <summary>Copies the selected rooms in the 2D map, or the selected object, or else the selected sectors.</summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void Copy(CommandArgs args)
+    {
+        if (args.Editor.Mode != EditorMode.Map2D)
+        {
+            if (args.Editor.SelectedObject != null)
+                EditorActions.TryCopyObject(args.Editor.SelectedObject, args.Window);
+            else if (args.Editor.SelectedSectors.Valid)
+                EditorActions.TryCopySectors(args.Editor.SelectedSectors, args.Window);
+        }
+        else
+            Clipboard.SetDataObject(new RoomClipboardData(args.Editor), true);
+    }
+
+    /// <summary>
+    /// Pastes the clipboard: rooms in the 2D map; in the other modes an object (a trigger over the selected sectors, a positioned object with the placement of the mouse), or else sectors
+    /// over the selected sectors.
+    /// </summary>
+    /// <param name="args">The arguments of the command.</param>
+    public static void Paste(CommandArgs args)
+    {
+        if (args.Editor.Mode != EditorMode.Map2D)
+        {
+            if (Holds(typeof(ObjectClipboardData)))
+            {
+                var data = Clipboard.GetDataObject()?.GetData(typeof(ObjectClipboardData)) as ObjectClipboardData;
+                if (data == null)
+                    args.Editor.SendMessage("Clipboard contains no object data.", PopupType.Error);
+                else
+                {
+                    var obj = data.MergeGetSingleObject(args.Editor);
+                    if (obj is TriggerInstance)
+                    {
+                        if (args.Editor.SelectedSectors == SectorSelection.None)
+                            args.Editor.SendMessage("Select sectors to paste trigger.", PopupType.Error);
+                        else if (RectangularRegion.TryRequire(args.Editor, args.Editor.SelectedSectors.Region, "Pasting a trigger", out RectangleInt2 area))
+                            EditorActions.AddTrigger(args.Editor.SelectedRoom, area, (TriggerInstance)obj);
+                    }
+                    else if (obj is ISpatial)
+                        args.Editor.Action = new EditorActionPlace(false, (level, room) => data.MergeGetSingleObject(args.Editor));
+                    else
+                    {
+                        args.Editor.SendMessage("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
+                        Clipboard.Clear();
+                    }
+                }
+            }
+            else if (args.Editor.SelectedSectors.Valid && Holds(typeof(SectorsClipboardData)))
+            {
+                var data = Clipboard.GetDataObject()?.GetData(typeof(SectorsClipboardData)) as SectorsClipboardData;
+                if (data == null)
+                    args.Editor.SendMessage("Clipboard contains no sector data.", PopupType.Error);
+                else
+                    EditorActions.TryPasteSectors(data, args.Window);
+            }
+        }
+        else
+        {
+            var roomClipboardData = Clipboard.GetDataObject()?.GetData(typeof(RoomClipboardData)) as RoomClipboardData;
+            if (roomClipboardData == null)
+                args.Editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
+            else
+                roomClipboardData.MergeInto(args.Editor, new VectorInt2());
+        }
+    }
+
+    // The clipboard format of a copied object or of copied sectors is the full name of its type, which a type that is not generic always has.
+    private static bool Holds(Type type)
+        => Clipboard.ContainsData(type.FullName!);
+}

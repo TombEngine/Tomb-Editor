@@ -8,17 +8,21 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
@@ -46,9 +50,14 @@ internal sealed class OptionsService(
 	ILogger<ShortcutTableViewModel> keyboardLogger,
 	IShortcutSourceProvider? hostShortcuts = null,
 	IStartupPreferences? startup = null,
-	IFileTypesService? fileTypes = null)
+	IFileTypesService? fileTypes = null,
+	AgentToolController? agents = null,
+	AgentBridgeUserRequest? agentRequest = null,
+	HostAgentTools? hostAgents = null)
 {
-	private const string TrngProfile = "trng";
+	// NG Center replaces the IrisScript build of NG_Scripter.NET (the builder factory maps the one to the other), so its options apply to a profile that builds with it.
+	private bool BuildsWithNgScripter
+		=> workspace.Profile.Builders.Any(static builder => builder.BuilderId == IrisScriptIds.NgScripterBuilder);
 
 	/// <summary>
 	/// Gets a value indicating whether the window is open now.
@@ -159,7 +168,7 @@ internal sealed class OptionsService(
 	private OptionAvailability GetAvailability(SettingDescriptor descriptor, Func<SettingDescriptor, object?> read)
 	{
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
-			return new OptionAvailability { IsApplicable = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) };
+			return new OptionAvailability { IsApplicable = BuildsWithNgScripter };
 
 		// The options of the minimap only act while the minimap is drawn, which needs the scroll map.
 		if (descriptor.Id.StartsWith("editor.minimap.", StringComparison.Ordinal))
@@ -169,14 +178,14 @@ internal sealed class OptionsService(
 				: new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NeedsMinimap"] };
 		}
 
-		bool oldCompiler = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) && read(IrisScriptSettings.UseNgCenter) is true;
+		bool oldCompiler = BuildsWithNgScripter && read(IrisScriptSettings.UseNgCenter) is true;
 
 		if (string.Equals(descriptor.Id, IrisScriptSettings.BuildOnSave.Id, StringComparison.Ordinal))
 			return oldCompiler ? new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NotWithOldCompiler"] } : OptionAvailability.Available;
 
 		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNewIncludeMethod.Id, StringComparison.Ordinal))
 		{
-			return !string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal)
+			return !BuildsWithNgScripter
 				? new OptionAvailability { IsApplicable = false }
 				: oldCompiler ? OptionAvailability.Available : new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.OnlyWithOldCompiler"] };
 		}
@@ -197,7 +206,7 @@ internal sealed class OptionsService(
 		return new SettingsPreview(previews, languages, owner, themes.CodeTheme);
 	}
 
-	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither.
+	// The pages "Startup" and "File types" are the shell's: a studio that stands alone has no shell, so it has neither. The page "AI agents" is there whenever the studio has the agent bridge.
 	private IOptionsCustomPage[] CreateCustomPages(ThemeOptionsPage themePage, IReadOnlyList<IShortcutSource> sources)
 	{
 		var keyboardPage = new KeyboardOptionsPage(sources, localization, KeyboardClassicPreset.Keys, keyboardLogger);
@@ -208,6 +217,9 @@ internal sealed class OptionsService(
 
 		if (fileTypes is not null)
 			pages.Add(new FileTypesOptionsPage(fileTypes, localization));
+
+		if (agents is not null && agentRequest is not null)
+			pages.Add(new AgentsOptionsPage(agents, agentRequest, localization, hostAgents ?? HostAgentTools.None));
 
 		return [.. pages];
 	}

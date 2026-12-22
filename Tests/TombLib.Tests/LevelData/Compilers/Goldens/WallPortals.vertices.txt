@@ -1,0 +1,20 @@
+== TombEngine ==
+room West: vertices n=56 fnv=9b3418db1dfb4d51, polygons n=59 fnv=1159e476613b5b5b
+room East: vertices n=56 fnv=37d52be4da083999, polygons n=59 fnv=833f33ec81ccfa96
+room South: vertices n=60 fnv=c6c0242b7f925ab1, polygons n=60 fnv=10fdfefd77ed63f0
+room North: vertices n=56 fnv=7c7fc5b1f5388369, polygons n=58 fnv=9339f76e90928d3a
+room SolidWest: vertices n=56 fnv=aaeb770ab9660b39, polygons n=63 fnv=9eb8c9ae81a1bb12
+room SolidEast: vertices n=56 fnv=37d52be4da083999, polygons n=59 fnv=833f33ec81ccfa96
+room Corner: vertices n=50 fnv=f619531cd6707021, polygons n=46 fnv=cc549114cec2d275
+room CornerEast: vertices n=50 fnv=9442a0fa44b467bd, polygons n=50 fnv=c816cfed2e3668d5
+room CornerNorth: vertices n=50 fnv=8845389bcdf1dd7f, polygons n=50 fnv=668b4f36007fe4e4
+== TR5 ==
+room West: vertices n=56 fnv=891dcec95553612a
+room East: vertices n=56 fnv=639b4b902c5fcbdf
+room South: vertices n=60 fnv=03d7cfcd6dd9808d
+room North: vertices n=56 fnv=6743cc6df0393f19
+room SolidWest: vertices n=56 fnv=f8fa98bce79c72d9
+room SolidEast: vertices n=56 fnv=639b4b902c5fcbdf
+room Corner: vertices n=50 fnv=b29edb14e1ac95f7
+room CornerEast: vertices n=50 fnv=1a623cdffa7185b0
+room CornerNorth: vertices n=50 fnv=a5788410b3e4fb92

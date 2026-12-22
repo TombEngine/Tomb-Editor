@@ -5,8 +5,10 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using TestSupport;
-using TombEditor.Tests.Characterization;
 using TombEditor.Features.DockableViews.ContentBrowser;
+using TombEditor.Settings;
+using TombEditor.Tests.Characterization;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Wad;
@@ -24,7 +26,7 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration { UI_ColorScheme = new ColorScheme() }, Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
             view.AttachToEditor(editor, _ => { });
 
@@ -47,7 +49,7 @@ public sealed class ContentBrowserViewTests
                 LoadWad();
                 var item = model.AllItems.Single();
                 model.SetThumbnail(item, pixels);
-                editor.Configuration.Rendering3D_ShowExtraBlendingModes = !editor.Configuration.Rendering3D_ShowExtraBlendingModes;
+                editor.Settings.SetAsync(ViewportSettings.ShowExtraBlendingModes, !editor.Settings.Get(ViewportSettings.ShowExtraBlendingModes)).Wait();
                 editor.ConfigurationChange();
                 Assert.AreSame(pixels, model.AllItems.Single().Thumbnail);
 
@@ -56,7 +58,7 @@ public sealed class ContentBrowserViewTests
                 Assert.AreNotSame(item.WadObject, replacement.WadObject);
                 Assert.IsNull(replacement.Thumbnail);
                 model.SetThumbnail(replacement, pixels);
-                editor.Configuration.UI_ColorScheme.Color3DBackground.X += 0.1f;
+                editor.Settings.SetAsync(ThemeSettings.Background3D, "#102030").Wait();
                 editor.ConfigurationChange();
                 Assert.IsNull(model.AllItems.Single().Thumbnail);
                 Assert.IsFalse(model.HasCachedThumbnail(replacement));
@@ -65,6 +67,28 @@ public sealed class ContentBrowserViewTests
             {
                 view.Cleanup();
             }
+        });
+    }
+
+    [TestMethod]
+    public void AnEmptyBrowserNamesTheWadThatCouldNotBeLoaded()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var services = new DialogServiceScope();
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+            var model = new ContentBrowserViewModel();
+            LevelSettings settings = editor.Level.Settings;
+
+            settings.Wads.Clear();
+            model.RefreshAssets(settings);
+            Assert.AreEqual("Click here to load a WAD file.", model.EmptyMessage);
+
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "te-missing-" + Guid.NewGuid().ToString("N"), "lost.wad2");
+            settings.Wads.Add(new ReferencedWad(settings, path));
+            model.RefreshAssets(settings);
+            Assert.IsFalse(model.HasLoadedWads);
+            StringAssert.Contains(model.EmptyMessage, path);
         });
     }
 
@@ -79,7 +103,7 @@ public sealed class ContentBrowserViewTests
         {
             DarkUiTestApplication.Install(Application.Current);
             using var services = new DialogServiceScope();
-            using var editor = new Editor(new ImmediateSynchronizationContext(), new Configuration(), Level.CreateSimpleLevel());
+            using var editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
             var view = new ContentBrowserView();
             view.AttachToEditor(editor, _ => { });
             var model = (ContentBrowserViewModel)view.DataContext;

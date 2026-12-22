@@ -1,5 +1,7 @@
+using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.Controls;
 using WadTool.Features.Dialogs.MeshEditor;
@@ -22,7 +24,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var texture = WadFixture.CheckerTexture(32, 32);
             var first = WadFixture.Static(1, texture, default);
             var last = WadFixture.Static(2, texture, default);
@@ -30,13 +32,13 @@ public sealed class MeshEditorWindowViewModelTests
             wad.Statics.Add(new WadStaticId(2), last);
             using var panel = new PanelRenderingMesh();
             var map = new PanelTextureMap();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, wad);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration);
             editor.AttachPanels(panel, map);
 
             try
             {
                 editor.EditingModeIndex = (int)MeshEditingMode.FaceAttributes - 1;
-                var node = editor.RootNodes.Last().Children.First().Children.Single();
+                var node = editor.Tree.RootNodes.Last().Children.First().Children.Single();
                 node.IsSelected = true;
                 editor.SelectTreeNode(node);
                 map.VisibleTexture = texture;
@@ -67,7 +69,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.UnitX],
@@ -79,7 +81,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, wad, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -94,27 +96,27 @@ public sealed class MeshEditorWindowViewModelTests
                 Assert.IsFalse(editor.PreviewActive);
                 CollectionAssert.AreEqual(colors, panel.VisibleMesh.VertexColors.ToArray());
 
-                editor.WeightIndex1 = 2;
-                editor.WeightValue1 = 1;
+                editor.VertexTools.WeightIndex1 = 2;
+                editor.VertexTools.WeightValue1 = 1;
                 panel.CurrentElement = 0;
                 Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[0]);
                 Assert.AreEqual(colors[1], panel.VisibleMesh.VertexColors[1]);
                 Assert.AreEqual(Vector3.Zero, panel.Mesh.VertexColors[0]);
 
-                editor.WeightIndex1 = 63;
+                editor.VertexTools.WeightIndex1 = 63;
                 panel.CurrentElement = 0;
                 var first = panel.VisibleMesh.VertexColors[0];
                 Assert.AreNotEqual(Vector3.Zero, first);
 
-                editor.WeightIndex1 = 127;
+                editor.VertexTools.WeightIndex1 = 127;
                 panel.CurrentElement = 0;
                 var second = panel.VisibleMesh.VertexColors[0];
                 Assert.AreNotEqual(Vector3.Zero, second);
                 Assert.AreNotEqual(first, second);
 
-                editor.WeightValue1 = 0.25;
-                editor.WeightIndex2 = 63;
-                editor.WeightValue2 = 0.75;
+                editor.VertexTools.WeightValue1 = 0.25;
+                editor.VertexTools.WeightIndex2 = 63;
+                editor.VertexTools.WeightValue2 = 0.75;
                 panel.CurrentElement = 0;
                 Assert.AreEqual(first * 0.75f + second * 0.25f, panel.VisibleMesh.VertexColors[0]);
             }
@@ -136,7 +138,7 @@ public sealed class MeshEditorWindowViewModelTests
         {
             using var scope = new ToolScope();
             var wad = new Wad2();
-            scope.Destination = wad;
+            scope.Wads.Destination = wad;
             var mesh = new WadMesh
             {
                 VertexPositions = [Vector3.Zero, Vector3.UnitX],
@@ -148,7 +150,7 @@ public sealed class MeshEditorWindowViewModelTests
                 ]
             };
             using var panel = new PanelRenderingMesh();
-            var editor = new MeshEditorWindowViewModel(scope.Tool, wad, mesh);
+            var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration, mesh);
             editor.AttachPanels(panel, new PanelTextureMap());
 
             try
@@ -157,9 +159,9 @@ public sealed class MeshEditorWindowViewModelTests
                 var original = panel.VisibleMesh.VertexColors.ToArray();
                 Assert.AreNotEqual(Vector3.Zero, original[0]);
 
-                editor.WeightIndex1 = 3;
-                editor.WeightValue1 = 1;
-                editor.ApplyWeightsToAllCommand.Execute(null);
+                editor.VertexTools.WeightIndex1 = 3;
+                editor.VertexTools.WeightValue1 = 1;
+                editor.VertexTools.ApplyWeightsToAllCommand.Execute(null);
                 var painted = panel.VisibleMesh.VertexColors.ToArray();
                 Assert.AreEqual(3, panel.Mesh.VertexWeights[0].Index[0]);
                 Assert.AreEqual(painted[0], painted[1]);
@@ -178,5 +180,50 @@ public sealed class MeshEditorWindowViewModelTests
                 editor.Detach();
             }
         });
+    }
+
+    [TestMethod]
+    public void AddingAnImageThatIsAlreadyListed_SelectsItsEntryAndSaysSo()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "MeshEditorAddTexture-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+
+        try
+        {
+            var firstPath = Path.Combine(folder, "first.png");
+            var secondPath = Path.Combine(folder, "second.png");
+            var copyPath = Path.Combine(folder, "copy of first.png");
+            WadFixture.CheckerTexture(16, 16).Image.SaveToFile(firstPath);
+            WadFixture.StripeTexture(16, 16).Image.SaveToFile(secondPath);
+            File.Copy(firstPath, copyPath);
+
+            StaUiThread.Run(() =>
+            {
+                using var scope = new ToolScope();
+                var wad = new Wad2();
+                scope.Wads.Destination = wad;
+                var editor = new MeshEditorWindowViewModel(scope.OpenEditor(), scope.Messenger, scope.Configuration);
+                var messages = new List<(string Text, PopupType Type)>();
+                editor.Notifications.Posted += notification => messages.Add((notification.Text, notification.Type));
+
+                editor.TextureList.AddTextureFiles([firstPath, secondPath], isExternal: false);
+                var first = editor.TextureList.Textures[0];
+                Assert.AreEqual(2, editor.TextureList.Textures.Count);
+                Assert.AreSame(editor.TextureList.Textures[1], editor.TextureList.SelectedTexture);
+                Assert.AreEqual(0, messages.Count);
+
+                editor.TextureList.AddTextureFiles([copyPath], isExternal: false);
+                Assert.AreEqual(2, editor.TextureList.Textures.Count);
+                Assert.AreSame(first, editor.TextureList.SelectedTexture);
+                Assert.AreEqual(1, messages.Count);
+                Assert.AreEqual(PopupType.Info, messages[0].Type);
+                StringAssert.Contains(messages[0].Text, "copy of first.png");
+                StringAssert.Contains(messages[0].Text, first.ToString());
+            });
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

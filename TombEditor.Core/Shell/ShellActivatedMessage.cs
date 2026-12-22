@@ -1,0 +1,6 @@
+namespace TombEditor.Shell;
+
+/// <summary>
+/// Sent on the messenger of the editor after the main window became the active window, so views that draw what another window may have changed draw again.
+/// </summary>
+public sealed record ShellActivatedMessage;

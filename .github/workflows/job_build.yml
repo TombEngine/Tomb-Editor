@@ -121,6 +121,14 @@ jobs:
           --logger "trx;LogFileName=TombLib.Tests.trx"
           --results-directory TestResults
 
+      # The level and wad data library; .github/workflows/tomblib-data-tests.yml runs the same tests on Linux.
+      - name: Test TombLib.Data
+        run: >
+          dotnet test "Tests/TombLib.Data.Tests/TombLib.Data.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Data.Tests.trx"
+          --results-directory TestResults
+
       - name: Test TombEditor
         run: >
           dotnet test "Tests/TombEditor.Tests/TombEditor.Tests.csproj"
@@ -164,6 +172,14 @@ jobs:
           dotnet test "Tests/WadTool.Tests/WadTool.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
           --logger "trx;LogFileName=WadTool.Tests.trx"
+          --results-directory TestResults
+
+      # The open wads of WadTool and their sessions, and the architecture of the project that holds them (no WPF).
+      - name: Test WadTool Core
+        run: >
+          dotnet test "Tests/WadTool.Core.Tests/WadTool.Core.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=WadTool.Core.Tests.trx"
           --results-directory TestResults
 
       - name: Test TombLib Scripting

@@ -1,6 +1,8 @@
 using Moq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Services;
@@ -78,6 +80,35 @@ public class TombEditorPostedKeyTests
         });
     }
 
+    [TestMethod]
+    public void AKeyThatWpfRoutedToThe3DViewBeforeItsMessageArrives_RunsItsCommandOnce()
+    {
+        WithPanel((rig, _, panel) =>
+        {
+            var message = new MSG { hwnd = panel.Handle, message = PostedKeys.WmKeyDown, wParam = VkF1, lParam = 1 };
+
+            PostedKeys.RouteAsWpf(panel, message, Key.F1);
+            Assert.AreEqual(1, rig.RunsOf("Switch2DMode"), "The router sees the key that WPF routes.");
+
+            PostedKeys.Send(panel.Handle, message);
+            Assert.AreEqual(1, rig.RunsOf("Switch2DMode"), "The message of the same key press runs nothing again.");
+            Assert.AreEqual(1, panel.KeysPressed.Count, "The 3D view still gets the key.");
+
+            // A message that WPF did not route (the window is not active) is the only one of its key press.
+            PostedKeys.Send(panel.Handle, message);
+            Assert.AreEqual(2, rig.RunsOf("Switch2DMode"));
+
+            // A held key: both ways again for every repeat.
+            for (int repeat = 0; repeat < 3; repeat++)
+            {
+                PostedKeys.RouteAsWpf(panel, message, Key.F1);
+                PostedKeys.Send(panel.Handle, message);
+            }
+
+            Assert.AreEqual(5, rig.RunsOf("Switch2DMode"));
+        });
+    }
+
     private const string French = "0000040C";
     private const string German = "00000407";
 
@@ -125,7 +156,15 @@ public class TombEditorPostedKeyTests
     // The 3D view of the editor over no device: the native window and its key messages are the real ones.
     private sealed class RecordingPanel : RenderingPanel
     {
+        public List<EditorKey> KeysPressed { get; } = [];
+
         public List<EditorKey> KeysReleased { get; } = [];
+
+        protected override void OnKeyDown(EditorKeyEventArgs e)
+        {
+            KeysPressed.Add(e.KeyData & EditorKey.KeyCode);
+            base.OnKeyDown(e);
+        }
 
         protected override void OnKeyUp(EditorKeyEventArgs e)
         {

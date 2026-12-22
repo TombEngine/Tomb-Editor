@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
@@ -51,6 +52,15 @@ internal interface IStudioLanguageModule
 	/// <returns>A test of a full file path, or <see langword="null"/> when the binding has no library.</returns>
 	Func<string, bool>? GetLibraryFilter(ActiveBinding binding)
 		=> null;
+
+	/// <summary>
+	/// Lists the library folders of a binding: the folders of API stubs that the language reads and the user never edits, such as the folders that the <c>.luarc.json</c> of a
+	/// Lua project lists. They are the API reference that the agent commands serve.
+	/// </summary>
+	/// <param name="binding">The binding.</param>
+	/// <returns>The full paths of the folders; none when the binding has no library.</returns>
+	IReadOnlyList<string> GetLibraryFolders(ActiveBinding binding)
+		=> [];
 
 	/// <summary>
 	/// Registers what is shared by every binding of the language: commands, the settings page, custom editors. It runs once when the first

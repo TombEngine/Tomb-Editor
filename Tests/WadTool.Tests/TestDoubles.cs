@@ -3,25 +3,31 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.MessageBox;
+using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Features.Main;
 using WadTool.Services;
+using WadTool.Sessions;
 
 namespace WadTool.Tests;
 
 /// <summary>
-/// The dialogs of the program with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
-/// proves that a command of the kind Action or Query never opens a dialog.
+/// The dialogs and the prompts of the main window with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
+/// proves that a command of the kind Action or Query never opens a dialog. A wad that loads asks nothing of it.
 /// </summary>
-internal sealed class TestWadToolDialogs : IWadToolDialogs
+internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWadObjectPrompts
 {
     public bool Strict { get; set; }
 
     public int Calls { get; private set; }
 
-    public DialogChoice SaveAnswer { get; set; } = DialogChoice.No;
+    public MessageBoxOutcome SaveAnswer { get; set; } = MessageBoxOutcome.No;
 
     public string? OpenPath { get; set; }
 
@@ -31,25 +37,35 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
 
     public bool LaraAnswer { get; set; }
 
+    /// <summary>Gets or sets the answer to the dialog of a new wad; <see langword="null"/> cancels it.</summary>
+    public TRVersion.Game? NewWadAnswer { get; set; }
+
+    public string? ReferenceLevelPath { get; set; }
+
     /// <summary>Gets or sets what the fake does when it is asked, before it answers: a test reads the state of the program at the moment of the question.</summary>
     public Action<string>? OnAsked { get; set; }
 
     /// <summary>Gets the answers to the slot dialog, in order; a <see langword="null"/> entry is a canceled dialog, and an empty queue cancels too.</summary>
     public Queue<IWadObjectId?> SlotAnswers { get; } = new();
 
-    /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
-    public Queue<DialogChoice> ReplaceAnswers { get; } = new();
+    /// <summary>Gets the slots that each request of the slot dialog hid, in order.</summary>
+    public List<IReadOnlyList<uint>> HiddenSlots { get; } = [];
 
-    /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
-    public Action? OnShowMeshEditor { get; set; }
+    /// <summary>Gets the answers to the question about an occupied slot, in order; an empty queue cancels.</summary>
+    public Queue<MessageBoxOutcome> ReplaceAnswers { get; } = new();
 
     public List<string> Requests { get; } = [];
+
+    /// <summary>Gets the texts that the user was told about a slot of a copy, in order.</summary>
+    public List<string> Told { get; } = [];
 
     public List<IReadOnlyList<IWadObjectId>> Selected { get; } = [];
 
     public IWindowOwner Owner { get; } = new NoOwner();
 
-    public DialogChoice AskToSaveChanges()
+    public IDialogHandler LoadQuestions { get; } = new ProgressReporterSimple();
+
+    public MessageBoxOutcome AskToSaveChanges()
     {
         Count(nameof(AskToSaveChanges));
 
@@ -77,18 +93,39 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
         return SavePath;
     }
 
+    public TRVersion.Game? PickNewWadGameVersion()
+    {
+        Count(nameof(PickNewWadGameVersion));
+
+        return NewWadAnswer;
+    }
+
+    public string? PickReferenceLevel()
+    {
+        Count(nameof(PickReferenceLevel));
+
+        return ReferenceLevelPath;
+    }
+
     public IWadObjectId? PickSlot(Wad2 wad, IWadObjectId currentId, List<uint>? alreadyChosen, IEnumerable<uint>? allowedIds)
     {
         Count(nameof(PickSlot));
+        HiddenSlots.Add([.. alreadyChosen ?? []]);
 
         return SlotAnswers.Count == 0 ? null : SlotAnswers.Dequeue();
     }
 
-    public DialogChoice AskReplaceOccupiedSlot(string question)
+    public MessageBoxOutcome AskReplaceOccupiedSlot(string question)
     {
         Count(nameof(AskReplaceOccupiedSlot));
 
-        return ReplaceAnswers.Count == 0 ? DialogChoice.Cancel : ReplaceAnswers.Dequeue();
+        return ReplaceAnswers.Count == 0 ? MessageBoxOutcome.Cancel : ReplaceAnswers.Dequeue();
+    }
+
+    public void TellSlotUnavailable(string message)
+    {
+        Count(nameof(TellSlotUnavailable));
+        Told.Add(message);
     }
 
     public bool AskReplaceIncompatibleLara()
@@ -119,12 +156,6 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     public void ShowAnimatedTextures()
         => Count(nameof(ShowAnimatedTextures));
 
-    public void ShowMeshEditor(IWadObjectId? focusObjectId)
-    {
-        Count(nameof(ShowMeshEditor));
-        OnShowMeshEditor?.Invoke();
-    }
-
     private void Count(string request)
     {
         Calls++;
@@ -141,6 +172,54 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs
     }
 }
 
+/// <summary>
+/// The launcher of the item editors with what a test plays while an editor is open, and a count of the requests. A strict instance fails on every request, which is how a test
+/// proves that a command of the kind Action or Query never opens an editor.
+/// </summary>
+internal sealed class TestEditorLauncher : IEditorLauncher
+{
+    public bool Strict { get; set; }
+
+    /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
+    public Action? OnShowMeshEditor { get; set; }
+
+    public List<string> Requests { get; } = [];
+
+    public void EditObject()
+        => Count(nameof(EditObject));
+
+    public void EditSkeleton()
+        => Count(nameof(EditSkeleton));
+
+    public void ShowMeshEditor(IWadObjectId? focusObjectId)
+    {
+        Count(nameof(ShowMeshEditor));
+        OnShowMeshEditor?.Invoke();
+    }
+
+    public WadMesh? EditMesh(EditorSession parent, WadMesh mesh, IWindowOwner owner)
+    {
+        Count(nameof(EditMesh));
+
+        return null;
+    }
+
+    public WadMesh? ChooseMesh(EditorSession parent, IWindowOwner owner)
+    {
+        Count(nameof(ChooseMesh));
+
+        return null;
+    }
+
+    private void Count(string request)
+    {
+        Requests.Add(request);
+
+        if (Strict)
+            throw new InvalidOperationException("An editor was asked for: " + request);
+    }
+}
+
 /// <summary>Makes the preview panel of the main window without the rendering device, so a test can build the window on a machine with no graphics.</summary>
 internal sealed class TestPreviewPanelFactory : IPreviewPanelFactory
 {
@@ -148,8 +227,11 @@ internal sealed class TestPreviewPanelFactory : IPreviewPanelFactory
         => new() { Configuration = configuration };
 }
 
-/// <summary>The message boxes of the program with a count of the calls. A strict instance fails on every call.</summary>
-internal sealed class TestMessages : IMessageService
+/// <summary>
+/// The message boxes of the program with a count of the calls, for both services that show them (the one of the program and the one of the workbench, which the agent bridge
+/// uses). A strict instance fails on every call.
+/// </summary>
+internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
     public bool Strict { get; set; }
 
@@ -185,6 +267,34 @@ internal sealed class TestMessages : IMessageService
 
         return yesValue;
     }
+
+    public Task<MessageBoxOutcome> ShowAsync(
+        string message,
+        string? caption = null,
+        MessageBoxButtons buttons = MessageBoxButtons.OK,
+        MessageBoxIcon icon = MessageBoxIcon.None,
+        MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None,
+        CancellationToken cancellationToken = default)
+    {
+        if (icon == MessageBoxIcon.Error)
+            ShowError(message, caption ?? string.Empty);
+        else
+            ShowInformation(message, caption ?? string.Empty);
+
+        return Task.FromResult(MessageBoxOutcome.OK);
+    }
+
+    public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
+        where TOutcome : struct
+        => throw new InvalidOperationException("A box with buttons of its own was asked for.");
+
+    public Task<MessageBoxPromptResult> PromptAsync(
+        string message,
+        string? caption = null,
+        MessageBoxPromptOptions? prompt = null,
+        MessageBoxIcon icon = MessageBoxIcon.Question,
+        CancellationToken cancellationToken = default)
+        => throw new InvalidOperationException("A prompt was asked for.");
 
     private void Count()
     {

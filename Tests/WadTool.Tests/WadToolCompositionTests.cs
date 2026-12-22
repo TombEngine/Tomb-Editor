@@ -1,10 +1,20 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.IO;
 using TestSupport;
-using TombLib.Wad;
+using TombLib.Services;
+using TombLib.Services.Abstract;
 using TombLib.Workbench.Keys;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using WadTool.Commands;
+using WadTool.Composition;
+using WadTool.Features.Dialogs;
+using WadTool.Notifications;
 using WadTool.Services;
+using WadTool.Settings;
 
 namespace WadTool.Tests;
 
@@ -14,20 +24,42 @@ namespace WadTool.Tests;
 public class WadToolCompositionTests
 {
     [TestMethod]
-    public void TheToolObjectIsOneInstanceThatTheNarrowInterfacesShare()
+    public void TheReferenceLevelIsOneInstance_AndTheReadersGetTheLiveConfigurationAndTheNotificationsOfTheMainWindow()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
 
-            var tool = host.Tool;
-
-            Assert.AreSame(tool, host.Provider.GetRequiredService<WadToolClass>());
-            Assert.AreSame(tool, host.Provider.GetRequiredService<IWadDocument>());
-            Assert.AreSame(tool, host.Provider.GetRequiredService<IWadSelection>());
-            Assert.AreSame(host.Session.Configuration, tool.Configuration, "The tool works on the live configuration of the session.");
-            Assert.AreSame(host.Session, tool.Settings);
+            Assert.AreSame(host.Provider.GetRequiredService<ReferenceLevelService>(), host.Provider.GetRequiredService<IReferenceLevelService>());
+            Assert.AreSame(host.Session.Configuration, host.Provider.GetRequiredService<Configuration>(), "The readers work on the live configuration of the session.");
+            Assert.AreSame(host.Notifications, host.Provider.GetRequiredService<INotificationService>(), "What the operations of the main window post is what the main window shows.");
         });
+    }
+
+    [TestMethod]
+    public void TheServicesOfTheProgram_PassTheChecksOfADebugBuild_WhenTheContainerIsBuilt()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "wadtool-composition-" + Guid.NewGuid().ToString("N"));
+        var services = new ServiceCollection();
+
+        // What WPFInitializer registers and a constructor of the tool's services takes (the dialog host, which the launcher of the editors and the tool windows of an editor
+        // session take), and the real dialogs. The services that it makes by factories are not checked, as no factory runs. The two services that Program registers itself are
+        // made by their constructors, so they are checked as well.
+        services.AddTransient<ILocalizationService, LocalizationService>();
+        services.AddSingleton<IMessageService, MessageBoxService>();
+        services.AddDialogHost(WadToolDialogCatalog.Register);
+        services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
+        services.AddSingleton<IColorPickerService, ColorPickerService>();
+        services.AddWadTool(
+            WadToolSettingsSession.CreateDetached(new Configuration()),
+            Path.Combine(folder, "WadToolKeyBindings.json"),
+            "t" + Guid.NewGuid().ToString("N")[..20],
+            Path.Combine(folder, "AgentSettings.json"));
+
+        // A service that is made by its constructor and takes something that nobody registered, or a service of the root that takes a scoped service, throws here.
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.IsFalse(Directory.Exists(folder), "Building the container makes no service, so it writes no file.");
     }
 
     [TestMethod]
@@ -51,36 +83,6 @@ public class WadToolCompositionTests
             Assert.AreSame(host.Dialogs, host.Provider.GetRequiredService<IWadToolDialogs>());
             Assert.IsNotNull(host.Provider.GetRequiredService<WadToolWindowSlot>());
             Assert.IsNotNull(host.Host, "The command host of the workbench is there.");
-        });
-    }
-
-    [TestMethod]
-    public void TheSelectionIsWhatTheTreesReport_AndTheDocumentFollowsTheTool()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new WadToolTestHost();
-
-            var tool = host.Tool;
-            var selection = host.Provider.GetRequiredService<IWadSelection>();
-            var document = host.Provider.GetRequiredService<IWadDocument>();
-            var events = 0;
-
-            document.EditorEventRaised += _ => events++;
-
-            Assert.AreEqual(0, selection.GetSelectedObjects(WadArea.Destination).Count);
-            Assert.IsNull(document.DestinationWad);
-
-            tool.SetSelectedObjects(WadArea.Destination, [new WadMoveableId(7)]);
-            tool.SetSelectedObjects(WadArea.Source, [new WadStaticId(3), new WadStaticId(4)]);
-
-            Assert.AreEqual(1, selection.GetSelectedObjects(WadArea.Destination).Count);
-            Assert.AreEqual(2, selection.GetSelectedObjects(WadArea.Source).Count);
-            Assert.AreEqual(2, events, "Each report of a tree is an event, which the availability of the commands follows.");
-
-            Assert.IsFalse(document.HasUnsavedChanges);
-            tool.ToggleUnsavedChanges();
-            Assert.IsTrue(document.HasUnsavedChanges);
         });
     }
 }

@@ -3,6 +3,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using TombEditor.Settings;
+using TombEditor.Statistics;
+using TombLib.LevelData.Analysis.Statistics;
 using TombLib.Wad.Catalog;
 
 namespace TombEditor.Features.StatisticsBar;
@@ -12,7 +15,7 @@ public sealed record StatRun(string Text, bool Highlight);
 
 /// <summary>
 /// The statistics bar.
-/// Reads the editor's live <see cref="StatisticSummary"/> and rebuilds two colored lines plus a
+/// Reads the editor's <see cref="LevelStatistics"/> and rebuilds two colored lines plus a
 /// limit-warning tooltip whenever statistics, the level, version or selected room change.
 /// </summary>
 public partial class StatisticsBarViewModel : ObservableObject
@@ -81,14 +84,14 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     private void UpdateVisibility()
     {
-        IsStatsVisible = _editor.Configuration.Window_Layout.ShowStats;
+        IsStatsVisible = _editor.Settings.Get(UiStateSettings.CurrentLayout).ShowStats;
         IsStepHeightVisible = _editor.Level is not null && _editor.IsPreciseGeometryAllowed;
         IsVisible = IsStatsVisible || IsStepHeightVisible;
     }
 
     private void SyncStepHeight()
     {
-        StepHeightIndex = _editor.Configuration.Editor_StepHeight switch
+        StepHeightIndex = _editor.Settings.Get(GeneralSettings.StepHeight) switch
         {
             32 => 0,
             64 => 1,
@@ -100,18 +103,24 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     partial void OnStepHeightIndexChanged(int value)
     {
-        // The 3D panel reads IncrementReference live from the configuration, so writing the value is enough (no event needed).
-        // A non-standard configured step height maps to -1 and must not overwrite the configuration.
+        // The 3D panel reads IncrementReference live from the settings, so writing the value is enough (no event needed).
+        // A non-standard step height maps to -1 and must not overwrite the setting.
         if (value < 0)
             return;
 
-        _editor.Configuration.Editor_StepHeight = value switch
+        int height = value switch
         {
             0 => 32,
             1 => 64,
             2 => 128,
             _ => 256
         };
+
+        // Showing the setting (SyncStepHeight) moves the index too; only a choice of another height is written, so the settings file holds no value that the user did not choose.
+        if (height == _editor.Settings.Get(GeneralSettings.StepHeight))
+            return;
+
+        _ = _editor.Settings.SetAsync(GeneralSettings.StepHeight, height);
     }
 
     private void Rebuild()
@@ -124,10 +133,10 @@ public partial class StatisticsBarViewModel : ObservableObject
             return;
         }
 
-        StatisticSummary summary = _editor.Stats;
+        LevelStatistics summary = _editor.Stats;
         var settings = _editor.Level.Settings;
-        Statistics lStats = summary.LevelStats;
-        Statistics rStats = summary.RoomStats;
+        ObjectCounts lStats = summary.LevelObjects;
+        ObjectCounts rStats = summary.RoomObjects;
 
         string warning = string.Empty;
 
@@ -155,77 +164,77 @@ public partial class StatisticsBarViewModel : ObservableObject
 
         // Objects
 
-        Runs.Add(new StatRun("Objects: " + rStats.MoveableCount + " / ", false));
+        Runs.Add(new StatRun("Objects: " + rStats.Moveables + " / ", false));
 
         bool objectsExceeded = false;
-        if (lStats.MoveableCount > Limit(TombLib.Wad.Catalog.Limit.ItemSafeCount))
+        if (lStats.Moveables > Limit(TombLib.Wad.Catalog.Limit.ItemSafeCount))
         {
             objectsExceeded = true;
             AddWarning("Safe object count is exceeded.");
         }
-        else if (lStats.MoveableCount > Limit(TombLib.Wad.Catalog.Limit.ItemMaxCount))
+        else if (lStats.Moveables > Limit(TombLib.Wad.Catalog.Limit.ItemMaxCount))
         {
             objectsExceeded = true;
             AddWarning("Maximum object count is exceeded.");
         }
 
-        Runs.Add(new StatRun(lStats.MoveableCount + "  ", objectsExceeded));
+        Runs.Add(new StatRun(lStats.Moveables + "  ", objectsExceeded));
 
         // Statics / triggers
 
-        Runs.Add(new StatRun("Statics: " + rStats.StaticCount + " / " + lStats.StaticCount + "  ", false));
-        Runs.Add(new StatRun("Triggers: " + rStats.TriggerCount + " / " + lStats.TriggerCount + "  ", false));
+        Runs.Add(new StatRun("Statics: " + rStats.Statics + " / " + lStats.Statics + "  ", false));
+        Runs.Add(new StatRun("Triggers: " + rStats.Triggers + " / " + lStats.Triggers + "  ", false));
 
         // Lights (dynamic only - static lights are not real lights)
 
         Runs.Add(new StatRun("Lights: ", false));
 
-        bool lightsExceeded = rStats.DynLightCount > Limit(TombLib.Wad.Catalog.Limit.RoomLightCount);
+        bool lightsExceeded = rStats.DynamicLights > Limit(TombLib.Wad.Catalog.Limit.RoomLightCount);
         if (lightsExceeded)
             AddWarning("Maximum light count in current room is exceeded.");
 
-        Runs.Add(new StatRun(rStats.DynLightCount.ToString(), lightsExceeded));
-        Runs.Add(new StatRun(" / " + lStats.DynLightCount + "  ", false));
+        Runs.Add(new StatRun(rStats.DynamicLights.ToString(), lightsExceeded));
+        Runs.Add(new StatRun(" / " + lStats.DynamicLights + "  ", false));
 
         // Misc
 
-        Runs.Add(new StatRun("Cameras: " + rStats.CameraCount + " / " + lStats.CameraCount + "  ", false));
-        Runs.Add(new StatRun("Flybys: " + rStats.FlybyCount + " / " + lStats.FlybyCount + "  ", false));
+        Runs.Add(new StatRun("Cameras: " + rStats.Cameras + " / " + lStats.Cameras + "  ", false));
+        Runs.Add(new StatRun("Flybys: " + rStats.Flybys + " / " + lStats.Flybys + "  ", false));
 
         // Room geometry
 
         Runs.Add(new StatRun("Room vertices / faces: ", false));
 
-        bool verticesExceeded = rStats.VertexCount > Limit(TombLib.Wad.Catalog.Limit.RoomVertexCount);
+        bool verticesExceeded = summary.RoomVertices > Limit(TombLib.Wad.Catalog.Limit.RoomVertexCount);
         if (verticesExceeded)
             AddWarning("Room vertex count is exceeded.");
-        Runs.Add(new StatRun(rStats.VertexCount + " / ", verticesExceeded));
+        Runs.Add(new StatRun(summary.RoomVertices + " / ", verticesExceeded));
 
-        bool facesExceeded = rStats.FaceCount > Limit(TombLib.Wad.Catalog.Limit.RoomFaceCount);
+        bool facesExceeded = summary.RoomFaces > Limit(TombLib.Wad.Catalog.Limit.RoomFaceCount);
         if (facesExceeded)
             AddWarning("Room face count is exceeded.");
-        Runs.Add(new StatRun(rStats.FaceCount + "  ", facesExceeded));
+        Runs.Add(new StatRun(summary.RoomFaces + "  ", facesExceeded));
 
         // Last level output (only known after a compile)
 
         Runs.Add(new StatRun("Last level output: ", false));
 
-        if (summary.BoxCount.HasValue)
+        if (summary.Compiled is { } compiled)
         {
-            bool boxesExceeded = summary.BoxCount >= Limit(TombLib.Wad.Catalog.Limit.BoxLimit);
+            bool boxesExceeded = compiled.Boxes >= Limit(TombLib.Wad.Catalog.Limit.BoxLimit);
             if (boxesExceeded)
                 AddWarning("Box count is exceeded. Reduce level complexity.");
-            Runs.Add(new StatRun(summary.BoxCount.Value + " boxes, ", boxesExceeded));
+            Runs.Add(new StatRun(compiled.Boxes + " boxes, ", boxesExceeded));
 
-            bool overlapsExceeded = summary.OverlapCount >= Limit(TombLib.Wad.Catalog.Limit.OverlapLimit) - 2;
+            bool overlapsExceeded = compiled.Overlaps >= Limit(TombLib.Wad.Catalog.Limit.OverlapLimit) - 2;
             if (overlapsExceeded)
                 AddWarning("Overlap count is exceeded. Reduce level complexity.");
-            Runs.Add(new StatRun((summary.OverlapCount.HasValue ? summary.OverlapCount.Value.ToString() : "?") + " overlaps, ", overlapsExceeded));
+            Runs.Add(new StatRun(compiled.Overlaps + " overlaps, ", overlapsExceeded));
 
-            bool texInfosExceeded = summary.TextureCount > Limit(TombLib.Wad.Catalog.Limit.TexInfos);
+            bool texInfosExceeded = compiled.TextureInfos > Limit(TombLib.Wad.Catalog.Limit.TexInfos);
             if (texInfosExceeded)
                 AddWarning("TexInfo count is exceeded. Simplify level texturing.");
-            Runs.Add(new StatRun((summary.TextureCount.HasValue ? summary.TextureCount.Value.ToString() : "?") + " texinfos", texInfosExceeded));
+            Runs.Add(new StatRun(compiled.TextureInfos + " texinfos", texInfosExceeded));
         }
         else
             Runs.Add(new StatRun("compile level", false));

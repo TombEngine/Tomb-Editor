@@ -1,5 +1,8 @@
 using System.Numerics;
+using TombEditor.Commands;
+using TombEditor.Settings;
 using TombEditor.Tests.RoomStructureUndo;
+using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -36,7 +39,7 @@ public class ClearAllTexturesUndoTests
 
         var before = LevelFingerprint.Of(level);
 
-        EditorActions.ClearAllTexturesInLevel(level);
+        new FaceTexturing(editor).ClearAll(level);
 
         var after = LevelFingerprint.Of(level);
 
@@ -70,11 +73,11 @@ public class ClearAllTexturesUndoTests
         selected.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         other.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         editor.SelectedRooms = [selected];
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         var before = LevelFingerprint.Of(level);
 
-        EditorActions.ClearAllTexturesInLevel(level);
+        new FaceTexturing(editor).ClearAll(level);
 
         var after = LevelFingerprint.Of(level);
 
@@ -102,7 +105,7 @@ public class ClearAllTexturesUndoTests
         editor.Level.Settings.Textures.Add(texture);
         room.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, Textured(texture, 0.0f));
         editor.SelectedRooms = [room];
-        editor.Configuration.UI_AutoSwitchRoomToOutsideOnAppliedInvisibleTexture = true;
+        _ = editor.Settings.SetAsync(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture, true).Result;
 
         CommandHandler.GetCommand("ClearAllTexturesInRoom").Execute(new CommandArgs { Editor = editor });
 
@@ -115,7 +118,7 @@ public class ClearAllTexturesUndoTests
     {
         using var editor = UndoTestSupport.CreateEditor();
 
-        EditorActions.ClearAllTexturesInLevel(editor.Level);
+        new FaceTexturing(editor).ClearAll(editor.Level);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
     }
@@ -138,7 +141,7 @@ public class ClearAllTexturesUndoTests
         var before = LevelFingerprint.Of(level);
 
         // The room that the texture goes to is not the selected room.
-        EditorActions.ApplyTexture(other, new VectorInt2(2, 2), SectorFace.Floor, Textured(texture, 0.0f));
+        new FaceTexturing(editor).ApplyTexture(other, new VectorInt2(2, 2), SectorFace.Floor, Textured(texture, 0.0f));
 
         Assert.AreNotEqual(before, LevelFingerprint.Of(level), "The texture was not applied.");
 

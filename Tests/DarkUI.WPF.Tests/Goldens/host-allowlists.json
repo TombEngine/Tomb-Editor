@@ -195,7 +195,7 @@
       "reason": "Texture map: the frame outlines and the labels are drawn over texture pixels, so no theme decides them."
     },
     {
-      "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindowViewModel.cs",
+      "file": "WadTool/Features/Dialogs/MeshEditor/MeshEditorVertexTools.cs",
       "reason": "The vertex color being painted starts white: a data value of the mesh editor, not a UI color."
     }
   ]

@@ -1,0 +1,40 @@
+one pixel:
+  signature: 89504E470D0A1A0A
+  IHDR length=13 crc=907753de
+    header: 00000001000000010802000000
+  IDAT
+  IEND length=0 crc=ae426082
+  scanlines: bytes=4 fnv=e5a76c7acd36c4de
+  decoded: 1x1 pixels=acff0f0cac7d3fca
+pattern 37x23:
+  signature: 89504E470D0A1A0A
+  IHDR length=13 crc=8c2c86a5
+    header: 00000025000000170806000000
+  IDAT
+  IEND length=0 crc=ae426082
+  scanlines: bytes=3427 fnv=4df221b76ac8b389
+  decoded: 37x23 pixels=8651d5040b3ae998
+gradient 64x64:
+  signature: 89504E470D0A1A0A
+  IHDR length=13 crc=250be689
+    header: 00000040000000400802000000
+  IDAT
+  IEND length=0 crc=ae426082
+  scanlines: bytes=12352 fnv=df7ad75b575f8925
+  decoded: 64x64 pixels=88b7839ffc208d25
+transparent 16x16:
+  signature: 89504E470D0A1A0A
+  IHDR length=13 crc=1ff3ff61
+    header: 00000010000000100806000000
+  IDAT
+  IEND length=0 crc=ae426082
+  scanlines: bytes=1040 fnv=3add69c107a33355
+  decoded: 16x16 pixels=e853ae40b0163725
+noise 300x3:
+  signature: 89504E470D0A1A0A
+  IHDR length=13 crc=29f03222
+    header: 0000012C000000030806000000
+  IDAT
+  IEND length=0 crc=ae426082
+  scanlines: bytes=3603 fnv=04c676df9bdb3689
+  decoded: 300x3 pixels=2dc86bce027c44f9

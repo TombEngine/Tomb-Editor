@@ -8,6 +8,7 @@ using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombLib.WPF.Services;
@@ -97,7 +98,7 @@ public class SurfaceHostTests
     }
 
     [TestMethod]
-    public void AnItemThatIsClickedRunsTheLegacyCommandThroughTheHost()
+    public void AnItemThatIsClickedRunsTheInteractiveCommandThroughTheHost()
     {
         StaUiThread.Run(() =>
         {
@@ -107,14 +108,14 @@ public class SurfaceHostTests
             rig.Host.CommandRunCompleted += (_, e) => completed.Add(e.Request.CommandId + ":" + e.Result.Outcome);
 
             MenuItem item = rig.Menu.Single(static entry => entry.Command == "DrawWhiteTextureLightingOnly").Item;
-            bool before = rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+            bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
             item.Command.Execute(null);
             SurfaceRig.Pump();
 
             Assert.AreEqual(1, completed.Count);
             Assert.AreEqual("DrawWhiteTextureLightingOnly:Completed", completed[0]);
-            Assert.AreNotEqual(before, rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly, "The command flipped the flag.");
+            Assert.AreNotEqual(before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command flipped the flag.");
             Assert.AreEqual(!before, item.IsChecked, "The check mark follows the flag by the notice of the configuration change.");
         });
     }
@@ -140,7 +141,7 @@ public class SurfaceHostTests
             {
                 SurfaceRig.Pump();
 
-                bool before = rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+                bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
                 Assert.AreEqual(before, lighting.IsChecked);
                 Assert.IsTrue(geometry.IsChecked, "The editor starts in the geometry mode.");
@@ -149,7 +150,7 @@ public class SurfaceHostTests
                 SurfaceTriggerTests.Invoke(lighting);
                 SurfaceRig.Pump();
 
-                Assert.AreEqual(!before, rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly, "The command ran.");
+                Assert.AreEqual(!before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
                 Assert.AreEqual(!before, lighting.IsChecked);
 
                 // A toggle that changes nothing: the click flips the item and the mode stays, so no event says so, and the mark must come back.
@@ -176,7 +177,7 @@ public class SurfaceHostTests
             ToggleButton lighting = ToggleOf(toolbar, "DrawWhiteTextureLightingOnly");
             ToggleButton geometry = ToggleOf(toolbar, "SwitchGeometryMode");
 
-            bool before = rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly;
+            bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
             Assert.AreEqual(before, lighting.IsChecked);
             Assert.IsTrue(geometry.IsChecked);
@@ -184,7 +185,7 @@ public class SurfaceHostTests
             Click(lighting);
             SurfaceRig.Pump();
 
-            Assert.AreEqual(!before, rig.Editor.Configuration.Rendering3D_ShowLightingWhiteTextureOnly, "The command ran.");
+            Assert.AreEqual(!before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
             Assert.AreEqual(!before, lighting.IsChecked);
 
             // A click flips the button before the command runs, and the mode does not change, so no event of the editor puts the mark back.
@@ -220,7 +221,7 @@ public class SurfaceHostTests
 
             bool before = portals.IsChecked();
 
-            rig.Editor.Configuration.Rendering3D_ShowPortals = !before;
+            _ = rig.Editor.Settings.SetAsync(ViewportSettings.ShowPortals, !before).Result;
 
             Assert.AreEqual(!before, portals.IsChecked());
 
@@ -233,7 +234,7 @@ public class SurfaceHostTests
     }
 
     [TestMethod]
-    public void TheCommandOfAViewModelRunsThroughTheHost_AndWithoutAHostItRunsTheLegacyCommand()
+    public void TheCommandOfAViewModelRunsThroughTheHost_AndWithoutAHostItRunsTheInteractiveCommand()
     {
         StaUiThread.Run(() =>
         {
@@ -248,7 +249,7 @@ public class SurfaceHostTests
 
             CollectionAssert.AreEqual(new[] { "SwitchLightingMode" }, completed);
 
-            // A view that is built where no container exists (a test of a view model) gets the legacy command, with the editor that it names.
+            // A view that is built where no container exists (a test of a view model) gets the interactive command, with the editor that it names.
             IServiceProvider? previous = ServiceLocator.Current;
 
             try
@@ -260,7 +261,7 @@ public class SurfaceHostTests
                 HostedCommands.GetCommand("SwitchGeometryMode", rig.Editor).Execute(null);
 
                 Assert.AreEqual(0, completed.Count, "The host did not run it.");
-                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode, "The legacy command ran.");
+                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode, "The interactive command ran.");
             }
             finally
             {
