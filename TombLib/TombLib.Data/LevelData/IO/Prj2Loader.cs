@@ -64,6 +64,7 @@ namespace TombLib.LevelData.IO
                 });
 
                 level.Settings.HasUnknownData = chunkIO.UnknownChunksFound;
+                level.HasDamagedData = chunkIO.DamagedChunksFound;
 
                 if (level.IsTombEngine)
                     level.Settings.RemapAnimatedTextures = false;

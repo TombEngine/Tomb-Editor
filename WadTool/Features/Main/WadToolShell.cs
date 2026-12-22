@@ -185,7 +185,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Loads a wad file into a role without asking about the wad it replaces: a load that fails or that the user cancels is told and changes nothing.</summary>
     /// <param name="area">The role.</param>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
-    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost.</remarks>
+    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged.</remarks>
     public void Load(WadArea area, string path)
     {
         Wad2 wad;
@@ -196,6 +196,8 @@ public sealed class WadToolShell : IDisposable
 
             if (wad.HasUnknownData)
                 _notifications.Notify("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
+            else if (wad.HasDamagedData)
+                _notifications.Notify("Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.", PopupType.Warning);
         }
         catch (OperationCanceledException)
         {

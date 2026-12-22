@@ -33,6 +33,9 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// <summary>The warning of a level of a newer version of the editor, whose unknown data was dropped on load.</summary>
     public const string NewerVersionWarning = "This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.";
 
+    /// <summary>The warning of a level whose file is damaged, so that parts of it were left out on load.</summary>
+    public const string DamagedWarning = "Parts of this project are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.";
+
     /// <summary>Why a level of the old sound system cannot be opened.</summary>
     public const string IncompatibleMessage = "This project is not compatible with this Tomb Editor version.\nUse version 1.3.15 or earlier and re-save this project in it.";
 
@@ -137,7 +140,7 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         Editor current = Current;
@@ -151,7 +154,10 @@ public sealed class LevelFileServices(EditorAccessor editor, IRecentLevelFiles r
         GC.Collect(); // Clean up memory
         current.HasUnsavedChanges = false;
 
-        return level.Settings.HasUnknownData ? [NewerVersionWarning] : [];
+        if (level.Settings.HasUnknownData)
+            return [NewerVersionWarning];
+
+        return level.HasDamagedData ? [DamagedWarning] : [];
     }
 
     /// <summary>

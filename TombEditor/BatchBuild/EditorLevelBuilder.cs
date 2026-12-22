@@ -57,6 +57,9 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
         if (level.Settings.HasUnknownData)
             progress.ReportWarn("This project was created in a newer version of Tomb Editor. Some data was lost.");
 
+        if (level.HasDamagedData)
+            progress.ReportWarn("Parts of this project are damaged and could not be read. They are missing from the compiled level.");
+
         _editor.Level = level;
 
         if (CheckResources(level.Settings) is { } missing)

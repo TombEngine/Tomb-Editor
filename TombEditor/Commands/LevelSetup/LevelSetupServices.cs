@@ -275,6 +275,9 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
         if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
             notes.Add("A wad2 is of a newer version than the editor; some of its data was lost.");
 
+        if (wads.Any(static wad => wad.Wad?.HasDamagedData ?? false))
+            notes.Add("Parts of a wad2 are damaged and could not be read.");
+
         LevelSettings replacement = settings.Clone();
 
         // The Add wad command puts the new wads and their catalogs first (EditorActions.AddWadsToLevel).

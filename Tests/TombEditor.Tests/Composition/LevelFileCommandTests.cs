@@ -280,6 +280,28 @@ public class LevelFileCommandTests
         });
     }
 
+    [TestMethod]
+    public void ALevelWithADamagedFileOpensWithAWarning_AndCanStillBeSaved()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var services = LevelFileServices.For(editor);
+            Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+            Assert.AreEqual(0, services.Install(level, cellar).Count);
+
+            level.HasDamagedData = true;
+
+            Assert.AreEqual(LevelFileServices.DamagedWarning, services.Install(level, cellar).Single());
+
+            services.WriteTo(cellar);
+            Assert.IsTrue(File.Exists(cellar));
+        });
+    }
+
     private static CommandRunResult Run(Editor editor, RecordedRecentLevelFiles recent, string id, string json)
         => HostRuns.Run(editor, id, json, services => services.AddSingleton<IRecentLevelFiles>(recent), asAgent: true);
 

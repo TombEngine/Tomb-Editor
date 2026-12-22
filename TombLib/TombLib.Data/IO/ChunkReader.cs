@@ -17,6 +17,9 @@ namespace TombLib.IO
 
         public bool UnknownChunksFound { get; private set; }
 
+        /// <summary>Gets whether a chunk could not be read, so that its data is missing from what was loaded.</summary>
+        public bool DamagedChunksFound { get; private set; }
+
         public ChunkReader(byte[] expectedMagicNumber, Stream stream, HashSet<ChunkId> knownChunkList = null)
         {
             _knownChunkList = knownChunkList;
@@ -90,6 +93,7 @@ namespace TombLib.IO
                 catch (Exception exc)
                 {
                     chunkException = exc;
+                    DamagedChunksFound = true;
 #if DEBUG
                     throw;
 #endif
