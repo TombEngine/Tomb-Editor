@@ -86,7 +86,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.
-- **Status bar.** The message, the number of open projects, and the engine and its installed version, which opens the engine update page.
+- **Status bar.** The message, the agents that are connected, the number of open projects, and the engine and its installed version, which opens the engine
+  update page. The bridge of the shell and the bridge of every running studio add their status to one list (`AgentStatusList`), which the bar shows with the
+  indicator that every tool uses; a studio takes its status out when its project closes. The status bar of the studio does not show agents.
 - **Pages.** A mode page or sub-page is a `ShellPageViewModel` with an `ISessionPageFactory`; sub-pages have the heading with Back and a breadcrumb.
   Dialogs are Toolkit dialog view models registered in `ShellDialogs`; texts come from `Localizer` keys under `TombIDE.*` in `TombIDE.json`
   (`LocalizationKeyTests` check every key of the code and the views).
