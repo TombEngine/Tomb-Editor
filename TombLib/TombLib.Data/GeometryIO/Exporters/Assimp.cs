@@ -74,7 +74,11 @@ namespace TombLib.GeometryIO.Exporters
             File.Delete(tempFile);
             File.Delete(tempMtlFile);
 
-            return isExported;
+            // The other exporters throw as well when the file is read-only or in use.
+            if (!isExported)
+                throw new IOException("The file could not be written.");
+
+            return true;
         }
     }
 }

@@ -20,6 +20,30 @@ public class WadActionsMeshExportTests
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
     [TestMethod]
+    [DataRow("Cube.obj")]
+    [DataRow("Cube.gltf")]
+    [DataRow("Cube.dae")]
+    [DataRow("Cube.x3d")]
+    public void AFileThatCannotBeWrittenIsNotTheFaultOfTheMesh(string name)
+    {
+        string folder = CreateFolder();
+        string blocked = Path.Combine(folder, name);
+
+        try
+        {
+            Directory.CreateDirectory(blocked);
+
+            Exception error = Assert.ThrowsException<InvalidOperationException>(() => WadMeshFiles.Export(WadPlaceholderMesh.Create("Cube"), blocked, ExportSettings()));
+
+            StringAssert.StartsWith(error.Message, "The mesh could not be exported: ");
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [TestMethod]
     public void AnExportThatFailsOnTheWorkerIsReportedAsAnError_ThroughTheContextOfTheCaller()
     {
         string folder = CreateFolder();
