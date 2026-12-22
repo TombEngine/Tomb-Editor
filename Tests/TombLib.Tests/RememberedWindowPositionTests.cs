@@ -87,12 +87,31 @@ public class RememberedWindowPositionTests
 
         if (!isScaledByTheMove)
         {
-            window.TakeScaleOfItsMonitor();
+            _ = window.TakeScaleOfItsMonitor();
             fitAgain();
         }
 
         Assert.AreEqual(closed, window.Bounds);
         Assert.AreEqual(1.0, window.Scale);
+    }
+
+    [TestMethod]
+    public void AWindowThatStraddlesTwoMonitorsOfDifferentScales_IsFittedAgainOnce()
+    {
+        // 1250 pixels wide the window belongs to the primary monitor, and 1000 pixels wide, its size there, to the one on the left, which makes it 1250 pixels wide again.
+        var remembered = new System.Drawing.Point(-600, 40);
+        var window = new ScaledWindow(new WindowBounds(-1900, 10, 1250, 750), LeftAt125, isScaledByTheMove: false);
+        Action fitAgain = RememberedWindowPosition.Place(remembered, null, () => window.Bounds, () => window.Scale, window.Fit);
+        int changes = 0;
+
+        // Every change of the scale fits the window again, as WindowConfiguration does until the window has its content.
+        while (changes < 10 && window.TakeScaleOfItsMonitor())
+        {
+            changes++;
+            fitAgain();
+        }
+
+        Assert.AreEqual(2, changes, "The window goes to the other monitor once, and does not move back and forth for ever.");
     }
 
     // As WindowConfiguration opens the window: at the remembered position, then fitted to the monitors by the toolkit.
@@ -129,17 +148,23 @@ public class RememberedWindowPositionTests
             ScreenIndex = plan.ScreenIndex;
 
             if (isScaledByTheMove)
-                TakeScaleOfItsMonitor();
+                _ = TakeScaleOfItsMonitor();
 
             return plan;
         }
 
-        public void TakeScaleOfItsMonitor()
+        /// <summary>Gives the window the scale of the monitor it is on, and answers whether that is a new one.</summary>
+        public bool TakeScaleOfItsMonitor()
         {
             double scale = ScaledScreenScales[ScreenIndex];
 
+            if (scale == Scale)
+                return false;
+
             Bounds = Bounds with { Width = (int)Math.Round(Bounds.Width * scale / Scale), Height = (int)Math.Round(Bounds.Height * scale / Scale) };
             Scale = scale;
+
+            return true;
         }
     }
 }

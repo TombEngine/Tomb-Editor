@@ -136,22 +136,32 @@ public static class WindowConfiguration
         {
             window.SourceInitialized -= RestoreWhenCreated;
 
+            var normalSize = new System.Windows.Size(window.Width, window.Height);
+
             if (RestorePlacement(window, position, isMaximized) is { } fitAgain)
-                FitAgainWhenShownAtAnotherScale(window, fitAgain);
+                FitAgainWhenShownAtAnotherScale(window, normalSize, fitAgain);
         }
 
         window.SourceInitialized += RestoreWhenCreated;
     }
 
     // A hidden window that was moved onto a monitor of another scale may learn of the scale only when it is shown.
-    private static void FitAgainWhenShownAtAnotherScale(Window window, Action fitAgain)
+    private static void FitAgainWhenShownAtAnotherScale(Window window, System.Windows.Size normalSize, Action fitAgain)
     {
         // WPF gives the window its size at the new scale after it raised the event, so the fit waits for that.
         void HandleDpiChanged(object sender, DpiChangedEventArgs e)
             => window.Dispatcher.BeginInvoke(() =>
             {
                 if (window.WindowState == WindowState.Normal)
+                {
                     fitAgain();
+                }
+                else if (window.WindowState == WindowState.Maximized && window.SizeToContent == SizeToContent.Manual)
+                {
+                    // A move would take the window out of the maximized state. WPF gives a size that is set now to the window when it is restored.
+                    window.Width = normalSize.Width;
+                    window.Height = normalSize.Height;
+                }
             });
 
         // From here on a change of the scale means that the user moved the window.

@@ -54,7 +54,8 @@ public static class RememberedWindowPosition
     /// <param name="fit">Fits the given bounds to the monitors, moves the window there and returns the plan it followed.</param>
     /// <returns>
     /// The action that fits the window again at the scale it has when the action runs, for a window whose display scale changes only
-    /// after the move, when it is shown.
+    /// after the move, when it is shown. Only its first run does anything: at its new size a window that straddles two monitors can
+    /// belong to the other one, whose scale gives it the old size back, and the two would take turns for ever.
     /// </returns>
     public static Action Place(Point remembered, WindowBounds? owner, Func<WindowBounds> readBounds, Func<double> readScale, Func<WindowBounds, WindowFitPlan> fit)
     {
@@ -79,6 +80,15 @@ public static class RememberedWindowPosition
         if (readScale() != madeScale)
             FitAgain();
 
-        return FitAgain;
+        bool isFittedAgain = false;
+
+        return () =>
+        {
+            if (isFittedAgain)
+                return;
+
+            isFittedAgain = true;
+            FitAgain();
+        };
     }
 }
