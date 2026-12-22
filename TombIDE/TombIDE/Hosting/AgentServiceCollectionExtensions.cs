@@ -74,6 +74,8 @@ public static class AgentServiceCollectionExtensions
 				};
 			});
 
+		// The controller takes the shared store; the container ends it with the studios, and ending it twice does nothing.
+		services.AddSingleton(static provider => provider.GetRequiredService<StudioContainers>().AgentSettings);
 		services.AddAgentToolController();
 		services.AddSingleton<ProjectAgentController>();
 
