@@ -987,9 +987,22 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         if (!TryGetBounds(obj, out var bounds))
             return null;
 
-        float radius = Vector3.Distance(bounds.Center, bounds.Maximum) * 1.15f;
+        float radius = GetFramingRadius(bounds, obj is WadMoveable) * 1.15f;
         return new ArcBallCamera(bounds.Center, MathC.DegToRad(35), MathC.DegToRad(35),
             -MathF.PI / 2.0f, MathF.PI / 2.0f, radius * 3.0f, 50.0f, 1000000.0f, MathC.DegToRad(fieldOfView));
+    }
+
+    /// <summary>
+    /// Frames an object with the radius halfway between the inscribed and circumscribed spheres of its bounds,
+    /// as the classic previews and thumbnails did. For a moveable the inscribed sphere follows the horizontal
+    /// extent only, which keeps tall characters at the size users know from those previews.
+    /// </summary>
+    private static float GetFramingRadius(BoundingBox bounds, bool horizontalInscribedSphere)
+    {
+        var size = bounds.Size;
+        float inscribed = (horizontalInscribedSphere ? MathF.Max(size.X, size.Z) : MathF.Max(MathF.Max(size.X, size.Y), size.Z)) * 0.5f;
+        float circumscribed = size.Length() * 0.5f;
+        return (inscribed + circumscribed) * 0.5f;
     }
 
     public bool TryGetBounds(IWadObject obj, out BoundingBox box)
