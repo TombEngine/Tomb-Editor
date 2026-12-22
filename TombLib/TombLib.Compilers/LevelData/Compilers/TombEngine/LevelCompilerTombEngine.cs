@@ -262,7 +262,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     Speed = entry.Speed,
                     Sequence = entry.Sequence,
                     Index = entry.Number,
-                    Flags = entry.Flags,
+                    // A flyby camera with bit 15 set does not work in TombEngine.
+                    Flags = (ushort)(entry.Flags & 0x7FFF),
                     DirectionX = entry.Target.X,
                     DirectionY = entry.Target.Y,
                     DirectionZ = entry.Target.Z,
