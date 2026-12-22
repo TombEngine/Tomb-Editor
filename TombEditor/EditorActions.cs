@@ -3251,30 +3251,27 @@ namespace TombEditor
             _editor.SelectRooms(selected.Select(room => Array.IndexOf(oldRooms, room) is var index and >= 0 ? newRooms[index] : room).ToList());
         }
 
-        public static void TryCopyObject(ObjectInstance instance, IWindowOwner owner)
+        /// <summary>Copies an object to the clipboard, or tells the user why it cannot be copied.</summary>
+        /// <returns><see langword="true"/> when the clipboard holds the object; only then may a cut delete it.</returns>
+        public static bool TryCopyObject(ObjectInstance instance, IWindowOwner owner)
         {
             if (!(instance is ICopyable))
             {
                 _editor.SendMessage("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
-                return;
+                return false;
             }
 
             if (_editor.SelectedObject == null && instance == null)
-                return;
+                return false;
 
             // HACK: Thanks to TRTomb, copying empty imported geometry crashes TE.
-            // To prevent that, we block copying of such entries.
-            if (instance is ImportedGeometryInstance && (instance as ImportedGeometryInstance)?.Model == null)
-                return;
+            // To prevent that, we block copying of such entries, also inside a multi-selection.
+            IEnumerable<ObjectInstance> copiedObjects = instance is ObjectGroup group ? group : [instance];
 
-            if (instance is ObjectGroup)
+            if (copiedObjects.Any(obj => obj is ImportedGeometryInstance { Model: null }))
             {
-                // HACK: Same thing for each object in multi-selection
-                foreach (var groupedObject in instance as ObjectGroup)
-                {
-                    if (groupedObject is ImportedGeometryInstance && (groupedObject as ImportedGeometryInstance)?.Model == null)
-                        return;
-                }
+                _editor.SendMessage("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
+                return false;
             }
 
             if (_editor.SelectedObject == null && instance != null)
@@ -3284,14 +3281,18 @@ namespace TombEditor
             }
 
             ClipboardHelper.Copy(new ObjectClipboardData(_editor));
+            return true;
         }
 
-        public static void TryCopySectors(SectorSelection selection, IWindowOwner owner)
+        /// <summary>Copies sectors of the selected room to the clipboard, or tells the user why they cannot be copied.</summary>
+        /// <returns><see langword="true"/> when the clipboard holds the sectors; only then may a cut flatten them.</returns>
+        public static bool TryCopySectors(SectorSelection selection, IWindowOwner owner)
         {
             if (!RectangularRegion.TryRequire(_editor, selection.Region, "Copying sectors", out RectangleInt2 area))
-                return;
+                return false;
 
             ClipboardHelper.Copy(new SectorsClipboardData(_editor.SelectedRoom, area));
+            return true;
         }
 
         public static void TryStampObject(ObjectInstance instance, IWindowOwner owner)
@@ -3507,7 +3508,7 @@ namespace TombEditor
                 .SelectMany(room => room.Objects)
                 .FindFirstAfterWithWrapAround(
                 obj => previousFind == obj,
-                obj => obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model.UniqueID == item.UniqueID);
+                obj => obj is ImportedGeometryInstance && ((ImportedGeometryInstance)obj).Model?.UniqueID == item.UniqueID);
 
             // Show result
             if (instance == null)
@@ -3573,130 +3574,19 @@ namespace TombEditor
             };
 
             BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(saveFileDialog.FileName, settings, getTextureCallback);
-            new Thread(() =>
-            {
-                bool exportInWorldCoordinates = rooms.Count() > 1;
-                var result = RoomGeometryExporter.ExportRooms(rooms, saveFileDialog.FileName, _editor.Level, exportInWorldCoordinates);
-
-                if (result.Errors.Count < 1)
-                {
-                    IOModel resultModel = result.Model;
-                    if (exporter.ExportToFile(resultModel, saveFileDialog.FileName))
-                    {
-                        if (result.Warnings.Count > 0)
-                        {
-                            if (result.Warnings.Count < 5)
-                            {
-                                string warningmessage = "";
-                                result.Warnings.ForEach(warning => warningmessage += warning + "\n");
-                                _editor.SendMessage("Room export successful with warnings: \n" + warningmessage, PopupType.Warning);
-                            }
-                            else
-                                _editor.SendMessage("Room export successful with multiple warnings.", PopupType.Warning);
-                        }
-                        else
-                            _editor.SendMessage("Room export successful.", PopupType.Info);
-                    }
-                }
-                else
-                {
-                    string errorMessage = "";
-                    result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
-                    _editor.SendMessage("There was an error exporting room(s): \n" + errorMessage, PopupType.Error);
-                }
-            }).Start();
-
+            string fileName = saveFileDialog.FileName;
+            new Thread(() => new RoomGeometryFiles(_editor).Export(rooms, exporter, fileName)).Start();
         }
 
         public static void ImportRooms(IWindowOwner owner)
         {
-            string importedGeometryPath;
             var openFileDialog = new OpenFileDialog();
             openFileDialog.Title = "Import rooms";
             openFileDialog.Filter = BaseGeometryImporter.FileExtensions.GetFilter();
             openFileDialog.FileName = _editor.SelectedRoom.Name;
             if (openFileDialog.ShowDialog(owner) != true)
                 return;
-            importedGeometryPath = openFileDialog.FileName;
-
-
-            // Add imported geometries
-            try
-            {
-                string importedGeometryDirectory = Path.GetDirectoryName(importedGeometryPath);
-
-                var info = ImportedGeometryInfo.Default;
-                info.Path = importedGeometryPath;
-                info.Name = Path.GetFileNameWithoutExtension(importedGeometryPath);
-
-                ImportedGeometry newObject = new ImportedGeometry();
-                _editor.Level.Settings.ImportedGeometryUpdate(newObject, info);
-                _editor.Level.Settings.ImportedGeometries.Add(newObject);
-
-                // Translate the vertices to room's origin
-                foreach (var mesh in newObject.LoadedModel.Meshes)
-                {
-                    // Find the room
-                    int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
-                    var room = _editor.Level.Rooms[roomIndex];
-
-                    // Translate vertices
-                    for (int j = 0; j < mesh.Vertices.Count; j++)
-                    {
-                        var vertex = mesh.Vertices[j];
-                        vertex.Position.X -= room.WorldPos.X;
-                        vertex.Position.Y -= room.WorldPos.Y;
-                        vertex.Position.Z -= room.WorldPos.Z;
-                        mesh.Vertices[j] = vertex;
-                    }
-                }
-
-                // Rebuild DirectX buffer
-                newObject.LoadedModel.UpdateBuffers();
-
-                // Figure out the relevant rooms
-                Dictionary<int, int> roomIndices = new Dictionary<int, int>();
-                int meshIndex = 0;
-                foreach (ImportedGeometryMesh mesh in newObject.LoadedModel.Meshes)
-                {
-                    int currentIndex = 0;
-                    do
-                    {
-                        int roomIndexStart = mesh.Name.IndexOf(RoomGeometryExporter.RoomIdentifier, currentIndex, StringComparison.InvariantCultureIgnoreCase);
-                        if (roomIndexStart < 0)
-                            break;
-
-                        int roomIndexEnd = roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length;
-                        while (roomIndexEnd < mesh.Name.Length && !char.IsWhiteSpace(mesh.Name[roomIndexEnd]))
-                            ++roomIndexEnd;
-
-                        string roomIndexStr = mesh.Name.Substring(roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length, roomIndexEnd - (roomIndexStart + RoomGeometryExporter.RoomIdentifier.Length));
-                        ushort roomIndex;
-                        if (ushort.TryParse(roomIndexStr, out roomIndex))
-                        {
-                            roomIndices.Add(meshIndex, roomIndex);
-                            meshIndex++;
-                        }
-
-                        currentIndex = roomIndexEnd;
-                    } while (currentIndex < mesh.Name.Length);
-                }
-
-                // Add rooms
-                foreach (var pair in roomIndices)
-                {
-                    Room room = _editor.Level.Rooms[pair.Value];
-                    var newImported = new ImportedGeometryInstance();
-                    newImported.Position = Vector3.Zero;
-                    newImported.Model = newObject;
-                    room.AddObject(_editor.Level, newImported);
-                }
-            }
-            catch (Exception exc)
-            {
-                logger.Error(exc.Message);
-                _editor.SendMessage("Unable to import rooms from geometry.", PopupType.Error);
-            }
+            new RoomGeometryFiles(_editor).Import(openFileDialog.FileName);
         }
 
         public static bool ConvertLevelToTombEngine(IWindowOwner owner)

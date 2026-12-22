@@ -28,8 +28,8 @@ public static class AutoSaveBackups
     /// <param name="time">The time that names the backup.</param>
     /// <returns>The full path of the backup.</returns>
     /// <remarks>
-    /// The level is read while it is written, so a backup that is written while the editor changes the level may be broken. Only the files of the folder whose name has the
-    /// form of the backups of the level count as its backups; they are ordered by name, which orders them by time when the date format sorts so.
+    /// The level is read while it is written, so a backup that is written while the editor changes the level may be broken. Only the files of the folder that are
+    /// named after the level and a date in the date format count as its backups; they are ordered by name, which orders them by time when the date format sorts so. At least one is kept.
     /// </remarks>
     public static string Write(Level level, string untitledFolder, AutoSaveOptions options, DateTime time)
     {
@@ -64,13 +64,23 @@ public static class AutoSaveBackups
     {
         string pattern = options.DateFirst ? "*" + options.Separator + levelName + Extension : levelName + options.Separator + "*" + Extension;
 
+        // The wildcard also takes the backups of a level whose name holds the one of this level ("Lost Palace" beside "Palace"); there, more than a date is left of the name.
+        bool HasOnlyADateBesideTheLevel(FileInfo file)
+        {
+            int length = file.Name.Length - levelName.Length - options.Separator.Length - Extension.Length;
+            string date = file.Name.Substring(options.DateFirst ? 0 : levelName.Length + options.Separator.Length, length);
+
+            return DateTime.TryParseExact(date, options.DateFormat, CultureInfo.CurrentCulture, DateTimeStyles.None, out _);
+        }
+
         var ordered = new DirectoryInfo(folder)
             .EnumerateFiles(pattern)
+            .Where(HasOnlyADateBesideTheLevel)
             .OrderBy(file => file.Name)
             .Select(file => file.Name)
             .ToList();
 
-        for (int i = 0; i < ordered.Count - options.MaxCount; i++)
+        for (int i = 0; i < ordered.Count - Math.Max(1, options.MaxCount); i++)
             File.Delete(Path.Combine(folder, ordered[i]));
     }
 }

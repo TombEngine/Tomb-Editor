@@ -1332,6 +1332,7 @@
         "Opt_Rendering3D_FontSize": "Font size (requires restart):",
         "Opt_Rendering3D_FontName": "Font (requires restart):",
         "Opt_Rendering3D_ObjectQuality": "Object rendering quality (requires restart):",
+        "Opt_Rendering3D_SafeMode": "Safe rendering mode, which needs less graphics memory (requires restart)",
         "Opt_Rendering3D_UseRoomEditorDirections": "Use winroomedit cardinal direction hints",
         "Opt_Rendering3D_AnimateGhostBlockUnfolding": "Animate ghost block unfolding",
         "Opt_Rendering3D_HighQualityLightPreview": "Use real Light Quality for preview",

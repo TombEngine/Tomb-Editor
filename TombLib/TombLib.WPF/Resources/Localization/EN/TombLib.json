@@ -1,5 +1,5 @@
 {
-    "Rendering": { "FatalError": "Rendering stopped. Save your work and the log file, then report this error to the development team." },
+    "Rendering": { "FatalError": "Rendering stopped. Save your work, then restart the program. If it happens again, send the log file to the development team." },
     "MaterialEditor": {
         "Title": "Material editor",
         "Name": "Material name:",
