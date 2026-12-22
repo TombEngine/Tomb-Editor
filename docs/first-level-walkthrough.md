@@ -329,19 +329,19 @@ the level. She walks from her start through the passage and up the ramp to the m
 ```
 
 `level.check` runs every level check: one Lara that a wad has, portals that lead somewhere and back, every room joined
-to Lara's start, the seams, no face without a texture, and the play-through from her start (doors, keys and puzzles, secrets, the finish). It
-finds nothing.
+to Lara's start, no object that every wad lacks, no trigger that the game leaves out or whose values it ignores, no face without a texture, the
+play-through from her start (doors, keys and puzzles, secrets, the finish), and the seams. It finds nothing.
 
 ```json query_command
 {"id": "level.check"}
 ```
 
 ```json answer
-{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}, {"id": "untextured", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}], "findings": []}
+{"checks": [{"id": "lara", "errors": 0, "warnings": 0}, {"id": "portals", "errors": 0, "warnings": 0}, {"id": "reachability", "errors": 0, "warnings": 0}, {"id": "missing", "errors": 0, "warnings": 0}, {"id": "triggers", "errors": 0, "warnings": 0}, {"id": "untextured", "errors": 0, "warnings": 0}, {"id": "playability", "errors": 0, "warnings": 0}, {"id": "seams", "errors": 0, "warnings": 0}], "findings": []}
 ```
 
 `level.playability` answers the play-through as a list: where Lara gets to, step by step, as doors open. This level has
-no door, so she reaches the medipack at step 0, and with no finish trigger `finishable` is null.
+no door, so she reaches the medipack at step 0, and with no finish trigger `finishable` is null and `finishHint` says how a level gets an end.
 
 ```json query_command
 {"id": "level.playability", "arguments": {"kinds": ["pickup"]}}
