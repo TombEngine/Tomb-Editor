@@ -42,7 +42,6 @@
             Header="{tombLib:Localize ClassicMirror}"
             IsEnabled="{Binding IsClassicMirror}">
             <spaced:SpacedStackPanel
-                Margin="{StaticResource Metric_SmallThickness}"
                 Spacing="{StaticResource Metric_SmallThicknessWidth}">
                 <CheckBox Content="{tombLib:Localize ReflectMoveables}" IsChecked="{Binding ReflectMoveables, Mode=TwoWay}" />
                 <CheckBox Content="{tombLib:Localize ReflectStatics}" IsChecked="{Binding ReflectStatics, Mode=TwoWay}" />

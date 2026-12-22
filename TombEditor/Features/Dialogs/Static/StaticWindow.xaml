@@ -5,6 +5,8 @@
     xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Static"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,7 +24,7 @@
     <spaced:SpacedGrid
         Margin="{StaticResource Metric_MediumThickness}"
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
-        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto">
         <spaced:SpacedStackPanel
             Grid.Row="0"
             IsEnabled="{Binding StandardFlagsEnabled}"
@@ -46,6 +48,7 @@
 
         <spaced:SpacedGrid
             Grid.Row="2"
+            MinHeight="{StaticResource Metric_InputControl_Height}"
             ColumnDefinitions="Auto,*"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <CheckBox
@@ -63,38 +66,50 @@
                 Value="{Binding ScalableValue, Mode=TwoWay}" />
         </spaced:SpacedGrid>
 
-        <spaced:SpacedGrid
+        <spaced:SpacedStackPanel
             Grid.Row="3"
-            ColumnDefinitions="Auto,*"
-            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
-            <Label
-                Grid.Column="0"
-                VerticalAlignment="Center"
-                Content="{tombLib:Localize Ocb}" />
-            <TextBox
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                PreviewTextInput="OcbTextBox_PreviewTextInput" Text="{Binding OcbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-        </spaced:SpacedGrid>
+            Grid.IsSharedSizeScope="True"
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Label
+                    Grid.Column="0"
+                    Margin="{StaticResource Metric_SmallThickness_Right}"
+                    VerticalAlignment="Center"
+                    Content="{tombLib:Localize Ocb}" />
+                <TextBox
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    PreviewTextInput="OcbTextBox_PreviewTextInput" Text="{Binding OcbText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    <i:Interaction.Behaviors>
+                        <behaviors:FocusOnLoadBehavior />
+                    </i:Interaction.Behaviors>
+                </TextBox>
+            </Grid>
 
-        <spaced:SpacedGrid
-            Grid.Row="4"
-            ColumnDefinitions="Auto,*"
-            ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-            Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
-            <Label
-                Grid.Column="0"
-                VerticalAlignment="Center"
-                Content="{tombLib:Localize Color}" />
-            <controls:ColorPickerButton
-                Grid.Column="1"
-                Height="24"
-                Command="{Binding PickColorCommand}"
-                SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
-        </spaced:SpacedGrid>
+            <Grid Visibility="{Binding CanBeColored, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Label" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Label
+                    Grid.Column="0"
+                    Margin="{StaticResource Metric_SmallThickness_Right}"
+                    VerticalAlignment="Center"
+                    Content="{tombLib:Localize Color}" />
+                <controls:ColorPickerButton
+                    Grid.Column="1"
+                    Height="24"
+                    Command="{Binding PickColorCommand}"
+                    SelectedColor="{Binding DisplayColor, Mode=TwoWay}" />
+            </Grid>
+        </spaced:SpacedStackPanel>
 
         <spaced:SpacedStackPanel
-            Grid.Row="5"
+            Grid.Row="4"
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="{StaticResource Metric_MediumThicknessWidth}">

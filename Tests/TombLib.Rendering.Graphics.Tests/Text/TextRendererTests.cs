@@ -38,6 +38,33 @@ public class TextRendererTests
     }
 
     [TestMethod]
+    [DataRow(16, false)]
+    [DataRow(16, true)]
+    [DataRow(23, false)]
+    public void HorizontalEdgesOfHintedGlyphsLandOnPixelRows(int size, bool bold)
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 64, 64);
+        using var renderer = new TextRenderer(device);
+        TextLabel[] labels = [TextLabel.Screen("H", new Vector2(8.4f, 8.6f), Vector4.One, false, Vector2.Zero)];
+        var pixels = surface.Draw(Vector4.Zero, commands =>
+        {
+            renderer.Prepare(labels, new OverlayFont("Segoe UI", size, bold));
+            renderer.Render(commands, labels, Matrix4x4.Identity, surface.Width, surface.Height);
+        });
+
+        // The stems of an H run from its baseline to its cap height. A baseline between two
+        // pixel rows would leave faint rows above and below them.
+        int stride = surface.Width * 4;
+        var rowPeaks = Enumerable.Range(0, surface.Height)
+            .Select(y => Enumerable.Range(0, surface.Width).Max(x => pixels[y * stride + x * 4 + 1]))
+            .Where(peak => peak > 0).ToArray();
+        Assert.IsTrue(rowPeaks.Length > size / 2);
+        Assert.IsTrue(rowPeaks.Min() >= rowPeaks.Max() * 3 / 4, $"Row peaks: {string.Join(", ", rowPeaks)}");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     [DataRow(16)]
     [DataRow(24)]
     [DataRow(32)]

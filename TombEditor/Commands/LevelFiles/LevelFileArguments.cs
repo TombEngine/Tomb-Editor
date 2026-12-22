@@ -24,9 +24,11 @@ public sealed record OpenLevelArguments(
 /// <summary>The arguments of <c>level.save</c>.</summary>
 /// <param name="Path">The file to write, or <see langword="null"/> for the file of the level.</param>
 /// <param name="Overwrite">Whether to replace an existing file other than the file of the level.</param>
+/// <param name="ReplaceChangedFile">Whether to replace the file of the level when something else wrote it.</param>
 public sealed record SaveLevelArguments(
     [property: Description("The full path of the .prj2 file to write (save as): the level takes it as its file. Without it the level is saved to its own file; a level that was never saved needs a path.")] string? Path = null,
-    [property: Description("Whether to replace an existing file that is not the file of the level. Without it such a file refuses the command.")] bool Overwrite = false);
+    [property: Description("Whether to replace an existing file that is not the file of the level. Without it such a file refuses the command.")] bool Overwrite = false,
+    [property: Description("Whether to replace the file of the level although something else (the user in another program, another agent or a restored backup) wrote it since the level was opened or saved. Without it such a file refuses the command. Ask the user first: what the file holds is lost.")] bool ReplaceChangedFile = false);
 
 /// <summary>What <c>level.new</c>, <c>level.open</c> and <c>level.save</c> answer.</summary>
 /// <param name="Level">The level after the command.</param>

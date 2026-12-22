@@ -507,7 +507,7 @@ public sealed class SectorServices : ISectorServices
             [.. sector.ExtraCeilingSplits.Select(Heights)],
             [.. Enum.GetValues<SectorFlag>().Where(flag => sector.HasFlag(MapFlag(flag, version).Flag))],
             sector.ForceFloorSolid,
-            textures is null ? null : Faces(sector, textures),
+            textures is null ? null : Faces(room, x, z, textures),
             UnlikeTriangles(room, x, z, floor: true),
             UnlikeTriangles(room, x, z, floor: false));
     }
@@ -525,11 +525,11 @@ public sealed class SectorServices : ISectorServices
     private static SplitHeights Heights(SectorSplit split)
         => new(split.XnZn, split.XpZn, split.XpZp, split.XnZp);
 
-    private static List<FaceTexture> Faces(Sector sector, List<LevelTexture> textures)
+    private static List<FaceTexture> Faces(Room room, int x, int z, List<LevelTexture> textures)
     {
         var faces = new List<FaceTexture>();
 
-        foreach ((SectorFace face, TextureArea texture) in sector.GetFaceTextures().OrderBy(static pair => pair.Key))
+        foreach ((SectorFace face, TextureArea texture) in room.Sectors[x, z].GetFaceTextures().OrderBy(static pair => pair.Key))
         {
             if (texture == TextureArea.None)
                 continue;
@@ -537,7 +537,7 @@ public sealed class SectorServices : ISectorServices
             bool invisible = texture.TextureIsInvisible;
             int index = texture.Texture is LevelTexture levelTexture ? textures.FindIndex(candidate => ReferenceEquals(candidate, levelTexture)) : -1;
 
-            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided));
+            faces.Add(new FaceTexture(face, index >= 0 ? index : null, invisible, invisible ? null : TextureRect.From(texture.GetRect()), texture.BlendMode, texture.DoubleSided, room.IsFaceDrawn(x, z, face)));
         }
 
         return faces;

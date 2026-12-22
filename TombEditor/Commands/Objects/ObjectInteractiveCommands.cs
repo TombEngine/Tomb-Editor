@@ -88,8 +88,8 @@ internal static class ObjectInteractiveCommands
         table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
         table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, AddGhostBlocksToSelection);
         table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, args => EditorActions.SetStaticMeshesColorToRoomAmbientLight());
-        table.Add("SetStaticMeshesColor", "Set room static meshes color", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
-        table.Add("MakeQuickItemGroup", "Make quick itemgroup", CommandType.Objects, MakeQuickItemGroup);
+        table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, args => EditorActions.SetStaticMeshesColor(args.Window));
+        table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, MakeQuickItemGroup);
         table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, args => EditorActions.SelectObjectsInArea(args.Window, args.Editor.SelectedSectors));
         table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, CopyStatistics);
         table.Add("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, args => MoveSelected(args.Editor, new Vector3(-8, 0, 0)));

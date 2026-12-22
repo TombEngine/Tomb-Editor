@@ -8,6 +8,7 @@ using TombEditor.Commands.LevelFiles;
 using TombEditor.Tests.Characterization;
 using TombEditor.Tests.Undo;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 
 namespace TombEditor.Tests.Composition;
 
@@ -95,6 +96,90 @@ public class LevelFileCommandTests
             Assert.AreEqual(cellar, Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(cellar))).Level.Paths.Level, "Its own file needs no overwrite.");
             Assert.AreEqual(attic, Completed(Run(editor, recent, LevelFileCommandIds.Save, "{\"path\": " + JsonSerializer.Serialize(attic) + ", \"overwrite\": true}")).Level.Paths.Level);
             Assert.AreNotEqual("the work of the user", File.ReadAllText(attic));
+        });
+    }
+
+    [TestMethod]
+    public void ALevelThatIsSavedToAnotherFolderStillFindsItsFiles()
+    {
+        string levels = Path.Combine(_folder, "levels");
+        string catalog = Path.Combine(_folder, "sounds.xml");
+
+        Directory.CreateDirectory(levels);
+        File.WriteAllText(catalog, "sounds");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+            LevelSettings settings = editor.Level.Settings;
+
+            settings.SoundCatalogs.Clear();
+
+            // The editor adds a file to a level without a file of its own with its full path.
+            settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, settings.MakeRelative(catalog, VariableType.LevelDirectory)));
+
+            foreach (string file in new[] { Path.Combine(_folder, "Cellar.prj2"), Path.Combine(levels, "Cellar.prj2") })
+            {
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(file)));
+
+                LevelSettings saved = Prj2Loader.LoadFromPrj2(file, null, CancellationToken.None, new Prj2Loader.Settings()).Settings;
+
+                StringAssert.StartsWith(saved.SoundCatalogs[0].Path, LevelSettings.VariableCreate(VariableType.LevelDirectory));
+                Assert.AreEqual(catalog, saved.MakeAbsolute(saved.SoundCatalogs[0].Path));
+            }
+        });
+    }
+
+    [TestMethod]
+    public void AnAgentReplacesAFileThatSomethingElseWroteOnlyWhenItSaysSo()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            var recent = new RecordedRecentLevelFiles();
+
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, WithPath(cellar)));
+
+            foreach (string json in new[] { "{}", WithPath(cellar) })
+            {
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Open, WithPath(cellar)));
+                File.WriteAllText(cellar, "the work of another program");
+
+                CommandRunResult refused = Run(editor, recent, LevelFileCommandIds.Save, json);
+
+                Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome);
+                StringAssert.Contains(refused.Message, "replaceChangedFile");
+                Assert.AreEqual("the work of another program", File.ReadAllText(cellar));
+
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{\"replaceChangedFile\": true}"));
+                Assert.AreNotEqual("the work of another program", File.ReadAllText(cellar));
+                _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{}"));
+            }
+
+            File.Delete(cellar);
+            _ = Completed(Run(editor, recent, LevelFileCommandIds.Save, "{}"));
+            Assert.IsTrue(File.Exists(cellar), "A file that is gone is written again.");
+        });
+    }
+
+    [TestMethod]
+    public void SaveOfTheMenuReplacesAFileThatSomethingElseWrote()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var editor = UndoTestSupport.CreateEditor();
+            LevelFileServices files = LevelFileServices.For(editor);
+
+            files.WriteTo(cellar);
+            File.WriteAllText(cellar, "the work of another program");
+            files.WriteTo(cellar);
+
+            Assert.AreNotEqual("the work of another program", File.ReadAllText(cellar));
         });
     }
 

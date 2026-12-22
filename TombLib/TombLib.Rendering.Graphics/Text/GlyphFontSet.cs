@@ -31,7 +31,7 @@ internal sealed class GlyphFontSet : IDisposable
 
     private readonly GlyphFont _primary;
     private readonly bool _bold;
-    private readonly float _emSize;
+    private readonly GlyphSize _size;
 
     private List<GlyphFont>? _loadedFallbacks;
 
@@ -41,12 +41,14 @@ internal sealed class GlyphFontSet : IDisposable
         _bold = style.Bold;
 
         // The editor stores the height of a character cell, including ascent and descent.
-        _emSize = primary.GetEmSize(style.PixelSize);
-        LineHeight = style.PixelSize + MathF.Round(style.PixelSize * primary.RelativeLineGap);
+        _size = primary.GetSize(Math.Max(1, (int)MathF.Round(style.PixelSize)));
     }
 
-    /// <summary>Gets the vertical distance between consecutive text lines, in pixels.</summary>
-    public float LineHeight { get; }
+    /// <summary>Gets the distance from the top of a line to its baseline, in pixels.</summary>
+    public int Ascent => _size.Ascent;
+
+    /// <summary>Gets the distance between consecutive baselines, in pixels.</summary>
+    public int LineSpacing => _size.LineSpacing;
 
     /// <summary>Loads the font of a style, or a common UI font when it is not installed.</summary>
     /// <param name="style">The style, whose size is the one that glyphs are drawn at.</param>
@@ -67,14 +69,19 @@ internal sealed class GlyphFontSet : IDisposable
     /// <summary>Gets the distance to the next glyph and the outline of a code point.</summary>
     /// <param name="codepoint">The code point.</param>
     /// <param name="advance">The distance in pixels.</param>
-    /// <returns>The outline relative to the pen at the top of the line, which the caller disposes, or <see langword="null"/> when nothing is drawn.</returns>
-    public SKPath? GetOutline(int codepoint, out float advance)
+    /// <param name="primaryGlyph">The index of the glyph in the font of the style, or zero when another font draws it or none has it.</param>
+    /// <returns>The outline relative to the pen on the baseline, which the caller disposes, or <see langword="null"/> when nothing is drawn.</returns>
+    public SKPath? GetOutline(int codepoint, out int advance, out ushort primaryGlyph)
     {
         (GlyphFont font, ushort glyph) = FindGlyph(codepoint);
-        advance = font.GetAdvance(glyph, _emSize);
+        advance = font.GetAdvance(glyph, _size.PixelsPerEm);
+        primaryGlyph = font == _primary ? glyph : (ushort)0;
 
-        return IsInvisible(codepoint) ? null : font.GetOutline(glyph, _emSize);
+        return IsInvisible(codepoint) ? null : font.GetOutline(glyph, _size.PixelsPerEm);
     }
+
+    /// <summary>Gets the kerning of two glyphs of the font of the style, in pixels.</summary>
+    public int GetKerning(ushort left, ushort right) => _primary.GetKerning(left, right, _size.PixelsPerEm);
 
     /// <inheritdoc/>
     public void Dispose()

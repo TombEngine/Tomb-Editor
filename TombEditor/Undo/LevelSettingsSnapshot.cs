@@ -191,6 +191,12 @@ public sealed class LevelSettingsSnapshot
 
         var live = level.Settings;
 
+        // The level may have gone to another folder after the step, and the paths of that time are relative to the old one.
+        LevelFileMove.Apply(Settings, live.LevelFilePath);
+
+        if (_expected is not null)
+            LevelFileMove.Apply(_expected, live.LevelFilePath);
+
         foreach (var property in s_ownedElsewhereProperties)
             property.SetValue(Settings, property.GetValue(live));
 

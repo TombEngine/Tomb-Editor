@@ -213,6 +213,11 @@
 					</controls:ControlChrome>
 
 					<ControlTemplate.Triggers>
+						<Trigger Property="ShowButtons" Value="False">
+							<Setter TargetName="PART_IncreaseButton" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="PART_DecreaseButton" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+
 						<!--  Status: the frame of the severity; the face is the text box inside, and the spinners take the frame too  -->
 						<Trigger Property="local:Status.Severity" Value="Information">
 							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Status_Info_Border}" />

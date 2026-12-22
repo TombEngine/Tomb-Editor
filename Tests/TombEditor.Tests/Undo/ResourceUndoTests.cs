@@ -2,6 +2,7 @@ using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
@@ -60,6 +61,49 @@ public class ResourceUndoTests
         EditorActions.AddWadsToLevel([], []);
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
+    }
+
+    [TestMethod]
+    public void AConvertedTextureIsFoundFromTheFolderOfTheLevel()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        string image = files.CreateImage("a.bmp");
+
+        editor.Level.Settings.LevelFilePath = Path.Combine(Path.GetDirectoryName(image) ?? string.Empty, "a.prj2");
+
+        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [image]).Single();
+
+        new LevelTextureFiles(editor).ConvertAllToPng(UndoTestSupport.Owner);
+
+        Assert.AreEqual(Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "a.png"), texture.Path);
+        Assert.IsNull(texture.LoadException);
+    }
+
+    [TestMethod]
+    public void AnUndoAfterSaveAsToAnotherFolderKeepsTheFilesOfTheLevel()
+    {
+        using var files = new TempFiles();
+        using var editor = UndoTestSupport.CreateEditor();
+        string image = files.CreateImage("a.png");
+        string folder = Path.GetDirectoryName(image) ?? string.Empty;
+        string other = Path.Combine(folder, "other");
+
+        Directory.CreateDirectory(other);
+        editor.Level.Settings.LevelFilePath = Path.Combine(folder, "a.prj2");
+
+        var texture = new LevelTextureFiles(editor).Add(UndoTestSupport.Owner, [Path.Combine(LevelSettings.VariableCreate(VariableType.LevelDirectory), "a.png")]).Single();
+        var changed = editor.Level.Settings.Clone();
+
+        changed.Wads.Add(new ReferencedWad());
+        editor.UpdateLevelSettingsWithUndo(changed);
+        LevelFileServices.For(editor).WriteTo(Path.Combine(other, "a.prj2"));
+        editor.UndoManager.Undo();
+
+        LevelSettings settings = editor.Level.Settings;
+
+        Assert.AreEqual(0, settings.Wads.Count, "The step was undone.");
+        Assert.AreEqual(image, settings.MakeAbsolute(settings.Textures.Single(item => item.UniqueID == texture.UniqueID).Path));
     }
 
     [TestMethod]

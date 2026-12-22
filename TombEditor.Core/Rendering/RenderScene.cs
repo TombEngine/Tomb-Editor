@@ -223,9 +223,9 @@ public readonly struct RenderScene
     {
         /// <summary>Sector classification colours + sector overlay sprites + grid.</summary>
         Geometry,
-        /// <summary>Real textures full-bright, no grid (FaceEdit / ObjectPlacement).</summary>
+        /// <summary>Real textures full-bright (FaceEdit / ObjectPlacement); faces without a texture as in <see cref="Geometry"/>, invisible faces as their grid outline.</summary>
         Texturing,
-        /// <summary>Real textures x per-vertex lighting, no grid (Lighting).</summary>
+        /// <summary>Real textures x per-vertex lighting (Lighting); faces without a texture as in <see cref="Texturing"/>.</summary>
         Lighting,
     }
 

@@ -65,7 +65,7 @@ public sealed class LevelFilesCommandContributor(
 
     private LevelFileResult Save(SaveLevelArguments arguments)
     {
-        files.Save(arguments.Path, arguments.Overwrite);
+        files.Save(arguments.Path, arguments.Overwrite, arguments.ReplaceChangedFile);
 
         return new LevelFileResult(levelInfo.Summary(), []);
     }

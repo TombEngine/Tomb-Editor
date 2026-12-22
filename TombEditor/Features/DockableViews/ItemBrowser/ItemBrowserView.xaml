@@ -16,10 +16,6 @@
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </UserControl.Resources>
-
     <spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*,Auto">
         <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
             <controls:SearchableComboBox
@@ -42,13 +38,25 @@
         <spaced:SpacedGrid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
             <Border
                 BorderBrush="{DynamicResource Brush_Border}"
-                BorderThickness="{StaticResource Metric_BorderThickness}"
-                Visibility="{Binding ShowFromWad, Converter={StaticResource BoolToVisibility}}">
+                BorderThickness="{StaticResource Metric_BorderThickness}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowFromWad}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding FromWadText}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <Label
-                    Content="{Binding FromWadText}"
                     Foreground="{DynamicResource Brush_Text}"
                     Style="{DynamicResource ExtraHorizontalMarginLabel}"
-                    ToolTip="{Binding FromWadTooltip}" />
+                    ToolTip="{Binding FromWadTooltip}">
+                    <TextBlock Text="{Binding FromWadText}" TextTrimming="CharacterEllipsis" />
+                </Label>
             </Border>
 
             <Button

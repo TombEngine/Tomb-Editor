@@ -15,24 +15,33 @@ public struct Glyph
 {
     /// <summary>Top-left of the glyph cell inside the atlas texture, in texels.</summary>
     public int AtlasX, AtlasY;
-    /// <summary>Glyph cell size in texels (includes a 1px filter margin).</summary>
+    /// <summary>Glyph cell size in texels (includes a 1px margin on every side).</summary>
     public int Width, Height;
-    /// <summary>Pixel offset from the pen origin / line top to the cell's top-left.</summary>
-    public float OffsetX, OffsetY;
-    /// <summary>Horizontal advance to the next glyph, in pixels.</summary>
-    public float Advance;
+    /// <summary>Offset from the pen position on the baseline to the cell's top-left, in pixels.</summary>
+    public int OffsetX, OffsetY;
+    /// <summary>Horizontal advance to the next glyph, in whole pixels.</summary>
+    public int Advance;
     /// <summary>False for whitespace / non-printing code points (no quad emitted).</summary>
     public bool HasPixels;
+    /// <summary>Glyph index in the primary font, or zero for a glyph that a fallback font draws.</summary>
+    internal ushort PrimaryGlyph;
 }
 
 /// <summary>
-/// Cross-platform dynamic glyph atlas for the V2 text pass. Glyphs are
-/// rasterised on demand with SkiaSharp from the outlines of the installed fonts,
-/// so non-Latin scripts work the same on every backend / OS.
+/// Cross-platform dynamic glyph atlas for the text pass. Glyphs are rasterised on
+/// demand with SkiaSharp from the outlines of the installed fonts, so every backend and
+/// operating system draws the same text.
 ///
-/// <para>RGB stores filtered subpixel coverage. Alpha stores grayscale coverage.
-/// A 4x4 fully-opaque block sits at (0,0) so the text pipeline can draw the
-/// legacy "font overlay" background box by sampling <see cref="SolidUv"/>.</para>
+/// <para>The layout follows GDI, which the classic renderer used: a whole pixel size per
+/// em, the ascent and descent from the font's VDMX table, whole-pixel advances from its
+/// hdmx table and pair kerning from its kern table. The baseline and the top of each
+/// glyph are moved to pixel rows, so horizontal edges stay sharp.</para>
+///
+/// <para>RGB stores ClearType-style subpixel coverage: each glyph is rasterised at three
+/// times the horizontal resolution and every colour channel averages the three subpixels
+/// centred on its own stripe. Alpha stores grayscale coverage. A 4x4 fully-opaque block
+/// sits at (0,0) so the text pipeline can draw the background box by sampling
+/// <see cref="SolidUv"/>.</para>
 ///
 /// <para>Only changed texels are uploaded. Overflow clears the atlas and restarts packing.</para>
 /// </summary>
@@ -41,14 +50,7 @@ public sealed class GlyphAtlas : IDisposable
     /// <summary>Atlas texture dimensions (square).</summary>
     public const int Size = 1024;
     private const float DefaultSize = 16.0f;
-    private OverlayFont _style;
-    private float _rasterSize;
-    private int _restoreThreshold;
-    private HashSet<int>? _visibleGlyphs;
-    internal bool Overflowed { get; private set; }
-    internal float Scale { get; private set; } = 1.0f;
-
-    private const int Pad        = 1;  // filter margin around each glyph
+    private const int Pad        = 1;  // margin around each glyph
     private const int SolidBlock = 4;  // size of the opaque texel block at (0,0)
     private const int Stripes = 3;  // subpixels of a texel, from left to right
     private const int SamplesPerStripe = 2;  // samples across a subpixel that glyphs are drawn with
@@ -56,7 +58,12 @@ public sealed class GlyphAtlas : IDisposable
 
     private readonly IRhiDevice _device;
     private readonly byte[]     _pixels = new byte[Size * Size * 4];
-    private readonly Dictionary<int, Glyph> _glyphs = new();
+    private readonly Dictionary<int, Glyph> _glyphs = [];
+
+    private OverlayFont _style;
+    private float _rasterSize;
+    private int _restoreThreshold;
+    private HashSet<int>? _visibleGlyphs;
 
     private GlyphFontSet? _fonts;
     private TextureHandle _texture;
@@ -66,10 +73,16 @@ public sealed class GlyphAtlas : IDisposable
     // Shelf packer cursor.
     private int _shelfX, _shelfY, _shelfH;
 
+    internal bool Overflowed { get; private set; }
+    /// <summary>Screen pixels per atlas texel: 1 unless a crowded frame forced smaller glyph cells.</summary>
+    internal float Scale { get; private set; } = 1.0f;
+
     /// <summary>False when no usable system font was found -- the renderer then skips text.</summary>
     public bool Available { get; private set; }
-    /// <summary>Vertical distance between consecutive text lines, in pixels.</summary>
-    public float LineHeight { get; private set; } = DefaultSize * 1.3f;
+    /// <summary>Distance from the top of a line to its baseline, in atlas pixels.</summary>
+    public int Ascent { get; private set; }
+    /// <summary>Vertical distance between consecutive baselines, in atlas pixels.</summary>
+    public int LineSpacing { get; private set; } = (int)DefaultSize;
     /// <summary>Current atlas texture (valid after <see cref="Flush"/>).</summary>
     public TextureHandle Texture => _texture;
     public SamplerHandle Sampler => _sampler;
@@ -86,11 +99,8 @@ public sealed class GlyphAtlas : IDisposable
         Configure(default);
 
         _texture = CreateTexture();
-        // Point sampling: glyph quads are emitted 1:1 (one atlas texel per
-        // screen pixel) at integer positions, so nearest filtering reproduces
-        // the rasterised (already anti-aliased) glyph exactly. Linear
-        // filtering blurs it whenever the quad lands even a fraction of a
-        // pixel off the texel grid.
+        // Glyph quads are emitted 1:1 (one atlas texel per screen pixel) at integer
+        // positions, so nearest filtering reproduces the rasterised glyph exactly.
         _sampler = _device.CreateSampler(new SamplerDesc(FilterMode.Nearest, AddressMode.Clamp));
     }
 
@@ -142,7 +152,7 @@ public sealed class GlyphAtlas : IDisposable
     private void RestoreResolution()
     {
         _restoreThreshold = 0;
-        ResetFont(MathF.Min(_style.PixelSize, Size / 8.0f));
+        ResetFont(MathF.Min(MathF.Round(_style.PixelSize), Size / 8.0f));
     }
 
     internal bool Repack(bool reduceSize)
@@ -154,7 +164,7 @@ public sealed class GlyphAtlas : IDisposable
         if (reduceSize && _restoreThreshold == 0)
             _restoreThreshold = _glyphs.Count / 2;
 
-        ResetFont(reduceSize ? _rasterSize * 0.5f : _rasterSize);
+        ResetFont(reduceSize ? MathF.Round(_rasterSize * 0.5f) : _rasterSize);
         return Available;
     }
 
@@ -166,12 +176,14 @@ public sealed class GlyphAtlas : IDisposable
         Overflowed = false;
         _rasterSize = rasterSize;
         Scale = _style.PixelSize / rasterSize;
+        _glyphs.Clear();
 
         _fonts?.Dispose();
         _fonts = GlyphFontSet.Create(_style with { PixelSize = rasterSize });
 
         Available = _fonts is not null;
-        LineHeight = _fonts?.LineHeight ?? rasterSize * 1.3f;
+        Ascent = _fonts?.Ascent ?? (int)rasterSize;
+        LineSpacing = _fonts?.LineSpacing ?? (int)rasterSize;
     }
 
     // ------------------------------------------------------------- glyphs
@@ -179,68 +191,77 @@ public sealed class GlyphAtlas : IDisposable
     /// <summary>Returns the cached glyph for a code point, rasterising it on first use.</summary>
     public Glyph GetGlyph(int codepoint)
     {
-        if (_glyphs.TryGetValue(codepoint, out Glyph g))
-            return g;
+        if (_glyphs.TryGetValue(codepoint, out Glyph glyph))
+            return glyph;
+
         if (Overflowed)
             return default;
 
-        g = _fonts is not null && Rune.IsValid(codepoint) ? Rasterize(_fonts, codepoint) : default;
-        _glyphs[codepoint] = g;
-        return g;
+        glyph = _fonts is not null && Rune.IsValid(codepoint) ? Rasterize(_fonts, codepoint) : default;
+        _glyphs[codepoint] = glyph;
+        return glyph;
     }
+
+    /// <summary>Returns the kerning between two glyphs in whole pixels.</summary>
+    public int GetKerning(in Glyph left, in Glyph right)
+        => _fonts is null || left.PrimaryGlyph == 0 || right.PrimaryGlyph == 0 ? 0 : _fonts.GetKerning(left.PrimaryGlyph, right.PrimaryGlyph);
 
     private Glyph Rasterize(GlyphFontSet fonts, int codepoint)
     {
-        using SKPath? outline = fonts.GetOutline(codepoint, out float adv);
+        using SKPath? outline = fonts.GetOutline(codepoint, out int advance, out ushort primaryGlyph);
+        var result = new Glyph { Advance = advance, PrimaryGlyph = primaryGlyph };
 
         if (outline is null)
-            return new Glyph { Advance = adv, HasPixels = false };
+            return result;
 
         SKRect bounds = outline.TightBounds;
-
-        // Keep the baseline on the same pixel grid for every glyph in a line.
         int left = (int)MathF.Floor(bounds.Left);
         int top = (int)MathF.Floor(bounds.Top);
-        int cw = (int)MathF.Ceiling(bounds.Right) - left + Pad * 2;
-        int ch = (int)MathF.Ceiling(bounds.Bottom) - top + Pad * 2;
+        int width = (int)MathF.Ceiling(bounds.Right) - left + Pad * 2;
+        int height = (int)MathF.Ceiling(bounds.Bottom) - top + Pad * 2;
 
-        if (bounds.IsEmpty || cw > Size || ch > Size)
-            return new Glyph { Advance = adv, HasPixels = false };
+        if (bounds.IsEmpty || width > Size || height > Size)
+            return result;
 
-        if (!PlaceInShelf(cw, ch, out int ax, out int ay))
+        if (!PlaceInShelf(width, height, out int atlasX, out int atlasY))
         {
             Overflowed = true;
-            return new Glyph { Advance = adv, HasPixels = false };
+            return result;
         }
 
-        byte[] stripes = RasterizeStripes(outline, Pad - left, Pad - top, cw, ch);
+        byte[] stripes = RasterizeStripes(outline, Pad - left, Pad - top, width, height);
 
-        for (int y = 0; y < ch; y++)
+        for (int y = 0; y < height; y++)
         {
-            ReadOnlySpan<byte> row = stripes.AsSpan(y * cw * Stripes, cw * Stripes);
-            int dst = ((ay + y) * Size + ax) * 4;
+            ReadOnlySpan<byte> row = stripes.AsSpan(y * width * Stripes, width * Stripes);
+            int destination = ((atlasY + y) * Size + atlasX) * 4;
+
             for (int x = 0; x < row.Length; x += Stripes)
             {
-                // A pixel-wide box filter limits colour fringes on vertical edges.
-                int leftSample = x == 0 ? 0 : row[x - 1];
-                int rightSample = x + Stripes == row.Length ? 0 : row[x + Stripes];
-                int center = row[x + 1];
-                byte gray = (byte)((row[x] + center + row[x + 2] + 1) / 3);
-                _pixels[dst++] = (byte)((leftSample + row[x] + center + 1) / 3);
-                _pixels[dst++] = gray;
-                _pixels[dst++] = (byte)((center + row[x + 2] + rightSample + 1) / 3);
-                _pixels[dst++] = gray;
+                // Each channel averages the three subpixels centred on its stripe, which
+                // keeps colour fringes to one subpixel on either side of an edge.
+                int previous = x == 0 ? 0 : row[x - 1];
+                int next = x + Stripes == row.Length ? 0 : row[x + Stripes];
+                int red = row[x], green = row[x + 1], blue = row[x + 2];
+                byte gray = (byte)((red + green + blue + 1) / 3);
+                _pixels[destination++] = (byte)((previous + red + green + 1) / 3);
+                _pixels[destination++] = gray;
+                _pixels[destination++] = (byte)((green + blue + next + 1) / 3);
+                _pixels[destination++] = gray;
             }
         }
-        var region = new Rectangle(ax, ay, cw, ch);
+
+        var region = new Rectangle(atlasX, atlasY, width, height);
         _dirty = _dirty.IsEmpty ? region : Rectangle.Union(_dirty, region);
 
-        return new Glyph
-        {
-            AtlasX  = ax, AtlasY = ay, Width = cw, Height = ch,
-            OffsetX = left - Pad, OffsetY = top - Pad,
-            Advance = adv, HasPixels = true,
-        };
+        result.AtlasX = atlasX;
+        result.AtlasY = atlasY;
+        result.Width = width;
+        result.Height = height;
+        result.OffsetX = left - Pad;
+        result.OffsetY = top - Pad;
+        result.HasPixels = true;
+        return result;
     }
 
     // Draws an outline at an offset and returns how much of each third of a pixel it covers. Skia divides a pixel into few samples, which
@@ -292,6 +313,7 @@ public sealed class GlyphAtlas : IDisposable
         _device.UpdateTexture(_texture, 0, _dirty.X, _dirty.Y, _dirty.Width, _dirty.Height, Size * 4, _pixels.AsSpan(offset));
         _dirty = default;
     }
+
     // ------------------------------------------------------------ packing
 
     private TextureHandle CreateTexture() => _device.CreateTexture(
@@ -299,15 +321,32 @@ public sealed class GlyphAtlas : IDisposable
                         TextureBindFlags.ShaderResource, debugName: "GlyphAtlas"),
         _pixels);
 
-    private void ResetShelf() { _shelfX = SolidBlock; _shelfY = 0; _shelfH = SolidBlock; }
-
-    private bool PlaceInShelf(int w, int h, out int x, out int y)
+    private void ResetShelf()
     {
-        if (_shelfX + w > Size) { _shelfX = 0; _shelfY += _shelfH; _shelfH = 0; }
-        if (_shelfY + h > Size) { x = y = 0; return false; }
-        x = _shelfX; y = _shelfY;
-        _shelfX += w;
-        if (h > _shelfH) _shelfH = h;
+        _shelfX = SolidBlock;
+        _shelfY = 0;
+        _shelfH = SolidBlock;
+    }
+
+    private bool PlaceInShelf(int width, int height, out int x, out int y)
+    {
+        if (_shelfX + width > Size)
+        {
+            _shelfX = 0;
+            _shelfY += _shelfH;
+            _shelfH = 0;
+        }
+
+        if (_shelfY + height > Size)
+        {
+            x = y = 0;
+            return false;
+        }
+
+        x = _shelfX;
+        y = _shelfY;
+        _shelfX += width;
+        _shelfH = Math.Max(_shelfH, height);
         return true;
     }
 
@@ -323,17 +362,23 @@ public sealed class GlyphAtlas : IDisposable
     private void FillSolidBlock()
     {
         for (int y = 0; y < SolidBlock; y++)
+        {
             for (int x = 0; x < SolidBlock; x++)
             {
-                int o = (y * Size + x) * 4;
-                _pixels[o] = _pixels[o + 1] = _pixels[o + 2] = _pixels[o + 3] = 255;
+                int offset = (y * Size + x) * 4;
+                _pixels[offset] = _pixels[offset + 1] = _pixels[offset + 2] = _pixels[offset + 3] = 255;
             }
+        }
     }
 
     public void Dispose()
     {
-        if (_texture.IsValid) _device.Destroy(_texture);
-        if (_sampler.IsValid) _device.Destroy(_sampler);
+        if (_texture.IsValid)
+            _device.Destroy(_texture);
+
+        if (_sampler.IsValid)
+            _device.Destroy(_sampler);
+
         _fonts?.Dispose();
         _fonts = null;
     }

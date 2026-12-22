@@ -381,8 +381,10 @@
 
             <!--  3D preview  -->
             <DockPanel Grid.Column="2" LastChildFill="True">
+                <!--  The row keeps its height while no object is selected, so the preview does not change size.  -->
                 <WrapPanel
                     Margin="0,2,0,0"
+                    MinHeight="{StaticResource Metric_InputControl_Height}"
                     DockPanel.Dock="Bottom">
                     <Button
                         x:Name="butEditAnimations"

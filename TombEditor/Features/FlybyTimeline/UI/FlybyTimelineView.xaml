@@ -54,7 +54,7 @@
                     IsEnabled="{Binding HasSequenceSelected}"
                     Style="{StaticResource ButtonWithIconOnly}"
                     ToolTip="{tombLib:Localize RemoveSequenceTooltip}">
-                    <Image Source="{tomb:Icon General/close}" />
+                    <Image Source="{tomb:Icon General/trash}" />
                 </Button>
             </spaced:SpacedStackPanel>
         </spaced:SpacedGrid>
@@ -71,6 +71,10 @@
             VerticalAlignment="Center"
             Orientation="Horizontal">
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding TogglePlayStopCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
@@ -79,11 +83,15 @@
             </Button>
 
             <Button
+                Width="30"
+                Height="30"
+                MinWidth="30"
+                Padding="0"
                 Command="{Binding AddCameraCommand}"
                 IsEnabled="{Binding HasSequenceSelected}"
                 Style="{StaticResource ButtonFlatLargeIconOnly}"
                 ToolTip="{tombLib:Localize AddCameraTooltip}">
-                <Image Source="{tomb:Icon General/plus_math}" />
+                <Image Source="{tomb:Icon Objects/movie_projector}" />
             </Button>
         </StackPanel>
     </spaced:SpacedGrid>

@@ -17,6 +17,15 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  Without the flag column, the fields and Previous/Next take the whole width  -->
+        <Style x:Key="FieldColumn" TargetType="spaced:SpacedGrid">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowFlags}" Value="False">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <spaced:SpacedGrid
@@ -51,7 +60,8 @@
             ColumnDefinitions="Auto,*"
             KeyboardNavigation.TabIndex="0"
             ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-            RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+            Style="{StaticResource FieldColumn}">
             <Label Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Content="{tombLib:Localize Sequence}" />
             <controls:NumericUpDown
                 Grid.Row="0"
@@ -197,7 +207,8 @@
             Grid.Row="1"
             Grid.Column="0"
             ColumnDefinitions="*,*"
-            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}">
+            ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+            Style="{StaticResource FieldColumn}">
             <Button Grid.Column="0" Command="{Binding PreviousCommand}" Content="{tombLib:Localize Previous}" />
             <Button Grid.Column="1" Command="{Binding NextCommand}" Content="{tombLib:Localize Next}" />
         </spaced:SpacedGrid>

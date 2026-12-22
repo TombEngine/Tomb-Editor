@@ -247,14 +247,15 @@ public class PanelRenderingAnimationEditor : RenderingPanel
         else
             viewport.Objects.FlushMeshBatch(commands, viewProjection);
 
+        // Lines do not write depth: the boxes follow the grid so that it cannot cover them.
+        if (Configuration.AnimationEditor_ShowGrid)
+            viewport.Lines.AddGrid(new Vector3(-GridPosition.X, GridPosition.Y, -GridPosition.Z), 8);
+
         if (selected >= 0)
             viewport.Lines.AddBox(Skin.Meshes[selected].BoundingBox, Model.AnimationTransforms[selected], 0xFF0000FF);
 
         if (animated && Configuration.AnimationEditor_ShowCollisionBox)
             viewport.Lines.AddBox(_editor.CurrentKeyFrame.BoundingBox, Matrix4x4.Identity, 0xFF00FF00);
-
-        if (Configuration.AnimationEditor_ShowGrid)
-            viewport.Lines.AddGrid(new Vector3(-GridPosition.X, GridPosition.Y, -GridPosition.Z), 8);
 
         if (_editor.CurrentAnim is not null && Configuration.RenderingItem_ShowDebugInfo)
         {

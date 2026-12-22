@@ -42,6 +42,8 @@ public sealed class TextRenderer : IDisposable
     }
     private const int Stride = 20;
 
+    private readonly record struct InkBounds(int Left, int Top, int Right, int Bottom);
+
     [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 256)]
     private struct ViewParams
     {
@@ -256,94 +258,152 @@ public sealed class TextRenderer : IDisposable
                               Matrix4x4 vp, int width, int height)
     {
         int n = 0;
-        float scale = _atlas.Scale;
-        float lineHeight = _atlas.LineHeight * scale;
-        float tabWidth   = _atlas.GetGlyph(' ').Advance * 4.0f;
 
-        for (int index = 0; index < labels.Count; index++)
+        // Like the classic renderer, every background box is drawn before any glyph,
+        // so the box of one label never covers the text of another.
+        for (int pass = 0; pass < 2; pass++)
         {
-            var label = labels[index];
+            bool boxes = pass == 0;
 
-            if (string.IsNullOrEmpty(label.Text))
-                continue;
-
-            // Resolve the anchor pixel.
-            Vector2 anchor;
-            if (label.ScreenSpace)
-                anchor = label.ScreenPosition;
-            else if (!Project(label.WorldPosition, vp, width, height, out anchor))
-                continue;
-            anchor += label.PixelOffset;
-
-            var text = label.Text.AsSpan();
-            float blockW = 0.0f;
-            int lineCount = 0;
-
-            var lines = text.EnumerateLines();
-
-            while (lines.MoveNext())
+            for (int index = 0; index < labels.Count; index++)
             {
-                blockW = MathF.Max(blockW, MeasureLine(lines.Current, tabWidth) * scale);
-                lineCount++;
-            }
+                var label = labels[index];
 
-            float blockH = lineCount * lineHeight;
-            float blockLeft = MathF.Round(anchor.X - label.Alignment.X * blockW);
-            float blockTop  = MathF.Round(anchor.Y - label.Alignment.Y * blockH);
+                if (string.IsNullOrEmpty(label.Text) || boxes && !label.Background)
+                    continue;
 
-            uint color = PackRgba(label.Color);
+                Vector2 anchor;
 
-            // Background box first, so glyphs paint over it.
-            if (label.Background)
-                EmitSolidQuad(v, ref n, blockLeft - 3.0f, blockTop - 2.0f,
-                              blockW + 6.0f, blockH + 4.0f, BackgroundColor);
+                if (label.ScreenSpace)
+                    anchor = label.ScreenPosition;
+                else if (!Project(label.WorldPosition, vp, width, height, out anchor))
+                    continue;
 
-            // Glyphs, line by line. Lines are left-aligned within the block.
-            int lineIndex = 0;
+                anchor = Vector2.Round(anchor + label.PixelOffset);
 
-            lines = text.EnumerateLines();
-
-            while (lines.MoveNext())
-            {
-                float penX = 0.0f;
-                float lineTop = blockTop + lineIndex++ * lineHeight;
-
-                var runes = lines.Current.EnumerateRunes();
-
-                while (runes.MoveNext())
+                if (!boxes)
                 {
-                    int cp = runes.Current.Value;
-
-                    if (cp == '\t')
-                    {
-                        penX += tabWidth;
-                        continue;
-                    }
-                    Glyph g = _atlas.GetGlyph(cp);
-                    if (g.HasPixels)
-                    {
-                        float gx = MathF.Round(blockLeft + (penX + g.OffsetX) * scale);
-                        float gy = MathF.Round(lineTop + g.OffsetY * scale);
-                        EmitGlyphQuad(v, ref n, gx, gy, g, color);
-                    }
-                    penX += g.Advance;
+                    Layout(v, ref n, label.Text, anchor, label.Alignment, PackRgba(label.Color), out _);
+                }
+                else if (Layout(v, ref n, label.Text, anchor, label.Alignment, null, out var ink))
+                {
+                    // The classic box grows the glyph cells by two pixels and covers one more
+                    // pixel on the right and on the top.
+                    float scale = _atlas.Scale;
+                    float left = anchor.X + MathF.Round((ink.Left - 2) * scale);
+                    float top = anchor.Y + MathF.Round((ink.Top - 3) * scale);
+                    float right = anchor.X + MathF.Round((ink.Right + 3) * scale);
+                    float bottom = anchor.Y + MathF.Round((ink.Bottom + 2) * scale);
+                    EmitSolidQuad(v, ref n, left, top, right - left, bottom - top, BackgroundColor);
                 }
             }
         }
+
         return n;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private float MeasureLine(ReadOnlySpan<char> line, float tabWidth)
+    /// <summary>
+    /// Lays a label out the way the classic GDI renderer did, in atlas pixels relative to
+    /// the anchor: each line is aligned on its own, the block height is the ascent plus
+    /// the spacing of the lines below the first, and a trailing line break adds no line.
+    /// Emits the glyph quads when a colour is given; always returns the union of the
+    /// glyph cells, which sizes the background box.
+    /// </summary>
+    private bool Layout(Span<TextVertex> v, ref int n, string text, Vector2 anchor, Vector2 alignment, uint? color,
+                        out InkBounds ink)
     {
-        float w = 0.0f;
+        float scale = _atlas.Scale;
+        int tabWidth = _atlas.GetGlyph(' ').Advance * 4;
+        int lineCount = CountLines(text);
+        int blockHeight = (lineCount - 1) * _atlas.LineSpacing + _atlas.Ascent;
+        int blockOffset = (int)(blockHeight * alignment.Y + 0.5f);
+        int inkLeft = int.MaxValue, inkTop = int.MaxValue, inkRight = int.MinValue, inkBottom = int.MinValue;
+
+        var lines = text.AsSpan().EnumerateLines();
+
+        for (int lineIndex = 0; lineIndex < lineCount && lines.MoveNext(); lineIndex++)
+        {
+            var line = lines.Current;
+            int penX = -(int)(MeasureLine(line, tabWidth) * alignment.X + 0.5f);
+            int baseline = _atlas.Ascent - blockOffset + lineIndex * _atlas.LineSpacing;
+            Glyph previous = default;
+
+            var runes = line.EnumerateRunes();
+
+            while (runes.MoveNext())
+            {
+                if (runes.Current.Value == '\t')
+                {
+                    penX += tabWidth;
+                    previous = default;
+                    continue;
+                }
+
+                Glyph glyph = _atlas.GetGlyph(runes.Current.Value);
+                penX += _atlas.GetKerning(previous, glyph);
+                previous = glyph;
+
+                if (glyph.HasPixels)
+                {
+                    int x = penX + glyph.OffsetX;
+                    int y = baseline + glyph.OffsetY;
+                    inkLeft = Math.Min(inkLeft, x);
+                    inkTop = Math.Min(inkTop, y);
+                    inkRight = Math.Max(inkRight, x + glyph.Width);
+                    inkBottom = Math.Max(inkBottom, y + glyph.Height);
+
+                    if (color is uint packed)
+                        EmitGlyphQuad(v, ref n, anchor.X + MathF.Round(x * scale), anchor.Y + MathF.Round(y * scale), glyph, packed);
+                }
+
+                penX += glyph.Advance;
+            }
+        }
+
+        ink = new InkBounds(inkLeft, inkTop, inkRight, inkBottom);
+        return inkLeft <= inkRight;
+    }
+
+    private static int CountLines(string text)
+    {
+        int count = 0;
+        bool lastEmpty = false;
+        var lines = text.AsSpan().EnumerateLines();
+
+        while (lines.MoveNext())
+        {
+            count++;
+            lastEmpty = lines.Current.IsEmpty;
+        }
+
+        // A trailing line break ends the last line instead of starting an empty one.
+        return lastEmpty && count > 1 ? count - 1 : count;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
+    private int MeasureLine(ReadOnlySpan<char> line, int tabWidth)
+    {
+        int width = 0;
+        Glyph previous = default;
         var runes = line.EnumerateRunes();
 
         while (runes.MoveNext())
-            w += runes.Current.Value == '\t' ? tabWidth : _atlas.GetGlyph(runes.Current.Value).Advance;
+        {
+            if (runes.Current.Value == '\t')
+            {
+                width += tabWidth;
+                previous = default;
+                continue;
+            }
 
-        return w;
+            Glyph glyph = _atlas.GetGlyph(runes.Current.Value);
+            width += _atlas.GetKerning(previous, glyph) + glyph.Advance;
+            previous = glyph;
+        }
+
+        return width;
     }
+
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static bool Project(Vector3 world, Matrix4x4 vp, int width, int height, out Vector2 px)

@@ -76,7 +76,7 @@ internal static class ToolbarButtonRegistry
         // Flipmap + clipboard
         new("FlipMap", "ToggleFlipMap", "General/copy_link", ToolbarButtonKind.Toggle),
         new("Copy", "Copy", "General/copy"),
-        new("Paste", "Paste", "General/clipboard"),
+        new("Paste", "Paste", "General/paste"),
         new("Stamp", "StampObject", "Actions/rubber_stamp"),
 
         // Portal opacity / effect

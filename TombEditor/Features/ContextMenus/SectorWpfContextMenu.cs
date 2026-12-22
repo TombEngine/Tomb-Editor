@@ -16,7 +16,7 @@ internal static class SectorWpfContextMenu
     {
         var menu = new ContextMenu();
 
-        menu.Items.Add(Item("Paste object", "General/clipboard",
+        menu.Items.Add(Item("Paste object", "General/paste",
             () => EditorActions.PasteObject(targetSector, targetRoom),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 

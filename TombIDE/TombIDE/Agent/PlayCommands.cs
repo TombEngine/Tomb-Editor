@@ -68,7 +68,7 @@ internal sealed class PlayCommands(
 			.Create<BuildLevelsArguments, BuildLevelsResult>(AgentCommandIds.BuildLevels, CommandKind.Action, BuildAsync)
 			.WithTitle("Build Levels")
 			.WithCategory("Build")
-			.WithDescription("Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.");
+			.WithDescription("Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: run level.save of the tombeditor server first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.");
 
 		yield return CommandDescriptor
 			.Create<ProjectArguments, ScriptBuildResult>(AgentCommandIds.BuildProjectScript, CommandKind.Action, BuildScriptAsync)
@@ -80,7 +80,7 @@ internal sealed class PlayCommands(
 			.Create<ProjectArguments, GameStartResult>(AgentCommandIds.StartGame, CommandKind.Action, StartAsync)
 			.WithTitle("Start Game")
 			.WithCategory("Game")
-			.WithDescription("Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. Build the levels with levels.build before, so the game plays what was changed. Read what the game writes with game.readLog and stop it with game.stop.");
+			.WithDescription("Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, run level.save of the tombeditor server, then levels.build, before it starts. Read what the game writes with game.readLog and stop it with game.stop.");
 
 		yield return CommandDescriptor
 			.Create<ProjectArguments, GameStopEntry>(AgentCommandIds.StopGame, CommandKind.Action, StopAsync)

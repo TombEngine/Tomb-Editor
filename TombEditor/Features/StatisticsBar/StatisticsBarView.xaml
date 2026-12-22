@@ -27,8 +27,21 @@
             <WrapPanel />
         </ItemsPanelTemplate>
 
+        <ItemsPanelTemplate x:Key="WrapGroupsPanel">
+            <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+
         <DataTemplate x:Key="StatRunTemplate">
             <TextBlock Style="{StaticResource StatRunStyle}" Text="{Binding Text}" />
+        </DataTemplate>
+
+        <!--  One statistic: its label and numbers stay together when the line wraps.  -->
+        <DataTemplate x:Key="StatGroupTemplate">
+            <ItemsControl
+                Focusable="False"
+                ItemTemplate="{StaticResource StatRunTemplate}"
+                ItemsPanel="{StaticResource HorizontalPanel}"
+                ItemsSource="{Binding}" />
         </DataTemplate>
     </UserControl.Resources>
 
@@ -58,9 +71,9 @@
             </StackPanel>
             <ItemsControl
                 VerticalAlignment="Center"
-                ItemTemplate="{StaticResource StatRunTemplate}"
-                ItemsPanel="{StaticResource HorizontalPanel}"
-                ItemsSource="{Binding Runs}"
+                ItemTemplate="{StaticResource StatGroupTemplate}"
+                ItemsPanel="{StaticResource WrapGroupsPanel}"
+                ItemsSource="{Binding Groups}"
                 ToolTip="{Binding LimitWarning}"
                 Visibility="{Binding IsStatsVisible, Converter={StaticResource BoolToVis}}" />
         </DockPanel>

@@ -116,7 +116,7 @@ public sealed record LevelFindingEntry(
 /// <param name="Fingerprint">The fingerprint of the values of this answer.</param>
 public sealed record LevelCheckResult(
     [property: Description("The checks that ran, in their order, each with what it looks for and its numbers of errors and warnings in the whole level, whatever the room and severity filters.")] IReadOnlyList<LevelCheckSummary> Checks,
-    [property: Description("The findings of this page: those of each check in the order of the checks. Empty when the level passes.")] IReadOnlyList<LevelFindingEntry> Findings,
+    [property: Description("The findings of this page: the errors before the warnings, each in the order of the checks, the seams last. Empty when the level passes.")] IReadOnlyList<LevelFindingEntry> Findings,
     [property: Description("The number of findings that match the filters, on all pages.")] int Total,
     [property: Description("The position of the first finding of this page among the matches, from 0.")] int Offset,
     [property: Description("The number of matching findings after this page; ask again with a larger offset to read them.")] int Remaining,

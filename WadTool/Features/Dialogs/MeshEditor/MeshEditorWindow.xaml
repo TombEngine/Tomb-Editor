@@ -82,9 +82,9 @@
             LastChildFill="True"
             Visibility="{Binding TreeMode, Converter={StaticResource BoolToVis}}">
             <DockPanel.Margin>
-                <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" Top="{StaticResource Metric_SmallThicknessWidth}" />
+                <Thickness Right="{StaticResource Metric_MediumThicknessWidth}" />
             </DockPanel.Margin>
-            <controls:SectionHeader Margin="0,0,0,4" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
+            <controls:SectionHeader Margin="0,0,0,6" DockPanel.Dock="Top"><TextBlock Style="{StaticResource Lbl}" Text="{tombLib:Localize ~WadTool.MeshEditor.MeshList}" /></controls:SectionHeader>
             <spaced:SpacedGrid
                 DockPanel.Dock="Top"
                 ColumnSpacing="4"
@@ -92,7 +92,7 @@
                 <controls:SearchBox Grid.Column="0" ClearsOnEscape="False" IsSearchIconVisible="False" SubmitCommand="{Binding Tree.SearchCommand}" Text="{Binding Tree.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Grid.Column="1" Style="{StaticResource TbBtn}" Command="{Binding Tree.SearchCommand}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.SearchForMeshesByName}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/search}" /></Button>
             </spaced:SpacedGrid>
-            <controls:AlternatingTreeView x:Name="meshTree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" Margin="0,4,0,0" ItemsSource="{Binding Tree.RootNodes}">
+            <controls:AlternatingTreeView x:Name="meshTree" Style="{DynamicResource {x:Type TreeView}}" HorizontalContentAlignment="Stretch" Margin="0,6,0,0" ItemsSource="{Binding Tree.RootNodes}">
                 <controls:AlternatingTreeView.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type controls:AlternatingTreeViewItem}}" TargetType="controls:AlternatingTreeViewItem">
                         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
@@ -171,7 +171,7 @@
                         <ComboBoxItem Content="{tombLib:Localize ~WadTool.MeshEditor.VertexWeights}" />
                         <ComboBoxItem Content="{tombLib:Localize ~WadTool.MeshEditor.Sphere}" />
                     </ComboBox>
-                    <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="{Binding ExtraLabel}" IsChecked="{Binding ShowExtra, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ShowAdditionalScreenInformation}" />
+                    <CheckBox Grid.Column="2" MinWidth="120" VerticalAlignment="Center" Content="{Binding ExtraLabel}" IsChecked="{Binding ShowExtra, Mode=TwoWay}" ToolTip="{tombLib:Localize ~WadTool.MeshEditor.ShowAdditionalScreenInformation}" />
                 </spaced:SpacedGrid>
 
                 <!--  Face attributes  -->

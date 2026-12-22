@@ -15,7 +15,7 @@ public sealed record StatRun(string Text, bool Highlight);
 
 /// <summary>
 /// The statistics bar.
-/// Reads the editor's <see cref="LevelStatistics"/> and rebuilds two colored lines plus a
+/// Reads the editor's <see cref="LevelStatistics"/> and rebuilds the colored statistics plus a
 /// limit-warning tooltip whenever statistics, the level, version or selected room change.
 /// </summary>
 public partial class StatisticsBarViewModel : ObservableObject
@@ -23,7 +23,8 @@ public partial class StatisticsBarViewModel : ObservableObject
     private readonly Editor _editor;
     private bool _disposed;
 
-    public ObservableCollection<StatRun> Runs { get; } = new();
+    /// <summary>One group per statistic; the bar wraps between groups only.</summary>
+    public ObservableCollection<IReadOnlyList<StatRun>> Groups { get; } = new();
 
     /// <summary>The step height choices (indices map to 32/64/128/256).</summary>
     public IReadOnlyList<string> StepHeightOptions { get; } = new[] { "32 (Eighth)", "64 (Quarter)", "128 (Half)", "256 (Full)" };
@@ -125,7 +126,7 @@ public partial class StatisticsBarViewModel : ObservableObject
 
     private void Rebuild()
     {
-        Runs.Clear();
+        Groups.Clear();
 
         if (_editor.Level is null)
         {
@@ -159,12 +160,9 @@ public partial class StatisticsBarViewModel : ObservableObject
             AddWarning("Maximum room count is exceeded.");
         }
 
-        Runs.Add(new StatRun("Rooms: ", false));
-        Runs.Add(new StatRun(summary.RoomCount + "  ", roomsExceeded));
+        AddGroup(new StatRun("Rooms: ", false), new StatRun(summary.RoomCount + "  ", roomsExceeded));
 
         // Objects
-
-        Runs.Add(new StatRun("Objects: " + rStats.Moveables + " / ", false));
 
         bool objectsExceeded = false;
         if (lStats.Moveables > Limit(TombLib.Wad.Catalog.Limit.ItemSafeCount))
@@ -178,67 +176,72 @@ public partial class StatisticsBarViewModel : ObservableObject
             AddWarning("Maximum object count is exceeded.");
         }
 
-        Runs.Add(new StatRun(lStats.Moveables + "  ", objectsExceeded));
+        AddGroup(new StatRun("Objects: " + rStats.Moveables + " / ", false), new StatRun(lStats.Moveables + "  ", objectsExceeded));
 
         // Statics / triggers
 
-        Runs.Add(new StatRun("Statics: " + rStats.Statics + " / " + lStats.Statics + "  ", false));
-        Runs.Add(new StatRun("Triggers: " + rStats.Triggers + " / " + lStats.Triggers + "  ", false));
+        AddGroup(new StatRun("Statics: " + rStats.Statics + " / " + lStats.Statics + "  ", false));
+        AddGroup(new StatRun("Triggers: " + rStats.Triggers + " / " + lStats.Triggers + "  ", false));
 
         // Lights (dynamic only - static lights are not real lights)
-
-        Runs.Add(new StatRun("Lights: ", false));
 
         bool lightsExceeded = rStats.DynamicLights > Limit(TombLib.Wad.Catalog.Limit.RoomLightCount);
         if (lightsExceeded)
             AddWarning("Maximum light count in current room is exceeded.");
 
-        Runs.Add(new StatRun(rStats.DynamicLights.ToString(), lightsExceeded));
-        Runs.Add(new StatRun(" / " + lStats.DynamicLights + "  ", false));
+        AddGroup(
+            new StatRun("Lights: ", false),
+            new StatRun(rStats.DynamicLights.ToString(), lightsExceeded),
+            new StatRun(" / " + lStats.DynamicLights + "  ", false));
 
         // Misc
 
-        Runs.Add(new StatRun("Cameras: " + rStats.Cameras + " / " + lStats.Cameras + "  ", false));
-        Runs.Add(new StatRun("Flybys: " + rStats.Flybys + " / " + lStats.Flybys + "  ", false));
+        AddGroup(new StatRun("Cameras: " + rStats.Cameras + " / " + lStats.Cameras + "  ", false));
+        AddGroup(new StatRun("Flybys: " + rStats.Flybys + " / " + lStats.Flybys + "  ", false));
 
         // Room geometry
-
-        Runs.Add(new StatRun("Room vertices / faces: ", false));
 
         bool verticesExceeded = summary.RoomVertices > Limit(TombLib.Wad.Catalog.Limit.RoomVertexCount);
         if (verticesExceeded)
             AddWarning("Room vertex count is exceeded.");
-        Runs.Add(new StatRun(summary.RoomVertices + " / ", verticesExceeded));
 
         bool facesExceeded = summary.RoomFaces > Limit(TombLib.Wad.Catalog.Limit.RoomFaceCount);
         if (facesExceeded)
             AddWarning("Room face count is exceeded.");
-        Runs.Add(new StatRun(summary.RoomFaces + "  ", facesExceeded));
+        AddGroup(
+            new StatRun("Room vertices / faces: ", false),
+            new StatRun(summary.RoomVertices + " / ", verticesExceeded),
+            new StatRun(summary.RoomFaces + "  ", facesExceeded));
 
         // Last level output (only known after a compile)
 
-        Runs.Add(new StatRun("Last level output: ", false));
+        var output = new List<StatRun> { new("Last level output: ", false) };
 
         if (summary.Compiled is { } compiled)
         {
             bool boxesExceeded = compiled.Boxes >= Limit(TombLib.Wad.Catalog.Limit.BoxLimit);
             if (boxesExceeded)
                 AddWarning("Box count is exceeded. Reduce level complexity.");
-            Runs.Add(new StatRun(compiled.Boxes + " boxes, ", boxesExceeded));
+            output.Add(new StatRun(compiled.Boxes + " boxes, ", boxesExceeded));
 
             bool overlapsExceeded = compiled.Overlaps >= Limit(TombLib.Wad.Catalog.Limit.OverlapLimit) - 2;
             if (overlapsExceeded)
                 AddWarning("Overlap count is exceeded. Reduce level complexity.");
-            Runs.Add(new StatRun(compiled.Overlaps + " overlaps, ", overlapsExceeded));
+            output.Add(new StatRun(compiled.Overlaps + " overlaps, ", overlapsExceeded));
 
             bool texInfosExceeded = compiled.TextureInfos > Limit(TombLib.Wad.Catalog.Limit.TexInfos);
             if (texInfosExceeded)
                 AddWarning("TexInfo count is exceeded. Simplify level texturing.");
-            Runs.Add(new StatRun(compiled.TextureInfos + " texinfos", texInfosExceeded));
+            output.Add(new StatRun(compiled.TextureInfos + " texinfos", texInfosExceeded));
         }
         else
-            Runs.Add(new StatRun("compile level", false));
+            output.Add(new StatRun("compile level", false));
+
+        Groups.Add(output);
 
         LimitWarning = warning.Length == 0 ? null : warning;
     }
+
+    private void AddGroup(params StatRun[] runs)
+        => Groups.Add(runs);
 }

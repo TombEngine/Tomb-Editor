@@ -7,11 +7,12 @@
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
 	Background="{DynamicResource Brush_Surface}"
+	FocusManager.FocusedElement="{Binding ElementName=combo}"
 	WindowWidth="340">
-	<spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="12">
-		<spaced:SpacedStackPanel Spacing="6">
+	<spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+		<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
 			<TextBlock Text="{Binding Label}" />
-			<ComboBox ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
+			<ComboBox x:Name="combo" ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
 		</spaced:SpacedStackPanel>
 		<controls:DialogFooter Margin="0">
 			<Button

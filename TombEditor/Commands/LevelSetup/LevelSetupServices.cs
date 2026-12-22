@@ -12,6 +12,7 @@ using TombEditor.LevelResources;
 using TombEditor.Settings;
 using TombEditor.Texturing;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -456,7 +457,7 @@ public sealed class LevelSetupServices(EditorAccessor editor) : ILevelSetupServi
     {
         LevelSettings settings = Level.Settings;
 
-        return Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && ObjectList.IsMissing(instance, settings));
+        return Level.ExistingRooms.SelectMany(static room => room.Objects).Count(instance => instance is ItemInstance && MissingObjects.IsMissing(instance, settings));
     }
 
     private static bool Matches(LevelSound sound, SoundListArguments arguments)

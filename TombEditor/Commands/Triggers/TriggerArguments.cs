@@ -66,14 +66,14 @@ public sealed record TriggerOptionsArguments(
 public sealed record AddTriggerArguments(
     [property: Description("The slot of the room.")] int Room,
     [property: Description("The sectors that the trigger covers, in the coordinates of the room; Lara sets it off on any of them.")] SectorRect Area,
-    [property: Description("What sets the trigger off: trigger (Lara enters the sector), pad (Lara stands on it), switch, key, pickup, heavy (an object enters), antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb, conditionNg. triggers.options lists the types of the level.")] TriggerType Type,
+    [property: Description("What sets the trigger off: trigger (Lara enters the sector), pad (Lara stands on it), switch, key, pickup, heavy (an object enters), antipad, combat, dummy, antitrigger, heavySwitch, heavyAntitrigger, monkey, skeleton, tightRope, crawl, climb, conditionNg. triggers.options lists the types of the level. A sector has one type, which its setup trigger gives: the oldest trigger of a switch, key, pickup, heavy or conditionNg type on it, or the oldest trigger when it has none of these; the other triggers of the sector only add their action.")] TriggerType Type,
     [property: Description("What the trigger acts on: object, camera, sink, flipMap, flipOn, flipOff, target, finishLevel, playAudio, flipEffect, secret, flyByCamera, volumeEvent, globalEvent and the TRNG kinds. triggers.options lists the target types of the level and what each parameter takes.")] TriggerTargetType TargetType,
     [property: Description("The target: an object for object, camera, sink, target and flyByCamera; a number for flipMap, flipOn and flipOff (the flip group), flipEffect (the effect), playAudio (the track), secret (the number of the secret) and finishLevel; the name of an event set for volumeEvent and globalEvent.")] TriggerValue? Target = null,
-    [property: Description("The timer: for an object, the seconds it stays on (0 for always); for a camera, the seconds it holds; for a volumeEvent or globalEvent, the event to run (as triggers.options lists). Left out, 0 where the parameter takes a number.")] TriggerValue? Timer = null,
+    [property: Description("The timer: for an object, the seconds it stays on (0 for always); for a camera, the seconds it holds; for a volumeEvent or globalEvent, the event to run (as triggers.options lists). A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own. Left out, 0 where the parameter takes a number.")] TriggerValue? Timer = null,
     [property: Description("The extra parameter of a TRNG flip effect, action or condition; left out, 0 where it takes a number.")] TriggerValue? Extra = null,
     [property: Description("The TRNG plugin whose flip effects, actions and conditions the trigger uses; left out, TRNG itself. TRNG only.")] TriggerValue? Plugin = null,
-    [property: Description("Whether the trigger works only once. Not for volumeEvent and globalEvent triggers.")] bool OneShot = false,
-    [property: Description("The five activation code bits as a number from 0 to 31 (bit 0 is the first); an object starts when all five bits that its triggers set are on. 31 by default.")] int CodeBits = 31);
+    [property: Description("Whether the trigger works only once. Not for volumeEvent and globalEvent triggers. A sector has one value, that of its setup trigger (see type); a camera and a flyByCamera keep their own.")] bool OneShot = false,
+    [property: Description("The five activation code bits as a number from 0 to 31 (bit 0 is the first); an object starts when all five bits that its triggers set are on. A sector has one set of bits, that of its setup trigger (see type), so triggers with different bits need sectors of their own. 31 by default.")] int CodeBits = 31);
 
 /// <summary>The arguments of <c>triggers.edit</c>.</summary>
 /// <param name="Trigger">The trigger.</param>
@@ -89,11 +89,11 @@ public sealed record AddTriggerArguments(
 public sealed record EditTriggerArguments(
     [property: Description("The trigger: its room, index and fingerprint from triggers.list or objects.list.")] ObjectTarget Trigger,
     [property: Description("The new sectors of the trigger in its room, in the coordinates of the room; left out, the sectors stay.")] SectorRect? Area = null,
-    [property: Description("The new trigger type; left out, it stays.")] TriggerType? Type = null,
+    [property: Description("The new trigger type; left out, it stays. A sector has one type, which its setup trigger gives: the oldest trigger of a switch, key, pickup, heavy or conditionNg type on it, or the oldest trigger when it has none of these.")] TriggerType? Type = null,
     [property: Description("The new target type; left out, it stays. A parameter that the new type does not take is cleared or set to 0.")] TriggerTargetType? TargetType = null,
     [property: Description("The new target; left out, it stays when it still fits.")] TriggerValue? Target = null,
-    [property: Description("The new timer; left out, it stays when it still fits.")] TriggerValue? Timer = null,
+    [property: Description("The new timer; left out, it stays when it still fits. A sector has one timer, that of its setup trigger (see type); a camera and an event keep their own.")] TriggerValue? Timer = null,
     [property: Description("The new extra parameter (TRNG); left out, it stays when it still fits.")] TriggerValue? Extra = null,
     [property: Description("The new TRNG plugin; left out, it stays.")] TriggerValue? Plugin = null,
-    [property: Description("Whether the trigger works only once; left out, it stays.")] bool? OneShot = null,
-    [property: Description("The five activation code bits as a number from 0 to 31; left out, they stay.")] int? CodeBits = null);
+    [property: Description("Whether the trigger works only once; left out, it stays. A sector has one value, that of its setup trigger (see type); a camera and a flyByCamera keep their own.")] bool? OneShot = null,
+    [property: Description("The five activation code bits as a number from 0 to 31; left out, they stay. A sector has one set of bits, that of its setup trigger (see type).")] int? CodeBits = null);

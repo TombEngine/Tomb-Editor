@@ -4,6 +4,7 @@ using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.Triggers;
 
 namespace TombLib.LevelData.Compilers.TombEngine
 {
@@ -17,6 +18,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private void BuildFloorData()
         {
             ReportProgress(53, "Building floordata");
+            SectorTriggers.ReportUnsupported(_level.Settings, _level.ExistingRooms, _progressReporter);
 
             for (var i = 0; i < _level.Rooms.Length; i++)
             {
@@ -225,6 +227,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 result.Add(trigger1);
                 result.Add(triggerSetup);
 
+                int writtenTriggers = 0;
+
                 foreach (var trigger in triggers)
                 {
                     ushort trigger2 = 0;
@@ -280,15 +284,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                             string setName = (trigger.Target as TriggerParameterString).Value;
                             {
-                                var usedList = trigger.TargetType == TriggerTargetType.GlobalEvent ? _level.Settings.GlobalEventSets : _level.Settings.VolumeEventSets;
+                                int setIndex = TriggerEventSets.IndexOf(_level.Settings, trigger);
 
-                                if (!usedList.Any(s => s.Name == setName))
+                                if (setIndex < 0)
                                 {
                                     _progressReporter.ReportWarn("The trigger at (" + pos.X + ", " + pos.Y + ") in room " + room.Name + " refers to the missing event set '" + setName + "'.");
                                     continue;
                                 }
 
-                                trigger2 = (ushort)((usedList.FindIndex(s => s.Name == setName)) & _fdFunctionMask | func);
+                                trigger2 = (ushort)(setIndex & _fdFunctionMask | func);
                                 result.Add(trigger2);
 
                                 trigger2 = TriggerParameters.Encode(trigger.Timer, trigger, _fdTimerMask);
@@ -301,6 +305,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         default:
                             throw new Exception("Unknown trigger target found '" + trigger + "'");
                     }
+
+                    writtenTriggers++;
+                }
+
+                // The engine reads actions until one has the end mark. When every action was left out, the mark has no place and the engine
+                // would run the triggers of the next sector, so the sector gets no trigger. The word of a key, switch or pickup is no action.
+
+                if (writtenTriggers == 0)
+                    return new List<ushort>();
+
+                bool waitsForObject = setupTrigger.TriggerType is TriggerType.Key or TriggerType.Switch or TriggerType.Pickup;
+
+                if (waitsForObject && writtenTriggers == 1)
+                {
+                    SectorTriggers.ReportNoActions(room, pos, _progressReporter);
+                    return new List<ushort>();
                 }
 
                 result[result.Count - 1] |= _fdEndBit; // End of the action list

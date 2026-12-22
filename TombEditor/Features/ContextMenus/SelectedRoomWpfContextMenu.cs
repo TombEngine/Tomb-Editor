@@ -27,7 +27,7 @@ internal static class SelectedRoomWpfContextMenu
         menu.Items.Add(Item("Copy rooms", "General/copy",
             () => ClipboardHelper.Copy(new RoomClipboardData(editor, position))));
 
-        menu.Items.Add(Item("Paste rooms", "General/clipboard",
+        menu.Items.Add(Item("Paste rooms", "General/paste",
             () =>
             {
                 var data = ClipboardHelper.Get<RoomClipboardData>();

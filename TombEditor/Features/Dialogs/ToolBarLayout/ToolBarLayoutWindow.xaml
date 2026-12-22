@@ -107,7 +107,7 @@
             ColumnDefinitions="Auto,*">
             <Button
                 Grid.Column="0"
-                Width="{StaticResource Metric_StandardButtonWidth}"
+                Width="80"
                 Command="{Binding RestoreDefaultsCommand}"
                 Content="{tombLib:Localize Defaults}" />
             <spaced:SpacedStackPanel

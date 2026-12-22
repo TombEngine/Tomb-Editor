@@ -4,7 +4,7 @@ layout(binding = 0, std140) uniform type_ViewParams
 {
     layout(row_major) mat4 ViewProjection;
     float GridLineWidth;
-    float GridEnabled;
+    float Padding;
     float RoomAlpha;
     float AlphaCutoff;
     layout(row_major) mat4 Bones[128];

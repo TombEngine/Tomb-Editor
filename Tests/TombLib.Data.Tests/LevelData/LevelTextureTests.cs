@@ -23,6 +23,15 @@ public class LevelTextureTests
     }
 
     [TestMethod]
+    public void NoReferencedFileEqualsNothing()
+    {
+        Assert.IsFalse(new LevelTexture().Equals(null));
+        Assert.IsFalse(new ReferencedWad().Equals(null));
+        Assert.IsFalse(new ReferencedSoundCatalog().Equals(null));
+        Assert.IsFalse(new ImportedGeometry().Equals(null));
+    }
+
+    [TestMethod]
     public void TheCustomBumpFilesOfTwoTexturesCompareWithoutCase()
     {
         var first = new LevelTexture { BumpPath = "Bump.PNG" };

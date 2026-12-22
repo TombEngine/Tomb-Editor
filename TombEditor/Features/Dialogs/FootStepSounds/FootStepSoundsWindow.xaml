@@ -22,18 +22,16 @@
         RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
         RowDefinitions="Auto,*,Auto">
         <DockPanel Grid.Row="0">
-<Button Style="{DynamicResource ButtonWithIconOnly}" Width="24" Margin="2,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
+<Button Style="{DynamicResource ButtonWithIconOnly}" Width="24" Margin="4,0,0,0" Command="{x:Static tombLib:ComboSearch.OpenCommand}" CommandParameter="{Binding ElementName=textureCombo}" DockPanel.Dock="Right" ToolTip="Search"><Image Width="16" Height="16" Source="{tomb:Icon General/search}" /></Button>
 <controls:SearchableComboBox
             x:Name="textureCombo"
             ItemsSource="{Binding Textures}"
-            KeyboardNavigation.TabIndex="22"
             SelectedItem="{Binding SelectedTexture, Mode=TwoWay}" />
 </DockPanel>
 
         <local:FootStepSoundsTextureMapView
             x:Name="mapView"
-            Grid.Row="1"
-            KeyboardNavigation.TabIndex="0" />
+            Grid.Row="1" />
 
         <spaced:SpacedGrid
             Grid.Row="2"
@@ -43,7 +41,6 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 ItemsSource="{Binding SoundTypes}"
-                KeyboardNavigation.TabIndex="1"
                 SelectedIndex="{Binding SelectedSoundIndex, Mode=TwoWay}" />
 
             <Button
@@ -51,17 +48,16 @@
                 Width="100"
                 Command="{Binding AssignSoundCommand}"
                 Content="{tombLib:Localize AssignSound}"
-                IsEnabled="{Binding CanAssign}"
-                KeyboardNavigation.TabIndex="2" />
+                IsEnabled="{Binding CanAssign}" />
 
             <Button
                 Grid.Column="2"
                 Width="80"
+                Margin="{StaticResource Metric_SmallThickness_Left}"
                 Command="{Binding ConfirmCommand}"
                 Content="{tombLib:Localize ~Common.OK}"
                 IsCancel="True"
-                IsDefault="True"
-                KeyboardNavigation.TabIndex="3" />
+                IsDefault="True" />
         </spaced:SpacedGrid>
     </spaced:SpacedGrid>
 </dialogs:DialogView>

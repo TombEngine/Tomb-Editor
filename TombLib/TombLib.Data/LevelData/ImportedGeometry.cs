@@ -210,7 +210,7 @@ namespace TombLib.LevelData
         }
 
         public UniqueIDType UniqueID { get; } = new UniqueIDType();
-        public ImportedGeometryInfo Info { get; private set; } = ImportedGeometryInfo.Default;
+        public ImportedGeometryInfo Info { get; internal set; } = ImportedGeometryInfo.Default;
         /// <summary>
         /// Gets the meshes and materials read from the file, as plain data that the renderers, the picking and the compilers share, or
         /// <see langword="null"/> when the file did not load (see <see cref="LoadException"/>). No graphics device is needed to load it.

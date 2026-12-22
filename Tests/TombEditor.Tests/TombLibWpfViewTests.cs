@@ -1,6 +1,7 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Theming;
+using Nickelony.Toolkit.Modal;
 using Nickelony.Toolkit.SpacedPanels.Wpf;
 using System.IO;
 using System.Reflection;
@@ -512,6 +513,28 @@ public class TombLibWpfViewTests
         bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
 
         return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+    }
+
+    [TestMethod]
+    public void TheComboPicker_OpensWithItsComboBoxFocused_SoThatTheArrowKeysChoose()
+    {
+        StaUiThread.Run(() =>
+        {
+            var view = new ComboPickerDialog();
+            var window = new Window { Content = view, Left = -10000, Top = -10000, ShowInTaskbar = false };
+
+            try
+            {
+                window.Show();
+                _ = ((IModalContent)view).TryFocusInitial();
+
+                Assert.AreSame(Descendants<ComboBox>(view).Single(), FocusManager.GetFocusedElement(window));
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
     }
 
     [TestMethod]

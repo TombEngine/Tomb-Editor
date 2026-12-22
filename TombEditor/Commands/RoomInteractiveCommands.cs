@@ -97,7 +97,7 @@ internal sealed class RoomInteractiveCommands
         table.Add("SelectWaterRooms", "Select water rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Water));
         table.Add("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Outside));
         table.Add("SelectQuicksandRooms", "Select quicksand rooms", CommandType.Rooms, args => For(args.Editor).SelectWhere(RoomSelectionKind.Quicksand));
-        table.Add("SelectRoomsByTags", "Select rooms by tags", CommandType.Rooms, args => EditorActions.SelectRoomsByTags(args.Window));
+        table.Add("SelectRoomsByTags", "Select rooms by tags...", CommandType.Rooms, args => EditorActions.SelectRoomsByTags(args.Window));
     }
 
     /// <summary>

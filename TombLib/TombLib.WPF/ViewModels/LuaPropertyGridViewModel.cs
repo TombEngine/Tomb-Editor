@@ -47,6 +47,11 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     public bool IsEmpty => Properties.Count == 0;
 
     /// <summary>
+    /// Whether the rows without a category sit in a box of their own. A host that already puts the grid in a box turns it off.
+    /// </summary>
+    public bool FramesUncategorizedRows { get; init; } = true;
+
+    /// <summary>
     /// Fired when any property value changes. The sender is the modified row ViewModel.
     /// </summary>
     public event EventHandler? PropertyValueChanged;
