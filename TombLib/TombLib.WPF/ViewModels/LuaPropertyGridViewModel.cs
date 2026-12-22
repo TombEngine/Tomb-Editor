@@ -68,6 +68,12 @@ public partial class LuaPropertyGridViewModel : ObservableObject
     /// </summary>
     private LuaPropertyContainer? _container;
 
+    private readonly Action<string>? _copyText;
+
+    /// <param name="copyText">Puts text on the clipboard, or <see langword="null"/> for the clipboard of the user.</param>
+    public LuaPropertyGridViewModel(Action<string>? copyText = null)
+        => _copyText = copyText;
+
     /// <summary>
     /// Loads property definitions for the given object type and populates current values
     /// from the provided container. If container is null, defaults are used.
@@ -103,7 +109,7 @@ public partial class LuaPropertyGridViewModel : ObservableObject
             // wad2 global default, then XML catalog default.
             string currentValue = container?.GetValue(definition.InternalName) ?? definition.GetEffectiveDefault(wadDefault);
 
-            var row = new LuaPropertyRowViewModel(definition, currentValue, wadDefault);
+            var row = new LuaPropertyRowViewModel(definition, currentValue, wadDefault, _copyText);
             row.ValueChanged += OnRowValueChanged;
 
             // Disable and gray out properties that conflict with a non-zero OCB.

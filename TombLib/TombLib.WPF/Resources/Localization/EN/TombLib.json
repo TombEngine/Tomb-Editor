@@ -101,6 +101,9 @@
         "DeletePresetMessage": "Are you sure you want to delete the \"{0}\" preset?"
     },
 
+    "LuaPropertyGrid": {
+        "CopyInternalName": "Copy internal name"
+    },
     "InputBox": {
         "EnterValue": "Please enter a value:",
         "InvalidNameMessage": "Invalid name, please choose another one."
