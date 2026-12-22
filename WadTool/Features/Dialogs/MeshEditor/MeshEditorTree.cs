@@ -222,7 +222,7 @@ public sealed partial class MeshEditorTree : ObservableObject
         if (_searchIndex == -1)
             return;
 
-        allNodes[_searchIndex].IsSelected = true;
+        Select(allNodes[_searchIndex]);
         ShowSelection();
     }
 
