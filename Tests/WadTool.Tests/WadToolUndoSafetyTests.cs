@@ -329,6 +329,9 @@ public class WadToolUndoSafetyTests
                 }
             }
 
+            // The animated sets stay in the wad, and with them the images of their frames.
+            textures.ExceptWith(wad.AnimatedTextureSets.SelectMany(static set => set.Frames).Select(static frame => frame.Texture));
+
             long images = textures.Sum(static texture => (long)texture.Image.DataSize);
 
             Assert.IsTrue(images > 0);
@@ -399,6 +402,8 @@ public class WadToolUndoSafetyTests
             var meshes = WadObjectOperations.GatherObjectMeshes(wad, ids, out _);
             var imagesBefore = new HashSet<Texture>(meshes.SelectMany(static mesh => mesh.Polys).Select(static poly => poly.Texture.Texture), ReferenceEqualityComparer.Instance);
 
+            // An animated set of the wad would hold the old page as well.
+            wad.AnimatedTextureSets.Clear();
             host.Wads.Destination = wad;
 
             var polygonsBefore = meshes.ToDictionary(static mesh => mesh, static mesh => mesh.Polys.ToArray());
