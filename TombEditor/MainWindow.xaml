@@ -105,8 +105,8 @@
 
             <MenuItem Header="Rooms">
                 <MenuItem Header="New room">
-                    <MenuItem editor:EditorMenu.Command="NewRoomUp" />
-                    <MenuItem editor:EditorMenu.Command="NewRoomDown" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomUp" editor:EditorMenu.Icon="Actions/NewRoomUp" />
+                    <MenuItem editor:EditorMenu.Command="NewRoomDown" editor:EditorMenu.Icon="Actions/NewRoomDown" />
                     <MenuItem editor:EditorMenu.Command="NewRoomLeft" />
                     <MenuItem editor:EditorMenu.Command="NewRoomRight" />
                     <MenuItem editor:EditorMenu.Command="NewRoomFront" />
