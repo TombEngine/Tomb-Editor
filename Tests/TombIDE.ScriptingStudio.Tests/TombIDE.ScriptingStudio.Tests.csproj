@@ -17,8 +17,10 @@
 
   <!-- The contrast report: one helper for every test project that measures a contrast. The end-to-end test of the agent bridge shares its agent and its approval prompt with the other tools. -->
   <ItemGroup>
+    <Compile Include="../Shared/AgentReferenceFiles.cs" Link="Shared/AgentReferenceFiles.cs" />
     <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
     <Compile Include="../Shared/RecordingAgentPrompt.cs" Link="Shared/RecordingAgentPrompt.cs" />
+    <Compile Include="../Shared/JsonSchemaCheck.cs" Link="Shared/JsonSchemaCheck.cs" />
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />

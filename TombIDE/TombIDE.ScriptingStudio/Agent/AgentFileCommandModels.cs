@@ -39,6 +39,11 @@ internal sealed record RenameFileArguments(
 	[property: Description("The file to rename or move: a path relative to the script folder, or a full path inside it.")] string Path,
 	[property: Description("The new path, relative to the script folder (not to the folder of the file), such as Levels/Old_Mill.lua. Missing folders are created. It must not exist yet, and no name in either path may start with a dot.")] string NewPath);
 
+/// <summary>The arguments of <c>files.delete</c>.</summary>
+/// <param name="Path">The file.</param>
+internal sealed record DeleteFileArguments(
+	[property: Description("The file to delete: a path relative to the script folder, or a full path inside it. No name in it may start with a dot.")] string Path);
+
 /// <summary>The arguments of <c>files.list</c>.</summary>
 /// <param name="Include">The globs of the files to list.</param>
 /// <param name="Offset">The number of files to skip.</param>
@@ -130,6 +135,11 @@ internal sealed record RenameFileResult(
 	[property: Description("The path the file had, relative to the script folder.")] string OldPath,
 	[property: Description("The path the file has now, relative to the script folder. Its tabs follow it.")] string NewPath,
 	[property: Description("The name of the undo step that takes the rename back.")] string UndoStep);
+
+/// <summary>The answer of <c>files.delete</c>.</summary>
+/// <param name="Path">The path the file had.</param>
+internal sealed record DeleteFileResult(
+	[property: Description("The path the file had, relative to the script folder. It is in the recycle bin now.")] string Path);
 
 /// <summary>One file of <c>files.list</c>.</summary>
 /// <param name="Path">The path.</param>

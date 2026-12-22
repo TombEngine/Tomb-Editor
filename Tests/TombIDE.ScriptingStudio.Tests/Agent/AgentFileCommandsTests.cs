@@ -25,14 +25,20 @@ public class AgentFileCommandsTests
 {
 	private const string Level = "a\r\nb\r\nc\r\n";
 
-	private static Task<StudioHarness> StartAsync()
-		=> StudioHarness.StartAsync(seed: static studio =>
-		{
-			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
-			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Level.txt"), Level);
-			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Other.txt"), Level);
-			File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
-		});
+	private static Task<StudioHarness> StartAsync(IRecycleBin? bin = null)
+		=> StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Level.txt"), Level);
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Other.txt"), Level);
+				File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
+			},
+			configure: services =>
+			{
+				if (bin is not null)
+					services.AddSingleton(bin);
+			});
 
 	private static Task<CommandRunResult> RunAsync(StudioHarness studio, string id, object? arguments = null)
 		=> studio.Provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(id, arguments is null ? null : JsonSerializer.SerializeToElement(arguments)));
@@ -178,6 +184,61 @@ public class AgentFileCommandsTests
 	});
 
 	[TestMethod]
+	public void ADeletedFile_GoesToTheRecycleBin_AndItsTabCloses_WithoutAQuestion() => WpfTestHost.RunAsync(async () =>
+	{
+		var bin = new RecordingBin();
+
+		await using StudioHarness studio = await StartAsync(bin);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Level.txt");
+
+		_ = await documents.OpenAsync(path);
+
+		CommandRunResult result = await RunAsync(studio, AgentCommandIds.DeleteFile, new { path = "Level.txt" });
+
+		Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+		Assert.AreEqual("Level.txt", result.ReadValue<DeleteFileResult>()!.Path);
+		CollectionAssert.AreEqual(new[] { path }, bin.Moved);
+		Assert.IsNull(documents.Layout.FindTab(UriOf(studio, "Level.txt")));
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await RunAsync(studio, AgentCommandIds.DeleteFile, new { path = "Level.txt" })).Outcome, "It is gone.");
+	});
+
+	[TestMethod]
+	public void AFileThatTheUserWouldBeAskedAbout_IsNotDeleted() => WpfTestHost.RunAsync(async () =>
+	{
+		var bin = new RecordingBin();
+
+		await using StudioHarness studio = await StartAsync(bin);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		ScriptEditorView view = DocumentSession.GetView(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.txt")))!;
+
+		view.Editor.Document.Insert(0, "typed ");
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{}\n");
+		_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Levels"));
+
+		await RefusedAsync("Script.txt", "engine needs");
+		await RefusedAsync("Level.txt", "unsaved text");
+		await RefusedAsync(".luarc.json", "starts with a dot");
+		await RefusedAsync("Levels", "a folder is not deleted");
+
+		bin.Available = false;
+
+		await RefusedAsync("Other.txt", "no recycle bin");
+		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.DeleteFile, new { path = "../Notes.txt" })).Outcome);
+		Assert.AreEqual(0, bin.Moved.Count);
+
+		async Task RefusedAsync(string path, string reason)
+		{
+			CommandRunResult result = await RunAsync(studio, AgentCommandIds.DeleteFile, new { path });
+
+			Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, path);
+			StringAssert.Contains(result.Message, reason);
+		}
+	});
+
+	[TestMethod]
 	public void APathOutsideTheScriptFolder_IsRefused() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
@@ -299,4 +360,20 @@ public class AgentFileCommandsTests
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", startLine = -1 })).Outcome);
 		Assert.AreEqual(CommandRunOutcome.InvalidArguments, (await RunAsync(studio, AgentCommandIds.ReadFile, new { path = "Level.txt", maxLines = 2001 })).Outcome);
 	});
+
+	private sealed class RecordingBin : IRecycleBin
+	{
+		public List<string> Moved { get; } = [];
+
+		public bool Available { get; set; } = true;
+
+		public bool CanRecycle(string path)
+			=> Available;
+
+		public void Move(string path)
+		{
+			Moved.Add(path);
+			File.Delete(path);
+		}
+	}
 }

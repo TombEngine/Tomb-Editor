@@ -47,7 +47,7 @@ internal sealed class AgentApiCommands(CommandHost host, LanguageBindingRegistry
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_registration = host.Register("studio.agent.api", [CreateListCommand(), CreateReadCommand(), CreateSearchCommand()]);
+		_registration = host.Register("studio.agent.api", CreateCommands());
 
 		return Task.CompletedTask;
 	}
@@ -55,6 +55,13 @@ internal sealed class AgentApiCommands(CommandHost host, LanguageBindingRegistry
 	/// <inheritdoc/>
 	public void Dispose()
 		=> _registration?.Dispose();
+
+	/// <summary>
+	/// Creates the commands; it reads none of the services, so the command reference makes them without a studio.
+	/// </summary>
+	/// <returns>The commands.</returns>
+	internal IReadOnlyList<CommandDescriptor> CreateCommands()
+		=> [CreateListCommand(), CreateReadCommand(), CreateSearchCommand()];
 
 	private CommandDescriptor CreateListCommand()
 		=> CommandDescriptor
